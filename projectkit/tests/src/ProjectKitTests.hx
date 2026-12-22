@@ -2083,6 +2083,41 @@ class ProjectKitTests {
       && restored.steps[1].kind == "changeTool" && restored.steps[1].targetToolId == "cup",
       "CAD tool changer validates and round trips an explicit handling-tool exchange");
 
+    assembly.occurrences.push({id: "toolB/tip", definition: "body", initialPose: frame});
+    assembly.joints.push({
+      id: "parked-tool",
+      type: AssemblyJointType.Fixed,
+      role: AssemblyJointRole.Tree,
+      parent: "dockB",
+      parentConnector: "pin",
+      child: "toolB",
+      childConnector: "pin",
+      axis: {x: 0.0, y: 0.0, z: 1.0},
+      limits: {lower: null, upper: null, velocity: null, effort: null},
+      defaultValue: 0.0
+    });
+    assembly.joints.push({
+      id: "tool-tip",
+      type: AssemblyJointType.Fixed,
+      role: AssemblyJointRole.Tree,
+      parent: "toolB",
+      parentConnector: "pin",
+      child: "toolB/tip",
+      childConnector: "pin",
+      axis: {x: 0.0, y: 0.0, z: 1.0},
+      limits: {lower: null, upper: null, velocity: null, effort: null},
+      defaultValue: 0.0
+    });
+    var tools = data.robotTools;
+    if (tools == null) throw "Expected robot tools";
+    tools[1].contact = {occurrence: "toolB/tip", connector: "pin"};
+    tools[1].members.push("toolB/tip");
+    SceneArtifact.assignToolControllers(data);
+    var decodedTools = SceneArtifact.decode(SceneArtifact.encode(data)).robotTools;
+    check(tools[1].controller == "robotController" && decodedTools != null
+      && decodedTools[1].contact.occurrence == "toolB/tip",
+      "A parked tool's nested TCP belongs to the changer arm, not the dock's kinematic tree");
+
     mission.steps[2].tool = "grip-a";
     rejects(() -> SceneArtifact.encode(data), "handling step cannot select a parked physical tool channel");
     mission.steps[2].tool = null;

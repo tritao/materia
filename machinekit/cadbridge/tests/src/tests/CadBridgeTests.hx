@@ -1553,6 +1553,69 @@ class CadBridgeTests {
       && floating.converted.model.joints.length == 1 && floating.converted.partLinks.exists("toolBase")
       && floating.converted.partLinks.exists("jaw") && !floating.converted.partLinks.exists("arm"),
       "detached tool compiles as a floating articulated runtime with only its CAD mass and parts");
+    var mass = 0.0;
+    for (link in floating.converted.model.links) mass += link.mass;
+    check(Math.abs(mass - 2 * 0.00785) < 1e-12,
+      "a floating tool has exactly its CAD mass, without a synthetic world-root ballast");
+    check(Math.abs(floating.converted.model.links[0].inertiaTensor[0] - 7.85e-6) < 1e-12,
+      "a floating tool root has its CAD inertia without synthetic anchor inertia");
+
+    assembly.add("spareTool", AssemblyFrames.translation(-400, 20, 0));
+    var family = assembly.definition("tool-family");
+    var familyState = new cadkit.modeling.AssemblyState(family);
+    familyState.setJoint("jaw-axis", 0.35);
+    var original = materia.assembly.AssemblyDefinitionCodec.encode(family);
+    var partition = cadbridge.AssemblyToolPartition.split(family, ["toolBase", "spareTool"], familyState.record());
+    check(partition.armDefinition.occurrences.length == 1 && partition.armDefinition.occurrences[0].id == "arm"
+      && partition.armDefinition.joints.length == 0,
+      "tool partition removes both tools and their joints from the arm's physical assembly");
+    var firstToolState = partition.tools[0].state;
+    check(partition.tools.length == 2 && partition.tools[0].joints.length == 1 && partition.tools[1].joints.length == 0
+      && firstToolState != null && firstToolState.jointCoordinates[0].value == 0.35,
+      "tool partition preserves articulated and rigid tools with independent saved coordinates");
+    check(Math.abs(partition.tools[1].rootPose.x + 400) < 1e-12 && Math.abs(partition.tools[1].rootPose.y - 20) < 1e-12,
+      "a separate docked tool retains its own CAD world pose");
+    check(materia.assembly.AssemblyDefinitionCodec.encode(family) == original,
+      "partitioning does not mutate the authored cell assembly");
+    var rejected = false;
+    try cadbridge.AssemblyToolPartition.split(family, ["toolBase", "jaw"], familyState.record())
+    catch (_:Dynamic) rejected = true;
+    check(rejected, "overlapping removable tools cannot duplicate a body's mass or ownership");
+    rejected = false;
+    try cadbridge.AssemblyToolPartition.split(family, ["jaw"], familyState.record())
+    catch (_:Dynamic) rejected = true;
+    check(rejected, "a moving internal tool joint cannot be mistaken for a removable fixed mount");
+
+    var familyPhysical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
+      metresPerUnit: physical.metresPerUnit,
+      parts: physical.parts.concat([{
+        id: "spareTool",
+        materialId: "machined-steel",
+        volume: 1000.0,
+        centerOfMass: [0.0, 0.0, 0.0],
+        inertia: [1.0e6, 0, 0, 0, 1.0e6, 0, 0, 0, 1.0e6],
+        density: 7850.0
+      }])
+    };
+    var whole = AssemblySimulationBridge.toRobotModel(family, familyPhysical, familyState.record());
+    var armOnly = AssemblySimulationBridge.toRobotModel(partition.armDefinition, familyPhysical, partition.armState);
+    var wholeMass = 0.0, splitMass = 0.0;
+    for (link in whole.model.links) wholeMass += link.mass;
+    for (link in armOnly.model.links) splitMass += link.mass;
+    for (tool in partition.tools) {
+      var converted = AssemblySimulationBridge.toRobotModel(tool.definition,
+        familyPhysical,
+        tool.state,
+        null,
+        null,
+        null,
+        null,
+        null,
+        true);
+      for (link in converted.model.links) splitMass += link.mass;
+    }
+    check(Math.abs(wholeMass - splitMass) < 1e-12,
+      "splitting an arm and two tools preserves total physical mass without duplicating tool ballast");
   }
 
   /**

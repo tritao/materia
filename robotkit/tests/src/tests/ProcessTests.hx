@@ -40,6 +40,7 @@ class ProcessTests {
     testToolChangeTransaction();
     testToolChangeCommandRetry();
     testToolChangeRejectsStaleObservation();
+    assertions += ClockedChangerTests.run();
     testSimulationSensorClock();
     println('RobotKit process tests passed ($assertions assertions)');
     return assertions;
