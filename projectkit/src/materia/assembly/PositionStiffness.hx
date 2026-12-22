@@ -1,21 +1,18 @@
 package materia.assembly;
 
+import materia.hardware.ElasticSpecs.ComplianceSpringSpec;
+import materia.hardware.ElasticSpecs.ElasticTermSpec;
+
 /** A parallel sum of springs whose series compliances vary affinely with physical joint coordinates.
  * A belt span is L(q)/EA; a supported screw is L(q)/EA + 1/K_nut + 1/K_bearing.
  * Coordinates and compliance use the caller's units, in the coupling's stated coordinate. No samples or callbacks cross the ABI.
  */
-typedef ComplianceCoordinate = {
-  var joint:String;
-  var coefficient:Float;
-}
+typedef ComplianceCoordinate = ElasticTermSpec;
 private typedef StiffnessInterval = {
   var lower:Float;
   var upper:Float;
 }
-typedef ComplianceSpring = {
-  var compliance:Float;
-  var coordinates:Array<ComplianceCoordinate>;
-}
+typedef ComplianceSpring = ComplianceSpringSpec;
 
 class PositionStiffness {
   public final springs:Array<ComplianceSpring>;

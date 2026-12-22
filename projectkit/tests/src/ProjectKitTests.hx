@@ -3142,6 +3142,7 @@ class ProjectKitTests {
     rejects(() -> MaterialLibrary.validateCustom([custom]), "default radius below minimum rejected");
     check(Appearances.same(Appearances.neutral(), null), "default appearance");
     check(Appearances.preset("rubber") != null, "appearance preset");
+    HardwareWireTests.run();
     println('ProjectKit tests passed ($assertions assertions)');
   }
 }

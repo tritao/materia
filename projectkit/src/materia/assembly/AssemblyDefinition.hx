@@ -1,10 +1,16 @@
 package materia.assembly;
 
 import materia.assembly.AssemblyJointStop;
-
-
 import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.hardware.CylinderDriveSpec;
+import materia.hardware.ElasticSpecs;
+import materia.hardware.EncoderSpec;
+import materia.hardware.HardwareAssumption;
+import materia.hardware.JointLimitSpecs;
+import materia.hardware.JointSwitchSpec;
+import materia.hardware.MotorBrakeSpec;
+import materia.hardware.ProcessVelocityDriveSpec;
 
 enum abstract AssemblyJointType(String) from String to String {
   var Fixed = "fixed";
@@ -56,10 +62,7 @@ enum abstract AssemblyMateKind(String) from String to String {
 
 /** Missing limits are unbounded. Velocity and effort are optional metadata. */
 /** Stated jerk ceiling in the authored joint coordinate per second cubed. */
-@:wire typedef AssemblyJointJerkLimit = {
-  @:id(1) var maximum:Float;
-  @:id(2) var source:String;
-}
+typedef AssemblyJointJerkLimit = JointJerkLimitSpec;
 
 @:wire typedef AssemblyJointLimits = {
   @:id(1) var lower:Null<Float>;
@@ -204,53 +207,22 @@ enum abstract AssemblyMateKind(String) from String to String {
 }
 
 /** Series compliance of one parallel spring, in source-coordinate units per effort. */
-@:wire typedef AssemblyComplianceSpring = {
-  @:id(1) var compliance:Float;
-  @:id(2) var coordinates:Array<AssemblyComplianceCoordinate>;
-}
-typedef AssemblyComplianceCoordinate = AssemblyElasticTerm;
+typedef AssemblyComplianceSpring = ComplianceSpringSpec;
+typedef AssemblyComplianceCoordinate = ElasticTermSpec;
 
 /** A derived elastic span; displacement coefficients use assembly length per joint unit. */
-@:wire typedef AssemblyElasticTerm = {
-  @:id(1) var joint:String;
-  @:id(2) var coefficient:Float;
-}
-
-@:wire typedef AssemblyElasticSpan = {
-  /** Axial force per assembly length, N/mm in a millimetre assembly. */
-  @:id(1) var stiffness:Float;
-  @:id(2) var terms:Array<AssemblyElasticTerm>;
-}
+typedef AssemblyElasticTerm = ElasticTermSpec;
+typedef AssemblyElasticSpan = ElasticSpanSpec;
 
 /** One physical elastic network replaces the scalar springs of its listed motion couplings. */
-@:wire typedef AssemblyElasticClearance = {
-  @:id(1) var joint:String;
-  /** Bounded tooth motion in this joint's coordinate units. */
-  @:id(2) var allowance:Float;
-}
-
-@:wire typedef AssemblyElasticNetwork = {
-  @:id(1) var id:String;
-  @:id(2) var couplings:Array<String>;
-  @:id(3) var spans:Array<AssemblyElasticSpan>;
-  @:id(4) @:optional var assumptions:Array<QuantityAssumption>;
-  @:id(5) @:optional var clearances:Array<AssemblyElasticClearance>;
-}
+typedef AssemblyElasticClearance = ElasticClearanceSpec;
+typedef AssemblyElasticNetwork = ElasticNetworkSpec;
 
 /**
  * A motor driving a joint directly: its usable torque (N m) or force (N), its usable speed in the
  * joint's units per second, and the inertia of its rotor (kg m²), which turns with the joint.
  */
-@:wire typedef AssemblyMotorBrake = {
-  @:id(1) var id:String;
-  @:id(2) var releaseChannel:String;
-  @:id(3) var releasedSensor:String;
-  @:id(4) var holdingEffort:Float;
-  @:id(5) var releaseDelay:Float;
-  @:id(6) var applicationDelay:Float;
-  @:id(7) var releaseTimeoutMs:Int;
-  @:id(8) var feedbackMaxAgeMs:Int;
-}
+typedef AssemblyMotorBrake = MotorBrakeSpec;
 
 @:wire typedef AssemblyActuator = {
   @:id(1) var id:String;
@@ -308,37 +280,10 @@ typedef AssemblyComplianceCoordinate = AssemblyElasticTerm;
  * error, but not backlash or belt stretch); on a joint the load moves through a drive it is load-side
  * and sees where the load is.
  */
-@:wire typedef AssemblyEncoder = {
-  @:id(1) var id:String;
-  @:id(2) var joint:String;
-  /** "incremental" (quadrature counts from where it was powered up) or "absolute" (the position itself). */
-  @:id(3) var kind:String;
-  /** Counts per revolution on a turning joint, per millimetre on a sliding joint. */
-  @:id(4) var counts:Float;
-  /** An index pulse once a revolution on a turning joint, at the reference mark on a sliding one. */
-  @:id(5) @:optional var index:Null<Bool>;
-}
+typedef AssemblyEncoder = AssemblyEncoderSpec;
 
 /** Geometry-derived switch event on a prismatic joint, in assembly coordinate units. */
-@:wire typedef AssemblySwitch = {
-  @:id(1) var id:String;
-  @:id(2) var joint:String;
-  @:id(3) var part:String;
-  @:id(4) var connector:String;
-  @:id(5) var trigger:String;
-  @:id(6) var triggerConnector:String;
-  @:id(7) var role:String;
-  @:id(8) var side:Int;
-  @:id(9) var trip:Float;
-  @:id(10) var hysteresis:Float;
-  @:id(11) var repeatability:Float;
-  @:id(12) var seed:Int;
-  @:id(13) @:optional var driveJoint:String;
-  /** Home coordinates that must finish before this switch's coordinate can move. */
-  @:id(14) @:optional var homeAfter:Array<String>;
-  /** A home switch that is also its end's limit once its coordinate is referenced (one input for both). */
-  @:id(15) @:optional var limitOnceReferenced:Bool;
-}
+typedef AssemblySwitch = AssemblySwitchSpec;
 
 /** A connector exported from a member of an assembly definition. */
 @:wire typedef AssemblyExposedConnector = {
@@ -409,40 +354,11 @@ typedef AssemblyComplianceCoordinate = AssemblyElasticTerm;
  * A double-acting fluid cylinder: dimensions in the assembly length unit, gauge pressure in Pa, its valve's
  * coil channels, and the supply occurrence that feeds it. `control` says how the valve meters it.
  */
-@:wire typedef AssemblyCylinderDrive = {
-  @:id(1) var bore:Float;
-  @:id(2) var rod:Float;
-  @:id(3) var stroke:Float;
-  @:id(4) var pressurePa:Float;
-  @:id(5) var channelA:String;
-  @:id(6) @:optional var channelB:Null<String>;
-  @:id(7) var extendSign:Float;
-  @:id(8) var control:AssemblyCylinderControl;
-  /** The occurrence of the fluid supply that feeds the valve. */
-  @:id(9) var supply:String;
-}
-
-@:wire enum AssemblyCylinderControl {
-  /**
-   * Compressed air through a directional valve at a rated speed (length units/s). With one coil the valve
-   * returns to A when `normallyToA`, otherwise to B. When `loadHolding` is true, dual cross-piloted 3:1
-   * non-return checks retain cylinder-port pressure on supply loss.
-   */
-  @:id(1) Pneumatic(ratedSpeed:Float, normallyToA:Bool, loadHolding:Null<Bool>);
-  /**
-   * Oil through a closed-centre valve, both coils required: approach speed up to `changePoint` (extension from
-   * the retracted datum), then working speed; return speed back. Both coils off, or both on, close the centre.
-   */
-  @:id(2) Hydraulic(approachSpeed:Float, workingSpeed:Float, returnSpeed:Float, changePoint:Float);
-}
+typedef AssemblyCylinderDrive = CylinderDriveSpec;
+typedef AssemblyCylinderControl = CylinderControlSpec;
 
 /** A CNC speed setpoint in RPM and a signed direction signal drive a continuous joint. */
-@:wire typedef AssemblyProcessVelocityDrive = {
-  @:id(1) var speedChannel:String;
-  @:id(2) var directionChannel:String;
-  /** Convert the speed channel's units to radians per second. */
-  @:id(3) var radiansPerSpeedUnit:Float;
-}
+typedef AssemblyProcessVelocityDrive = ProcessVelocityDriveSpec;
 
 /**
  * A native discrete sensor mounted to a joint coordinate or a connector face. A `robot_zone`
@@ -465,7 +381,4 @@ typedef AssemblyComplianceCoordinate = AssemblyElasticTerm;
 }
 
 /** An engineering assumption attached to the quantity that uses it. */
-@:wire typedef QuantityAssumption = {
-  @:id(1) var quantity:String;
-  @:id(2) var label:String;
-}
+typedef QuantityAssumption = materia.hardware.HardwareAssumption.QuantityAssumption;
