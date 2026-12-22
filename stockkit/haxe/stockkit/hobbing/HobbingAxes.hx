@@ -4,7 +4,7 @@ import StockKitNative;
 /** mm/radians. X is the work/hob centre distance, Y shift along the hob axis,
     Z the hob head height. A is signed tilt from -Y towards +Z. B and C are
     right-hand, unwrapped spindle and table angles. */
-class HobbingAxes {
+struct HobbingAxes {
   public final x:Float;
   public final y:Float;
   public final z:Float;
