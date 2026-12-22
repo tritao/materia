@@ -130,11 +130,16 @@ from the repository root with a built editor, run the following command.
 ```
 
 Double-click **60** in the viewport, type **75** and press **Enter**.
-The reach changes and the pin stays in place. Press **Escape** to cancel typing.
-Viewport numbers use the part’s length unit. The inspector shows lengths in millimetres
-and marks formulas with **(fx)**. Change those formulas in the source.
+The shared sketch editor previews the new reach over the original solid. Double-click
+another dimension to include it in the same draft. **Escape** stops typing.
+Use **Apply** above the sketch to regenerate the part, or **Cancel** to discard
+the entire draft. Finish the draft before saving, switching sketches or editing
+the inspector. Viewport numbers use the part’s length unit. The inspector shows
+accepted lengths in millimetres and marks formulas with **(fx)**. Change those
+formulas in the source.
 
-**Ctrl+Z** and **Ctrl+Shift+Z** undo and redo accepted edits. **Save As** writes a
+**Ctrl+Z** and **Ctrl+Shift+Z** undo and redo draft steps while editing. After
+Apply, the entire edit is one project undo step. **Save As** writes a
 `.part.hxd` copy, preserving comments, formulas and solver seeds. **Save** updates
 the open file, including the example if you opened it directly.
 

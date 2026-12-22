@@ -252,6 +252,8 @@ class SketchEditController implements Observable {
   }
 
   public function editingDimension():Null<String> {
+    // Typing changes the editor in place. Subscribe views to the controller revision.
+    var _ = sketchDraftRevision;
     var current = editor();
     return current == null ? null : current.editingDimension;
   }

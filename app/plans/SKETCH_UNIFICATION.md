@@ -6,7 +6,7 @@ Proposed migration • 2026-12-22 • [Authoring ownership](../../componentkit/A
 
 Use **Edit sketch → work in a draft → Apply or Cancel** for every sketch. Start with the existing CAD editor. An HXD part should open that editor with a different source of geometry and a different way to publish the result. A new constraint or drawing tool should need one interaction implementation.
 
-This changes HXD editing. Today each complete gesture regenerates the part and enters project history. Under this proposal a gesture enters draft history. Apply regenerates the part and creates one project edit for the whole session. Users can draw an open chain, fix a conflict or temporarily remove an edge without breaking a downstream extrusion. Show the pending state and Apply and Cancel controls throughout. Keep current behavior until the replacement passes the migration checks.
+The original HXD workflow regenerated the part and entered project history after each gesture. In the shared workflow a gesture enters draft history. Apply regenerates the part and creates one project edit for the whole session. Users can draw an open chain, fix a conflict or temporarily remove an edge without breaking a downstream extrusion. Show the pending state and Apply and Cancel controls throughout. Keep current behavior until the replacement passes the migration checks.
 
 ## Where the paths diverge
 
@@ -46,8 +46,10 @@ Both paths already use CadKit's ConstrainedSketch, solver and geometry. Keep tho
 
 ### 2. Prove the boundary with one HXD dimension
 
-- [ ] Open the lug through the shared controller. Edit Reach, undo locally, Apply, undo at project level, redo, save and reopen. Repeat with a formula, a stale revision and a failed regeneration.
-- [ ] Route the dimension label and keyboard through the same command path. Keep inspector changes outside a draft revision-safe. Remove the replaced HXD dimension input path when this works. Avoid a second live editor during migration.
+- [x] Open the lug through the shared controller. Edit Reach, undo locally, Apply, undo at project level, redo, save and reopen. Repeat with a formula, a stale revision and a failed regeneration.
+- [x] Route the dimension label and keyboard through the same command path. Keep inspector changes outside a draft revision-safe. Remove the replaced HXD dimension input path when this works. Avoid a second live editor during migration.
+
+[HxdDimensionDraft](../src/HxdDimensionDraft.hx) maps changed literal distances and radii to one HXD edit. The viewport uses the existing sketch controller, overlay and Apply and Cancel commands. [HxdDocumentSessionTests](../tests/src/app/HxdDocumentSessionTests.hx) covers multi-dimension drafts, local and project history, unit conversion, stale and formula guards, and recovery after failed regeneration. Drawing, movement and deletion still publish per gesture until phase 3.
 
 ### 3. Publish complete drafts and retire parallel tools
 

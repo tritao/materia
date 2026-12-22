@@ -22,7 +22,7 @@ class PartInspector {
             final options = new PropertyDescriptorOptions();
             options.category = node.label == "" ? node.kind + " #" + node.id : node.label;
             options.unit = "mm";
-            options.readOnly = !row.isEditableLiteral;
+            options.readOnly = project.editingDimensions || !row.isEditableLiteral;
             options.recordHistory = false;
             final field = row.fieldName;
             options.commit = (_, value, _) -> switch value {

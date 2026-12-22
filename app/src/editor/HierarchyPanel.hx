@@ -83,40 +83,46 @@ import haxeon.ui.widgets.text.Text;
         rows.push(new Keyed("sketch", new Select<String>(options, sketch.id, value -> {
           part.selectSketch(value);
           app.invalidateView();
-        }, selectStyle, enabled, "Active sketch")));
-        function tool(name:String, label:String):Keyed {
-          return new Keyed(name, new Button(label, null, () -> {
-            sketch.choose(name);
-            app.invalidateView();
-          }, enabled, sketch.tool == name ? ButtonVariant.Primary : ButtonVariant.Secondary));
+        }, selectStyle, enabled && !part.editingDimensions, "Active sketch")));
+        if (part.editingDimensions) {
+          rows.push(new Keyed("draft", new Text(app.scene.sketchEditingDimension() != null
+            ? "Enter to preview · Esc to stop typing" : "Double-click another dimension or apply")));
+        } else {
+          function tool(name:String, label:String):Keyed {
+            return new Keyed(name, new Button(label, null, () -> {
+              sketch.choose(name);
+              app.invalidateView();
+            }, enabled, sketch.tool == name ? ButtonVariant.Primary : ButtonVariant.Secondary));
+          }
+          rows.push(new Keyed("tools", new Row([tool("circle", "Circle"), tool("rectangle", "Rectangle")],
+            ReferenceEditorApp.actionRowStyle())));
+          rows.push(new Keyed("geometry", new Row([tool("guide", "Guide"), tool("move", "Move"), tool("delete", "Delete")],
+            ReferenceEditorApp.actionRowStyle())));
+          if (sketch.tool != "select") {
+            final plan = sketch.removal;
+            function count(n:Int, noun:String):String return n + " " + noun + (n == 1 ? "" : "s");
+            final hint = switch sketch.tool {
+              case "delete": plan == null ? "Pick a contour or guide" :
+                count(plan.edges.length, "curve") + ", " + count(plan.points.length, "point") + ", " + count(plan.constraints.length, "constraint");
+              case "move": "Drag a point or dashed guide";
+              case "guide": sketch.started ? "Click the end" : "Click the start";
+              case "circle": sketch.started ? "Click the rim" : "Click the center";
+              default: sketch.started ? "Click the opposite corner" : "Click the first corner";
+            };
+            rows.push(new Keyed("hint", new Text(hint)));
+            if (sketch.tool == "move")
+              rows.push(new Keyed("fixed", new Text("Shift-drag to move fixed anchors")));
+            else if (sketch.tool != "delete")
+              rows.push(new Keyed("snap", new Text((sketch.snapHint == "" ? "Snap" : sketch.snapHint) + " · Ctrl to bypass")));
+            if (plan != null) rows.push(new Keyed("confirm", new Button("Confirm delete", null, () -> {
+              sketch.confirm(part);
+              app.invalidateView();
+            }, enabled, ButtonVariant.Primary)));
+            rows.push(tool("select", "Cancel"));
+          }
+          if (sketch.error != "") rows.push(new Keyed("error", new Text(sketch.error)));
         }
-        rows.push(new Keyed("tools", new Row([tool("circle", "Circle"), tool("rectangle", "Rectangle")],
-          ReferenceEditorApp.actionRowStyle())));
-        rows.push(new Keyed("geometry", new Row([tool("guide", "Guide"), tool("move", "Move"), tool("delete", "Delete")],
-          ReferenceEditorApp.actionRowStyle())));
-        if (sketch.tool != "select") {
-          final plan = sketch.removal;
-          function count(n:Int, noun:String):String return n + " " + noun + (n == 1 ? "" : "s");
-          final hint = switch sketch.tool {
-            case "delete": plan == null ? "Pick a contour or guide" :
-              count(plan.edges.length, "curve") + ", " + count(plan.points.length, "point") + ", " + count(plan.constraints.length, "constraint");
-            case "move": "Drag a point or dashed guide";
-            case "guide": sketch.started ? "Click the end" : "Click the start";
-            case "circle": sketch.started ? "Click the rim" : "Click the center";
-            default: sketch.started ? "Click the opposite corner" : "Click the first corner";
-          };
-          rows.push(new Keyed("hint", new Text(hint)));
-          if (sketch.tool == "move")
-            rows.push(new Keyed("fixed", new Text("Shift-drag to move fixed anchors")));
-          else if (sketch.tool != "delete")
-            rows.push(new Keyed("snap", new Text((sketch.snapHint == "" ? "Snap" : sketch.snapHint) + " · Ctrl to bypass")));
-          if (plan != null) rows.push(new Keyed("confirm", new Button("Confirm delete", null, () -> {
-            sketch.confirm(part);
-            app.invalidateView();
-          }, enabled, ButtonVariant.Primary)));
-          rows.push(tool("select", "Cancel"));
-        }
-        if (sketch.error != "") rows.push(new Keyed("error", new Text(sketch.error)));
+        if (part.dimensionMessage != "") rows.push(new Keyed("dimension-error", new Text(part.dimensionMessage)));
       }
       rows.push(new Keyed("tree", tree));
       return new Column(rows, treeStyle);

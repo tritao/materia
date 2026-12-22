@@ -15,7 +15,13 @@ import cadkit.sketch.edit.SketchSpace;
 class PartSketch implements std.Observable {
   public final id:String;
   public final space:SketchSpace;
-  public final editor:SketchEditor;
+  // Legacy drawing tools are idle while the shared controller owns a dimension draft.
+  var drawing:Null<SketchEditor>;
+  public var editor(get, never):SketchEditor;
+  function get_editor():SketchEditor {
+    if (drawing == null) drawing = new SketchEditor(sketch);
+    return drawing;
+  }
   public var error(default, null):String = "";
   public final entities:Array<cadkit.sketch.SketchEntity>;
   public final hasGuides:Bool;
@@ -26,7 +32,7 @@ class PartSketch implements std.Observable {
   public var snapHint(default, null):String = "";
   var anchor:Null<SketchSnap>;
   var guidePreview:SketchPreview = new SketchPreview();
-  final revision:Int;
+  public final revision:Int;
   final sketch:ConstrainedSketch;
   final solved:SolvedSketch;
 
@@ -42,7 +48,6 @@ class PartSketch implements std.Observable {
     final plane = sketch.plane;
     final mm = spatialkit.LengthUnit.millimetresPerUnit(units);
     space = new SketchSpace(new cadkit.modeling.Plane(plane.origin.scale(mm), plane.xDirection, plane.normal), units);
-    editor = new SketchEditor(sketch);
   }
 
   public var tool(default, null):String = "select";
@@ -50,7 +55,6 @@ class PartSketch implements std.Observable {
 
   public function choose(name:String):Void {
     cancelMove();
-    editor.endDimensionEdit();
     switch name {
       case "circle": editor.setTool(new cadkit.sketch.edit.CircleTool());
       case "rectangle": editor.setTool(new cadkit.sketch.edit.RectangleTool());
@@ -218,33 +222,21 @@ class PartSketch implements std.Observable {
 
   public function close():Void {
     cancelMove();
-    editor.close();
+    drawing?.close();
+    drawing = null;
   }
 
   public function annotations(pixel:Float):Array<SketchAnnotation>
     return SketchAnnotations.compute(sketch, pose(), pixel).filter(a -> a.dimension);
 
-  public function begin(part:HxdPartProject, constraint:String):Bool {
-    if (tool != "select" || part.activeSketch != this || revision != part.revision || part.current.inspectorRow(constraint, "length")?.isEditableLiteral != true)
-      return false;
-    error = "";
-    return editor.beginDimensionEdit(constraint);
+  public function dimensionDraft(part:HxdPartProject):HxdDimensionDraft {
+    close();
+    return new HxdDimensionDraft(part, this, sketch);
   }
 
-  public function key(part:HxdPartProject, name:String):Bool {
-    if (part.activeSketch != this) return false;
-    if (name == "Escape" && tool != "select") {
-      choose("select");
-      return true;
-    }
-    final constraint = editor.editingDimension;
-    if (constraint == null) return false;
-    error = "";
-    if (name != "Enter") return editor.keyDown(name);
-    switch part.editDimension(id, constraint, editor.dimensionText, revision) {
-      case Ok(_): editor.endDimensionEdit();
-      case Err(reason): error = reason;
-    }
+  public function cancelTool():Bool {
+    if (tool == "select") return false;
+    choose("select");
     return true;
   }
 }

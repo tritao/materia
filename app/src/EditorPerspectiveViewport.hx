@@ -2202,7 +2202,7 @@ class EditorPerspectiveViewport implements View implements Observable {
    */
   function paintSketchDraft(canvas:Canvas, width:Float, height:Float):Void {
     final dimensions = scene.part?.activeSketch;
-    if (dimensions != null) {
+    if (dimensions != null && scene.part?.editingDimensions != true) {
       final space = dimensions.space;
       if (sketchPainter == null) sketchPainter = new app.editor.SketchAnnotationPainter(host.fonts);
       final project = (x:Float, y:Float) -> {
@@ -2210,7 +2210,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         return camera.project(world.x, world.y, world.z, width, height);
       };
       sketchPainter.paint(canvas, dimensions.annotations(pixelSize(space, width, height)), project,
-        dimensions.editor.editingDimension, dimensions.editor.dimensionText, dimensions.error);
+        null, "", dimensions.error);
       if (dimensions.tool != "select" || dimensions.hasGuides) {
         final outline = new PathBuilder();
         var visible = false;
@@ -2749,36 +2749,14 @@ class EditorPerspectiveViewport implements View implements Observable {
       }
       final part = scene.part;
       if (event.button == 0 && drawPartProfile(event, false)) return;
-      final dimensions = part?.activeSketch;
-      if (part != null && dimensions != null && event.button == 0 && editingEnabled()) {
-        final label = sketchPainter?.constraintAt(event.localX, event.localY);
-        if (label != null) {
-          final now = std.time.Clock.unixTime();
-          if (now - sketchLastPressTime <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
-            && Math.abs(event.localX - sketchLastPressX) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS
-            && Math.abs(event.localY - sketchLastPressY) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS) {
-            dimensions.begin(part, label);
-            sketchLastPressTime = -1;
-          } else sketchLastPressTime = now;
-          sketchLastPressX = event.localX;
-          sketchLastPressY = event.localY;
-          sketchDragRevision++;
-          event.preventDefault();
-          event.stopPropagation();
-          host.requestFrame();
-          return;
-        }
-        dimensions.key(part, "Escape");
-      }
-      if (event.button == 0 && editingEnabled() && scene.hasActiveSketchEdit()) {
-        // The press goes to the active sketch tool, in sketch coordinates.
-        var space = scene.sketchSpace();
-        var at = space == null ? null
+      if (event.button == 0 && editingEnabled() && (part?.activeSketch != null || scene.hasActiveSketchEdit())) {
+        final space = part?.activeSketch?.space ?? scene.sketchSpace();
+        final at = space == null ? null
           : app.editor.SketchViewportInput.toSketch(space, camera, event.localX, event.localY, viewportWidth,
           viewportHeight);
         if (at == null) return;
-        var now = std.time.Clock.unixTime();
-        var clicks = now - sketchLastPressTime <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
+        final now = std.time.Clock.unixTime();
+        final clicks = now - sketchLastPressTime <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
           && Math.abs(event.localX - sketchLastPressX) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS
           && Math.abs(event.localY - sketchLastPressY) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS ? 2 : 1;
         sketchLastPressTime = clicks == 2 ? -1.0 : now;
@@ -2791,8 +2769,10 @@ class EditorPerspectiveViewport implements View implements Observable {
         var label = sketchPainter == null ? null : sketchPainter.constraintAt(event.localX, event.localY);
         if (label != null) {
           var dimension = sketchPainter != null && sketchPainter.isDimensionAt(event.localX, event.localY);
-          if (clicks == 2 && dimension) scene.sketchBeginDimensionEdit(label);
-          else {
+          if (clicks == 2 && dimension) {
+            scene.sketchBeginDimensionEdit(label);
+            sketchDragRevision++;
+          } else if (part == null) {
             scene.sketchSelectConstraint(label, event.modifiers.contains(UiModifier.Shift));
             if (dimension) {
               labelDragId = label;
@@ -2811,20 +2791,22 @@ class EditorPerspectiveViewport implements View implements Observable {
           return;
         }
         if (scene.sketchEditingDimension() != null) scene.sketchKey("Escape");
-        scene.sketchSetGrid(gridSnapEnabled, gridStep);
-        scene.sketchPointer(0, at.x, at.y, at.pixel, event.modifiers.contains(UiModifier.Shift),
-          event.modifiers.contains(UiModifier.Control), clicks);
-        sketchGesture = true;
-        sketchDragRevision++;
-        navigationPointer = event.pointerId;
-        navigationMode = 4;
-        pointerX = event.x;
-        pointerY = event.y;
-        event.capturePointer();
-        event.preventDefault();
-        event.stopPropagation();
-        host.requestFrame();
-        return;
+        if (part == null) {
+          scene.sketchSetGrid(gridSnapEnabled, gridStep);
+          scene.sketchPointer(0, at.x, at.y, at.pixel, event.modifiers.contains(UiModifier.Shift),
+            event.modifiers.contains(UiModifier.Control), clicks);
+          sketchGesture = true;
+          sketchDragRevision++;
+          navigationPointer = event.pointerId;
+          navigationMode = 4;
+          pointerX = event.x;
+          pointerY = event.y;
+          event.capturePointer();
+          event.preventDefault();
+          event.stopPropagation();
+          host.requestFrame();
+          return;
+        }
       }
       navigationPointer = event.pointerId;
       navigationMode = 7; // Selection without camera movement.
@@ -3056,18 +3038,15 @@ class EditorPerspectiveViewport implements View implements Observable {
         return;
       }
       final part = scene.part;
-      if (part != null && editingEnabled() && part.activeSketch != null) {
-        final name = app.editor.SketchViewportInput.keyName(event.key, event.modifiers);
-        if (name != null && part.activeSketch?.key(part, name) == true) {
-          sketchDragRevision++;
-          event.preventDefault();
-          event.stopPropagation();
-          host.requestFrame();
-          return;
-        }
+      if (event.key == UiKey.Escape && part?.activeSketch?.cancelTool() == true) {
+        sketchDragRevision++;
+        event.preventDefault();
+        event.stopPropagation();
+        host.requestFrame();
+        return;
       }
       if (flyKey(event, true)) return;
-      if (editingEnabled() && scene.hasActiveSketchEdit()) {
+      if (editingEnabled() && (scene.hasActiveSketchEdit() || scene.sketchEditingDimension() != null)) {
         var name = app.editor.SketchViewportInput.keyName(event.key, event.modifiers);
         if (name != null && scene.sketchKey(name)) {
           if (name == "Escape" && sketchGesture) {

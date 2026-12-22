@@ -303,7 +303,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   function get_selectedCadFace():Null<Shape> return selection.selectedCadFace;
   @:allow(app.editor.InspectorPanel) var selectedFeatureKey(get, never):Null<String>;
   function get_selectedFeatureKey():Null<String> return selection.selectedFeatureKey;
-  final sketchController:SketchEditController;
+  @:allow(app.HxdPartProject) final sketchController:SketchEditController;
   var activeSketchEdit:Null<CadSketchEditSession>;
   var activeSketchObjectId:Null<String>;
   var sketchPointDrag:Null<String>;
@@ -773,7 +773,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return sketchController.overlay(deflection);
 
   /** Starts typing over a dimension's value on the canvas; keys then go to it (see `SketchEditor.beginDimensionEdit`). */
-  public function sketchBeginDimensionEdit(id:String):Bool return sketchController.beginDimensionEdit(id);
+  public function sketchBeginDimensionEdit(id:String):Bool {
+    final project = part;
+    return project == null ? sketchController.beginDimensionEdit(id) : project.beginDimension(id);
+  }
 
   public function sketchEditingDimension():Null<String> return sketchController.editingDimension();
 
@@ -828,9 +831,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function sketchPreview():Null<cadkit.sketch.edit.SketchPreview> return sketchController.preview();
 
-  public function sketchUndo():Bool return sketchController.undo();
+  public function sketchUndo():Bool {
+    if (part?.editingDimensions == true) sketchEditor()?.endDimensionEdit();
+    return sketchController.undo();
+  }
 
-  public function sketchRedo():Bool return sketchController.redo();
+  public function sketchRedo():Bool {
+    if (part?.editingDimensions == true) sketchEditor()?.endDimensionEdit();
+    return sketchController.redo();
+  }
 
   public function canAddSketchDraftRectangle():Bool return sketchController.canAddRectangle();
 
@@ -2635,11 +2644,19 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function sketchDraftSolution():Null<SolvedSketch> return sketchController.solution();
 
-  public function canApplySelectedSketchEdit():Bool return sketchController.canApply();
+  public function canApplySelectedSketchEdit():Bool {
+    if (part != null) return part?.editingDimensions == true && sketchEditingDimension() == null;
+    return sketchController.canApply();
+  }
 
   public function sketchEditSummary():Null<String> return sketchController.summary();
 
   public function cancelSelectedSketchEdit():Bool {
+    final project = part;
+    if (project != null && project.editingDimensions) {
+      project.cancelDimensions();
+      return true;
+    }
     if (activeSketchEdit == null) return false;
     closeCadSketch();
     refreshSelectionRevision();
@@ -2647,6 +2664,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   public function applySelectedSketchEdit():Bool {
+    final project = part;
+    if (project != null) return switch project.applyDimensions() {
+      case Ok(_): true;
+      case Err(_): false;
+    };
     var draft = activeSketchEdit;
     if (draft == null) return false;
     var id = activeSketchObjectId;
@@ -3928,6 +3950,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   public function hasUnsavedSketchDraftChanges():Bool {
+    if (part?.editingDimensions == true) return true;
     var present = activeSketchEdit != null;
     return present != savedSketchDraftPresent || (present && sketchDraftRevision != savedSketchDraftRevision);
   }

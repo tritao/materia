@@ -10,6 +10,11 @@ import haxeon.ui.core.UiKey;
 @:access(app.Main.ReferenceEditorApp) class EditorDocumentCommands {
   public static function install(app:ReferenceEditorApp):Void {
     app.commands.register(new Command("editor.undo", "Undo", () -> {
+      if (app.scene.part?.editingDimensions == true) {
+        app.scene.sketchUndo();
+        app.invalidateView();
+        return;
+      }
       if (app.machineControlPanel.dragging()) {
         app.machineControlPanel.cancelGesture();
         app.invalidateView();
@@ -19,13 +24,20 @@ import haxeon.ui.core.UiKey;
       app.runSceneEdit("Could not undo", () -> app.session.document.undo());
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
     }, new Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked()
-      && (app.session.document.canUndo || app.machineControlPanel.dragging())));
+      && (app.scene.part?.editingDimensions == true ? app.scene.sketchEditor()?.canUndo() == true
+        : app.session.document.canUndo || app.machineControlPanel.dragging())));
     app.commands.register(new Command("editor.redo", "Redo", () -> {
+      if (app.scene.part?.editingDimensions == true) {
+        app.scene.sketchRedo();
+        app.invalidateView();
+        return;
+      }
       app.machineControlPanel.cancelGesture();
       app.runSceneEdit("Could not redo", () -> app.session.document.redo());
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
     }, new Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
-      () -> !app.documents.blocked() && app.session.document.canRedo));
+      () -> !app.documents.blocked() && (app.scene.part?.editingDimensions == true
+        ? app.scene.sketchEditor()?.canRedo() == true : app.session.document.canRedo)));
     app.commands.register(new Command("editor.new",
       "New",
       () -> app.documents.requestNew(),

@@ -529,6 +529,73 @@ part "Mini Block" #c001 {
       && !formula.dirty && !formula.canUndo, "dimension input preserves formulas");
   }
 
+  static function dimensionDrafts(root:String):Void {
+    final path = std.process.Environment.temporaryDirectory().join("dimensions-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap()
+      .replace("#aa03 {", '#aa03 { length_unit = "cm" // keep this comment');
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(path);
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing cm part");
+    function type(id:String, keys:Array<String>):Void {
+      check(scene.sketchBeginDimensionEdit(id), "open shared dimension " + id);
+      for (key in keys) check(scene.sketchKey(key), "type " + key);
+    }
+    type("41", ["7", ".", "5", "Enter"]);
+    check(part.editingDimensions && session.isDirty() && !session.document.canUndo, "only draft has history");
+    near(scene.sketchDraftSolution()?.x("11") ?? 0, -7.5, "solved reach preview");
+    check(part.current.source == source && part.edit("41", "length", Units.lengthMm(85), 0).isErr(),
+      "isolate draft from inspector");
+    var refused = false;
+    try session.save() catch (_:Exception) refused = true;
+    check(refused && Files.readText(path).unwrap() == source, "save cannot lose the draft");
+    type("42", ["0", "Enter"]);
+    check(scene.sketchDimensionError() != "" && part.applyDimensions().isErr(), "invalid input keeps editor open");
+    check(scene.sketchKey("Escape") && scene.sketchEditingDimension() == null, "escape only cancels typing");
+    part.cancelDimensions();
+    check(!session.isDirty() && scene.sketchEditor() == null && part.current.source == source, "discard entire draft");
+    type("41", ["7", ".", "5", "Enter"]);
+    type("42", ["0", ".", "9", "Enter"]);
+    check(scene.sketchUndo() && scene.sketchRedo() && !session.document.canUndo, "undo and redo locally");
+    check(scene.canApplySelectedSketchEdit() && scene.applySelectedSketchEdit(), "apply both dimensions");
+    final after = source.replace("60mm", "75mm").replace("8mm", "9mm");
+    check(part.current.source == after && scene.sketchEditor() == null, "preserve units, comment and seeds");
+    check(session.document.undo() && part.current.source == source && !session.document.canUndo, "one project undo");
+    check(session.document.redo() && part.current.source == after, "redo both dimensions");
+    type("41", ["8", "Enter"]);
+    check(scene.sketchUndo() && !part.applyDimensions().unwrap() && part.current.source == after, "no-op apply");
+    type("41", ["8", "Enter"]);
+    part.current.editField("41", "length", Units.lengthMm(77)).unwrap();
+    check(part.applyDimensions().isErr() && part.editingDimensions, "reject stale source and retain draft");
+    part.cancelDimensions();
+    Files.writeText(path, source.replace("60mm", "30mm + 30mm")).unwrap();
+    session.open(path);
+    check(!session.scene.sketchBeginDimensionEdit("41") && !session.isDirty(), "formula cannot open for typing");
+    final dependent = source.replace("amount = 12mm", "amount = 75mm - distance.reach.length");
+    Files.writeText(path, dependent).unwrap();
+    session.open(path);
+    final driven = session.scene.part ?? throw new Exception("Missing dependent part");
+    final mesh = session.scene.records()[0].meshSnapshot;
+    check(session.scene.sketchBeginDimensionEdit("41"), "open dependent reach");
+    for (key in ["7", ".", "5", "Enter"]) session.scene.sketchKey(key);
+    check(!session.scene.applySelectedSketchEdit() && driven.editingDimensions && driven.dimensionMessage != ""
+      && driven.current.source == dependent && session.scene.records()[0].meshSnapshot == mesh && !session.document.canUndo,
+      "failed zero-depth extrusion keeps draft, source and mesh");
+    check(driven.dimensionMessage.indexOf("unwrap()") < 0 && session.scene.sketchUndo()
+      && session.scene.sketchBeginDimensionEdit("41"), "failed Apply keeps an editable draft with a clean diagnostic");
+    for (key in ["7", "Enter"]) session.scene.sketchKey(key);
+    check(session.scene.applySelectedSketchEdit() && driven.current.source == dependent.replace("60mm", "70mm"),
+      "correct the draft and preserve the dependent formula");
+    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    final multi = session.scene.part ?? throw new Exception("Missing two-sketch part");
+    check(session.scene.sketchBeginDimensionEdit("41") && !multi.selectSketch("a2"), "protect target while editing");
+    check(session.scene.cancelSelectedSketchEdit(), "shared cancel command");
+    check(multi.selectSketch("a2") && !session.scene.sketchBeginDimensionEdit("41"), "reject foreign dimension");
+  }
+
   static function desktopPart(root:String):Void {
     final file = root + "/cadkit/examples/lug.part.hxd";
     final path = std.process.Environment.temporaryDirectory().join("lug-" + std.time.Clock.unixTime() + ".part.hxd").toString();
@@ -544,8 +611,11 @@ part "Mini Block" #c001 {
     near(initial.width, 0.080, "initial viewport metres", 0.00001);
     check(!session.isDirty() && !session.scene.canMoveObject(initial.id), "source owns part placement");
     final dims = part.activeSketch ?? throw new Exception("Missing dimensions");
-    check(dims.annotations(0.1).length == 2 && dims.begin(part, "41"), "reach annotation");
-    for (key in ["7", "5", "Enter"]) check(dims.key(part, key), "dimension key " + key);
+    check(dims.annotations(0.1).length == 2 && session.scene.sketchBeginDimensionEdit("41"), "reach annotation");
+    for (key in ["7", "5", "Enter"]) check(session.scene.sketchKey(key), "dimension key " + key);
+    check(part.current.source == source && session.scene.records()[0].meshSnapshot == initial.meshSnapshot,
+      "typing leaves published source and viewport mesh untouched");
+    check(part.applyDimensions().unwrap(), "apply reach");
     final edited = source.replace("60mm", "75mm");
     check(part.current.source == edited && session.isDirty(), "viewport edit publishes source");
     final changed = session.scene.records()[0];
@@ -787,7 +857,7 @@ part "Mini Block" #c001 {
     final cancel = active();
     cancel.choose("circle");
     cancel.point(part, -20, 0, 0.1, false);
-    check(cancel.key(part, "Escape") && cancel.tool == "select" && part.current.source == both, "cancel drawing");
+    check(cancel.cancelTool() && cancel.tool == "select" && part.current.source == both, "cancel drawing");
     cancel.choose("rectangle");
     cancel.point(part, -20, 0, 0.1, false);
     cancel.point(part, -20, 8, 0.1, false);
@@ -816,6 +886,7 @@ part "Mini Block" #c001 {
     sketchProfiles(root);
     sketchRelationships(root);
     sketchMoves(root);
+    dimensionDrafts(root);
     desktopPart(root);
     testLug(root);
     testSketchInput(root);

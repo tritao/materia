@@ -37,8 +37,9 @@ import haxeon.ui.widgets.text.TextField;
     var tool = scene.sketchToolName();
     var label = "Sketch · " + (tool == null ? "" : tool)
       + (diagnostic == null ? "" : " · " + diagnostic.status + " (" + diagnostic.degreesOfFreedom + ")");
+    if (scene.part?.editingDimensions == true) label = "Dimension preview";
     var apply = new CommandButton("scene.apply-sketch", app.commands, variant: ButtonVariant.Primary,
-      displayLabel: "Finish", leadingIcon: IconName.Save);
+      displayLabel: scene.part == null ? "Finish" : "Apply", leadingIcon: IconName.Save);
     var cancel = new CommandButton("scene.cancel-sketch", app.commands, displayLabel: "Cancel",
       leadingIcon: IconName.Close);
     var style = ReferenceEditorApp.actionRowStyle();
@@ -205,7 +206,7 @@ import haxeon.ui.widgets.text.TextField;
 
   /** The tools most used while drawing, as a strip along the top of the viewport. */
   public static function strip(app:ReferenceEditorApp):Null<View> {
-    if (app.scene.sketchEditor() == null) return null;
+    if (!app.scene.hasActiveSketchEdit()) return null;
     var style = ReferenceEditorApp.actionRowStyle();
     style.wrapMode = LayoutWrapMode.Wrap;
     style.childGap = 4.0;

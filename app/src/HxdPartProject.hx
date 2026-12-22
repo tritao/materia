@@ -13,6 +13,10 @@ class HxdPartProject implements std.Observable {
   public var revision(default, null):Int = 0;
   public var activeSketch(default, null):Null<PartSketch>;
   final edits:ProjectEditCoordinator;
+  var dimensions:Null<HxdDimensionDraft>;
+  public var editingDimensions(get, never):Bool;
+  function get_editingDimensions():Bool return dimensions != null;
+  public var dimensionMessage(default, null):String = "";
 
   function new(owner:EditorDocument, current:HxdDocumentSession, scene:EditorScene, activeSketch:Null<PartSketch>) {
     this.edits = new ProjectEditCoordinator(owner);
@@ -22,8 +26,15 @@ class HxdPartProject implements std.Observable {
     scene.part = this;
   }
 
+  static function loadPart(source:String):HxdDocumentSession {
+    return switch HxdDocumentSession.openPart(source) {
+      case Ok(session): session;
+      case Err(reason): throw new Exception(reason);
+    };
+  }
+
   public static function open(source:String, owner:EditorDocument):HxdPartProject {
-    final session = HxdDocumentSession.openPart(source).unwrap();
+    final session = loadPart(source);
     try {
       final preview = project(session, 0);
       final scene = new EditorScene([preview.item], owner, null, preview.meshes);
@@ -49,6 +60,8 @@ class HxdPartProject implements std.Observable {
     final feature = solvedFeature(current, id);
     if (feature == null || part == null) return false;
     if (activeSketch?.id == id) return true;
+    if (editingDimensions) return false;
+    dimensionMessage = "";
     final next = new PartSketch(id, feature, part.part.length_unit, revision);
     activeSketch?.close();
     activeSketch = next;
@@ -85,6 +98,46 @@ class HxdPartProject implements std.Observable {
     return {item:item, meshes:meshes, activeSketch:activeSketch};
   }
 
+  public function beginDimension(id:String):Bool {
+    final view = activeSketch;
+    if (view == null || view.tool != "select" || view.revision != revision) return false;
+    final node = current.sceneNode(id);
+    if (node == null || node.parentId != view.id || (node.kind != "distance" && node.kind != "radius")) return false;
+    if (current.inspectorRow(id, "length")?.isEditableLiteral != true) {
+      dimensionMessage = "Edit the driving expression instead";
+      return false;
+    }
+    dimensionMessage = "";
+    if (dimensions == null) {
+      final binding = view.dimensionDraft(this);
+      final space = view.space;
+      scene.sketchController.open(binding.draft, () -> space);
+      dimensions = binding;
+    }
+    return scene.sketchController.beginDimensionEdit(id);
+  }
+
+  public function cancelDimensions():Void {
+    if (dimensions == null) return;
+    scene.sketchController.close();
+    dimensions = null;
+    dimensionMessage = "";
+  }
+
+  public function applyDimensions():Result<Bool, String> {
+    final binding = dimensions;
+    if (binding == null) return Err("No dimension draft");
+    final result = switch binding.source(this) {
+      case Ok(after): publish("Edit sketch dimensions", after);
+      case Err(reason): Err(reason);
+    };
+    switch result {
+      case Ok(_): cancelDimensions();
+      case Err(reason): dimensionMessage = reason;
+    }
+    return result;
+  }
+
   public function editDimension(sketchId:String, id:String, text:String, expected:Int):Result<Bool, String> {
     if (expected != revision) return Err("The part changed while editing");
     final value = try current.sketchDimensionValue(sketchId, id, text, current.revision);
@@ -92,6 +145,7 @@ class HxdPartProject implements std.Observable {
   }
 
   public function edit(id:String, field:String, value:Value, expected:Int):Result<Bool, String> {
+    if (editingDimensions) return Err("Apply or cancel sketch edits first");
     if (expected != revision || current.isDisposed) return Err("The part changed while editing");
     final row = current.inspectorRow(id, field);
     if (row == null || !row.isEditableLiteral) return Err("Edit the driving expression instead");
@@ -104,20 +158,20 @@ class HxdPartProject implements std.Observable {
   public function insertProfile(view:PartSketch, original:cadkit.sketch.ConstrainedSketch,
       draft:cadkit.sketch.ConstrainedSketch):Result<Bool, String> {
     final part = current.partDocument;
-    if (part == null || activeSketch != view) return Err("The sketch changed while drawing");
+    if (editingDimensions || part == null || activeSketch != view) return Err("The sketch changed while drawing");
     final after = try cadkit.parametric.HxdProfileInsert.source(part, view.id, original, draft);
     return publish("Add sketch profile", after);
   }
 
   public function deleteProfile(view:PartSketch, plan:cadkit.parametric.HxdProfileDelete):Result<Bool, String> {
-    if (view != activeSketch || view.removal != plan || current.source != plan.before)
+    if (editingDimensions || view != activeSketch || view.removal != plan || current.source != plan.before)
       return Err("The sketch changed while deleting");
     return publish("Delete sketch geometry", plan.after);
   }
 
   public function moveSketch(view:PartSketch, move:HxdSketchMove):Result<Bool, String> {
     final part = current.partDocument;
-    if (part == null || activeSketch != view || view.movement != move) return Err("The sketch changed while moving");
+    if (editingDimensions || part == null || activeSketch != view || view.movement != move) return Err("The sketch changed while moving");
     final after = try move.source(part);
     return publish("Move sketch geometry", after, move);
   }
@@ -138,7 +192,7 @@ class HxdPartProject implements std.Observable {
   }
 
   function install(source:String, ?move:HxdSketchMove):Void {
-    final next = HxdDocumentSession.openPart(source).unwrap();
+    final next = loadPart(source);
     try {
       if (move != null) {
         final view = activeSketch ?? throw new Exception("Missing active sketch");
@@ -160,6 +214,7 @@ class HxdPartProject implements std.Observable {
   }
 
   public function close():Void {
+    cancelDimensions();
     activeSketch?.close();
     current.dispose();
   }
