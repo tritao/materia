@@ -43,6 +43,7 @@ import cadkit.parametric.ParameterExpressionChange;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.Placement;
+import cadkit.parametric.RecomputeError.RecomputeOutcomeError;
 import cadkit.parametric.PlacementChange;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.ReferencePlaneElement;
@@ -1549,7 +1550,33 @@ class Document implements Observable {
     }
   }
 
+  /** Non-throwing variant of `recompute`, returning the resulting topology remap report. */
+  public function tryRecompute():Result<TopologyRemapReport, RecomputeOutcomeError> {
+    try {
+      recomputeCore();
+      return Ok(lastRemapReport);
+    } catch (error:RecomputeError) {
+      return Err(FeatureFailed(error));
+    } catch (error:EvaluationCancelled) {
+      return Err(Cancelled(error));
+    } catch (error:ParametricError) {
+      return Err(InvalidDocument(error));
+    } catch (error:Exception) {
+      return Err(ObserverFailed(error));
+    }
+  }
+
   public function recompute():Void {
+    switch tryRecompute() {
+      case Ok(_):
+      case Err(FeatureFailed(error)): throw error;
+      case Err(Cancelled(error)): throw error;
+      case Err(InvalidDocument(error)): throw error;
+      case Err(ObserverFailed(error)): throw error;
+    }
+  }
+
+  private function recomputeCore():Void {
     ensureOpen();
     if (stagedInvalidations != null) throw new ParametricError("finish staging before recomputing");
     var started = std.time.Clock.unixTime();

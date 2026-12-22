@@ -21,3 +21,11 @@ class RecomputeError extends Exception {
     super("feature " + feature.toInt() + " failed" + stateSuffix + ": " + '$cause');
   }
 }
+
+/** Typed outcomes for non-throwing `Document.tryRecompute`. */
+enum RecomputeOutcomeError {
+  FeatureFailed(error:RecomputeError);
+  Cancelled(error:EvaluationCancelled);
+  InvalidDocument(error:ParametricError);
+  ObserverFailed(error:Exception);
+}

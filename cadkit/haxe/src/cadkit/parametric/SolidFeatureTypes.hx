@@ -2,6 +2,7 @@ package cadkit.parametric;
 
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.SolidFeatureRecord;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
 import cadkit.parametric.features.ChamferFeature;
@@ -16,6 +17,7 @@ import cadkit.parametric.features.ImportedShapeFeature;
 import cadkit.parametric.features.LevelBoxFeature;
 import cadkit.parametric.features.LevelExtrudeFeature;
 import cadkit.parametric.features.MirrorFeature;
+import cadkit.parametric.features.PinnedAssetFeature;
 import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.RotationFeature;
@@ -26,15 +28,14 @@ import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolverSettings;
-import std.Int64;
-import std.json.JsonField;
-import std.json.JsonObject;
-import std.json.JsonValue;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /**
- * Codecs for CadKit's profile, solid and placement features: sketches (constrained, simple and on a datum), imported STEP, face, extrude,
- * pocket, revolve, fillet, chamfer, rotation, mirror, boolean, level-driven boxes and extrusions, definition outputs and tool
- * collections.
+ * Typed `@:wire` codecs for CadKit's profile, solid and placement features: sketches (constrained, simple and on a datum),
+ * imported STEP, face, extrude, pocket, revolve, fillet, chamfer, rotation, mirror, boolean, level-driven boxes and
+ * extrusions, definition outputs and tool collections.
  */
 class SolidFeatureTypes {
   public static function codecs():Array<FeatureCodec> return [
@@ -58,23 +59,52 @@ class SolidFeatureTypes {
     new ToolCollectionCodec()
   ];
 
-  /** Edge fingerprints a fillet or chamfer keeps, or null when it selects by rule. */
-  public static function encodeEdges(references:Array<TopologyReference>):Null<Array<Dynamic>>
-    return references.length == 0
-      ? null : [for (reference in references) DocumentCodec.encodeFingerprint(reference.fingerprintData())];
+  public static function toVector(v:Vector):AssemblyVector return {x: v.x, y: v.y, z: v.z};
 
-  public static function decodeEdges(data:Dynamic):Null<Array<TopologyFingerprint>> {
-    var obj = DocumentCodec.toJsonValue(data).asObject();
-    var value = obj == null ? null : obj.field("edges");
-    if (value == null || value == JsonValue.Null) return null;
-    var records = value.asList();
-    if (records == null || records.length == 0) throw new ParametricError("document edge selection must not be empty");
-    return [for (record in records) DocumentCodec.decodeFingerprint(record, CadKit.ShapeKind.Edge)];
+  public static function fromVector(v:AssemblyVector):Vector return new Vector(v.x, v.y, v.z);
+
+  public static function toPlane(p:Plane):SolidPlaneRecord
+    return {origin: toVector(p.origin), xDirection: toVector(p.xDirection), normal: toVector(p.normal)};
+
+  public static function fromPlane(p:SolidPlaneRecord):Plane
+    return new Plane(fromVector(p.origin), fromVector(p.xDirection), fromVector(p.normal));
+
+  public static function toElementRef(r:ElementReference):SolidElementRefRecord
+    return {document: r.documentId.value, element: r.elementId.value};
+
+  public static function fromElementRef(r:SolidElementRefRecord, context:FeatureCodecContext):ElementReference
+    return context.decodeElementReference({document: r.document, element: r.element});
+
+  public static function toSelection(selection:Null<SelectionRecipe>):Null<SolidSelectionRecord>
+    return selection == null ? null : {
+      kind: selection.kind,
+      geometry: selection.geometry,
+      parallel: selection.parallel == null ? null : toVector(selection.parallel),
+      position: selection.position,
+      axis: toVector(selection.axis),
+      expectedCount: selection.expectedCount,
+      tolerance: selection.tolerance
+    };
+
+  public static function fromSelection(record:Null<SolidSelectionRecord>):Null<SelectionRecipe>
+    return record == null ? null : new SelectionRecipe(record.kind, record.geometry,
+      record.parallel == null ? null : fromVector(record.parallel), record.position, fromVector(record.axis),
+      record.expectedCount, record.tolerance);
+
+  public static function encodeEdges(references:Array<TopologyReference>):Null<Array<SolidFingerprintRecord>> {
+    if (references.length == 0) return null;
+    var result:Array<SolidFingerprintRecord> = [];
+    for (reference in references) {
+      var fp = DocumentCodec.toFingerprintRecord(reference.fingerprintData());
+      if (fp != null) result.push(fp);
+    }
+    return result;
   }
 
-  public static function optionalSelection(data:Dynamic, context:FeatureCodecContext):Null<SelectionRecipe> {
-    var value = context.optionalField(data, "selection");
-    return value == null ? null : context.decodeSelection(value);
+  public static function decodeEdges(records:Null<Array<SolidFingerprintRecord>>):Null<Array<TopologyFingerprint>> {
+    if (records == null) return null;
+    if (records.length == 0) throw new ParametricError("document edge selection must not be empty");
+    return [for (record in records) DocumentCodec.fromFingerprintRecord(record, CadKit.ShapeKind.Edge)];
   }
 }
 
@@ -100,28 +130,23 @@ private class SketchCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var sketch:SketchFeature = cast feature;
-    var fields:Array<JsonField> = [
-      new JsonField("profile", JsonValue.Text(sketch.profile)),
-      new JsonField("width", JsonValue.Number(sketch.width.value)),
-      new JsonField("height", JsonValue.Number(sketch.height.value)),
-      new JsonField("plane", JsonValue.Object(JsonObject.of([
-        new JsonField("origin", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.origin))),
-        new JsonField("xDirection", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.xDirection))),
-        new JsonField("normal", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.normal)))
-      ])))
-    ];
-    if (sketch.radius != null) fields.push(new JsonField("radius", JsonValue.Number(sketch.radius.value)));
-    return JsonValue.Object(JsonObject.of(fields));
+    var record:SketchRecord = {
+      profile: sketch.profile,
+      width: sketch.width.value,
+      height: sketch.height.value,
+      plane: SolidFeatureTypes.toPlane(sketch.plane),
+      radius: sketch.radius == null ? null : sketch.radius.value
+    };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var plane = context.field(data, "plane");
-    return new SketchFeature(context.string(data, "profile"), context.number(data, "width"),
-      context.number(data, "height"),
-      new Plane(context.decodeVector(context.field(plane, "origin")),
-      context.decodeVector(context.field(plane, "xDirection")),
-      context.decodeVector(context.field(plane, "normal"))),
-      context.has(data, "radius") ? context.number(data, "radius") : 0);
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:SketchRecord = switch JsonWire.decode<SketchRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new SketchFeature(data.profile, data.width, data.height, SolidFeatureTypes.fromPlane(data.plane),
+      data.radius ?? 0);
   }
 }
 
@@ -132,19 +157,24 @@ private class DatumSketchCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var sketch:DatumSketchFeature = cast feature;
-    return {
+    var record:DatumSketchRecord = {
       profile: sketch.profile,
       width: sketch.width.value,
       height: sketch.height.value,
       offset: sketch.offset.value,
-      datum: context.encodeElementReference(sketch.datum)
+      datum: SolidFeatureTypes.toElementRef(sketch.datum)
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new DatumSketchFeature(context.string(data, "profile"), context.number(data, "width"),
-      context.number(data, "height"),
-      context.decodeElementReference(context.field(data, "datum")), context.number(data, "offset"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:DatumSketchRecord = switch JsonWire.decode<DatumSketchRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new DatumSketchFeature(data.profile, data.width, data.height,
+      SolidFeatureTypes.fromElementRef(data.datum, context), data.offset);
+  }
 }
 
 private class LevelExtrudeCodec extends SolidCodec {
@@ -154,20 +184,24 @@ private class LevelExtrudeCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var extrusion:LevelExtrudeFeature = cast feature;
-    return {
+    var record:LevelExtrudeRecord = {
       source: context.featureId(extrusion.source),
-      base: context.encodeElementReference(extrusion.base),
-      top: context.encodeElementReference(extrusion.top),
+      base: SolidFeatureTypes.toElementRef(extrusion.base),
+      top: SolidFeatureTypes.toElementRef(extrusion.top),
       baseOffset: extrusion.baseOffset.value,
       topOffset: extrusion.topOffset.value
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new LevelExtrudeFeature(context.feature(context.integer(data, "source")),
-      context.decodeElementReference(context.field(data, "base")),
-      context.decodeElementReference(context.field(data, "top")), context.number(data, "baseOffset"),
-      context.number(data, "topOffset"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:LevelExtrudeRecord = switch JsonWire.decode<LevelExtrudeRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new LevelExtrudeFeature(context.feature(data.source), SolidFeatureTypes.fromElementRef(data.base, context),
+      SolidFeatureTypes.fromElementRef(data.top, context), data.baseOffset, data.topOffset);
+  }
 }
 
 private class LevelBoxCodec extends SolidCodec {
@@ -177,21 +211,25 @@ private class LevelBoxCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var wall:LevelBoxFeature = cast feature;
-    return {
+    var record:LevelBoxRecord = {
       width: wall.width.value,
       depth: wall.depth.value,
-      base: context.encodeElementReference(wall.base),
-      top: context.encodeElementReference(wall.top),
+      base: SolidFeatureTypes.toElementRef(wall.base),
+      top: SolidFeatureTypes.toElementRef(wall.top),
       baseOffset: wall.baseOffset.value,
       topOffset: wall.topOffset.value
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new LevelBoxFeature(context.number(data, "width"), context.number(data, "depth"),
-      context.decodeElementReference(context.field(data, "base")),
-      context.decodeElementReference(context.field(data, "top")), context.number(data, "baseOffset"),
-      context.number(data, "topOffset"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:LevelBoxRecord = switch JsonWire.decode<LevelBoxRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new LevelBoxFeature(data.width, data.depth, SolidFeatureTypes.fromElementRef(data.base, context),
+      SolidFeatureTypes.fromElementRef(data.top, context), data.baseOffset, data.topOffset);
+  }
 }
 
 private class ImportedStepCodec extends SolidCodec {
@@ -199,11 +237,18 @@ private class ImportedStepCodec extends SolidCodec {
 
   override public function type():String return "imported-step";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic
-    return {stepText: (cast feature: ImportedShapeFeature).stepText};
+  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+    var record:ImportedStepRecord = {stepText: (cast feature: ImportedShapeFeature).stepText};
+    return DocumentCodec.parseJson(JsonWire.encode(record));
+  }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new ImportedShapeFeature(context.string(data, "stepText"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:ImportedStepRecord = switch JsonWire.decode<ImportedStepRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new ImportedShapeFeature(data.stepText);
+  }
 }
 
 private class PinnedAssetCodec extends SolidCodec {
@@ -212,14 +257,18 @@ private class PinnedAssetCodec extends SolidCodec {
   override public function type():String return "pinned-asset";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
-    var asset:cadkit.parametric.features.PinnedAssetFeature = cast feature;
-    return {library: asset.library, sha256: asset.sha256, solids: asset.solids};
+    var asset:PinnedAssetFeature = cast feature;
+    var record:PinnedAssetRecord = {library: asset.library, sha256: asset.sha256, solids: asset.solids};
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new cadkit.parametric.features.PinnedAssetFeature(context.string(data, "library"),
-      context.string(data, "sha256"),
-      context.integer(data, "solids"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:PinnedAssetRecord = switch JsonWire.decode<PinnedAssetRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new PinnedAssetFeature(data.library, data.sha256, data.solids);
+  }
 }
 
 private class FaceCodec extends SolidCodec {
@@ -229,17 +278,21 @@ private class FaceCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var face:FaceFeature = cast feature;
-    return {
+    var record:FaceRecord = {
       source: context.featureId(face.source),
       index: face.index,
-      fingerprint: DocumentCodec.encodeFingerprint(face.fingerprintData())
+      fingerprint: DocumentCodec.toFingerprintRecord(face.fingerprintData())
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var fingerprint = context.optionalField(data, "fingerprint");
-    return new FaceFeature(context.feature(context.integer(data, "source")), context.integer(data, "index"),
-      fingerprint == null ? null : DocumentCodec.decodeFingerprint(fingerprint, CadKit.ShapeKind.Face));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:FaceRecord = switch JsonWire.decode<FaceRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new FaceFeature(context.feature(data.source), data.index,
+      data.fingerprint == null ? null : DocumentCodec.fromFingerprintRecord(data.fingerprint, CadKit.ShapeKind.Face));
   }
 }
 
@@ -250,7 +303,7 @@ private class ExtrudeCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var extrude:ExtrudeFeature = cast feature;
-    return {
+    var record:ExtrudeRecord = {
       source: context.featureId(extrude.source),
       x: extrude.x.value,
       y: extrude.y.value,
@@ -259,15 +312,18 @@ private class ExtrudeCodec extends SolidCodec {
       reversed: extrude.reversed,
       symmetric: extrude.symmetric
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var source = context.feature(context.integer(data, "source"));
-    var x = context.number(data, "x"), y = context.number(data, "y"), z = context.number(data, "z");
-    if (context.optionalField(data, "amount") == null) return new ExtrudeFeature(source, x, y, z);
-    return ExtrudeFeature.along(source, context.number(data, "amount"), new Vector(x, y, z),
-      context.boolean(data, "reversed"),
-      context.boolean(data, "symmetric"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:ExtrudeRecord = switch JsonWire.decode<ExtrudeRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    var source = context.feature(data.source);
+    if (data.amount == null) return new ExtrudeFeature(source, data.x, data.y, data.z);
+    return ExtrudeFeature.along(source, data.amount, new Vector(data.x, data.y, data.z), data.reversed,
+      data.symmetric);
   }
 }
 
@@ -278,18 +334,22 @@ private class PocketCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var pocket:PocketFeature = cast feature;
-    return {
+    var record:PocketRecord = {
       target: context.featureId(pocket.target),
       profile: context.featureId(pocket.profile),
       mode: pocket.mode,
       depth: pocket.depth.value
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new PocketFeature(context.feature(context.integer(data, "target")),
-      context.feature(context.integer(data, "profile")),
-      context.string(data, "mode"), context.number(data, "depth"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:PocketRecord = switch JsonWire.decode<PocketRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new PocketFeature(context.feature(data.target), context.feature(data.profile), data.mode, data.depth);
+  }
 }
 
 private class RevolveCodec extends SolidCodec {
@@ -299,7 +359,7 @@ private class RevolveCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var revolve:RevolveFeature = cast feature;
-    return {
+    var record:RevolveRecord = {
       source: context.featureId(revolve.source),
       originX: revolve.originX.value,
       originY: revolve.originY.value,
@@ -309,13 +369,17 @@ private class RevolveCodec extends SolidCodec {
       axisZ: revolve.axisZ.value,
       angle: revolve.angle.value
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new RevolveFeature(context.feature(context.integer(data, "source")), context.number(data, "originX"),
-      context.number(data, "originY"), context.number(data, "originZ"), context.number(data, "axisX"),
-      context.number(data, "axisY"),
-      context.number(data, "axisZ"), context.number(data, "angle"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:RevolveRecord = switch JsonWire.decode<RevolveRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new RevolveFeature(context.feature(data.source), data.originX, data.originY, data.originZ, data.axisX,
+      data.axisY, data.axisZ, data.angle);
+  }
 }
 
 private class FilletCodec extends SolidCodec {
@@ -323,22 +387,28 @@ private class FilletCodec extends SolidCodec {
 
   override public function type():String return "fillet";
 
-  override public function ownedReferences(feature:Feature):Array<TopologyReference> return (cast feature:FilletFeature)
-    .edgeReferences;
+  override public function ownedReferences(feature:Feature):Array<TopologyReference>
+    return (cast feature:FilletFeature).edgeReferences;
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var fillet:FilletFeature = cast feature;
-    return {
+    var record:EdgeFinishRecord = {
       source: context.featureId(fillet.source),
-      radius: fillet.radius.value,
-      selection: context.encodeSelection(fillet.selection),
+      size: fillet.radius.value,
+      selection: SolidFeatureTypes.toSelection(fillet.selection),
       edges: SolidFeatureTypes.encodeEdges(fillet.edgeReferences)
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new FilletFeature(context.feature(context.integer(data, "source")), context.number(data, "radius"), null,
-      SolidFeatureTypes.decodeEdges(data), SolidFeatureTypes.optionalSelection(data, context));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:EdgeFinishRecord = switch JsonWire.decode<EdgeFinishRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new FilletFeature(context.feature(data.source), data.size, null,
+      SolidFeatureTypes.decodeEdges(data.edges), SolidFeatureTypes.fromSelection(data.selection));
+  }
 }
 
 private class ChamferCodec extends SolidCodec {
@@ -346,22 +416,28 @@ private class ChamferCodec extends SolidCodec {
 
   override public function type():String return "chamfer";
 
-  override public function ownedReferences(feature:Feature):Array<TopologyReference> return (cast feature:ChamferFeature)
-    .edgeReferences;
+  override public function ownedReferences(feature:Feature):Array<TopologyReference>
+    return (cast feature:ChamferFeature).edgeReferences;
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var chamfer:ChamferFeature = cast feature;
-    return {
+    var record:EdgeFinishRecord = {
       source: context.featureId(chamfer.source),
-      distance: chamfer.distance.value,
-      selection: context.encodeSelection(chamfer.selection),
+      size: chamfer.distance.value,
+      selection: SolidFeatureTypes.toSelection(chamfer.selection),
       edges: SolidFeatureTypes.encodeEdges(chamfer.edgeReferences)
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new ChamferFeature(context.feature(context.integer(data, "source")), context.number(data, "distance"), null,
-      SolidFeatureTypes.decodeEdges(data), SolidFeatureTypes.optionalSelection(data, context));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:EdgeFinishRecord = switch JsonWire.decode<EdgeFinishRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new ChamferFeature(context.feature(data.source), data.size, null,
+      SolidFeatureTypes.decodeEdges(data.edges), SolidFeatureTypes.fromSelection(data.selection));
+  }
 }
 
 private class RotationCodec extends SolidCodec {
@@ -371,18 +447,23 @@ private class RotationCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var rotation:RotationFeature = cast feature;
-    return {
+    var record:RotationRecord = {
       source: context.featureId(rotation.source),
-      pivot: context.encodeVector(rotation.pivot),
-      axis: context.encodeVector(rotation.axis),
+      pivot: SolidFeatureTypes.toVector(rotation.pivot),
+      axis: SolidFeatureTypes.toVector(rotation.axis),
       angle: rotation.angle.value
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new RotationFeature(context.feature(context.integer(data, "source")),
-      context.decodeVector(context.field(data, "pivot")),
-      context.decodeVector(context.field(data, "axis")), context.number(data, "angle"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:RotationRecord = switch JsonWire.decode<RotationRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new RotationFeature(context.feature(data.source), SolidFeatureTypes.fromVector(data.pivot),
+      SolidFeatureTypes.fromVector(data.axis), data.angle);
+  }
 }
 
 private class MirrorCodec extends SolidCodec {
@@ -392,18 +473,23 @@ private class MirrorCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var mirror:MirrorFeature = cast feature;
-    return {
+    var record:MirrorRecord = {
       source: context.featureId(mirror.source),
-      planeOrigin: context.encodeVector(mirror.planeOrigin),
-      planeNormal: context.encodeVector(mirror.planeNormal),
+      planeOrigin: SolidFeatureTypes.toVector(mirror.planeOrigin),
+      planeNormal: SolidFeatureTypes.toVector(mirror.planeNormal),
       mode: mirror.mode
     };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new MirrorFeature(context.feature(context.integer(data, "source")),
-      context.decodeVector(context.field(data, "planeOrigin")),
-      context.decodeVector(context.field(data, "planeNormal")), context.string(data, "mode"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:MirrorRecord = switch JsonWire.decode<MirrorRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new MirrorFeature(context.feature(data.source), SolidFeatureTypes.fromVector(data.planeOrigin),
+      SolidFeatureTypes.fromVector(data.planeNormal), data.mode);
+  }
 }
 
 private class BooleanCodec extends SolidCodec {
@@ -418,18 +504,26 @@ private class BooleanCodec extends SolidCodec {
       case Cut: "cut";
       case Common: "common";
     };
-    return {first: context.featureId(value.first), second: context.featureId(value.second), operation: operation};
+    var record:BooleanRecord = {
+      first: context.featureId(value.first),
+      second: context.featureId(value.second),
+      operation: operation
+    };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var operation = switch context.string(data, "operation") {
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:BooleanRecord = switch JsonWire.decode<BooleanRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    var operation = switch data.operation {
       case "fuse": BooleanOperation.Fuse;
       case "cut": BooleanOperation.Cut;
       case "common": BooleanOperation.Common;
       case other: throw new ParametricError("unsupported boolean operation: " + other);
     };
-    return new BooleanFeature(context.feature(context.integer(data, "first")),
-      context.feature(context.integer(data, "second")), operation);
+    return new BooleanFeature(context.feature(data.first), context.feature(data.second), operation);
   }
 }
 
@@ -440,12 +534,20 @@ private class DefinitionOutputCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var output:DefinitionOutputFeature = cast feature;
-    return {instance: context.encodeElementReference(output.instance), output: output.outputName};
+    var record:DefinitionOutputRecord = {
+      instance: SolidFeatureTypes.toElementRef(output.instance),
+      output: output.outputName
+    };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new DefinitionOutputFeature(context.decodeElementReference(context.field(data, "instance")),
-      context.string(data, "output"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:DefinitionOutputRecord = switch JsonWire.decode<DefinitionOutputRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new DefinitionOutputFeature(SolidFeatureTypes.fromElementRef(data.instance, context), data.output);
+  }
 }
 
 private class ToolCollectionCodec extends SolidCodec {
@@ -455,17 +557,19 @@ private class ToolCollectionCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var collection:ToolCollectionFeature = cast feature;
-    return {tools: [for (tool in collection.tools) context.featureId(tool)], labels: collection.labels.copy()};
+    var record:ToolCollectionRecord = {
+      tools: [for (tool in collection.tools) context.featureId(tool)],
+      labels: collection.labels.copy()
+    };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var labels:Array<String> = [];
-    for (label in context.array(data, "labels")) {
-      if (!(label is String)) throw new ParametricError("document tool label is not a string");
-      labels.push(cast label);
-    }
-    return new ToolCollectionFeature([for (id in context.array(data, "tools"))
-      context.feature((cast id:Float).toInt())], labels);
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:ToolCollectionRecord = switch JsonWire.decode<ToolCollectionRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return new ToolCollectionFeature([for (id in data.tools) context.feature(id)], data.labels);
   }
 }
 
@@ -488,181 +592,127 @@ private class ConstrainedSketchCodec extends SolidCodec {
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var value:ConstrainedSketchFeature = cast feature;
     var sketch = value.sketch();
-    var constraints:Array<JsonValue> = [];
+    var constraints:Array<SketchConstraintRecord> = [];
     for (constraint in sketch.constraints()) {
       var number = constraint.value;
       // A driving dimension saves its current value, in the sketch's units.
       if (!constraint.reference && SketchConstraint.isLengthDimension(constraint.kind))
         number = UnitConversion.fromCanonical(value.dimension(constraint.id).value, ParameterKind.Length, sketch.units);
       else if (!constraint.reference && constraint.kind == "angle") number = value.dimension(constraint.id).value;
-      var recordFields:Array<JsonField> = [
-        new JsonField("id", JsonValue.Text(constraint.id)),
-        new JsonField("kind", JsonValue.Text(constraint.kind)),
-        new JsonField("first", JsonValue.Text(constraint.first)),
-        new JsonField("second", constraint.second == null ? JsonValue.Null : JsonValue.Text(constraint.second)),
-        new JsonField("third", constraint.third == null ? JsonValue.Null : JsonValue.Text(constraint.third)),
-        new JsonField("value", JsonValue.Number(number))
-      ];
-      if (constraint.reference) recordFields.push(new JsonField("reference", JsonValue.Bool(true)));
-      if (constraint.inactive) recordFields.push(new JsonField("inactive", JsonValue.Bool(true)));
-      constraints.push(JsonValue.Object(JsonObject.of(recordFields)));
+      constraints.push({
+        id: constraint.id,
+        kind: constraint.kind,
+        first: constraint.first,
+        second: constraint.second,
+        third: constraint.third,
+        value: number,
+        reference: constraint.reference,
+        inactive: constraint.inactive
+      });
     }
-    var entities:Array<JsonValue> = [];
-    for (entity in sketch.entities()) {
-      var entityFields:Array<JsonField> = [
-        new JsonField("id", JsonValue.Text(entity.id)),
-        new JsonField("kind", JsonValue.Text(entity.kind)),
-        new JsonField("first", JsonValue.Text(entity.first)),
-        new JsonField("second", entity.second == null ? JsonValue.Null : JsonValue.Text(entity.second)),
-        new JsonField("third", entity.third == null ? JsonValue.Null : JsonValue.Text(entity.third)),
-        new JsonField("radius", JsonValue.Number(entity.radius)),
-        new JsonField("clockwise", JsonValue.Bool(entity.clockwise)),
-        new JsonField("construction", JsonValue.Bool(entity.construction))
-      ];
-      if (entity.fourth != null) entityFields.push(new JsonField("fourth", JsonValue.Text(entity.fourth)));
-      if (entity.kind == "spline") {
-        entityFields.push(new JsonField("controls", JsonValue.List([for (c in entity.controls) JsonValue.Text(c)])));
-        entityFields.push(new JsonField("degree", JsonValue.Integer(Int64.ofInt(entity.degree))));
-      }
-      entities.push(JsonValue.Object(JsonObject.of(entityFields)));
-    }
-    var resultFields:Array<JsonField> = [
-      new JsonField("units", JsonValue.Text(sketch.units)),
-      new JsonField("plane", JsonValue.Object(JsonObject.of([
-        new JsonField("origin", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.origin))),
-        new JsonField("xDirection", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.xDirection))),
-        new JsonField("normal", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.normal)))
-      ]))),
-      new JsonField("settings", JsonValue.Object(JsonObject.of([
-        new JsonField("tolerance", JsonValue.Number(sketch.settings.tolerance)),
-        new JsonField("rankTolerance", JsonValue.Number(sketch.settings.rankTolerance)),
-        new JsonField("maxIterations", JsonValue.Integer(Int64.ofInt(sketch.settings.maxIterations))),
-        new JsonField("initialDamping", JsonValue.Number(sketch.settings.initialDamping))
-      ]))),
-      new JsonField("points", JsonValue.List([
-        for (point in sketch.points()) JsonValue.Object(JsonObject.of([
-          new JsonField("id", JsonValue.Text(point.id)),
-          new JsonField("x", JsonValue.Number(point.x)),
-          new JsonField("y", JsonValue.Number(point.y))
-        ]))
-      ])),
-      new JsonField("entities", JsonValue.List(entities)),
-      new JsonField("constraints", JsonValue.List(constraints)),
-      new JsonField("support",
-        value.support == null ? JsonValue.Null : JsonValue.Integer(Int64.ofInt(context.featureId(value.support)))),
-      new JsonField("supportSelection", DocumentCodec.toJsonValue(context.encodeSelection(value.supportSelection))),
-      new JsonField("supportFaceFingerprint", value.supportFaceReference == null ? JsonValue.Null
-        : DocumentCodec.toJsonValue(DocumentCodec.encodeFingerprint(value.supportFaceReference.fingerprintData()))),
-      new JsonField("supportXDirection", value.supportXDirection == null ? JsonValue.Null
-        : DocumentCodec.toJsonValue(context.encodeVector(value.supportXDirection))),
-      new JsonField("supportOffset", JsonValue.Number(value.supportOffset)),
-      new JsonField("supportFlipped", JsonValue.Bool(value.supportFlipped))
-    ];
-    var regions = value.selectedRegions();
-    if (regions != null) resultFields.push(new JsonField("regions",
-      JsonValue.List([for (r in regions) JsonValue.Text(r)])));
+    var entities:Array<SketchEntityRecord> = [for (entity in sketch.entities()) {
+      id: entity.id,
+      kind: entity.kind,
+      first: entity.first,
+      second: entity.second,
+      third: entity.third,
+      fourth: entity.fourth,
+      radius: entity.radius,
+      clockwise: entity.clockwise,
+      construction: entity.construction,
+      controls: entity.kind == "spline" ? entity.controls.copy() : null,
+      degree: entity.kind == "spline" ? entity.degree : 0
+    }];
     var externals = value.externals();
-    if (externals.length > 0) {
-      var records:Array<JsonValue> = [];
-      for (external in externals) {
+    var externalRecords:Null<Array<SketchExternalRecord>> = externals.length == 0
+      ? null : [for (external in externals) {
         var reference = external.reference;
         var fingerprint = reference == null ? external.fingerprint : reference.fingerprintData();
-        var itemFields:Array<JsonField> = [
-          new JsonField("id", JsonValue.Text(external.id)),
-          new JsonField("kind", JsonValue.Text(external.kind)),
-          new JsonField("shape", JsonValue.Text(external.shape)),
-          new JsonField("source", external.source == null ? JsonValue.Null
-            : JsonValue.Integer(Int64.ofInt(context.featureId(external.source)))),
-          new JsonField("mode", JsonValue.Text(external.mode)),
-          new JsonField("axis", JsonValue.Integer(Int64.ofInt(external.axis))),
-          new JsonField("fingerprint", fingerprint == null ? JsonValue.Null
-            : DocumentCodec.toJsonValue(DocumentCodec.encodeFingerprint(fingerprint)))
-        ];
-        if (external.group != "") itemFields.push(new JsonField("group", JsonValue.Text(external.group)));
-        records.push(JsonValue.Object(JsonObject.of(itemFields)));
-      }
-      resultFields.push(new JsonField("externals", JsonValue.List(records)));
-    }
-    return JsonValue.Object(JsonObject.of(resultFields));
+        {
+          id:external.id,
+            kind:external.kind,
+            shape:external.shape,
+            source:external.source == null ? null : context.featureId(external.source),
+            mode:external.mode,
+            axis:external.axis,
+            fingerprint:DocumentCodec.toFingerprintRecord(fingerprint),
+            group:external.group
+        };
+      }];
+    var regions = value.selectedRegions();
+    var record:ConstrainedSketchRecord = {
+      units: sketch.units,
+      plane: SolidFeatureTypes.toPlane(sketch.plane),
+      settings: {
+        tolerance: sketch.settings.tolerance,
+        rankTolerance: sketch.settings.rankTolerance,
+        maxIterations: sketch.settings.maxIterations,
+        initialDamping: sketch.settings.initialDamping
+      },
+      points: [for (point in sketch.points()) {id: point.id, x: point.x, y: point.y}],
+      entities: entities,
+      constraints: constraints,
+      support: value.support == null ? null : context.featureId(value.support),
+      supportSelection: SolidFeatureTypes.toSelection(value.supportSelection),
+      supportFaceFingerprint: value.supportFaceReference == null ? null
+        : DocumentCodec.toFingerprintRecord(value.supportFaceReference.fingerprintData()),
+      supportXDirection: value.supportXDirection == null ? null : SolidFeatureTypes.toVector(value.supportXDirection),
+      supportOffset: value.supportOffset,
+      supportFlipped: value.supportFlipped,
+      regions: regions == null ? null : regions.copy(),
+      externals: externalRecords
+    };
+    return DocumentCodec.parseJson(JsonWire.encode(record));
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var plane = context.field(data, "plane"), settings = context.field(data, "settings");
-    var sketch = new ConstrainedSketch(new Plane(context.decodeVector(context.field(plane, "origin")),
-      context.decodeVector(context.field(plane, "xDirection")), context.decodeVector(context.field(plane, "normal"))),
-      context.string(data, "units"),
-      new SolverSettings(context.number(settings, "tolerance"), context.number(settings, "rankTolerance"),
-      context.integer(settings, "maxIterations"), context.number(settings, "initialDamping")));
-    for (point in context.array(data, "points"))
-      sketch.addPoint(new SketchPoint(context.string(point, "id"), context.number(point, "x"),
-        context.number(point, "y")));
-    for (value in context.array(data, "entities")) sketch.addEntity(switch context.string(value, "kind") {
-      case "line": SketchEntity.line(context.string(value, "id"), context.string(value, "first"),
-        context.string(value, "second"),
-        context.boolean(value, "construction"));
-      case "circle": SketchEntity.circle(context.string(value, "id"), context.string(value, "first"),
-        context.number(value, "radius"),
-        context.boolean(value, "construction"));
-      case "arc": SketchEntity.arc(context.string(value, "id"), context.string(value, "first"),
-        context.string(value, "second"), context.string(value, "third"), context.boolean(value, "clockwise"),
-        context.boolean(value, "construction"));
-      case "spline":
-        var controlRecords = context.array(value, "controls");
-        SketchEntity.spline(context.string(value, "id"), [for (control in controlRecords) '$control'],
-          context.integer(value, "degree"), context.boolean(value, "construction"));
-      case "conic": SketchEntity.conic(context.string(value, "id"), context.string(value, "first"),
-        context.string(value, "second"), context.string(value, "third"), context.number(value, "radius"),
-        context.boolean(value, "construction"));
-      case "ellipse": SketchEntity.ellipse(context.string(value, "id"), context.string(value, "first"),
-        context.string(value, "second"), context.number(value, "radius"), context.boolean(value, "construction"));
-      case "ellipseArc": SketchEntity.ellipseArc(context.string(value, "id"), context.string(value, "first"),
-        context.string(value, "second"), context.number(value, "radius"), context.string(value, "third"),
-        context.string(value, "fourth"), context.boolean(value, "clockwise"), context.boolean(value, "construction"));
+  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+    var data:ConstrainedSketchRecord = switch JsonWire.decode<ConstrainedSketchRecord>(DocumentCodec.wireText(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    var sketch = new ConstrainedSketch(SolidFeatureTypes.fromPlane(data.plane), data.units,
+      new SolverSettings(data.settings.tolerance, data.settings.rankTolerance, data.settings.maxIterations,
+      data.settings.initialDamping));
+    for (point in data.points) sketch.addPoint(new SketchPoint(point.id, point.x, point.y));
+    for (entity in data.entities) sketch.addEntity(switch entity.kind {
+      case "line": SketchEntity.line(entity.id, entity.first, entity.second ?? "", entity.construction);
+      case "circle": SketchEntity.circle(entity.id, entity.first, entity.radius, entity.construction);
+      case "arc": SketchEntity.arc(entity.id, entity.first, entity.second ?? "", entity.third ?? "",
+        entity.clockwise, entity.construction);
+      case "spline": SketchEntity.spline(entity.id, entity.controls ?? [], entity.degree, entity.construction);
+      case "conic": SketchEntity.conic(entity.id, entity.first, entity.second ?? "", entity.third ?? "",
+        entity.radius, entity.construction);
+      case "ellipse": SketchEntity.ellipse(entity.id, entity.first, entity.second ?? "", entity.radius,
+        entity.construction);
+      case "ellipseArc": SketchEntity.ellipseArc(entity.id, entity.first, entity.second ?? "", entity.radius,
+        entity.third ?? "", entity.fourth ?? "", entity.clockwise, entity.construction);
       case _: throw new ParametricError("unsupported constrained sketch entity");
     });
-    for (value in context.array(data, "constraints")) {
-      var constraint = SketchConstraint.raw(context.string(value, "id"), context.string(value, "kind"),
-        context.string(value, "first"),
-        context.optionalString(value, "second"), context.optionalString(value, "third"),
-        context.number(value, "value"));
-      var reference = context.optionalBool(value, "reference", false);
-      var inactive = context.optionalBool(value, "inactive", false);
-      var restored = reference ? constraint.asReference() : constraint;
-      sketch.addConstraint(inactive ? restored.asInactive() : restored);
+    for (item in data.constraints) {
+      var constraint = SketchConstraint.raw(item.id, item.kind, item.first, item.second, item.third, item.value);
+      var restored = item.reference ? constraint.asReference() : constraint;
+      sketch.addConstraint(item.inactive ? restored.asInactive() : restored);
     }
-    var support = context.optionalField(data, "support");
     var feature:ConstrainedSketchFeature;
-    if (support == null) {
+    if (data.support == null) {
       feature = new ConstrainedSketchFeature(sketch);
     } else {
-      var selection = context.optionalField(data, "supportSelection");
-      var face = context.optionalField(data, "supportFaceFingerprint");
-      feature = new ConstrainedSketchFeature(sketch, context.feature(context.integer(data, "support")),
-        selection == null ? null : context.decodeSelection(selection),
-        context.decodeVector(context.field(data, "supportXDirection")),
-        context.number(data, "supportOffset"), context.boolean(data, "supportFlipped"), null,
-        face == null ? null : DocumentCodec.decodeFingerprint(face, CadKit.ShapeKind.Face));
+      var xDir = data.supportXDirection;
+      if (xDir == null) throw new ParametricError("document field is missing: supportXDirection");
+      feature = new ConstrainedSketchFeature(sketch, context.feature(data.support),
+        SolidFeatureTypes.fromSelection(data.supportSelection), SolidFeatureTypes.fromVector(xDir),
+        data.supportOffset, data.supportFlipped, null,
+        data.supportFaceFingerprint == null ? null
+        : DocumentCodec.fromFingerprintRecord(data.supportFaceFingerprint, CadKit.ShapeKind.Face));
     }
-    var regionRecords = context.optionalArray(data, "regions");
-    if (regionRecords != null) {
-      var names:Array<String> = [];
-      for (name in regionRecords) names.push('$name');
-      feature.restoreRegionSelection(names);
-    }
-    var externalRecords = context.optionalArray(data, "externals");
-    if (externalRecords != null) {
-      var externals:Array<ExternalGeometry> = [];
-      for (value in externalRecords) {
-        var sourceValue = context.optionalField(value, "source");
-        var fingerprintValue = context.optionalField(value, "fingerprint");
-        var kind = context.string(value, "kind");
-        externals.push(new ExternalGeometry(context.string(value, "id"), kind, context.string(value, "shape"),
-          sourceValue == null ? null : context.feature(context.integer(value, "source")), context.string(value, "mode"),
-          context.integer(value, "axis"),
-          fingerprintValue == null ? null : DocumentCodec.decodeFingerprint(fingerprintValue,
-          kind == "vertex" ? CadKit.ShapeKind.Vertex : CadKit.ShapeKind.Edge),
-          context.has(value, "group") ? context.string(value, "group") : ""));
-      }
+    if (data.regions != null) feature.restoreRegionSelection(data.regions);
+    if (data.externals != null) {
+      var externals:Array<ExternalGeometry> = [
+        for (external in data.externals) new ExternalGeometry(external.id, external.kind, external.shape,
+          external.source == null ? null : context.feature(external.source), external.mode, external.axis,
+          external.fingerprint == null ? null : DocumentCodec.fromFingerprintRecord(external.fingerprint,
+          external.kind == "vertex" ? CadKit.ShapeKind.Vertex : CadKit.ShapeKind.Edge), external.group)
+      ];
       feature.restoreExternals(externals);
     }
     return feature;

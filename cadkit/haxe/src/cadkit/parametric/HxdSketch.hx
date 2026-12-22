@@ -18,21 +18,21 @@ class HxdSketch {
   public static function build(data:HxdPartConstrained, plane:Plane, mmPerUnit:Float):ConstrainedSketchFeature {
     final sketch = new ConstrainedSketch(plane);
     for (p in data.point)
-      sketch.addPoint(new SketchPoint(id(p.header), p.x.amount / mmPerUnit, p.y.amount / mmPerUnit));
+      sketch.addPoint(new SketchPoint(id(p.header), p.x.value / mmPerUnit, p.y.value / mmPerUnit));
     for (l in data.line)
       sketch.addEntity(SketchEntity.line(id(l.header), l.start, l.end));
     for (a in data.arc)
       sketch.addEntity(SketchEntity.arc(id(a.header), a.center, a.start, a.end, a.clockwise));
     for (c in data.circle)
-      sketch.addEntity(SketchEntity.circle(id(c.header), c.center, c.radius.amount / mmPerUnit));
+      sketch.addEntity(SketchEntity.circle(id(c.header), c.center, c.radius.value / mmPerUnit));
 
     for (c in data.fixed) sketch.addConstraint(SketchConstraint.fixed(id(c.header), c.point));
     for (c in data.horizontal) sketch.addConstraint(SketchConstraint.horizontal(id(c.header), c.line));
     for (c in data.vertical) sketch.addConstraint(SketchConstraint.vertical(id(c.header), c.line));
     for (c in data.distance)
-      sketch.addConstraint(SketchConstraint.distance(id(c.header), c.start, c.end, c.length.amount / mmPerUnit));
+      sketch.addConstraint(SketchConstraint.distance(id(c.header), c.start, c.end, c.length.value / mmPerUnit));
     for (c in data.radius)
-      sketch.addConstraint(SketchConstraint.radius(id(c.header), c.entity, c.length.amount / mmPerUnit));
+      sketch.addConstraint(SketchConstraint.radius(id(c.header), c.entity, c.length.value / mmPerUnit));
     for (c in data.parallel) sketch.addConstraint(SketchConstraint.parallel(id(c.header), c.first, c.second));
     for (c in data.perpendicular) sketch.addConstraint(SketchConstraint.perpendicular(id(c.header), c.first, c.second));
     for (c in data.equal) sketch.addConstraint(SketchConstraint.equal(id(c.header), c.first, c.second));

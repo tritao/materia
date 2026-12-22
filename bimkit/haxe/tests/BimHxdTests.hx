@@ -73,9 +73,9 @@ class BimHxdTests {
 
       // Verify level elevations (including formula Roof Level = Upper Level + 3m)
       final hxdLevels = hxd.facility.site[0].building[0].level;
-      near(hxdLevels[0].elevation.amount, 0.0, "ground level elevation");
-      near(hxdLevels[1].elevation.amount, 3200.0, "upper level elevation");
-      near(hxdLevels[2].elevation.amount, 6200.0, "roof level formula elevation");
+      near(hxdLevels[0].elevation.value, 0.0, "ground level elevation");
+      near(hxdLevels[1].elevation.value, 3200.0, "upper level elevation");
+      near(hxdLevels[2].elevation.value, 6200.0, "roof level formula elevation");
 
       // Verify exact wall volume & placement parity across all 5 walls
       final hxdElements = hxdModel.cad.allElements();
@@ -371,7 +371,7 @@ facility "Workshop Annex" #a001 {
     final doc = BimHxdDocument.parse(source).unwrap();
     defer doc.close();
     final levels = doc.facility.site[0].building[0].level;
-    near(levels[1].elevation.amount, 3048.0, "10ft converts to 3048mm");
+    near(levels[1].elevation.value, 3048.0, "10ft converts to 3048mm");
 
     final wall = doc.elementByBlockId("a401");
     final win = doc.elementByBlockId("a501");

@@ -59,21 +59,55 @@ class Shape {
     return primitive(new Shape(CadKit.sphereChecked(radius)), "sphere", ShapeKey.number(radius));
   }
 
-  public static function importStep(path:String):Shape {
-    // The key is the file's content, so the same file elsewhere (or edited in place) is the right entry.
-    var content = std.fs.Files.read(path).unwrap();
-    return primitive(new Shape(CadKit.stepImportChecked(path)), "step", ShapeKey.bytesHash(content));
+  /** Non-throwing variant of `importStep`. */
+  public static function tryImportStep(path:String):std.Result<Shape, CadKitError> {
+    var content = switch std.fs.Files.read(path) {
+      case Ok(bytes): bytes;
+      case Err(error):
+        return Err(CadKitError.failure(error, "importStep", 'cannot read $path: $error'));
+    };
+    try {
+      return Ok(primitive(new Shape(CadKit.stepImportChecked(path)), "step", ShapeKey.bytesHash(content)));
+    } catch (error:CadKitError) {
+      return Err(error);
+    }
+  }
+
+  public static function importStep(path:String):Shape return switch tryImportStep(path) {
+    case Ok(shape): shape;
+    case Err(error): throw error;
+  };
+
+  /** Non-throwing variant of `importStepText`. */
+  public static function tryImportStepText(text:String):std.Result<Shape, CadKitError> {
+    try {
+      return Ok(primitive(new Shape(CadKit.stepImportTextChecked(text)),
+        "step",
+        ShapeKey.bytesHash(std.bytes.Bytes.ofString(text))));
+    } catch (error:CadKitError) {
+      return Err(error);
+    }
   }
 
   /** Import an authored STEP text payload without relying on its original file path. */
-  public static function importStepText(text:String):Shape {
-    return primitive(new Shape(CadKit.stepImportTextChecked(text)),
-      "step",
-      ShapeKey.bytesHash(std.bytes.Bytes.ofString(text)));
+  public static function importStepText(text:String):Shape return switch tryImportStepText(text) {
+    case Ok(shape): shape;
+    case Err(error): throw error;
+  };
+
+  /** Non-throwing variant of `exportStep`. */
+  public function tryExportStep(path:String):std.Result<Void, CadKitError> {
+    try {
+      CadKit.stepExportChecked(native.borrow(), path);
+      return Ok();
+    } catch (error:CadKitError) {
+      return Err(error);
+    }
   }
 
-  public function exportStep(path:String):Void {
-    CadKit.stepExportChecked(native.borrow(), path);
+  public function exportStep(path:String):Void switch tryExportStep(path) {
+    case Ok(_):
+    case Err(error): throw error;
   }
 
   /** Explicit shape finalization, preserving aliases and threaded-face history.

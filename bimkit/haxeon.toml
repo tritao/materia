@@ -12,6 +12,7 @@ cadkit = { path = "../cadkit" }
 haxeon-document = { path = "../haxeon/packages/document" }
 haxeon-expression = { path = "../haxeon/packages/expression" }
 haxeon-schema = { path = "../haxeon/packages/schema" }
+spatialkit = { path = "../spatialkit" }
 
 [[generate]]
 kind = "hxd-schema"
@@ -19,6 +20,7 @@ input = "schemas/facility.schema.hxd"
 package = "bimkit"
 name = "BimHxdSchema"
 prefix = "Hxd"
+unitTypes = { length = "spatialkit.Millimetres", angle = "spatialkit.Radians" }
 
 [format]
 indent = "spaces"

@@ -36,6 +36,7 @@ kind = "hxd-schema"
 input = "schemas/parametric.schema.hxd"
 package = "cadkit.parametric"
 name = "DocumentHxdSchema"
+unitTypes = { length = "spatialkit.Millimetres", angle = "spatialkit.Radians" }
 
 [format]
 indent = "spaces"
