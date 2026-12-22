@@ -82,6 +82,8 @@ jobs:
         run: haxeon/scripts/haxeon ffi sync --check --workspace materia.workspace.toml
       - name: Type-check workspace projects
         run: haxeon/scripts/haxeon workspace check --workspace materia.workspace.toml --jobs 4 --compilers 2
+      - name: Compile app bytecode
+        run: haxeon/scripts/haxeon build --project app --compiler-only && rm -rf app/build
       - name: Run pure-Haxe test suites
         run: |
           set -euo pipefail
