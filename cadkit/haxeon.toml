@@ -23,6 +23,14 @@ cmake = { target = "cadkit-core", inputs = ["native/CMakeLists.txt", "CMakeLists
 interfaces = ["haxe/abi/CadKit.hxi"]
 projections = ["haxe/abi/CadKit.hxmap"]
 
+[[ffi.audit]]
+header = "core/include/cadkit.h"
+output = "haxe/abi/CadKit.hxi"
+library = "cadkit-core"
+interface = "CadKit"
+profile = "portable"
+sourceLabel = "core/include/cadkit.h"
+
 [[generate]]
 kind = "hxd-schema"
 input = "schemas/parametric.schema.hxd"

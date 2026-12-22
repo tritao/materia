@@ -74,6 +74,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-haxeon
+      - name: Check FFI ABI stamps
+        run: haxeon/scripts/haxeon ffi sync --check --workspace materia.workspace.toml
       - name: Run pure-Haxe test suites
         run: |
           set -euo pipefail

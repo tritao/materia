@@ -18,6 +18,15 @@ cmake = { target = "stockkit_core", inputs = ["native/CMakeLists.txt", "native/i
 [ffi]
 interfaces = ["native/bindings/stockkit.hxi"]
 
+[[ffi.audit]]
+header = "native/bindings/stockkit_import.h"
+output = "native/bindings/stockkit.hxi"
+library = "stockkit_core"
+interface = "StockKitNative"
+profile = "portable"
+includes = ["native/include"]
+sourceLabel = "native/bindings/stockkit_import.h"
+
 [format]
 indent = "spaces"
 indentWidth = 2

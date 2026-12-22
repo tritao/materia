@@ -15,3 +15,12 @@ cmake = { target = "kinematicskit_core", inputs = ["CMakeLists.txt", "include/ki
 
 [ffi]
 interfaces = ["bindings/kinematicskit.hxi"]
+
+[[ffi.audit]]
+header = "bindings/kinematicskit_import.h"
+output = "bindings/kinematicskit.hxi"
+library = "kinematicskit_core"
+interface = "KinematicsKitNative"
+profile = "portable"
+includes = ["include"]
+sourceLabel = "native/bindings/kinematicskit_import.h"

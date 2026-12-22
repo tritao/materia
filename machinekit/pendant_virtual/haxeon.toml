@@ -16,3 +16,11 @@ cmake = { target = "machinekit_pendant", inputs = ["CMakeLists.txt", "Cargo.toml
 
 [ffi]
 interfaces = ["bindings/machinekit-pendant.hxi"]
+
+[[ffi.audit]]
+header = "include/pendant_virtual.h"
+output = "bindings/machinekit-pendant.hxi"
+library = "machinekit_pendant"
+interface = "MachineKitPendant"
+profile = "portable"
+sourceLabel = "pendant_virtual/include/pendant_virtual.h"

@@ -22,3 +22,15 @@ name = "PolicySpecHxdSchema"
 [ffi]
 interfaces = ["bindings/robotkit-policy.hxi"]
 projections = ["bindings/robotkit-policy.hxmap"]
+
+[[ffi.audit]]
+header = "bindings/robotkit_policy_import.h"
+output = "bindings/robotkit-policy.hxi"
+library = "robotkit_policy"
+interface = "RobotKitPolicy"
+profile = "portable"
+depends = ["RobotKitRuntime"]
+dependencyHxi = ["../runtime/bindings/robotkit-runtime.hxi"]
+includes = ["include", "../runtime/include"]
+excludeHeaders = ["../runtime/include/robotkit_runtime.h"]
+sourceLabel = "policy/bindings/robotkit_policy_import.h"

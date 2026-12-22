@@ -17,3 +17,15 @@ visionkit = { path = "../../visionkit" }
 [ffi]
 interfaces = ["bindings/robotkit-inference.hxi"]
 projections = ["bindings/robotkit-inference.hxmap"]
+
+[[ffi.audit]]
+header = "bindings/robotkit_inference_import.h"
+output = "bindings/robotkit-inference.hxi"
+library = "robotkit_inference"
+interface = "RobotKitInference"
+profile = "portable"
+depends = ["RobotKitRuntime"]
+dependencyHxi = ["../runtime/bindings/robotkit-runtime.hxi"]
+includes = ["include", "../runtime/include"]
+excludeHeaders = ["../runtime/include/robotkit_runtime.h"]
+sourceLabel = "inference/bindings/robotkit_inference_import.h"

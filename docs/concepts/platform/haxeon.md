@@ -128,7 +128,7 @@ the source alone (see [Determinism](../foundations/determinism.md)).
 | Project CLI | `haxeon/scripts/haxeon`, `src/tools/HaxeonCli.hx`; manifests and resolution in `src/project` |
 | Build planning | `src/build` (`BuildPlanner`, `WorkspaceBuild`) |
 | Materia's workspace | `materia.workspace.toml`: every kit's test project, run with `haxeon workspace test` |
-| FFI tools | `haxeon ffi import`, `haxeon ffi audit`; each kit's `tools/update-haxeon-hxi.sh [--check]` |
+| FFI tools | `haxeon ffi import`, `haxeon ffi audit`, `haxeon ffi sync [--check] --workspace materia.workspace.toml` (declarative `[[ffi.audit]]` in each kit's `haxeon.toml`) |
 | A kit's interface | `cadkit/haxe/abi/CadKit.hxi` (generated, `portable`: one file for native and Web builds) and `CadKit.hxmap` (projection) |
 | Packages | `haxeon/packages`: `haxeon-platform`, `-gpu`, `-ui`, `-audio`, `-animation`, `-editor`, `-filesystem`, `-credentials` |
 | Live editor | `app/haxeon.live.toml` with entry `app.DevEntry`; host `src/tools/LiveHost.hx` |

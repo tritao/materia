@@ -13,6 +13,15 @@ spatialkit = { path = "../spatialkit" }
 [ffi]
 interfaces = ["native/bindings/visionkit.hxi"]
 
+[[ffi.audit]]
+header = "native/bindings/visionkit_import.h"
+output = "native/bindings/visionkit.hxi"
+library = "visionkit_core"
+interface = "VisionKitNative"
+profile = "portable"
+includes = ["native/include"]
+sourceLabel = "native/bindings/visionkit_import.h"
+
 [format]
 indent = "spaces"
 indentWidth = 2

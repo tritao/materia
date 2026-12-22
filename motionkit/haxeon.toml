@@ -17,6 +17,18 @@ cmake = { target = "motionkit_core", inputs = ["native/CMakeLists.txt", "native/
 [ffi]
 interfaces = ["native/bindings/motionkit.hxi"]
 
+[[ffi.audit]]
+header = "native/bindings/motionkit_import.h"
+output = "native/bindings/motionkit.hxi"
+library = "motionkit_core"
+interface = "MotionKitNative"
+profile = "portable"
+depends = ["TrajectoryCore"]
+dependencyHxi = ["../trajectorykit/native/bindings/trajectory-core.hxi"]
+includes = ["native/include", "../trajectorykit/native/include"]
+excludeHeaders = ["../trajectorykit/native/include/trajectory_core.h"]
+sourceLabel = "native/bindings/motionkit_import.h"
+
 [format]
 indent = "spaces"
 indentWidth = 2

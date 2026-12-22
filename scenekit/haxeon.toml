@@ -16,6 +16,71 @@ spatialkit = { path = "../spatialkit" }
 interfaces = ["scene/bindings/nativekit-scene.hxi", "scene_render/bindings/nativekit-scene-render.hxi"]
 projections = ["scene_render/bindings/nativekit-scene-render.hxmap"]
 
+[[ffi.audit]]
+header = "scene/bindings/nativekit_scene_import.h"
+output = "scene/bindings/nativekit-scene.hxi"
+library = "nativekit_scene"
+interface = "NativeKitScene"
+profile = "portable"
+includes = ["scene/include", "../haxeon/vendor/nativekit/include"]
+excludeHeaders = ["../haxeon/vendor/nativekit/include/nativekit.h"]
+sourceLabel = "scene/bindings/nativekit_scene_import.h"
+
+[[ffi.audit]]
+header = "scene_render/bindings/nativekit_scene_render_import.h"
+output = "scene_render/bindings/nativekit-scene-render.hxi"
+library = "nativekit_scene_render"
+interface = "NativeKitSceneRender"
+profile = "portable"
+depends = ["NativeKit", "NativeKitScene", "NativeKitGpu"]
+dependencyHxi = [
+  "scene/bindings/nativekit-scene.hxi",
+  "../haxeon/packages/platform/bindings/nativekit.hxi",
+  "../haxeon/packages/gpu/bindings/nativekit-gpu.hxi",
+]
+includes = [
+  "scene_render/include",
+  "scene/include",
+  "../haxeon/vendor/nativekit/modules/gpu/include",
+  "../haxeon/vendor/nativekit/include",
+]
+excludeHeaders = [
+  "scene/include/nativekit_scene.h",
+  "../haxeon/vendor/nativekit/modules/gpu/include/nativekit_gpu.h",
+  "../haxeon/vendor/nativekit/include/nativekit_graphics.h",
+  "../haxeon/vendor/nativekit/include/nativekit.h",
+]
+sourceLabel = "scene_render/bindings/nativekit_scene_render_import.h"
+
+[[ffi.audit]]
+header = "scene_interaction/bindings/nativekit_scene_interaction_import.h"
+output = "scene_interaction/bindings/nativekit-scene-interaction.hxi"
+library = "nativekit_scene_interaction"
+interface = "NativeKitSceneInteraction"
+profile = "portable"
+depends = ["NativeKitSceneRender", "NativeKitScene", "NativeKitGpu"]
+dependencyHxi = [
+  "scene/bindings/nativekit-scene.hxi",
+  "../haxeon/packages/platform/bindings/nativekit.hxi",
+  "../haxeon/packages/gpu/bindings/nativekit-gpu.hxi",
+  "scene_render/bindings/nativekit-scene-render.hxi",
+]
+includes = [
+  "scene_interaction/include",
+  "scene_render/include",
+  "scene/include",
+  "../haxeon/vendor/nativekit/modules/gpu/include",
+  "../haxeon/vendor/nativekit/include",
+]
+excludeHeaders = [
+  "scene_render/include/nativekit_scene_render.h",
+  "scene/include/nativekit_scene.h",
+  "../haxeon/vendor/nativekit/modules/gpu/include/nativekit_gpu.h",
+  "../haxeon/vendor/nativekit/include/nativekit_graphics.h",
+  "../haxeon/vendor/nativekit/include/nativekit.h",
+]
+sourceLabel = "scene_interaction/bindings/nativekit_scene_interaction_import.h"
+
 [format]
 indent = "spaces"
 indentWidth = 2

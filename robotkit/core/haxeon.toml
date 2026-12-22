@@ -17,3 +17,12 @@ trajectorykit = { path = "../../trajectorykit" }
 [ffi]
 interfaces = ["../runtime/bindings/robotkit-runtime.hxi"]
 projections = ["../runtime/bindings/robotkit-runtime.hxmap"]
+
+[[ffi.audit]]
+header = "../runtime/bindings/robotkit_runtime_import.h"
+output = "../runtime/bindings/robotkit-runtime.hxi"
+library = "robotkit_runtime"
+interface = "RobotKitRuntime"
+profile = "portable"
+includes = ["../runtime/include"]
+sourceLabel = "runtime/bindings/robotkit_runtime_import.h"

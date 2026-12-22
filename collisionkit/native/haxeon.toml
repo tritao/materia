@@ -16,3 +16,12 @@ cmake = { target = "collisionkit_core", inputs = ["CMakeLists.txt", "include/col
 
 [ffi]
 interfaces = ["bindings/collisionkit.hxi"]
+
+[[ffi.audit]]
+header = "bindings/collisionkit_import.h"
+output = "bindings/collisionkit.hxi"
+library = "collisionkit_core"
+interface = "CollisionKitNative"
+profile = "portable"
+includes = ["include"]
+sourceLabel = "native/bindings/collisionkit_import.h"

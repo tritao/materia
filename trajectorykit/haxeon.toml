@@ -14,6 +14,15 @@ cmake = { target = "trajectory_core", inputs = ["native/CMakeLists.txt", "native
 [ffi]
 interfaces = ["native/bindings/trajectory-core.hxi"]
 
+[[ffi.audit]]
+header = "native/bindings/trajectory_core_import.h"
+output = "native/bindings/trajectory-core.hxi"
+library = "trajectory_core"
+interface = "TrajectoryCore"
+profile = "portable"
+includes = ["native/include"]
+sourceLabel = "native/bindings/trajectory_core_import.h"
+
 [format]
 indent = "spaces"
 indentWidth = 2
