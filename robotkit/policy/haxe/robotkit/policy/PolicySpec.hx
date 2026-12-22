@@ -151,9 +151,14 @@ class PolicySpec {
     }
   }
 
-  // ---- JSON -------------------------------------------------------------
+  // ---- Loading & JSON ---------------------------------------------------
 
-  public static function load(path:String):PolicySpec return parse(std.fs.Files.readText(path).unwrap());
+  /** Load a policy specification from disk, dispatching `.hxd` (Haxeon Document) and `.json`. */
+  public static function load(path:String):PolicySpec {
+    final text = std.fs.Files.readText(path).unwrap();
+    if (path.toLowerCase().endsWith(".hxd")) return PolicySpecHxd.parse(text).unwrap().spec;
+    return parse(text);
+  }
 
   public static function parse(text:String):PolicySpec {
     var root = Json.parse(text).unwrap().asObject();
