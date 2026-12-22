@@ -115,4 +115,19 @@ The composite takes about 0.07 ms on an Intel Arrow Lake GPU, and the extra reso
 
 - 0.2 thins isolated edges near others; 0.45 leaves heavy bands; 0.3 reads best on the house.
 - A building's own outline fades with the wall-layer joints beside it, since the limit does not know which line matters.
-- The dots of the one-sample visibility test (`STROKE_VISIBILITY.md`) remain, fainter.
+- The dots of the one-sample visibility test (`STROKE_VISIBILITY.md`) are fixed separately, below.
+
+## Dotted lines (2026-12-22)
+
+A point of an edge is visible where one of the four pixel centres around it shows one of the edge's faces. Faces narrower
+than a pixel (a wall's layers seen from above) are missed by some centres, so the answer flipped along the edge and the
+line drew as dots. `point_visibility` now has a third answer, undecided: the edge's own part is shown at the point's
+distance, but by another face. An undecided or shown point draws with the shown share of the 13 pixels of edge around
+it. Hidden points never draw and do not count, so lines neither leak past an occluder nor fade next to one.
+
+`stroke_visibility_regression` has the case: an edge between two faces a seventh of a pixel wide. Darkening per column,
+least / median: 0 / 232 before, 92 / 215 after.
+
+The stroke pass on the house (1600 x 1000, 4x MSAA, Intel Arrow Lake) went from about 0.23 ms to an estimated 0.7 to 1 ms;
+the GPU's clock varied between runs. Skipping the stretch where all four centres show the edge's own faces saved nothing
+there.

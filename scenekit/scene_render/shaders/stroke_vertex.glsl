@@ -25,6 +25,9 @@ centroid out vec3 world_position;
 out float step_coverage;
 flat out float stroke_instance;
 flat out vec2 edge_faces;
+// The drawn segment's ends in world space, each with its distance along the view axis.
+flat out vec4 segment_start;
+flat out vec4 segment_end;
 
 // A step edge (app/plans/EDGE_SIGNIFICANCE.md) draws in proportion to its height over one pixel at its depth `w`;
 // corners and other strokes carry no step and draw fully. The pixel's world size is 2 w / (P00 * width), where P00 is
@@ -53,6 +56,8 @@ void main() {
         line_length = 0.0;
         line_half_width = stroke_view.z;
         world_position = world_a;
+        segment_start = vec4(world_a, 1.0);
+        segment_end = vec4(world_b, 1.0);
         return;
     }
     if (a.w <= 1e-5) {
@@ -64,6 +69,8 @@ void main() {
         b = mix(b, a, t);
         world_b = mix(world_b, world_a, t);
     }
+    segment_start = vec4(world_a, a.w);
+    segment_end = vec4(world_b, b.w);
     float along = clamp(stroke_coordinate.x, 0.0, 1.0);
     world_position = mix(world_a, world_b, along);
     vec2 delta = (b.xy / b.w - a.xy / a.w) * 0.5 * stroke_view.xy;

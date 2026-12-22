@@ -9,6 +9,8 @@ centroid in vec3 world_position;
 in float step_coverage;
 flat in float stroke_instance;
 flat in vec2 edge_faces;
+flat in vec4 segment_start;
+flat in vec4 segment_end;
 uniform vec4 clip_planes[32];
 uniform vec4 clip_plane_count;
 out vec4 fragment_color;
@@ -43,28 +45,36 @@ float view_distance(vec3 point) {
     return (surface_view_projection * vec4(point, 1.0)).w;
 }
 
-// Whether a point of an edge with known faces is visible: one of the four pixel centres around it shows nothing (the
-// point lies on an outline: its own face may be narrower than a pixel there, a slab's side seen at a grazing angle), or
-// one of the edge's two faces of the stroke's own part, at the point's distance within that face's change over one
-// pixel there.
-// Which face covers the point decides, not how far away another surface is: a part in front, another part's thin
-// wall, the part's own other faces, holes and silhouettes all show a different face. The distance check only rules out
-// the same face's far side (a cylinder's side face in front of its own bottom circle's back half). Off by at most a
-// pixel along an occluder's outline.
-bool shown_on_own_face(vec3 point) {
+const float POINT_HIDDEN = 0.0;
+const float POINT_UNDECIDED = 1.0;
+const float POINT_SHOWN = 2.0;
+
+// What the four pixel centres around a point of an edge with known faces say about it.
+// - Shown: one of them shows nothing (the point lies on an outline), or one of the edge's two faces of the stroke's own
+//   part, at the point's distance within that face's change over one pixel there. Which face covers the point decides,
+//   not how far away another surface is: a part in front, another part's thin wall, the part's own other faces, holes
+//   and silhouettes all show a different face. The distance only rules out the same face's far side (a cylinder's side
+//   face in front of its own bottom circle's back half).
+// - Undecided: none does, but one shows the stroke's own part at the point's distance. The edge's faces may be narrower
+//   than a pixel there, so no centre happened to land on them.
+// - Hidden: every surface shown there is in front of the point.
+float point_visibility(vec3 point) {
     vec4 clip = surface_view_projection * vec4(point, 1.0);
-    if (clip.w <= 0.0) return false;
+    if (clip.w <= 0.0) return POINT_HIDDEN;
     vec2 position = (clip.xy / clip.w * 0.5 + 0.5) * surface_viewport.xy;
     ivec2 base = ivec2(floor(position - 0.5));
+    float result = POINT_HIDDEN;
     for (int y = 0; y < 2; ++y) for (int x = 0; x < 2; ++x) {
         ivec2 q = base + ivec2(x, y);
         // The frame's edge, like empty background, hides nothing.
-        if (q.x < 1 || q.y < 1 || q.x >= int(surface_viewport.x) - 1 || q.y >= int(surface_viewport.y) - 1) return true;
+        if (q.x < 1 || q.y < 1 || q.x >= int(surface_viewport.x) - 1 || q.y >= int(surface_viewport.y) - 1)
+            return POINT_SHOWN;
         vec4 shown = surface_at(q);
-        if (shown.w < 0.5) return true;
+        if (shown.w < 0.5) return POINT_SHOWN;
         if (part_at(q) != stroke_instance) continue;
         float face = face_at(q);
-        if (face != edge_faces.x && face != edge_faces.y) continue;
+        bool own = face == edge_faces.x || face == edge_faces.y;
+        if (!own && result == POINT_UNDECIDED) continue;
         float here = view_distance(shown.xyz), reach = -1.0;
         for (int axis = 0; axis < 4; ++axis) {
             ivec2 n = q + (axis == 0 ? ivec2(1, 0) : axis == 1 ? ivec2(-1, 0) : axis == 2 ? ivec2(0, 1) : ivec2(0, -1));
@@ -72,11 +82,41 @@ bool shown_on_own_face(vec3 point) {
             if (near.w > 0.5 && part_at(n) == stroke_instance && face_at(n) == face)
                 reach = max(reach, abs(view_distance(near.xyz) - here));
         }
-        // A face one pixel wide has no neighbour to measure its change by: the match alone decides. Otherwise the point
-        // lies within that change (plus float noise) of the face shown.
-        if (reach < 0.0 || clip.w <= here + reach + 1.0e-6 * here) return true;
+        if (own) {
+            // A face one pixel wide has no neighbour to measure its change by: the match alone decides. Otherwise the
+            // point lies within that change (plus float noise) of the face shown.
+            if (reach < 0.0 || clip.w <= here + reach + 1.0e-6 * here) return POINT_SHOWN;
+        } else if (clip.w <= here + max(reach, 0.0) + 1.0e-6 * here) result = POINT_UNDECIDED;
     }
-    return false;
+    return result;
+}
+
+// Half the length, in pixels, of the stretch of edge that settles an edge whose faces are narrower than a pixel.
+const int VISIBILITY_REACH = 6;
+
+// The share of the edge around this point that is shown. Along an edge whose faces are narrower than a pixel the answer
+// at one point changes from pixel to pixel, which would draw the line as dots; the share is steady, and near the faces'
+// width in pixels. Hidden points do not count, so a line reaches full strength right up to what covers it, and a point
+// that is itself hidden never draws. The stretch stays inside the segment: past its end the edge may turn.
+float edge_visibility(float along_px) {
+    float own = point_visibility(world_position);
+    if (own == POINT_HIDDEN) return 0.0;
+    float shown = own == POINT_SHOWN ? 1.0 : 0.0, counted = 1.0;
+    // Two pixels at a time: a point reads two pixels along the edge, so the stretch is read once.
+    for (int side = -1; side <= 1; side += 2) for (int step = 2; step <= VISIBILITY_REACH; step += 2) {
+        float at = along_px + float(side * step);
+        if (at < 0.0 || at > line_length) break;
+        // Screen-linear along the segment, so interpolate the reciprocal distance.
+        float t = at / line_length;
+        float a = (1.0 - t) * segment_end.w, b = t * segment_start.w;
+        float visibility = point_visibility(mix(segment_start.xyz, segment_end.xyz, b / (a + b)));
+        if (visibility == POINT_HIDDEN) break;
+        // Nearer points count more, so the share changes gradually as a point enters or leaves the stretch.
+        float weight = 1.0 - float(step) / float(VISIBILITY_REACH + 1);
+        shown += visibility == POINT_SHOWN ? weight : 0.0;
+        counted += weight;
+    }
+    return shown / counted;
 }
 
 // One step along `axis` on the surface shown at p: the nearer neighbour showing the same part, or zero.
@@ -169,8 +209,10 @@ bool hidden_by_surface(vec3 point) {
 
 void main() {
     bool by_faces = edge_faces.x >= 0.0 && surface_viewport.z < 0.5;
-    if (by_faces ? !shown_on_own_face(world_position) : hidden_by_surface(world_position)) discard;
     vec2 line_coordinate = line_coordinate_homogeneous.xy / line_coordinate_homogeneous.z;
+    float visibility = by_faces ? edge_visibility(clamp(line_coordinate.x, 0.0, line_length))
+                                : (hidden_by_surface(world_position) ? 0.0 : 1.0);
+    if (visibility <= 0.0) discard;
     vec2 nearest = vec2(clamp(line_coordinate.x, 0.0, line_length), 0.0);
     float signed_distance = length(line_coordinate - nearest) - line_half_width;
     float coverage = clamp(0.5 - signed_distance / max(fwidth(signed_distance), 1e-4), 0.0, 1.0);
@@ -193,7 +235,7 @@ void main() {
             if (distance_to_plane < 0.0) discard;
         } else if (distance_to_plane <= footprint) discard;
     }
-    coverage *= step_coverage;
+    coverage *= step_coverage * visibility;
     if (coverage <= 0.0) discard;
     fragment_color = vec4(stroke_color.rgb * coverage, stroke_color.a * coverage);
 }

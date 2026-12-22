@@ -865,6 +865,51 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
             assert(darkening(edged,plain,{-0.002f,-0.01f,0},1)<30&&"the block's own back edge stays hidden");
         }
     }
+    if(test_stroke_faces) {
+        // An edge between two strips a seventh of a pixel wide, slightly tilted on screen (the layers of a wall seen from
+        // above). Few pixel centres land on the strips, so asking one point at a time drew the edge as dots.
+        const float tilt=0.3f;
+        auto on_plate=[&](float u,float v){
+            const float s=u*std::cos(tilt)-v*std::sin(tilt),t=u*std::sin(tilt)+v*std::cos(tilt);
+            return Point{s*side[0]+t*up[0],s*side[1]+t*up[1],s*side[2]+t*up[2]};};
+        const std::array<float,5> bounds{-0.05f,-0.0001f,0.0f,0.0001f,0.05f};
+        for(unsigned count:{1u,4u}) {
+            samples=count;
+            auto scene=std::make_shared<Scene>();const auto white=material_in(scene);
+            scene->material_store().find(white)->edit_state().flags|=static_cast<unsigned>(nkscene::MaterialFlags::DoubleSided);
+            const auto id=scene->reserve_geometry_id();
+            {   auto &payload=scene->geometry_store().create(id).edit_payload();
+                for(const float v:bounds)for(const float u:{-0.05f,0.05f})payload.vertices.push_back({on_plate(u,v)});
+                for(std::uint32_t k=0;k<4;++k)
+                    payload.indices.insert(payload.indices.end(),{2*k,2*k+1,2*k+2, 2*k+2,2*k+1,2*k+3});
+                for(std::uint32_t k=0;k<4;++k)
+                    scene->geometry_store().find(id)->edit_subelements().ranges.push_back({k*2,2,k});
+                const auto node=scene->reserve_node_id();
+                Transaction create(scene);create.add_create(node);create.add_geometry(node,id);create.add_material(node,white);
+                ChangeSet changes;assert(scene->commit(create,changes)==NKS_OK);create.close();
+            }
+            nkscene::NativeKitGpuExecutor executor(renderer);
+            const Point low=on_plate(-0.03f,0),high=on_plate(0.03f,0);
+            nkscene::GeometryPayload::StrokeSegment edge{low,high,1};edge.faces={1,2};
+            scene->geometry_store().find(id)->edit_payload().stroke_segments={edge};
+            const auto edged=capture(executor,scene);
+            scene->geometry_store().find(id)->edit_payload().stroke_segments.clear();
+            const auto plain=capture(executor,scene);
+            const auto a=pixel(low),b=pixel(high);std::vector<int> columns;
+            for(int x=a[0]+4;x<=b[0]-4;++x){
+                const int cy=int(std::lround(a[1]+double(x-a[0])/double(b[0]-a[0])*(b[1]-a[1])));int column=0;
+                for(int y=cy-3;y<=cy+3;++y){const auto i=std::size_t(y*width+x)*4;column+=std::max(0,int(plain[i])-int(edged[i]));}
+                columns.push_back(column);
+            }
+            std::sort(columns.begin(),columns.end());
+            const int median=columns[columns.size()/2];
+            std::printf("stroke visibility: edge between hairline faces, %ux: darkening per column least %d, median %d, most %d\n",
+                count,columns.front(),median,columns.back());
+            std::fflush(stdout);
+            assert(median>30&&"an edge between faces narrower than a pixel is drawn");
+            assert(columns.front()*3>median&&columns.back()<median*2&&"and without the gaps that read as dots");
+        }
+    }
     {   // A slab like a carriage plate: a big face toward the camera and a narrow side face seen at a grazing 12
         // degrees. The side face's outer silhouette must carry as much line as the fold between the two faces; the
         // depth test alone lost the half of the ribbon lying over the grazing face itself.
