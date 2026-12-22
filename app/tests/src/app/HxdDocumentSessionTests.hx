@@ -2,7 +2,7 @@ package app;
 
 import app.HxdDocumentSession.HxdDocumentKind;
 import materia.assembly.AssemblyDefinitionCodec;
-import materia.hxd.MateriaUnits;
+import std.expression.Units;
 import std.fs.Files;
 import std.fs.Path;
 
@@ -105,13 +105,13 @@ class HxdDocumentSessionTests {
       // 3. 60 Hz interactive drag preview -> cancelDrag restores exact pre-drag state & volume
       session.beginDrag("0106", "value").unwrap();
       check(session.isDragging, "session reports isDragging=true after beginDrag");
-      session.updateDrag(MateriaUnits.lengthMm(18.0)).unwrap();
+      session.updateDrag(Units.lengthMm(18.0)).unwrap();
       final step1Part = session.partDocument;
       check(step1Part != null && step1Part.lastEditWasIncremental && step1Part.lastRecomputedFeatureCount == 3,
         "drag step 1 recomputes ONLY 3 dirty features incrementally");
       check(session.source == initialSource, "committed source remains unchanged during drag preview");
       check(!session.canUndo, "drag preview does not pollute undo history");
-      session.updateDrag(MateriaUnits.lengthMm(22.0)).unwrap();
+      session.updateDrag(Units.lengthMm(22.0)).unwrap();
       final step2Part = session.partDocument;
       check(step2Part != null && step2Part.lastEditWasIncremental && step2Part.lastRecomputedFeatureCount == 3,
         "drag step 2 recomputes ONLY 3 dirty features incrementally");
@@ -134,9 +134,9 @@ class HxdDocumentSessionTests {
 
       // 4. 60 Hz interactive drag preview -> commitDrag produces ONE undo entry & preserves comments/formulas
       session.beginDrag("0106", "value").unwrap();
-      session.updateDrag(MateriaUnits.lengthMm(18.0)).unwrap();
-      session.updateDrag(MateriaUnits.lengthMm(20.0)).unwrap();
-      session.updateDrag(MateriaUnits.lengthMm(22.0)).unwrap();
+      session.updateDrag(Units.lengthMm(18.0)).unwrap();
+      session.updateDrag(Units.lengthMm(20.0)).unwrap();
+      session.updateDrag(Units.lengthMm(22.0)).unwrap();
       check(session.undoCount == 0, "multi-step drag pushes zero undo entries before commitDrag");
       session.commitDrag().unwrap();
       check(!session.isDragging && session.dirty && session.undoCount == 1,
@@ -228,7 +228,7 @@ class HxdDocumentSessionTests {
     // dispose() must be idempotent
     session.dispose();
     check(session.isDisposed && session.partDocument == null, "disposed session releases DocumentHxd cleanly");
-    check(session.editField("0106", "value", MateriaUnits.lengthMm(10.0)).isErr(),
+    check(session.editField("0106", "value", Units.lengthMm(10.0)).isErr(),
       "disposed session rejects further edits");
   }
 
@@ -269,7 +269,7 @@ class HxdDocumentSessionTests {
 
       // 2. Drag preview -> cancel -> drag preview -> commit on Rail Span (#0101)
       session.beginDrag("0101", "value").unwrap();
-      session.updateDrag(MateriaUnits.lengthMm(180.0)).unwrap();
+      session.updateDrag(Units.lengthMm(180.0)).unwrap();
       check(session.source == initialSource && !session.canUndo,
         "assembly drag preview leaves source & undo untouched");
       final previewAsm = session.assemblyDocument;
@@ -283,8 +283,8 @@ class HxdDocumentSessionTests {
         "cancelDrag restores exact pre-drag AssemblyDefinition");
 
       session.beginDrag("0101", "value").unwrap();
-      session.updateDrag(MateriaUnits.lengthMm(160.0)).unwrap();
-      session.updateDrag(MateriaUnits.lengthMm(200.0)).unwrap();
+      session.updateDrag(Units.lengthMm(160.0)).unwrap();
+      session.updateDrag(Units.lengthMm(200.0)).unwrap();
       session.commitDrag().unwrap();
       check(session.undoCount == 1 && session.dirty, "commitDrag pushes ONE undo entry");
       final afterDragAsm = session.assemblyDocument;
@@ -388,8 +388,8 @@ class HxdDocumentSessionTests {
 
       // 2. Drag preview on North Exterior Wall length (#0501) -> commit
       session.beginDrag("0501", "length").unwrap();
-      session.updateDrag(MateriaUnits.lengthMm(6500.0)).unwrap();
-      session.updateDrag(MateriaUnits.lengthMm(7000.0)).unwrap();
+      session.updateDrag(Units.lengthMm(6500.0)).unwrap();
+      session.updateDrag(Units.lengthMm(7000.0)).unwrap();
       check(session.source == initialSource && session.undoCount == 0,
         "facility drag preview does not modify committed source or undo history");
       session.commitDrag().unwrap();
@@ -461,7 +461,7 @@ part "Mini Block" #c001 {
     try {
       check(session.kind == HxdDocumentKind.Part && session.path == null,
         "openSource dispatches part without file path");
-      session.editField("c010", "value", MateriaUnits.lengthMm(50.0)).unwrap();
+      session.editField("c010", "value", Units.lengthMm(50.0)).unwrap();
       check(session.dirty && session.undoCount == 1, "editField marks dirty and records undo");
       final p = session.partDocument;
       check(p != null, "partDocument present");
@@ -480,7 +480,7 @@ part "Mini Block" #c001 {
       check(session.sceneNode("c011") == null, "deleteBlock removes unreferenced Spare param");
 
       // Direct editField on a formula field fails cleanly
-      check(session.editField("c020", "x", MateriaUnits.lengthMm(60.0)).isErr(),
+      check(session.editField("c020", "x", Units.lengthMm(60.0)).isErr(),
         "editField rejects editing a formula field directly");
     } catch (error:Exception) {
       session.dispose();

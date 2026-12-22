@@ -135,6 +135,271 @@
      ]
     },
     {
+     "name": "Units",
+     "kind": "class",
+     "file": "haxeon/packages/expression/src/Units.hx",
+     "doc": "Standard SI and metric-millimetre engineering unit presets for expression evaluation.\n\n- `Units.si()` uses canonical metres (`m`), square metres (`m2`), and cubic metres (`m3`)\nfor lengths, areas, and volumes (physics, robotics, policies).\n- `Units.metricMm()` uses canonical millimetres (`mm`), `mm2`, and `mm3` (CAD, BIM, assemblies).",
+     "fields": [
+      {
+       "name": "LENGTH",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "AREA",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "VOLUME",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "ANGLE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "TIME",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "FREQUENCY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "MASS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "FORCE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "TORQUE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "PRESSURE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "STIFFNESS",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "DAMPING",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "LINEAR_VELOCITY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "ANGULAR_VELOCITY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "LINEAR_ACCELERATION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "ANGULAR_ACCELERATION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "si",
+       "kind": "method",
+       "signature": "():Context",
+       "static": true,
+       "doc": "Build a fresh SI expression context (canonical length `m`, angle `rad`, time `s`)."
+      },
+      {
+       "name": "metricMm",
+       "kind": "method",
+       "signature": "():Context",
+       "static": true,
+       "doc": "Build a fresh metric-millimetre context (canonical length `mm`, angle `rad`, time `s`)."
+      },
+      {
+       "name": "registerSi",
+       "kind": "method",
+       "signature": "(context:Context):Context",
+       "static": true,
+       "doc": "Register SI engineering units and `period`/`frequency` helpers onto `context`."
+      },
+      {
+       "name": "registerMetricMm",
+       "kind": "method",
+       "signature": "(context:Context):Context",
+       "static": true,
+       "doc": "Register metric-millimetre CAD/BIM units and `period`/`frequency` helpers onto `context`."
+      },
+      {
+       "name": "canonicalSuffix",
+       "kind": "method",
+       "signature": "(context:Context, dimension:String):Null<String>",
+       "static": true,
+       "doc": "Find a canonical (unit-factor `1.0`) suffix for `dimension` registered on `context`, if any."
+      },
+      {
+       "name": "lengthMm",
+       "kind": "method",
+       "signature": "(mm:Float):Value",
+       "static": true,
+       "doc": "Construct a length quantity in canonical millimetres (`metricMm()`)."
+      },
+      {
+       "name": "lengthM",
+       "kind": "method",
+       "signature": "(metres:Float):Value",
+       "static": true,
+       "doc": "Construct a length quantity in canonical metres (`si()`)."
+      },
+      {
+       "name": "area",
+       "kind": "method",
+       "signature": "(value:Float):Value",
+       "static": true,
+       "doc": "Construct an area quantity in the context's canonical area unit."
+      },
+      {
+       "name": "volume",
+       "kind": "method",
+       "signature": "(value:Float):Value",
+       "static": true,
+       "doc": "Construct a volume quantity in the context's canonical volume unit."
+      },
+      {
+       "name": "angle",
+       "kind": "method",
+       "signature": "(rad:Float):Value",
+       "static": true,
+       "doc": "Construct an angle quantity in canonical radians."
+      },
+      {
+       "name": "angleDeg",
+       "kind": "method",
+       "signature": "(deg:Float):Value",
+       "static": true,
+       "doc": "Construct an angle quantity from degrees (converted to canonical radians)."
+      },
+      {
+       "name": "time",
+       "kind": "method",
+       "signature": "(seconds:Float):Value",
+       "static": true,
+       "doc": "Construct a time quantity in canonical seconds."
+      },
+      {
+       "name": "frequency",
+       "kind": "method",
+       "signature": "(hz:Float):Value",
+       "static": true,
+       "doc": "Construct a frequency quantity in canonical hertz."
+      },
+      {
+       "name": "mass",
+       "kind": "method",
+       "signature": "(kg:Float):Value",
+       "static": true,
+       "doc": "Construct a mass quantity in canonical kilograms."
+      },
+      {
+       "name": "force",
+       "kind": "method",
+       "signature": "(newtons:Float):Value",
+       "static": true,
+       "doc": "Construct a force quantity in canonical newtons."
+      },
+      {
+       "name": "torque",
+       "kind": "method",
+       "signature": "(newtonMetres:Float):Value",
+       "static": true,
+       "doc": "Construct a torque quantity in canonical newton-metres."
+      },
+      {
+       "name": "pressure",
+       "kind": "method",
+       "signature": "(pascals:Float):Value",
+       "static": true,
+       "doc": "Construct a pressure quantity in canonical pascals."
+      },
+      {
+       "name": "stiffness",
+       "kind": "method",
+       "signature": "(nmPerRad:Float):Value",
+       "static": true,
+       "doc": "Construct a stiffness quantity in canonical Nm/rad (or N/m)."
+      },
+      {
+       "name": "damping",
+       "kind": "method",
+       "signature": "(nmsPerRad:Float):Value",
+       "static": true,
+       "doc": "Construct a damping quantity in canonical Nms/rad (or Ns/m)."
+      },
+      {
+       "name": "linearVelocity",
+       "kind": "method",
+       "signature": "(mPerS:Float):Value",
+       "static": true,
+       "doc": "Construct a linear velocity quantity in canonical m/s."
+      },
+      {
+       "name": "angularVelocity",
+       "kind": "method",
+       "signature": "(radPerS:Float):Value",
+       "static": true,
+       "doc": "Construct an angular velocity quantity in canonical rad/s."
+      },
+      {
+       "name": "linearAcceleration",
+       "kind": "method",
+       "signature": "(mPerS2:Float):Value",
+       "static": true,
+       "doc": "Construct a linear acceleration quantity in canonical m/s^2."
+      },
+      {
+       "name": "angularAcceleration",
+       "kind": "method",
+       "signature": "(radPerS2:Float):Value",
+       "static": true,
+       "doc": "Construct an angular acceleration quantity in canonical rad/s^2."
+      }
+     ]
+    },
+    {
      "name": "Value",
      "kind": "enum",
      "file": "haxeon/packages/expression/src/Value.hx",
