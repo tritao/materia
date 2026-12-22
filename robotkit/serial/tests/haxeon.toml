@@ -1,0 +1,12 @@
+version = 1
+entry = "DeviceLayoutHxdTests"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "robotkit-serial-tests"
+
+[dependencies]
+robotkit-serial = { path = ".." }

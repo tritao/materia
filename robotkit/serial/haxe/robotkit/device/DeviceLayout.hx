@@ -76,6 +76,12 @@ class DeviceLayout {
     return new DeviceLayout(channels);
   }
 
+  /** Load a device layout from disk, dispatching `.hxd` (Haxeon Document) and `.json`. */
+  public static function load(path:String):DeviceLayout {
+    if (path.toLowerCase().endsWith(".hxd")) return DeviceLayoutHxd.loadFile(path).unwrap().layout;
+    return decode(std.fs.Files.read(path).unwrap());
+  }
+
   public static function decode(bytes:Bytes):DeviceLayout {
     var root:Null<JsonObject> = switch Json.parse(bytes.toString()) {
       case Ok(value):
