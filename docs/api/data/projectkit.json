@@ -5726,6 +5726,12 @@
      "alias": "SceneArtifactMotionKey"
     },
     {
+     "name": "SceneArtifactMotionValidator",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneArtifactMotionValidator.hx",
+     "doc": "Validation routines for `SceneArtifact` machine motion, guards, belts, presses, and programs."
+    },
+    {
      "name": "SceneArtifactPart",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
@@ -5807,6 +5813,12 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "alias": "SceneArtifactPrintingHeader"
+    },
+    {
+     "name": "SceneArtifactProcessValidator",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneArtifactProcessValidator.hx",
+     "doc": "Validation routines for `SceneArtifact` printing, machining, and power-up offsets."
     },
     {
      "name": "SceneArtifactProgram",
@@ -5893,6 +5905,12 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "alias": "SceneArtifactRobotTool"
+    },
+    {
+     "name": "SceneArtifactRobotValidator",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneArtifactRobotValidator.hx",
+     "doc": "Validation routines for `SceneArtifact` robot tools, sensors, and mobile bases."
     },
     {
      "name": "SceneArtifactScrewEngagement",

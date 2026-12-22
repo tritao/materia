@@ -3517,6 +3517,191 @@
      "doc": "One dowelled joint: two pinned faces that meet with the same holes, and the pins derived for them."
     },
     {
+     "name": "DriveFeedback",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/DriveFeedback.hx",
+     "doc": "Switch geometry, sensor compilation, and drive record copy helpers for `DriveSystem`.",
+     "fields": [
+      {
+       "name": "resolveSwitch",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, contact:AssemblySwitch, state:AssemblyState):Void",
+       "static": true
+      },
+      {
+       "name": "copySwitch",
+       "kind": "method",
+       "signature": "(contact:AssemblySwitch, map:(String) -> String):AssemblySwitch",
+       "static": true
+      },
+      {
+       "name": "checkSensor",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:AssemblySensor):Void",
+       "static": true
+      },
+      {
+       "name": "checkSwitchSource",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:SwitchSourceRecord):Void",
+       "static": true,
+       "doc": "Bind a measured switch to an actual field terminal, never to a guessed member name."
+      },
+      {
+       "name": "copySwitchSource",
+       "kind": "method",
+       "signature": "(record:SwitchSourceRecord, map:(String) -> String):SwitchSourceRecord",
+       "static": true
+      },
+      {
+       "name": "copyCounterbalance",
+       "kind": "method",
+       "signature": "(record:CounterbalanceRecord, map:(String) -> String):CounterbalanceRecord",
+       "static": true
+      },
+      {
+       "name": "copyCylinder",
+       "kind": "method",
+       "signature": "(record:CylinderRecord, map:(String) -> String):CylinderRecord",
+       "static": true
+      },
+      {
+       "name": "copySensor",
+       "kind": "method",
+       "signature": "(sensor:AssemblySensor, map:(String) -> String):AssemblySensor",
+       "static": true
+      },
+      {
+       "name": "copyTransmission",
+       "kind": "method",
+       "signature": "(transmission:TransmissionRecord, map:(String) -> String):TransmissionRecord",
+       "static": true
+      },
+      {
+       "name": "copyMotor",
+       "kind": "method",
+       "signature": "(motor:MotorRecord, map:(String) -> String):MotorRecord",
+       "static": true
+      },
+      {
+       "name": "copyEncoder",
+       "kind": "method",
+       "signature": "(encoder:EncoderRecord, map:(String) -> String):EncoderRecord",
+       "static": true
+      },
+      {
+       "name": "copyBeltPath",
+       "kind": "method",
+       "signature": "(path:BeltPathRecord, map:(String) -> String):BeltPathRecord",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DriveFluids",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/DriveFluids.hx",
+     "doc": "Pneumatic/hydraulic cylinder, fluid supply, and counterbalance resolution for `DriveSystem`.",
+     "fields": [
+      {
+       "name": "checkCylinder",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:CylinderRecord, phases:Null<CylinderPhaseSpeeds>):Void",
+       "static": true,
+       "doc": "Check a cylinder binding: typed cylinder and valve parts on a prismatic tree joint with no other drive."
+      },
+      {
+       "name": "airPressure",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, instanceId:String, portName:String):Float",
+       "static": true,
+       "doc": "Gauge pressure at a pneumatic consumer."
+      },
+      {
+       "name": "fluidPressure",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, instanceId:String, portName:String):Float",
+       "static": true,
+       "doc": "Gauge pressure at a fluid consumer, traced through its current service wiring to a modelled supply."
+      },
+      {
+       "name": "fluidSource",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, instanceId:String, portName:String):{pressure:Float, supply:String}",
+       "static": true,
+       "doc": "The supply occurrence that feeds a fluid consumer, and its gauge pressure there."
+      },
+      {
+       "name": "checkCounterbalance",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:CounterbalanceRecord):Void",
+       "static": true,
+       "doc": "Check a counterbalance binding: a counterbalance part pulling along a sliding tree joint's axis."
+      },
+      {
+       "name": "compileCounterbalances",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly):Map<String, Float>",
+       "static": true,
+       "doc": "The constant force, N, every counterbalanced joint carries: each cylinder's area times its regulated air."
+      }
+     ]
+    },
+    {
+     "name": "DriveMotors",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/DriveMotors.hx",
+     "doc": "Motor, driver, electrical supply, gearbox, and encoder checks and compilation for `DriveSystem`.",
+     "fields": [
+      {
+       "name": "motorDriver",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:MotorRecord):MotorDriver",
+       "static": true
+      },
+      {
+       "name": "driverVoltage",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, id:String, driver:MotorDriver, complete:Bool):Null<DcVoltage>",
+       "static": true,
+       "doc": "A modelled supply wins over the explicit fallback; an exposed boundary has no voltage of its own."
+      },
+      {
+       "name": "resolveMotor",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:MotorRecord, complete:Bool):AssemblyActuator",
+       "static": true
+      },
+      {
+       "name": "checkMotor",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:MotorRecord):Void",
+       "static": true,
+       "doc": "Check a motor binding against the parts as far as they are wired now. An incomplete module may\nbe wired by the assembly that includes it; its complete power graph is resolved on export."
+      },
+      {
+       "name": "checkEncoder",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:EncoderRecord):Void",
+       "static": true
+      },
+      {
+       "name": "checkElectricalSources",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly):Void",
+       "static": true,
+       "doc": "Check the whole wired source, including simultaneous peak loads and regeneration."
+      },
+      {
+       "name": "compileMotors",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly):MotorCompilation",
+       "static": true,
+       "doc": "Compile every binding anew; connecting a supply after binding must not leave an old curve."
+      }
+     ]
+    },
+    {
      "name": "DriveSystem",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/DriveSystem.hx",
@@ -3582,6 +3767,11 @@
        "signature": "()"
       },
       {
+       "name": "transmission",
+       "kind": "method",
+       "signature": "(coupling:String):Null<TransmissionRecord>"
+      },
+      {
        "name": "resolveSwitch",
        "kind": "method",
        "signature": "(flat:FlatAssembly, contact:AssemblySwitch, state:AssemblyState):Void",
@@ -3594,23 +3784,16 @@
        "static": true
       },
       {
-       "name": "transmission",
-       "kind": "method",
-       "signature": "(coupling:String):Null<TransmissionRecord>"
-      },
-      {
        "name": "derive",
        "kind": "method",
        "signature": "(flat:FlatAssembly):Void",
-       "static": true,
-       "doc": "Write every transmission's coupling from its parts into `flat.definition`, and the elastic\nnetworks of shared belts. Findings go to `flat.diagnostics`; an unresolved transmission keeps\nits stated coupling."
+       "static": true
       },
       {
        "name": "apply",
        "kind": "method",
        "signature": "(flat:FlatAssembly, transmission:TransmissionRecord, ?context:BeltPoseContext):Bool",
-       "static": true,
-       "doc": "Resolve `transmission` and write its coupling; false when the coupling does not exist."
+       "static": true
       },
       {
        "name": "resolve",
@@ -3622,8 +3805,7 @@
        "name": "write",
        "kind": "method",
        "signature": "(couplings:Null<Array<AssemblyJointCoupling>>, joints:Array<KinematicJoint>, transmission:TransmissionRecord, relation:TransmissionRelation):Bool",
-       "static": true,
-       "doc": "Write a resolved relation into the coupling and its follower joint's speed limit."
+       "static": true
       },
       {
        "name": "motorDriver",
@@ -3635,8 +3817,7 @@
        "name": "driverVoltage",
        "kind": "method",
        "signature": "(flat:FlatAssembly, id:String, driver:MotorDriver, complete:Bool):Null<DcVoltage>",
-       "static": true,
-       "doc": "A modelled supply wins over the explicit fallback; an exposed boundary has no voltage of its own."
+       "static": true
       },
       {
        "name": "resolveMotor",
@@ -3648,8 +3829,7 @@
        "name": "checkMotor",
        "kind": "method",
        "signature": "(flat:FlatAssembly, record:MotorRecord):Void",
-       "static": true,
-       "doc": "Check a motor binding against the parts as far as they are wired now. An incomplete module may\nbe wired by the assembly that includes it; its complete power graph is resolved on export."
+       "static": true
       },
       {
        "name": "checkEncoder",
@@ -3661,43 +3841,37 @@
        "name": "checkElectricalSources",
        "kind": "method",
        "signature": "(flat:FlatAssembly):Void",
-       "static": true,
-       "doc": "Check the whole wired source, including simultaneous peak loads and regeneration."
+       "static": true
       },
       {
        "name": "compileMotors",
        "kind": "method",
        "signature": "(flat:FlatAssembly):MotorCompilation",
-       "static": true,
-       "doc": "Compile every binding anew; connecting a supply after binding must not leave an old curve."
+       "static": true
       },
       {
        "name": "checkCylinder",
        "kind": "method",
        "signature": "(flat:FlatAssembly, record:CylinderRecord, phases:Null<CylinderPhaseSpeeds>):Void",
-       "static": true,
-       "doc": "Check a cylinder binding: typed cylinder and valve parts on a prismatic tree joint with no other drive."
+       "static": true
       },
       {
        "name": "airPressure",
        "kind": "method",
        "signature": "(flat:FlatAssembly, instanceId:String, portName:String):Float",
-       "static": true,
-       "doc": "Gauge pressure at a pneumatic consumer."
+       "static": true
       },
       {
        "name": "fluidPressure",
        "kind": "method",
        "signature": "(flat:FlatAssembly, instanceId:String, portName:String):Float",
-       "static": true,
-       "doc": "Gauge pressure at a fluid consumer, traced through its current service wiring to a modelled supply."
+       "static": true
       },
       {
        "name": "fluidSource",
        "kind": "method",
        "signature": "(flat:FlatAssembly, instanceId:String, portName:String):{pressure:Float, supply:String}",
-       "static": true,
-       "doc": "The supply occurrence that feeds a fluid consumer, and its gauge pressure there."
+       "static": true
       },
       {
        "name": "checkSensor",
@@ -3709,8 +3883,7 @@
        "name": "checkSwitchSource",
        "kind": "method",
        "signature": "(flat:FlatAssembly, record:SwitchSourceRecord):Void",
-       "static": true,
-       "doc": "Bind a measured switch to an actual field terminal, never to a guessed member name."
+       "static": true
       },
       {
        "name": "copySwitchSource",
@@ -3728,15 +3901,13 @@
        "name": "checkCounterbalance",
        "kind": "method",
        "signature": "(flat:FlatAssembly, record:CounterbalanceRecord):Void",
-       "static": true,
-       "doc": "Check a counterbalance binding: a counterbalance part pulling along a sliding tree joint's axis."
+       "static": true
       },
       {
        "name": "compileCounterbalances",
        "kind": "method",
        "signature": "(flat:FlatAssembly):Map<String, Float>",
-       "static": true,
-       "doc": "The constant force, N, every counterbalanced joint carries: each cylinder's area times its regulated air."
+       "static": true
       },
       {
        "name": "copyCylinder",
@@ -3773,6 +3944,41 @@
        "kind": "method",
        "signature": "(path:BeltPathRecord, map:(String) -> String):BeltPathRecord",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "DriveTransmission",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/DriveTransmission.hx",
+     "doc": "Transmission resolution, belt elasticity, and coupling writeback for `DriveSystem`.",
+     "fields": [
+      {
+       "name": "derive",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly):Void",
+       "static": true,
+       "doc": "Write every transmission's coupling from its parts into `flat.definition`, and the elastic\nnetworks of shared belts. Findings go to `flat.diagnostics`; an unresolved transmission keeps\nits stated coupling."
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, transmission:TransmissionRecord, ?context:BeltPoseContext):Bool",
+       "static": true,
+       "doc": "Resolve `transmission` and write its coupling; false when the coupling does not exist."
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:TransmissionRecord, ?leader:String, strict:Bool = true, ?follower:String, ?context:BeltPoseContext):TransmissionRelation",
+       "static": true
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(couplings:Null<Array<AssemblyJointCoupling>>, joints:Array<KinematicJoint>, transmission:TransmissionRecord, relation:TransmissionRelation):Bool",
+       "static": true,
+       "doc": "Write a resolved relation into the coupling and its follower joint's speed limit."
       }
      ]
     },
@@ -4914,6 +5120,32 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Throws every error found, one per line."
+      }
+     ]
+    },
+    {
+     "name": "JointFastenerJoin",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/JointFastenerJoin.hx",
+     "doc": "Fastener selection, hole validation, machining emission, and volume generation for a bolted face pair."
+    },
+    {
+     "name": "JointFastenerMatching",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/JointFastenerMatching.hx",
+     "doc": "Face-matching, dowel-pairing, spacing, and slip orchestration for `JointFasteners`.",
+     "fields": [
+      {
+       "name": "derive",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, ?options:FastenerOptions):FastenerDerivation",
+       "static": true
+      },
+      {
+       "name": "slip",
+       "kind": "method",
+       "signature": "(result:FastenerDerivation, loads:Array<JointLoad>, ?members:Map<String, MachineComponent>):Void",
+       "static": true
       }
      ]
     },
@@ -7357,6 +7589,28 @@
       }
      ],
      "doc": "An axis-aligned box, in mm."
+    },
+    {
+     "name": "Placed",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/assembly/JointFastenerMatching.hx",
+     "fields": [
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":BoltedFace"
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "world",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      }
+     ]
     },
     {
      "name": "PortConnectionRecord",
