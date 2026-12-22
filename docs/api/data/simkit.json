@@ -966,7 +966,7 @@
        "name": "excludeContactPair",
        "kind": "method",
        "signature": "(first:nksim_body, second:nksim_body):Void",
-       "doc": "Excludes contacts between two simulation bodies before this session's first tick."
+       "doc": "Excludes contacts before the first tick, or during an explicit unhosted topology update."
       },
       {
        "name": "excludeObjectContactPair",

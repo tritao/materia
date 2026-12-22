@@ -49086,7 +49086,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sheet:Sheet, initial:ManufacturedSheetState, bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation)"
+       "signature": "(sheet:Sheet, initial:SheetState, bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation)"
       },
       {
        "name": "atDepth",
@@ -49830,7 +49830,7 @@
       {
        "name": "manufactured",
        "kind": "method",
-       "signature": "(sheet:Sheet, state:ManufacturedSheetState, bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation):PressSheetPose",
+       "signature": "(sheet:Sheet, state:SheetState, bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation):PressSheetPose",
        "static": true,
        "doc": "Actual stock contact geometry is independent of a planner's learned depth correction."
       }
@@ -52157,20 +52157,20 @@
       {
        "name": "atContact",
        "kind": "method",
-       "signature": "(session:SimSession, sheet:Sheet, initial:ManufacturedSheetState, bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation, pressFrame:Transform3, density:Float, maximumError:Float = 0.05, ?actualMechanical:MaterialMechanical):SimulatedSheet",
+       "signature": "(session:SimSession, sheet:Sheet, initial:SheetState, bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation, pressFrame:Transform3, density:Float, maximumError:Float = 0.05, ?actualMechanical:MaterialMechanical):SimulatedSheet",
        "static": true,
        "doc": "Prepare stock at first tool contact using the canonical CAD-to-physics placement."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(session:SimSession, sheet:Sheet, initial:SheetAngles, placement:Transform3, density:Float, maximumError:Float = 0.05, ?actualMechanical:MaterialMechanical)",
+       "signature": "(session:SimSession, sheet:Sheet, initial:SheetState, placement:Transform3, density:Float, maximumError:Float = 0.05, ?actualMechanical:MaterialMechanical)",
        "doc": "Density is explicit kg/m³. The optional actual lot changes recovery, never the authored blank."
       },
       {
        "name": "state",
        "kind": "method",
-       "signature": "():ManufacturedSheetState"
+       "signature": "():SheetState"
       },
       {
        "name": "wallObject",

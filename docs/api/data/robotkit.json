@@ -8701,6 +8701,24 @@
      ]
     },
     {
+     "name": "CylinderControlRecord",
+     "kind": "enum",
+     "file": "robotkit/core/haxe/robotkit/model/CylinderDriveRecord.hx",
+     "fields": [
+      {
+       "name": "Pneumatic",
+       "kind": "case",
+       "signature": "(ratedSpeed:Float, normallyToA:Bool, loadHolding:Null<Bool>)"
+      },
+      {
+       "name": "Hydraulic",
+       "kind": "case",
+       "signature": "(approachSpeed:Float, workingSpeed:Float, returnSpeed:Float, changePoint:Float, retractedPosition:Float)",
+       "doc": "`retractedPosition` is the joint coordinate at which the cylinder is retracted, in metres."
+      }
+     ]
+    },
+    {
      "name": "CylinderDrive",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/model/ActuatorDrive.hx",
@@ -8808,6 +8826,61 @@
        "signature": "():Float"
       }
      ]
+    },
+    {
+     "name": "CylinderDriveRecord",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/CylinderDriveRecord.hx",
+     "fields": [
+      {
+       "name": "bore",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "channelA",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "channelB",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      },
+      {
+       "name": "control",
+       "kind": "var",
+       "signature": ":CylinderControlRecord"
+      },
+      {
+       "name": "extendSign",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressurePa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rod",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      }
+     ],
+     "doc": "A saved fluid cylinder drive in SI units: shared dimensions and coils, and how its valve meters it."
     },
     {
      "name": "DriveCompliance",
@@ -9336,80 +9409,6 @@
        "doc": "The name saved with the drive."
       }
      ]
-    },
-    {
-     "name": "HydraulicDriveRecord",
-     "kind": "typedef",
-     "file": "robotkit/core/haxe/robotkit/model/HydraulicDriveRecord.hx",
-     "fields": [
-      {
-       "name": "approachSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bore",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "changePoint",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "channelA",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "channelB",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "extendSign",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "retractedPosition",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "returnSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rod",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "optional": true
-      },
-      {
-       "name": "workingSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Current RobotModel hydraulic drive payload, in metres, seconds, Pa and N."
     },
     {
      "name": "Joint",
@@ -23254,6 +23253,32 @@
      ]
     },
     {
+     "name": "RigidSuctionPayload",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedSuctionPayload.hx",
+     "implements": [
+      "SimulatedSuctionPayload"
+     ],
+     "doc": "A rigid object is both the carried root and its only contact body.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(object:SimObject)"
+      },
+      {
+       "name": "rootObject",
+       "kind": "method",
+       "signature": "():SimObject"
+      },
+      {
+       "name": "contactObjects",
+       "kind": "method",
+       "signature": "():Array<SimObject>"
+      }
+     ]
+    },
+    {
      "name": "RobotZoneMechanism",
      "kind": "typedef",
      "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedRobotZoneAdapter.hx",
@@ -23572,13 +23597,31 @@
      ]
     },
     {
+     "name": "SimulatedSuctionPayload",
+     "kind": "interface",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedSuctionPayload.hx",
+     "doc": "One carried root and the current bodies on which its tool can seal.",
+     "fields": [
+      {
+       "name": "rootObject",
+       "kind": "method",
+       "signature": "():SimObject"
+      },
+      {
+       "name": "contactObjects",
+       "kind": "method",
+       "signature": "():Array<SimObject>"
+      }
+     ]
+    },
+    {
      "name": "SimulatedSuctionTool",
      "kind": "class",
      "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedSuctionTool.hx",
      "implements": [
       "SimulationStepObserver"
      ],
-     "doc": "A suction tool on one link of a simulated robot, worked by its control channel as the valve of a\nreal ejector is: once the channel is on, it seals on the free object touching the link and the\nsimulation carries that object on the link; once it is off, it lets go. With nothing under it the\nvacuum finds no seal and holds nothing. A tool with a vacuum sensor publishes the vacuum it pulls\nthere, `sealedKpa` while it holds and none otherwise, so skills tell a grip as they would on a real\nrobot. Add it to the simulation as a step observer; it acts after each step.\n\nA tool with no channel is worked by `actuate` instead, for scripted playback of a robot that runs\nno trajectory plans to carry channel events.",
+     "doc": "A suction tool on one link of a simulated robot, worked by its control channel as the valve of a\nreal ejector is: once the channel is on, it seals on a free payload touching the link and the\nsimulation carries its root on the link; once it is off, it lets go. With nothing under it the\nvacuum finds no seal and holds nothing. A tool with a vacuum sensor publishes the vacuum it pulls\nthere, `sealedKpa` while it holds and none otherwise, so skills tell a grip as they would on a real\nrobot. Add it to the simulation as a step observer; it acts after each step.\n\nA tool with no channel is worked by `actuate` instead, for scripted playback of a robot that runs\nno trajectory plans to carry channel events.",
      "fields": [
       {
        "name": "REACH",
@@ -23593,6 +23636,13 @@
        "signature": ":Float",
        "static": true,
        "doc": "The gap left between the cup and what it holds. A held object follows its carrier and cannot\nyield, so a contact between them would push back on the robot; a gap far above the contact's own\ntolerance keeps that force at zero and is invisible at this scale."
+      },
+      {
+       "name": "SEAL_TILT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Assumed tilt of the sealed body against the cup that a bellows cup still seals through, in radians (5 degrees)."
       },
       {
        "name": "simulation",
@@ -23640,12 +23690,18 @@
        "name": "held",
        "kind": "var",
        "signature": "(default, null):Null<SimObject>",
-       "doc": "What the tool holds, or null."
+       "doc": "Root under a retained suction seal, or null; the press may own its motion."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>, objects:Array<SimObject>, ?sensorId:String, sealedKpa:Float = 80.0)"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, channel:Null<String>, payloads:Array<SimulatedSuctionPayload>, sealedKpa:Float = 80.0, ?sensorId:String, ?contactFrames:Array<SuctionContactFrame>)"
+      },
+      {
+       "name": "carriedObject",
+       "kind": "method",
+       "signature": "():Null<SimObject>",
+       "doc": "Root whose motion this tool currently owns, or null during another carrier's hold."
       },
       {
        "name": "actuate",
@@ -24699,6 +24755,24 @@
        "signature": "(?pose:Pose2):Void"
       }
      ]
+    },
+    {
+     "name": "SuctionContactFrame",
+     "kind": "typedef",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedSuctionTool.hx",
+     "fields": [
+      {
+       "name": "linkFromContact",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "linkIndex",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A declared sealing face in the carrier link frame; connector +Y points out of the cup."
     },
     {
      "name": "VirtualHeaters",

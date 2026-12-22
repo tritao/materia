@@ -28,6 +28,12 @@
        "optional": true
       },
       {
+       "name": "cylinder",
+       "kind": "var",
+       "signature": ":Null<AssemblyCylinderDrive>",
+       "optional": true
+      },
+      {
        "name": "drive",
        "kind": "var",
        "signature": ":Null<String>",
@@ -67,12 +73,6 @@
        "name": "holdingTorque",
        "kind": "var",
        "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "hydraulic",
-       "kind": "var",
-       "signature": ":Null<AssemblyHydraulicDrive>",
        "optional": true
       },
       {
@@ -117,12 +117,6 @@
        "name": "peakTorque",
        "kind": "var",
        "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "pneumatic",
-       "kind": "var",
-       "signature": ":Null<AssemblyPneumaticDrive>",
        "optional": true
       },
       {
@@ -399,6 +393,79 @@
        "optional": true
       }
      ]
+    },
+    {
+     "name": "AssemblyCylinderControl",
+     "kind": "enum",
+     "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "fields": [
+      {
+       "name": "Pneumatic",
+       "kind": "case",
+       "signature": "(ratedSpeed:Float, normallyToA:Bool, loadHolding:Null<Bool>)",
+       "doc": "Compressed air through a directional valve at a rated speed (length units/s). With one coil the valve\nreturns to A when `normallyToA`, otherwise to B. When `loadHolding` is true, dual cross-piloted 3:1\nnon-return checks retain cylinder-port pressure on supply loss."
+      },
+      {
+       "name": "Hydraulic",
+       "kind": "case",
+       "signature": "(approachSpeed:Float, workingSpeed:Float, returnSpeed:Float, changePoint:Float)",
+       "doc": "Oil through a closed-centre valve, both coils required: approach speed up to `changePoint` (extension from\nthe retracted datum), then working speed; return speed back. Both coils off, or both on, close the centre."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyCylinderDrive",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "fields": [
+      {
+       "name": "bore",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "channelA",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "channelB",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      },
+      {
+       "name": "control",
+       "kind": "var",
+       "signature": ":AssemblyCylinderControl"
+      },
+      {
+       "name": "extendSign",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressurePa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rod",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A double-acting fluid cylinder: dimensions in the assembly length unit, gauge pressure in Pa, its valve's\ncoil channels, and the supply occurrence that feeds it. `control` says how the valve meters it."
     },
     {
      "name": "AssemblyDefinition",
@@ -1021,74 +1088,6 @@
      ]
     },
     {
-     "name": "AssemblyHydraulicDrive",
-     "kind": "typedef",
-     "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "approachSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bore",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "changePoint",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "channelA",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "channelB",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "extendSign",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "returnSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rod",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "workingSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Hydraulic dimensions are assembly length units, phase speeds length units/s and pressure Pa.\nBoth valve coils off, or both on, select a closed centre; one coil requests extension or return."
-    },
-    {
      "name": "AssemblyJointCoordinate",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
@@ -1653,71 +1652,6 @@
       }
      ],
      "doc": "A part's physical properties as the CAD producer resolved them: mass, inertia and its convex collision hull."
-    },
-    {
-     "name": "AssemblyPneumaticDrive",
-     "kind": "typedef",
-     "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "bore",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "channelA",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "channelB",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "optional": true
-      },
-      {
-       "name": "extendSign",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "loadHolding",
-       "kind": "var",
-       "signature": ":Null<Bool>",
-       "optional": true
-      },
-      {
-       "name": "normallyToA",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ratedSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rod",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Cylinder dimensions and speed use the assembly length unit; gauge pressure is Pa."
     },
     {
      "name": "AssemblyProcessVelocityDrive",
@@ -3629,6 +3563,39 @@
      ]
     },
     {
+     "name": "CabinetKind",
+     "kind": "abstract",
+     "file": "projectkit/src/materia/project/CabinetKind.hx",
+     "underlying": "String",
+     "doc": "The process a controller cabinet hosts, which selects the program that runs on it.",
+     "fields": [
+      {
+       "name": "Robot",
+       "kind": "var",
+       "signature": ":CabinetKind",
+       "static": true,
+       "final": true,
+       "doc": "A robot arm or mobile robot running a mission."
+      },
+      {
+       "name": "Cnc",
+       "kind": "var",
+       "signature": ":CabinetKind",
+       "static": true,
+       "final": true,
+       "doc": "A machine tool running a CNC job or an axis program."
+      },
+      {
+       "name": "PressBrake",
+       "kind": "var",
+       "signature": ":CabinetKind",
+       "static": true,
+       "final": true,
+       "doc": "A press brake running its bend program."
+      }
+     ]
+    },
+    {
      "name": "CanonicalJson",
      "kind": "class",
      "file": "projectkit/src/materia/project/CanonicalJson.hx",
@@ -4537,6 +4504,180 @@
      ]
     },
     {
+     "name": "SceneArtifactBend",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "bend",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "clampApproach",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactJointTarget>",
+       "optional": true
+      },
+      {
+       "name": "clampRegrip",
+       "kind": "var",
+       "signature": ":SceneArtifactSheetGrip",
+       "optional": true
+      },
+      {
+       "name": "control",
+       "kind": "var",
+       "signature": ":SceneArtifactBendControl"
+      },
+      {
+       "name": "grip",
+       "kind": "var",
+       "signature": ":SceneArtifactSheetGrip"
+      },
+      {
+       "name": "orientation",
+       "kind": "var",
+       "signature": ":SceneArtifactBendOrientation"
+      },
+      {
+       "name": "programStep",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "registrationAxis",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "registrationEntry",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "withdrawalTranslation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "A bend names authored stock and a rebuilt press step; its tool frame is the mission step's `at`."
+    },
+    {
+     "name": "SceneArtifactBendControl",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "creepSpeedMetresPerSecond",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gain",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumCreepMetres",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumFollowDeviationMetres",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "phaseTimeoutSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "registrationAngleRadians",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "registrationDistanceMetres",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Explicit robot-side bounds; the active controller supplies the servo period."
+    },
+    {
+     "name": "SceneArtifactBendOrientation",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "bedCenterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "faceAUp",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "reverse",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Stock face, gauge-facing end and lateral bend centre; press dimensions use millimetres."
+    },
+    {
+     "name": "SceneArtifactBendingStation",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "dieTopHeightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "openTipHeightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "punchLineYmm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tooling",
+       "kind": "var",
+       "signature": ":ProcessToolingRecord"
+      }
+     ],
+     "doc": "Contact datums at measured zero ram travel, in press-frame millimetres."
+    },
+    {
      "name": "SceneArtifactBoardPattern",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
@@ -4696,6 +4837,11 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
+       "name": "analogChannels",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
        "name": "channels",
        "kind": "var",
        "signature": ":Array<String>"
@@ -4713,7 +4859,7 @@
       {
        "name": "kind",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":CabinetKind"
       },
       {
        "name": "sensors",
@@ -4727,6 +4873,11 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
+      {
+       "name": "analog",
+       "kind": "var",
+       "signature": ":Bool"
+      },
       {
        "name": "from",
        "kind": "var",
@@ -4748,18 +4899,7 @@
      "name": "SceneArtifactChainEnd",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "connector",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
+     "alias": "SceneArtifactPlace"
     },
     {
      "name": "SceneArtifactController",
@@ -4877,6 +5017,12 @@
        "name": "robotTools",
        "kind": "var",
        "signature": ":Array<SceneArtifactRobotTool>",
+       "optional": true
+      },
+      {
+       "name": "sheets",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactSheet>",
        "optional": true
       },
       {
@@ -5940,6 +6086,12 @@
        "optional": true
       },
       {
+       "name": "expectedDurationSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
        "name": "loop",
        "kind": "var",
        "signature": ":Bool",
@@ -6012,6 +6164,12 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
+       "name": "approachAxis",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
        "name": "approachDistance",
        "kind": "var",
        "signature": ":Float",
@@ -6021,6 +6179,12 @@
        "name": "at",
        "kind": "var",
        "signature": ":SceneArtifactPlace",
+       "optional": true
+      },
+      {
+       "name": "bend",
+       "kind": "var",
+       "signature": ":SceneArtifactBend",
        "optional": true
       },
       {
@@ -6071,6 +6235,12 @@
        "optional": true
       },
       {
+       "name": "regrip",
+       "kind": "var",
+       "signature": ":SceneArtifactRegrip",
+       "optional": true
+      },
+      {
        "name": "screw",
        "kind": "var",
        "signature": ":ScrewInvocation",
@@ -6098,6 +6268,12 @@
        "name": "tool",
        "kind": "var",
        "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "toolRotation",
+       "kind": "var",
+       "signature": ":Array<Float>",
        "optional": true
       },
       {
@@ -6605,10 +6781,39 @@
      "doc": "Startup racking in axis SI units, identified by the physical side home switch."
     },
     {
+     "name": "SceneArtifactPressBending",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "carrier",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      },
+      {
+       "name": "stations",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactBendingStation>"
+      }
+     ],
+     "doc": "Installed process facts live once on the press binding, rebuilt from its assembly and tooling."
+    },
+    {
      "name": "SceneArtifactPressBrake",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
+      {
+       "name": "bending",
+       "kind": "var",
+       "signature": ":SceneArtifactPressBending",
+       "optional": true
+      },
       {
        "name": "controllerId",
        "kind": "var",
@@ -6621,9 +6826,21 @@
        "signature": ":String"
       },
       {
+       "name": "extraction",
+       "kind": "var",
+       "signature": ":SceneArtifactPressExtraction",
+       "optional": true
+      },
+      {
        "name": "fingerSwitches",
        "kind": "var",
        "signature": ":Array<String>"
+      },
+      {
+       "name": "gaugeClearanceRmm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
       },
       {
        "name": "gaugeR",
@@ -6700,12 +6917,40 @@
        "signature": ":Float"
       },
       {
+       "name": "holdAfterDecompression",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "station",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "withdrawalMm",
        "kind": "var",
        "signature": ":Float"
       }
      ],
      "doc": "Press travel and gauge setup use millimetres; axis planning converts to SI once."
+    },
+    {
+     "name": "SceneArtifactPressExtraction",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "stationarySeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stationarySpeedMmPerSecond",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
     },
     {
      "name": "SceneArtifactPrintedPattern",
@@ -6934,6 +7179,35 @@
      ]
     },
     {
+     "name": "SceneArtifactRegrip",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "approach",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMissionWaypoint>",
+       "optional": true
+      },
+      {
+       "name": "grip",
+       "kind": "var",
+       "signature": ":SceneArtifactSheetGrip"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "toolFrame",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      }
+     ],
+     "doc": "Place the held stock on the step's support, then contact the named wall grip afresh."
+    },
+    {
      "name": "SceneArtifactRobotSensor",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
@@ -7027,6 +7301,18 @@
        "name": "sensor",
        "kind": "var",
        "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "suction",
+       "kind": "var",
+       "signature": ":SceneArtifactSuction",
+       "optional": true
+      },
+      {
+       "name": "suctionContacts",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPlace>",
        "optional": true
       },
       {
@@ -7334,6 +7620,84 @@
      "doc": "One axis's input shaper in a print job; see SceneArtifactPrinting."
     },
     {
+     "name": "SceneArtifactSheet",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifactSheet.hx",
+     "fields": [
+      {
+       "name": "graph",
+       "kind": "var",
+       "signature": ":SheetDefinition"
+      },
+      {
+       "name": "initialAngles",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactSheetAngle>"
+      },
+      {
+       "name": "maximumErrorMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Authored stock for one free occurrence; physical density belongs to its existing material record."
+    },
+    {
+     "name": "SceneArtifactSheetAngle",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifactSheet.hx",
+     "fields": [
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bend",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactSheetGrip",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifactBend.hx",
+     "fields": [
+      {
+       "name": "faceA",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "xMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "The physical grip belongs to wall material, independent of native face or child-body handles."
+    },
+    {
      "name": "SceneArtifactSignalPort",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
@@ -7349,6 +7713,29 @@
        "signature": ":String"
       }
      ]
+    },
+    {
+     "name": "SceneArtifactSuction",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifactSuction.hx",
+     "fields": [
+      {
+       "name": "graspThresholdKpa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pickupPressDepthMetres",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sealedVacuumKpa",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Explicit ideal-seal assumptions in kPa below ambient; neither value is a cup holding rating."
     },
     {
      "name": "SceneArtifactTool",
@@ -7730,6 +8117,38 @@
       }
      ],
      "doc": "Frequency is spatial, so timing changes never change the authored weave."
+    },
+    {
+     "name": "SceneBending",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneBending.hx",
+     "doc": "Saved process references are checked before a mission or native stock is built.",
+     "fields": [
+      {
+       "name": "validatePress",
+       "kind": "method",
+       "signature": "(binding:SceneArtifactPressBending, existsFrame:(SceneArtifactPlace) -> Bool, existsOccurrence:(String) -> Bool):Void",
+       "static": true
+      },
+      {
+       "name": "validateBend",
+       "kind": "method",
+       "signature": "(bend:SceneArtifactBend, stock:SceneArtifactSheet, programSteps:Int):Void",
+       "static": true
+      },
+      {
+       "name": "validateRegrip",
+       "kind": "method",
+       "signature": "(regrip:SceneArtifactRegrip, stock:SceneArtifactSheet):Void",
+       "static": true
+      },
+      {
+       "name": "validateControl",
+       "kind": "method",
+       "signature": "(control:SceneArtifactBendControl, axis:Array<Float>):Void",
+       "static": true
+      }
+     ]
     },
     {
      "name": "SceneBlowFeed",
@@ -8639,6 +9058,32 @@
      "doc": "A physically distinct supply for one replacement attempt; lengths use scene metres."
     },
     {
+     "name": "SuctionModels",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneArtifactSuction.hx",
+     "fields": [
+      {
+       "name": "standard",
+       "kind": "method",
+       "signature": "():SceneArtifactSuction",
+       "static": true,
+       "doc": "Existing ordinary-cell assumptions, stated in each current source artifact."
+      },
+      {
+       "name": "ideal",
+       "kind": "method",
+       "signature": "(sealedVacuumKpa:Float, graspThresholdKpa:Float = 40, pickupPressDepthMetres:Float = 0.003):SceneArtifactSuction",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(model:Null<SceneArtifactSuction>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "SurfaceDetailKinds",
      "kind": "class",
      "file": "projectkit/src/materia/project/SurfaceDetailRenderData.hx",
@@ -9018,6 +9463,528 @@
       }
      ],
      "doc": "Explicit joint qualification: rad/s, radians from snug, Nm and mm."
+    }
+   ]
+  },
+  {
+   "name": "materia.sheetmetal",
+   "types": [
+    {
+     "name": "BoundaryOrigin",
+     "kind": "enum",
+     "file": "projectkit/src/materia/sheetmetal/BoundaryOrigin.hx",
+     "doc": "Boundary purpose derived from authoring operations, independent of opaque edge identities.",
+     "fields": [
+      {
+       "name": "Authored",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Cut",
+       "kind": "case",
+       "signature": "(owner:String)"
+      },
+      {
+       "name": "Relief",
+       "kind": "case",
+       "signature": "(owner:String)"
+      }
+     ]
+    },
+    {
+     "name": "KFactorTable",
+     "kind": "class",
+     "file": "projectkit/src/materia/sheetmetal/KFactorTable.hx",
+     "doc": "Published or calibrated neutral-axis positions. Values are stored in the ANSI convention.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ratios:Array<Float>, factors:Array<Float>, din:Bool = false)"
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(ratio:Float):Float"
+      },
+      {
+       "name": "rows",
+       "kind": "method",
+       "signature": "():Array<MaterialKFactorRow>",
+       "doc": "Canonical ANSI rows for saved stock specifications; callers cannot mutate the table."
+      }
+     ]
+    },
+    {
+     "name": "ProcessCalibrationRecord",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/ProcessRuleRecord.hx",
+     "fields": [
+      {
+       "name": "depthOffset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dieId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "firstAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "innerRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lastAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lot",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "punchId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "ProcessRuleRecord",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/ProcessRuleRecord.hx",
+     "fields": [
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":Array<ProcessCalibrationRecord>"
+      },
+      {
+       "name": "lot",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "tooling",
+       "kind": "var",
+       "signature": ":ProcessToolingRecord"
+      }
+     ],
+     "doc": "Authored tooling and measurements only; predictions are derived on every rebuild."
+    },
+    {
+     "name": "ProcessToolingRecord",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/ProcessRuleRecord.hx",
+     "fields": [
+      {
+       "name": "dieAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dieId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "punchAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "punchId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "punchRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shoulderRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vWidth",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "ProcessToolingRecords",
+     "kind": "class",
+     "file": "projectkit/src/materia/sheetmetal/ProcessRuleRecord.hx",
+     "doc": "Contact data has the same validity contract in a material rule and an installed station.",
+     "fields": [
+      {
+       "name": "invalid",
+       "kind": "method",
+       "signature": "(record:ProcessToolingRecord):Null<String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetAttachmentDefinition",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "identity",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":SheetSegmentDefinition"
+      }
+     ]
+    },
+    {
+     "name": "SheetBendCutDefinition",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":BoundaryOrigin"
+      },
+      {
+       "name": "owner",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "region",
+       "kind": "var",
+       "signature": ":SheetOutlineDefinition"
+      }
+     ]
+    },
+    {
+     "name": "SheetBendDefinition",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cuts",
+       "kind": "var",
+       "signature": ":Array<SheetBendCutDefinition>"
+      },
+      {
+       "name": "edgeA",
+       "kind": "var",
+       "signature": ":SheetAttachmentDefinition"
+      },
+      {
+       "name": "edgeB",
+       "kind": "var",
+       "signature": ":SheetAttachmentDefinition"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wallA",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "wallB",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "SheetDefinition",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "bends",
+       "kind": "var",
+       "signature": ":Array<SheetBendDefinition>"
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":SheetStockRecord"
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "rips",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Array<SheetWallDefinition>"
+      }
+     ],
+     "doc": "Authored sheet graph in millimetres; solids, FK, allowances and process predictions are rebuilt."
+    },
+    {
+     "name": "SheetDefinitions",
+     "kind": "class",
+     "file": "projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "doc": "One current graph format; callers rebuild native sheet semantics after typed decoding.",
+     "fields": [
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "validateVersion",
+       "kind": "method",
+       "signature": "(value:SheetDefinition):Void",
+       "static": true
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(value:SheetDefinition):String",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(text:String):SheetDefinition",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetDiagnosis",
+     "kind": "class",
+     "file": "projectkit/src/materia/sheetmetal/SheetDiagnosis.hx",
+     "doc": "A sheet failure names the rule and the geometry that failed it.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "elements",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, message:String, ?elements:Array<String>)"
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "SheetMechanical",
+     "kind": "class",
+     "file": "projectkit/src/materia/sheetmetal/SheetMechanical.hx",
+     "doc": "Validated sheet strengths and elastic modulus, in MPa.",
+     "fields": [
+      {
+       "name": "uts",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yield",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "youngs",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(uts:Float, yield:Float, youngs:Float)"
+      }
+     ]
+    },
+    {
+     "name": "SheetOutlineDefinition",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "identities",
+       "kind": "var",
+       "signature": ":Array<Array<String>>"
+      },
+      {
+       "name": "loops",
+       "kind": "var",
+       "signature": ":Array<Array<SheetSegmentDefinition>>"
+      },
+      {
+       "name": "origins",
+       "kind": "var",
+       "signature": ":Array<Array<BoundaryOrigin>>"
+      }
+     ]
+    },
+    {
+     "name": "SheetPointDefinition",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SheetSegmentDefinition",
+     "kind": "enum",
+     "file": "projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "Line",
+       "kind": "case",
+       "signature": "(start:SheetPointDefinition, end:SheetPointDefinition)"
+      },
+      {
+       "name": "Arc",
+       "kind": "case",
+       "signature": "(center:SheetPointDefinition, radius:Float, startAngle:Float, sweep:Float)"
+      }
+     ]
+    },
+    {
+     "name": "SheetStockRecord",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/SheetStockRecord.hx",
+     "fields": [
+      {
+       "name": "defaultRadiusRatio",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "grainAngle",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kFactors",
+       "kind": "var",
+       "signature": ":Null<Array<MaterialKFactorRow>>"
+      },
+      {
+       "name": "mechanical",
+       "kind": "var",
+       "signature": ":Null<MaterialMechanical>"
+      },
+      {
+       "name": "minRadiusRatio",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":Null<ProcessRuleRecord>"
+      }
+     ],
+     "doc": "Authored stock parameters shared by feature documents and portable sheet graphs."
+    },
+    {
+     "name": "SheetWallDefinition",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/sheetmetal/SheetDefinition.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "outline",
+       "kind": "var",
+       "signature": ":SheetOutlineDefinition"
+      }
+     ]
     }
    ]
   }

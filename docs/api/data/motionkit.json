@@ -4080,6 +4080,12 @@
        "signature": ":Int"
       },
       {
+       "name": "cacheQueries",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "A plan uses one immutable scene/policy; exact repeated queries need not reach the checker twice."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(space:PlannerSpace, seed:Int = 1)"
@@ -5480,6 +5486,18 @@
        "signature": ":Int"
       },
       {
+       "name": "certifyRigidMotion",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Preserve the independent-bound path for diagnostics and backends without rigid interval queries."
+      },
+      {
+       "name": "certifyRelativeMotion",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Remove common ancestor motion only with the model's conservative pair certificate."
+      },
+      {
        "name": "queries",
        "kind": "var",
        "signature": "(default, null):Int",
@@ -6178,6 +6196,24 @@
      "doc": "Picks and places with an arm: a motion program that comes to the contact point along an approach\nat `approachHeight`, sets the tool's hold channel there, dwells while it seals or lets go, then\nrises again. A free-orientation tool returns home; a tool with a requested orientation remains at\nthe raised pose so a following operation can carry the held part without folding through the\nhome posture. Motion runs through `ManipulatorMotion` like every other arm program. To pick, it\npresses `pressDepth` past the contact, as a compliant suction cup is pressed onto a part,\nso the cup meets the part within the motion's position tolerance.\nWithout an explicit orientation the tool keeps its home Z direction and spin is free.\nA requested orientation fixes its heading as well. Other joints, such as a mobile base's\nwheels, hold still while the program runs.",
      "fields": [
       {
+       "name": "DEFAULT_TRAVEL_SPEED",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "DEFAULT_CONTACT_SPEED",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "DEFAULT_DWELL",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
        "name": "FRAME",
        "kind": "var",
        "signature": ":String",
@@ -6276,6 +6312,13 @@
        "doc": "Open a physical gripper and allow its valve/stroke dwell before approaching a new part."
       },
       {
+       "name": "pickupLiftAxis",
+       "kind": "var",
+       "signature": ":Null<Vec3>",
+       "final": true,
+       "doc": "Optional arm-base lift direction after sealing; approach still follows the contact normal."
+      },
+      {
        "name": "gripperTolerance",
        "kind": "method",
        "signature": "():IkTolerance",
@@ -6285,13 +6328,13 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channel:String, planning:PlanningLimits, approachHeight:Float = DEFAULT_APPROACH_HEIGHT, travelSpeed:Float = 0.3, contactSpeed:Float = 0.08, dwell:Float = 0.4, pressDepth:Float = 0.003, openBeforePick:Bool = false, ?ikTolerance:IkTolerance, ?openReady:() -> Bool):HandlingPlanRunner",
+       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channel:String, planning:PlanningLimits, approachHeight:Float = DEFAULT_APPROACH_HEIGHT, travelSpeed:Float = DEFAULT_TRAVEL_SPEED, contactSpeed:Float = DEFAULT_CONTACT_SPEED, dwell:Float = DEFAULT_DWELL, pressDepth:Float = 0.003, openBeforePick:Bool = false, ?ikTolerance:IkTolerance, ?openReady:() -> Bool):HandlingPlanRunner",
        "static": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ManipulatorMotion, channel:String, home:Array<Float>, homePose:Transform3, approachHeight:Float, travelSpeed:Float, contactSpeed:Float, dwell:Float, pressDepth:Float, openBeforePick:Bool = false, ?openReady:() -> Bool)"
+       "signature": "(motion:ManipulatorMotion, channel:String, home:Array<Float>, homePose:Transform3, approachHeight:Float, travelSpeed:Float, contactSpeed:Float, dwell:Float, pressDepth:Float, openBeforePick:Bool = false, ?openReady:() -> Bool, ?pickupLiftAxis:Vec3)"
       },
       {
        "name": "run",
@@ -6302,14 +6345,20 @@
       {
        "name": "program",
        "kind": "method",
-       "signature": "(contact:Vec3, hold:Bool, ?orientation:Quat, ?approach:Vec3):MotionProgram",
-       "doc": "The program `run` executes."
+       "signature": "(contact:Vec3, hold:Bool, ?orientation:Quat, ?approach:Vec3, releaseAtContact:Bool = false, retract:Bool = true):MotionProgram",
+       "doc": "The program `run` executes. A fixture handoff releases at the current contact, or seals without retracting from the fixture."
       },
       {
        "name": "withApproachDistance",
        "kind": "method",
        "signature": "(distance:Float):HandlingPlanRunner",
        "doc": "Derive a step's approach while retaining the tool's actuation policy."
+      },
+      {
+       "name": "withPickupLift",
+       "kind": "method",
+       "signature": "(axis:Vec3):HandlingPlanRunner",
+       "doc": "Lift a sealed side grip clear of its support before transporting the part."
       },
       {
        "name": "update",
@@ -7191,6 +7240,13 @@
        "doc": "Time a certified joint path passing its interior waypoints without stopping where `space`\nproves the curved motion clear. Each waypoint gets a pass velocity: per joint, the slower\nof its two edges' average speeds when both edges move it the same way, else zero. A segment\nwhose motion `space` cannot cover with clear boxes halves the pass speeds at its ends, down\nto the certified straight edge stopped at both ends, so the result is never less clear than\n`trajectory(path)`; it is used only when it is also faster."
       },
       {
+       "name": "certified",
+       "kind": "method",
+       "signature": "(space:BoxClearanceSpace, motion:Trajectory, speed:Array<Float>, depthLimit:Int, ?onFailure:(String) -> Void):Bool",
+       "static": true,
+       "doc": "Whether `space` proves every configuration `motion` passes clear: each time interval's box\nencloses its actual polynomials, falling back to the speed bound if unrepresentable. Intervals that are\nnot proven are halved to `depthLimit`; one whose midpoint itself collides fails at once."
+      },
+      {
        "name": "duration",
        "kind": "method",
        "signature": "(path:Array<Array<Float>>):Float",
@@ -7803,7 +7859,7 @@
      "name": "ManipulatorServo",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ManipulatorServo.hx",
-     "doc": "Bounded differential IK for live servoing (jogging, teleoperation): each\ntick turns a requested tool twist (at the TCP, in the group's reference\nframe) into joint velocities for the next period `dt`. It is\nkinematicskit's `DifferentialIk` on the group's tool `FrameVelocityTask`,\nnatively on ProxQP:\n\nminimize ½‖J·Δ − twist·dt‖² + ½λ²‖Δ‖²   subject to `StepLimits`\n\nwith the group's position limits, its velocity limits (`velocityLimits`\noverrides them) and, given `previousVelocity`, its acceleration limits\n(`accelerationLimits` overrides them), so the step also never approaches a\nstop faster than it can brake. `limitGain` and `ramped` are StepLimits'\n(a ramped step is a streamed plan chunk). If the QP does not solve, the\ndamped step clamped into the same bounds is used, and the answer says so.\n\nWith `avoidance` set, each tick asks it for the pairs near the arm at `q`\n(bodies of the group's model; another robot or the environment is -1) and\nadds their velocity-damper rows (`kinematicskit.AvoidanceRows`, closing at\nmost `avoidanceSpeed`): the servo stops short of obstacles and slides\nalong them instead of finding out afterwards (COLLISION.md CL5).\n\nKeep one per arm and reuse it: the QP warm-starts from the previous tick.",
+     "doc": "Bounded differential IK for live servoing (jogging, teleoperation): each\ntick turns a requested tool twist (at the TCP, in the group's reference\nframe) into joint velocities for the next period `dt`. It is\nkinematicskit's `DifferentialIk` on the group's tool `FrameVelocityTask`,\nnatively on ProxQP:\n\nminimize ½‖W·(J·Δ − twist·dt)‖² + ½λ²‖Δ‖²   subject to `StepLimits`\n\n`angularLength` gives angular error its metre-per-radian scale in W;\nthe default preserves the unit-weight metric.\n\nwith the group's position limits, its velocity limits (`velocityLimits`\noverrides them) and, given `previousVelocity`, its acceleration limits\n(`accelerationLimits` overrides them), so the step also never approaches a\nstop faster than it can brake. `limitGain` and `ramped` are StepLimits'\n(a ramped step is a streamed plan chunk). If the QP does not solve, the\ndamped step clamped into the same bounds is used, and the answer says so.\n\nWith `avoidance` set, each tick asks it for the pairs near the arm at `q`\n(bodies of the group's model; another robot or the environment is -1) and\nadds their velocity-damper rows (`kinematicskit.AvoidanceRows`, closing at\nmost `avoidanceSpeed`): the servo stops short of obstacles and slides\nalong them instead of finding out afterwards (COLLISION.md CL5).\n\nKeep one per arm and reuse it: the QP warm-starts from the previous tick.",
      "fields": [
       {
        "name": "manipulator",
@@ -7832,7 +7888,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(manipulator:KinematicGroup, damping:Float = 1e-3)"
+       "signature": "(manipulator:KinematicGroup, damping:Float = 1e-3, angularLength:Float = 1.0)"
       },
       {
        "name": "step",
@@ -11488,7 +11544,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, manipulator:Manipulator, controlPeriod:Float = 0.01, damping:Float = 1e-3, restVelocity:Float = 1e-4, ?plans:ServoPlanOptions)",
+       "signature": "(robot:Robot, manipulator:Manipulator, controlPeriod:Float = 0.01, damping:Float = 1e-3, restVelocity:Float = 1e-4, ?plans:ServoPlanOptions, angularLength:Float = 1.0)",
        "doc": "`controlPeriod` is the interval `update` is meant to run at (the robot's\ncontrol period). The runtime applies a velocity target at once, so each\nupdate may change a joint's velocity by at most a·controlPeriod even if\nupdates were missed: a stalled host ramps back up instead of jumping.\n`restVelocity`: below this joint speed (rad/s or m/s) a braking arm counts\nas at rest."
       },
       {
@@ -11532,6 +11588,12 @@
        "kind": "method",
        "signature": "():ServoTick",
        "doc": "One tick: read the robot, step towards the live twist (or brake) and submit joint velocities."
+      },
+      {
+       "name": "isMeasuredAtRest",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Measured rest uses this session's declared per-joint speed threshold."
       },
       {
        "name": "dispose",
@@ -13749,6 +13811,12 @@
        "doc": "Offline, jerk-limited synchronized state-to-state motion. With `phase`,\nevery joint follows one profile scaled to its distance, so a move from\nrest to rest is a straight line in joint space (a planned edge).\n`targetVelocity` (default rest) lets the motion pass its target moving."
       },
       {
+       "name": "positionBounds",
+       "kind": "method",
+       "signature": "(startNs:std.Int64, endNs:std.Int64):Null<{lower:Array<Float>, upper:Array<Float>}>",
+       "doc": "Whole-interval position enclosure; null when finite bounds cannot be represented."
+      },
+      {
        "name": "segmentCount",
        "kind": "method",
        "signature": "():Int",
@@ -13806,6 +13874,12 @@
        "name": "evaluate",
        "kind": "method",
        "signature": "(timeSeconds:Float):TrajectoryState"
+      },
+      {
+       "name": "evaluateNanoseconds",
+       "kind": "method",
+       "signature": "(timeNs:std.Int64):TrajectoryState",
+       "doc": "Evaluate on the executor clock without losing nanoseconds through a floating timestamp."
       },
       {
        "name": "estimatePathDerivatives",

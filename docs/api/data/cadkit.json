@@ -14335,20 +14335,20 @@
       {
        "name": "sheetCorner",
        "kind": "method",
-       "signature": "(source:SheetFeature, first:SheetCornerEdge, second:SheetCornerEdge, gap:Dimension, relief:CornerRelief, reliefSize:Dimension, join:CornerJoin = Gap, ?overlap:Dimension):SheetCornerFeature",
+       "signature": "(source:SheetFeature, first:SheetEdgeReference, second:SheetEdgeReference, gap:Dimension, relief:CornerRelief, reliefSize:Dimension, join:CornerJoin = Gap, ?overlap:Dimension):SheetCornerFeature",
        "doc": "Close two graph-owned flange ends, with shared gap, relief and optional overlap dimensions."
       },
       {
        "name": "sheetHem",
        "kind": "method",
-       "signature": "(source:SheetFeature, faces:Array<Shape>, spec:HemSpec, length:Dimension, side:SheetSide = A):SheetHemFeature",
-       "doc": "Return hem on selected wall-side faces, with one shared straight-return dimension."
+       "signature": "(source:SheetFeature, edges:Array<SheetEdgeReference>, spec:HemSpec, length:Dimension, side:SheetSide = A):SheetHemFeature",
+       "doc": "Return hem on selected wall sides (`SheetEdgeReference.fromFace` turns a pick into one), with one shared straight-return dimension."
       },
       {
        "name": "sheetEdgeFlange",
        "kind": "method",
-       "signature": "(source:SheetFeature, faces:Array<Shape>, length:Dimension, angle:Dimension, ?radius:Dimension, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offset:Float = 0, gap1:Float = 0, gap2:Float = 0, extend1:Float = 0, extend2:Float = 0, reliefType:ReliefType = None, reliefSizing:ReliefSizing = Absolute, reliefWidth:Float = 0, reliefDepth:Float = 0):SheetEdgeFlangeFeature",
-       "doc": "Flange selected wall-side faces, with shared length/angle dimensions and an optional explicit radius."
+       "signature": "(source:SheetFeature, edges:Array<SheetEdgeReference>, length:Dimension, angle:Dimension, ?radius:Dimension, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offset:Float = 0, gap1:Float = 0, gap2:Float = 0, extend1:Float = 0, extend2:Float = 0, reliefType:ReliefType = None, reliefSizing:ReliefSizing = Absolute, reliefWidth:Float = 0, reliefDepth:Float = 0):SheetEdgeFlangeFeature",
+       "doc": "Flange selected wall sides, with shared length/angle dimensions and an optional explicit radius."
       },
       {
        "name": "sheetFlange",
@@ -14918,8 +14918,9 @@
       {
        "name": "allowance",
        "kind": "method",
-       "signature": "(material:SheetMaterial, radius:Float, angle:Float, length:Float = 1):Float",
-       "static": true
+       "signature": "(material:SheetMaterial, radius:Float, angle:Float):Float",
+       "static": true,
+       "doc": "`BA = |θ|·(R + K(R/T)·T)`, the neutral length of every bend whatever made its radius (SM-D3)."
       },
       {
        "name": "outsideSetback",
@@ -14928,9 +14929,15 @@
        "static": true
       },
       {
+       "name": "insideSetback",
+       "kind": "method",
+       "signature": "(thickness:Float, radius:Float, angle:Float):Float",
+       "static": true
+      },
+      {
        "name": "deduction",
        "kind": "method",
-       "signature": "(material:SheetMaterial, radius:Float, angle:Float, length:Float = 1):Float",
+       "signature": "(material:SheetMaterial, radius:Float, angle:Float):Float",
        "static": true
       },
       {
@@ -14966,24 +14973,6 @@
        "kind": "method",
        "signature": "(bend:Bend, allowance:Float):Array<WallOutline>",
        "static": true
-      }
-     ]
-    },
-    {
-     "name": "BendRule",
-     "kind": "enum",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/BendRule.hx",
-     "doc": "The explicit source of neutral length: an authored K table or a calibrated tooling setup.",
-     "fields": [
-      {
-       "name": "KFactor",
-       "kind": "case",
-       "signature": "(table:KFactorTable)"
-      },
-      {
-       "name": "Process",
-       "kind": "case",
-       "signature": "(setup:ProcessBendRule)"
       }
      ]
     },
@@ -15105,29 +15094,6 @@
        "name": "axis",
        "kind": "method",
        "signature": "():Vector"
-      }
-     ]
-    },
-    {
-     "name": "BoundaryOrigin",
-     "kind": "enum",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/BoundaryOrigin.hx",
-     "doc": "Boundary purpose derived from authoring operations, independent of opaque edge identities.",
-     "fields": [
-      {
-       "name": "Authored",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Cut",
-       "kind": "case",
-       "signature": "(owner:String)"
-      },
-      {
-       "name": "Relief",
-       "kind": "case",
-       "signature": "(owner:String)"
       }
      ]
     },
@@ -15360,9 +15326,15 @@
        "final": true
       },
       {
+       "name": "guide",
+       "kind": "var",
+       "signature": ":Segment",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:Int, angle:Float, innerRadius:Float, allowance:Float, nominalWidth:Float, ripped:Bool, segments:Array<Segment>)"
+       "signature": "(id:Int, angle:Float, innerRadius:Float, allowance:Float, nominalWidth:Float, ripped:Bool, guide:Segment, segments:Array<Segment>)"
       },
       {
        "name": "lines",
@@ -15566,27 +15538,9 @@
     },
     {
      "name": "KFactorTable",
-     "kind": "class",
+     "kind": "typedef",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/KFactorTable.hx",
-     "doc": "Published or calibrated neutral-axis positions. Values are stored in the ANSI convention.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(ratios:Array<Float>, factors:Array<Float>, din:Bool = false)"
-      },
-      {
-       "name": "at",
-       "kind": "method",
-       "signature": "(ratio:Float):Float"
-      },
-      {
-       "name": "rows",
-       "kind": "method",
-       "signature": "():Array<MaterialKFactorRow>",
-       "doc": "Canonical ANSI rows for saved stock specifications; callers cannot mutate the table."
-      }
-     ]
+     "alias": "KFactorTable"
     },
     {
      "name": "LengthSpec",
@@ -15613,37 +15567,6 @@
        "name": "Tangential",
        "kind": "case",
        "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "ManufacturedSheetState",
-     "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/ManufacturedSheetState.hx",
-     "implements": [
-      "SheetAngles"
-     ],
-     "doc": "Actual bend angles, independent of the authored targets; evaluation preserves the blank.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:SheetAngles)"
-      },
-      {
-       "name": "set",
-       "kind": "method",
-       "signature": "(bend:Int, angle:Float):ManufacturedSheetState"
-      },
-      {
-       "name": "angle",
-       "kind": "method",
-       "signature": "(bend:Int):Float"
-      },
-      {
-       "name": "ids",
-       "kind": "method",
-       "signature": "():Array<Int>"
       }
      ]
     },
@@ -15796,7 +15719,7 @@
     {
      "name": "Rip",
      "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/Rip.hx",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/Sheet.hx",
      "doc": "A zero-gap cut at the child-side seam removes connectivity; the bend strip remains on wall A.",
      "fields": [
       {
@@ -16002,13 +15925,8 @@
       {
        "name": "addWall",
        "kind": "method",
-       "signature": "(outline:WallOutline):Wall"
-      },
-      {
-       "name": "insertWall",
-       "kind": "method",
        "signature": "(id:Int, outline:WallOutline):Wall",
-       "doc": "Restore a feature-owned identity while deriving a fresh graph; allocation belongs to the authoring ledger."
+       "doc": "The graph never allocates: every identity comes from the authoring `SheetIdentityLedger`."
       },
       {
        "name": "wall",
@@ -16023,13 +15941,14 @@
       {
        "name": "addBend",
        "kind": "method",
-       "signature": "(wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend"
+       "signature": "(id:Int, wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend",
+       "doc": "One ledger-owned bend identity, never derived from upstream output count."
       },
       {
-       "name": "insertBend",
+       "name": "insertConnection",
        "kind": "method",
-       "signature": "(id:Int, wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend",
-       "doc": "Restore one feature-owned bend identity without deriving it from upstream output count."
+       "signature": "(connection:Bend):Bend",
+       "doc": "Restore nominal seams directly: cuts may have replaced their original contour indexes."
       },
       {
        "name": "updateWall",
@@ -16091,39 +16010,16 @@
        "doc": "Outward X, edge tangent Y, side-A normal Z. Child attachment uses the opposite tangent."
       },
       {
+       "name": "checkStroke",
+       "kind": "method",
+       "signature": "(bendId:Int, process:BendProcessResult):Void",
+       "doc": "Refuse a process result that would not load this bend while conserving its authored blank."
+      },
+      {
        "name": "evaluate",
        "kind": "method",
-       "signature": "(state:SheetState, root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation"
-      },
-      {
-       "name": "evaluateStroke",
-       "kind": "method",
-       "signature": "(state:SheetState, activeBend:Int, process:BendProcessResult, root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation",
-       "doc": "Evaluate one manufacturing stroke without changing the authored target or developed blank."
-      },
-      {
-       "name": "evaluateManufactured",
-       "kind": "method",
-       "signature": "(state:ManufacturedSheetState, root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation",
-       "doc": "Evaluate actual angles without changing design limits, material or developed lengths."
-      }
-     ]
-    },
-    {
-     "name": "SheetAngles",
-     "kind": "interface",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetAngles.hx",
-     "doc": "Explicit bend angles shared by design and manufactured geometry.",
-     "fields": [
-      {
-       "name": "angle",
-       "kind": "method",
-       "signature": "(bend:Int):Float"
-      },
-      {
-       "name": "ids",
-       "kind": "method",
-       "signature": "():Array<Int>"
+       "signature": "(state:SheetState, root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation",
+       "doc": "Evaluate explicit bend angles against physical limits only: finite, short of a full turn and\nwithout a negative inner radius. Ranges against authored targets or loaded strokes belong to callers."
       }
      ]
     },
@@ -16133,6 +16029,9 @@
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetBaseFeature.hx",
      "extends": [
       "SheetFeature"
+     ],
+     "implements": [
+      "SheetGraphEvaluator"
      ],
      "doc": "Base sheet from one validated constrained-sketch region; the sketch can describe either sheet surface.",
      "fields": [
@@ -16145,8 +16044,7 @@
       {
        "name": "thickness",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "side",
@@ -16155,50 +16053,26 @@
        "final": true
       },
       {
-       "name": "materialId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "bendRule",
-       "kind": "var",
-       "signature": ":Null<BendRule>",
-       "final": true
-      },
-      {
-       "name": "mechanical",
-       "kind": "var",
-       "signature": ":Null<MaterialMechanical>",
-       "final": true
-      },
-      {
-       "name": "defaultRadiusRatio",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "minRadiusRatio",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
-       "name": "grainAngle",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(source:ConstrainedSketchFeature, stock:SheetMaterial, side:SheetSide = A, ?identities:SheetIdentityLedger)"
+       "signature": "(source:ConstrainedSketchFeature, stock:SheetMaterial, side:SheetSide = A, ?identities:SheetIdentityLedger, ?savedWall:Int)",
+       "doc": "A new chain starts its own ledger; a decoded one passes its saved ledger and root wall identity."
       },
       {
        "name": "stock",
        "kind": "method",
        "signature": "():SheetMaterial"
+      },
+      {
+       "name": "onAttached",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Hook for features that materialize document-owned references on attach."
+      },
+      {
+       "name": "wallId",
+       "kind": "method",
+       "signature": "():Int"
       },
       {
        "name": "serializationType",
@@ -16218,8 +16092,7 @@
       {
        "name": "buildSheet",
        "kind": "method",
-       "signature": "(context:EvaluationContext):Sheet",
-       "doc": "Concrete features derive a fresh graph from authored data and the previous sheet feature."
+       "signature": "(context:EvaluationContext):Sheet"
       }
      ]
     },
@@ -16252,6 +16125,11 @@
        "name": "thickness",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Int"
       }
      ],
      "doc": "Typed document payloads; JSON validation ends here before constructing sheet features."
@@ -16273,7 +16151,7 @@
     {
      "name": "SheetBlankOrder",
      "kind": "typedef",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetBlankOrder.hx",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetBlank.hx",
      "fields": [
       {
        "name": "heightTolerance",
@@ -16367,6 +16245,52 @@
      ]
     },
     {
+     "name": "SheetBuilder",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetBuilder.hx",
+     "doc": "A sheet authored in code: its ids come from its own ledger, as a document chain's come from its base feature.",
+     "fields": [
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":Sheet",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(material:SheetMaterial, ?placement:Location)"
+      },
+      {
+       "name": "nextWall",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Reserve the next wall or bend identity, for operations such as `SheetFlange.add` that derive a new graph."
+      },
+      {
+       "name": "nextBend",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "wall",
+       "kind": "method",
+       "signature": "(outline:WallOutline):Wall"
+      },
+      {
+       "name": "bend",
+       "kind": "method",
+       "signature": "(wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend"
+      },
+      {
+       "name": "flange",
+       "kind": "method",
+       "signature": "(parent:Wall, edge:Int, leg:Float, angle:Float, radius:Float = SheetDemoParts.RADIUS):Wall",
+       "doc": "Add an edge-to-edge rectangular wall; dimensions are straight leg and bend radius."
+      }
+     ]
+    },
+    {
      "name": "SheetCheckGeometry",
      "kind": "enum",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetCheckGeometry.hx",
@@ -16429,13 +16353,25 @@
        "name": "AlongGrain",
        "kind": "case",
        "signature": ""
+      },
+      {
+       "name": "ProcessRadius",
+       "kind": "case",
+       "signature": "",
+       "doc": "An air bend's authored radius differs from the radius its process produces."
+      },
+      {
+       "name": "ProcessLimit",
+       "kind": "case",
+       "signature": "",
+       "doc": "The process refuses the bend on the machine: tool angle, contact or calculation range."
       }
      ]
     },
     {
      "name": "SheetCheckMeasure",
      "kind": "enum",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetCheckMeasure.hx",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetFinding.hx",
      "doc": "Finding measurements carry their units and the rule they were compared with.",
      "fields": [
       {
@@ -16457,13 +16393,25 @@
        "name": "InteriorPoint",
        "kind": "case",
        "signature": "(position:Vec2)"
+      },
+      {
+       "name": "ExpectedMm",
+       "kind": "case",
+       "signature": "(actual:Float, expected:Float)",
+       "doc": "An authored dimension and the one a rule produces."
+      },
+      {
+       "name": "Refusal",
+       "kind": "case",
+       "signature": "(diagnosis:SheetDiagnosis)",
+       "doc": "The named diagnosis a process gave for this bend."
       }
      ]
     },
     {
      "name": "SheetCheckReport",
      "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetCheckReport.hx",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetChecks.hx",
      "doc": "Findings and their developed geometry share one immutable evaluation snapshot.",
      "fields": [
       {
@@ -16537,45 +16485,8 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(source:Sheet, first:SheetCornerEdge, second:SheetCornerEdge, join:CornerJoin, gap:Float, overlap:Float, relief:CornerRelief, reliefSize:Float, owner:String):Sheet",
+       "signature": "(source:Sheet, first:SheetEdgeReference, second:SheetEdgeReference, join:CornerJoin, gap:Float, overlap:Float, relief:CornerRelief, reliefSize:Float, owner:String):Sheet",
        "static": true
-      }
-     ]
-    },
-    {
-     "name": "SheetCornerEdge",
-     "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetCornerEdge.hx",
-     "doc": "Permanent wall and authored boundary identities select a corner without native enumeration.",
-     "fields": [
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "identity",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(wall:Int, identity:String)"
-      },
-      {
-       "name": "resolve",
-       "kind": "method",
-       "signature": "(sheet:Sheet):WallEdge"
-      },
-      {
-       "name": "fromFace",
-       "kind": "method",
-       "signature": "(sheet:Sheet, face:Shape):SheetCornerEdge",
-       "static": true,
-       "doc": "Resolve a picked side face once into graph-owned identities; native names remain opaque."
       }
      ]
     },
@@ -16585,6 +16496,9 @@
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetCornerFeature.hx",
      "extends": [
       "SheetFeature"
+     ],
+     "implements": [
+      "SheetGraphEvaluator"
      ],
      "doc": "Authored corner selections and dimensions rebuild one closed, relieved material graph.",
      "fields": [
@@ -16597,13 +16511,13 @@
       {
        "name": "first",
        "kind": "var",
-       "signature": ":SheetCornerEdge",
+       "signature": ":SheetEdgeReference",
        "final": true
       },
       {
        "name": "second",
        "kind": "var",
-       "signature": ":SheetCornerEdge",
+       "signature": ":SheetEdgeReference",
        "final": true
       },
       {
@@ -16636,13 +16550,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:SheetFeature, first:SheetCornerEdge, second:SheetCornerEdge, join:CornerJoin, gapValue:Float, overlapValue:Float, relief:CornerRelief, reliefSizeValue:Float)"
-      },
-      {
-       "name": "identityLedger",
-       "kind": "method",
-       "signature": "():SheetIdentityLedger",
-       "doc": "Concrete chained features delegate to their source; root features own the saved allocator."
+       "signature": "(source:SheetFeature, first:SheetEdgeReference, second:SheetEdgeReference, join:CornerJoin, gapValue:Float, overlapValue:Float, relief:CornerRelief, reliefSizeValue:Float)"
       },
       {
        "name": "dependencies",
@@ -16662,8 +16570,7 @@
       {
        "name": "buildSheet",
        "kind": "method",
-       "signature": "(context:EvaluationContext):Sheet",
-       "doc": "Concrete features derive a fresh graph from authored data and the previous sheet feature."
+       "signature": "(context:EvaluationContext):Sheet"
       }
      ]
     },
@@ -16673,14 +16580,9 @@
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
      "fields": [
       {
-       "name": "firstEdge",
+       "name": "first",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "firstWall",
-       "kind": "var",
-       "signature": ":Int"
+       "signature": ":SheetEdgeRecord"
       },
       {
        "name": "gap",
@@ -16708,14 +16610,9 @@
        "signature": ":Float"
       },
       {
-       "name": "secondEdge",
+       "name": "second",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "secondWall",
-       "kind": "var",
-       "signature": ":Int"
+       "signature": ":SheetEdgeRecord"
       },
       {
        "name": "source",
@@ -16730,6 +16627,9 @@
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetCutFeature.hx",
      "extends": [
       "SheetFeature"
+     ],
+     "implements": [
+      "SheetGraphEvaluator"
      ],
      "doc": "Sheet cuts consume the staged exact sketch profile on an authored wall and sheet side.",
      "fields": [
@@ -16763,12 +16663,6 @@
        "signature": "(source:SheetFeature, profile:ConstrainedSketchFeature, wall:Int, side:SheetSide = A)"
       },
       {
-       "name": "identityLedger",
-       "kind": "method",
-       "signature": "():SheetIdentityLedger",
-       "doc": "Concrete chained features delegate to their source; root features own the saved allocator."
-      },
-      {
        "name": "dependencies",
        "kind": "method",
        "signature": "():Array<FeatureId>"
@@ -16786,8 +16680,7 @@
       {
        "name": "buildSheet",
        "kind": "method",
-       "signature": "(context:EvaluationContext):Sheet",
-       "doc": "Concrete features derive a fresh graph from authored data and the previous sheet feature."
+       "signature": "(context:EvaluationContext):Sheet"
       }
      ]
     },
@@ -16840,6 +16733,26 @@
      ]
     },
     {
+     "name": "SheetDefinitionCodec",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetDefinitionCodec.hx",
+     "doc": "Restore authored seams and cuts exactly; never recover sheet semantics from tessellated faces.",
+     "fields": [
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(sheet:Sheet):SheetDefinition",
+       "static": true
+      },
+      {
+       "name": "restore",
+       "kind": "method",
+       "signature": "(record:SheetDefinition):Sheet",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "SheetDemoParts",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetDemoParts.hx",
@@ -16857,6 +16770,13 @@
        "kind": "method",
        "signature": "():SheetMaterial",
        "static": true
+      },
+      {
+       "name": "kFactorsA",
+       "kind": "method",
+       "signature": "():KFactorTable",
+       "static": true,
+       "doc": "Material A's neutral axis, shared by fixtures that bend it with a process (K = 0.38)."
       },
       {
        "name": "p1",
@@ -16892,13 +16812,6 @@
        "signature": "(?material:SheetMaterial):Sheet",
        "static": true,
        "doc": "Open-corner tray: 150 by 100 by 25 outside, with 2 mm square corner reliefs."
-      },
-      {
-       "name": "flange",
-       "kind": "method",
-       "signature": "(sheet:Sheet, parent:Wall, edge:Int, leg:Float, angle:Float, radius:Float = RADIUS):Wall",
-       "static": true,
-       "doc": "Add an edge-to-edge rectangular wall; dimensions are straight leg and bend radius."
       }
      ]
     },
@@ -16941,64 +16854,9 @@
     },
     {
      "name": "SheetDiagnosis",
-     "kind": "class",
+     "kind": "typedef",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetDiagnosis.hx",
-     "doc": "A sheet failure names the rule and the geometry that failed it.",
-     "fields": [
-      {
-       "name": "code",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "elements",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(code:String, message:String, ?elements:Array<String>)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
-      }
-     ]
-    },
-    {
-     "name": "SheetEdge",
-     "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetEdgeSelection.hx",
-     "doc": "A wall identity and its current outline segment, derived from a resolved persistent face reference.",
-     "fields": [
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "edge",
-       "kind": "var",
-       "signature": ":WallEdge",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(wall:Int, edge:WallEdge)"
-      }
-     ]
+     "alias": "SheetDiagnosis"
     },
     {
      "name": "SheetEdgeFeature",
@@ -17007,7 +16865,7 @@
      "extends": [
       "SheetFeature"
      ],
-     "doc": "Persistent edge selections and authored output identities shared by flange and hem features. An edge is chosen either by\npicking its wall-side face (an editor pick, saved as a face fingerprint) or by name: the wall and the edge's identity in\nthat wall's outline, which code that records a document knows without evaluating it.",
+     "doc": "Wall-side selections by graph identity and authored output identities, shared by flange and hem features.",
      "fields": [
       {
        "name": "source",
@@ -17016,21 +16874,10 @@
        "final": true
       },
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:SheetFeature, selectedFaces:Null<Array<Shape>>, ?savedFingerprints:Array<TopologyFingerprint>, ?savedWallIds:Array<Int>, ?savedBendIds:Array<Int>, ?namedEdges:Array<SheetSelectedEdge>)"
-      },
-      {
        "name": "onAttached",
        "kind": "method",
        "signature": "():Void",
        "doc": "Hook for features that materialize document-owned references on attach."
-      },
-      {
-       "name": "identityLedger",
-       "kind": "method",
-       "signature": "():SheetIdentityLedger",
-       "doc": "Concrete chained features delegate to their source; root features own the saved allocator."
       },
       {
        "name": "wallIds",
@@ -17043,15 +16890,9 @@
        "signature": "():Array<Int>"
       },
       {
-       "name": "faceReferences",
+       "name": "edges",
        "kind": "method",
-       "signature": "():Array<TopologyReference>"
-      },
-      {
-       "name": "namedEdges",
-       "kind": "method",
-       "signature": "():Array<SheetSelectedEdge>",
-       "doc": "The edges chosen by name; empty when they were picked as faces."
+       "signature": "():Array<SheetEdgeReference>"
       },
       {
        "name": "dependencies",
@@ -17062,23 +16903,6 @@
        "name": "dependencyFeatures",
        "kind": "method",
        "signature": "():Array<Feature>"
-      },
-      {
-       "name": "selectedEdges",
-       "kind": "method",
-       "signature": "(context:EvaluationContext, graph:Sheet):Array<SheetSelectedEdge>"
-      },
-      {
-       "name": "attachment",
-       "kind": "method",
-       "signature": "(graph:Sheet, selection:SheetSelectedEdge):WallEdge",
-       "static": true
-      },
-      {
-       "name": "onClose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Hook for features that own construction-time resources."
       }
      ]
     },
@@ -17089,7 +16913,10 @@
      "extends": [
       "SheetEdgeFeature"
      ],
-     "doc": "Edge flanges consume persistent wall-side faces and derive their walls and bends on every rebuild.",
+     "implements": [
+      "SheetGraphEvaluator"
+     ],
+     "doc": "Edge flanges consume graph edge references and derive their walls and bends on every rebuild.",
      "fields": [
       {
        "name": "angle",
@@ -17174,7 +17001,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:SheetFeature, selectedFaces:Null<Array<Shape>>, lengthValue:Float, angleValue:Float, ?radiusValue:Float, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offsetValue:Float = 0, gap1Value:Float = 0, gap2Value:Float = 0, extend1Value:Float = 0, extend2Value:Float = 0, ?savedFingerprints:Array<TopologyFingerprint>, ?savedWallIds:Array<Int>, ?savedBendIds:Array<Int>, reliefType:ReliefType = None, reliefSizing:ReliefSizing = Absolute, reliefWidthValue:Float = 0, reliefDepthValue:Float = 0, ?namedEdges:Array<SheetSelectedEdge>)"
+       "signature": "(source:SheetFeature, edges:Array<SheetEdgeReference>, lengthValue:Float, angleValue:Float, ?radiusValue:Float, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offsetValue:Float = 0, gap1Value:Float = 0, gap2Value:Float = 0, extend1Value:Float = 0, extend2Value:Float = 0, ?savedWallIds:Array<Int>, ?savedBendIds:Array<Int>, reliefType:ReliefType = None, reliefSizing:ReliefSizing = Absolute, reliefWidthValue:Float = 0, reliefDepthValue:Float = 0)"
       },
       {
        "name": "serializationType",
@@ -17184,8 +17011,7 @@
       {
        "name": "buildSheet",
        "kind": "method",
-       "signature": "(context:EvaluationContext):Sheet",
-       "doc": "Concrete features derive a fresh graph from authored data and the previous sheet feature."
+       "signature": "(context:EvaluationContext):Sheet"
       }
      ]
     },
@@ -17205,19 +17031,48 @@
        "signature": ":Int"
       }
      ],
-     "doc": "An edge chosen by name: the wall and the edge's identity in that wall's outline."
+     "doc": "A wall boundary segment by graph identity (`SheetEdgeReference`)."
     },
     {
-     "name": "SheetEdgeSelection",
+     "name": "SheetEdgeReference",
      "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetEdgeSelection.hx",
-     "doc": "Identifies the exact graph segment behind a resolved straight wall-side face. Names remain opaque.",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetEdgeReference.hx",
+     "doc": "One wall boundary segment by permanent graph identity: the wall id and the segment's authored\nidentity, which survive contour edits that renumber loops (SM-D5). Flanges, hems and corners\nstore these; a picked native face is turned into one once, at pick time (`fromFace`).",
      "fields": [
       {
-       "name": "identify",
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "identity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
        "kind": "method",
-       "signature": "(sheet:Sheet, face:Shape):SheetEdge",
-       "static": true
+       "signature": "(wall:Int, identity:String)"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(sheet:Sheet):WallEdge",
+       "doc": "The segment's current loop and index on its wall."
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "fromFace",
+       "kind": "method",
+       "signature": "(sheet:Sheet, face:Shape):SheetEdgeReference",
+       "static": true,
+       "doc": "The straight wall-side face `face` lies on, from the folded graph's exact geometry: the face's\nplane must be that side's plane, and its centre must lie inside the side's segment-by-thickness\nrectangle. Exactly one side must contain it. Native names stay opaque."
       }
      ]
     },
@@ -17251,68 +17106,6 @@
      ]
     },
     {
-     "name": "SheetFaceRecord",
-     "kind": "typedef",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
-     "fields": [
-      {
-       "name": "curve",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "dx",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dy",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dz",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "measure",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "naming",
-       "kind": "var",
-       "signature": ":Null<Int>"
-      },
-      {
-       "name": "surface",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
      "name": "SheetFeature",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetFeature.hx",
@@ -17322,15 +17115,9 @@
      "doc": "A document feature whose graph and folded solid publish together after successful recompute.",
      "fields": [
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?identities:SheetIdentityLedger)"
-      },
-      {
        "name": "identityLedger",
        "kind": "method",
-       "signature": "():SheetIdentityLedger",
-       "doc": "Concrete chained features delegate to their source; root features own the saved allocator."
+       "signature": "():SheetIdentityLedger"
       },
       {
        "name": "sheet",
@@ -17343,12 +17130,6 @@
        "kind": "method",
        "signature": "(context:EvaluationContext):Sheet",
        "doc": "Downstream features consume the graph corresponding to the context's staged or committed solid."
-      },
-      {
-       "name": "buildSheet",
-       "kind": "method",
-       "signature": "(context:EvaluationContext):Sheet",
-       "doc": "Concrete features derive a fresh graph from authored data and the previous sheet feature."
       },
       {
        "name": "evaluate",
@@ -17386,7 +17167,7 @@
        "kind": "method",
        "signature": "():Array<FeatureCodec>",
        "static": true,
-       "doc": "The six sheet feature types; `CadKitFeatureTypes` registers them with CadKit's other types."
+       "doc": "The seven sheet feature types; `CadKitFeatureTypes` registers them with CadKit's other types."
       },
       {
        "name": "sheetSource",
@@ -17408,46 +17189,27 @@
        "static": true
       },
       {
-       "name": "encodeFace",
+       "name": "encodeEdge",
        "kind": "method",
-       "signature": "(face:TopologyFingerprint):SheetFaceRecord",
+       "signature": "(edge:SheetEdgeReference):SheetEdgeRecord",
        "static": true
       },
       {
        "name": "encodeEdges",
        "kind": "method",
-       "signature": "(feature:SheetEdgeFeature):Null<Array<SheetEdgeRecord>>",
-       "static": true,
-       "doc": "Named edges are saved only when the feature chose its edges by name."
+       "signature": "(edges:Array<SheetEdgeReference>):Array<SheetEdgeRecord>",
+       "static": true
+      },
+      {
+       "name": "decodeEdge",
+       "kind": "method",
+       "signature": "(edge:SheetEdgeRecord):SheetEdgeReference",
+       "static": true
       },
       {
        "name": "decodeEdges",
        "kind": "method",
-       "signature": "(edges:Null<Array<SheetEdgeRecord>>):Null<Array<SheetSelectedEdge>>",
-       "static": true
-      },
-      {
-       "name": "decodeFaces",
-       "kind": "method",
-       "signature": "(faces:Array<SheetFaceRecord>, edges:Null<Array<SheetEdgeRecord>>):Null<Array<TopologyFingerprint>>",
-       "static": true
-      },
-      {
-       "name": "decodeFace",
-       "kind": "method",
-       "signature": "(face:SheetFaceRecord):TopologyFingerprint",
-       "static": true
-      },
-      {
-       "name": "encodeStock",
-       "kind": "method",
-       "signature": "(stock:SheetMaterial):SheetStockRecord",
-       "static": true
-      },
-      {
-       "name": "decodeStock",
-       "kind": "method",
-       "signature": "(record:SheetStockRecord, thickness:Float):SheetMaterial",
+       "signature": "(edges:Array<SheetEdgeRecord>):Array<SheetEdgeReference>",
        "static": true
       }
      ]
@@ -17509,8 +17271,9 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "(source:Sheet, wall:Int, edge:WallEdge, length:Float, angle:Float, radius:Float, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offset:Float = 0, gap1:Float = 0, gap2:Float = 0, extend1:Float = 0, extend2:Float = 0, wallId:Int = 0, bendId:Int = 0, reliefType:ReliefType = None, reliefWidth:Float = 0, reliefDepth:Float = 0):Sheet",
-       "static": true
+       "signature": "(source:Sheet, wall:Int, edge:WallEdge, wallId:Int, bendId:Int, length:Float, angle:Float, radius:Float, lengthSpec:LengthSpec = Leg, position:FlangePosition = BendOutside, offset:Float = 0, gap1:Float = 0, gap2:Float = 0, extend1:Float = 0, extend2:Float = 0, reliefType:ReliefType = None, reliefWidth:Float = 0, reliefDepth:Float = 0):Sheet",
+       "static": true,
+       "doc": "`wallId` and `bendId` name the new flange wall and its bend; they come from the chain's ledger."
       }
      ]
     },
@@ -17532,7 +17295,7 @@
       {
        "name": "edges",
        "kind": "var",
-       "signature": ":Null<Array<SheetEdgeRecord>>"
+       "signature": ":Array<SheetEdgeRecord>"
       },
       {
        "name": "extend1",
@@ -17543,11 +17306,6 @@
        "name": "extend2",
        "kind": "var",
        "signature": ":Float"
-      },
-      {
-       "name": "faces",
-       "kind": "var",
-       "signature": ":Array<SheetFaceRecord>"
       },
       {
        "name": "gap1",
@@ -17617,6 +17375,19 @@
      ]
     },
     {
+     "name": "SheetGraphEvaluator",
+     "kind": "interface",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetGraphEvaluator.hx",
+     "doc": "The contract of every concrete sheet feature: a fresh graph from authored data and the source feature's graph.",
+     "fields": [
+      {
+       "name": "buildSheet",
+       "kind": "method",
+       "signature": "(context:EvaluationContext):Sheet"
+      }
+     ]
+    },
+    {
      "name": "SheetHem",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetHem.hx",
@@ -17625,7 +17396,7 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "(source:Sheet, wall:Int, edge:WallEdge, type:HemType, length:Float, gap:Float = 0, side:SheetSide = A, ?radius:Float, wallId:Int = 0, bendId:Int = 0):Sheet",
+       "signature": "(source:Sheet, wall:Int, edge:WallEdge, wallId:Int, bendId:Int, type:HemType, length:Float, gap:Float = 0, side:SheetSide = A, ?radius:Float):Sheet",
        "static": true
       }
      ]
@@ -17636,6 +17407,9 @@
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetHemFeature.hx",
      "extends": [
       "SheetEdgeFeature"
+     ],
+     "implements": [
+      "SheetGraphEvaluator"
      ],
      "doc": "Hem features derive the circular bend and straight return from typed authored dimensions.",
      "fields": [
@@ -17654,8 +17428,7 @@
       {
        "name": "length",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "gap",
@@ -17672,7 +17445,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:SheetFeature, selectedFaces:Null<Array<Shape>>, spec:HemSpec, lengthValue:Float, side:SheetSide = A, ?savedFingerprints:Array<TopologyFingerprint>, ?savedWallIds:Array<Int>, ?savedBendIds:Array<Int>, ?namedEdges:Array<SheetSelectedEdge>)"
+       "signature": "(source:SheetFeature, edges:Array<SheetEdgeReference>, spec:HemSpec, lengthValue:Float, side:SheetSide = A, ?savedWallIds:Array<Int>, ?savedBendIds:Array<Int>)"
       },
       {
        "name": "gapValue",
@@ -17697,8 +17470,7 @@
       {
        "name": "buildSheet",
        "kind": "method",
-       "signature": "(context:EvaluationContext):Sheet",
-       "doc": "Concrete features derive a fresh graph from authored data and the previous sheet feature."
+       "signature": "(context:EvaluationContext):Sheet"
       }
      ]
     },
@@ -17715,12 +17487,7 @@
       {
        "name": "edges",
        "kind": "var",
-       "signature": ":Null<Array<SheetEdgeRecord>>"
-      },
-      {
-       "name": "faces",
-       "kind": "var",
-       "signature": ":Array<SheetFaceRecord>"
+       "signature": ":Array<SheetEdgeRecord>"
       },
       {
        "name": "length",
@@ -17756,6 +17523,9 @@
      "extends": [
       "SheetFeature"
      ],
+     "implements": [
+      "SheetGraphEvaluator"
+     ],
      "doc": "Holes described by `HoleSpec`, cut in the developed blank so the flat pattern carries them. Each hole is found on the walls\nit passes through when the sheet is evaluated: a wall whose plane its axis crosses square, inside the wall's outline, where\none of the hole's cuts spans the wall's whole thickness; that cut's diameter is cut through the wall. A hole that reaches no\nwall, or that stops inside one (a blind hole or a partial counterbore), cannot be cut in a blank and is an error.",
      "fields": [
       {
@@ -17781,12 +17551,6 @@
        "signature": "():String"
       },
       {
-       "name": "identityLedger",
-       "kind": "method",
-       "signature": "():SheetIdentityLedger",
-       "doc": "Concrete chained features delegate to their source; root features own the saved allocator."
-      },
-      {
        "name": "dependencies",
        "kind": "method",
        "signature": "():Array<FeatureId>"
@@ -17799,8 +17563,7 @@
       {
        "name": "buildSheet",
        "kind": "method",
-       "signature": "(context:EvaluationContext):Sheet",
-       "doc": "Concrete features derive a fresh graph from authored data and the previous sheet feature."
+       "signature": "(context:EvaluationContext):Sheet"
       }
      ]
     },
@@ -17808,12 +17571,12 @@
      "name": "SheetIdentityLedger",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetIdentityLedger.hx",
-     "doc": "Authored monotonic identity allocator shared by one document sheet chain, never by its derived graph copies.",
+     "doc": "The only sheet identity allocator: one per authored sheet chain (or code-built part), never per derived graph copy.",
      "fields": [
       {
        "name": "new",
        "kind": "method",
-       "signature": "(nextWall:Int = 2, nextBend:Int = 1)"
+       "signature": "(nextWall:Int = 1, nextBend:Int = 1)"
       },
       {
        "name": "wallCounter",
@@ -17868,7 +17631,7 @@
      "name": "SheetMaterial",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetMaterial.hx",
-     "doc": "Sheet stock and its explicit development rule. Strength data is optional until a process needs it.",
+     "doc": "Sheet stock. The K table places the neutral axis for every bend (development); an optional\nbend process supplies the inner radius its tooling produces (SM-D3, SM-D8). Strength data is\noptional until a process needs it.",
      "fields": [
       {
        "name": "id",
@@ -17883,10 +17646,18 @@
        "final": true
       },
       {
-       "name": "bendRule",
+       "name": "kFactors",
        "kind": "var",
-       "signature": ":Null<BendRule>",
-       "final": true
+       "signature": ":Null<KFactorTable>",
+       "final": true,
+       "doc": "Neutral-axis position by R/T; a sheet cannot be developed without it."
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":Null<ProcessBendRule>",
+       "final": true,
+       "doc": "Tooling and calibration that set air-bend radii; null when radii are authored."
       },
       {
        "name": "mechanical",
@@ -17922,14 +17693,45 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, thickness:Float, ?bendRule:BendRule, ?mechanical:MaterialMechanical, ?defaultRadiusRatio:Float, ?minRadiusRatio:Float, ?grainAngle:Float)"
+       "signature": "(id:String, thickness:Float, ?kFactors:KFactorTable, ?process:ProcessBendRule, ?mechanical:MaterialMechanical, ?defaultRadiusRatio:Float, ?minRadiusRatio:Float, ?grainAngle:Float)"
+      },
+      {
+       "name": "withProcess",
+       "kind": "method",
+       "signature": "(process:Null<ProcessBendRule>):SheetMaterial",
+       "doc": "The same stock bent by `process` (null: radii authored again)."
+      },
+      {
+       "name": "withThickness",
+       "kind": "method",
+       "signature": "(thickness:Float):SheetMaterial",
+       "doc": "The same stock at another thickness."
+      },
+      {
+       "name": "neutralOffset",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Neutral-axis offset from the inner surface, `K(R/T)·T` mm, for inner radius `radius`."
+      },
+      {
+       "name": "processRadiusApplies",
+       "kind": "method",
+       "signature": "(angle:Float):Bool",
+       "doc": "Air bends below a half turn take their radius from the process; hems and closed bends are authored."
       },
       {
        "name": "defaultRadius",
        "kind": "method",
-       "signature": "(?angle:Float):Float"
+       "signature": "(angle:Float):Float",
+       "doc": "Inner radius for a new bend of signed `angle`: the process's for an air bend, else the authored ratio."
       }
      ]
+    },
+    {
+     "name": "SheetMechanical",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetMechanical.hx",
+     "alias": "SheetMechanical"
     },
     {
      "name": "SheetProfile",
@@ -17959,6 +17761,9 @@
      "extends": [
       "SheetFeature"
      ],
+     "implements": [
+      "SheetGraphEvaluator"
+     ],
      "doc": "A rip names a permanent bend identity and cuts its child-side seam without removing strip material.",
      "fields": [
       {
@@ -17979,12 +17784,6 @@
        "signature": "(source:SheetFeature, bend:Int)"
       },
       {
-       "name": "identityLedger",
-       "kind": "method",
-       "signature": "():SheetIdentityLedger",
-       "doc": "Concrete chained features delegate to their source; root features own the saved allocator."
-      },
-      {
        "name": "dependencies",
        "kind": "method",
        "signature": "():Array<FeatureId>"
@@ -18002,8 +17801,7 @@
       {
        "name": "buildSheet",
        "kind": "method",
-       "signature": "(context:EvaluationContext):Sheet",
-       "doc": "Concrete features derive a fresh graph from authored data and the previous sheet feature."
+       "signature": "(context:EvaluationContext):Sheet"
       }
      ]
     },
@@ -18021,23 +17819,6 @@
        "name": "source",
        "kind": "var",
        "signature": ":Int"
-      }
-     ]
-    },
-    {
-     "name": "SheetSavedBendRule",
-     "kind": "enum",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
-     "fields": [
-      {
-       "name": "KFactor",
-       "kind": "case",
-       "signature": "(rows:Array<MaterialKFactorRow>)"
-      },
-      {
-       "name": "Process",
-       "kind": "case",
-       "signature": "(setup:ProcessRuleRecord)"
       }
      ]
     },
@@ -18102,10 +17883,7 @@
      "name": "SheetState",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetState.hx",
-     "implements": [
-      "SheetAngles"
-     ],
-     "doc": "Explicit per-bend angles. Missing, unknown or out-of-range entries are diagnosed by evaluation.",
+     "doc": "Explicit per-bend angles. Missing, unknown or physically impossible entries are diagnosed by evaluation.",
      "fields": [
       {
        "name": "new",
@@ -18126,43 +17904,31 @@
        "name": "ids",
        "kind": "method",
        "signature": "():Array<Int>"
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():SheetState"
       }
      ]
     },
     {
-     "name": "SheetStockRecord",
-     "kind": "typedef",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetFeatureRecord.hx",
+     "name": "SheetStockCodec",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetStockCodec.hx",
+     "doc": "Feature documents and portable sheet graphs use one stock conversion.",
      "fields": [
       {
-       "name": "defaultRadiusRatio",
-       "kind": "var",
-       "signature": ":Null<Float>"
+       "name": "describe",
+       "kind": "method",
+       "signature": "(stock:SheetMaterial):SheetStockRecord",
+       "static": true
       },
       {
-       "name": "grainAngle",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "mechanical",
-       "kind": "var",
-       "signature": ":Null<MaterialMechanical>"
-      },
-      {
-       "name": "minRadiusRatio",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "rule",
-       "kind": "var",
-       "signature": ":Null<SheetSavedBendRule>"
+       "name": "restore",
+       "kind": "method",
+       "signature": "(record:SheetStockRecord, thickness:Float):SheetMaterial",
+       "static": true
       }
      ]
     },
@@ -18365,6 +18131,12 @@
        "signature": "(?calibration:CalibrationTable)"
       },
       {
+       "name": "radii",
+       "kind": "method",
+       "signature": "(material:SheetMaterial, tooling:ProcessTooling, targetAngle:Float, ?lot:String):BendRadii",
+       "doc": "Released and loaded inner radii for one air bend: the assumed natural radius, or the\ncalibrated one with an explicit lot, and the punch tip whenever it is larger once loaded.\nDevelopment and default radii use only this; machine feasibility is `predict`."
+      },
+      {
        "name": "predict",
        "kind": "method",
        "signature": "(material:SheetMaterial, tooling:ProcessTooling, targetAngle:Float, length:Float, ?lot:String):BendProcessResult"
@@ -18382,6 +18154,13 @@
        "signature": "(opening:Float):Float",
        "static": true,
        "doc": "Assumed minimum flange for 90-degree air bending, in mm."
+      },
+      {
+       "name": "releasedAngle",
+       "kind": "method",
+       "signature": "(loadedAngle:Float, neutralLength:Float, neutralOffset:Float, thickness:Float, mechanical:MaterialMechanical):Float",
+       "static": true,
+       "doc": "Released signed angle of a loaded bend whose neutral fibre, `neutralOffset` mm outside the inner\nsurface, keeps its `neutralLength`. A bend inside the elastic boundary recovers flat, where the\nplastic relation's residual curvature reaches zero."
       },
       {
        "name": "unloadRadius",
@@ -18413,6 +18192,12 @@
      "doc": "A process predicts one bend from stock, tooling, signed target angle and bend length in mm.",
      "fields": [
       {
+       "name": "radii",
+       "kind": "method",
+       "signature": "(material:SheetMaterial, tooling:ProcessTooling, targetAngle:Float, ?lot:String):BendRadii",
+       "doc": "The radii alone: what development and default radii need, without machine feasibility."
+      },
+      {
        "name": "predict",
        "kind": "method",
        "signature": "(material:SheetMaterial, tooling:ProcessTooling, targetAngle:Float, length:Float, ?lot:String):BendProcessResult"
@@ -18426,11 +18211,6 @@
      "fields": [
       {
        "name": "analyticDepth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bendAllowance",
        "kind": "var",
        "signature": ":Float"
       },
@@ -18496,6 +18276,34 @@
       }
      ],
      "doc": "Predicted dimensions are mm, angles radians and force kN. Radii refer to the inner surface."
+    },
+    {
+     "name": "BendRadii",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/sheetmetal/process/BendRadii.hx",
+     "fields": [
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":Null<CalibrationEntry>"
+      },
+      {
+       "name": "innerRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "loadedRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radiusBend",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Inner radii of one air bend in mm: released (the part) and loaded (under the punch)."
     },
     {
      "name": "CalibrationEntry",
@@ -18616,9 +18424,10 @@
        "signature": "(material:SheetMaterial, angle:Float, length:Float):BendProcessResult"
       },
       {
-       "name": "allowance",
+       "name": "innerRadius",
        "kind": "method",
-       "signature": "(material:SheetMaterial, radius:Float, angle:Float, length:Float):Float"
+       "signature": "(material:SheetMaterial, angle:Float):Float",
+       "doc": "Released inner radius this tooling gives an air bend of signed `angle`."
       },
       {
        "name": "record",
@@ -18632,76 +18441,6 @@
        "static": true
       }
      ]
-    },
-    {
-     "name": "ProcessCalibrationRecord",
-     "kind": "typedef",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/process/ProcessRuleRecord.hx",
-     "fields": [
-      {
-       "name": "depthOffset",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dieId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "firstAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "innerRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "lastAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "lot",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "punchId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "ProcessRuleRecord",
-     "kind": "typedef",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/process/ProcessRuleRecord.hx",
-     "fields": [
-      {
-       "name": "calibration",
-       "kind": "var",
-       "signature": ":Array<ProcessCalibrationRecord>"
-      },
-      {
-       "name": "lot",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "tooling",
-       "kind": "var",
-       "signature": ":ProcessToolingRecord"
-      }
-     ],
-     "doc": "Authored tooling and measurements only; predictions are derived on every rebuild."
     },
     {
      "name": "ProcessTooling",
@@ -18755,48 +18494,18 @@
        "name": "new",
        "kind": "method",
        "signature": "(punchId:String, dieId:String, punchRadius:Float, punchAngle:Float, vWidth:Float, dieAngle:Float, shoulderRadius:Float)"
-      }
-     ]
-    },
-    {
-     "name": "ProcessToolingRecord",
-     "kind": "typedef",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/process/ProcessRuleRecord.hx",
-     "fields": [
-      {
-       "name": "dieAngle",
-       "kind": "var",
-       "signature": ":Float"
       },
       {
-       "name": "dieId",
-       "kind": "var",
-       "signature": ":String"
+       "name": "record",
+       "kind": "method",
+       "signature": "():ProcessToolingRecord",
+       "doc": "Portable contact dimensions are shared by material rules and installed press stations."
       },
       {
-       "name": "punchAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "punchId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "punchRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "shoulderRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "vWidth",
-       "kind": "var",
-       "signature": ":Float"
+       "name": "fromRecord",
+       "kind": "method",
+       "signature": "(record:ProcessToolingRecord):ProcessTooling",
+       "static": true
       }
      ]
     }

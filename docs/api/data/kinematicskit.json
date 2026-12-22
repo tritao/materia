@@ -750,6 +750,12 @@
        "doc": "The twist for the next step: linear `(vx, vy, vz)`, angular `(wx, wy, wz)`, over `dt` seconds."
       },
       {
+       "name": "setAngularLength",
+       "kind": "method",
+       "signature": "(value:Float):Void",
+       "doc": "Metres per radian in the least-squares metric; scales angular residuals and rows together."
+      },
+      {
        "name": "label",
        "kind": "method",
        "signature": "():String"
@@ -1312,6 +1318,20 @@
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/KinematicModelParts.hx",
      "doc": "The arrays `KinematicModelBuilder` compiles, handed to `KinematicModel` in one piece."
+    },
+    {
+     "name": "KinematicPeriods",
+     "kind": "class",
+     "file": "kinematicskit/haxe/kinematicskit/KinematicPeriods.hx",
+     "doc": "Periodic coordinate changes preserve every mechanical body pose with the same root poses.\nCheck compiled joints rather than only driving DOFs: an affine follower can be a\nfractional geared rotation or a non-periodic translation driven by a rotary coordinate.",
+     "fields": [
+      {
+       "name": "equivalent",
+       "kind": "method",
+       "signature": "(model:KinematicModel, from:Array<Float>, to:Array<Float>):Bool",
+       "static": true
+      }
+     ]
     },
     {
      "name": "KinematicProblem",
@@ -2022,6 +2042,31 @@
        "kind": "method",
        "signature": "(problem:KinematicProblem, seed:KinematicState, maxIterations:Int = 100, damping:Float = 0.02, rankTolerance:Float = 1e-8, ?workspace:SolverWorkspace, maxStep:Float = Math.POSITIVE_INFINITY, translationScale:Float = 1.0, stepTolerance:Float = 1e-10):KinematicSolution",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "RelativeMotionReach",
+     "kind": "class",
+     "file": "kinematicskit/haxe/kinematicskit/RelativeMotionReach.hx",
+     "doc": "Configuration-independent pair motion bounds in the lowest common ancestor's frame.\nA shared ancestor transform preserves Euclidean separation and need not inflate either\nobject. Every joint below that ancestor still contributes, including affine followers\ndriven by a DOF also used above the ancestor. Geometry uncertainty and margins are separate.",
+     "fields": [
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":KinematicModel",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel)"
+      },
+      {
+       "name": "coefficients",
+       "kind": "method",
+       "signature": "(a:Int, radiusA:Float, b:Int, radiusB:Float):Array<Float>",
+       "doc": "Dot these nonnegative coefficients with per-DOF travel to bound the change\nof pair separation. Each radius encloses its complete geometry in its body frame."
       }
      ]
     },
