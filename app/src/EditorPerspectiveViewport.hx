@@ -39,6 +39,7 @@ import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.UiEvent.UiModifier;
+import nativekit.ffi.NativeKitTypes.ScrollSource;
 import haxeon.ui.core.View;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
@@ -627,6 +628,9 @@ class EditorPerspectiveViewport implements View implements Observable {
   var navigationMode:Int = 0;
   /** Last surface pivot, retained for empty-space drags and fixed during each gesture. */
   var orbitPivot:Null<Array<Float>> = null;
+  /** When the last touchpad orbit scroll arrived, in platform seconds; a longer pause starts a new gesture. */
+  var touchpadOrbitAt = Math.NEGATIVE_INFINITY;
+  static inline final TOUCHPAD_GESTURE_PAUSE = 0.25;
   final flyKeys:Map<Int, Bool> = new Map();
   var flyFast:Bool = false;
   var sketchDragRevision:Int = 0;
@@ -2479,6 +2483,35 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   function aspect():Float return viewportWidth / viewportHeight;
 
+  /**
+   * Two-finger touchpad scrolling navigates like a middle drag: it orbits, or pans with Shift, and Ctrl+scroll zooms
+   * like the wheel. A mouse wheel, or a device the platform cannot name, keeps zooming.
+   */
+  function touchpadNavigation(event:UiEvent):Bool {
+    if (event.scrollSource() != ScrollSource.Continuous || event.modifiers.contains(UiModifier.Control)) return false;
+    // A scroll moves content opposite to the fingers; dragging moves it with them.
+    var deltaX = -event.deltaX, deltaY = -event.deltaY;
+    if (Math.isFinite(deltaX) && Math.isFinite(deltaY) && (deltaX != 0 || deltaY != 0)) {
+      if (event.modifiers.contains(UiModifier.Shift)) camera.pan(deltaX * inspectionLensScale(),
+        deltaY * inspectionLensScale(),
+        viewportHeight);
+      else {
+        var now = haxeon.platform.app.PlatformClock.now();
+        // Framing or resetting the view mid-gesture clears the pivot; the next scroll picks one again.
+        if (now - touchpadOrbitAt > TOUCHPAD_GESTURE_PAUSE || orbitPivot == null) chooseOrbitPivot(event.localX,
+          event.localY);
+        touchpadOrbitAt = now;
+        var pivot = orbitPivot;
+        if (pivot == null) camera.orbit(deltaX, deltaY);
+        else camera.orbitAround(deltaX, deltaY, pivot[0], pivot[1], pivot[2]);
+      }
+      host.requestFrame();
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
+  }
+
   function chooseOrbitPivot(localX:Float, localY:Float):Void {
     if (readOnly) {
       orbitPivot = [camera.targetX, camera.targetY, camera.targetZ];
@@ -2817,6 +2850,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     node.on(UiEventKind.PointerUp, finish);
     node.on(UiEventKind.PointerCancel, finish);
     node.on(UiEventKind.Scroll, (event:UiEvent) -> {
+      if (navigationPointer == null && touchpadNavigation(event)) return;
       if (readOnly) {
         if (navigationPointer == null) inspectionScroll(event);
         else {

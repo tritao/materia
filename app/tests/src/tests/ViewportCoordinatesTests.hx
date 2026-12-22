@@ -8,11 +8,13 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiContext;
+import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
+import nativekit.ffi.NativeKitTypes.ScrollSource;
 import nativekit.scene.SceneView;
 
 /** Exercise real layout/event coordinates independently of the capped GPU render target. */
@@ -130,6 +132,50 @@ import nativekit.scene.SceneView;
     }
   }
   /** The viewport-coordinates entry: owns the event runtime for `run`. */
+  /** Two-finger touchpad scrolling orbits around the surface under the cursor, pans with Shift, zooms with Ctrl. */
+  static function touchpadNavigation(ui:UiContext, viewport:EditorPerspectiveViewport, scene:EditorScene, left:Float,
+      top:Float, width:Float, height:Float):Void {
+    var camera = viewport.camera, target = scene.object("target");
+    if (target == null) throw "Missing target";
+    var point = camera.project(target.x, target.y, target.z, width, height);
+    if (point == null) throw "Target is behind the camera";
+    check(viewport.pick(point.x, point.y) == "target", "touchpad fixture starts over the target");
+    var x = left + point.x, y = top + point.y;
+    var yaw = camera.yaw, pitch = camera.pitch, distance = camera.distance;
+    ui.scroll(x, y, -40, 0, UiModifier.empty(), ScrollSource.Continuous);
+    var pivot = viewport.orbitPivot;
+    if (pivot == null) throw "Touchpad orbit did not choose a pivot";
+    check(camera.yaw != yaw, "two-finger horizontal scroll orbits");
+    near(camera.distance, distance, "touchpad orbit keeps the zoom");
+    ui.scroll(x, y, 0, 30, UiModifier.empty(), ScrollSource.Continuous);
+    check(viewport.orbitPivot == pivot, "one touchpad gesture keeps its pivot");
+    check(camera.pitch != pitch, "two-finger vertical scroll tilts");
+    var projected = camera.project(pivot[0], pivot[1], pivot[2], width, height);
+    if (projected == null) throw "Touchpad pivot moved behind the camera";
+    near(projected.x, point.x, "touchpad pivot stays under the cursor horizontally");
+    near(projected.y, point.y, "touchpad pivot stays under the cursor vertically");
+
+    yaw = camera.yaw;
+    var focus = [camera.targetX, camera.targetY, camera.targetZ];
+    ui.scroll(x, y, 25, -15, UiModifier.Shift, ScrollSource.Continuous);
+    near(camera.yaw, yaw, "Shift touchpad scroll does not orbit");
+    check(camera.targetX != focus[0] || camera.targetY != focus[1] || camera.targetZ != focus[2],
+      "Shift touchpad scroll pans");
+
+    distance = camera.distance;
+    ui.scroll(x, y, 0, -120, UiModifier.Control, ScrollSource.Continuous);
+    near(camera.yaw, yaw, "Ctrl touchpad scroll does not orbit");
+    check(camera.distance < distance, "Ctrl touchpad scroll zooms in");
+
+    for (source in [ScrollSource.Wheel, ScrollSource.Unknown]) {
+      distance = camera.distance;
+      ui.scroll(x, y, 0, 120, UiModifier.empty(), source);
+      near(camera.yaw, yaw, "a wheel scroll does not orbit");
+      check(camera.distance > distance, "a wheel scroll zooms out");
+    }
+    viewport.resetView();
+  }
+
   public static function main():Int {
     TestEventRuntime.withEvents(run);
     return 0;
@@ -277,6 +323,7 @@ import nativekit.scene.SceneView;
         ui.pointerUp(bounds.x + 12, bounds.y + 8, 2);
         viewport.resetView();
         check(viewport.orbitPivot == null, "reset clears the surface pivot");
+        touchpadNavigation(ui, viewport, scene, bounds.x, bounds.y, width, height);
 
       }
     } catch (error:Dynamic) {

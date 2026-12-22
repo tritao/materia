@@ -290,7 +290,8 @@ and filtered deviations in µm. Opening details does not rerun stock removal or 
 - The Perspective tab renders extruded SceneKit geometry through the GPU.
   Visibility, object colours, depth, and the yellow selection highlight stay
   synchronized with the inspector.
-- Middle-drag or Alt+left-drag orbits; add Shift to pan. The wheel zooms toward the cursor. Orbit starts at the surface under the cursor
+- Middle-drag or Alt+left-drag orbits; add Shift to pan. The wheel zooms toward the cursor. On a touchpad, two-finger
+  scrolling orbits, Shift+scroll pans and Ctrl+scroll zooms. Orbit starts at the surface under the cursor
   and holds that pivot through the drag without recentering the view. Empty-space
   drags retain the previous pivot. Frame selected
   fits the full 3D bounds and Reset view restores the default camera.
@@ -693,6 +694,10 @@ drawn at that surface point. A drag starting in empty space retains the previous
 pivot; framing, fitting, standard views and Reset view restore the camera target as
 the fallback pivot.
 Alt+left-drag (with Shift for pan) is available without a middle button. Left input selects and edits.
+On a touchpad, two-finger scrolling orbits around the surface under the cursor as a middle drag does, Shift+scroll pans
+and Ctrl+scroll zooms toward the cursor; a mouse wheel, or a scroll the platform cannot attribute to a device, zooms.
+A pause of a quarter second starts a new gesture with a new pivot. Desktops that move windows with Alt+drag (Cinnamon,
+Xfce, older KDE) take that gesture before Materia sees it; the touchpad gestures do not depend on it.
 Hold the right mouse button for mouse-look and WASD flight; Q/E move down/up and Shift increases speed.
 Release the right button or press Escape to stop flying. Movement also stops when the window loses focus.
 Press F to frame the selection and set its center as the orbit pivot; Home or the Fit button fits all visible objects.
