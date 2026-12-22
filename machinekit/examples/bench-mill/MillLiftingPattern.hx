@@ -79,12 +79,12 @@ class MillLiftingPattern {
     var resin = foundation.body.geometry(),
       resinKey = foundation.body.geometryKey(),
       result:Array<CastInsertPlacement> = [];
-    var neighbours:machinekit.tooling.SourceSteel = null;
+    var neighbours:Null<machinekit.tooling.SourceSteel> = null;
     try {
       neighbours = new machinekit.tooling.SourceSteel(fixed);
       for (sx in [-1, 1]) for (sy in [-1, 1]) {
         var id = "lift" + (sx < 0 ? "Left" : "Right") + (sy < 0 ? "Front" : "Rear");
-        var failures:Array<String> = [], chosen:CastInsertPlacement = null;
+        var failures:Array<String> = [], chosen:Null<CastInsertPlacement> = null;
         for (footprint in footprints) {
           for (seed in seeds) {
             try {
@@ -109,7 +109,7 @@ class MillLiftingPattern {
               new MineralFoundation(body.copy().setToken("postCureBonds",
                 "[]"), existing.concat([candidate])).body.finishedCavities();
               var blank = machinekit.structural.InsertBodies.part(candidate.part.insertSpec().body);
-              var placed:cadkit.modeling.Part = null, outside:cadkit.modeling.Part = null;
+              var placed:Null<cadkit.modeling.Part> = null, outside:Null<cadkit.modeling.Part> = null;
               var missing = 0.0;
               try {
                 placed = machinekit.assembly.PosedParts.moved(blank, candidate.pose);

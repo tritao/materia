@@ -18,6 +18,9 @@ class PressNutBracket extends MachineComponent {
   public function new(nut:BallNut, width:Float = 100, depth:Float = 100) {
     var drawing = 'PRESS-NUT-BRACKET-${Dimension.format(width)}x${Dimension.format(depth)}';
     super(drawing, "Counterbored ball-nut bracket", "steel", true);
+    this.nut = nut;
+    this.width = width;
+    this.depth = depth;
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("steel fabrication and machining"), [
       ProcurementCodec.requirement("width", "mm", null, null, width),
@@ -25,9 +28,6 @@ class PressNutBracket extends MachineComponent {
       ProcurementCodec.requirement("thickness", "mm", null, null, 16)
     ]));
     addFacet(EngineeringMetadata.assumed(""));
-    this.nut = nut;
-    this.width = width;
-    this.depth = depth;
     addConnector("mount", Mount, AssemblyFrames.translation(0, 0, 0));
     addConnector("nut", Mount, AssemblyFrames.axial(0, 0, 8));
   }

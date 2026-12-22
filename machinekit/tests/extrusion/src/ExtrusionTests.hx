@@ -52,7 +52,8 @@ class ExtrusionTests {
 
   static function roundTrip(component:MachineComponent):Void {
     var type = component.type;
-    check(type != null, "Serializable component");
+    if (type == null) throw "Serializable component";
+    checks++;
     var rebuilt = type.create(component.values());
     check(type.key(rebuilt.values()) == type.key(component.values()), "Recipe retains parameters");
   }
@@ -64,7 +65,9 @@ class ExtrusionTests {
       check(metadata.dimensionKind == machinekit.catalog.CatalogMetadata.DimensionKind.Nominal
         && metadata.conformance == machinekit.catalog.CatalogMetadata.Conformance.ExactInterface,
         "Supplier metadata identifies the nominal CAD verification scope");
-      check(metadata.source == info.cadUrl && metadata.verifiedFields.indexOf("sectionBoundary") >= 0,
+      var verifiedFields = metadata.verifiedFields;
+      check(metadata.source == info.cadUrl && verifiedFields != null
+        && verifiedFields.indexOf("sectionBoundary") >= 0,
         "Provenance is per supplier row");
       var body = profile.geometry(50);
       check(Math.abs(body.volume() / 50 - info.area) < 1e-5,
@@ -134,15 +137,19 @@ class ExtrusionTests {
     var poses = rebuilt.solvedPoses(), solids:Array<{id:String, solid:Part}> = [];
     for (entry in rebuilt.components()) {
       if (entry.id.indexOf("screw") >= 0) continue; // Semantic threads overlap tap-drill envelopes.
-      var original = entry.component.geometry(), solid = placed(original, poses.get(entry.id));
+      var pose = poses.get(entry.id);
+      if (pose == null) throw 'Missing pose for ${entry.id}';
+      var original = entry.component.geometry(), solid = placed(original, pose);
       original.close();
       for (other in solids) noOverlap(solid, other.solid, entry.id + " / " + other.id);
       solids.push({id: entry.id, solid: solid});
     }
     for (entry in solids) entry.solid.close();
     var scene = materia.project.SceneArtifact.decode(ExtrusionFramePreview.preview());
-    check(scene.recipeDocument != null, "Example exposes editable recipes");
-    var doc = DocumentCodec.decode(scene.recipeDocument);
+    var recipeDocument = scene.recipeDocument;
+    if (recipeDocument == null) throw "Example exposes editable recipes";
+    checks++;
+    var doc = DocumentCodec.decode(recipeDocument);
     for (entry in doc.allElements()) if (entry.kind == "instance" && entry.name == "rail")
       (cast entry:cadkit.parametric.InstanceElement).setOverride("length", 320);
     var edited = materia.project.SceneArtifact.decode(ExtrusionFramePreview.preview(DocumentCodec.encode(doc)));

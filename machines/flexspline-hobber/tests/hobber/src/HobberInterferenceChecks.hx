@@ -30,6 +30,7 @@ class HobberInterferenceChecks {
     for (m in members) groups.set(m.id, m.id);
     for (j in definition.joints) if (j.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed) {
       var from = groups.get(j.child), to = groups.get(j.parent);
+      if (to == null) throw "Missing group for " + j.parent;
       for (m in members) if (groups.get(m.id) == from) groups.set(m.id, to);
     }
     var overlaps:Array<Dynamic> = [], checked = 0, began = std.time.Clock.unixTime(), completed = 0, unexpected = 0;

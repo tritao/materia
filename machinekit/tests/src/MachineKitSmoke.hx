@@ -559,13 +559,13 @@ class MachineKitSmoke {
       (_:ComponentValues) -> DeepGrooveBearing.metric("608"));
     // Numbers are keyed by their exact 64-bit pattern, so an angle never overflows or rounds into another one.
     var angleKey = machinekit.component.ComponentNumberKey.encode(3);
-    check(angleType.key(null).indexOf('angle:${angleKey.length}:$angleKey') >= 0,
-      "angle keys are exact 64-bit values: " + angleType.key(null));
+    check(angleType.key(new ComponentValues()).indexOf('angle:${angleKey.length}:$angleKey') >= 0,
+      "angle keys are exact 64-bit values: " + angleType.key(new ComponentValues()));
     var scalarType = new ComponentType("test.scalar",
       [new ComponentParameter("scalar", ComponentParameterType.Scalar, ComponentValue.Number(3))],
       (_:ComponentValues) -> DeepGrooveBearing.metric("608"));
-    check(scalarType.key(null).indexOf('scalar:${angleKey.length}:$angleKey') >= 0,
-      "scalar keys are exact 64-bit values: " + scalarType.key(null));
+    check(scalarType.key(new ComponentValues()).indexOf('scalar:${angleKey.length}:$angleKey') >= 0,
+      "scalar keys are exact 64-bit values: " + scalarType.key(new ComponentValues()));
     var screwRecipe = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");
     var steelScrew = screwRecipe.create(new ComponentValues().setToken("propertyClass", "8.8"));
     check(steelScrew.bom.material == "steel 8.8", "non-default screw class supplies the BOM material");
@@ -800,7 +800,7 @@ class MachineKitSmoke {
     check(baseline.parts.length == 8, "document preview retains shared part geometry");
     var changed:Null<cadkit.parametric.InstanceElement> = null;
     for (element in editable.allElements()) if (element.name == "bearingB") changed = cast element;
-    check(changed != null, "document preview exposes bearing instance");
+    if (changed == null) throw "document preview exposes bearing instance";
     changed.setTypedOverride("designation", "6000");
     var edited = SceneArtifact.decode(MotorShaftBearingsPreview.preview(DocumentCodec.encode(editable)));
     check(edited.parts.length == 9, "saved bearing dimensions rebuild one preview definition");
@@ -2318,7 +2318,8 @@ class MachineKitSmoke {
     check(MachineKitComponents.defaultRegistry().byId("machinekit.transmission.timing-belt")
       .create(MachineKitComponents.defaultRegistry().byId("machinekit.transmission.timing-belt").defaults()) != null,
       "timing belt recipe builds");
-    check(belt.componentType() != null && belt.componentType().create(belt.values()).designation == belt.designation,
+    var beltType = belt.componentType();
+    check(beltType != null && beltType.create(belt.values()).designation == belt.designation,
       "belt rebuilds from its recipe");
 
     var thread = new LeadScrewThread(MetricTrapezoidal, 8, 2);
@@ -2738,6 +2739,7 @@ class MachineKitSmoke {
     var faces = short.shape.elementNames(CadKit.ShapeKind.Face);
     // The shaft's side is named by the recording's "Shaft" step.
     var document = motor.recording(), shaftTag:Null<String> = null;
+    if (document == null) throw "stepper has no recording";
     for (id in 0...document.featureCount() + 64) {
       var feature = document.featureById(id);
       if (feature != null && feature.label == "Shaft") shaftTag = cadkit.parametric.Document.tagOf(feature);

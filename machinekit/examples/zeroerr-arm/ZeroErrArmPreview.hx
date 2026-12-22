@@ -25,7 +25,8 @@ class ZeroErrArmPreview {
       id:String,
       q:Array<Float>,
       definition:materia.assembly.AssemblyDefinition):Array<Float> {
-    var frame:AssemblyFrame = arm.referencePoses.get(id);
+    var frame = arm.referencePoses.get(id);
+    if (frame == null) throw "Missing reference pose: " + id;
     // An off-axis local point also detects an incorrect wrist roll or orientation.
     var point = AssemblyFrames.transformPoint(frame, 17, -11, 7);
     var out = [point.x, point.y, point.z];
@@ -45,7 +46,8 @@ class ZeroErrArmPreview {
     for (reverse in 0...6) {
       var i = 5 - reverse, name = 'j${i + 1}';
       if (!active.exists(name)) continue;
-      var f:AssemblyFrame = arm.jointFrames.get(name);
+      var f = arm.jointFrames.get(name);
+      if (f == null) throw "Missing joint frame: " + name;
       var a = AssemblyFrames.transformVector(f, 0, 1, 0);
       var x = out[0] - f.x, y = out[1] - f.y, z = out[2] - f.z;
       var c = Math.cos(q[i]), s = Math.sin(q[i]), d = a.x * x + a.y * y + a.z * z;
@@ -75,7 +77,8 @@ class ZeroErrArmPreview {
     var state = new AssemblyState(definition);
     for (entry in arm.components()) {
       var actual = state.worldPose(entry.id);
-      var ref:AssemblyFrame = arm.referencePoses.get(entry.id);
+      var ref = arm.referencePoses.get(entry.id);
+      if (ref == null) throw "Missing reference pose: " + entry.id;
       near(actual.x, ref.x, entry.id + " zero x");
       near(actual.y, ref.y, entry.id + " zero y");
       near(actual.z, ref.z, entry.id + " zero z");
@@ -282,11 +285,14 @@ class ZeroErrArmPreview {
     }
     var provenance:Dynamic = null;
     if (coversOnly) {
+      var customPoseFile = poseFile;
+      if (customPoseFile == null) throw "Cover regression requires --pose-file";
       provenance = {
         status: "incomplete",
         layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
           .toHex(),
-        poseFileSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(poseFile).unwrap()))
+        poseFileSha256: std.crypto.Sha256
+          .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(customPoseFile).unwrap()))
           .toHex(),
         producerSha256: std.crypto.Sha256.digest(std.bytes.Bytes
           .ofString(std.fs.Files.readText(DIRECTORY + "/ZeroErrArmPreview.hx").unwrap())).toHex(),
@@ -383,7 +389,9 @@ class ZeroErrArmPreview {
     var records:Array<Dynamic> = [];
     PosedParts.scope(parts -> {
       for (entry in arm.components()) {
-        var p = parts.posed(entry.component, arm.referencePoses.get(entry.id));
+        var refPose = arm.referencePoses.get(entry.id);
+        if (refPose == null) throw "Missing reference pose: " + entry.id;
+        var p = parts.posed(entry.component, refPose);
         var props = p.massProperties(), c = props.centerOfMass, t = props.inertia;
         records.push({
           id: entry.id,
@@ -396,11 +404,13 @@ class ZeroErrArmPreview {
     });
     var axes:Array<Dynamic> = [];
     for (i in 0...6) {
-      var id = 'j${i+1}', f:AssemblyFrame = arm.jointFrames.get(id);
+      var id = 'j${i+1}', f = arm.jointFrames.get(id);
+      if (f == null) throw "Missing joint frame: " + id;
       var a = AssemblyFrames.transformVector(f, 0, 1, 0);
       axes.push({id: id, originMm: [f.x, f.y, f.z], axis: [a.x, a.y, a.z]});
     }
-    var tool:AssemblyFrame = arm.referencePoses.get("toolFlange");
+    var tool = arm.referencePoses.get("toolFlange");
+    if (tool == null) throw "Missing toolFlange reference pose";
     var normal = AssemblyFrames.transformVector(tool, 0, -1, 0);
     std.fs.Files.writeText(buildDirectory() + "/engineering-input.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
@@ -422,7 +432,8 @@ class ZeroErrArmPreview {
     var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(arm,
       straight() ? "zeroerr-straight80-prototype"
       : revised() ? "zeroerr-wrist80-engineering-revision" : "zeroerr-erobot5-reference");
-    var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "ZeroErr review scene lost its assembly definition";
     var planningHash:Null<String> = null;
     var geometryReview = std.process.Environment.arguments().indexOf("--geometry-review-export") >= 0;
     if (geometryReview && !straight()) throw "Geometry review export requires --straight";
@@ -503,7 +514,8 @@ class ZeroErrArmPreview {
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
       + "/ZeroErrArmPreview.hx").unwrap())).toHex()) throw "Geometry review export is stale";
     var scene = SceneArtifact.decode(bytes);
-    var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Geometry review export lost its assembly definition";
     var planningHash = StraightPlanningWindow.apply(definition, layout);
     // Validate that the saved review configuration also respects the window.
     var checked = new AssemblyState(definition, scene.assemblyState);

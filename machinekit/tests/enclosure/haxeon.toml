@@ -3,7 +3,7 @@ entry = "PanelCatalogueChecks"
 sourceRoots = ["src", "../../haxe/src", "../../../projectkit/src"]
 scopeSourceRoots = false
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
 outputDir = "build"
 
 [package]

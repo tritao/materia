@@ -41,7 +41,6 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       false,
       true,
       FIXTURE_LIFT_MM);
-    replaceComponent("table", new ArmTable(800, 400, RobotArm.TABLE_TOP));
     var housing = work.flange.housing;
     gripper = new DualArmGripperTool(32,
       housing.face,
@@ -53,14 +52,6 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       null,
       new ParallelGripperSpec(32, work.plate.width, 60, 16, false, 12, 6));
     handling = new RobotArm(false, gripper);
-    group("Handling robot");
-    include("handling",
-      handling,
-      {x: -550, y: -450, z: 0, qx: 0, qy: 0, qz: Math.sin(Math.PI / 4), qw: Math.cos(Math.PI / 4)});
-    // Keep a 25 mm gap from the fastening table while supporting all three tray footprints.
-    group("Material handling");
-    addComponent("handlingTable",
-      new ArmTable(800, 350, RobotArm.TABLE_TOP), AssemblyFrames.translation(-400, -920, 0));
     housingTray = new PartTray(1, 1, housing.face, housing.face, housing.face + 20, housing.face + 20, 0);
     plateTray = new PartTray(1, 1, work.plate.width, work.plate.width, work.plate.width + 20, work.plate.width + 20, 4);
     outfeedTray = new PartTray(1,
@@ -70,6 +61,15 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       work.plate.width + 20,
       work.plate.width + 20,
       8);
+    replaceComponent("table", new ArmTable(800, 400, RobotArm.TABLE_TOP));
+    group("Handling robot");
+    include("handling",
+      handling,
+      {x: -550, y: -450, z: 0, qx: 0, qy: 0, qz: Math.sin(Math.PI / 4), qw: Math.cos(Math.PI / 4)});
+    // Keep a 25 mm gap from the fastening table while supporting all three tray footprints.
+    group("Material handling");
+    addComponent("handlingTable",
+      new ArmTable(800, 350, RobotArm.TABLE_TOP), AssemblyFrames.translation(-400, -920, 0));
     include("housingTray", housingTray, AssemblyFrames.translation(-650, -850, RobotArm.TABLE_TOP));
     include("plateTray", plateTray, AssemblyFrames.translation(-400, -850, RobotArm.TABLE_TOP));
     include("outfeedTray", outfeedTray, AssemblyFrames.translation(-150, -850, RobotArm.TABLE_TOP));
@@ -134,7 +134,9 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
 
   function presence(name:String, tray:String, depth:Float, range:Float, input:Int, fingerDepth:Float):Void {
     var seat = connector(tray + "/slot-0-0");
-    var frame = AssemblyFrames.compose(solvedPoses().get(seat.instanceId),
+    var parentPose = solvedPoses().get(seat.instanceId);
+    if (parentPose == null) throw 'Missing solved pose for "${seat.instanceId}"';
+    var frame = AssemblyFrames.compose(parentPose,
       memberConnectorFrame(seat.instanceId, seat.connectorName));
     // Keep the physical head outside the finger sweep; the sensed volume stays on the pocket datum.
     addComponent(name,

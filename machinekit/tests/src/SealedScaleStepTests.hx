@@ -32,7 +32,8 @@ class SealedScaleStepTests {
 
   static function compare(ml:Float):Void {
     var cad = YuhengScaleCad.load(ml);
-    check(cad != null && cad.sha256 == YuhengScaleCad.sha256(ml), "the file is the pinned one");
+    if (cad == null) throw 'Sealed scale STEP: the file is the pinned one';
+    check(cad.sha256 == YuhengScaleCad.sha256(ml), "the file is the pinned one");
     var part = cad.geometry(), step = part.shape;
     var housing = new SealedScalePart(new ComponentValues().setNumber("measuringLength", ml).setToken("variant",
       "housing"));
@@ -126,13 +127,13 @@ class SealedScaleStepTests {
     for (y in slotY) near(y, m.headHoleHeight, 'ML $ml slot axis above the gap face', 0.01);
     for (w in boreWidth) near(w, (m.headCounterboreDepth ?? 0), 'ML $ml head counterbore depth', 0.2);
     // Strain relief (the head solid reaching furthest toward the start end besides the cable) and cable stub.
-    var boot:Shape = null, cable:Shape = null;
+    var boot:Null<Shape> = null, cable:Null<Shape> = null;
     for (s in headSolids) {
       var b = s.bounds();
       if (s != body && Math.abs(b.get_max().get_y() - b.get_min().get_y() - m.bootSize) < 0.05
         && Math.abs(b.get_max().get_x() - b.get_min().get_x() - m.bootSize) < 0.05) boot = s;
     }
-    check(boot != null, 'ML $ml head has a ${m.bootSize} mm square strain relief');
+    if (boot == null) throw 'Sealed scale STEP: ML $ml head has a ${m.bootSize} mm square strain relief';
     near(hb.get_min().get_z() - boot.bounds().get_min().get_z(), m.bootLength, 'ML $ml strain relief beyond the body',
       0.05);
     var lowest = 1e9;
@@ -140,6 +141,7 @@ class SealedScaleStepTests {
       lowest = s.bounds().get_min().get_z();
       cable = s;
     }
+    if (cable == null) throw 'Sealed scale STEP: ML $ml missing cable solid';
     var cb = cable.bounds();
     near(hb.get_min().get_z() - lowest, m.bootLength + m.cableStraight, 'ML $ml cable stub end beyond the body');
     var stubDiameter = cb.get_max().get_x() - cb.get_min().get_x();

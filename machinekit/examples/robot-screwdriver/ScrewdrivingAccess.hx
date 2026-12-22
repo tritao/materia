@@ -115,9 +115,11 @@ class ScrewdrivingAccess implements ScrewAccess {
     })) {
       var pickup = job.pickup;
       if (pickup == null) return "Presented fastening lost its pickup frame";
+      var presenter = job.presenter;
+      if (presenter == null) return "Presented fastening lost its presenter";
       targets.push({
         label: "primary pickup",
-        member: job.presenter,
+        member: presenter,
         frame: pickup,
         feed: 0,
         held: false,
@@ -126,7 +128,7 @@ class ScrewdrivingAccess implements ScrewAccess {
       });
       targets.push({
         label: "primary lift",
-        member: job.presenter,
+        member: presenter,
         frame: pickup,
         feed: 0,
         held: true,

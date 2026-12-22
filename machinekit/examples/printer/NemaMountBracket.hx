@@ -16,11 +16,11 @@ class NemaMountBracket extends MachineComponent {
 
   public function new(motor:NemaStepper, plate:Float = 4.0, wallHeight:Float = 30.0, wallScrewDiameter:Float = 4.4) {
     super('MOTOR-BRACKET-${motor.designation}', 'Printable bracket for ${motor.designation}', "plastic", true);
-    addFacet(new machinekit.component.ProcurementIntent(Make("3D printing")));
     this.motor = motor;
     this.plate = plate;
     this.wallHeight = wallHeight;
     this.wallScrewDiameter = wallScrewDiameter;
+    addFacet(new machinekit.component.ProcurementIntent(Make("3D printing")));
   }
 
   override public function hasGeometry():Bool return true;

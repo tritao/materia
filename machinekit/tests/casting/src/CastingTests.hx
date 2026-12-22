@@ -131,7 +131,9 @@ class CastingTests {
       "source insert recess openings are declared by the caller");
     var foundation = new MineralFoundation(v, placements);
     var poses = foundation.solvedPoses(), body = foundation.body.geometry();
-    var localSteel = insert.geometry(), steel = PosedParts.moved(localSteel, poses.get("seat"));
+    var seatPose = poses.get("seat");
+    if (seatPose == null) throw "Missing seat pose";
+    var localSteel = insert.geometry(), steel = PosedParts.moved(localSteel, seatPose);
     localSteel.close();
     var common = body.intersect(steel);
     near(common.volume(), 0, 1e-5, "insert has a matching recess, no double-counted volume");

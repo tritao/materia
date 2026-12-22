@@ -73,18 +73,21 @@ class MillMoldSuite {
         <= indexOf(insert)) throw "Fixings must follow steel placement";
     }
     var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Missing mold assembly definition";
     var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
     var poses = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
     for (part in flat.occurrences) {
       if (!installed.exists(part.id)) throw "Assembly omitted occurrence: " + part.id;
       poses.set(part.id, part.initialPose);
     }
-    var cursor = materia.presentation.PresentationEvaluator.reset(scene.presentation);
+    var presentation = scene.presentation;
+    if (presentation == null) throw "Missing mold presentation";
+    var cursor = materia.presentation.PresentationEvaluator.reset(presentation);
     cursor = new materia.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode, assembly.id,
       cursor.step, cursor.progress);
     var initial = materia.presentation.PresentationEvaluator.evaluate(definition,
       poses,
-      scene.presentation,
+      presentation,
       cursor,
       review.fingerprint);
     for (insert in p.document.input.inserts) if (initial.visibility.get(steelId(insert.id))
@@ -93,7 +96,7 @@ class MillMoldSuite {
       cursor.procedure, assembly.steps.length, cursor.progress);
     var complete = materia.presentation.PresentationEvaluator.evaluate(definition,
       poses,
-      scene.presentation,
+      presentation,
       cursor,
       review.fingerprint);
     for (part in flat.occurrences) if (complete.visibility.get(part.id) != materia.presentation.AssemblyPresentation

@@ -87,8 +87,12 @@ class TendingMissionChecks {
   public static function run():Void {
     TendingCyclePlan.TendingCyclePlanChecks.run();
     var scene = SceneArtifact.decode(TendingCell.preview());
-    check(scene.missions[0]);
-    var unsafe:SceneArtifact.SceneArtifactMission = SceneArtifact.decode(SceneArtifact.encode(scene)).missions[0];
+    var missions = scene.missions;
+    if (missions == null || missions.length == 0) throw "Tending cell preview has no mission";
+    check(missions[0]);
+    var unsafeMissions = SceneArtifact.decode(SceneArtifact.encode(scene)).missions;
+    if (unsafeMissions == null || unsafeMissions.length == 0) throw "Tending cell preview lost its mission";
+    var unsafe:SceneArtifact.SceneArtifactMission = unsafeMissions[0];
     check(unsafe);
     var changed = false;
     for (index in 0...unsafe.steps.length) {

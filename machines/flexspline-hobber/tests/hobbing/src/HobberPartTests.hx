@@ -51,8 +51,9 @@ class HobberPartTests {
       var guard = new HobberChipCover(HobberSkeleton.reference(), new ComponentValues().setToken("role", role)),
         shape = guard.geometry();
       check(shape.solidCount() == 1 && shape.volume() > 0, "one connected sheet " + role);
-      var sheetRoute:ManufacturingRoute = ManufacturingRoute.of(guard);
+      var sheetRoute:Null<ManufacturingRoute> = ManufacturingRoute.of(guard);
       check(sheetRoute != null && sheetRoute.setups == 0, "sheet production does not invent machining setups " + role);
+      if (sheetRoute == null) throw "missing manufacturing route " + role;
       if (role != "Xrear") {
         var form = sheetRoute.sheet;
         if (form == null) throw "missing formed-sheet specification";
@@ -167,7 +168,9 @@ class HobberPartTests {
       check(metadata != null || (p is MineralCasting) || (p is CastInsert),
         "engineering provenance optional on structural parts and present on rated motion parts");
       if (metadata != null) {
-        var rebuilt = p.componentType().create(p.values());
+        var type = p.componentType();
+        if (type == null) throw "Missing componentType";
+        var rebuilt = type.create(p.values());
         var copied = EngineeringMetadata.of(rebuilt);
         check(copied != null && copied.describe() == metadata.describe(),
           "engineering metadata persists independently of geometry");
@@ -277,7 +280,9 @@ class HobberPartTests {
     near(row.number("outside"), 80, 0, "selected BT30 cartridge has the catalogue 80 mm body");
     near(row.number("maxRpm"), 6000, 0, "option A has catalogue 6000 rpm maximum");
     check(meta.source == Bt30SpindleData.SOURCE, "cartridge provenance follows the selected listing");
-    check(meta.verifiedFields.indexOf("height") < 0 && meta.verifiedFields.indexOf("radialRunout") < 0,
+    var verified = meta.verifiedFields;
+    if (verified == null) throw "missing verifiedFields";
+    check(verified.indexOf("height") < 0 && verified.indexOf("radialRunout") < 0,
       "unpublished length and accuracy are not claimed as verified supplier values");
     check(spindle.billOfMaterials().quantity(Bt30SpindleData.DESIGNATION) == 1, "one complete cartridge purchase");
     check(spindle.billOfMaterials().quantity("BT30-D80-INCLUDED-ROTOR") == 0,
@@ -340,7 +345,9 @@ class HobberPartTests {
     var a = head.definition().joints.filter(j -> j.id == "A")[0];
     check(a.limits.lower == -Math.PI / 4 && a.limits.upper == Math.PI / 4, "swivel range");
     near(head.clamp.holdingTorque(), 100, 0, "stationary clamp rating separate from drive effort");
-    var hob = new Hob(), rebuilt:Hob = cast hob.componentType().create(hob.values());
+    var hob = new Hob(), hobType = hob.componentType();
+    if (hobType == null) throw "missing hob componentType";
+    var rebuilt:Hob = cast hobType.create(hob.values());
     var original = hob.design.rakeFaceRegion(3);
     var copied = rebuilt.design.rakeFaceRegion(3);
     check(original.length == copied.length, "hob recipe regenerates rake region");
@@ -459,15 +466,20 @@ class HobberPartTests {
     for (assembly in assemblies) {
       var poses = assembly.solvedPoses(), members = assembly.components(), cache = new machinekit.assembly.PosedParts();
       var housing = members.filter(m -> m.id == "housing")[0];
+      function requirePose(id:String):materia.assembly.AssemblyRecord.AssemblyFrame {
+        var pose = poses.get(id);
+        if (pose == null) throw "Missing pose for " + id;
+        return pose;
+      }
       defer cache.close();
-      for (m in members) if (m.id != "housing") near(cache.overlap(housing.component, poses.get("housing"),
-        m.component, poses.get(m.id)),
+      for (m in members) if (m.id != "housing") near(cache.overlap(housing.component, requirePose("housing"),
+        m.component, requirePose(m.id)),
         0,
         1e-6,
         'housing seat clears ${m.id}');
       if ((assembly is HobSpindle)) for (i in 0...members.length) for (j in i + 1...members.length)
-        near(cache.overlap(members[i].component, poses.get(members[i].id), members[j].component,
-        poses.get(members[j].id)),
+        near(cache.overlap(members[i].component, requirePose(members[i].id), members[j].component,
+        requirePose(members[j].id)),
         0,
         1e-6,
         "cartridge parts do not penetrate: " + members[i].id + " / " + members[j].id);

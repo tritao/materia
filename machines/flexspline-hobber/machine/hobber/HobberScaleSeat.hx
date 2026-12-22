@@ -84,6 +84,7 @@ class HobberScaleSeat extends HobberMadePart {
     var housing = F.transformPoint(F.inverse(frame), housingFrame(scaleAxis()).x, housingFrame(scaleAxis()).y,
       housingFrame(scaleAxis()).z);
     b.datum("housing", new Plane(new Vector(housing.x, housing.y, housing.z), Vector.X(), Vector.Z()));
+    if (bar == null) throw "Scale seat stock was not created";
     return b.label(b.holes(bar, housingHoles()), "Housing holes");
   }
   function scaleAxis():HobberScaleAxis return designId == "GE-X-scale-seat"
@@ -91,7 +92,11 @@ class HobberScaleSeat extends HobberMadePart {
   override public function machinable():Bool return false;
   /** The hole table: the recorded housing holes. */
   override public function holes():Array<machinekit.component.ManufacturingRoute.RouteHole> return [for (hole in housingHoles())
-    RouteHoles.route(hole, hole.name)];
+    {
+      var name = hole.name;
+      if (name == null) throw "Scale seat hole has no name";
+      RouteHoles.route(hole, name);
+    }];
   override public function manufacturingRoute():Null<ManufacturingRoute> return route(skeleton);
 
   static function route(skeleton:HobberSkeleton):ManufacturingRoute return {

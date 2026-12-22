@@ -109,14 +109,18 @@ class HobberEnclosureGuardChecks {
     output = tick();
     require(output.fault == None && !cutEnabled, "Safe reset does not restart the cut");
     var definition = model.definition("hobber-guard-checks");
-    var switches = [for (sensor in definition.sensors) if (sensor.id == "enclosure/door/closed"
+    var sensors = definition.sensors;
+    if (sensors == null) throw "Exported assembly missing sensors";
+    var switches = [for (sensor in sensors) if (sensor.id == "enclosure/door/closed"
       || sensor.id == "enclosure/door/open") sensor];
     require(switches.length == 2, "Exported assembly contains both door end switches");
     for (sensor in switches) require(sensor.joint == HobberEnclosureControl.JOINT && sensor.kind == "joint_switch",
       "Door feedback binds to the actual sliding joint");
     var roundtrip = machinekit.assembly.MachineAssembly.decode(assembly.encode()), reopened = new AssemblyModel("mm");
     roundtrip.addTo(reopened, "");
-    require([for (s in reopened.definition("reopened").sensors) if (s.id == "enclosure/door/closed"
+    var reopenedSensors = reopened.definition("reopened").sensors;
+    if (reopenedSensors == null) throw "Reopened assembly missing sensors";
+    require([for (s in reopenedSensors) if (s.id == "enclosure/door/closed"
       || s.id == "enclosure/door/open") s].length == 2,
       "Door switches survive assembly save/reopen");
     println('Hobber door guard: $checks joint travel and interlock checks passed');

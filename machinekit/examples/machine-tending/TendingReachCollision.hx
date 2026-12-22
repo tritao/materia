@@ -341,8 +341,10 @@ class TendingReachCollision {
     var open = new AssemblyState(definition), closed = new AssemblyState(definition);
     var flat = AssemblyDefinitionFlattener.flatten(definition);
     var travel = (spec.maximumPartWidth() - spec.expectedPartWidth) / 2;
+    var sensors = flat.sensors;
+    if (sensors == null) throw "Gripper sweep lost its flattened sensors";
     for (tool in tools) {
-      var switches = [for (sensor in flat.sensors) if (sensor.id == tool.sensor) sensor];
+      var switches = [for (sensor in sensors) if (sensor.id == tool.sensor) sensor];
       if (switches.length != 1 || switches[0].joint == null) throw "Gripper sweep lost its typed jaw switch";
       closed.setJoint(switches[0].joint, travel);
     }

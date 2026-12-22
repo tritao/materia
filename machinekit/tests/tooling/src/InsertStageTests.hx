@@ -206,7 +206,9 @@ class InsertStageTests {
     var unfinished = new CastInsert(stockValues.copy().setToken("buildStage", InsertStage.BeforeCasting));
     near(finished.connector("top").frame.z, 20, "service top connector lies on the finished steel");
     near(unfinished.connector("top").frame.z, 21, "pre-cast top connector lies on the raw stock");
-    var rawStockHoles = InsertHoles.copy(DesignInterfaces.of(unfinished));
+    var interfaces = DesignInterfaces.of(unfinished);
+    if (interfaces == null) throw "Missing unfinished design interfaces";
+    var rawStockHoles = InsertHoles.copy(interfaces);
     near(rawStockHoles[0].frame.z, 21, "pre-cast drilling starts on the raw stock surface");
     near(rawStockHoles[0].frame.z - rawStockHoles[0].depth,
       first.frame.z - first.depth,

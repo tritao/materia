@@ -44,6 +44,8 @@ class HobberPadBolts {
   }
   public static function points(d:HobberDriveAxis, support:String):Array<{x:Float, y:Float, z:Float}> {
     var f = face(d, support);
-    return [for (p in f.holes) F.transformPoint(f.frame, p.x, p.y, 0)];
+    var holes = f.holes;
+    if (holes == null) return [];
+    return [for (p in holes) F.transformPoint(f.frame, p.x, p.y, 0)];
   }
 }

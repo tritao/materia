@@ -139,7 +139,8 @@ class MillFemExport {
       folder:String,
       ?capturedProvenance:Dynamic,
       ?conceptPath:String):Dynamic {
-    var zLayout:MillZAxisLayout = frame.zAxis;
+    var zLayout = frame.zAxis;
+    if (zLayout == null) throw "FEM export requires a Z axis layout";
     var referencePath = conceptPath == null ? root() + "/" + DIRECTORY + "/build/mill-frame-concept.json" : conceptPath;
     var referenceText = std.fs.Files.readText(referencePath).unwrap();
     var repository = root();
@@ -161,7 +162,9 @@ class MillFemExport {
         value: frame.base}, {id: "column", value: frame.column}]) for (insert in foundation.value.insertLocations()) {
         var casting = 'frame/${foundation.id}/casting', steel = 'frame/${foundation.id}/${insert.id}';
         var a = members.filter(m -> m.id == casting)[0], b = members.filter(m -> m.id == steel)[0];
-        var overlap = cache.overlap(a.component, poses.get(casting), b.component, poses.get(steel));
+        var poseA = poses.get(casting), poseB = poses.get(steel);
+        if (poseA == null || poseB == null) throw 'Missing FEM pose for $casting or $steel';
+        var overlap = cache.overlap(a.component, poseA, b.component, poseB);
         if (overlap > 1e-3) throw 'FEM casting/insert overlap at $steel: $overlap mm3';
         interfaces.push({
           kind: "cast-in",
@@ -396,7 +399,9 @@ class MillFemExport {
       columnTorsionPacket();
       return;
     }
-    var mill = build(), zLayout:MillZAxisLayout = mill.frame.zAxis;
+    var mill = build();
+    var zLayout = mill.frame.zAxis;
+    if (zLayout == null) throw "FEM export requires a Z axis layout";
     var name = "center", x = 0.0, y = 0.0, z = zLayout.lower / 2;
     var verifyRepeat = false, poseMatrix = false;
     var args = std.process.Environment.arguments(), i = 0;

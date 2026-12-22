@@ -13,13 +13,13 @@ class SheetValveServiceStand extends MachineComponent {
   final ids:Array<String> = [];
   public function new(x:Float, ys:Array<Float>) {
     super("SHEET-VALVE-SERVICE-RACK", "Assumed floor valve service rack", "steel", false);
+    stations = ys.copy();
+    frame = new FrameAssembly();
     addFacet(new ProcurementIntent(Buy(null, null, null), [
       ProcurementCodec.requirement("length", "mm", null, null, ys[ys.length - 1] - ys[0] + 200),
       ProcurementCodec.requirement("height", "mm", null, null, 470)
     ]));
     addFacet(EngineeringMetadata.assumed(""));
-    stations = ys.copy();
-    frame = new FrameAssembly();
     var tube = new RectTube(25, 25, 2);
     function member(id:String, a:Array<Float>, b:Array<Float>):Void {
       frame.point(id + "a", a[0], a[1], a[2]);

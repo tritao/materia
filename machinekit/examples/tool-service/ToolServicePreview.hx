@@ -46,7 +46,8 @@ class ToolServicePreview {
     return SceneArtifact.encode(AssemblyPreview.scene(assembly, "dual-gripper-junction-reference"));
   }
   static function wristScene(scene:materia.project.SceneArtifact.SceneArtifactData):std.bytes.Bytes {
-    var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Wrist scene lost its assembly definition";
     var state = new AssemblyState(definition, scene.assemblyState), model = new AssemblyModel("mm");
     var anchor = AssemblyFrames.inverse(state.worldPose("toolFlange"));
     var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
@@ -219,9 +220,9 @@ class ToolServicePreview {
         all[i].id + " / " + all[k].id);
       var minGap = 1e30;
       for (id in ["link6", "toolFlange", "joint6", "wristRotor6"]) {
-        var component:MachineComponent = null;
+        var component:Null<MachineComponent> = null;
         for (entry in arm.components()) if (entry.id == id) component = entry.component;
-        assert(component != null, 'Missing adjacent robot member $id');
+        if (component == null) throw 'Missing adjacent robot member $id';
         var local = component.geometry(), world = posed(local, state.worldPose(id));
         local.close();
         for (p in all) {
@@ -238,7 +239,8 @@ class ToolServicePreview {
       if (cls == Reach1300) {
         var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(arm,
           "cobot-tool-service-prototype");
-        var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
+        var definition = scene.assemblyDefinition;
+        if (definition == null) throw "Cobot service scene lost its assembly definition";
         var ss = new AssemblyState(definition);
         var ready = arm.ready();
         for (i in 0...6) ss.setJoint('j${i+1}', ready[i]);

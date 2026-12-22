@@ -86,7 +86,9 @@ class HzMotionChecks {
       var bore = Part.cylinderSpan(s.bore / 2 - 0.1, -3.5, 3.5);
       near(overlap(p, bore), 0, "Supplier shaft passage matches connector");
       bore.close();
-      var rebuilt:ScrewSupportUnit = cast support.componentType().create(support.values());
+      var supportType = support.componentType();
+      if (supportType == null) throw "Support has no recipe type " + model;
+      var rebuilt:ScrewSupportUnit = cast supportType.create(support.values());
       check(rebuilt.designation == support.designation && rebuilt.drawing == "hzmotion",
         "Saved recipe keeps the HZMotion drawing");
       check(ScrewSupportUnit.model(model).designation == support.designation, "Drawing leaves the part number");
@@ -97,7 +99,9 @@ class HzMotionChecks {
     check(blocked, "Discrepant mount STEP is excluded from recipes");
     var oldDrawing = MotorMount.of("M60D-BK12-C", "hzmotion-pdf-2025-04-09-v1");
     near(oldDrawing.spec.baseHoles[2].x, -25, "Saved v1 drawing retains its historical transcription");
-    check(cast(oldDrawing.componentType().create(oldDrawing.values()),
+    var oldDrawingType = oldDrawing.componentType();
+    if (oldDrawingType == null) throw "Legacy drawing has no recipe type";
+    check(cast(oldDrawingType.create(oldDrawing.values()),
       MotorMount).spec.revision == oldDrawing.spec.revision,
       "Legacy drawing revision still reconstructs");
     var copy = HzMotionCatalog.get("M60D-BK12-C");
@@ -110,10 +114,12 @@ class HzMotionChecks {
     modular.validate();
     var solved:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = modular.solvedPoses();
     var cache = new PosedParts(), members = modular.components();
+    var bracketPose = solved.get("bracket"), bearingPose = solved.get("bearing");
+    if (bracketPose == null || bearingPose == null) throw "Missing modular FK12 pose";
     near(cache.overlap(members.filter(m -> m.id == "bracket")[0].component,
-      solved.get("bracket"),
+      bracketPose,
       members.filter(m -> m.id == "bearing")[0].component,
-      solved.get("bearing")),
+      bearingPose),
       0,
       "Modular FK12 pilot fits bracket rear seat");
     cache.close();
@@ -124,10 +130,12 @@ class HzMotionChecks {
     kk.validate();
     var kkPoses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = kk.solvedPoses();
     var kkCache = new PosedParts(), kkMembers = kk.components();
+    var bodyPose = kkPoses.get("body"), adapterPose = kkPoses.get("adapter");
+    if (bodyPose == null || adapterPose == null) throw "Missing KK adapter pose";
     near(kkCache.overlap(kkMembers.filter(m -> m.id == "body")[0].component,
-      kkPoses.get("body"),
+      bodyPose,
       kkMembers.filter(m -> m.id == "adapter")[0].component,
-      kkPoses.get("adapter")),
+      adapterPose),
       0,
       "KK adapter locating spigot seats without interference");
     kkCache.close();

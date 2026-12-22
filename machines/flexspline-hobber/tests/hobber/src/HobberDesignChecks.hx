@@ -7,12 +7,18 @@ import materia.assembly.AssemblyFrames as F;
 
 /** Physical load paths and recipe reconstruction, independent of scene collision exclusions. */
 class HobberDesignChecks {
+  static function requirePose(poses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>,
+      id:String):materia.assembly.AssemblyRecord.AssemblyFrame {
+    var pose = poses.get(id);
+    if (pose == null) throw 'missing pose for $id';
+    return pose;
+  }
   public static function run(machine:FlexsplineHobber):Int {
     var cache = new PosedParts(), poses = machine.solvedPoses(), members = machine.components(), count = 0;
     {
       defer cache.close();
-      var seat = F.compose(poses.get("spindle/arbor"), machine.spindle.arbor.connector("hobCentre").frame);
-      var cutter = F.compose(poses.get("hob"), machine.hob.connector("centre").frame);
+      var seat = F.compose(requirePose(poses, "spindle/arbor"), machine.spindle.arbor.connector("hobCentre").frame);
+      var cutter = F.compose(requirePose(poses, "hob"), machine.hob.connector("centre").frame);
       count++;
       if (Math.abs(seat.x - cutter.x) + Math.abs(seat.y - cutter.y) + Math.abs(seat.z - cutter.z)
         > 1e-7) throw "arbor hob seat differs from actual cutter datum";
@@ -20,9 +26,9 @@ class HobberDesignChecks {
       // detect a wrong taper, translation or spindle/holder orientation.
       var arbMember = members.filter(m -> m.id == "spindle/arbor")[0];
       var rotorMember = members.filter(m -> m.id == "spindle/shaft")[0];
-      var arbSolid = cache.posed(arbMember.component, poses.get(arbMember.id));
-      var rotorSolid = cache.posed(rotorMember.component, poses.get(rotorMember.id));
-      var gauge = poses.get(arbMember.id);
+      var arbSolid = cache.posed(arbMember.component, requirePose(poses, arbMember.id));
+      var rotorSolid = cache.posed(rotorMember.component, requirePose(poses, rotorMember.id));
+      var gauge = requirePose(poses, arbMember.id);
       for (z in [-40.0, -30.0, -20.0, -10.0, -1.0]) for (angle in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
         var radius = 31.75 / 2 + z * 7 / 48;
         for (side in [-1.0, 1.0]) {
@@ -46,7 +52,7 @@ class HobberDesignChecks {
       var canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame()), centre = F.compose(canonical, cutter);
       for (id in ["Ymodule/railLeft", "Ymodule/railRight"]) {
         var frame = F.compose(canonical,
-          poses.get(id)),
+          requirePose(poses, id)),
           normal = F.transformVector(frame, 0, 1, 0),
           axis = F.transformVector(frame,
             0,
@@ -57,31 +63,32 @@ class HobberDesignChecks {
           > 1e-8 || Math.abs(axis.y + 1) + Math.abs(axis.x) + Math.abs(axis.z)
           > 1e-8) throw "Y guides must lie on the radial vertical face, 68 mm behind hob";
       }
-      var face = F.compose(canonical, poses.get("swivel/output"));
-      var mount = F.compose(canonical, poses.get("swivel/housing"));
+      var face = F.compose(canonical, requirePose(poses, "swivel/output"));
+      var mount = F.compose(canonical, requirePose(poses, "swivel/housing"));
       count++;
       if (Math.abs(face.x - centre.x - hobber.HobberSkeleton.reference().swivelNativeX) > 1e-8
         || Math.abs(mount.x - face.x) > 1e-8 || face.x >= centre.x + HobberZSaddle.SWIVEL_PLATE_FRONT - 2)
         throw "swivel output face must be in front of the Z saddle plate by its running gap";
-      var screw = F.compose(canonical, poses.get("Xscrew"));
+      var screw = F.compose(canonical, requirePose(poses, "Xscrew"));
       count++;
       if (Math.abs(screw.y) > 1e-8
         || Math.abs(screw.z - 180) > 1e-8) throw "X screw must lie centrally in recessed bed channel";
       var zScrew = F.compose(canonical,
-        poses.get("Zscrew")),
-        zl = F.compose(canonical, poses.get("railZLeft")),
+        requirePose(poses, "Zscrew")),
+        zl = F.compose(canonical, requirePose(poses, "railZLeft")),
         zr = F.compose(canonical,
-          poses.get("railZRight"));
+          requirePose(poses, "railZRight"));
       var zd = F.transformVector(zScrew, 0, 0, 1);
       count++;
       if (Math.abs(zScrew.y - (zl.y + zr.y) / 2 - hobber.HobberSkeleton.reference().zAxisY()) > 1e-8
         || Math.abs(zScrew.x - zl.x - 15) > 1e-8
         || Math.abs(zd.z + 1) > 1e-8)
         throw "Z screw must lie behind the guide plane, offset clear of the A actuator housing, and point down";
-      var zFixed = F.compose(canonical, poses.get("Zfixed")), zFloating = F.compose(canonical, poses.get("Zfloating"));
+      var zFixed = F.compose(canonical, requirePose(poses, "Zfixed")),
+        zFloating = F.compose(canonical, requirePose(poses, "Zfloating"));
       count++;
       if (zFixed.z <= zFloating.z) throw "Z fixed bearing must be at the top";
-      var motor = F.compose(canonical, poses.get("Xmotor"));
+      var motor = F.compose(canonical, requirePose(poses, "Xmotor"));
       count++;
       if (motor.x < screw.x) throw "X motor must be at rear end of central drive";
       for (m in members) if ((m.component is HobberMadePart)) {
@@ -92,9 +99,9 @@ class HobberDesignChecks {
       }
       for (mount in machine.mountContacts) {
         var first = members.filter(m -> m.id == mount.parent)[0], second = members.filter(m -> m.id == mount.child)[0];
-        var a = cache.posed(first.component, poses.get(first.id)),
+        var a = cache.posed(first.component, requirePose(poses, first.id)),
           b = cache.posed(second.component,
-            poses.get(second.id));
+            requirePose(poses, second.id));
         var gap = 0.0;
         {
           defer {
@@ -121,8 +128,8 @@ class HobberDesignChecks {
         count++;
         if (rail.drawing
           != machinekit.motion.LinearRail.MEASURED) throw "rails must use the measured supplier running section";
-        var relative = F.compose(F.inverse(poses.get(railId)),
-          poses.get(m.id)),
+        var relative = F.compose(F.inverse(requirePose(poses, railId)),
+          requirePose(poses, m.id)),
           travel = machine.travel.filter(t -> t.id == axis)[0];
         count++;
         if (Math.abs(relative.x) + Math.abs(relative.y) > 1e-7) throw 'block off guide datum ${m.id}';
@@ -140,8 +147,8 @@ class HobberDesignChecks {
       for (x in [hobber.HobberSkeleton.reference().xMin - 5, xTravel.upper + 5]) {
         // Translation vector only; keep the mounted part's existing orientation.
         var delta = F.transformVector(hobber.HobberSkeleton.reference().workFrame(), x - xTravel.initial, 0, 0);
-        var nutPose = F.compose(F.translation(delta.x, delta.y, delta.z), poses.get("Xnut"));
-        var relative = F.compose(F.inverse(poses.get("Xscrew")), nutPose);
+        var nutPose = F.compose(F.translation(delta.x, delta.y, delta.z), requirePose(poses, "Xnut"));
+        var relative = F.compose(F.inverse(requirePose(poses, "Xscrew")), nutPose);
         var n0 = F.compose(relative, F.translation(0, 0, 0)),
           n1 = F.compose(relative,
             F.translation(0, 0, nutPart.bodyLength + nutPart.flangeThickness));
@@ -152,10 +159,11 @@ class HobberDesignChecks {
         for (id in ["Xnut", "Xbridge"]) {
           var moving = members.filter(m -> m.id == id)[0],
             pose = F.compose(F.translation(delta.x, delta.y, delta.z),
-              poses.get(id));
+              requirePose(poses, id));
           for (supportId in ["Xfixed", "Xfloating"]) {
             var fixed = members.filter(m -> m.id == supportId)[0];
-            var a = cache.posed(moving.component, pose), b = cache.posed(fixed.component, poses.get(supportId));
+            var a = cache.posed(moving.component, pose),
+              b = cache.posed(fixed.component, requirePose(poses, supportId));
             var gap = a.distance(b);
             a.close();
             b.close();
@@ -172,7 +180,9 @@ class HobberDesignChecks {
       ];
       for (item in foundations) {
         var foundation = item.foundation;
-        var localPoses = foundation.solvedPoses(), body = cache.posed(foundation.body, localPoses.get("casting"));
+        var localPoses = foundation.solvedPoses();
+        var castingPose = requirePose(localPoses, "casting");
+        var body = cache.posed(foundation.body, castingPose);
         var composite:cadkit.modeling.Part;
         try composite = foundation.asCastCompositeGeometry() catch (error:Exception) {
           body.close();
@@ -217,7 +227,7 @@ class HobberDesignChecks {
           var raw = cadkit.modeling.Part.box(row.part.boxDimensions(row.id).width,
             row.part.boxDimensions(row.id).depth,
             backing);
-          var slab = PosedParts.moved(raw, F.compose(localPoses.get(row.id), F.translation(0, 0, -backing)));
+          var slab = PosedParts.moved(raw, F.compose(requirePose(localPoses, row.id), F.translation(0, 0, -backing)));
           raw.close();
           var unsupported = slab.subtract(composite), missing = unsupported.volume();
           unsupported.close();
@@ -229,11 +239,11 @@ class HobberDesignChecks {
       // Tray drops in from above with bed guides and table fitted, before the moving column/head.
       var tray = members.filter(m -> m.id == "chipTray")[0].component;
       for (lift in [0.0, 25, 50, 100, 200, 400]) {
-        var trayPose = F.compose(F.translation(0, 0, lift), poses.get("chipTray"));
+        var trayPose = F.compose(F.translation(0, 0, lift), requirePose(poses, "chipTray"));
         for (m in members) if (m.id.startsWith("bed/") || m.id.startsWith("railX") || m.id.startsWith("table/")
           || m.id == "XdriveFixedBar" || m.id == "XdriveFloatingBar" || m.id == "Xfixed"
           || m.id == "Xfloating" || m.id == "Xscrew") {
-          var overlap = cache.overlap(tray, trayPose, m.component, poses.get(m.id));
+          var overlap = cache.overlap(tray, trayPose, m.component, requirePose(poses, m.id));
           count++;
           if (overlap
             > 0.001) throw 'chip tray cannot be installed vertically past ${m.id} at lift $lift mm: $overlap mm3';
@@ -245,8 +255,8 @@ class HobberDesignChecks {
       count++;
       if (rebuilt.components().length != members.length) throw "redesigned machine lost members in persistence";
       for (m in members) {
-        var original:materia.assembly.AssemblyRecord.AssemblyFrame = poses.get(m.id);
-        var copy:materia.assembly.AssemblyRecord.AssemblyFrame = restored.get(m.id);
+        var original:materia.assembly.AssemblyRecord.AssemblyFrame = requirePose(poses, m.id);
+        var copy:materia.assembly.AssemblyRecord.AssemblyFrame = requirePose(restored, m.id);
         count++;
         if (Math.abs(original.x - copy.x) + Math.abs(original.y - copy.y) + Math.abs(original.z - copy.z)
           > 1e-7) throw 'restored mount moved ${m.id}';

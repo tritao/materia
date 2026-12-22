@@ -2,7 +2,7 @@ version = 1
 entry = "MotionKitBootstrapTests"
 sourceRoots = ["src", "clearance-validation/src", "planner/src", "weave/src", "../../processkit/tests/src", "../../machinekit/examples/corexy", "../../robotkit/tests/support", "../../machinekit/examples/sheet-router/fem/contour-sampler"]
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
 outputDir = "build"
 
 [package]

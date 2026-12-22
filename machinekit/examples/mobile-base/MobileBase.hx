@@ -51,10 +51,6 @@ class MotorBracket extends MachineComponent {
       'Motor bracket for NEMA ${motor.spec.frame}',
       "aluminium 6061",
       true);
-    declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.motor = motor;
     this.width = width;
     this.below = below;
@@ -62,6 +58,10 @@ class MotorBracket extends MachineComponent {
     this.thickness = thickness;
     this.flangeDepth = flangeDepth;
     this.flangeThickness = flangeThickness;
+    declareDrawingNumber(drawing);
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("motorSeat", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.translation(0, above, 0));
   }
@@ -115,6 +115,8 @@ class TubePost extends MachineComponent {
       '${profile.description}, ${Dimension.format(length)} mm long',
       "aluminium 6061",
       true);
+    this.profile = profile;
+    this.length = length;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, profile.width),
       machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, profile.height),
@@ -124,8 +126,6 @@ class TubePost extends MachineComponent {
     ]));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.profile = profile;
-    this.length = length;
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, length));
   }
@@ -313,7 +313,6 @@ class MobileBase extends MachineAssembly {
 	 */
   public function new(?arm:RobotArm, supplyVoltage:Float = WHEEL_SUPPLY, ?layout:MobileBaseLayout) {
     super();
-    group("Chassis");
     this.arm = arm;
     length = layout == null ? LENGTH : layout.length;
     width = layout == null ? WIDTH : layout.width;
@@ -332,6 +331,7 @@ class MobileBase extends MachineAssembly {
     var axleZ = wheel.radius;
     bracket = new MotorBracket("MOBILE-MOTOR-BRACKET", motor, 80, axleZ - 40, BASE_Z - axleZ, BRACKET_THICKNESS, 40, 5);
     post = new TubePost(new RectTube(40, 40, 3), DECK_Z - BASE_Z - BASE_THICKNESS);
+    group("Chassis");
 
     for (slot in wheelSlots()) if (width / 2 - Math.abs(slot.y) - slot.width / 2
       < MINIMUM_WEB) throw "Base plate needs its minimum wheel-slot web";
@@ -504,8 +504,11 @@ class MobileBase extends MachineAssembly {
   /** Distance between the wheels' mid-tread planes, measured from the solved assembly. */
   public function trackWidth():Float {
     var poses = solvedPoses();
-    var left = AssemblyFrames.compose(poses.get("wheelLeft"), memberConnectorFrame("wheelLeft", "centre"));
-    var right = AssemblyFrames.compose(poses.get("wheelRight"), memberConnectorFrame("wheelRight", "centre"));
+    var leftPose = poses.get("wheelLeft");
+    var rightPose = poses.get("wheelRight");
+    if (leftPose == null || rightPose == null) throw "Mobile base has no solved wheel poses";
+    var left = AssemblyFrames.compose(leftPose, memberConnectorFrame("wheelLeft", "centre"));
+    var right = AssemblyFrames.compose(rightPose, memberConnectorFrame("wheelRight", "centre"));
     return left.y - right.y;
   }
 

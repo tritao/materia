@@ -173,7 +173,9 @@ class PneumaticPartTests {
     crossed.addCylinder("drive", "guide", "cylinder", "valve");
     var crossedModel = new AssemblyModel("mm");
     crossed.addTo(crossedModel, "");
-    var crossedDrive = crossedModel.definition("crossed").actuators[0].cylinder;
+    var crossedActuators = crossedModel.definition("crossed").actuators;
+    if (crossedActuators == null) throw "Missing crossed actuators";
+    var crossedDrive = crossedActuators[0].cylinder;
     var crossedNormallyToA = crossedDrive == null ? false : switch crossedDrive.control {
       case Pneumatic(_, value, _): value;
       case _: false;

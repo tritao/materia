@@ -40,7 +40,9 @@ class MachinedPackageExport {
 
   /** The probe of a slot: the cylinders at its two ends and the box between them (axis-aligned: the part frame is a permutation of the work frame). */
   static function stadiumAlong(hole:RouteHole, radius:Float, from:Float, to:Float):Part {
-    var a = hole.slotAxis, d = hole.direction, half = (hole.slotLength ?? 0.0) / 2, p = hole.position;
+    var a = hole.slotAxis;
+    if (a == null) throw 'Slot hole ${hole.id} is missing slotAxis';
+    var d = hole.direction, half = (hole.slotLength ?? 0.0) / 2, p = hole.position;
     var w = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]];
     var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     for (sa in [-1.0, 1.0]) for (sw in [-1.0, 1.0]) for (sd in [from, to]) for (i in 0...3) {

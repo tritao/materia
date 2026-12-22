@@ -396,8 +396,9 @@ class ScrewRecoveryTests {
     var safe = ScrewPlan.along(request.entry, -request.approach);
     var retreat = motion.targets[motion.targets.length - 1];
     var result = runner.tighteningResult;
-    check(runner.failure() != null
-      && runner.failure().indexOf("registered spiral exhausted") >= 0 && motion.synchronizations == 1
+    var failure = runner.failure();
+    check(failure != null
+      && failure.indexOf("registered spiral exhausted") >= 0 && motion.synchronizations == 1
       && retreat.translation().x == safe.translation().x && retreat.translation().z == safe.translation().z
       && !motion.contacts[motion.contacts.length - 1] && outputs.vacuumOn && !outputs.startOn && result != null
       && result.outcome == ScrewdriverContract.NO_START && result.diagnostic == "registered spiral exhausted",

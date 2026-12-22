@@ -179,7 +179,9 @@ class GantryChecks {
           true).designation,
           "fixed bearing is the catalogue BK unit for the screw size");
         check(support.fixed && nut.axialStiffness() != null, "ball screw has a bearing and a ball nut");
-        var rebuilt:machinekit.motion.ScrewSupportUnit = cast support.componentType().create(support.values());
+        var supportType = support.componentType();
+        if (supportType == null) throw "bearing has no component type";
+        var rebuilt:machinekit.motion.ScrewSupportUnit = cast supportType.create(support.values());
         near(rebuilt.boreDiameter, support.boreDiameter, "bearing bore survives the component recipe");
       }
       for (coupling in couplings) check(coupling.stiffnessLaw != null,

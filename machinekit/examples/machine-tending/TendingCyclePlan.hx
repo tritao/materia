@@ -205,8 +205,9 @@ class TendingCyclePlan {
       if (slot < 0 || slot >= rows * columns || seen.exists(slot)) throw 'Invalid or repeated tending slot $slot';
       seen.set(slot, true);
     }
+    var built:Array<TendingOperation>;
     if (electricProcess) {
-      sequence = [
+      built = [
         Collect(firstSlot, toolFor(0), toolFor(0), true),
         OpenDoor,
         Unclamp,
@@ -220,53 +221,54 @@ class TendingCyclePlan {
       for (cycle in 0...slots.length) {
         var slot = slots[cycle], tool = toolFor(cycle), hasNext = cycle + 1 < slots.length;
         var nextTool = hasNext ? toolFor(cycle + 1) : tool;
-        if (hasNext) sequence.push(Collect(slots[cycle + 1], nextTool, tool, false));
-        sequence.push(CycleReady);
-        sequence.push(OpenDoor);
-        sequence.push(Unload(slot, tool));
-        sequence.push(Retreat(tool));
+        if (hasNext) built.push(Collect(slots[cycle + 1], nextTool, tool, false));
+        built.push(CycleReady);
+        built.push(OpenDoor);
+        built.push(Unload(slot, tool));
+        built.push(Retreat(tool));
         if (hasNext) {
-          sequence.push(Load(nextTool, null));
-          sequence.push(LeaveVise(nextTool));
-          sequence.push(Clamp);
+          built.push(Load(nextTool, null));
+          built.push(LeaveVise(nextTool));
+          built.push(Clamp);
         }
-        sequence.push(RequestDoorClose);
-        sequence.push(DoorClosed);
-        if (hasNext) sequence.push(StartCycle);
-        sequence.push(Deliver(slot, tool, nextTool, true));
+        built.push(RequestDoorClose);
+        built.push(DoorClosed);
+        if (hasNext) built.push(StartCycle);
+        built.push(Deliver(slot, tool, nextTool, true));
       }
-      return;
-    }
-    sequence = [
-      Calibrate(toolFor(0)),
-      Collect(firstSlot, toolFor(0), toolFor(0), true),
-      OpenDoor,
-      Unclamp,
-      Load(toolFor(0), null),
-      RequestDoorClose,
-      LeaveVise(toolFor(0)),
-      DoorClosed,
-      StartCycle
-    ];
-    for (cycle in 0...slots.length) {
-      var slot = slots[cycle], tool = toolFor(cycle), hasNext = cycle + 1 < slots.length;
-      var unloadTool = hasNext ? tool : DualArmGripperTool.TOOL_CHANNEL_A;
-      var nextTool = hasNext ? toolFor(cycle + 1) : unloadTool;
-      if (hasNext) sequence.push(Collect(slots[cycle + 1], nextTool, tool, false));
-      else if (unloadTool != tool) sequence.push(Reorient(unloadTool, tool));
-      sequence.push(CycleReady);
-      sequence.push(OpenDoor);
-      sequence.push(Unload(slot, unloadTool));
-      if (hasNext) sequence.push(Load(nextTool, tool));
-      sequence.push(RequestDoorClose);
-      sequence.push(hasNext ? LeaveVise(nextTool) : Retreat(unloadTool));
-      if (hasNext) {
-        sequence.push(DoorClosed);
-        sequence.push(StartCycle);
+    } else {
+      built = [
+        Calibrate(toolFor(0)),
+        Collect(firstSlot, toolFor(0), toolFor(0), true),
+        OpenDoor,
+        Unclamp,
+        Load(toolFor(0), null),
+        RequestDoorClose,
+        LeaveVise(toolFor(0)),
+        DoorClosed,
+        StartCycle
+      ];
+      for (cycle in 0...slots.length) {
+        var slot = slots[cycle], tool = toolFor(cycle), hasNext = cycle + 1 < slots.length;
+        var unloadTool = hasNext ? tool : DualArmGripperTool.TOOL_CHANNEL_A;
+        var nextTool = hasNext ? toolFor(cycle + 1) : unloadTool;
+        if (hasNext) built.push(Collect(slots[cycle + 1], nextTool, tool, false));
+        else if (unloadTool != tool) built.push(Reorient(unloadTool, tool));
+        built.push(CycleReady);
+        built.push(OpenDoor);
+        built.push(Unload(slot, unloadTool));
+        if (hasNext) built.push(Load(nextTool, tool));
+        built.push(RequestDoorClose);
+        built.push(hasNext ? LeaveVise(nextTool) : Retreat(unloadTool));
+        if (hasNext) {
+          built.push(DoorClosed);
+          built.push(StartCycle);
+        }
+        built.push(Deliver(slot, unloadTool, nextTool, hasNext));
+        if (!hasNext) built.push(DoorClosed);
       }
-      sequence.push(Deliver(slot, unloadTool, nextTool, hasNext));
-      if (!hasNext) sequence.push(DoorClosed);
     }
+    this.sequence = built;
   }
 
   public function operations():Array<TendingOperation> return sequence.copy();

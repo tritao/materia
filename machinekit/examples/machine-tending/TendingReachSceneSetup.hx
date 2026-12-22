@@ -115,7 +115,9 @@ class TendingReachSceneSetup {
     var millScene = inputs.millScene;
     var millPhysical = AssemblyPhysicalPartView.fromSceneArtifact(millScene);
     TendingReachGeometry.memory("mill physical hulls");
-    var flat = AssemblyDefinitionFlattener.flatten(millScene.assemblyDefinition);
+    var millDefinition = millScene.assemblyDefinition;
+    if (millDefinition == null) throw "Mill scene has no assembly definition";
+    var flat = AssemblyDefinitionFlattener.flatten(millDefinition);
     var toolWidth = armTool.envelopeWidthMm;
     var toolDepth = armTool.envelopeDepthMm;
     // The TCP sits at the finger tips: the adapter, the gripper body and its fingers below the tool flange face
@@ -279,7 +281,9 @@ class TendingReachSceneSetup {
     var armScene = inputs.armScene;
     var armPhysical = AssemblyPhysicalPartView.fromSceneArtifact(armScene);
     TendingReachGeometry.memory("arm physical hulls");
-    var tools = machinekit.robot.RobotScene.robotTools(source.tool, "arm/tool");
+    var sourceTool = source.tool;
+    if (sourceTool == null) throw "Reach arm has no mounted tool";
+    var tools = machinekit.robot.RobotScene.robotTools(sourceTool, "arm/tool");
     var toolMembers = tools[0].members;
     var spacing = TendingReachGeometry.traySpacing(armScene, armPhysical, gripper, graspLocal, tools);
     TendingReachGeometry.memory("tray spacing");
@@ -406,14 +410,16 @@ class TendingReachSceneSetup {
     if (graspWorld.x - toolWidth / 2 < cell.opening.x - cell.openingWidth / 2 || graspWorld.x + toolWidth / 2
       > cell.opening.x + cell.openingWidth / 2) throw "Reference gripper does not fit the actual doorway";
     var scene = armScene;
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition, armPhysical);
+    var sceneDefinition = scene.assemblyDefinition;
+    if (sceneDefinition == null) throw "Reach arm scene has no assembly definition";
+    var converted = AssemblySimulationBridge.toRobotModel(sceneDefinition, armPhysical);
     TendingReachGeometry.memory("robot conversion");
     var toolOccurrence = "arm/" + DualArmGripperTool.GRIPPER_A_BODY;
     var baseCarrier = converted.partLinks.get("arm/baseFlange");
     var carrier = converted.partLinks.get(toolOccurrence);
     if (baseCarrier == null || carrier == null) throw "Reach arm has no base or tool link";
     var toolDefinition:Null<String> = null, tcpConnector:Null<AssemblyFrame> = null;
-    var toolAssembly = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition);
+    var toolAssembly = AssemblyDefinitionFlattener.flatten(sceneDefinition);
     var loadedHulls = TendingReachCollision.sweepGripperClosure(converted, scene, gripper, tools);
     for (occurrence in toolAssembly.occurrences) if (occurrence.id == toolOccurrence)
       toolDefinition = occurrence.definition;

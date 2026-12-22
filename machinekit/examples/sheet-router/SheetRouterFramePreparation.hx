@@ -201,15 +201,18 @@ class SheetRouterFramePreparation {
         contactAreaMm2: area,
         sequenceGroup: rank(a.stock.id) > rank(b.stock.id) ? rank(a.stock.id) : rank(b.stock.id)
       });
-      links.get(a.id).push(b.id);
-      links.get(b.id).push(a.id);
+      var linksA = links.get(a.id), linksB = links.get(b.id);
+      if (linksA == null || linksB == null) throw 'Missing seam links for ${a.id} or ${b.id}';
+      linksA.push(b.id);
+      linksB.push(a.id);
     }
     var seen:Map<String, Bool> = new Map(), todo = [pieces[0].id];
     while (todo.length > 0) {
       var id = todo.pop();
-      if (seen.exists(id)) continue;
+      if (id == null || seen.exists(id)) continue;
       seen.set(id, true);
-      for (n in links.get(id)) todo.push(n);
+      var next = links.get(id);
+      if (next != null) for (n in next) todo.push(n);
     }
     for (p in pieces) if (!seen.exists(p.id)) failures.push('Disconnected prepared piece: ' + p.id);
   }

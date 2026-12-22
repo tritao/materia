@@ -39,15 +39,15 @@ class EnclosedBenchMill extends MachineAssembly {
   public final doorStroke:Float;
   public final envelope:MillBounds;
   public final opening:AssemblyFrame;
-  public final loadPosition:Array<Float>;
+  public var loadPosition(default, null):Array<Float> = [];
   public final floorOffset:Float;
   public final panelIds:Array<String> = [];
   public final doorIds:Array<String> = [];
   public final standIds:Array<String> = [];
   /** Controller inputs `input1` to `inputN` carry this machine's own field heads. */
-  public final fieldInputCount:Int;
+  public var fieldInputCount(default, null):Int = 0;
   /** The robot zone's boxes in this assembly's frame; robot motion during a closed cycle must stay outside them. */
-  public final robotZoneBoxes:Array<RobotZoneBox>;
+  public var robotZoneBoxes(default, null):Array<RobotZoneBox> = [];
   final poses = new Map<String, AssemblyFrame>();
 
   public function new(includesWorkpiece:Bool = true) {
@@ -88,14 +88,14 @@ class EnclosedBenchMill extends MachineAssembly {
     poses.set("stand/cap", AssemblyFrames.translation(centreX, centreY, standHeight - 20));
     addMemberConnector("chipTray",
       "castingSeat",
-      AssemblyFrames.compose(AssemblyFrames.inverse(poses.get("chipTray")),
-      AssemblyFrames.compose(poses.get("stand/casting"), pedestal.body.connector("mount").frame)));
+      AssemblyFrames.compose(AssemblyFrames.inverse(poseOf("chipTray")),
+      AssemblyFrames.compose(poseOf("stand/casting"), pedestal.body.connector("mount").frame)));
     addMate("stand-on-tray", "fixed", "chipTray", "castingSeat", "stand/casting", "mount");
     standIds.push("stand/cap");
     standIds.push("stand/casting");
     addMemberConnector("stand/cap",
       "millSeat",
-      AssemblyFrames.compose(AssemblyFrames.inverse(poses.get("stand/cap")),
+      AssemblyFrames.compose(AssemblyFrames.inverse(poseOf("stand/cap")),
       AssemblyFrames.translation(0, 0, floorOffset)));
     addMemberConnector("mill/base", "standSeat", AssemblyFrames.identity());
     addMate("mill-on-stand", "fixed", "stand/cap", "millSeat", "mill/base", "standSeat");
@@ -213,7 +213,7 @@ class EnclosedBenchMill extends MachineAssembly {
     connectPorts("cnc-spindle-drive", "cncController", "axis4", "mill/spindleMotorDriver", "bus");
     addMemberConnector("chipTray",
       "doorOpening",
-      AssemblyFrames.compose(AssemblyFrames.inverse(poses.get("chipTray")), opening));
+      AssemblyFrames.compose(AssemblyFrames.inverse(poseOf("chipTray")), opening));
     exposeConnector("doorOpening", "chipTray", "doorOpening");
     // The door cylinder uses the real guided-member connector as its piston endpoint.
     // The vise owns its cylinder, body and rod; this enclosure only routes air to it.
@@ -307,7 +307,7 @@ class EnclosedBenchMill extends MachineAssembly {
       [right + panelThickness, back + panelThickness, top + panelThickness]);
     var carriage = box([-slider.width / 2, sliderPose.y - slider.depth / 2, sliderPose.z],
       [doorStroke + slider.width / 2, sliderPose.y + slider.depth / 2, sliderPose.z + slider.height]);
-    addMemberConnector("chipTray", "robotZone", AssemblyFrames.inverse(poses.get("chipTray")));
+    addMemberConnector("chipTray", "robotZone", AssemblyFrames.inverse(poseOf("chipTray")));
     robotZoneBoxes = [enclosed, carriage];
     addRobotZone("robot-zone", "chipTray/robotZone", robotZoneBoxes);
     // The CNC's robot interface finds its field sensors by role, and its drives through their switches' joints.
@@ -395,10 +395,15 @@ class EnclosedBenchMill extends MachineAssembly {
     fixed(id, new MillPanel(w, d, h, material), AssemblyFrames.translation(x, y, z), "doorSlider");
     doorIds.push(id);
   }
+  function poseOf(id:String):AssemblyFrame {
+    var pose = poses.get(id);
+    if (pose == null) throw 'Missing pose for $id';
+    return pose;
+  }
   function fixed(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
     addComponent(id, part, pose);
     poses.set(id, pose);
-    addMemberConnector(parent, '$id-seat', AssemblyFrames.compose(AssemblyFrames.inverse(poses.get(parent)), pose));
+    addMemberConnector(parent, '$id-seat', AssemblyFrames.compose(AssemblyFrames.inverse(poseOf(parent)), pose));
     addMemberConnector(id, "seat", AssemblyFrames.identity());
     addMate('$id-mount', "fixed", parent, '$id-seat', id, "seat");
   }

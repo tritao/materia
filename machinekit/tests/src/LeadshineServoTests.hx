@@ -50,7 +50,9 @@ class LeadshineServoTests {
       var saved:LeadshineServo = cast restored.components()[0].component;
       if (saved.spec.designation != name || saved.spec.brake != spec.brake) throw "Assembly lost vendor variant";
       // Recipe reconstruction also checks generated solid and stable designation.
-      var rebuilt:LeadshineServo = cast motor.componentType().create(motor.values());
+      var motorType = motor.componentType();
+      if (motorType == null) throw 'Missing component type for $name';
+      var rebuilt:LeadshineServo = cast motorType.create(motor.values());
       var rebuiltPart = rebuilt.geometry();
       near(rebuiltPart.volume(), preview.volume(), "Reconstructed geometry");
       if (rebuilt.designation != name || ServoMotor.model(name).designation != name) throw "Lost catalog designation";

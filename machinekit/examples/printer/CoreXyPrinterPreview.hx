@@ -48,12 +48,14 @@ class CoreXyPrinterPreview {
       job:materia.project.SceneArtifact.SceneArtifactPrinting,
       printer:CoreXyPrinter):Bytes {
     var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "CoreXY printer preview has no assembly definition";
+    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
       physical, scene.assemblyState).model;
     var motors = new Map<String, NemaStepper>();
     for (row in printer.components()) if ((row.component is NemaStepper)) motors.set(row.id,
       cast row.component);
-    cadbridge.StepperJerkAssumptions.apply(scene.assemblyDefinition,
+    cadbridge.StepperJerkAssumptions.apply(definition,
       model,
       motors,
       ["x", "y", "z", "e"],
@@ -273,7 +275,7 @@ class CoreXyPrinterChecks {
   }
 
   /** The members posed by this run, with their geometry built once each; closed when the run ends. */
-  static var clearance:PosedParts;
+  static var clearance:Null<PosedParts> = null;
 
   static function runChecks():Void {
     var scene = SceneArtifact.decode(CoreXyPrinterPreview.printer());
@@ -553,7 +555,9 @@ class CoreXyPrinterChecks {
     beyond.setJoint("y", 110);
     beyond.setJoint("z", -3);
     beyond.forwardKinematics();
-    if (!(clearance.volume(printer,
+    var active = clearance;
+    if (active == null) throw "PosedParts scope is not initialized";
+    if (!(active.volume(printer,
       beyond, "CoreXY printer", "nozzle", "bed") > 1)) throw "the nozzle should meet the bed when z goes below zero";
     // The gear pair meshes at its pitch circles' distance.
     moveTo(state, [110.0, 110, 10]);
@@ -589,7 +593,9 @@ class CoreXyPrinterChecks {
       moving:Array<String>,
       others:Array<String>):Void {
     moveTo(state, at);
-    clearance.checkClear(printer,
+    var active = clearance;
+    if (active == null) throw "PosedParts scope is not initialized";
+    active.checkClear(printer,
       state,
       "CoreXY printer",
       moving,
@@ -606,7 +612,9 @@ class CoreXyPrinterChecks {
 
   static function overlap(printer:CoreXyPrinter, state:AssemblyState, at:Array<Float>, a:String, b:String):Float {
     moveTo(state, at);
-    return clearance.volume(printer, state, "CoreXY printer", a, b);
+    var active = clearance;
+    if (active == null) throw "PosedParts scope is not initialized";
+    return active.volume(printer, state, "CoreXY printer", a, b);
   }
 
   /** Every rail block stays within its rail's usable length. */

@@ -90,7 +90,7 @@ class MobileBaseChecks {
   }
 
   /** The members posed by this run, with their geometry built once each; closed when the run ends. */
-  static var clearance:PosedParts;
+  static var clearance:Null<PosedParts> = null;
 
   static function runChecks():Void {
     var scene = SceneArtifact.decode(MobileBasePreview.base());
@@ -319,7 +319,9 @@ class MobileBaseChecks {
   }
 
   static function posed(robot:MachineAssembly, state:AssemblyState, id:String):Part {
-    return clearance.member(robot, state, "Mobile base", id);
+    var active = clearance;
+    if (active == null) throw "PosedParts scope is not initialized";
+    return active.member(robot, state, "Mobile base", id);
   }
 }
 

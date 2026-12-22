@@ -66,7 +66,7 @@ class HobberEnclosureFit {
       if (j.id == FlexsplineHobber.B || j.id == FlexsplineHobber.C) rotors.set(j.child, j.id);
     }
     function rotor(id:String):Null<String> {
-      var current = id;
+      var current:Null<String> = id;
       while (current != null) {
         if (rotors.exists(current)) return rotors.get(current);
         current = parents.get(current);

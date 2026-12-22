@@ -120,7 +120,7 @@ class MillMoldChecks {
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 0,
       "Column curved step cavities have exact supported tooling");
     var source = CastingMoldCad.source(plan), reconstructed = CastingMoldCad.reconstructed(plan);
-    var missing:cadkit.modeling.Part = null, extra:cadkit.modeling.Part = null;
+    var missing:Null<cadkit.modeling.Part> = null, extra:Null<cadkit.modeling.Part> = null;
     try {
       missing = source.subtract(reconstructed);
       extra = reconstructed.subtract(source);

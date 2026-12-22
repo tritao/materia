@@ -22,7 +22,7 @@ class HobberEnclosurePreview {
     hobber.HobberComponents.install();
     machinekit.document.MachineKitRecipes.register();
     var recipe = new cadkit.parametric.Document();
-    var data:materia.project.SceneArtifact.SceneArtifactData = null;
+    var data:Null<materia.project.SceneArtifact.SceneArtifactData> = null;
     var t1 = 0.0, t2 = 0.0, t3 = 0.0;
     try {
       var definition = machinekit.document.MachineKitDocuments.define(recipe,

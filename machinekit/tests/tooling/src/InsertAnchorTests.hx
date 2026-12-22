@@ -488,9 +488,9 @@ class InsertAnchorTests {
         p.y, p.z)],
         wire = cadkit.modeling.Curve.polyline(vectors,
           true),
-        sketch:cadkit.modeling.Sketch = null,
-        cylinder:cadkit.modeling.Part = null,
-        hex:cadkit.modeling.Part = null;
+        sketch:Null<cadkit.modeling.Sketch> = null,
+        cylinder:Null<cadkit.modeling.Part> = null,
+        hex:Null<cadkit.modeling.Part> = null;
       try {
         var normal = new cadkit.modeling.Vector(target.normal.x, target.normal.y, target.normal.z);
         var plane = new cadkit.modeling.Plane(vectors[0], vectors[1].subtract(vectors[0]), normal);
@@ -526,9 +526,9 @@ class InsertAnchorTests {
         wire.close();
         throw error;
       }
-      hex.close();
-      cylinder.close();
-      sketch.close();
+      if (hex != null) hex.close();
+      if (cylinder != null) cylinder.close();
+      if (sketch != null) sketch.close();
       wire.close();
     }
   }

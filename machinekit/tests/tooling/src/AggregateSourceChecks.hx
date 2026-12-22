@@ -25,14 +25,19 @@ class AggregateSourceChecks {
       .unwrap());
     check(reference.version == 1, "Functional reference version");
     var frame = MillProject.smallFrame(), poses = frame.solvedPoses();
-    vector(F.transformPoint(poses.get("base/casting"), 0, 0, 0), [0, frame.layout.baseCentreY, 0], "Base source frame");
-    vector(F.transformPoint(poses.get("column/casting"), 0, 0, 0),
+    var basePose = poses.get("base/casting"), columnPose = poses.get("column/casting");
+    if (basePose == null || columnPose == null) throw "Missing casting poses";
+    vector(F.transformPoint(basePose, 0, 0, 0), [0, frame.layout.baseCentreY, 0], "Base source frame");
+    vector(F.transformPoint(columnPose, 0, 0, 0),
       [0, frame.layout.columnCentreY, frame.layout.columnMountPlane],
       "Column source frame");
-    for (id in ["base/casting", "column/casting"]) for (axis in [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]])
-      vector(F.transformVector(poses.get(id), axis[0], axis[1], axis[2]),
-      axis,
-      id + " orientation");
+    for (id in ["base/casting", "column/casting"]) for (axis in [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]) {
+      var pose = poses.get(id);
+      if (pose == null) throw 'Missing pose for $id';
+      vector(F.transformVector(pose, axis[0], axis[1], axis[2]),
+        axis,
+        id + " orientation");
+    }
     var castings:Array<Dynamic> = reference.castings;
     for (casting in castings) {
       var foundation = casting.id == "base" ? frame.base : frame.column;

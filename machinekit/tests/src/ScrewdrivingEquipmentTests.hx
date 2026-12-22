@@ -83,7 +83,9 @@ class ScrewdrivingEquipmentTests {
     rejects(() -> {
       var old = SceneArtifact.decode(previous);
     }, "schema v28 is unsupported");
-    var bad = scene.robotTools[0].screwdriver;
+    var robotTools = scene.robotTools;
+    if (robotTools == null) throw "Missing fixture robot tools";
+    var bad = robotTools[0].screwdriver;
     if (bad == null) throw "Missing fixture driver";
     bad.bitMember = "arm/tool/driver/carrier";
     rejects(() -> {
@@ -120,7 +122,7 @@ class ScrewdrivingEquipmentTests {
       var bytes = SceneArtifact.encode(scene);
     }, "stroke encoder");
     bad.strokeEncoder = data.strokeEncoder;
-    bad.directionChannel = scene.robotTools[0].channel;
+    bad.directionChannel = robotTools[0].channel;
     rejects(() -> {
       var bytes = SceneArtifact.encode(scene);
     }, "distinct driver channels");
@@ -130,11 +132,11 @@ class ScrewdrivingEquipmentTests {
       var bytes = SceneArtifact.encode(scene);
     }, "numeric bit size");
     bad.bit.size = data.bit.size;
-    scene.robotTools[0].sensor = null;
+    robotTools[0].sensor = null;
     rejects(() -> {
       var bytes = SceneArtifact.encode(scene);
     }, "needs one screwdriver");
-    scene.robotTools[0].sensor = tool.sensor;
+    robotTools[0].sensor = tool.sensor;
     var supply = TighteningSupplyFacet.of(cell.controller);
     check(supply != null && supply.programs.length == 4, "Controller supplies four named program slots");
     rejects(() -> {

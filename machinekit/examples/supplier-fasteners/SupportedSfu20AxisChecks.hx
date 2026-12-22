@@ -148,7 +148,7 @@ class SupportedSfu20AxisChecks {
       definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing preview definition";
     for (j in definition.joints) if (j.id == "travel") j.driven = true;
-    scene.presentation = materia.presentation.Presentations.assembled(scene.assemblyDefinition,
+    scene.presentation = materia.presentation.Presentations.assembled(definition,
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
       "supplier-fasteners");

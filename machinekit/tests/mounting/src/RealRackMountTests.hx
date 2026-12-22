@@ -90,7 +90,7 @@ class RealRackMountTests {
     check(one.section.spec.pinPilotMm == 5.7 && one.finishPinDiameter == 6,
       "shop finish retains the supplier pilot dimension");
     reject(() -> {
-      b.rackPlacement({id: "y", lower: 0.0, upper: 100.0, initial: 0.0}, wheel, pose, null, one);
+      b.rackPlacement({id: "y", lower: 0.0, upper: 100.0, initial: 0.0}, wheel, pose, cast null, one);
     }, "rack placement has no unmounted path");
     var built = LinearRackMount.build(b,
       "rackMount",

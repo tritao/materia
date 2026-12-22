@@ -115,7 +115,7 @@ class VallderCatalogAxisChecks {
     var scene = AssemblyPreview.scene(loaded, "vallder-catalog-axis"), definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing axis definition";
     for (joint in definition.joints) if (joint.id == "travel") joint.driven = true;
-    scene.presentation = materia.presentation.Presentations.assembled(scene.assemblyDefinition,
+    scene.presentation = materia.presentation.Presentations.assembled(definition,
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
       "supplier-fasteners");

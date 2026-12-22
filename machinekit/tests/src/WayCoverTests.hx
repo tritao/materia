@@ -248,7 +248,10 @@ class WayCoverTests {
     var screws = AssemblyIntegrity.fasteners(small.builder, {fittedBefore: order});
     check(screws.errors().length == 0, "the reversed cover's flange screws fit: " + messages(screws));
     for (id in small.cover.members()) {
-      var component = small.builder.component(id), again = component.componentType().create(component.values());
+      var component = small.builder.component(id);
+      var componentType = component.componentType();
+      if (componentType == null) throw "reversed cover member " + id + " has no recipe";
+      var again = componentType.create(component.values());
       check(again.designation == component.designation, "reversed cover member " + id + " rebuilds from its values");
     }
     // A box cover is refused where it cannot fold into the space, with the numbers.
@@ -284,7 +287,7 @@ class WayCoverTests {
     // Every member of the cover rebuilds from its recipe values (the saved form), to the same part.
     for (id in parts.cover.members()) {
       var component = parts.builder.component(id), type = component.componentType();
-      check(type != null, "cover member " + id + " has a recipe");
+      if (type == null) throw "cover member " + id + " has a recipe";
       var again = type.create(component.values());
       check(again.designation == component.designation && again.bom.partNumber == component.bom.partNumber,
         "cover member " + id + " rebuilds from its values");

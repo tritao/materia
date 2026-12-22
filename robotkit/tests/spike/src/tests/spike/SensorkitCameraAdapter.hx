@@ -20,7 +20,7 @@ class SensorkitCameraAdapter {
     var sensor:Null<robotkit.model.Sensor> = null;
     if (sensorId != null) for (candidate in model.sensors) if (candidate.id == sensorId
       && candidate.kind == "camera") sensor = candidate;
-    if (sensor == null) throw "Sensorkit camera sensor ID is absent from robot model";
+    if (sensorId == null || sensor == null) throw "Sensorkit camera sensor ID is absent from robot model";
     var width = checkedDimension(packed.width), height = checkedDimension(packed.height);
     CameraImage.validateBytes(width, height, "rgb8", width * height * 3);
     if (Int64.compare(packed.stride, Int64.ofInt(width * 4)) != 0

@@ -194,7 +194,9 @@ class EndEffectorComponentTests {
     if (gripperSceneTools.length != 1 || gripperSceneTools[0].kind != "gripper"
       || gripperSceneTools[0].contact.occurrence != "tool/gripper/body" || gripperSceneTools[0].sensor
       != "tool/gripper/gripped") throw "Robot scene must bind the physical TCP, close channel and jaw switch";
-    var logicalGripper = new GripperChannels(gripperControls.gripperChannel(gripperControls.grippers[0].member));
+    var gripperChannel = gripperControls.gripperChannel(gripperControls.grippers[0].member);
+    if (gripperChannel == null) throw "Missing gripper channel";
+    var logicalGripper = new GripperChannels(gripperChannel);
     var logicalDeclaration = logicalGripper.declarations()[0];
     var safeOpen = switch logicalDeclaration.safeValue {
       case Digital(value):
@@ -327,7 +329,7 @@ class EndEffectorComponentTests {
     if (savedLeftFinger.collisionHulls == null || savedRightFinger.collisionHulls == null
       || savedLeftFinger.collisionHulls.length != 2 || savedRightFinger.collisionHulls.length
       != 2) throw "Scene artifact round trips must retain both convex support-step collision pieces per finger";
-    var convertedTool = AssemblySimulationBridge.toRobotModel(restoredGripper.assemblyDefinition,
+    var convertedTool = AssemblySimulationBridge.toRobotModel(savedAssemblyDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(restoredGripper),
       restoredGripper.assemblyState);
     if (convertedTool.jointInterfaces.filter(pair -> (pair.first == "arm/tool/gripper/body"

@@ -232,7 +232,9 @@ class PendantTests {
       "Snapping goes to the nearest detent and leaves a free joint alone");
     // The exploded view validates against the assembly and moves every member except the shell.
     var scene = machinekit.assembly.AssemblyPreview.scene(assembly, "pendant");
-    var presentation = PendantPresentation.build(scene.assemblyDefinition);
+    var assemblyDefinition = scene.assemblyDefinition;
+    if (assemblyDefinition == null) throw "Missing pendant assembly definition";
+    var presentation = PendantPresentation.build(assemblyDefinition);
     check(presentation.views.length == 2 && presentation.explode.length == ids.length - 1,
       "Exploded view covers all but the shell: " + presentation.explode.length);
     // Splitting a device does not change the bill of materials: one line per purchase, the bodies included in it.

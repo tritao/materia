@@ -29,13 +29,15 @@ class CncRouterPreview {
   public static function router(belts:Bool = false, foldedZ:Bool = false):Bytes {
     var router = new CncRouter(belts, foldedZ);
     var scene = AssemblyPreview.scene(router, ASSEMBLY_ID);
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "CNC router preview scene has no assembly definition";
     var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
       physical, scene.assemblyState).model;
     var motors = new Map<String, machinekit.motion.NemaStepper>();
     for (row in router.components()) if ((row.component is machinekit.motion.NemaStepper)) motors.set(row.id,
       cast row.component);
-    cadbridge.StepperJerkAssumptions.apply(scene.assemblyDefinition,
+    cadbridge.StepperJerkAssumptions.apply(definition,
       model,
       motors,
       ["x", "y", "z"],
@@ -106,7 +108,7 @@ class CncRouterChecks {
   }
 
   /** The members posed by this run, with their geometry built once each; closed when the run ends. */
-  static var clearance:PosedParts;
+  static var clearance:Null<PosedParts> = null;
 
   static function runChecks():Void {
     var scene = SceneArtifact.decode(CncRouterPreview.router());
@@ -526,12 +528,16 @@ class CncRouterChecks {
       state:AssemblyState,
       at:Array<Float>,
       moving:Array<String>,
-      others:Array<String>):Void checkClearWith(clearance,
-    router,
-    state,
-    at,
-    moving,
-    others);
+      others:Array<String>):Void {
+    var parts = clearance;
+    if (parts == null) throw "CncRouterChecks.withGeometry is not active";
+    checkClearWith(parts,
+      router,
+      state,
+      at,
+      moving,
+      others);
+  }
 
   /**
 	 * Throws unless no member of `moving` intersects a member of `others` at machine position `at`. The members are posed
@@ -560,8 +566,10 @@ class CncRouterChecks {
   }
 
   static function overlap(router:CncRouter, state:AssemblyState, at:Array<Float>, a:String, b:String):Float {
+    var parts = clearance;
+    if (parts == null) throw "CncRouterChecks.withGeometry is not active";
     moveTo(state, at);
-    return clearance.volume(router, state, "CNC router", a, b);
+    return parts.volume(router, state, "CNC router", a, b);
   }
 }
 

@@ -21,8 +21,8 @@ class TrackWelder extends machinekit.gantry.LinearTrack {
   public final clamp = new WorkClamp();
   public function new() {
     super(3000);
-    group("Robot");
     arm = new RobotArm(false, new ArmWeldingTool());
+    group("Robot");
     includeArm("arm", arm);
     var top = RobotArm.TABLE_TOP + mountZero.z;
     group("Workholding");

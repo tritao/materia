@@ -74,7 +74,9 @@ class SheetRouterPartsTests {
       new LevelingFoot()
     ];
     for (part in direct) {
-      var copy = part.componentType().create(part.values());
+      var partType = part.componentType();
+      if (partType == null) throw 'missing component type for ${part.designation}';
+      var copy = partType.create(part.values());
       check(part.designation == copy.designation, 'direct constructor identity ' + part.designation);
     }
     var registry = MachineKitComponents.standard();
@@ -133,9 +135,13 @@ class SheetRouterPartsTests {
       }
     }
     var brake = new BrakeServo();
-    check(brake.motorBrakeSpec().holdingTorque() > brake.motor.rating.ratedTorque, 'brake holding torque');
+    var brakeSpec = brake.motorBrakeSpec();
+    if (brakeSpec == null) throw "missing brake spec";
+    check(brakeSpec.holdingTorque() > brake.motor.rating.ratedTorque, 'brake holding torque');
     var largeBrake = new BrakeServo(new ComponentValues().setToken('power', '750'));
-    check(largeBrake.motorDrive().actuator("motor", "joint", 400, 1).drive == "servo", '750 W drive available');
+    var largeDrive = largeBrake.motorDrive();
+    if (largeDrive == null) throw "missing 750 W drive";
+    check(largeDrive.actuator("motor", "joint", 400, 1).drive == "servo", '750 W drive available');
     var chain = new CableChain();
     var developed = chain.developedLength();
     for (pos in [0.0, 700.0, 1400.0, 2800.0]) {

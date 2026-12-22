@@ -47,7 +47,9 @@ class SourcingChecks {
     check(lines[0].status == "review_required", "Nominal candidate must stay unverified");
     check(lines[0].estimatedLinePriceMinor == 104, "Minor-unit price uses BOM quantity and stored snapshot");
     check(lines[1].status == "unselected", "Unmapped part must remain visible");
-    lines[0].selected.unitPriceMinor = 800;
+    var selected = lines[0].selected;
+    if (selected == null) throw "Expected selected offer";
+    selected.unitPriceMinor = 800;
     check(plan.lines(view)[0].estimatedLinePriceMinor == 104, "Export must not mutate stored offers");
     candidate.id = "another-supplier:example";
     candidate.supplierId = "another-supplier";

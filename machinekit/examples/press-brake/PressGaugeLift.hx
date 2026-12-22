@@ -16,12 +16,12 @@ class PressGaugeLift extends MachineComponent {
   public function new(halfSpacing:Float) {
     var drawing = 'PRESS-GAUGE-LIFT-${Dimension.format(halfSpacing)}';
     super(drawing, "Backgauge lift beam and finger hinges", "steel", true);
+    this.halfSpacing = halfSpacing;
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("steel fabrication and machining"), [
       ProcurementCodec.requirement("halfSpacing", "mm", null, null, halfSpacing)
     ]));
     addFacet(EngineeringMetadata.assumed(""));
-    this.halfSpacing = halfSpacing;
     var rotation = {x: 0.0, y: 0.0, z: 0.0, qx: 0.0, qy: 0.0, qz: 1.0, qw: 0.0};
     addConnector("nutBracket", Mount, AssemblyFrames.translation(450, 53, 40));
     for (side in [-1, 1]) {

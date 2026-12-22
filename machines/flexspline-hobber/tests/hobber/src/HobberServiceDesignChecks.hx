@@ -16,6 +16,7 @@ class HobberServiceDesignChecks {
       nut = new BallNut(),
       block = HobberDrives.nutBlock(drive, nut),
       at = HobberDrives.poses(drive).get("nut");
+    if (at == null) throw "Missing X nut pose";
     var direction = F.transformVector(at, 0, 0, 1), flange = F.transformPoint(at, 0, 0, nut.bodyLength);
     var b = hobber.HobberChipCover.nutBounds(HobberSkeleton.reference()),
       expected = HobberSkeleton.reference().nutBlockFront;
@@ -30,8 +31,10 @@ class HobberServiceDesignChecks {
     var initial = machine.travel.filter(t -> t.id == "X")[0].initial, reserve = 1e9, barrel = 1e9;
     for (x in [HobberSkeleton.reference().xMin - 5, HobberSkeleton.reference().xRetract + 5]) {
       var delta = F.transformVector(hobber.HobberSkeleton.reference().workFrame(), x - initial, 0, 0);
-      var p = F.compose(F.inverse(poses.get("Xscrew")),
-        F.compose(F.translation(delta.x, delta.y, delta.z), poses.get("Xnut")));
+      var xScrewPose = poses.get("Xscrew"), xNutPose = poses.get("Xnut");
+      if (xScrewPose == null || xNutPose == null) throw "Missing X drive pose";
+      var p = F.compose(F.inverse(xScrewPose),
+        F.compose(F.translation(delta.x, delta.y, delta.z), xNutPose));
       var a = F.transformPoint(p, 0, 0, 0).z,
         c = F.transformPoint(p, 0, 0, nut.bodyLength).z,
         d = F.transformPoint(p, 0, 0, nut.bodyLength + nut.flangeThickness).z;
@@ -52,7 +55,9 @@ class HobberServiceDesignChecks {
       var tool = Part.cylinderAlong(v.diameter / 2, new Vector(start, p.y, p.z), Vector.X(), length),
         box = PosedParts.boxOf(tool);
       for (m in members) if (["Xmotor", "Xmotor-shaft", "Xfixed", "XfloatingRing"].indexOf(m.id) < 0) {
-        var pose = F.compose(back, poses.get(m.id)), other = cache.box(m.component, pose);
+        var memberPose = poses.get(m.id);
+        if (memberPose == null) throw "Missing pose for " + m.id;
+        var pose = F.compose(back, memberPose), other = cache.box(m.component, pose);
         if (PosedParts.apart(box, other, 0)) continue;
         var part = cache.posed(m.component, pose), common = part.intersect(tool), volume = common.volume();
         common.close();
@@ -68,7 +73,9 @@ class HobberServiceDesignChecks {
       case ServiceRemoval("erobWithSaddle", group, _, _, _): moduleMass = HobberJointLoads.massOf(machine, group);
       case ServiceRemoval("xScrewWithdrawal", _, steps, _, _):
         stroke = steps[0].distance;
-        var bounds = cache.box(screw, F.compose(back, poses.get("Xscrew")));
+        var xScrewPose = poses.get("Xscrew");
+        if (xScrewPose == null) throw "Missing Xscrew pose";
+        var bounds = cache.box(screw, F.compose(back, xScrewPose));
         endClear = bounds.minX + stroke - HobberSkeleton.reference().xNominal().bedRear;
       default:
     }

@@ -32,9 +32,11 @@ class SheetRouterFabrication {
       }
       var groups:Map<String, {designation:String, description:String, quantity:Int, totalLength:Float}> = new Map();
       for (m in members) {
-        if (!groups.exists(m.profile)) groups.set(m.profile,
-          {designation: m.profile, description: m.profile, quantity: 0, totalLength: 0.0});
         var g = groups.get(m.profile);
+        if (g == null) {
+          g = {designation: m.profile, description: m.profile, quantity: 0, totalLength: 0.0};
+          groups.set(m.profile, g);
+        }
         g.quantity += 1;
         g.totalLength += (cast m.stockLengthMm:Float);
       }

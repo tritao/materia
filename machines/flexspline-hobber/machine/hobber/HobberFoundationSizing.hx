@@ -143,7 +143,7 @@ class HobberFoundationSizing {
       });
     }
     var resin = new machinekit.structural.MineralCasting(body).geometry(),
-      steel:machinekit.tooling.SourceSteel = null;
+      steel:Null<machinekit.tooling.SourceSteel> = null;
     try {
       steel = new machinekit.tooling.SourceSteel(fixed);
       for (candidate in result.filter(row -> row.part.parameterToken("role")
@@ -157,7 +157,7 @@ class HobberFoundationSizing {
       resin.close();
       throw error;
     }
-    steel.close();
+    if (steel != null) steel.close();
     resin.close();
     return result;
   }
@@ -243,12 +243,12 @@ class HobberFoundationSizing {
     var casting = new machinekit.structural.MineralCasting(body),
       resin = casting.geometry(),
       resinKey = casting.geometryKey();
-    var neighbours:machinekit.tooling.SourceSteel = null;
+    var neighbours:Null<machinekit.tooling.SourceSteel> = null;
     try {
       neighbours = new machinekit.tooling.SourceSteel(FoundationSizing.anchors(result, rule, body));
       for (site in sites) {
-        var chosen:CastInsertPlacement = null,
-          chosenHardware:CastInsertPlacement = null,
+        var chosen:Null<CastInsertPlacement> = null,
+          chosenHardware:Null<CastInsertPlacement> = null,
           failures:Array<String> = [];
         var stock = site.part.boxDimensions(site.id);
         for (width in minimumWidth...stock.width.toInt() + 1) {
@@ -295,7 +295,7 @@ class HobberFoundationSizing {
           }
           if (chosen != null) break;
         }
-        if (chosen == null) throw "No source lifting footprint fits plinth/" + site.id + ": "
+        if (chosen == null || chosenHardware == null) throw "No source lifting footprint fits plinth/" + site.id + ": "
           + failures.join("; ");
         result.push(chosen);
         neighbours.add(chosenHardware);
@@ -305,7 +305,7 @@ class HobberFoundationSizing {
       resin.close();
       throw error;
     }
-    neighbours.close();
+    if (neighbours != null) neighbours.close();
     resin.close();
     return result;
   }

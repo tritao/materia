@@ -50,7 +50,9 @@ class RouterMountClearanceTests {
           state.setJoint("y", y);
           state.setJoint("z", z);
           state.forwardKinematics();
-          var placed = machinekit.assembly.PosedParts.moved(members.get(flag.existingMember),
+          var memberPart = members.get(flag.existingMember);
+          if (memberPart == null) throw 'Missing existing solid ${flag.existingMember}';
+          var placed = machinekit.assembly.PosedParts.moved(memberPart,
             state.worldPose(flag.existingMember));
           var target = candidates.get(key), common = placed.intersect(target);
           var volume = common.volume(), gap = placed.distance(target);

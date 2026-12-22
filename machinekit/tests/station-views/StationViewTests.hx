@@ -40,7 +40,9 @@ class StationViewTests {
     var planning = stations.context(station);
     var scene = stations.scene;
     var placement = new cadkit.modeling.AssemblyState(cast scene.assemblyDefinition, scene.assemblyState);
-    var lasers = [for (sensor in scene.robotSensors) if (sensor.kind == "laser") sensor];
+    var robotSensors = scene.robotSensors;
+    if (robotSensors == null) throw "Station view needs mounted sensors";
+    var lasers = [for (sensor in robotSensors) if (sensor.kind == "laser") sensor];
     if (lasers.length != 1) throw "Station view needs one mounted CAD laser";
     var laser = lasers[0];
     var tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool> = cast scene.robotTools;

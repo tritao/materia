@@ -23,9 +23,10 @@ class MillMachiningSetup {
   public function new(assembly:MachineAssembly, axes:Array<String>, table:String, tableTop:Float) {
     this.assembly = assembly;
     this.axes = axes;
-    var poses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = assembly.solvedPoses();
-    var gauge:materia.assembly.AssemblyRecord.AssemblyFrame = poses.get("spindle/spindle");
-    var tip:materia.assembly.AssemblyRecord.AssemblyFrame = poses.get("spindle/tool");
+    var poses = assembly.solvedPoses();
+    var gauge = poses.get("spindle/spindle");
+    var tip = poses.get("spindle/tool");
+    if (gauge == null || tip == null) throw "Missing pose for spindle/spindle or spindle/tool";
     toolLength = gauge.z - tip.z;
     var model = new cadkit.modeling.AssemblyModel("mm");
     assembly.addTo(model, "");
@@ -44,7 +45,9 @@ class MillMachiningSetup {
     var origin = F.translation(gauge.x, gauge.y, tableTop);
     assembly.group("Workholding");
     assembly.include("workholding", vise, origin);
-    assembly.addMemberConnector(table, "viseMount", F.compose(F.inverse(poses.get(table)), origin));
+    var tablePose = poses.get(table);
+    if (tablePose == null) throw 'Missing pose for $table';
+    assembly.addMemberConnector(table, "viseMount", F.compose(F.inverse(tablePose), origin));
     assembly.addMemberConnector("workholding/body", "tableSeat", F.identity());
     assembly.addMate("vise-on-table", "fixed", table, "viseMount", "workholding/body", "tableSeat");
     var stockPose = F.translation(gauge.x, gauge.y, tableTop + vise.seat.z);
@@ -142,10 +145,13 @@ class MillMachiningSetup {
       target: "machining-target",
       loop: false
     };
-    data.recipeDiagnostics
-      .push("Workholding uses ZPP AR155-I pneumatic-vise, manual TS96-155 plate and TS96 pull-stud STEP geometry. The hard-jaw setup is preset for a 60 mm blank. Air ports are exposed; jaw-release travel is a 2 mm-per-jaw packaging assumption. Valve, pressure, force and pressure-loss behavior are not simulated.");
-    data.recipeDiagnostics
-      .push("Bearing-block mission uses kinematic preview limits: 20 mm/s and 100 mm/s². Drive performance and cutting loads are not qualified.");
+    var diagnostics = data.recipeDiagnostics;
+    if (diagnostics == null) {
+      diagnostics = [];
+      data.recipeDiagnostics = diagnostics;
+    }
+    diagnostics.push("Workholding uses ZPP AR155-I pneumatic-vise, manual TS96-155 plate and TS96 pull-stud STEP geometry. The hard-jaw setup is preset for a 60 mm blank. Air ports are exposed; jaw-release travel is a 2 mm-per-jaw packaging assumption. Valve, pressure, force and pressure-loss behavior are not simulated.");
+    diagnostics.push("Bearing-block mission uses kinematic preview limits: 20 mm/s and 100 mm/s². Drive performance and cutting loads are not qualified.");
     return SceneArtifact.encode(data);
   }
 }

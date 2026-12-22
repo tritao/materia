@@ -137,9 +137,14 @@ class HobberUnit extends MachineAssembly {
     group("Drive");
     var id = hd.id, dr = hd.drive, d = hd.axis.direction, s = hd.axis.start;
     var at = [for (name => pose in HobberDrives.poses(hd)) name => layout.inMachine(pose)];
+    function requireAt(name:String):AssemblyFrame {
+      var pose = at.get(name);
+      if (pose == null) throw "Missing drive pose " + name;
+      return pose;
+    }
     var motor = dr.motor, screw = new HzMotionDrawingScrew(hd.length, dr.endProfile), nut = new BallNut();
-    fixedPart(HobberDrives.member(id, "mount"), dr.fixed, at.get("mount"), fixedPad);
-    fixedPart(HobberDrives.member(id, "motor"), motor, at.get("motor"), HobberDrives.member(id, "mount"));
+    fixedPart(HobberDrives.member(id, "mount"), dr.fixed, requireAt("mount"), fixedPad);
+    fixedPart(HobberDrives.member(id, "motor"), motor, requireAt("motor"), HobberDrives.member(id, "mount"));
     addComponent(HobberDrives.member(id, "screw"), screw, at.get("screw"));
     var f = F.alongY(-s[1], s[0], layout.workDatumZ + s[2], -d[1], d[0], d[2]);
     // The screw turns in the mount's bearings: the mount is the joint's parent (the motor is bolted to it).
@@ -150,18 +155,18 @@ class HobberUnit extends MachineAssembly {
     var block = HobberDrives.nutBlock(hd, nut), blockPose = layout.inMachine(HobberDrives.nutBlockPose(hd, nut));
     fixedPart(HobberDrives.member(id, "nutCarrier"), block, blockPose, blockHost,
       F.compose(blockPose, F.translation(0, -block.centreHeight, block.thickness / 2)));
-    fixedPart(HobberDrives.member(id, "nut"), nut, at.get("nut"), HobberDrives.member(id, "nutCarrier"), blockPose);
+    fixedPart(HobberDrives.member(id, "nut"), nut, requireAt("nut"), HobberDrives.member(id, "nutCarrier"), blockPose);
     var ratio = addTransmission(HobberDrives.member(id, "lead"), id, HobberDrives.member(id, "screw-turn"),
       Transmission.LeadScrew(HobberDrives.member(id, "screw"), HobberDrives.member(id, "nut")),
       id == "Z" ? Opposite : id == "X" ? Opposite : Same);
     addMate(HobberDrives.member(id, "screw-turn"), Continuous, HobberDrives.member(id, "mount"), id + "turnParent",
       HobberDrives.member(id, "screw"), id + "turnChild", ratio * initial);
-    fixedPart(HobberDrives.member(id, "floating"), dr.floating, at.get("floating"), floatingPad);
-    fixedPart(HobberDrives.member(id, "ring"), dr.ring, at.get("ring"), HobberDrives.member(id, "floating"));
+    fixedPart(HobberDrives.member(id, "floating"), dr.floating, requireAt("floating"), floatingPad);
+    fixedPart(HobberDrives.member(id, "ring"), dr.ring, requireAt("ring"), HobberDrives.member(id, "floating"));
     supportScrew(HobberDrives.member(id, "lead"), ScrewSupport.Fixed, dr.floating.support);
-    fixedPart(HobberDrives.member(id, "coupling"), dr.coupling, at.get("coupling"),
+    fixedPart(HobberDrives.member(id, "coupling"), dr.coupling, requireAt("coupling"),
       HobberDrives.member(id, "screw"));
-    fixedPart(HobberDrives.member(id, "motorShaft"), motor.shaft(), at.get("motor"),
+    fixedPart(HobberDrives.member(id, "motorShaft"), motor.shaft(), requireAt("motor"),
       HobberDrives.member(id, "coupling"));
     mountContacts.push({parent: fixedPad, child: HobberDrives.member(id, "mount")});
     mountContacts.push({parent: floatingPad, child: HobberDrives.member(id, "floating")});

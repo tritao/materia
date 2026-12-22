@@ -54,7 +54,9 @@ class MobileWelderChecks {
         parts.close();
       }
       for (member in carrier.components()) {
-        var part = parts.posed(member.component, poses.get(member.id));
+        var pose = poses.get(member.id);
+        if (pose == null) throw 'Missing pose for ${member.id}';
+        var part = parts.posed(member.component, pose);
         placed.push({id: member.id, part: part, box: PosedParts.boxOf(part)});
       }
       for (equipment in placed) if (["battery",
@@ -106,7 +108,9 @@ class MobileWelderChecks {
       physical, scene.assemblyState, null, null, wrong) catch (_:Exception) rejected = true;
     wrong.robot = wanted;
     if (!rejected) throw "A robot selection must reject joints crossing its boundary";
-    var torch:materia.project.SceneArtifact.SceneArtifactTorch = cast scene.robotTools[0].torch;
+    var robotTools = scene.robotTools;
+    if (robotTools == null) throw "Missing robot tools";
+    var torch:materia.project.SceneArtifact.SceneArtifactTorch = cast robotTools[0].torch;
     if (torch.groundedWork.indexOf("work/basePlate") < 0 || torch.groundedWork.indexOf("robot/basePlate")
       >= 0) throw "The work clamp must ground the work, not the floating chassis";
     if (drive.maxLinearAcceleration >= MobileBase.MAX_LINEAR_ACCELERATION)

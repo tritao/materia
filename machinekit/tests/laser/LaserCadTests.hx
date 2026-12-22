@@ -15,7 +15,8 @@ class LaserCadTests {
   public static function main():Void {
     var profiler = new LaserLineProfiler();
     var facet = LaserLineProfilerFacet.of(profiler);
-    check(facet != null, "Physical profiler declares its optical calibration");
+    if (facet == null) throw "Physical profiler declares its optical calibration";
+    checks++;
     var config = facet.configuration();
     check(config.width == 256 && config.height == 64 && config.nearMeters == 0.02 && config.sheetNormal[2] == 1
       && config.transverseAxis[1] == -1 && config.deliveryLatencySeconds == 0.02,
@@ -41,8 +42,10 @@ class LaserCadTests {
     check(sensors.length == 1 && sensors[0].kind == "laser" && sensors[0].mount.occurrence == "tool/profiler"
       && sensors[0].mount.connector == "camera", "Tracking tool exports its mounted sensor from CAD facets");
     var poses = tracking.solvedPoses();
-    var camera = AssemblyFrames.compose(poses.get("profiler"), tracking.memberConnectorFrame("profiler", "camera"));
-    var tcp = AssemblyFrames.compose(poses.get("torch"), tracking.memberConnectorFrame("torch", "tcp"));
+    var profilerPose = poses.get("profiler"), torchPose = poses.get("torch");
+    if (profilerPose == null || torchPose == null) throw "Missing tracking tool poses";
+    var camera = AssemblyFrames.compose(profilerPose, tracking.memberConnectorFrame("profiler", "camera"));
+    var tcp = AssemblyFrames.compose(torchPose, tracking.memberConnectorFrame("torch", "tcp"));
     var relative = AssemblyFrames.compose(AssemblyFrames.inverse(tcp), camera);
     var exposed = machinekit.welding.WeldingTorch.STICKOUT + machinekit.welding.WeldingTorch.TIP_PROTRUSION;
     check(relative.x > 0 && Math.abs(relative.y) < 1e-8 && -relative.z > exposed
@@ -73,7 +76,9 @@ class LaserCadTests {
       && Math.abs(sheetNormal.z - Math.sin(push)) < 1e-8,
       "CAD projector defines the recipe's exact cross-section through the nominal wire tip");
     check(Math.abs(laser.sheetOffsetMeters) > 0.02, "Triangulating camera is physically outside the projector plane");
-    var emitter = AssemblyFrames.compose(poses.get("projector"), tracking.memberConnectorFrame("projector", "emitter"));
+    var projectorPose = poses.get("projector");
+    if (projectorPose == null) throw "Missing projector pose";
+    var emitter = AssemblyFrames.compose(projectorPose, tracking.memberConnectorFrame("projector", "emitter"));
     var projected = AssemblyFrames.compose(AssemblyFrames.inverse(tcp), emitter);
     check(projected.x > 0 && projected.y > 0 && Math.abs(projected.z - relative.z) < 1e-8,
       "Camera and laser have distinct CAD optical windows");

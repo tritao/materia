@@ -240,9 +240,11 @@ class WeldTrackingGpuTests {
       }) firstArc = Int64.toFloat(servo.nowNs()) * 1e-9;
       if (engagement.completed) break;
     }
-    check(engagement.completed && firstArc != null,
+    var arcTime = firstArc;
+    check(engagement.completed && arcTime != null,
       'Shared servo ignition sequence must execute its output and finish pooling: complete=${engagement.completed}, firstArc=$firstArc, failure=${engagement.failure}');
-    check(Int64.toFloat(servo.nowNs()) * 1e-9 - cast(firstArc, Float) >= parameters.startDwell - 0.01,
+    if (arcTime == null) throw "Expected acknowledged arc timestamp";
+    check(Int64.toFloat(servo.nowNs()) * 1e-9 - arcTime >= parameters.startDwell - 0.01,
       "Servo pooling must count from actual output acknowledgment");
     check(switch runtime.channelValue("fixture.wire") {
       case Analog(value): value == 8.0;

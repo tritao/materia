@@ -10,9 +10,9 @@ class TrackArm extends LinearTrack {
   public function new() {
     super(3000);
     arm = new RobotArm(false);
+    tableTop = RobotArm.TABLE_TOP + mountZero.z;
     group("Robot");
     includeArm("arm", arm);
-    tableTop = RobotArm.TABLE_TOP + mountZero.z;
     group("Workholding");
     addComponent("table",
       new ArmTable(3500, 500, tableTop),

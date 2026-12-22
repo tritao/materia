@@ -47,7 +47,7 @@ class ProductionAnchorTests {
     for (cavity in foundation.body.finishedCavities()) {
       var feature = features.filter(f -> f.id == cavity.featureId)[0];
       if (feature.owner == row.id) continue;
-      var other = machinekit.structural.CastingCavityCad.part(cavity), common:cadkit.modeling.Part = null;
+      var other = machinekit.structural.CastingCavityCad.part(cavity), common:Null<cadkit.modeling.Part> = null;
       try {
         common = placed.intersect(other);
         var volume = common.volume(), distance = placed.shape.distance(other.shape);
@@ -64,7 +64,7 @@ class ProductionAnchorTests {
         other.close();
         throw error;
       }
-      common.close();
+      if (common != null) common.close();
       other.close();
     }
     check(overlap < 1e-6,

@@ -66,12 +66,12 @@ class GantryWelder extends machinekit.gantry.Gantry {
       250), "GWL");
     var head:machinekit.gantry.RotaryHead = cast this.head;
     tool = new ArmWeldingTool().build(head.flange);
+    work = workpiece == null ? new WeldingWorkpiece() : workpiece;
     group("Welding tool");
     include("tool", tool);
     var flange = connector("toolFlange");
     addMate("torch-mount", "fixed", flange.instanceId, flange.connectorName, "tool/plate", "robot");
     exposeConnector("toolTcp", "tool/torch", "tcp");
-    work = workpiece == null ? new WeldingWorkpiece() : workpiece;
     function at(x:Float, y:Float, z:Float):AssemblyFrame return AssemblyFrames.translation(x, y, z);
     group("Welding services");
     addComponent("source", source, at(-800, 100, 0));

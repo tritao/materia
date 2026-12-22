@@ -329,6 +329,7 @@ class TrackedWeldingGpuTests {
               collisionkit.CollisionGeometry.Convex(box(0.0095, 0.0105, 1.0)),
               wall.inflation,
               wall.source);
+            if (obstacle == null) throw "Expected collision clearance obstacle";
             cast(obstacle, robotkit.collision.CollisionClearance).reset();
           }
         }

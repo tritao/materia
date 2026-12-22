@@ -95,8 +95,10 @@ class TendingReachGeometry {
       var projections = new Map<String, TrayHandlingProjection>();
       for (closed in [false, true]) {
         var travel = closed ? (spec.maximumPartWidth() - spec.expectedPartWidth) / 2 : 0.0;
+        var sensors = flat.sensors;
+        if (sensors == null) throw "Tray sizing lost its flattened sensors";
         for (jaw in tools) {
-          var switches = [for (sensor in flat.sensors) if (sensor.id == jaw.sensor) sensor];
+          var switches = [for (sensor in sensors) if (sensor.id == jaw.sensor) sensor];
           if (switches.length != 1 || switches[0].joint == null) throw "Tray sizing lost its typed jaw joint switch";
           state.setJoint(switches[0].joint, travel);
         }

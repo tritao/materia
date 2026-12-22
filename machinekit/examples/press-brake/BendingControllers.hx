@@ -20,12 +20,12 @@ class BendingControllers extends MachineAssembly {
 
   public function new(part:BendingPartPlan, cls:CobotClass, riser:Float, standOff:Float) {
     super();
-    group("Bending cell");
     if (part == null || !Math.isFinite(riser) || riser <= 0 || !Math.isFinite(standOff) || standOff <= 0)
       throw "Bending controllers need a part and finite positive placement dimensions";
     this.part = part;
     press = part.press;
     arm = new CobotArm(cls, new BendingVacuumTool());
+    group("Bending cell");
     include("press", press);
     var placement = AssemblyFrames.translation(0, -standOff, riser);
     var pedestal = AssemblyFrames.translation(0, -standOff, 0);
@@ -108,11 +108,12 @@ class BendingControllers extends MachineAssembly {
 
   public function scene(program:machinekit.pressbrake.planning.BendProgram):SceneArtifactData {
     var scene = AssemblyPreview.scene(this, "bending-controllers");
-    if (arm.tool == null || scene.assemblyDefinition == null) throw "Bending controllers lost their arm/tool assembly";
+    var definition = scene.assemblyDefinition;
+    if (arm.tool == null || definition == null) throw "Bending controllers lost their arm/tool assembly";
     scene.robotTools = RobotScene.robotTools(arm.tool, "arm/tool", null, BendingVacuumTool.idealSimulation(arm.tool));
     PressBrakePreview.applyDriveJerk(scene, press, "press/");
-    BendingCellMotion.configure(scene.assemblyDefinition, "arm/");
-    var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
+    BendingCellMotion.configure(definition, "arm/");
+    var state = new cadkit.modeling.AssemblyState(definition, scene.assemblyState);
     var ready = arm.ready();
     for (i in 0...ready.length) state.setJoint('arm/j${i + 1}', ready[i]);
     scene.assemblyState = state.record();

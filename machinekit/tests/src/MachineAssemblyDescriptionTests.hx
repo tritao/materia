@@ -499,7 +499,7 @@ class MachineAssemblyDescriptionTests {
     var restored = MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id));
     if (JsonWire.encode(outer.describe()) != JsonWire.encode(restored.describe()))
       throw "Nested MachineKit assembly changed after document round trip";
-    var nestedInstance:InstanceElement = null;
+    var nestedInstance:Null<InstanceElement> = null;
     for (element in reopened.allElements()) if (element.kind == "instance") {
       var instance:InstanceElement = cast element;
       if (reopened.definition(instance.definitionId).recipe == cadkit.parametric.AssemblyMemberEvaluator.NESTED_RECIPE
@@ -595,7 +595,9 @@ class MachineAssemblyDescriptionTests {
     near(belt, -Math.PI / 20, "a 20-tooth GT2 pulley (40 mm round) turns 1 / pitch radius per mm");
     near(mesh, -0.5, "a 20-tooth gear turns a 40-tooth one back at half speed");
     function ratio(machine:MachineAssembly, id:String):{ratio:Float, offset:Float} {
-      for (coupling in machine.describe().mechanical.couplings) if (coupling.id == id) return {
+      var couplings = machine.describe().mechanical.couplings;
+      if (couplings == null) throw "Missing couplings";
+      for (coupling in couplings) if (coupling.id == id) return {
         ratio: coupling.ratio,
         offset: coupling.offset
       };
@@ -632,7 +634,7 @@ class MachineAssemblyDescriptionTests {
     // Through a CadKit document, as the editor would change it.
     var document = new Document();
     var root = MachineAssemblyDocuments.defineAssembly(document, assembly);
-    var screwInstance:InstanceElement = null;
+    var screwInstance:Null<InstanceElement> = null;
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
       if (id != null && id.value == "nut")(cast element:InstanceElement).setOverride("pitch", 4);
@@ -719,7 +721,9 @@ class MachineAssemblyDescriptionTests {
       return model.definition("allowances");
     }
     function term(machine:MachineAssembly, id:String):materia.assembly.AssemblyDefinition.AssemblyJointCoupling {
-      for (coupling in definition(machine).couplings) if (coupling.id == id) return coupling;
+      var couplings = definition(machine).couplings;
+      if (couplings == null) throw "Missing couplings";
+      for (coupling in couplings) if (coupling.id == id) return coupling;
       throw 'Missing coupling "$id"';
     }
     function turnLimit(built:materia.assembly.AssemblyDefinition):Float {
@@ -747,7 +751,9 @@ class MachineAssemblyDescriptionTests {
       };
     if (basis != restoredBasis) throw "The value basis lost its wire identity";
 
-    var coupling = built.couplings[0];
+    var builtCouplings = built.couplings;
+    if (builtCouplings == null) throw "Missing couplings";
+    var coupling = builtCouplings[0];
     var backlash = coupling.backlash, drag = coupling.drag, stiffness = coupling.stiffness;
     near(backlash == null ? 0 : backlash,
       new LeadScrewNut(thread).backlash(),
@@ -808,7 +814,9 @@ class MachineAssemblyDescriptionTests {
     var a = delta - belt.length * Math.floor(delta / belt.length);
     var attachedStiffness = 2500 * 6 * (1 / a + 1 / (belt.length - a));
     var withBelt = definition(assembly);
-    var beltCoupling = withBelt.couplings[1];
+    var beltCouplings = withBelt.couplings;
+    if (beltCouplings == null) throw "Missing couplings";
+    var beltCoupling = beltCouplings[1];
     var beltStiffness = beltCoupling.stiffness, beltDrag = beltCoupling.drag, beltBacklash = beltCoupling.backlash;
     near(beltStiffness == null ? 0 : beltStiffness, attachedStiffness, "the belt's stiffness reaches its coupling");
     near(beltDrag == null ? 0 : beltDrag, TimingBelt.DEFAULT_DRAG, "with a belt's drag");
@@ -1036,7 +1044,9 @@ class MachineAssemblyDescriptionTests {
     var higherVoltage = actuatorsOf(definition(driverChanged(2.8, 48, 16)))[0];
     near(higherVoltage.maxRate, 4 * corner, "driver voltage rebuilds the torque-speed curve");
     near(higherVoltage.maxEffort, 0.63, "voltage does not change holding torque");
-    var changedCurve = robotkit.model.TorqueSpeedCurve.unflatten(derated.torqueSpeed);
+    var deratedTorqueSpeed = derated.torqueSpeed;
+    if (deratedTorqueSpeed == null) throw "Missing torque-speed curve";
+    var changedCurve = robotkit.model.TorqueSpeedCurve.unflatten(deratedTorqueSpeed);
     near(changedCurve.torqueAt(0), 0.63, "the derated curve scales its holding torque");
     near(changedCurve.torqueAt(4 * corner), 0.315, "the curve and planning limits agree after derating");
     var prefixed = new MachineAssembly();
@@ -1273,7 +1283,7 @@ class MachineAssemblyDescriptionTests {
     var description = MachineAssemblyDocuments.describeAssembly(document.element(root.id));
     var upper = description.assembly.mechanical.joints[0].limits.upper;
     if (upper == null || upper != 12.0) throw "Typed joint limit edit was lost";
-    var victim:InstanceElement = null;
+    var victim:Null<InstanceElement> = null;
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
       if (id != null && id.value == "slider") victim = cast element;
@@ -1394,8 +1404,10 @@ class MachineAssemblyDescriptionTests {
     assembly.addMateOnAxis("first", "prismatic", "a", "face", "b", "face", {x: 0, y: 1, z: 0});
     assembly.addCoupling("linked", "first", "second", 2);
     var definition = assembly.describe().mechanical;
-    if (definition.joints.length != 2 || definition.joints[0].id != "first" || definition.joints[1].id != "second"
-      || definition.couplings[0].id != "linked") throw "Builder did not retain authored mechanical records";
+    var defCouplings = definition.couplings;
+    if (defCouplings == null || definition.joints.length != 2 || definition.joints[0].id != "first"
+      || definition.joints[1].id != "second"
+      || defCouplings[0].id != "linked") throw "Builder did not retain authored mechanical records";
     var model = new AssemblyModel();
     assembly.addTo(model, "");
     var modelState = model.initialState(), savedState = new AssemblyState(definition);
@@ -1515,7 +1527,9 @@ class MachineAssemblyDescriptionTests {
     if (machinekit.transmission.BeltStretch.contactDirection(serpentine,
       0, 1) != -1) throw "Back-side serpentine contact must reverse pulley direction";
     var definition = assembly.definition();
-    var relation = definition.couplings[0], spring = relation.stiffness;
+    var defCouplings = definition.couplings;
+    if (defCouplings == null) throw "Missing couplings";
+    var relation = defCouplings[0], spring = relation.stiffness;
     if (definition.elasticNetworks == null
       || definition.elasticNetworks.length != 1 || definition.elasticNetworks[0].couplings.length != 1
       || definition.elasticNetworks[0].spans.length != 2) throw "A shaft belt must compile to one two-span network";
@@ -1582,7 +1596,9 @@ class MachineAssemblyDescriptionTests {
       || prefixed[0].couplings[0] != "stage/reduction" || prefixed[0].spans[0].terms[0].joint
       != "stage/input") throw "Included belt network did not namespace every physical and joint reference";
     assembly.setTransmissionOverrides("reduction", State(12), State(0.002), State(0.003));
-    var stated = assembly.definition().couplings[0];
+    var statedCouplings = assembly.definition().couplings;
+    if (statedCouplings == null) throw "Missing couplings";
+    var stated = statedCouplings[0];
     var statedSpring = stated.stiffness;
     if (statedSpring == null) throw "Stated reduction spring disappeared";
     close(statedSpring, 12, "reduction honors stated stiffness");

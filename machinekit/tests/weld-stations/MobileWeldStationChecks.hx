@@ -20,7 +20,9 @@ class MobileWeldStationChecks {
     if (stations == 0 || steps[0].kind != "goTo") throw "Mobile weld mission never parks";
     scene.missions = [{steps: steps}];
     var decoded = SceneArtifact.decode(SceneArtifact.encode(scene));
-    var mission:materia.project.SceneArtifact.SceneArtifactMission = cast decoded.missions[0];
+    var missions = decoded.missions;
+    if (missions == null) throw "Mobile mission missing after round trip";
+    var mission:materia.project.SceneArtifact.SceneArtifactMission = cast missions[0];
     if (mission.steps.length != steps.length) throw "Mobile mission failed current-schema round trip";
     println('Mobile station CAD checks pass: $stations stations, ${expected.length} seams, ${steps.length} steps');
   }

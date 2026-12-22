@@ -91,7 +91,8 @@ class TendingReachReuse {
         failure:Null<String>
       } {
     var problem = SavedPathValidation.failure(space, proposal, from, to);
-    if (problem == null) return {positions: [for (q in proposal) q.copy()], reused: true, failure: null};
+    if (problem == null && proposal != null)
+      return {positions: [for (q in proposal) q.copy()], reused: true, failure: null};
     var plan = new RrtConnect(space, 17).plan(from, to);
     var positions = plan.waypoints == null ? null : timing.refine(space, plan.waypoints);
     return {

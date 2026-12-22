@@ -28,8 +28,9 @@ class ProfileRecipeChecks {
     check(registry.has("machinekit.structural.tslot-member")
       && registry.has("machinekit.structural.drawing-profile-member"),
       "Portable profile recipes registered by default");
-    for (type in [ProfileMember.tslotRecipeType(), ProfileMember.drawingRecipeType()]) check(type.key(null)
-      == type.key(type.defaults()) && type.bomKey(null) == type.bomKey(type.defaults()),
+    var empty = new ComponentValues();
+    for (type in [ProfileMember.tslotRecipeType(), ProfileMember.drawingRecipeType()]) check(type.key(empty)
+      == type.key(type.defaults()) && type.bomKey(empty) == type.bomKey(type.defaults()),
       "Profile identity applies defaults consistently");
     var assembly = new MachineAssembly();
     var cases = [
@@ -73,7 +74,7 @@ class ProfileRecipeChecks {
         "Section data stays out of BOM identity text");
     }
     var values = plate.values(), type = plate.componentType();
-    check(type != null, "Drawing member has a recipe");
+    if (type == null) throw "Drawing member has a recipe";
     check(type.key(values) == type.key(values.copy().setToken("section", materia.project.CanonicalJson.write(raw))),
       "Recipe keys canonicalize section data and exclude supplier provenance");
     var changedLength = type.create(values.copy().setNumber("length", 200));

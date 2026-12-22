@@ -188,7 +188,9 @@ class ScrewdrivingAssemblyPreview {
       scene = design.scene,
       state = design.state;
     var jobs = design.jobs, staging = design.staging, found = design.found;
-    var tools = [for (tool in scene.robotTools) if (tool.screwdriver != null) tool];
+    var robotTools = scene.robotTools;
+    if (robotTools == null) throw "Whole screw access lost its robot tools";
+    var tools = [for (tool in robotTools) if (tool.screwdriver != null) tool];
     if (tools.length != 1) throw "Whole screw access lost its feed capability";
     var parts = new machinekit.assembly.PosedParts();
     var access = new ScrewdrivingAccess(cell, state, jobs, staging, parts, scene.metresPerUnit, tools[0]);
@@ -203,13 +205,14 @@ class ScrewdrivingAssemblyPreview {
         }, access, twoStage ? (_) -> 2 : null);
     }
     ScrewdrivingExecution.stage(scene, staging);
-    scene.missions = [{steps: mission.require()}];
+    var primaryMission:materia.project.SceneArtifact.SceneArtifactMission = {steps: mission.require()};
+    scene.missions = [primaryMission];
     if (bowlFed || blowFed) {
       var metres = scene.metresPerUnit;
       var deposit = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose("presenter/nest")),
         state.worldPose("presenter/screw"));
       deposit = AssemblyFrames.withTranslation(deposit, deposit.x * metres, deposit.y * metres, deposit.z * metres);
-      if (bowlFed) scene.missions[0].screwFeeders = [{
+      if (bowlFed) primaryMission.screwFeeders = [{
         id: "bowl",
         presenter: "presenter/nest",
         presentSensor: "presenter/part-present",
@@ -222,7 +225,7 @@ class ScrewdrivingAssemblyPreview {
       }];
       if (blowFed) {
         var tool:machinekit.screwdriving.BlowFeedTool = cast cell.tool;
-        scene.missions[0].blowFeeds = [{
+        primaryMission.blowFeeds = [{
           id: "blow",
           receiver: "arm/tool/receiver",
           socketConnector: "receipt",
@@ -261,10 +264,9 @@ class ScrewdrivingAssemblyPreview {
       var ready = cell.readyPose();
       for (index in 0...ready.length) parked.setJoint('arm/j${index+1}', ready[index]);
       scene.assemblyState = parked.record();
-      var probeTools = [for (tool in scene.robotTools) if (tool.kind == "screwdriver") tool];
-      if (probeTools.length != 1
-        || scene.missions == null) throw "Registered screw cell needs its one mounted screwdriver and mission";
-      scene.missions[0].steps.insert(0,
+      var probeTools = [for (tool in robotTools) if (tool.kind == "screwdriver") tool];
+      if (probeTools.length != 1) throw "Registered screw cell needs its one mounted screwdriver and mission";
+      primaryMission.steps.insert(0,
         {kind: "findWork", at: probeTools[0].contact, contactWork: contactWork(cell, state, scene)});
     }
     var controllers = scene.controllers;
@@ -272,17 +274,16 @@ class ScrewdrivingAssemblyPreview {
       var owners = [for (controller in controllers) if (controller.kind == "robot"
         && controller.joints.indexOf("arm/j1") >= 0) controller];
       if (owners.length != 1) throw "Whole screw cell lost its arm controller";
-      scene.missions[0].controllerId = owners[0].id;
+      primaryMission.controllerId = owners[0].id;
     }
     if (forceSearch) {
-      if (scene.robotTools == null || scene.robotSensors == null
-        || scene.missions == null) throw "Force-search example lost its screwdriver, sensors or mission";
-      var drivers = [for (tool in scene.robotTools) if (tool.kind == "screwdriver") tool];
+      if (scene.robotSensors == null) throw "Force-search example lost its screwdriver, sensors or mission";
+      var drivers = [for (tool in robotTools) if (tool.kind == "screwdriver") tool];
       if (drivers.length != 1) throw "Force-search example needs its unique screwdriver";
       var contact = drivers[0].contact;
       var sensorId = "arm/tool/force-torque";
       scene.robotSensors.push({kind: "force_torque", id: sensorId, mount: contact});
-      scene.missions[0].screwEntrySearch = forceSearchProfile(sensorId);
+      primaryMission.screwEntrySearch = forceSearchProfile(sensorId);
     }
     return scene;
   }

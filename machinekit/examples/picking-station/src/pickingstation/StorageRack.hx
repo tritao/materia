@@ -17,7 +17,6 @@ class StorageRack extends MachineAssembly {
 
   public function new(config:PickingStationConfig) {
     super();
-    group("Storage rack");
     if (config == null) throw "Storage rack requires a configuration";
     this.config = config;
     frame = new RackFrame(config.rackWidth,
@@ -35,6 +34,7 @@ class StorageRack extends MachineAssembly {
       + 1) for (binIndex in 1...config.binsPerShelf + 1) positionsList.push(new StoragePosition(config,
       shelfIndex,
       binIndex));
+    group("Storage rack");
     buildAssemblyMembers();
   }
 

@@ -2,7 +2,7 @@ version = 1
 entry = "tests.WallFinishingMuJoCoRunner"
 sourceRoots = ["../src", "../collision-mujoco/src", "../clock-observations", "../drive-loads", "../floor-map", "../joint-route", "../tool-capabilities/src", "../../../sensorkit/sensor_io/haxe", "../support"]
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
 outputDir = "build"
 
 [package]

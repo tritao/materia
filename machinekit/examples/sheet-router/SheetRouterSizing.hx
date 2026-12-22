@@ -65,13 +65,14 @@ class SheetRouterSizing {
     if ((motorPart is ServoMotor)) rating = cast(motorPart, ServoMotor).rating;
     else if ((motorPart is BrakeServo)) rating = cast(motorPart, BrakeServo).motor.rating;
     else throw "Sizing requires a selected servo motor: " + motorPart.designation;
-    var reducer:PlanetaryReducer = vertical ? null : cast machine.component("pinion" + suffix + "Reducer");
-    var pinion:HelicalPinion = vertical ? null : cast machine.component("pinion" + suffix);
-    var rack:HelicalRack = vertical
+    var reducer:Null<PlanetaryReducer> = vertical ? null : cast machine.component("pinion" + suffix + "Reducer");
+    var pinion:Null<HelicalPinion> = vertical ? null : cast machine.component("pinion" + suffix);
+    var rack:Null<HelicalRack> = vertical
       ? null : machinekit.transmission.RackGeometry.nominalHelical(machine.component("rack" + suffix));
-    var preload:PreloadedPinionMount = vertical ? null : cast machine.component("pinion" + suffix + "Preload");
-    var ratio = vertical ? 1 : reducer.n("ratio");
-    var radius = vertical ? cast(machine.component("screwZ"),
+    var preload:Null<PreloadedPinionMount> = vertical ? null : cast machine.component("pinion" + suffix + "Preload");
+    var inputInertia = reducer == null ? 0.0 : reducer.n("inputInertia");
+    var ratio = reducer == null ? 1.0 : reducer.n("ratio");
+    var radius = pinion == null ? cast(machine.component("screwZ"),
       LeadScrew).thread.lead / 1000 / (2 * Math.PI) : pinion.pitchDiameter() / 2000;
     var rotating = rotary(machine,
       vertical ? ["screwZ", "screwZCoupling"] : ["pinion" + suffix, "pinion" + suffix + "OutputShaft"]);
@@ -79,8 +80,8 @@ class SheetRouterSizing {
       massKg: mass.kg,
       motors: axis == "y" ? 2 : 1,
       metresPerRadian: radius / ratio,
-      efficiency: vertical ? 0.9 : rack.n("efficiency") * reducer.n("efficiency"),
-      rotaryInertiaKgM2: rotating / (ratio * ratio) + (vertical ? 0 : reducer.n("inputInertia")),
+      efficiency: rack == null || reducer == null ? 0.9 : rack.n("efficiency") * reducer.n("efficiency"),
+      rotaryInertiaKgM2: rotating / (ratio * ratio) + inputInertia,
       acceleration: ACCELERATION,
       velocity: vertical ? machine.routerSpec.rapidZMmPerMinute / 60000 : 40.0 / 60,
       strokeM: 0.1,
@@ -99,6 +100,8 @@ class SheetRouterSizing {
       screwReport:Dynamic = null,
       accuracy:Dynamic = null;
     if (!vertical) {
+      if (reducer == null || pinion == null || rack == null || preload == null)
+        throw 'Horizontal axis $axis requires reducer, pinion, rack and preload components';
       var tooth = RackDriveSizing.strength(pinion, demand.peakForcePerMotorN * RESERVE, 1.5, preload.preload());
       toothReport = tooth;
       catalogueRack = SheetRouterRackRating.check(pinion,
@@ -196,7 +199,7 @@ class SheetRouterSizing {
         motors: input.motors,
         metresPerRadian: radius / 5,
         efficiency: input.efficiency,
-        rotaryInertiaKgM2: rotating / 25 + reducer.n("inputInertia"),
+        rotaryInertiaKgM2: rotating / 25 + inputInertia,
         acceleration: input.acceleration,
         velocity: input.velocity,
         strokeM: input.strokeM,

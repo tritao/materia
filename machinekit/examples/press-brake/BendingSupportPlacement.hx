@@ -137,6 +137,7 @@ class BendingSupportPlacement {
         continue;
       }
       var top = cell.solvedPoses().get(candidate.support.occurrence);
+      if (top == null) throw "Support placement lost its solved support pose";
       var record:materia.assembly.AssemblyRecord.AssemblyFrame = {
         x: candidate.origin.x,
         y: candidate.origin.y,
@@ -204,7 +205,7 @@ class BendingSupportPlacement {
       var level = Math.POSITIVE_INFINITY;
       for (v in wallPoints) level = Math.min(level, v.z);
       for (support in options) {
-        var geometry:SupportGeometry = supports.get(support.occurrence);
+        var geometry = supports.get(support.occurrence);
         if (geometry == null) throw "Support geometry was not compiled";
         var top:SupportBox = geometry.top;
         // Centring every part over the column misses accessible positions along a

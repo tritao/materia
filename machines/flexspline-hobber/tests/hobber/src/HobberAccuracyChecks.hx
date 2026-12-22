@@ -24,7 +24,9 @@ class HobberAccuracyChecks {
   /** Abbe offset (scale line to hob centre) and the thermal loop lengths of each scale, from the posed machine at the initial joint values. */
   static function axes(machine:FlexsplineHobber):Array<AccuracyAxis> {
     var poses = machine.solvedPoses(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame()), out = [];
-    var tool = F.compose(poses.get("hob"), machine.hob.connector("centre").frame);
+    var hobPose = poses.get("hob");
+    if (hobPose == null) throw "missing hob pose";
+    var tool = F.compose(hobPose, machine.hob.connector("centre").frame);
     var toolWork = F.transformPoint(back, tool.x, tool.y, tool.z);
     for (a in HobberScales.all(HobberSkeleton.reference())) {
       var housing = poses.get(HobberScales.member(a.id)), head = poses.get(HobberScales.member(a.id, true));
@@ -66,7 +68,9 @@ class HobberAccuracyChecks {
     // Stroke and height of the cut: the Z travel and the hob's height above the column sole (work z 280, FRAME_PLAN H1).
     for (t in machine.travel) if (t.id == "Z") i.strokeMm = t.upper - t.lower;
     var poses = machine.solvedPoses(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    var tool = F.transformPoint(F.compose(back, F.compose(poses.get("hob"), machine.hob.connector("centre").frame)), 0,
+    var hobPose = poses.get("hob");
+    if (hobPose == null) throw "missing hob pose";
+    var tool = F.transformPoint(F.compose(back, F.compose(hobPose, machine.hob.connector("centre").frame)), 0,
       0, 0);
     i.hobHeightMm = Math.abs(tool.z - 280.0);
     i.aLeverMm = Math.sqrt(tool.y * tool.y + Math.pow(tool.z - HobberSkeleton.reference().nativeHobCentreZ, 2))
@@ -118,9 +122,10 @@ class HobberAccuracyChecks {
     check(i.runouts.length >= 3, "hob chain runouts read from the machine");
     // Known case: a C error of 1" over r 30 mm is 2 r x 4.848e-6 = 0.291 um pk-pk.
     var rows = HobberAccuracyBudget.build(i, true);
-    var accuracy:AccuracyContributor = null;
+    var accuracy:Null<AccuracyContributor> = null;
     for (c in rows) if (c.id == "C.accuracy") accuracy = c;
     check(accuracy != null, "C.accuracy row");
+    if (accuracy == null) throw "C.accuracy row missing";
     near(accuracy.impact[1], 2 * s.pitchRadius() * machineTable(i, "absoluteAccuracy") * 1000, 1e-9,
       "C accuracy Fp = 2 r angle");
     // C loop: low-frequency stiffness is huge, high-frequency stiffness tends to J w^2, the encoder error transmission to 1 and then 0.

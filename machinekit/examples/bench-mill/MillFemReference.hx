@@ -11,7 +11,9 @@ class MillFemReference {
   public static function capture(assembly:MachineAssembly,
       frame:BenchMillFrame,
       ?extraPose:{x:Float, y:Float, z:Float}):Dynamic {
-    var xy:MillXYStageLayout = frame.xyAxis, z:MillZAxisLayout = frame.zAxis;
+    var xy = frame.xyAxis;
+    var z = frame.zAxis;
+    if (xy == null || z == null) throw "FEM reference capture requires XY and Z axis layouts";
     var poses = [{x: 0.0, y: 0.0, z: 0.0}, {x: 0.0, y: 0.0, z: z.lower / 2}];
     for (x in [-xy.xHalfTravel, xy.xHalfTravel]) for (y in [-xy.yHalfTravel, xy.yHalfTravel]) for (height in [
       z.lower,

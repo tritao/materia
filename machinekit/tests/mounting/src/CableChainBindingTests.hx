@@ -23,15 +23,16 @@ class CableChainBindingTests {
           case Ok(value): value;
           case Err(error): throw new WireFailure(error);
         };
-      if (decoded.cableChains == null
-        || decoded.cableChains.length != 2) throw "Both chain visuals survive scene-motion wire reload";
+      var cableChains = decoded.cableChains;
+      if (cableChains == null
+        || cableChains.length != 2) throw "Both chain visuals survive scene-motion wire reload";
       visuals = decoded;
       var state = new AssemblyState(restored.definition());
       for (x in [0.0, 800.0, 1600.0]) for (y in [0.0, bed / 2.0, bed * 1.0]) {
         state.setJoint("x", x);
         state.setJoint("y", y);
         state.forwardKinematics();
-        for (v in visuals.cableChains) {
+        for (v in cableChains) {
           var source:machinekit.gantry.GantryCableChain = cast[for (c in restored.components()) if (c.id
             == v.occurrence) c.component][0];
           var fixed = F.compose(state.worldPose(v.fixed.occurrence),

@@ -48,8 +48,8 @@ class WeldingCell extends MachineAssembly {
 
   public function new(?workpiece:WeldingWorkpiece) {
     super();
-    group("Robot");
     work = workpiece == null ? new WeldingWorkpiece() : workpiece;
+    group("Robot");
     include("arm", arm);
     // The feeder rides on the upper arm, on the side the tube's centre line faces, and moves with it.
     var tube = 40.0;

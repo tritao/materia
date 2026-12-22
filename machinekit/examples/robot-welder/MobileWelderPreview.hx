@@ -69,6 +69,7 @@ class MobileWelderPreview {
     };
     var storage:BatteryStorage = cast BatteryStorage.of(robot.battery);
     var chargerPose = cell.solvedPoses().get("charger");
+    if (chargerPose == null) throw "Mobile welder cell has no solved pose for charger";
     var dock = materia.assembly.AssemblyFrames.compose(chargerPose, cell.charger.dockApproach);
     var dockYaw = Math.atan2(2 * (dock.qw * dock.qz + dock.qx * dock.qy),
       1 - 2 * (dock.qy * dock.qy + dock.qz * dock.qz));

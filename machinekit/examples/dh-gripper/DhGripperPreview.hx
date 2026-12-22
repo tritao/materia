@@ -204,15 +204,16 @@ class DhGripperPreview {
       var right = rightOpen.translate(new Vector(-25, 0, 0).native());
       owned.push(right);
       var padLeft:Shape, padRight:Shape;
-      var fingerLeft:Shape = null, fingerRight:Shape = null;
+      var fingerLeft:Null<Shape> = null, fingerRight:Null<Shape> = null;
       if (custom) {
         var fl = DhCustomFingers.make(true, variant), fr = DhCustomFingers.make(false, variant);
-        fingerLeft = fl.shape.cloneShape();
-        fingerRight = fr.shape.cloneShape();
+        var fLeft = fl.shape.cloneShape(), fRight = fr.shape.cloneShape();
+        fingerLeft = fLeft;
+        fingerRight = fRight;
         fl.close();
         fr.close();
-        owned.push(fingerLeft);
-        owned.push(fingerRight);
+        owned.push(fLeft);
+        owned.push(fRight);
         var pl = DhCustomFingers.contact(true), pr = DhCustomFingers.contact(false);
         padLeft = pl.shape.cloneShape();
         padRight = pr.shape.cloneShape();
@@ -225,13 +226,13 @@ class DhGripperPreview {
           if (j == 0) carriages.push(shape);
           else fasteners.push(shape);
         }
-        DhCustomFingers.check(fingerLeft, fingerRight, carriages, fasteners, variant);
+        DhCustomFingers.check(fLeft, fRight, carriages, fasteners, variant);
         // Jaw motion is X only. A separating Y plane proves housing clearance
         // for every jaw coordinate, even though supplier housing is surface-only.
-        for (finger in [fingerLeft, fingerRight]) if (finger.bounds().get_min().get_y()
+        for (finger in [fLeft, fRight]) if (finger.bounds().get_min().get_y()
           - body.bounds().get_max().get_y() < 1) throw "Custom finger has less than 1 mm housing clearance";
         println("Custom fingers clear the fixed housing by at least 1 mm throughout X travel");
-        var l = Shape.compound([left, fingerLeft]), r = Shape.compound([right, fingerRight]);
+        var l = Shape.compound([left, fLeft]), r = Shape.compound([right, fRight]);
         owned.push(l);
         owned.push(r);
         left = l;
@@ -347,9 +348,11 @@ class DhGripperPreview {
           model.mate(id + "-mount", "fixed", jaw, id, id, "mount");
         }
         std.fs.Files.createDirectory(directory() + "/build/" + variant).unwrap();
+        var fLeft = fingerLeft, fRight = fingerRight;
+        if (fLeft == null || fRight == null) throw "Missing custom fingers";
         for (i in 0...2) {
           var id = i == 0 ? "finger-left" : "finger-right", jaw = i == 0 ? "jaw-left" : "jaw-right";
-          var finger = (i == 0 ? fingerLeft : fingerRight).translate(offset.native());
+          var finger = (i == 0 ? fLeft : fRight).translate(offset.native());
           owned.push(finger);
           parts.push(render(id,
             (variant == "sls-pa12" ? "SLS PA12 " : "CNC aluminium ") + (i == 0 ? "left finger" : "right finger"),

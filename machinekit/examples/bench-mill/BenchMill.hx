@@ -1156,14 +1156,14 @@ class MillDriveBox extends MachineComponent {
   public function new(drawing:String, width:Float, depth:Float, height:Float, footed:Bool = false) {
     super('MILL-BRACKET-$width-$depth-$height' + (footed ? "-footed" : ""), "Mill drive support bracket", "steel",
       true);
-    declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.width = width;
     this.depth = depth;
     this.height = height;
     this.footed = footed;
+    declareDrawingNumber(drawing);
+    addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make("CNC machining")));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
     drawingNumber,
@@ -1231,14 +1231,14 @@ class MillMotorPlate extends MachineComponent {
     super('MILL-MOTOR-PLATE-$width-$thickness-$bore', flange == null ? "Mill motor mounting plate"
       : flange.holeDiameter == 5.5 ? "Mill motor mounting plate with M5 tapped holes"
       : "Mill motor mounting plate with M6 tapped holes", "steel", true);
-    declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.width = width;
     this.thickness = thickness;
     this.bore = bore;
     this.flange = flange;
+    declareDrawingNumber(drawing);
+    addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make("CNC machining")));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> {
     var inputs = [

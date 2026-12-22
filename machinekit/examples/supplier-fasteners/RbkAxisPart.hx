@@ -20,9 +20,9 @@ class RbkAxisPart extends MachineComponent {
     super("RBK-SFU1605-STUDY-" + kind + (revision == "v1-clearance" ? "" : "-v2-tapped"),
       "Worked axis " + kind,
       "aluminium 6061");
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.kind = kind;
     this.revision = revision;
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addConnector("base", Mount, F.identity());
     switch kind {
       case "base":
@@ -51,8 +51,8 @@ class RbkAxisPart extends MachineComponent {
     function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
     var tappedRevision = revision == "v2-tapped";
-    var body:cadkit.parametric.Feature = null,
-      tools:Array<cadkit.parametric.Feature> = [],
+    var body:cadkit.parametric.Feature;
+    var tools:Array<cadkit.parametric.Feature> = [],
       labels:Array<String> = [],
       holes:Array<cadkit.parametric.HoleSpec> = [];
     function bore(radius:Float, y0:Float, y1:Float, x:Float, z:Float, label:String):Void {

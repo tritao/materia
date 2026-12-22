@@ -41,7 +41,7 @@ class RotaryHeadCheck {
     head.bindDrives(machine, "head", drivers);
     var model = new AssemblyModel();
     machine.addTo(model, "");
-    var actuators:Array<materia.assembly.AssemblyDefinition.AssemblyActuator> = model.definition().actuators;
+    var actuators = model.definition().actuators;
     if (actuators == null) throw "Head drives are missing from the assembly export";
     if (actuators.length != head.rotaryJoints.length) throw "Each head joint must have its own derived drive";
     for (actuator in actuators) {

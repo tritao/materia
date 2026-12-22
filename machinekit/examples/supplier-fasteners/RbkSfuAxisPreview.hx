@@ -28,7 +28,7 @@ class RbkSfuAxisPreview {
     }
     scene.assemblyState = new cadkit.modeling.AssemblyState(definition).record();
     // Look from the component side (+Y), rather than through the base plate.
-    scene.presentation = materia.presentation.Presentations.assembled(scene.assemblyDefinition,
+    scene.presentation = materia.presentation.Presentations.assembled(definition,
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
       "supplier-fasteners");

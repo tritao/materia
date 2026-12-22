@@ -180,7 +180,9 @@ class CastingPackageExport {
       var key = keyOf(service);
       var local = cache.local(raw);
       if (!files.exists(key)) {
-        var base = counts.get(key)[0] > 1
+        var countEntry = counts.get(key);
+        if (countEntry == null) throw 'Missing insert count for $key';
+        var base = countEntry[0] > 1
           ? slug(service.parameterToken("label")) : slug(service.parameterToken("partId") == ""
           ? service.parameterToken("label") : service.parameterToken("partId"));
         var name = base, n = 1;
@@ -199,7 +201,9 @@ class CastingPackageExport {
           quantity: 0
         });
       }
-      quantity.get(key)[0]++;
+      var qtyEntry = quantity.get(key);
+      if (qtyEntry == null) throw 'Missing insert quantity for $key';
+      qtyEntry[0]++;
       var placed = PosedParts.moved(local, row.pose);
       closers.push(placed);
       var box = PosedParts.boxOf(placed);
@@ -281,7 +285,10 @@ class CastingPackageExport {
     }
     for (s in steps) {
       var count = 0;
-      for (key in files.keys()) if (files.get(key) == s.step) count = quantity.get(key)[0];
+      for (key in files.keys()) if (files.get(key) == s.step) {
+        var qtyEntry = quantity.get(key);
+        if (qtyEntry != null) count = qtyEntry[0];
+      }
       s.quantity = count;
     }
     cadkit.Shape.compound(posed).exportStep('$dir/$kind-casting-with-inserts.step');

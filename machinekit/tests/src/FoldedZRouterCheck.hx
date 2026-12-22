@@ -17,7 +17,9 @@ class FoldedZRouterCheck {
     if (networks == null || networks.length != 1
       || combined.check().hasErrors()) throw "The folded Z stage must combine with the router's X/Y carriage belts";
     var combinedScene = SceneArtifact.decode(CncRouterPreview.router(true, true));
-    var combinedModel = AssemblySimulationBridge.toRobotModel(combinedScene.assemblyDefinition,
+    var combinedDefinition = combinedScene.assemblyDefinition;
+    if (combinedDefinition == null) throw "Missing combined assembly definition";
+    var combinedModel = AssemblySimulationBridge.toRobotModel(combinedDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(combinedScene),
       combinedScene.assemblyState).model;
     var combinedLoads = DriveLoads.of(combinedModel);
@@ -32,11 +34,14 @@ class FoldedZRouterCheck {
     var directScene = SceneArtifact.decode(CncRouterPreview.router());
     var folded = new CncRouter(false, true);
     var foldedScene = SceneArtifact.decode(CncRouterPreview.foldedZRouter());
+    var directDefinition = directScene.assemblyDefinition;
+    var foldedDefinition = foldedScene.assemblyDefinition;
+    if (directDefinition == null || foldedDefinition == null) throw "Missing router assembly definition";
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(foldedScene);
-    var converted = AssemblySimulationBridge.toRobotModel(foldedScene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(foldedDefinition,
       physical,
       foldedScene.assemblyState).model;
-    var direct = AssemblySimulationBridge.toRobotModel(directScene.assemblyDefinition,
+    var direct = AssemblySimulationBridge.toRobotModel(directDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(directScene),
       directScene.assemblyState).model;
     var errors = converted.validate();
@@ -99,7 +104,7 @@ class FoldedZRouterCheck {
     if (reachablePretension
       <= belt.assumedPretension()) throw "Folded Z slot cannot reach the stated installed pretension";
     belt.checkTension(1.26 / (20 * 2 / (2 * Math.PI) / 1000), belt.assumedPretension());
-    var state = new AssemblyState(foldedScene.assemblyDefinition);
+    var state = new AssemblyState(foldedDefinition);
     for (position in [[150.0, 150, 0], [0.0, 0, -80], [300.0, 300, -80]]) {
       state.setJoint("x", position[0]);
       state.setJoint("y", position[1]);

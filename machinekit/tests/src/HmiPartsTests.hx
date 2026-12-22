@@ -82,8 +82,10 @@ class HmiPartsTests {
     var carried = 0;
     for (b in bodies.components()) for (p in b.component.ports()) {
       carried++;
-      near(b.component.connector(p.connector).frame.z,
-        part.connector(p.connector).frame.z,
+      var connector = p.connector;
+      if (connector == null) throw '$name: ${b.id} port ${p.name} has no connector';
+      near(b.component.connector(connector).frame.z,
+        part.connector(connector).frame.z,
         '$name: ${b.id} keeps the frame');
     }
     check(carried == ports.length, '$name: the bodies carry every port once, $carried');
@@ -205,7 +207,9 @@ class HmiPartsTests {
     check(ControlCatalogs.wheels().designations().join(",") == "CUSTOM,YUMO-ISM6045-100B,VALLDER-1165001",
       "Wheel designations");
     var yumoMeta = ControlCatalogs.wheels().metadata(ControlCatalogs.YUMO);
-    check(yumoMeta.verifiedFields.indexOf("studCircleDiameter") >= 0 && yumoMeta.conformance == NominalEnvelope,
+    var yumoVerified = yumoMeta.verifiedFields;
+    check(yumoVerified != null && yumoVerified.indexOf("studCircleDiameter") >= 0
+      && yumoMeta.conformance == NominalEnvelope,
       "Wheel provenance");
     check(ControlCatalogs.eStops().metadata(ControlCatalogs.EAO).standard == "EN 60947-5-5", "Compact E-stop standard");
     check(compact.values().token("model") == ControlCatalogs.EAO && m(compact).behind < 20.0,

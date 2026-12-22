@@ -154,7 +154,9 @@ class JointFastenerTests {
       }]);
       return part;
     }
-    var a = mount("first-instance", 12), b = mount("second-instance", 2, 10), bom = new machinekit.component.Bom();
+    var a = mount("first-instance", 12, 0, "M3"),
+      b = mount("second-instance", 2, 10, "M3"),
+      bom = new machinekit.component.Bom();
     var first = a.geometry(),
       second = b.geometry(),
       stock = new machinekit.cover.WayCoverMount("REPEATED-MOUNT-TEST", 50, 50, 14).geometry(),
@@ -173,7 +175,7 @@ class JointFastenerTests {
     bom.addComponent(a);
     bom.addComponent(b);
     check(bom.lines().length == 1 && bom.lines()[0].quantity == 2, "repeated machined brackets aggregate in the BOM");
-    check(a.bom.fingerprint != mount("first-instance", 13).bom.fingerprint,
+    check(a.bom.fingerprint != mount("first-instance", 13, 0, "M3").bom.fingerprint,
       "moved hole changes manufacturing revision");
     check(a.bom.fingerprint != mount("first-instance", 12, 0, "M4").bom.fingerprint,
       "thread callout changes manufacturing revision");
@@ -250,10 +252,11 @@ class JointFastenerTests {
       && joint.engagementB >= 5 - 1e-9, "the pin stands in both parts by a diameter or more");
     var lines = result.lines();
     check(lines.length == 1 && lines[0].quantity == 2, "the BOM line is the pin, twice");
-    var cuts = [for (member in ["host", "cover"]) result.machining.get(member)];
-    check(cuts[0] != null && cuts[0].length == 2 && cadkit.parametric.HoleSpec.HoleKinds.isDowel(cuts[0][0].kind)
-      && cuts[0][0].fit == "H7" && cuts[0][0].through != true, "the host is reamed blind: " + cuts[0]);
-    check(cuts[1] != null && cuts[1].length == 2 && cuts[1][0].through == true, "the cover is reamed through");
+    var hostCuts = result.machining.get("host"), coverCuts = result.machining.get("cover");
+    if (hostCuts == null || coverCuts == null) throw "missing dowel cuts";
+    check(hostCuts.length == 2 && cadkit.parametric.HoleSpec.HoleKinds.isDowel(hostCuts[0].kind)
+      && hostCuts[0].fit == "H7" && hostCuts[0].through != true, "the host is reamed blind: " + hostCuts);
+    check(coverCuts.length == 2 && coverCuts[0].through == true, "the cover is reamed through");
     // Holes the parts draw are not cut again.
     var drawn = JointFasteners.derive(pinned(two, two, 5, 5, 10, 8, true, true));
     drawn.require();
@@ -721,9 +724,13 @@ class JointFastenerTests {
     for (entry in machine.components()) parts.set(entry.id, entry.component);
     for (end in 0...2) {
       var boss = 'screwZStand$end';
-      var shared = posed.overlap(parts.get(boss), poses.get(boss), parts.get("column"), poses.get("column"));
+      var bossPart = parts.get(boss), bossPose = poses.get(boss);
+      var columnPart = parts.get("column"), columnPose = poses.get("column");
+      if (bossPart == null || bossPose == null || columnPart == null || columnPose == null)
+        throw 'missing $boss or column';
+      var shared = posed.overlap(bossPart, bossPose, columnPart, columnPose);
       check(shared < 1e-3, 'the Z boss $end shares ${shared} mm3 with the column casting');
-      check(machine.column.bosses.length == 2 && parts.get(boss).fasteningFaces().length == 1,
+      check(machine.column.bosses.length == 2 && bossPart.fasteningFaces().length == 1,
         "each Z support has one boss with one tapped foot face");
     }
     posed.close();
@@ -754,12 +761,16 @@ class JointFastenerTests {
       var copyParts = new Map<String, machinekit.component.MachineComponent>();
       for (entry in saved.assembly.components()) copyParts.set(entry.id, entry.component);
       for (entry in machine.components()) if (entry.component.componentType() != null
-        && entry.component.machinedCuts().length > 0)
-        check(copyParts.get(saved.prefix + entry.id).machinedCuts().length == entry.component.machinedCuts().length,
-        saved.prefix + entry.id + " preserves its derived hole table");
+        && entry.component.machinedCuts().length > 0) {
+        var copiedEntry = copyParts.get(saved.prefix + entry.id);
+        if (copiedEntry == null) throw 'missing copied entry ${saved.prefix + entry.id}';
+        check(copiedEntry.machinedCuts().length == entry.component.machinedCuts().length,
+          saved.prefix + entry.id + " preserves its derived hole table");
+      }
       for (id in ["base", "head", "coverYFront-fixed"]) {
-        var original:MachineComponent = parts.get(id);
-        var copied:MachineComponent = copyParts.get(saved.prefix + id);
+        var original = parts.get(id);
+        var copied = copyParts.get(saved.prefix + id);
+        if (original == null || copied == null) throw 'missing $id';
         var originalBom = original.bom, copiedBom = copied.bom;
         check(originalBom.fingerprint == copiedBom.fingerprint, saved.prefix + id + " preserves its machined revision");
         var sourceSolid = original.geometry(), copySolid = copied.geometry();

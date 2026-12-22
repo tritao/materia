@@ -108,6 +108,7 @@ class HobberXCarriage extends HobberMadePart {
     // Open at the front (it starts 5 mm ahead of the deck), 80 mm into the deck and 300 mm wide: clears the hob and work.
     var front = -(skeleton.columnRear - skeleton.xDeckFront) / 2;
     var window = b.boxBetween(front - 5, front + 80, -150, 150, -1, skeleton.xCarriageThickness + 1);
+    if (plate == null) throw "X carriage stock was not created";
     var body = b.label(b.cutAll(plate, [window], ["front window"]), "Front window");
     // The carriage's own interfaces, in its frame: the four guide-block lands under it and the column's sole pads on top.
     var seat = skeleton.xCarriageSeat();

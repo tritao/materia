@@ -272,6 +272,7 @@ class MillCapacityStudy {
       if (work.exact != null) for (pair in work.exact) if ((pair.moving == first && pair.on == second)
         || (pair.moving == second && pair.on == first)) return;
       var b1 = boxes.get(first), b2 = boxes.get(second);
+      if (b1 == null || b2 == null) throw 'Missing swept box for $first or $second';
       audited++;
       if (PosedParts.apart(b1, b2)) return;
       var p = boxPart(b1), q = boxPart(b2), intersection = p.intersect(q), v = intersection.volume();
@@ -308,9 +309,12 @@ class MillCapacityStudy {
     // Straight front approaches to the head flange bolts, with the tool
     // entering the counterbore and no installed receiving bolt in the tool volume.
     var axisPoses:Map<String, AssemblyFrame> = zAxis.solvedPoses();
-    var headPart = cache.posed(zAxis.head, axisPoses.get("head"));
+    var headPose = axisPoses.get("head");
+    if (headPose == null) throw "Missing pose for head";
+    var headPart = cache.posed(zAxis.head, headPose);
     for (row in zAxis.components()) if (row.id.startsWith("headBolt")) {
-      var p:AssemblyFrame = axisPoses.get(row.id);
+      var p = axisPoses.get(row.id);
+      if (p == null) throw 'Missing pose for ${row.id}';
       var tool = Part.cylinderAlongY(5.5,
         zLayout.headBack - zAxis.head.parameterNumber("reach") - 20,
         zLayout.headBack - zAxis.head.parameterNumber("rearPlate") + MillZHead.COUNTERBORE_DEPTH,
@@ -323,7 +327,9 @@ class MillCapacityStudy {
     }
     headPart.close();
     // Motor body can lift vertically out after removal of its mounting screws.
-    var motorBox = cache.box(zLayout.motor, axisPoses.get("motor"));
+    var motorPose = axisPoses.get("motor");
+    if (motorPose == null) throw "Missing pose for motor";
+    var motorBox = cache.box(zLayout.motor, motorPose);
     var extraction:PartBox = {
       minX: motorBox.minX,
       maxX: motorBox.maxX,
@@ -333,8 +339,10 @@ class MillCapacityStudy {
       maxZ: motorBox.maxZ + 150
     };
     var extractionPart = boxPart(extraction);
+    var zFramePoses = zFrame.solvedPoses();
     for (row in zFrame.components()) {
-      var p:AssemblyFrame = zFrame.solvedPoses().get(row.id);
+      var p = zFramePoses.get(row.id);
+      if (p == null) throw 'Missing pose for ${row.id}';
       if (PosedParts.apart(extraction, cache.box(row.component, p))) continue;
       var obstacle = cache.posed(row.component, p), hit = extractionPart.intersect(obstacle);
       check(hit.volume() < 1e-5, "Z motor vertical extraction clears " + row.id);

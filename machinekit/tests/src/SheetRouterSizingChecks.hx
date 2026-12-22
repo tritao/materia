@@ -103,7 +103,9 @@ class SheetRouterSizingChecks {
       var shaft = model.addJoint(new Joint(id + "-turn", JointType.Continuous, base, rotor));
       shaft.limits = new JointLimits(-1e9, 1e9);
       shaft.armature = (rating.rotorInertia + 0.00002) * 25;
-      for (source in definition.couplings) if (source.target == shaft.id) {
+      var defCouplings = definition.couplings;
+      if (defCouplings == null) throw "Missing couplings";
+      for (source in defCouplings) if (source.target == shaft.id) {
         var coupling = new JointCoupling(source.id, "y", shaft.id, source.ratio * 1000, 0);
         var stiffness = source.stiffness, backlash = source.backlash, efficiency = source.efficiency;
         if (stiffness == null || backlash == null || efficiency == null) throw "Missing assembled rack allowances";
@@ -194,6 +196,7 @@ class SheetRouterSizingChecks {
         };
         if (spec == null) continue;
         var row = rowsByAxis.get(spec.axis);
+        if (row == null) throw 'Missing sizing row for ${spec.axis}';
         var input:LinearDriveInput = cast row.input;
         var rated:Float = cast row.motorRatings.ratedNm;
         var peak:Float = cast row.motorRatings.peakNm;
@@ -247,7 +250,9 @@ class SheetRouterSizingChecks {
       check(named, "400 W Y fails CAD-mass duty screen by name");
       planner(machine, y);
       var definition = machine.definition(), old = machine.component("pinionXPreload"), before = 0.0;
-      for (coupling in definition.couplings) if (coupling.id == "pinionX-rack") {
+      var defCouplings = definition.couplings;
+      if (defCouplings == null) throw "Missing couplings";
+      for (coupling in defCouplings) if (coupling.id == "pinionX-rack") {
         var stiffness = coupling.stiffness, backlash = coupling.backlash;
         if (stiffness == null || backlash == null) throw "Missing assembled rack allowances";
         before = stiffness;
@@ -262,7 +267,9 @@ class SheetRouterSizingChecks {
           carrier.axialCentre));
       }
       respring("pinionXPreload", new PreloadedPinionMount());
-      for (coupling in machine.definition().couplings) if (coupling.id == "pinionX-rack") check(coupling.stiffness
+      var updatedCouplings = machine.definition().couplings;
+      if (updatedCouplings == null) throw "Missing couplings";
+      for (coupling in updatedCouplings) if (coupling.id == "pinionX-rack") check(coupling.stiffness
         != null && (cast coupling.stiffness:Float) < before / 50,
         "part edit rebuilds hinge stiffness");
       machine.replaceComponent("pinionXPreload", old);

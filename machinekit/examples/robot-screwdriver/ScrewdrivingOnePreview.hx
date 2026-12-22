@@ -65,14 +65,17 @@ class ScrewdrivingOnePreview {
     for (root in previous.rootPoses) if (root.occurrence != job.screw) execution.setRootPose(root.occurrence,
       root.pose);
     scene.assemblyState = execution.record();
-    scene.missions = [{steps: [{kind: "screw",
-      screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)}]}];
+    var primaryMission:materia.project.SceneArtifact.SceneArtifactMission = {steps: [{
+      kind: "screw",
+      screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)
+    }]};
+    scene.missions = [primaryMission];
     var controllers = scene.controllers;
     if (controllers != null && controllers.length > 0) {
       var owners = [for (controller in controllers) if (controller.kind == "robot"
         && controller.joints.indexOf("arm/j1") >= 0) controller];
       if (owners.length != 1) throw "Drive-one cell needs its declared arm controller";
-      scene.missions[0].controllerId = owners[0].id;
+      primaryMission.controllerId = owners[0].id;
     }
     return scene;
   }

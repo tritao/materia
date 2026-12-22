@@ -170,7 +170,7 @@ class DesignInterfaceTests {
       registry) catch (error:Exception) rejected = '$error'.indexOf("unsupported") >= 0;
     check(rejected, "previous assembly schema is rejected");
     var malformed = old.describe();
-    malformed.machine.designRequirements = null;
+    malformed.machine.designRequirements = cast null;
     rejected = false;
     try MachineAssembly.fromDescription(malformed,
       registry) catch (error:Exception) rejected = '$error'.indexOf("Missing machine design requirements") >= 0;
@@ -271,7 +271,10 @@ private class DesignFixturePart extends MachineComponent {
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var v = values(), plate = v.boolean("plate"), body = Part.box(v.boolean("thin") ? 12 : 40, 40, plate ? 4 : 20);
-    return v.boolean("undrilled") ? body : Solids.cut(body, DesignInterfaces.of(this).drillingTools());
+    if (v.boolean("undrilled")) return body;
+    var interfaces = DesignInterfaces.of(this);
+    if (interfaces == null) throw "Missing design interfaces";
+    return Solids.cut(body, interfaces.drillingTools());
   }
 }
 

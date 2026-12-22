@@ -182,12 +182,16 @@ class ErobActuatorTests {
       + (encoders == null ? "null" : '${encoders.length}');
     check(encoders[0].joint == "A" && encoders[0].kind == "absolute", "absolute output encoder on A");
     near(encoders[0].counts, 1048576, "20-bit output encoder");
-    var errors = PrecisionErrors.of(a.housing).all();
+    var precisionErrors = PrecisionErrors.of(a.housing);
+    if (precisionErrors == null) throw "eRob: missing housing precision errors";
+    var errors = precisionErrors.all();
     check(errors.length == 2 && errors[0].bound == 7 && errors[0].unit == "arcsec", "repeatability ±7 arcsec");
     check(errors[1].bound == 15, "absolute ±15 arcsec");
     var e19 = new ErobActuatorPart(new ComponentValues().setToken("encoderBits", "19"));
     near(e19.encoder("e", "A").counts, 524288, "19-bit counts");
-    check(PrecisionErrors.of(e19).all()[1].bound == 25, "19-bit absolute ±25 arcsec");
+    var e19Errors = PrecisionErrors.of(e19);
+    if (e19Errors == null) throw "eRob: missing 19-bit precision errors";
+    check(e19Errors.all()[1].bound == 25, "19-bit absolute ±25 arcsec");
     var metadata = machinekit.component.EngineeringMetadata.of(a.housing);
     check(metadata != null && metadata.ratingsBasis == Catalog, "ratings are Catalog");
   }
@@ -262,7 +266,9 @@ class ErobActuatorTests {
     var part = new ErobActuatorPart(new ComponentValues().setToken("ratio", "120").setToken("encoderBits",
       "19").setBoolean("brake", false));
     check(part.designation == "EROB110I-V6D-120-E19-EC", "designation " + part.designation);
-    var rebuilt:ErobActuatorPart = cast part.componentType().create(part.values());
+    var partType = part.componentType();
+    if (partType == null) throw "eRob: missing component type";
+    var rebuilt:ErobActuatorPart = cast partType.create(part.values());
     check(rebuilt.designation == part.designation && rebuilt.ratio == 120, "recipe rebuilds the part");
     var bom = part.bom;
     check(bom.procurement != null && bom.typeId == "machinekit.motion.erob-actuator-part", "bought part with a recipe");
@@ -275,7 +281,8 @@ class ErobActuatorTests {
       check(ErobActuatorCad.load() == null, "absent CAD gives null, and nominal geometry stands in");
     } else {
       var cad = ErobActuatorCad.load();
-      check(cad != null && cad.sha256 == D.STEP_SHA256, "present CAD matches its pin");
+      if (cad == null) throw "present CAD matches its pin";
+      check(cad.sha256 == D.STEP_SHA256, "present CAD matches its pin");
       cad.close();
     }
     var part = new ErobActuatorPart(), g = part.geometry();

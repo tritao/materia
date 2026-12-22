@@ -14,10 +14,11 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 class MillDesignStudy {
   static function descends(id:String, root:String, parents:Map<String, String>):Bool {
     var seen:Map<String, Bool> = [];
-    while (id != null && !seen.exists(id)) {
-      if (id == root) return true;
-      seen.set(id, true);
-      id = parents.get(id);
+    var current:Null<String> = id;
+    while (current != null && !seen.exists(current)) {
+      if (current == root) return true;
+      seen.set(current, true);
+      current = parents.get(current);
     }
     return false;
   }
@@ -169,8 +170,9 @@ class MillDesignStudy {
       }
     }
     // Section-only comparison of the actual deck depth and two 34x48 ribs.
-    var xy:machinekit.milling.MillXYStageLayout = frame.xyAxis;
-    var zLayout:MillZAxisLayout = frame.zAxis;
+    var xy = frame.xyAxis;
+    var zLayout = frame.zAxis;
+    if (xy == null || zLayout == null) throw "Design review needs all three mechanical axes";
     var depth = xy.tableDepth;
     var area = depth * 40 + 2 * 34 * 48, centroid = (depth * 40 * 20 + 2 * 34 * 48 * (-24)) / area;
     var deckI = depth * Math.pow(40, 3) / 12;

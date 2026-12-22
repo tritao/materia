@@ -54,8 +54,11 @@ class MobileWeldingRobot extends MobileBase {
     // All carried equipment is attached to the deck in the robot's mate tree.
     for (name in ["source", "inverter", "cylinder"]) {
       var poses = solvedPoses();
-      var local = AssemblyFrames.compose(AssemblyFrames.inverse(poses.get("deck")),
-        AssemblyFrames.compose(poses.get(name), memberConnectorFrame(name, "base")));
+      var deckPose = poses.get("deck");
+      var memberPose = poses.get(name);
+      if (deckPose == null || memberPose == null) throw 'Mobile welding robot has no solved pose for "$name" or "deck"';
+      var local = AssemblyFrames.compose(AssemblyFrames.inverse(deckPose),
+        AssemblyFrames.compose(memberPose, memberConnectorFrame(name, "base")));
       addMemberConnector("deck", name, local);
       addMate('$name-mount', "fixed", "deck", name, name, "base");
     }

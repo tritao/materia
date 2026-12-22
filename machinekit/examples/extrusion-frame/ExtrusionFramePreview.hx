@@ -14,7 +14,9 @@ class ExtrusionFramePreview {
     var doc = new Document();
     try {
       for (entry in frame.components()) {
-        var definition = MachineKitDocuments.define(doc, entry.component.type, entry.component.values());
+        var recipe = entry.component.type;
+        if (recipe == null) throw 'Missing recipe type for "${entry.id}"';
+        var definition = MachineKitDocuments.define(doc, recipe, entry.component.values());
         var instance = doc.createInstance(entry.id, definition);
         instance.restoreProperty("machinekit.occurrence", TypedProperty.text("machinekit.occurrence", entry.id));
       }

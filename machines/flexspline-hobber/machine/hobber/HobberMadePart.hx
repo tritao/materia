@@ -18,8 +18,8 @@ class HobberMadePart extends MachineComponent {
       "steel",
       false,
       values.copy());
-    addFacet(EngineeringMetadata.assumed(""));
     designId = design;
+    addFacet(EngineeringMetadata.assumed(""));
     addConnector("datum", Mount, F.identity());
   }
   /** Called after the concrete part has initialized its dimensions. */
@@ -48,7 +48,9 @@ class HobberMadePart extends MachineComponent {
     var self = this;
     var document = cadkit.parametric.recording.DocumentBuilder.build(b -> {
       PartRecordings.declareInputs(self, b);
-      b.output(self.record(b, Preview));
+      var root = self.record(b, Preview);
+      if (root == null) throw "Made part record returned no root feature: " + self.designId;
+      b.output(root);
     });
     return [PartRecordings.solid(document)];
   }

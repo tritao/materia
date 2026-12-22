@@ -134,7 +134,7 @@ class ConfigurableAxisChecks {
     var scene = AssemblyPreview.scene(loaded, "extended-300-axis"), definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing assembly definition";
     for (joint in definition.joints) if (joint.id == "travel") joint.driven = true;
-    scene.presentation = materia.presentation.Presentations.assembled(scene.assemblyDefinition,
+    scene.presentation = materia.presentation.Presentations.assembled(definition,
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
       "supplier-fasteners");
@@ -151,7 +151,7 @@ class ConfigurableAxisChecks {
       secondDefinition = secondScene.assemblyDefinition;
     if (secondDefinition == null) throw "Missing second assembly definition";
     for (joint in secondDefinition.joints) if (joint.id == "travel") joint.driven = true;
-    secondScene.presentation = materia.presentation.Presentations.assembled(secondScene.assemblyDefinition,
+    secondScene.presentation = materia.presentation.Presentations.assembled(secondDefinition,
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
       "supplier-fasteners");
@@ -161,7 +161,9 @@ class ConfigurableAxisChecks {
       cache = new PosedParts();
     var placed:Array<cadkit.modeling.Part> = [], shapes:Array<cadkit.Shape> = [];
     for (entry in secondLoaded.components()) {
-      var part = cache.posed(entry.component, exportPoses.get(entry.id));
+      var pose = exportPoses.get(entry.id);
+      if (pose == null) throw "Missing export pose " + entry.id;
+      var part = cache.posed(entry.component, pose);
       placed.push(part);
       shapes.push(part.shape);
     }

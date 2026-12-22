@@ -140,7 +140,9 @@ class HobberXAssembly {
     for (joint in derived.joints) if (joint.clampedMember == "XscaleHead") {
       var host = members.filter(p -> p.id == joint.receivingMember)[0];
       var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
-      var frame = materia.assembly.AssemblyFrames.compose(poses.get(host.id), face.frame);
+      var hostPose = poses.get(host.id);
+      if (hostPose == null) throw "Missing pose for " + host.id;
+      var frame = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
       for (volume in joint.volumes) if (volume.access) for (hole in joint.hostHoles) {
         // ASSUMED low-profile AF3 key: circumscribed D3.5, 6 mm exposed
         // stub and a 90 mm handle along the scale, clear of the inner rib.
@@ -154,6 +156,7 @@ class HobberXAssembly {
           var box = machinekit.assembly.PosedParts.boxOf(tool);
           for (other in members) if (!guards.contains(other.id)) {
             var pose = poses.get(other.id);
+            if (pose == null) throw "Missing pose for " + other.id;
             if (machinekit.assembly.PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
             var part = cache.posed(other.component, pose),
               common = part.intersect(tool),
@@ -191,7 +194,9 @@ class HobberXAssembly {
     for (joint in derived.joints) if (joint.clampedMember == "XrearCover") {
       var host = members.filter(p -> p.id == joint.receivingMember)[0];
       var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
-      var frame = materia.assembly.AssemblyFrames.compose(poses.get(host.id), face.frame);
+      var hostPose = poses.get(host.id);
+      if (hostPose == null) throw "Missing pose for " + host.id;
+      var frame = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
       for (volume in joint.volumes) if (volume.name == "nut") for (targetIndex => hole in joint.hostHoles) {
         var centre = materia.assembly.AssemblyFrames.transformPoint(frame, hole.x, hole.y,
           (volume.from + volume.to) / 2);
@@ -217,6 +222,7 @@ class HobberXAssembly {
           var box = machinekit.assembly.PosedParts.boxOf(tool);
           for (other in members) {
             var pose = poses.get(other.id);
+            if (pose == null) throw "Missing pose for " + other.id;
             if (machinekit.assembly.PosedParts.apart(box, cache.box(other.component, pose), 0)) continue;
             var part = cache.posed(other.component, pose),
               common = part.intersect(tool),
@@ -235,7 +241,9 @@ class HobberXAssembly {
             var receiving = members.filter(p -> p.id == other.receivingMember)[0];
             var otherFace = receiving.component.fasteningFaces().filter(f -> f.id
               == other.receivingFace)[0];
-            var otherFrame = materia.assembly.AssemblyFrames.compose(poses.get(receiving.id),
+            var otherFramePose = poses.get(receiving.id);
+            if (otherFramePose == null) throw "Missing pose for " + receiving.id;
+            var otherFrame = materia.assembly.AssemblyFrames.compose(otherFramePose,
               otherFace.frame);
             for (physical in other.volumes) if (["head", "head washer", "nut",
               "nut washer"].contains(physical.name))

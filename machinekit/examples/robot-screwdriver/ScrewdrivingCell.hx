@@ -41,7 +41,6 @@ class ScrewdrivingCell extends MachineAssembly {
       fieldHeads:Bool = false,
       workSeatLiftMm:Float = 0) {
     super();
-    group("Robot");
     this.fieldHeads = fieldHeads;
     if (!Math.isFinite(workSeatLiftMm) || workSeatLiftMm < 0) throw "Fixture lift must be finite and nonnegative";
     workSeatZMm = RobotArm.TABLE_TOP + workSeatLiftMm;
@@ -57,6 +56,7 @@ class ScrewdrivingCell extends MachineAssembly {
       || blowSupply
       ? new machinekit.screwdriving.AutomaticScrewPresenter(work.flange.screw) : new ScrewPresenter(work.flange.screw,
       fieldHeads);
+    group("Robot");
     include("arm", arm);
     group("Workholding");
     addComponent("table", new ArmTable(700, 400, RobotArm.TABLE_TOP), AssemblyFrames.translation(0, -520, 0));

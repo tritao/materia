@@ -35,10 +35,11 @@ class BendingToolGripCheck implements GripCheck {
     this.press = press;
     this.patch = patch;
     var tool = mounted == null ? new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50)) : mounted;
-    if (tool.primaryFrame == null) throw "Tool grip checking needs an explicit primary contact frame";
+    var primaryFrame = tool.primaryFrame;
+    if (primaryFrame == null) throw "Tool grip checking needs an explicit primary contact frame";
     var contactMembers = BendingStockClearance.contacts(tool);
     var solved = tool.solve();
-    var contact = AssemblyFrames.compose(solved.mountWorld, tool.mountTFrame(tool.primaryFrame).raw());
+    var contact = AssemblyFrames.compose(solved.mountWorld, tool.mountTFrame(primaryFrame).raw());
     for (member in tool.components()) if (member.component.hasGeometry()) {
       var frame = solved.poses.get(member.id);
       if (frame == null) throw 'Tool grip check lost ${member.id}';

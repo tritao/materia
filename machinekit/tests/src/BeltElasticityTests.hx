@@ -116,10 +116,12 @@ class BeltElasticityTests {
     for (assumption in screw.assumptions) if (assumption.label
       == "belt stiffness with pretension") throw "Belt assumptions leaked onto an independent screw";
     var screwOnly = DriveLoads.of(mixed, null, ["screw"]);
-    if (screwOnly.length != 1 || screwOnly[0].elastic == null) throw "Partial plan must retain its own compliance";
-    near(screwOnly[0].elastic.deflections([10])[0], 0, "held independent screw has no belt deflection");
+    if (screwOnly.length != 1) throw "Partial plan must retain its own compliance";
+    var screwElastic = screwOnly[0].elastic;
+    if (screwElastic == null) throw "Partial plan must retain its own compliance";
+    near(screwElastic.deflections([10])[0], 0, "held independent screw has no belt deflection");
     var wrongSize = false;
-    try screwOnly[0].elastic.deflections([]) catch (_:Exception) wrongSize = true;
+    try screwElastic.deflections([]) catch (_:Exception) wrongSize = true;
     if (!wrongSize) throw "Compliance must reject a partial force vector of the wrong size";
 
     // Validation must not invert an incomplete/malformed elastic spring system.
@@ -143,7 +145,9 @@ class BeltElasticityTests {
     hold(sharedScalar, "left");
     hold(sharedScalar, "right");
     var xPlan = DriveLoads.of(sharedScalar, null, ["x"]);
-    near(xPlan[0].elastic.deflections([1])[0],
+    var xElastic = xPlan[0].elastic;
+    if (xElastic == null) throw "Missing x elastic compliance";
+    near(xElastic.deflections([1])[0],
       (1.0 / 1000 + 1.0 / 4000) / 4,
       "partial scalar CoreXY leaves Y free instead of using 1/(1000+4000)");
 

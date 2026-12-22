@@ -234,7 +234,9 @@ class BomDocumentTests {
     var measure = cable.measure;
     if (measure == null) throw "The cable line lost its measure";
     measure.value = 9;
-    cable.cuts[0].count = 9;
+    var cuts = cable.cuts;
+    if (cuts == null) throw "The cable line lost its cuts";
+    cuts[0].count = 9;
     if (stockLine.quantity.value != 5 || stockLine.cuts[0].count != 4)
       throw "Exported stock quantities must be snapshots";
     var invalid = new MachineAssembly();

@@ -271,8 +271,11 @@ class TendingReachPoseSelector {
         if (problem == null && incoming != null && yaws.indexOf(yawsSolved[i]) < 0)
           problem = "inventory grasp roll changed";
         if (problem == null && i > 0 && requests[i - 1].tool == request.tool
-          && TendingReachGeometry.transitWaypoint(request.pose))
-          problem = state.transitSpaces.get(request.tool).invalid(solved[i]);
+          && TendingReachGeometry.transitWaypoint(request.pose)) {
+          var transitSpace = state.transitSpaces.get(request.tool);
+          if (transitSpace == null) throw "Saved pose lost its transit space";
+          problem = transitSpace.invalid(solved[i]);
+        }
         if (problem == null && TendingPoses.same(request.pose, Guide(OutsideStaging))
           && !TendingReachCollision.outsideFront(arm, solved[i], pointBodies,
           TendingReachGeometry.transform(state.armPlacement),
@@ -629,11 +632,12 @@ class TendingReachPoseSelector {
         candidateFrom = turnReference;
       }
     }
-    var space:motionkit.planner.PlannerSpace = incoming != null ? state.closedTransitSpaces.get(request.tool)
+    var rawSpace:Null<motionkit.planner.PlannerSpace> = incoming != null ? state.closedTransitSpaces.get(request.tool)
       : rankApproach
       ? state.viseSpaces.get(TendingReachGeometry.viseSpaceKey(TendingReachGeometry.viseSite(request.pose),
       request.tool)) : state.transitSpaces.get(request.tool);
-    if (space == null) throw "Station ranking lost its payload collision space";
+    if (rawSpace == null) throw "Station ranking lost its payload collision space";
+    var space = rawSpace;
     var entryPlanner = new RrtConnect(space, 17);
     if (rankApproach) entryPlanner.hints = [for (index in 0...requests.length)
       if (requests[index].tool == request.tool && switch requests[index].pose {
@@ -727,25 +731,28 @@ class TendingReachPoseSelector {
       return fail();
     }
     if (selected == null && rankApproach) progress('entry found; checking timing and holding posture');
-    candidateEntry = timing.refine(space, entry.waypoints);
-    if (candidateEntry == null) {
+    var refinedEntry = timing.refine(space, entry.waypoints);
+    if (refinedEntry == null) {
       if (!reportedPairFailure) {
         pairFailures.push('roll=$yaw entry: uncertified planner edge');
         reportedPairFailure = true;
       }
       return fail();
     }
+    var entryPath:Array<Array<Float>> = refinedEntry;
+    candidateEntry = entryPath;
     if (prepareStaging) {
-      var anchor = state.exteriorAnchors.get(request.tool);
-      if (anchor == null) throw "Holding posture lost its exterior transport anchor";
+      var anchorRaw = state.exteriorAnchors.get(request.tool);
+      if (anchorRaw == null) throw "Holding posture lost its exterior transport anchor";
+      var anchor:Array<Float> = anchorRaw;
       TendingReachCollision.visitHoldingPaths(arm,
-        candidateEntry,
+        entryPath,
         pointBodies,
         TendingReachGeometry.transform(state.armPlacement),
         ctx.cell.opening.y - CollisionClearance.MARGIN * 1000,
         stagingChecks,
         function(holding:ReachHoldingPath):Bool {
-          if (timing.duration(holding.entry) >= timing.duration(candidateEntry)) return false;
+          if (timing.duration(holding.entry) >= timing.duration(entryPath)) return false;
           var connected = true;
           for (closedSpace in state.closedTransitSpaces) {
             // Reuse the remainder of the known retreat as a connectivity
@@ -797,11 +804,12 @@ class TendingReachPoseSelector {
             toolYaw: yaw
           };
           candidateEntry = holdingEntry;
+          entryPath = holdingEntry;
           return true;
         });
     }
     // Static collision rules and rest-to-rest limits are reversible.
-    var candidateSeconds = 2 * timing.duration(candidateEntry);
+    var candidateSeconds = 2 * timing.duration(entryPath);
     if (candidateDescent != null) candidateSeconds += 2 * timing.duration(candidateDescent);
     var exchangesValid = true;
     for (needed in exchangeRequests) {

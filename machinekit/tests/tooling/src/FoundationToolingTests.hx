@@ -304,7 +304,9 @@ class FoundationToolingTests {
     var holes = machinekit.structural.InsertHoles.records(pattern), hole = holes[0];
     hole.depth = 25;
     hole.threadDepth = 6;
-    hole.limits.threaded.minEngagement = 6;
+    var threaded = hole.limits.threaded;
+    if (threaded == null) throw "Missing threaded limits";
+    threaded.minEngagement = 6;
     hole.limits.overrides.push({name: "minEngagement", value: 6});
     hole.relief = {diameter: 6.2, start: 6};
     var insert = new CastInsert(CastInsert.boxValues(30, 30, 40).setToken("role",

@@ -22,13 +22,16 @@ class PickPlaceFastenPreview {
   public static function cycleScene(housingOnly:Bool = false):SceneArtifactData {
     var equipment = new PickPlaceFastenCell();
     var scene = ScrewdrivingAssemblyPreview.scene(false, false, false, false, false, equipment);
-    scene.robotTools = scene.robotTools.concat(RobotScene.robotTools(equipment.handling.tool, "handling/tool"));
+    var robotTools = scene.robotTools;
+    if (robotTools == null) throw "Assembly cycle lost its robot tools";
+    scene.robotTools = robotTools.concat(RobotScene.robotTools(equipment.handling.tool, "handling/tool"));
     SceneArtifact.assignToolControllers(scene);
-    var definition:materia.assembly.AssemblyDefinition = cast scene.assemblyDefinition;
-    if (definition == null || scene.missions == null
-      || scene.missions.length != 1) throw "Assembly cycle lost its fastening program or CAD definition";
+    var definition = scene.assemblyDefinition;
+    var missions = scene.missions;
+    if (definition == null || missions == null
+      || missions.length != 1) throw "Assembly cycle lost its fastening program or CAD definition";
     var state = new AssemblyState(definition, scene.assemblyState);
-    var fastening = scene.missions[0];
+    var fastening = missions[0];
     // A free plate must receive thread reactions through the physical screw joint.
     // These are the SD13 simulation commissioning limits, not a hardware clamp recipe.
     fastening.screwEngagement = {
@@ -58,7 +61,7 @@ class PickPlaceFastenPreview {
     fastening.steps.push({kind: "waitFor",
       waitFor: {name: PickPlaceFastenCell.PART_READY, value: false, timeout: 180}});
     fastening.steps.push({kind: "signal", signal: {name: PickPlaceFastenCell.FASTENED, value: false}});
-    scene.missions.push({
+    missions.push({
       controllerId: PickPlaceFastenCell.HANDLING_CONTROLLER,
       loop: false,
       steps: PickPlaceFastenMission.handling(equipment, housingOnly)
@@ -73,8 +76,11 @@ class PickPlaceFastenPreview {
       && freed.indexOf(joint.child) < 0) joint];
     if (definition.mates != null) definition.mates = [for (mate in definition.mates) if (freed.indexOf(mate.first) < 0
       && freed.indexOf(mate.second) < 0) mate];
-    for (occurrence in definition.occurrences) if (freed.indexOf(occurrence.id)
-      >= 0) occurrence.initialPose = poses.get(occurrence.id);
+    for (occurrence in definition.occurrences) if (freed.indexOf(occurrence.id) >= 0) {
+      var pose = poses.get(occurrence.id);
+      if (pose == null) throw 'Missing initial pose for "${occurrence.id}"';
+      occurrence.initialPose = pose;
+    }
     var previous = state.record();
     var execution = new AssemblyState(definition,
       {

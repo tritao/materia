@@ -423,7 +423,7 @@ class TendingReachSolver {
     var valid = selection.valid, failedAt = selection.failedAt, failedReason = selection.failedReason;
     var transfers:Array<TendingReachTransfer> = [];
     if (valid) for (needed in ctx.transferRequests) {
-      var space:motionkit.planner.PlannerSpace =
+      var space:Null<motionkit.planner.PlannerSpace> =
         needed.role == Startup || needed.role == Calibration || needed.role == Reorientation
         ? startupSpace : needed.role == Exchange ? exchangeSpaces.get(needed.tool) : needed.role == ViseEntry
         ? viseSpaces.get(TendingReachGeometry.viseSpaceKey(TendingReachGeometry.requestSite(needed), needed.tool))

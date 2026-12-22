@@ -47,9 +47,9 @@ class SwitchSourceChecks {
 
   static function owner(scene:SceneArtifactData):Void {
     var controllers = scene.controllers;
-    check(controllers != null && controllers.length == 1
-      && controllers[0].kind == materia.project.CabinetKind.PressBrake,
-      "A passive switch needs its declared press cabinet");
+    if (controllers == null || controllers.length != 1
+      || controllers[0].kind != materia.project.CabinetKind.PressBrake)
+      throw "A passive switch needs its declared press cabinet";
     check(controllers[0].joints.length == 1 && controllers[0].joints[0] == "module/hinge"
       && controllers[0].sensors.length == 1 && controllers[0].sensors[0] == "module/contact",
       "The physical source wire owns the observed passive hinge and measured switch");

@@ -111,15 +111,17 @@ class ScrewdrivingMissionTests {
       "A job author cannot substitute another source fastening");
     var reusedSpare = ScrewdrivingMission.generate(found, (fastening) -> {
       var selected = job(fastening);
+      var pickup = selected.pickup;
+      if (pickup == null) throw "Missing pickup";
       selected.recovery = {
         replacement: {
           screw: "shared/spare",
           presenter: "reserve/nest",
           presentSensor: "reserve/present",
-          pickup: selected.pickup
+          pickup: pickup
         },
         rejectMember: "reject",
-        reject: selected.pickup
+        reject: pickup
       };
       return selected;
     });
@@ -127,15 +129,17 @@ class ScrewdrivingMissionTests {
       "A reserved replacement cannot supply two fastenings");
     var reusedPrimary = ScrewdrivingMission.generate(found, (fastening) -> {
       var selected = job(fastening);
+      var pickup = selected.pickup;
+      if (pickup == null) throw "Missing pickup";
       selected.recovery = {
         replacement: {
           screw: "work/flange/screw4",
           presenter: "reserve/nest",
           presentSensor: "reserve/present",
-          pickup: selected.pickup
+          pickup: pickup
         },
         rejectMember: "reject",
-        reject: selected.pickup
+        reject: pickup
       };
       return selected;
     });
@@ -145,15 +149,17 @@ class ScrewdrivingMissionTests {
     count = 0;
     var staged = ScrewdrivingMission.generate(found, (fastening) -> {
       var request = job(fastening);
+      var pickup = request.pickup;
+      if (pickup == null) throw "Missing pickup";
       request.recovery = {
         replacement: {
           screw: "reserve/" + fastening.screw.member,
           presenter: "reserve/nest",
           presentSensor: "reserve/present",
-          pickup: request.pickup
+          pickup: pickup
         },
         rejectMember: "reject",
-        reject: request.pickup
+        reject: pickup
       };
       return request;
     }, null, (_) -> 2);

@@ -10,12 +10,17 @@ import materia.assembly.AssemblyFrames as F;
 class HobberTrayMounts {
   public static function install(assembly:MachineAssembly, shell:GeneratedEnclosure, skeleton:HobberSkeleton):Void {
     var poses = assembly.solvedPoses(), casting = poses.get("machine/bed/casting"), i = 0;
+    if (casting == null) throw "Missing pose for machine/bed/casting";
+    var tablePlate = poses.get("machine/bed/tablePlate");
+    if (tablePlate == null) throw "Missing pose for machine/bed/tablePlate";
     // Group the clamps by the bed edge they hold: the two ends are named by the table they face (the column runs at the
     // other end), the long sides by the scene axis they face.
-    var tableX = F.compose(F.inverse(casting), poses.get("machine/bed/tablePlate")).x;
+    var tableX = F.compose(F.inverse(casting), tablePlate).x;
     for (row in skeleton.trayClampSeats()) {
       var parent = "machine/bed/" + row.id;
-      var seat = F.compose(poses.get(parent), assembly.memberConnectorFrame(parent, "top"));
+      var parentPose = poses.get(parent);
+      if (parentPose == null) throw "Missing pose for " + parent;
+      var seat = F.compose(parentPose, assembly.memberConnectorFrame(parent, "top"));
       var out = Math.abs(row.pose.y) > 300 ? F.transformVector(casting,
         0, row.pose.y < 0 ? -1 : 1, 0) : F.transformVector(casting,
         row.pose.x < 0 ? -1 : 1,

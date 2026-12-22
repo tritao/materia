@@ -83,8 +83,10 @@ class BendingRobotGeometry {
     assembly.connectPorts("arm-air", "air", "air", "arm", "compressedAir");
     assembly.exposePort("vacuumControl", "arm/tool/valve", "control");
     var scene = SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(assembly, "bending-reach")));
-    BendingCellMotion.configure(scene.assemblyDefinition, "arm/");
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Bending reach has no assembly definition";
+    BendingCellMotion.configure(definition, "arm/");
+    var converted = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var tool = source.tool;
     if (tool == null || tool.primaryFrame == null) throw "Bending reach needs the mounted primary contact frame";

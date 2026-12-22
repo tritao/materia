@@ -71,8 +71,14 @@ class MotorShaftBearingsPreview {
     var definitionByIdentity = new Map<String, String>();
     for (entry in example.components()) {
       var instance = instances.get(entry.id);
-      var identity = instance == null ? entry.component.designation : instance.definitionId.value
-        + ":" + MachineKitRecipes.component(instance).type.key(MachineKitRecipes.component(instance).values());
+      var identity = if (instance == null) {
+        entry.component.designation;
+      } else {
+        var component = MachineKitRecipes.component(instance);
+        var recipe = component.type;
+        if (recipe == null) throw 'Missing recipe type for "${entry.id}"';
+        instance.definitionId.value + ":" + recipe.key(component.values());
+      };
       var definitionId = definitionByIdentity.get(identity);
       if (definitionId == null) {
         definitionId = entry.id;

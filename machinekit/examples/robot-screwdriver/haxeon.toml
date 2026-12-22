@@ -4,7 +4,7 @@ sources = ["FasteningPreview.hx", "PickPlaceFastenCell.hx", "PickPlaceFastenMiss
 sourceRoots = [".", "../robot-arm", "../machine-tending"]
 scopeSourceRoots = false
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
 outputDir = "build"
 
 [package]
