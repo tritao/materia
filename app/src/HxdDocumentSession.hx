@@ -485,26 +485,35 @@ class HxdDocumentSession {
   /** Interpret sketch input in the part's display units. Only the HXD session publishes the solve and history. */
   public function editSketchDimension(sketchId:String, constraintId:String, text:String,
       expectedRevision:Int):Result<Void, String> {
-    final value = try sketchDimensionValue(sketchId, constraintId, text, expectedRevision);
-    return editField(constraintId, "length", value);
+    final value = try sketchDimensionEdit(sketchId, constraintId, text, expectedRevision);
+    return editField(constraintId, value.field, value.value);
   }
 
   public function sketchDimensionValue(sketchId:String, constraintId:String, text:String,
       expectedRevision:Int):Result<Value, String> {
+    final edit = try sketchDimensionEdit(sketchId, constraintId, text, expectedRevision);
+    return Ok(edit.value);
+  }
+
+  public function sketchDimensionEdit(sketchId:String, constraintId:String, text:String,
+      expectedRevision:Int):Result<{field:String, value:Value}, String> {
     final part = partDocument;
     if (part == null) return Err("A live HXD part is required");
     if (revision != expectedRevision || isDragging) return Err("Sketch changed while editing the dimension");
     final sketch = sceneNode(sketchId);
     final target = sceneNode(constraintId);
-    if (sketch == null || sketch.kind != "constrained" || target == null || target.parentId != sketchId
-      || (target.kind != "distance" && target.kind != "radius")) return Err("Unknown sketch dimension");
-    final row = inspectorRow(constraintId, "length");
+    if (sketch == null || sketch.kind != "constrained" || target == null || target.parentId != sketchId)
+      return Err("Unknown sketch dimension");
+    final field = cadkit.parametric.HxdSketch.dimensionField(target.kind);
+    if (field == null) return Err("Unknown sketch dimension");
+    final row = inspectorRow(constraintId, field);
     if (row == null || !row.isEditableLiteral) return Err("Edit the driving expression instead");
-    final input = DimensionInput.parse(text, ParameterKind.Length, part.part.length_unit);
+    final input = DimensionInput.parse(text, field == "angle" ? ParameterKind.Angle : ParameterKind.Length, part.part.length_unit);
     if (input.error != null) return Err(input.error);
     if (input.name != null || input.expression != null) return Err("Use HXD to author named dimensions");
+    if (field == "angle") return Ok({field:field, value:std.expression.Units.angle(input.canonical)});
     if (input.canonical <= 0) return Err("A driving length must be positive");
-    return Ok(std.expression.Units.lengthMm(input.canonical));
+    return Ok({field:field, value:std.expression.Units.lengthMm(input.canonical)});
   }
 
   /** Losslessly edit a literal field via `Binding.edit`, preserving comments, formatting, and formulas. */

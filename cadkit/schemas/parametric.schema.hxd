@@ -72,7 +72,8 @@ schema "part" {
     labels = 1
     children = [
       "point", "line", "arc", "circle", "fixed", "horizontal", "vertical",
-      "distance", "radius", "parallel", "perpendicular", "equal", "tangent", "coincident", "midpoint", "pointOn"
+      "distance", "radius", "parallel", "perpendicular", "equal", "tangent", "coincident", "midpoint", "pointOn",
+      "angle", "collinear", "concentric", "symmetric", "pointSymmetric"
     ]
     field "plane" { type = "String" default = "XY" }
     field "x" { type = "quantity:length" default = 0mm }
@@ -136,6 +137,34 @@ schema "part" {
     labels = 1
     field "entity" { type = "String" }
     field "length" { type = "quantity:length" }
+  }
+  block "angle" {
+    labels = 1
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+    field "angle" { type = "quantity:angle" }
+  }
+  block "collinear" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+  }
+  block "concentric" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+  }
+  block "pointSymmetric" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+    field "center" { type = "String" }
+  }
+  block "symmetric" {
+    labels = 0
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+    field "axis" { type = "String" }
   }
   block "parallel" {
     labels = 0

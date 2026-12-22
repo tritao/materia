@@ -11,6 +11,14 @@ import std.schema.BlockHeader;
 
 /** Project the typed part schema onto the same authored model used by SketchEditor. */
 class HxdSketch {
+  public static function dimensionField(kind:String):Null<String> {
+    return switch kind {
+      case "distance", "radius": "length";
+      case "angle": "angle";
+      default: null;
+    }
+  }
+
   static function id(header:BlockHeader):String {
     return header.id ?? throw new ParametricError('Missing persistent ID on sketch item ${header.kind}');
   }
@@ -39,6 +47,12 @@ class HxdSketch {
       sketch.addConstraint(SketchConstraint.distance(id(c.header), c.start, c.end, c.length.value / mmPerUnit));
     for (c in data.radius)
       sketch.addConstraint(SketchConstraint.radius(id(c.header), c.entity, c.length.value / mmPerUnit));
+    for (c in data.angle) sketch.addConstraint(SketchConstraint.angle(id(c.header), c.first, c.second, c.angle.value));
+    for (c in data.collinear) sketch.addConstraint(SketchConstraint.collinear(id(c.header), c.first, c.second));
+    for (c in data.concentric) sketch.addConstraint(SketchConstraint.concentric(id(c.header), c.first, c.second));
+    for (c in data.pointSymmetric)
+      sketch.addConstraint(SketchConstraint.pointSymmetric(id(c.header), c.first, c.second, c.center));
+    for (c in data.symmetric) sketch.addConstraint(SketchConstraint.symmetric(id(c.header), c.first, c.second, c.axis));
     for (c in data.parallel) sketch.addConstraint(SketchConstraint.parallel(id(c.header), c.first, c.second));
     for (c in data.perpendicular) sketch.addConstraint(SketchConstraint.perpendicular(id(c.header), c.first, c.second));
     for (c in data.equal) sketch.addConstraint(SketchConstraint.equal(id(c.header), c.first, c.second));

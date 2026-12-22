@@ -23,7 +23,7 @@ class SketchDraft {
     if (!profilesOnly) return true;
     return switch kind {
       case "coincident", "horizontal", "vertical", "auto", "parallel", "perpendicular", "tangent", "equal",
-          "midpoint", "fix": true;
+          "midpoint", "fix", "collinear", "concentric", "symmetric": true;
       default: false;
     }
   }
@@ -33,6 +33,7 @@ class SketchDraft {
     if (profilesOnly) for (c in source.constraints()) protectedConstraints.set(c.id, true);
     editor = new SketchEditor(source);
     editor.dragOnSelect = !profilesOnly;
+    editor.solveFromAuthored = profilesOnly;
   }
 
   /** Undo and redo can replace the editor's session. */

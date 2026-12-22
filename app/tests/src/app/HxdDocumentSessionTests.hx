@@ -675,6 +675,138 @@ part "Mini Block" #c001 {
     check(part.scene.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
   }
 
+  static function tangentChain(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/lug.part.hxd");
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    pickTool(part, "line");
+    sketchClick(part, -40, 0, 0.05);
+    scene.sketchPointer(1, -30, 0, 0.05);
+    check(scene.sketchKey("Tab") && scene.sketchKey("0") && scene.sketchKey("Enter"), "type horizontal angle");
+    check(scene.sketchKey("a") && scene.sketchToolName() == "line", "switch to tangent segment within chain");
+    sketchClick(part, -25, 5, 0.05);
+    check(scene.sketchKey("l"), "resume straight segments");
+    sketchClick(part, -40, 0, 0.05);
+    publishSketch(part);
+    final path = std.process.Environment.temporaryDirectory().join("tangent-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    session.save(path);
+    defer Files.delete(path).unwrap();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Missing curve");
+    check(loaded.beginSketch(), "reopen tangent chain");
+    final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing tangent chain");
+    final angle = sketch.constraints().find(c -> c.kind == "angle") ?? throw new Exception("Missing angle");
+    check(sketch.entities().find(e -> e.id == angle.first && e.construction) != null
+      && sketch.constraints().find(c -> c.kind == "tangent" && c.first == angle.second) != null,
+      "angle axis and tangent share the correct references");
+    loaded.cancelSketch();
+
+    // Off-axis pointer positions trigger horizontal inference. Warm starts used to
+    // place this free arc differently from a fresh solve of the same source.
+    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    final free = session.scene.part ?? throw new Exception("Missing second part");
+    drawProfile(free, "line", -38.112, -4.58, -25.16, -4.388, false, 0.3);
+    check(session.scene.sketchKey("a"), "tangent shortcut after inference");
+    sketchClick(free, -23.043, 7.179, 0.3);
+    check(session.scene.sketchKey("l"), "return to straight edge");
+    sketchClick(free, -38.112, -4.58, 0.3);
+    publishSketch(free);
+    check(free.current.source.indexOf("tangent #") >= 0, "persist inferred tangent cut");
+  }
+
+  static function arcDraft(root:String, clockwise:Bool):Void {
+    final path = std.process.Environment.temporaryDirectory().join("arcs-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(path);
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    function volume(host:HxdPartProject):Float
+      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    final initial = volume(part);
+    final sign = clockwise ? -1 : 1;
+    check(part.beginSketch() && scene.sketchKey("a") && scene.sketchToolName() == "arc", "arc shortcut");
+    sketchClick(part, -30, 0, 0.05);
+    scene.sketchPointer(1, -24, 0, 0.05);
+    check(scene.sketchKey("5") && scene.sketchKey("Enter"), "set arc radius");
+    scene.sketchPointer(1, -30, sign*6, 0.05);
+    check(scene.sketchKey("9") && scene.sketchKey("0") && scene.sketchKey("Enter"), "set arc sweep");
+    drawProfile(part, "line", -30, sign*5, -25, 0, false, 0.05);
+    publishSketch(part);
+    final after = part.current.source;
+    check(after.indexOf("clockwise = " + clockwise) >= 0 && after.indexOf("angle = " + sign*90 + "deg") >= 0,
+      "direction and signed angular quantity");
+    near(volume(part), initial - (Math.PI/4 - 0.5)*25*12, "circular segment cut");
+    check(session.document.undo() && part.current.source == source && session.document.redo(), "arc history");
+    session.save();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Missing arc part");
+    check(loaded.current.source == after && loaded.beginSketch(), "reopened arc");
+    final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing arc draft");
+    final arc = sketch.entities().find(e -> e.kind == "arc" && e.id != "24") ?? throw new Exception("Missing arc");
+    check(arc.clockwise == clockwise, "arc orientation");
+    final sweep = sketch.constraints().find(c -> c.kind == "angle") ?? throw new Exception("Missing sweep");
+    near(sweep.value, sign*Math.PI/2, "signed radians", 1e-8);
+    check(session.scene.sketchBeginDimensionEdit(sweep.id), "open sweep from label");
+    if (clockwise) check(session.scene.sketchKey("-"), "negative sweep");
+    check(session.scene.sketchKey("6") && session.scene.sketchKey("0") && session.scene.sketchKey("Enter"), "change sweep");
+    publishSketch(loaded);
+    near(volume(loaded), initial - (Math.PI/3 - Math.sin(Math.PI/3))*25*6, "edited sweep");
+    check(loaded.editDimension("a1", sweep.id, "" + sign*90, loaded.revision).unwrap(), "restore sweep in degrees");
+    near(volume(loaded), initial - (Math.PI/4 - 0.5)*25*12, "restored sweep");
+    final row = app.editor.PartInspector.rows(loaded).find(r -> r.id == "part." + sweep.id + ".angle")
+      ?? throw new Exception("Missing sweep inspector");
+    final commit = row.commit ?? throw new Exception("Missing edit");
+    final context = new haxeon.ui.core.Command.CommandContext(session.document);
+    check(commit(context, Float(sign * 60), null).isApplied(), "inspector edits degrees");
+    near(volume(loaded), initial - (Math.PI/3 - Math.sin(Math.PI/3))*25*6, "inspector sweep");
+    check(session.document.undo(), "undo inspector edit");
+    Files.writeText(path, after.replace("angle = " + sign*90 + "deg", "angle = " + sign*45 + "deg * 2")).unwrap();
+    session.open(path);
+    check(!session.scene.sketchBeginDimensionEdit(sweep.id), "protect computed angle");
+  }
+
+  static function geometricConstraints(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/lug.part.hxd");
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing lug");
+    drawProfile(part, "guide", -40, 0, -30, 0, true);
+    drawProfile(part, "guide", -20, 0, -10, 0, true);
+    drawProfile(part, "guide", -30, -10, -30, 10, true);
+    pickTool(part, "select");
+    final pick = (scene.sketchEditor() ?? throw new Exception("Missing editor")).selection;
+    function constrain(kind:String, points:Array<String>, entities:Array<String>):Void {
+      pick.clear();
+      for (id in points) pick.selectPoint(id, true);
+      for (id in entities) pick.selectEntity(id, true);
+      check(scene.sketchCommand("constrain", kind), kind + " " + scene.sketchMessage());
+    }
+    constrain("collinear", [], ["line0", "line1"]);
+    constrain("concentric", [], ["24", "25"]);
+    constrain("symmetric", ["p0", "p2"], ["line2"]);
+    constrain("symmetric", ["p0", "p2", "p1"], []);
+    publishSketch(part);
+    final path = std.process.Environment.temporaryDirectory().join("relations-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    session.save(path);
+    defer Files.delete(path).unwrap();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Missing guide part");
+    check(loaded.beginSketch(), "reopen relations");
+    final relations = (session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing guides")).constraints();
+    check(relations.find(c -> c.kind == "collinear" && c.first == "d6" && c.second == "d7") != null
+      && relations.find(c -> c.kind == "concentric" && c.first == "24" && c.second == "25") != null
+      && relations.find(c -> c.kind == "symmetric" && c.third == "d8") != null
+      && relations.find(c -> c.kind == "pointSymmetric" && c.third == "d1") != null, "preserve all relation targets");
+    loaded.cancelSketch();
+  }
+
   static function lineChain(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("chain-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
@@ -690,13 +822,13 @@ part "Mini Block" #c001 {
     final initial = volume(part);
     check(part.beginSketch() && scene.sketchKey("l"), "line shortcut");
     final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
-    check(!scene.sketchKey("a") && !scene.sketchKey("ctrl+v") && !scene.sketchSetTool("tool:spline")
-      && !scene.sketchSupportsCommand("constrain", "symmetric") && !scene.sketchCommand("constrain", "collinear")
+    check(!scene.sketchKey("u") && !scene.sketchKey("ctrl+v") && !scene.sketchSetTool("tool:spline")
+      && !scene.sketchSupportsCommand("constrain", "unknown") && !scene.sketchCommand("construction")
       && scene.sketchToolName() == "line", "unsupported inputs leave the line active");
     sketchClick(part, -40, -5, 0.05);
     scene.sketchPointer(1, -32, -5, 0.05);
-    check(editor.hud.fields().length == 1 && scene.sketchKey("1") && scene.sketchKey("0") && scene.sketchKey("Enter"),
-      "type the first edge length without an unsupported angle field");
+    check(editor.hud.fields().length == 2 && scene.sketchKey("1") && scene.sketchKey("0") && scene.sketchKey("Enter"),
+      "type the first edge length");
     sketchClick(part, -30, 5, 0.05);
     check(part.applySketch().isErr() && part.sketchMessage != "" && part.editingSketch && part.current.source == source
       && !session.document.canUndo, "open chain cannot publish");
@@ -1033,6 +1165,10 @@ part "Mini Block" #c001 {
     final root = repoRoot();
     sketchProfiles(root);
     sketchRelationships(root);
+    geometricConstraints(root);
+    arcDraft(root, false);
+    arcDraft(root, true);
+    tangentChain(root);
     lineChain(root);
     mixedSketch(root, false);
     mixedSketch(root, true);

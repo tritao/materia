@@ -122,8 +122,9 @@ class HxdPartProject implements std.Observable {
     if (view == null) return false;
     final node = current.sceneNode(id);
     if (node != null) {
-      if (node.parentId != view.id || (node.kind != "distance" && node.kind != "radius")) return false;
-      if (current.inspectorRow(id, "length")?.isEditableLiteral != true) {
+      final field = cadkit.parametric.HxdSketch.dimensionField(node.kind);
+      if (node.parentId != view.id || field == null) return false;
+      if (current.inspectorRow(id, field)?.isEditableLiteral != true) {
         report("Edit the driving expression instead");
         return false;
       }
@@ -155,8 +156,8 @@ class HxdPartProject implements std.Observable {
 
   public function editDimension(sketchId:String, id:String, text:String, expected:Int):Result<Bool, String> {
     if (expected != revision) return Err("The part changed while editing");
-    final value = try current.sketchDimensionValue(sketchId, id, text, current.revision);
-    return edit(id, "length", value, expected);
+    final value = try current.sketchDimensionEdit(sketchId, id, text, current.revision);
+    return edit(id, value.field, value.value, expected);
   }
 
   public function edit(id:String, field:String, value:Value, expected:Int):Result<Bool, String> {

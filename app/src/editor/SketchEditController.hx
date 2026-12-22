@@ -194,7 +194,7 @@ class SketchEditController implements Observable {
 
   public function supportsTool(name:String):Bool {
     if (draft?.profilesOnly != true) return true;
-    return ["select", "line", "circle", "rectangle", "guide", "move", "contour"].contains(name);
+    return ["select", "line", "arc", "circle", "rectangle", "guide", "move", "contour"].contains(name);
   }
 
   public function removal():Null<cadkit.sketch.edit.ContourRemoval> {
@@ -268,7 +268,14 @@ class SketchEditController implements Observable {
     if (current == null) return false;
     if (draft?.profilesOnly == true && current.editingDimension == null) {
       final action = SketchKeymap.actionFor(name);
-      if (action != null && action.startsWith("tool:")) return setTool(action);
+      if (action != null && action.startsWith("tool:")) {
+        // An active chain or arc gets its mode shortcuts before the global tool bindings.
+        if (current.tool().key(current, name)) {
+          changed();
+          return true;
+        }
+        return setTool(action);
+      }
       if (action == "undo") return undo();
       if (action == "redo") return redo();
       if (action == "delete" && !current.hud.hasInput()) return setTool("tool:contour");

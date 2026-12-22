@@ -135,7 +135,7 @@ another dimension to include it in the same draft. **Escape** stops typing.
 Use **Apply** above the sketch to regenerate the part, or **Cancel** to discard
 the entire draft. Finish the draft before saving, switching sketches or editing
 the inspector. Viewport numbers use the part’s length unit. The inspector shows
-accepted lengths in millimetres and marks formulas with **(fx)**. Change those
+accepted lengths in millimetres, angles in degrees and marks formulas with **(fx)**. Change those
 formulas in the source.
 
 **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo draft steps while editing. After
@@ -153,8 +153,15 @@ dimension to edit it, including a dimension on a newly drawn profile.
 
 - **Line** (**L**) starts a chain. Click each corner, then click the starting
   point to close it. To set a length, move the pointer in the desired direction,
-  type the length and press **Enter**. An open chain stays editable if Apply
+  type the length and press **Enter**. **Tab** switches between length and
+  angle. During a chain, **A** starts a tangent arc and **L** resumes straight
+  segments. An open chain stays editable if Apply
   fails. Choose **Line** again and snap to an endpoint to continue it.
+- **Arc** takes a center, a start point and an end point. Move the pointer
+  around the center in the intended direction. You can type the radius after
+  choosing the center and the sweep in degrees after choosing the start.
+  Use **Enter** to accept each number. A clockwise sweep is stored as a
+  negative angle between construction radii.
 - **Circle** takes two clicks, first the center and then a point on the rim.
 - **Rectangle** takes two opposite corners in the selected sketch plane.
 - **Guide** adds a dashed construction line. Its points can drive profiles
@@ -188,6 +195,9 @@ Choose **Select** and Shift-click to select multiple points or curves. In the
 **Sketch** panel, choose **Parallel** for opposite edges or **Equal** for two
 sides of a square. **Coincident** joins two points or holds a point on a curve.
 **Auto** makes a line horizontal or vertical according to its current direction.
+**Collinear** aligns two lines and **Concentric** gives circles or arcs the
+same center. For **Symmetric**, select two points and a line to mirror across
+that line, or select a third point as the center of symmetry.
 
 The solver shows the remaining degrees of freedom. Click a symbol or a row in
 the constraint list to select the relationship. **Show** selects constraints

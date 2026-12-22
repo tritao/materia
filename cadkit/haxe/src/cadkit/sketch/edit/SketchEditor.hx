@@ -29,6 +29,8 @@ class SketchEditor {
   /** Snapping on or off (Ctrl on a pointer event turns it off for that event). */
   public var snapping:Bool = true;
   public var dragOnSelect:Bool = true;
+  /** Use authored coordinates when the document reproduces edits without a prior solution. */
+  public var solveFromAuthored:Bool = false;
   /** The draft's session (replaced when an undo or redo restores an earlier draft, so do not keep it). */
   public var session(default, null):SketchSession;
   private var undoStack:Array<SketchHistoryEntry> = [];
@@ -102,7 +104,7 @@ class SketchEditor {
 	*/
   public function edit(label:String, change:ConstrainedSketch->Void, ?key:String, reseed:Bool = false):Bool {
     var before = current();
-    var solved = session.edit(change, reseed);
+    var solved = session.edit(change, reseed || solveFromAuthored);
     cachedSketch = null;
     record(label, before, key);
     redoStack = [];

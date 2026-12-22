@@ -63,7 +63,7 @@ Both paths already use CadKit's ConstrainedSketch, solver and geometry. Keep tho
 compares the opening and final snapshots. It maps temporary IDs together, stages
 structural changes, then resolves literal edits against the updated source.
 The owner checks regenerated points and radii before installing history.
-The HXD tool set currently covers Select, Line, Rectangle, Circle, Guide, Move and
+The HXD tool set currently covers Select, Line, Arc, Rectangle, Circle, Guide, Move and
 Remove contour. Ordinary CAD selection and deletion remain available.
 
 ### 4. Open existing constraints and tools incrementally
@@ -73,7 +73,8 @@ Remove contour. Ordinary CAD selection and deletion remain available.
 
 The shared panel and command dispatcher use the same availability checks. HXD
 supports coincident (including point on curve), horizontal, vertical, auto,
-parallel, perpendicular, tangent, equal, midpoint and fix. The solver panel
+parallel, perpendicular, tangent, equal, midpoint, fix, collinear, concentric
+and symmetry about a line or point. The solver panel
 shows degrees of freedom, constraints and suggested repairs. Automatic repairs
 may remove only constraints created in the current HXD draft. Explicit contour
 removal still requires confirmation.
@@ -85,13 +86,26 @@ symbols, degrees of freedom and undoable conflict repair in both draft modes.
 
 ### Remaining HXD coverage
 
-- [ ] Extend the [schema](../../cadkit/schemas/parametric.schema.hxd), reader
+- [x] Extend the [schema](../../cadkit/schemas/parametric.schema.hxd), reader
   and writer together for angle, collinear, concentric and symmetric constraints.
-  Keep angle entry unavailable until the construction axis and angle round-trip.
-- [ ] Support authoring arcs after testing direction, tangent chains and the
+  HXD stores angular quantities with units. CadKit uses radians and the editor
+  displays degrees. Line and arc dimensions refer to construction lines by ID.
+- [x] Support authoring arcs after testing direction, tangent chains and the
   arc tool's numeric fields. Existing arc blocks remain readable.
 - [ ] Check every generated constraint and reference before enabling paste,
   general dimension creation, automatic full definition or construction toggles.
+- [ ] In Haxeon’s shared schema writer, shorten converted literals when the
+  shorter text evaluates to exactly the same quantity. For example, a −60°
+  edit can currently serialize as `-59.99999999999999deg`.
+
+### Reproducing the preview
+
+HXD files store authored coordinates and constraints. An underconstrained sketch
+can settle into different positions if a previous solution is used as the
+starting point. HXD drafts solve each accepted edit from authored coordinates,
+as reopening the source does. CAD retains its previous-solution behavior.
+The final geometry comparison still guards publication. Regression cases cover
+a clockwise sweep edit and a tangent chain with an inferred horizontal edge.
 
 ## Completion standard
 

@@ -18,24 +18,26 @@ class PartInspector {
       for (row in session.inspectorRows(node.id)) {
         if (!row.isSet) continue;
         switch row.evaluatedValue {
-          case Number(mm, dimension) if (dimension == Units.LENGTH):
+          case Number(amount, dimension) if (dimension == Units.LENGTH || (node.kind == "angle" && dimension == Units.ANGLE)):
+            final angular = dimension == Units.ANGLE;
+            final displayed = angular ? amount * 180 / Math.PI : amount;
             final options = new PropertyDescriptorOptions();
             options.category = node.label == "" ? node.kind + " #" + node.id : node.label;
-            options.unit = "mm";
+            options.unit = angular ? "deg" : "mm";
             options.readOnly = project.editingSketch || !row.isEditableLiteral;
             options.recordHistory = false;
             final field = row.fieldName;
             options.commit = (_, value, _) -> switch value {
-              case Float(amount): switch project.edit(node.id, field, Units.lengthMm(amount), revision) {
+              case Float(amount): switch project.edit(node.id, field, angular ? Units.angleDeg(amount) : Units.lengthMm(amount), revision) {
                 case Ok(true): Applied;
                 case Ok(false): Unchanged;
                 case Err(reason): Rejected(reason);
               };
-              default: Rejected("Enter a length in mm");
+              default: Rejected(angular ? "Enter an angle in degrees" : "Enter a length in mm");
             };
             final label = field.substr(0, 1).toUpperCase() + field.substr(1) + (row.isFormula ? " (fx)" : "");
             properties.push(new PropertyDescriptor("part." + node.id + "." + field, label, PropertyType.Float,
-              () -> PropertyValue.Float(mm), (_, _) -> {}, options));
+              () -> PropertyValue.Float(displayed), (_, _) -> {}, options));
           default:
         }
       }

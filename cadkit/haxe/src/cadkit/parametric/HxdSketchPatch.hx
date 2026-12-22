@@ -39,7 +39,7 @@ class HxdSketchPatch {
     if (parent == null || parent.kind != "constrained") return Err("Missing sketch");
     final target:std.document.Block = parent;
     final structure:Array<StructureEdit> = [];
-    final changes:Array<{id:String, name:String, amount:Float}> = [];
+    final changes:Array<{id:String, name:String, value:Value}> = [];
     final mm = spatialkit.LengthUnit.millimetresPerUnit(part.part.length_unit);
     final points = [for (p in original.points()) p.id => p];
     final edges = [for (e in original.entities()) e.id => e];
@@ -56,7 +56,9 @@ class HxdSketchPatch {
     }
     function add(text:String):Void structure.push(Insert(target, text));
     function length(value:Float):String return '${value * mm}mm';
-    function change(id:String, name:String, amount:Float):Void changes.push({id:id, name:name, amount:amount * mm});
+    function change(id:String, name:String, amount:Float):Void changes.push({
+      id:id, name:name, value:name == "angle" ? std.expression.Units.angle(amount) : std.expression.Units.lengthMm(amount * mm)
+    });
     for (p in candidate.points()) {
       final old = points.get(p.id);
       final id = assign(p.id, old != null);
@@ -77,6 +79,8 @@ class HxdSketchPatch {
         case "line":
           final construction = e.construction ? " construction = true" : "";
           add('line #$id { start = "${ref(e.first)}" end = "${ref(e.second)}"$construction }');
+        case "arc" if (!e.construction):
+          add('arc #$id { center = "${ref(e.first)}" start = "${ref(e.second)}" end = "${ref(e.third)}" clockwise = ${e.clockwise} }');
         case "circle" if (!e.construction):
           add('circle #$id { center = "${ref(e.first)}" radius = ${length(e.radius)} }');
         default: return Err("Unsupported entity " + e.kind);
@@ -86,11 +90,11 @@ class HxdSketchPatch {
       final old = constraints.get(c.id);
       final id = assign(c.id, old != null);
       if (old == c) continue;
-      if (c.reference || c.inactive || c.third != null) return Err("Unsupported sketch constraint");
+      if (c.reference || c.inactive || (c.third != null && c.kind != "symmetric" && c.kind != "pointSymmetric")) return Err("Unsupported sketch constraint");
       if (old != null) {
-        if (old.first != c.first || old.second != c.second || old.kind != c.kind
-            || (c.kind != "distance" && c.kind != "radius")) return Err('Unsupported change to constraint #$id');
-        if (old.value != c.value) change(id, "length", c.value);
+        final field = HxdSketch.dimensionField(c.kind);
+        if (field == null || old.first != c.first || old.second != c.second || old.kind != c.kind) return Err('Unsupported change to constraint #$id');
+        if (old.value != c.value) change(id, field, c.value);
         continue;
       }
       final first = ref(c.first);
@@ -100,7 +104,13 @@ class HxdSketchPatch {
         case "midpoint", "pointOn":
           final field = c.kind == "midpoint" ? "line" : "entity";
           add('${c.kind} #$id { point = "$first" $field = "${ref(c.second)}" }');
-        case "parallel", "perpendicular", "equal", "tangent", "coincident":
+        case "angle":
+          add('angle "Angle $id" #$id { first = "$first" second = "${ref(c.second)}" angle = ${c.value * 180 / Math.PI}deg }');
+        case "pointSymmetric":
+          add('pointSymmetric #$id { first = "$first" second = "${ref(c.second)}" center = "${ref(c.third)}" }');
+        case "symmetric":
+          add('symmetric #$id { first = "$first" second = "${ref(c.second)}" axis = "${ref(c.third)}" }');
+        case "collinear", "concentric", "parallel", "perpendicular", "equal", "tangent", "coincident":
           add('${c.kind} #$id { first = "$first" second = "${ref(c.second)}" }');
         case "radius": add('radius "Radius $id" #$id { entity = "$first" length = ${length(c.value)} }');
         case "distance":
@@ -125,7 +135,7 @@ class HxdSketchPatch {
       if (field == null) return Err('Missing field #${item.id}.${item.name}');
       switch field.expression {
         case Decimal(_, _), Negative(Decimal(_, _)):
-          edits.push({field:field, value:std.expression.Units.lengthMm(item.amount)});
+          edits.push({field:field, value:item.value});
         default: return Err('Edit the expression for #${item.id}.${item.name}');
       }
     }
