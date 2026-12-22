@@ -188,15 +188,7 @@ jobs:
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DBUILD_TESTING=ON
           cmake --build build/ci-asan/motionkit --parallel "$(nproc)"
-          # Upstream EAIK (v1.2.2) IKS::General_Robot (CPP/src/IK/IKS.h:26) lacks a virtual destructor,
-          # triggering ASan new-delete-type-mismatch when destroying General_6R (zero leaks verified).
-          # Upstream Ruckig (v0.19.4) VelocityThirdOrderStep1::valid_profiles is std::array<Profile, 3>
-          # (include/ruckig/velocity.hpp:22), causing stack-buffer-overflow at
-          # src/ruckig/velocity_third_step1.cpp:50 when af != 0; skip only motionkit_path_timing_shaper
-          # under ASan until Ruckig is patched (it still runs in native-ctest Release).
-          ASAN_OPTIONS="$ASAN_OPTIONS:new_delete_type_mismatch=0" \
-            ctest --test-dir build/ci-asan/motionkit --output-on-failure --parallel "$(nproc)" \
-              -E '^motionkit_path_timing_shaper$'
+          ctest --test-dir build/ci-asan/motionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test scenekit/scene, scene_interaction, and simkit/sim_core (ASan+UBSan)
         run: |
           cmake -S simkit -B build/ci-asan/simkit -G Ninja \
