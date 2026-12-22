@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.Length;
 import haxeon.ui.style.StyleType;
 import haxeon.ui.core.Component;
 import gearkit.GearMeasurement;
@@ -276,7 +277,7 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
   static function n(value:Float):String return HobbingReportData.number(value);
   static function text(key:String, value:String, color:Color):Keyed {
     var style = flow();
-    return new Keyed(key, new Text(value, style, color, TextStyleOverride.text(12)));
+    return new Keyed(key, new Text(value, style, color, TextStyleOverride.text(Length.px(12))));
   }
   static function flow():LayoutStyle {
     var style = new LayoutStyle();
@@ -288,7 +289,7 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
     style.childGap = 6;
     style.padding = new Insets(10, 10, 10, 10);
     style.background = tokens.surfaceRaised;
-    style.radiusTopLeft = style.radiusTopRight = style.radiusBottomLeft = style.radiusBottomRight = 6;
+    style.radius = haxeon.ui.CornerRadii.all(6);
     return style;
   }
 }
@@ -336,8 +337,9 @@ private struct ReportPlot implements Component implements Equatable {
       model.addSeries(series);
     }
     model.setRange(null, null, minimumY, maximumY);
-    var plot = new PlotView(model, style, label);
-    plot.setAppearance(tokens.surfaceSunken, tokens.border, tokens.textSecondary, 4, 10);
+    var plot = new PlotView(model, style, label,
+      appearance: new haxeon.ui.plotting.PlotView.PlotAppearance(tokens.surfaceSunken, tokens.border,
+      tokens.textSecondary, 4, 10));
     return context.build(plot);
   }
 }

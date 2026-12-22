@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.Length;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -13,15 +14,10 @@ class DocumentPathLabel implements View {
   final value:String;
   final label:MiddleEllipsisText;
 
-  /** Whether the last layout had to shorten the path. */
-  public var truncated(get, never):Bool;
-
   public function new(value:String) {
     this.value = value;
-    label = new MiddleEllipsisText(value, true, TextStyleOverride.text(12));
+    label = new MiddleEllipsisText(value, true, TextStyleOverride.text(Length.px(12)));
   }
-
-  function get_truncated():Bool return label.truncated;
 
   public static function documentPath(session:app.ProjectDocumentSession):String {
     var path = session.path == null ? session.projectReference : session.path;
@@ -29,6 +25,6 @@ class DocumentPathLabel implements View {
   }
 
   public function build(context:BuildContext):ViewRoot
-    return new Tooltip(label, new Text(value), fillAnchor: true, showWhen: () -> label.truncated)
+    return new Tooltip(label, new Text(value), fillAnchor: true, onlyWhenTruncated: true)
       .build(context);
 }

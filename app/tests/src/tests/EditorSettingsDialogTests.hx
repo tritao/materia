@@ -10,8 +10,8 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import haxeon.ui.settings.SettingsPanel;
-import haxeon.ui.settings.ShortcutsPanel;
+import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
+import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
 import haxeon.ui.theme.Theme;
 
 /** The Editor Settings dialog: opening, editing, resetting and closing it in a laid-out editor. */
@@ -174,14 +174,14 @@ import haxeon.ui.theme.Theme;
   static function shortcutButton(root:RenderNode, command:String):Null<RenderNode> return shortcutControl(root,
     command);
 
-  static function shortcuts(editor:ReferenceEditorApp):ShortcutsPanel {
-    var open:Null<ShortcutsPanel> = editor.shortcutsPanel;
+  static function shortcuts(editor:ReferenceEditorApp):ShortcutsPanelController {
+    var open:Null<ShortcutsPanelController> = editor.shortcutsPanel;
     if (open == null) throw "the shortcuts tab is not open";
     return open;
   }
 
-  static function panel(editor:ReferenceEditorApp):SettingsPanel {
-    var open:Null<SettingsPanel> = editor.settingsPanel;
+  static function panel(editor:ReferenceEditorApp):SettingsPanelController {
+    var open:Null<SettingsPanelController> = editor.settingsPanel;
     if (open == null) throw "the settings dialog is not open";
     return open;
   }

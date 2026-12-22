@@ -1,6 +1,7 @@
 package app.editor;
 
 import app.editor.ExampleBrowser.ExampleFamily;
+import haxeon.ui.Length;
 import haxeon.ui.widgets.controls.SearchField;
 
 import app.Main.ReferenceEditorApp;
@@ -36,11 +37,11 @@ import haxeon.ui.widgets.text.Text;
     var tokens = app.appearance.theme.tokens;
     var interactive = app.startLoading == null && !app.documents.blocked();
     var rows:Array<Keyed> = [new Keyed("title",
-      new Text("Start", null, tokens.textPrimary, TextStyleOverride.text(22.0)))];
+      new Text("Start", null, tokens.textPrimary, TextStyleOverride.text(Length.px(22.0))))];
     var loading = app.startLoading;
     if (loading != null) rows.push(new Keyed("loading", loadingRow(app, loading)));
     else if (app.startFailure != null) rows.push(new Keyed("failure",
-      new Text(app.startFailure, null, tokens.danger, TextStyleOverride.text(13.0))));
+      new Text(app.startFailure, null, tokens.danger, TextStyleOverride.text(Length.px(13.0)))));
 
     rows.push(new Keyed("new-heading", app.sectionHeading("NEW FILE")));
     rows.push(new Keyed("new",
@@ -76,7 +77,7 @@ import haxeon.ui.widgets.text.Text;
       recentCards.length == 0 ? new Text("Files you open or save appear here.",
       null,
       tokens.textSecondary,
-      TextStyleOverride.text(12.0)) : cardRow(recentCards)));
+      TextStyleOverride.text(Length.px(12.0))) : cardRow(recentCards)));
 
     rows.push(new Keyed("examples-heading", app.sectionHeading("EXAMPLES")));
     var browser = app.startExamples;
@@ -103,7 +104,7 @@ import haxeon.ui.widgets.text.Text;
       new Text(count + (count == 1 ? " example" : " examples"),
       null,
       tokens.textSecondary,
-      TextStyleOverride.text(12.0))));
+      TextStyleOverride.text(Length.px(12.0)))));
     var contentWidth = Math.max(1.0, width - 48.0);
     var cardWidth = Math.min(CARD_WIDTH, contentWidth);
     var columns = Math.max(1.0, Math.floor((contentWidth + 10.0) / (CARD_WIDTH + 10.0))).toInt();
@@ -113,7 +114,7 @@ import haxeon.ui.widgets.text.Text;
       var categoryFamilies = [for (family in families) if (family.category == category) family];
       if (categoryFamilies.length == 0) continue;
       if (browser.category == "All") rows.push(new Keyed("category-heading:" + category,
-        new Text(category, null, tokens.textPrimary, TextStyleOverride.text(18.0))));
+        new Text(category, null, tokens.textPrimary, TextStyleOverride.text(Length.px(18.0)))));
       var singles:Array<Keyed> = [];
       var groupedFamilies:Array<ExampleFamily> = [];
       for (family in categoryFamilies) {
@@ -129,7 +130,7 @@ import haxeon.ui.widgets.text.Text;
         cardGrid(singles, columns)));
       for (family in groupedFamilies) {
         rows.push(new Keyed("family-heading:" + family.id,
-          new Text(family.title, null, tokens.textSecondary, TextStyleOverride.text(14.0))));
+          new Text(family.title, null, tokens.textSecondary, TextStyleOverride.text(Length.px(14.0)))));
         var variants = [for (entry in family.examples) new Keyed(entry.id,
           exampleCard(app, family, entry, cardWidth, true, interactive))];
         rows.push(new Keyed("family:" + family.id, cardGrid(variants, columns)));
@@ -141,7 +142,7 @@ import haxeon.ui.widgets.text.Text;
         ? "No bundled examples were found next to this build." : "No examples match. Try another search or category.",
         null,
         tokens.textSecondary,
-        TextStyleOverride.text(12.0))));
+        TextStyleOverride.text(Length.px(12.0)))));
       if (available.length > 0) rows.push(new Keyed("clear", new Button("Clear filters", null, () -> {
         browser.search("");
         browser.selectCategory("All");
@@ -192,7 +193,8 @@ import haxeon.ui.widgets.text.Text;
     detailsStyle.childGap = 4.0;
     detailsStyle.padding = new Insets(10.0, 10.0, 10.0, 10.0);
     detailsStyle.width = LayoutAxis.grow();
-    var details = [new Keyed("title", new Text(title, null, tokens.textPrimary, TextStyleOverride.text(14.0)))];
+    var details = [new Keyed("title",
+      new Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
     details = details.concat(description(app, entry.description, exampleBadge(entry)));
     var actionLabel = switch (entry.kind) {
       case Project(_):
@@ -205,8 +207,8 @@ import haxeon.ui.widgets.text.Text;
     actionStyle.childGap = 4.0;
     details.push(new Keyed("open-label",
       new Row([
-        new Keyed("label", new Text(actionLabel, null, tokens.accent, TextStyleOverride.text(12.0))),
-        new Keyed("icon", new Icon(IconName.ArrowRight, 12.0, tokens.accent))
+        new Keyed("label", new Text(actionLabel, null, tokens.accent, TextStyleOverride.text(Length.px(12.0)))),
+        new Keyed("icon", new Icon(IconName.ArrowRight, Length.px(12.0), tokens.accent))
       ],
       actionStyle)));
     var labelStyle = new LayoutStyle();
@@ -256,7 +258,7 @@ import haxeon.ui.widgets.text.Text;
     rowStyle.childGap = 10.0;
     var items:Array<Keyed> = [
       new Keyed("spinner", new Spinner("Opening " + entry.title)),
-      new Keyed("text", new Text(text, null, tokens.accent, TextStyleOverride.text(13.0)))
+      new Keyed("text", new Text(text, null, tokens.accent, TextStyleOverride.text(Length.px(13.0))))
     ];
     if (status != null) {
       var cancel = new Button("Cancel", null, () -> app.cancelExampleLoad(), !status.cancelling,
@@ -301,9 +303,9 @@ import haxeon.ui.widgets.text.Text;
       lines:Array<String>, tag:Null<String>):Array<Keyed> {
     var secondary = app.appearance.theme.tokens.textSecondary;
     var result:Array<Keyed> = [for (index in 0...lines.length) new Keyed("line:" + index,
-      new Text(lines[index], null, secondary, TextStyleOverride.text(12.0)))];
+      new Text(lines[index], null, secondary, TextStyleOverride.text(Length.px(12.0))))];
     if (tag != null) result.push(new Keyed("tag",
-      new Text(tag, null, app.appearance.theme.tokens.accent, TextStyleOverride.text(11.0))));
+      new Text(tag, null, app.appearance.theme.tokens.accent, TextStyleOverride.text(Length.px(11.0)))));
     return result;
   }
 

@@ -1,6 +1,7 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
+import haxeon.ui.Length;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.BuildContext;
@@ -68,7 +69,8 @@ import haxeon.ui.widgets.text.Text;
     app.treeModel.onVisibilityChanged = app.invalidateView;
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];
     if (app.simulation.isActive()) rows.push(new Keyed("simulation-hint",
-      new Text(SIMULATION_LOCK_HINT, null, app.appearance.theme.tokens.textSecondary, TextStyleOverride.text(12.0))));
+      new Text(SIMULATION_LOCK_HINT, null, app.appearance.theme.tokens.textSecondary,
+      TextStyleOverride.text(Length.px(12.0)))));
     return new Column(rows.concat([new Keyed("actions",
       new Row([
         new Keyed("add", addButton),

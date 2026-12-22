@@ -90,8 +90,8 @@ class ToolServicePreview {
     var current = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (true) {
       var candidate = current + "/machinekit/examples/tool-service";
-      if (std.fs.Files.metadata(candidate + "/haxeon.json").isOk()) return candidate + "/build";
-      if (current.endsWith("/tool-service") && std.fs.Files.metadata(current + "/haxeon.json").isOk()) return current
+      if (std.fs.Files.metadata(candidate + "/haxeon.toml").isOk()) return candidate + "/build";
+      if (current.endsWith("/tool-service") && std.fs.Files.metadata(current + "/haxeon.toml").isOk()) return current
         + "/build";
       var parent = ({var _p = std.fs.Path.of(current).parent();
       _p == null ? "" : _p.toString();

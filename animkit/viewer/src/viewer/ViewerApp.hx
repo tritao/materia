@@ -4,6 +4,7 @@ import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.Length;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.UiContext;
@@ -160,7 +161,7 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider {
     var list = new ListView(clipList, fill, null, 400.0, clip, index -> select(index), listController:);
     var panel = new Column([
       new Keyed("heading", new Text("ANIMATIONS · " + source.names.length + " CLIPS", null, theme.tokens.textSecondary,
-        TextStyleOverride.text(11.0, 0.8))),
+        TextStyleOverride.text(Length.px(11.0), Length.px(0.8)))),
       new Keyed("file", new Text(path, null, theme.tokens.textSecondary)),
       new Keyed("clips", list)
     ], side);

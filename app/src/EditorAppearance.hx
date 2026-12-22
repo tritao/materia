@@ -1,6 +1,7 @@
 package app;
 
 import haxeon.ui.Color;
+import haxeon.ui.Length;
 import haxeon.ui.theme.Theme;
 
 /** Editor-specific surfaces and control colors shared by both theme variants. */
@@ -24,9 +25,9 @@ class EditorAppearance {
       1.0);
 
     // Button labels take their size from the editor's sheet (EditorStyles).
-    theme.tokens.bodyFontSize = 14.0;
-    theme.tokens.labelFontSize = 13.0;
-    theme.tokens.captionFontSize = 12.0;
+    theme.tokens.bodyFontSize = Length.px(14.0);
+    theme.tokens.labelFontSize = Length.px(13.0);
+    theme.tokens.captionFontSize = Length.px(12.0);
   }
 
   static inline function rgb(red:Float, green:Float, blue:Float):Color return Color.rgba(red, green, blue, 1.0);

@@ -37,12 +37,12 @@ function nativeError() {
   return new TextDecoder().decode(bytes.subarray(pointer, end));
 }
 
-// The guest's app loop (haxeon.platform.BrowserHost): Starting, Presented once a frame is on screen, Stopped.
+// The guest's app loop (haxeon.platform.app.BrowserHost): Starting, Presented once a frame is on screen, Stopped.
 const APP_PRESENTED = 1, APP_STOPPED = 2;
 
 function frame() {
   try {
-    const status = guest["haxeon.platform.BrowserHost.tick"]();
+    const status = guest["haxeon.platform.app.BrowserHost.tick"]();
     // The editor's own work for the frame: background loads, simulation and file sync.
     if (status !== APP_STOPPED && guest["app.MainWeb.tick"]() < 0) {
       fail("The editor stopped with an error; see the console. " + nativeError());

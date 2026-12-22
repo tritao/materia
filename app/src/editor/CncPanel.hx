@@ -4,6 +4,7 @@ import app.ApplicationSimulation;
 import app.CncSessionProvider;
 import app.ProgramErrorMessage;
 import app.ProjectDocumentSession;
+import haxeon.ui.Length;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -149,7 +150,7 @@ class CncPanel implements Observable {
       return new EqualInputs<CncHeading>("label", props,
         value -> new Text(value.live && value.title != null ? value.title
         : value.printing ? "PRINT PROGRAM" : "CNC PROGRAM",
-        null, tokens.textSecondary, TextStyleOverride.text(11.0, 0.8)));
+        null, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8))));
     }));
     var link = new Keyed("printer", new Text(printer == null ? "" : "Printer: " + printer));
     var linked = printer != null;

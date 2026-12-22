@@ -4,6 +4,7 @@ import std.Observable;
 
 import app.Main.ReferenceEditorApp;
 import app.MachineControlModel;
+import haxeon.ui.Length;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -268,7 +269,7 @@ import haxeon.ui.widgets.text.TextField;
         var tokens = app.appearance.theme.tokens;
         // Secondary text under a control: what it accepts, or how to use it.
         function caption(text:String):Text
-          return new Text(text, null, tokens.textSecondary, haxeon.ui.core.TextStyleOverride.text(11));
+          return new Text(text, null, tokens.textSecondary, haxeon.ui.core.TextStyleOverride.text(Length.px(11)));
         // The range the field accepts, said once, under the field it describes.
         var range:Null<String> = rotary ? (wrapped ? "0 to 360°, wraps around" : minimum != null && maximum != null
           ? number(minimum) + "° to " + number(maximum) + "°" : null) : minimum != null && maximum != null
@@ -308,7 +309,7 @@ import haxeon.ui.widgets.text.TextField;
           var dialColumn = new Column([
             new Keyed("dial", dial),
             new Keyed("readout",
-              new Text(position + "°", null, tokens.textPrimary, haxeon.ui.core.TextStyleOverride.text(12)))
+              new Text(position + "°", null, tokens.textPrimary, haxeon.ui.core.TextStyleOverride.text(Length.px(12))))
           ],
             dialStyle);
           var angleStyle = ReferenceEditorApp.actionRowStyle();

@@ -81,7 +81,7 @@ guest_arguments+=("--ffi-interface=$app_dir/web/MateriaWebFiles.hxi")
 (cd "$haxeon_dir" && LD_LIBRARY_PATH="$haxeon_dir/out:$hashlink_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
 	HAXEON_WASM_LEGACY_EXCEPTIONS=1 \
 	"$hashlink_dir/hl" "$compiler" --target="$guest_target" --output="$guest" --entry=app.MainWeb \
-	--export=haxeon.platform.BrowserHost.tick \
+	--export=haxeon.platform.app.BrowserHost.tick \
 	--wasm-import-memory --wasm-memory-contract="$contract" \
 	"${guest_arguments[@]}") > "$build_dir/guest-compile.log" 2>&1 || true
 grep -E '^compiled' "$build_dir/guest-compile.log" || true

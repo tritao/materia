@@ -18,11 +18,8 @@ class HobbingForceTests {
     label);
   static function forceThreads():Int {
     var raw = std.process.Environment.variable("HOBBER_FORCE_THREADS"),
-      value = raw == null ? 4 : (switch Int.parse(raw.trim()) {
-        case Ok(v): v;
-        case Err(_): null;
-      });
-    if (value == null || value < 1 || value > 128) throw "HOBBER_FORCE_THREADS must be 1..128";
+      value = raw == null ? 4 : Int.parse(raw.trim()).unwrapOr(-1);
+    if (value < 1 || value > 128) throw "HOBBER_FORCE_THREADS must be 1..128";
     return value;
   }
   static function forceTolerance():Float {

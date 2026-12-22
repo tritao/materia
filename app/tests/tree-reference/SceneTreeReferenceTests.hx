@@ -87,7 +87,7 @@ class SceneTreeReferenceTests {
     ui.pointerDown(copy.x + 8, copy.y + 8, 0);
     ui.pointerUp(copy.x + 8, copy.y + 8, 0);
     check(copied.length == 1 && copied[0] == reference.text(), "routed menu click copied a different selection");
-    actions[1].onSelect();
+    actions[1].onSelect.call();
     check(copied.length == 2 && copied[1] == "M6 bolt", "Copy name included IDs or display decorations");
     check(scene.document.history.undoCount == history, "copy actions added undo entries");
     ui.dispose();

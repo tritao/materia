@@ -2,6 +2,7 @@ package app.editor;
 
 import app.Main.ReferenceEditorApp;
 import app.EditorScene.EditorSceneObject;
+import haxeon.ui.Length;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -116,7 +117,7 @@ import spatialkit.Radians;
       new Text(HierarchyPanel.SIMULATION_LOCK_HINT,
       null,
       appearance.theme.tokens.textSecondary,
-      TextStyleOverride.text(12.0))));
+      TextStyleOverride.text(Length.px(12.0)))));
     var assembly = session.projectAssemblyDefinition;
     if (assembly != null && selected.id.startsWith("project:")) {
       var instanceId = selected.id.substr(8);
@@ -135,7 +136,7 @@ import spatialkit.Radians;
         new Text("Still free to move under its mates",
         null,
         appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(12.0))));
+        TextStyleOverride.text(Length.px(12.0)))));
       if (mateJointType != null) rows.push(new Keyed("convert-mates-to-joint",
         sceneAction("assembly.convert-to-joint",
         "Make " + mateJointType + " joint",

@@ -1,6 +1,7 @@
 package app.editor;
 
 import haxeon.ui.Color;
+import haxeon.ui.CornerRadii;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.LayoutStyle;
@@ -25,7 +26,7 @@ class StyledBox implements View {
     style.width = width;
     style.height = height;
     style.background = background;
-    style.radiusTopLeft = style.radiusTopRight = style.radiusBottomLeft = style.radiusBottomRight = radius;
+    style.radius = CornerRadii.all(radius);
     if (x != null && y != null) {
       style.positioning = LayoutPositioning.Absolute;
       style.positionX = x;

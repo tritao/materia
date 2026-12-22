@@ -3,6 +3,8 @@ package app;
 import app.editor.StyledBox;
 import std.Observable;
 
+import haxeon.ui.CornerRadii;
+import haxeon.ui.Length;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Toggle;
 
@@ -133,7 +135,9 @@ import haxeon.ui.widgets.overlays.Dialog;
 import haxeon.ui.settings.ShortcutBindings;
 import haxeon.ui.widgets.controls.Tabs.TabsSelectionMode;
 import haxeon.ui.settings.SettingsPanel;
+import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.settings.ShortcutsPanel;
+import haxeon.ui.settings.ShortcutsPanel.ShortcutsPanelController;
 
 /**
 	Small executable driver for the shared reference-editor shell.
@@ -850,8 +854,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public var mode(default, null):EditorMode = EditorMode.Design;
   public var preferences(default, null):AppPreferences;
   /** The open Editor Settings dialog's state, or null while it is closed. */
-  public var settingsPanel(default, null):Null<SettingsPanel> = null;
-  public var shortcutsPanel(default, null):Null<ShortcutsPanel> = null;
+  public var settingsPanel(default, null):Null<SettingsPanelController> = null;
+  public var shortcutsPanel(default, null):Null<ShortcutsPanelController> = null;
   /** "general" or "shortcuts": the Editor Settings tab shown. */
   public var settingsTab(default, null):String = "general";
   /** The user's shortcut choices, applied to `commands` and saved with the settings. */
@@ -2014,7 +2018,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     titleStyle.width = LayoutAxis.fixed(compact ? 72.0 : 84.0);
     var items:Array<Keyed> = [
       new Keyed("brand",
-        new Text("MATERIA", titleStyle, appearance.theme.tokens.textPrimary, TextStyleOverride.text(13.0, 0.5))),
+        new Text("MATERIA", titleStyle, appearance.theme.tokens.textPrimary,
+        TextStyleOverride.text(Length.px(13.0), Length.px(0.5)))),
       new Keyed("new", toolbarAction("editor.new", "New", IconName.NewFile, compact)),
       new Keyed("open", toolbarAction("editor.open", "Open", IconName.FolderOpen, compact)),
       new Keyed("save", toolbarAction("editor.save", "Save", IconName.Save, compact, true))
@@ -2053,7 +2058,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         new Text(text,
         null,
         loading == null ? appearance.theme.tokens.danger : appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(12.0))));
+        TextStyleOverride.text(Length.px(12.0)))));
       items.push(new Keyed("space", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1))));
       // A failure dismisses with a close icon; a load in progress keeps its Cancel label. Both are flat, like the bar's.
       var action = loading == null ? new Button("", null, dismissProjectLoadingFailure, true, ButtonVariant.Secondary,
@@ -2109,7 +2114,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       new Keyed("spinner",
         new haxeon.ui.widgets.controls.Spinner("Stopping simulation")),
       new Keyed("status",
-        new Text("Stopping simulation…", null, appearance.theme.tokens.textSecondary, TextStyleOverride.text(12.0)))
+        new Text("Stopping simulation…", null, appearance.theme.tokens.textSecondary,
+        TextStyleOverride.text(Length.px(12.0))))
     ],
       style);
     var pending = simulationBuild;
@@ -2122,7 +2128,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
           new Text(pending.control.currentPhase(),
           null,
           appearance.theme.tokens.textSecondary,
-          TextStyleOverride.text(12.0))),
+          TextStyleOverride.text(Length.px(12.0)))),
         new Keyed("cancel", cancel)
       ],
         style);
@@ -2192,12 +2198,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     chip.childGap = 6.0;
     chip.padding = new Insets(10.0, 4.0, 10.0, 4.0);
     chip.background = tokens.surface;
-    chip.radiusTopLeft = chip.radiusTopRight = chip.radiusBottomLeft = chip.radiusBottomRight = 11.0;
+    chip.radius = CornerRadii.all(11.0);
     // Drawn rather than typed: the bullet glyph is not in the UI font and shows as a missing-glyph box.
     var dot = new StyledBox(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), dotColor, 4.0);
     return new Row([
       new Keyed("dot", dot),
-      new Keyed("text", new Text(text, null, tokens.textPrimary, TextStyleOverride.text(12.0)))
+      new Keyed("text", new Text(text, null, tokens.textPrimary, TextStyleOverride.text(Length.px(12.0))))
     ],
       chip);
   }
@@ -2226,7 +2232,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (copying) invalidateView();
     var message = copying ? "Copied to clipboard" : left;
     var selectionText = new haxeon.ui.widgets.text.MiddleEllipsisText(message, false,
-      TextStyleOverride.combine(TextStyleOverride.text(12.0), TextStyleOverride.foreground(simulation.error == null
+      TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
+      TextStyleOverride.foreground(simulation.error == null
       ? appearance.theme.tokens.textSecondary : appearance.theme.tokens.danger)));
     var copyable = statusSelectionCopyText() != null;
     var selectionView:View = selectionText;
@@ -2248,7 +2255,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     var selectionTip = new Tooltip(selectionView, new Text(message),
       placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Above, fillAnchor: true,
-      showWhen: () -> selectionText.truncated);
+      onlyWhenTruncated: true);
     var items:Array<Keyed> = [new Keyed("selection", selectionTip)];
     var mates = session.assemblyMateStatus();
     if (mates != null) {
@@ -2257,15 +2264,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         new Text(shortenLabel(mates, wide ? 72 : 32),
         null,
         trouble ? appearance.theme.tokens.danger : appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(12.0))));
+        TextStyleOverride.text(Length.px(12.0)))));
     }
     if (wide) items.push(new Keyed("grid",
       new Text("Grid " + gridSpacingLabel() + " m · Snap " + (gridSnapEnabled ? "On" : "Off"),
       null,
       appearance.theme.tokens.textSecondary,
-      TextStyleOverride.text(12.0))));
+      TextStyleOverride.text(Length.px(12.0)))));
     items.push(new Keyed("runtime",
-      new Text(right, null, appearance.theme.tokens.textSecondary, TextStyleOverride.text(12.0))));
+      new Text(right, null, appearance.theme.tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))));
     return new Row(items, style);
   }
 
@@ -2449,8 +2456,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Opens the Editor Settings dialog on its first category. */
   public function openSettings():Void {
-    if (settingsPanel == null) settingsPanel = new SettingsPanel(preferences.store, invalidateView);
-    if (shortcutsPanel == null) shortcutsPanel = new ShortcutsPanel(shortcutBindings,
+    if (settingsPanel == null) settingsPanel = new SettingsPanelController(preferences.store, invalidateView);
+    if (shortcutsPanel == null) shortcutsPanel = new ShortcutsPanelController(shortcutBindings,
       invalidateView);
     paletteVisible = false;
     contextMenuVisible = false;
@@ -2472,7 +2479,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     invalidateView();
   }
 
-  function settingsDialog(panel:SettingsPanel):View {
+  function settingsDialog(panel:SettingsPanelController):View {
     var body = new LayoutStyle();
     body.width = LayoutAxis.grow();
     body.height = LayoutAxis.fixed(Math.max(240.0, Math.min(640.0, viewportHeight - 200.0)));
@@ -2485,8 +2492,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       new Keyed("panel",
         new Column([new Keyed("tabs",
         new Tabs([
-          new TabItem("general", "General", panel),
-          new TabItem("shortcuts", "Shortcuts", shortcutsPanel == null ? new Text("") : shortcutsPanel)
+          new TabItem("general", "General", new SettingsPanel(panel)),
+          new TabItem("shortcuts", "Shortcuts",
+            shortcutsPanel == null ? new Text("") : new ShortcutsPanel(shortcutsPanel))
         ],
         settingsTab,
         showSettingsTab,
@@ -2604,7 +2612,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     toolStyle.childGap = buttonGap;
 
     var options = new Button(spacing + (tiny ? "" : " m"), toolStyle, null, null, ButtonVariant.Navigation,
-      viewportOptionsVisible, [EditorStyles.ToolbarButton], null, IconName.ChevronDown, null, null, null, null, 12.0,
+      viewportOptionsVisible, [EditorStyles.ToolbarButton], null, IconName.ChevronDown, null, null, null, null,
+      Length.px(12.0),
       "Grid spacing: " + spacing + " m", event -> {
         if (viewportOptionsVisible) {
           viewportOptionsVisible = false;
@@ -2642,7 +2651,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     visibilityStyle.width = LayoutAxis.fixed(triggerWidth);
     var visibility = new Button(visibilityLabel, visibilityStyle, null, null, ButtonVariant.Navigation,
       visibilityPopupVisible, [EditorStyles.ToolbarButton], IconName.Inspect, IconName.ChevronDown, null, null, null,
-      null, 12.0, "Component visibility", event -> {
+      null, Length.px(12.0), "Component visibility", event -> {
         var bounds = menuTriggerBounds(event);
         visibilityPopupX = bounds.x;
         visibilityPopupY = bounds.y + bounds.height;
@@ -2651,14 +2660,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         visibilityPopupVisible = !visibilityPopupVisible;
         invalidateView();
       });
-    var visibilityTip = new Tooltip(visibility, new Text("Component visibility"),
-      placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below, showWhen: () -> compact);
+    var visibilityTip:View = compact
+      ? new Tooltip(visibility, new Text("Component visibility"),
+      placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below)
+      : visibility;
     controls.push(new Keyed("visibility", visibilityTip));
     var edgeMode = new Button(compact ? "" : edgeLabel, toolStyle, () -> {
       scene.setCadEdgeMode(app.CadEdgeModes.next(scene.cadEdgeMode));
       invalidateView();
     }, null, ButtonVariant.Navigation, null, [EditorStyles.ToolbarButton], IconName.Cube, null, null, null, null, null,
-      12.0, "CAD display: "
+      Length.px(12.0), "CAD display: "
       + edgeLabel + ". Cycle Feature edges, All edges, Shaded.");
     controls.push(new Keyed("cad-edge-mode", edgeMode));
 
@@ -2669,11 +2680,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       : collisionSummary;
     if (message != null) {
       var status = new MiddleEllipsisText(message, false,
-        TextStyleOverride.combine(TextStyleOverride.text(12.0),
+        TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
         TextStyleOverride.foreground(appearance.theme.tokens.textSecondary)));
       var tip = new Tooltip(status, new Text(message),
         placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Below, fillAnchor: true,
-        showWhen: () -> status.truncated);
+        onlyWhenTruncated: true);
       controls.push(new Keyed("viewport-status", tip));
     }
     var barStyle = new LayoutStyle();
@@ -2994,7 +3005,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   @:allow(app.editor.ObservableInspectorHeading) @:allow(app.editor.InspectorPanel) @:allow(app.editor
     .MachineControlPanel) function sectionHeading(label:String, ?style:LayoutStyle):Text {
-    return new Text(label, style, appearance.theme.tokens.textSecondary, TextStyleOverride.text(11.0, 0.8));
+    return new Text(label, style, appearance.theme.tokens.textSecondary,
+      TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));
   }
 
   /**

@@ -41,8 +41,9 @@ class EditorStyles {
       StyleValue.height(LayoutAxis.fixed(28.0)),
       StyleValue.padding(new Insets(7.0, 5.0, 7.0, 5.0)),
       StyleValue.background(ThemeRules.Clear),
-      StyleValue.borderWidth(0.0)
-    ].concat(StyleValue.radiusAllToken(\ThemeTokens.radiusSmall)));
+      StyleValue.borderWidth(0.0),
+      StyleValue.radiusToken(\ThemeTokens.radiusSmall)
+    ]);
     background(\ThemeTokens.surfaceHover, StyleState.Hovered);
     background(\ThemeTokens.surfaceRaised, StyleState.Pressed);
     background(\ThemeTokens.selection, StyleState.Selected);

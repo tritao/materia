@@ -67,7 +67,7 @@ class BimSpatialTree implements TreeViewModel {
 
   private function label(key:String, value:String):View {
     var text = new MiddleEllipsisText(value);
-    var tooltip = new Tooltip(text, new Text(value), fillAnchor: true, showWhen: () -> text.truncated);
+    var tooltip = new Tooltip(text, new Text(value), fillAnchor: true, onlyWhenTruncated: true);
     return tooltip;
   }
 

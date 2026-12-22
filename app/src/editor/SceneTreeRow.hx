@@ -1,6 +1,7 @@
 package app.editor;
 
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.Length;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
@@ -40,8 +41,8 @@ struct SceneTreeRow implements Component implements Equatable {
   final visible:Bool;
   final ownVisible:Bool;
   final mixed:Bool;
-  final toggle:Null<Void->Void>;
-  final isolate:Null<Void->Void>;
+  final toggle:Null<Handler<Void->Void>>;
+  final isolate:Null<Handler<Void->Void>>;
   public function new(key:String,
       label:String,
       icon:IconName,
@@ -58,8 +59,8 @@ struct SceneTreeRow implements Component implements Equatable {
     this.visible = visible;
     this.ownVisible = ownVisible;
     this.mixed = mixed;
-    this.toggle = toggle;
-    this.isolate = isolate;
+    this.toggle = toggle == null ? null : new Handler(toggle);
+    this.isolate = isolate == null ? null : new Handler(isolate);
   }
   public function kind():StyleType
     return Kind;
@@ -68,8 +69,8 @@ struct SceneTreeRow implements Component implements Equatable {
   public function equals(other:SceneTreeRow):Bool {
     return key == other.key && label == other.label && icon == other.icon && detail == other.detail
       && visible == other.visible
-      && ownVisible == other.ownVisible && mixed == other.mixed && (toggle == null) == (other.toggle == null)
-      && (isolate == null) == (other.isolate == null);
+      && ownVisible == other.ownVisible && mixed == other.mixed && toggle == other.toggle
+      && isolate == other.isolate;
   }
 
   public function body(context:BuildContext):ViewRoot
@@ -78,7 +79,7 @@ struct SceneTreeRow implements Component implements Equatable {
     var color = visible ? context.theme.tokens.textPrimary : context.theme.tokens.textSecondary;
     var text = new MiddleEllipsisText(label, true, TextStyleOverride.foreground(color));
     var tooltip = new Tooltip(text, new Text(detail == null ? label : detail), placement: TooltipPlacement.Right,
-      fillAnchor: true, showWhen: () -> detail != null || text.truncated);
+      fillAnchor: true, onlyWhenTruncated: detail == null);
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.direction = LayoutDirection.LeftToRight;
@@ -87,26 +88,22 @@ struct SceneTreeRow implements Component implements Equatable {
     // Keep the 24px eye target clear of the overlay scrollbar's hit area (24px, which widens the 12px strip inward
     // for touch, + 2px inset).
     style.padding = new Insets(0, 0, 26, 0);
-    var children = [new Keyed("icon", new Icon(icon, 15, color)), new Keyed("label", tooltip)];
-    // An equal description keeps this body: its handlers call the newest description's callbacks.
-    var latest:Void->SceneTreeRow = context.latest();
+    var children = [new Keyed("icon", new Icon(icon, Length.px(15), color)), new Keyed("label", tooltip)];
+    // An equal description keeps this body: its Handler fields adopt the newest callbacks.
     var action:Null<IsolateAction> = null;
     if (isolate != null) {
-      action = new IsolateAction("Isolate " + label, rowId, () -> {
-        var activate = latest().isolate;
-        if (activate != null) activate();
-      });
+      final isolateHandler = isolate;
+      action = new IsolateAction("Isolate " + label, rowId, () -> isolateHandler.call());
       var hint = new Tooltip(action, new Text("Isolate " + label), placement: TooltipPlacement.Right);
       children.push(new Keyed("isolate", hint));
     }
     if (toggle != null) {
+      final toggleHandler = toggle;
       var hint = (ownVisible ? "Hide " : "Show ") + label + " (Space)";
       if (ownVisible && !visible) hint += " · Hidden by object, group or set visibility";
       else if (mixed) hint += " · Some descendants hidden";
-      var hintView = new Tooltip(new VisibilityEye(hint, ownVisible, visible, mixed, () -> {
-        var change = latest().toggle;
-        if (change != null) change();
-      }), new Text(hint), placement: TooltipPlacement.Right);
+      var hintView = new Tooltip(new VisibilityEye(hint, ownVisible, visible, mixed, () -> toggleHandler.call()),
+        new Text(hint), placement: TooltipPlacement.Right);
       children.push(new Keyed("eye", hintView));
     }
     var rowKey = "item-row:" + key;

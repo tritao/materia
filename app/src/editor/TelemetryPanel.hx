@@ -3,6 +3,7 @@ package app.editor;
 import app.ApplicationPresentationSnapshot;
 import app.ApplicationSimulation;
 import app.WorkforceSessionProvider;
+import haxeon.ui.Length;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -50,7 +51,8 @@ class TelemetryPanel {
     var plotStyle = fillStyle();
     plotStyle.height = LayoutAxis.grow();
     var plot = new PlotView(model, plotStyle, "Frame telemetry");
-    var header = new Keyed("heading", new Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(11.0, 0.8)));
+    var header = new Keyed("heading",
+      new Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8))));
     var caption = new Keyed("caption",
       new Text(demo ? "Demo frame time · GPU submission" : "Telemetry is available when a runtime is active"));
     var physics = new Keyed("physics-revision", new LiveText("physics", () -> {

@@ -1,6 +1,7 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
+import haxeon.ui.Length;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -95,7 +96,7 @@ import materia.project.AtomicWrite;
     }, filterStyle, true, "Part type")));
     var found = browser.filtered();
     rows.push(new Keyed("count", new Text(found.length + " parts", null, tokens.textSecondary,
-      TextStyleOverride.text(12))));
+      TextStyleOverride.text(Length.px(12)))));
     var results:Array<Keyed> = [];
     for (entry in found) {
       var id = entry.id;
@@ -115,7 +116,7 @@ import materia.project.AtomicWrite;
     if (selected == null) rows.push(new Keyed("selection", new Text("Select a part to preview and insert.")));
     else {
       rows.push(new Keyed("selected", new Text(ExtrusionBrowser.label(selected), null, tokens.textSecondary,
-        TextStyleOverride.text(12))));
+        TextStyleOverride.text(Length.px(12)))));
       try {
         var mesh = browser.preview();
         if (mesh != null) rows.push(new Keyed("preview:" + selected.id, preview(mesh, "Selected component preview")));
@@ -124,7 +125,7 @@ import materia.project.AtomicWrite;
       }
       if (selected.kind == "profile") {
         rows.push(new Keyed("length-label", new Text("Cut length (mm)", null, tokens.textSecondary,
-          TextStyleOverride.text(12))));
+          TextStyleOverride.text(Length.px(12)))));
         rows.push(new Keyed("length", new TextField(browser.lengthText, value -> {
           browser.lengthText = value;
           browser.error = null;
@@ -158,9 +159,10 @@ import materia.project.AtomicWrite;
     rows.push(new Keyed("accuracy", new Text(sourced
       ? "Nominal supplier CAD section.\nSource and verification\nin the Inspector."
       : "Generic geometry.\nDimensions, sections and\nmass are approximate.", null, tokens.textSecondary,
-      TextStyleOverride.text(11))));
+      TextStyleOverride.text(Length.px(11)))));
     var error = previewError != null ? previewError : browser.error;
-    if (error != null) rows.push(new Keyed("error", new Text(error, null, tokens.danger, TextStyleOverride.text(12))));
+    if (error != null) rows.push(new Keyed("error",
+      new Text(error, null, tokens.danger, TextStyleOverride.text(Length.px(12)))));
     return new Column(rows, style);
   }
 
@@ -183,7 +185,7 @@ import materia.project.AtomicWrite;
         + schedule.componentCount + " itemized components")));
       for (line in schedule.cutList()) rows.push(new Keyed(line.profile + ":" + line.length,
         new Text(line.quantity + " × " + line.profile + " · " + line.length + " mm", null, tokens.textSecondary,
-        TextStyleOverride.text(12))));
+        TextStyleOverride.text(Length.px(12)))));
       if (current.unitemized > 0) rows.push(new Keyed("unitemized",
         new Text(current.unitemized + " scene objects have no component recipe and are excluded.", null,
         tokens.textSecondary)));
@@ -237,7 +239,7 @@ import materia.project.AtomicWrite;
           rows.push(new Keyed("stock-bar-" + i,
             new Text("Bar " + (i + 1) + " · " + bar.profile + " · " + bar.length + " mm"
             + (bar.reused ? " offcut" : "") + "\n" + bar.cuts.join(" + ") + " mm · remainder " + bar.remaining
-            + " mm", null, tokens.textSecondary, TextStyleOverride.text(12))));
+            + " mm", null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
         }
         if (plan.bars.length > 100) rows.push(new Keyed("stock-more",
           new Text("Showing the first 100 bars. Export includes every bar.")));
@@ -258,10 +260,10 @@ import materia.project.AtomicWrite;
       } catch (failure:Dynamic) rows.push(new Keyed("stock-error", new Text('$failure', null, tokens.danger)));
       rows.push(new Keyed("stock-method",
         new Text("Greedy plan; not guaranteed optimal. Offcuts are used first. Each cut consumes kerf except an exact remaining length. No end trimming is included. Settings and offcuts are planning inputs; exporting does not consume inventory.",
-        null, tokens.textSecondary, TextStyleOverride.text(12))));
+        null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
       rows.push(new Keyed("notes",
         new Text("Cut lengths exclude saw kerf and waste. The BOM includes authored library parts and present generated MachineKit components. Geometry and hardware accuracy follow their source recipes.",
-        null, tokens.textSecondary, TextStyleOverride.text(12))));
+        null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
     } catch (failure:Dynamic) rows.push(new Keyed("validation", new Text('$failure', null, tokens.danger)));
     var error = browser.error;
     if (error != null) rows.push(new Keyed("error", new Text(error, null, tokens.danger)));
@@ -319,7 +321,7 @@ import materia.project.AtomicWrite;
       valid = true;
       rows.push(new Keyed("summary",
         new Text("12 cut profiles · 16 brackets\n32 nuts · 32 screws · 8 caps\nDimensions cover the stock; caps add 2 mm at each post end.",
-        null, tokens.textSecondary, TextStyleOverride.text(12))));
+        null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
     } catch (failure:Dynamic) rows.push(new Keyed("validation", new Text('$failure', null, tokens.danger)));
     if (current != null) {
       var problems:Array<String> = [];
@@ -367,7 +369,7 @@ import materia.project.AtomicWrite;
     }, valid && app.files != null && !app.documents.blocked() && app.canEditObjects())));
     rows.push(new Keyed("note",
       new Text("Creates a fixed-joint assembly with matching hardware. No load capacity is certified.", null,
-      tokens.textSecondary, TextStyleOverride.text(12))));
+      tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
     var error = browser.error;
     if (error != null) rows.push(new Keyed("error", new Text(error, null, tokens.danger)));
     return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle());
@@ -396,7 +398,7 @@ import materia.project.AtomicWrite;
     })));
     var target = app.scene.object(browser.mountTarget);
     rows.push(new Keyed("target", new Text(target == null ? "Choose a target profile." : "Target: " + target.label,
-      null, tokens.textSecondary, TextStyleOverride.text(12))));
+      null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
     rows.push(new Keyed("use-selection", actionButton("Use selected profile", () -> {
       try browser.useTarget(app.scene,
         app.scene.selectedId) catch (failure:Dynamic) browser.error = '$failure';
@@ -463,7 +465,7 @@ import materia.project.AtomicWrite;
         app.invalidateView();
       }, filterStyle, true, "Profile slot")));
       rows.push(new Keyed("position-label", new Text("Distance from start (mm)", null, tokens.textSecondary,
-        TextStyleOverride.text(12))));
+        TextStyleOverride.text(Length.px(12)))));
       rows.push(new Keyed("position", new TextField(browser.mountDistance, value -> {
         browser.mountDistance = value;
         browser.error = null;
@@ -476,11 +478,11 @@ import materia.project.AtomicWrite;
       var mesh = browser.preview(app.scene);
       if (mesh != null) rows.push(new Keyed("fit:" + browser.selectedId, preview(mesh, "Mount fit preview")));
       rows.push(new Keyed("fit-caption", new Text("Local section at the mounting position", null, tokens.textSecondary,
-        TextStyleOverride.text(11))));
+        TextStyleOverride.text(Length.px(11)))));
       valid = true;
     } catch (failure:Dynamic) {
       rows.push(new Keyed("fit-error", new Text('$failure', null, tokens.danger,
-        TextStyleOverride.text(12))));
+        TextStyleOverride.text(Length.px(12)))));
     }
     rows.push(new Keyed("confirm", actionButton(cap ? "Confirm fixed end mate" : "Confirm fixed slot mate", () -> {
       var viewport = app.perspectiveViewport;
@@ -489,9 +491,10 @@ import materia.project.AtomicWrite;
     }, valid && !browser.picking && app.canEditObjects() && app.scene.canCreate())));
     rows.push(new Keyed("note",
       new Text("The accessory follows its profile.\nConfirm adds one undoable assembly mate.", null,
-      tokens.textSecondary, TextStyleOverride.text(11))));
+      tokens.textSecondary, TextStyleOverride.text(Length.px(11)))));
     var error = browser.error;
-    if (error != null) rows.push(new Keyed("error", new Text(error, null, tokens.danger, TextStyleOverride.text(12))));
+    if (error != null) rows.push(new Keyed("error",
+      new Text(error, null, tokens.danger, TextStyleOverride.text(Length.px(12)))));
     var viewportStyle = ReferenceEditorApp.fillStyle();
     viewportStyle.width = LayoutAxis.stretch();
     return new ScrollView(new Column(rows, style), viewportStyle);

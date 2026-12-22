@@ -1,5 +1,7 @@
 package app.editor;
 
+import haxeon.ui.CornerRadii;
+import haxeon.ui.Length;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutAxis;
@@ -38,7 +40,7 @@ class HobberScenarioSelector {
     style.childGap = 8;
     style.padding = new Insets(8, 2, 8, 2);
     var cells:Array<Keyed> = [new Keyed("label",
-      help(new Text("Scenario", null, tokens.textSecondary, TextStyleOverride.text(12)), explanation))];
+      help(new Text("Scenario", null, tokens.textSecondary, TextStyleOverride.text(Length.px(12))), explanation))];
     var change:String->Void = id -> {
       if (id != selected) select(id);
     };
@@ -59,12 +61,12 @@ class HobberScenarioSelector {
         buttonStyle.height = LayoutAxis.fixed(24);
         buttonStyle.padding = new Insets(8, 0, 8, 0);
         if (selected == id) buttonStyle.background = tokens.selection;
-        buttonStyle.radiusTopLeft = buttonStyle.radiusTopRight = 4;
-        buttonStyle.radiusBottomLeft = buttonStyle.radiusBottomRight = 4;
+        buttonStyle.radius = CornerRadii.all(4);
         var button = new Button(choice.label, buttonStyle, () -> change(id), enabled, ButtonVariant.Navigation,
           selected == id, [app.EditorStyles.ToolbarButton], null, null, null, null,
           new Text(choice.label, null, enabled && selected == id ? tokens.textPrimary : tokens.textSecondary,
-          TextStyleOverride.combine(TextStyleOverride.text(13), TextStyleOverride.paragraph(TextWrap.None))), null,
+          TextStyleOverride.combine(TextStyleOverride.text(Length.px(13)), TextStyleOverride.paragraph(TextWrap.None))),
+          null,
           null, "Scenario: " + choice.label);
         segments.push(new Keyed(id, help(button, explanation)));
       }
@@ -75,7 +77,8 @@ class HobberScenarioSelector {
     }
     if (status != null && width >= 640) cells.push(new Keyed("state",
       new MiddleEllipsisText(status, false,
-      TextStyleOverride.combine(TextStyleOverride.text(12), TextStyleOverride.foreground(tokens.textSecondary)))));
+      TextStyleOverride.combine(TextStyleOverride.text(Length.px(12)),
+      TextStyleOverride.foreground(tokens.textSecondary)))));
     return new Row(cells, style);
   }
 

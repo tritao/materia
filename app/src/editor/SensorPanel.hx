@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.Length;
 import haxeon.ui.core.BuildContext;
 import app.ApplicationSimulation;
 import app.Main.ReferenceEditorApp;
@@ -155,7 +156,7 @@ import haxeon.ui.widgets.text.Text;
         new Text(pending ? "Pending changes · rebuild required" : "Configuration applied",
         null,
         appearance.theme.tokens.textSecondary,
-        TextStyleOverride.text(12.0))),
+        TextStyleOverride.text(Length.px(12.0)))),
       new Keyed("simulation-mode",
         new Text("Mode: " + (simulation.isActive() ? (simulation.isRunning() ? "Running" : "Paused") : "Design"))),
       new Keyed("ownership",

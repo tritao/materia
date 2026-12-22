@@ -1,5 +1,6 @@
 package app.editor;
 
+import haxeon.ui.Length;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutStyle.LayoutAlignmentX;
@@ -317,8 +318,7 @@ private class SceneCardLayer implements View {
     cardStyle.padding = new Insets(8, 6, 8, collapsed ? 6 : 10);
     cardStyle.background = tokens.surfaceRaised;
     var radius = 8.0;
-    cardStyle.radiusTopLeft = cardStyle.radiusTopRight = cardStyle.radiusBottomLeft = cardStyle.radiusBottomRight =
-      radius;
+    cardStyle.radius = haxeon.ui.CornerRadii.all(radius);
     if (!collapsed) {
       cardStyle.width = LayoutAxis.fixed(Math.max(120.0,
         Math.min(300.0, (availableWidth > 0 ? availableWidth : 400.0) - 20.0)));
@@ -372,14 +372,14 @@ private class SceneCardLayer implements View {
     textRow.childAlignY = LayoutAlignmentY.Center;
     textRow.childGap = 8;
     var grip = gripDots();
-    var label = new Text(summaryText, null, tokens.textPrimary, TextStyleOverride.text(12.0));
+    var label = new Text(summaryText, null, tokens.textPrimary, TextStyleOverride.text(Length.px(12.0)));
     var region = new DragRegion(owner, new Row([
       new Keyed("grip", grip),
       new Keyed("summary", label)
     ], textRow));
     var hint = collapsed ? "Expand scene controls" : "Collapse scene controls";
     var chevron = new Button("", null, owner.toggle, null, ButtonVariant.Navigation, null, null,
-      collapsed ? IconName.ChevronRight : IconName.ChevronDown, null, null, null, null, null, 14.0, hint);
+      collapsed ? IconName.ChevronRight : IconName.ChevronDown, null, null, null, null, null, Length.px(14.0), hint);
     var tip = new Tooltip(chevron, new Text(hint + " (double-click the header)"), -120.0, 30.0);
     var style = new LayoutStyle();
     style.width = collapsed ? LayoutAxis.fit() : LayoutAxis.grow();
