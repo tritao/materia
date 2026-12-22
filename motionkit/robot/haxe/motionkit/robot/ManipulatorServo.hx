@@ -70,7 +70,7 @@ class ServoStep {
  *
  * Keep one per arm and reuse it: the QP warm-starts from the previous tick.
  */
-class ManipulatorServo {
+class ManipulatorServo implements std.Disposable {
   public final manipulator:KinematicGroup;
   public final damping:Float;
   final qp:NativeQpStep;

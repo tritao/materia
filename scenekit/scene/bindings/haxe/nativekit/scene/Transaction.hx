@@ -3,7 +3,7 @@ package nativekit.scene;
 import NativeKitScene;
 
 /** Records scene mutations until commit or cancellation. */
-class Transaction {
+class Transaction implements std.Disposable {
   final scene:Scene;
   var owner:Ownednkscene_transaction;
   var closed:Bool = false;

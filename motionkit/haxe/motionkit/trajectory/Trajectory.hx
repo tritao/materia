@@ -5,7 +5,7 @@ import TrajectoryCore;
 import std.Int64;
 /** Owns a native piecewise-polynomial joint trajectory. */
 @:allow(motionkit.trajectory.ExecutionPlan) @:allow(motionkit.path.NativeJointPath) @:allow(motionkit.path
-  .PathTimeLaw) class Trajectory implements TimedJointTrajectory {
+  .PathTimeLaw) class Trajectory implements TimedJointTrajectory implements std.Disposable {
   final owner:Ownedmk_trajectory_handle;
   var disposed:Bool = false;
   /** Requested joint acceleration for controlled stops; independent of physical ratings. */

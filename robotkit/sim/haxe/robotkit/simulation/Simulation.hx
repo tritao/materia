@@ -34,7 +34,7 @@ private typedef StepObserverEntry = {id:Int, observer:SimulationStepObserver};
  * tick. It is intentionally separate from SimulatedRobot, which is only a
  * live Robot adapter for RobotWorld.
  */
-class Simulation {
+class Simulation implements std.Disposable {
   final owner:Ownedrk_simulation;
   final robots:Array<RobotRuntime> = [];
   final robotBlueprints:Array<RobotRuntimeBlueprint> = [];

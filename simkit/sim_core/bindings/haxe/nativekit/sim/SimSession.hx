@@ -10,7 +10,7 @@ import spatialkit.Transform3;
  * clock, stepping, realtime ticking, and the objects and actors every
  * participant shares. Dispose it before the world and scene.
  */
-class SimSession {
+class SimSession implements std.Disposable {
   /** Concrete execution category, including Test for diagnostic dynamics. */
   public final fidelity:SimulationFidelity;
   public final modelLayers:SimulationModelLayers;

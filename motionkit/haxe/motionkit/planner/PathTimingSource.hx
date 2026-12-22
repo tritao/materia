@@ -23,7 +23,7 @@ typedef PathSourceBlock = {
  * a previously certified finite profile may use controls outside those boxes.
  * These values supply provenance for replanning, not an execution certificate.
  */
-@:allow(motionkit.path.PathTimeLaw) class PathTimingSource {
+@:allow(motionkit.path.PathTimeLaw) class PathTimingSource implements std.Disposable {
   final law:PathTimeLaw;
   var disposed = false;
   public final outputEpochNs:Int64;

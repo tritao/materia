@@ -4,7 +4,7 @@ import NativeKitScene;
 import NativeKitSceneRender;
 
 /** Read-only spatial queries and CPU ray picking for one scene snapshot. */
-class SpatialIndex {
+class SpatialIndex implements std.Disposable {
   final owner:Ownednkscene_render_spatial_index;
   var disposed:Bool = false;
 

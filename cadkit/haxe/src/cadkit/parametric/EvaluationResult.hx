@@ -4,7 +4,7 @@ import cadkit.Operation;
 import cadkit.Shape;
 
 /** Staged feature result; ownership transfers to the feature on commit. */
-class EvaluationResult {
+class EvaluationResult implements std.Disposable {
   public final shape:Shape;
   public final operation:Null<Operation>;
   private var ownsResources:Bool;

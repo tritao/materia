@@ -14,7 +14,7 @@ import std.Int64;
  * and its plans. Sampling uses the plan's native polynomial, never step counts
  * or a second planner. Input barriers require an explicit external observation;
  * no heater, spindle or contact answers are fabricated. Not a physical preview. */
-class KinematicProgramReplay {
+class KinematicProgramReplay implements std.Disposable {
   public final fidelity:SimulationFidelity;
   public final modelLayers:SimulationModelLayers;
   public var completed(default, null):Bool = false;

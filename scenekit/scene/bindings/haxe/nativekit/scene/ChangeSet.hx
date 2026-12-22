@@ -3,7 +3,7 @@ package nativekit.scene;
 import NativeKitScene;
 
 /** Immutable transaction result describing the changed scene domains. */
-class ChangeSet {
+class ChangeSet implements std.Disposable {
   final owner:Ownednkscene_change_set;
   var disposed:Bool = false;
 

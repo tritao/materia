@@ -37,7 +37,7 @@ class PathTimeStage {
 }
 
 /** Native piecewise-polynomial distance law. */
-class PathTimeLaw {
+class PathTimeLaw implements std.Disposable {
   final owner:Ownedmk_time_law_handle;
   var disposed:Bool = false;
 

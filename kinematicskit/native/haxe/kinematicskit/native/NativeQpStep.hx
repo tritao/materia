@@ -38,7 +38,7 @@ class QpStepResult {
  * minimize ½‖J·Δ − e‖² + ½λ²‖Δ‖² subject to lower ≤ Δ ≤ upper. Keep one per
  * problem width and reuse it; every solve warm-starts from the previous one.
  */
-class NativeQpStep {
+class NativeQpStep implements std.Disposable {
   public final width:Int;
   final owner:Ownedkk_qp_handle;
   var disposed = false;

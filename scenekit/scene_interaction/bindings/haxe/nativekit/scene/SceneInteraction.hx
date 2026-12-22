@@ -8,7 +8,7 @@ import nativekit.ffi.NativeKitGpu;
  * Owns asynchronous hover and selection state without mutating the Scene.
  * The renderer and snapshot remain owned by the caller.
  */
-class SceneInteraction {
+class SceneInteraction implements std.Disposable {
   final owner:Ownednkscene_interaction;
   var disposed:Bool = false;
 

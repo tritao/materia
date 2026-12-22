@@ -8,7 +8,7 @@ import motionkit.trajectory.Trajectory;
 import std.Int64;
 
 /** Native C2 joint path. Owns the path handle and lowers against a time law. */
-class NativeJointPath {
+class NativeJointPath implements std.Disposable {
   final owner:Ownedmk_path_handle;
   var disposed:Bool = false;
 

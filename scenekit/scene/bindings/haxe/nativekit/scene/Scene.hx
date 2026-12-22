@@ -4,7 +4,7 @@ import NativeKitScene;
 import nativekit.scene.Image as SceneImage;
 
 /** Owns one mutable NativeKit scene and its explicitly created resources. */
-class Scene {
+class Scene implements std.Disposable {
   final owner:Ownednkscene_scene;
   final resources:Array<Void->Void> = [];
   var disposed:Bool = false;

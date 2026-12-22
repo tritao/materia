@@ -30,7 +30,7 @@ typedef BendFollowObservation = {
 }
 
 /** A measured-ram tool follow, streamed as execution plans with bounded Cartesian feedback. */
-class BendFollow {
+class BendFollow implements std.Disposable {
   public final session:ServoSession;
   var qpFailures:Int = 0;
   var maximumQpIterations:Int = 0;

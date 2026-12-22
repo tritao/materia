@@ -12,7 +12,7 @@ import std.Int64;
  * by ExecutionPlan, not reconstructed from the generating path on restart.
  * No previous plan, planner, generating limits or filter history is retained.
  */
-class PathExecutionContext implements ExecutionPlanContext {
+class PathExecutionContext implements ExecutionPlanContext implements std.Disposable {
   final distance:Trajectory;
   public final path:Null<PosePath>;
   public final curve:Null<JointPathSamples>;

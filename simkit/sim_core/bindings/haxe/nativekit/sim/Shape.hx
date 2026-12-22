@@ -3,7 +3,7 @@ package nativekit.sim;
 import NativeKitSim;
 
 /** Owns one simulation collision shape resource. */
-class Shape {
+class Shape implements std.Disposable {
   final world:SimWorld;
   final value:nksim_shape;
   var disposed:Bool = false;

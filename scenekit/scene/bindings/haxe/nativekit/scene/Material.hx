@@ -3,7 +3,7 @@ package nativekit.scene;
 import NativeKitScene;
 
 /** Owns one material resource ID in a Scene. */
-class Material {
+class Material implements std.Disposable {
   final scene:Scene;
   final value:nkscene_material_id;
   var disposed:Bool = false;

@@ -7,7 +7,7 @@ import nativekit.scene.Scene;
 import spatialkit.Transform3;
 
 /** Thin typed Haxeon façade over an explicitly stepped simulation world. */
-class SimWorld {
+class SimWorld implements std.Disposable {
   final scene:Scene;
   final owner:Ownednksim_world;
   final resources:Array<Void->Void> = [];

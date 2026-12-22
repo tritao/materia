@@ -18,7 +18,7 @@ private typedef TrackingStage = {
 
 /** Retains MotionKit's timing of the checked weld sections, including their
  * exact stops. Live transverse correction never replaces this distance law. */
-class WeldTrackingSchedule {
+class WeldTrackingSchedule implements std.Disposable {
   final stages:Array<TrackingStage> = [];
   final arm:Manipulator;
   public final durationSeconds:Float;

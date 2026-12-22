@@ -7,7 +7,7 @@ import kinematicskit.KinematicModel;
  * A `KinematicModel` uploaded to the native core (packed once, see
  * `kinematicskit.h`). Owns the native handle; call `dispose` when done.
  */
-class NativeKinematics {
+class NativeKinematics implements std.Disposable {
   public final model:KinematicModel;
   final owner:Ownedkk_model_handle;
   var disposed = false;

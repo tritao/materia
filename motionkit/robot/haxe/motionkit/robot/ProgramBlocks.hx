@@ -6,7 +6,7 @@ import motionkit.trajectory.ExecutionPlan;
   A program's plans gathered into blocks as they are planned. The last block
   stays open until its barrier or the program's end. Owns its plans.
 **/
-class ProgramBlocks implements ProgramSink {
+class ProgramBlocks implements ProgramSink implements std.Disposable {
   public final blocks:Array<ProgramBlock> = [ProgramBlock.open()];
   public final notes:Array<String> = [];
   /** Whether the whole program is planned. */

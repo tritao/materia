@@ -10,7 +10,7 @@ private class BufferRevision {
 }
 
 /** Independently owned output and speculative retained context. */
-@:allow(motionkit.robot.TimedMotionBuffer) class TimedMotionChunk {
+@:allow(motionkit.robot.TimedMotionBuffer) class TimedMotionChunk implements std.Disposable {
   public final trajectory:Trajectory;
   public final startNs:Int64;
   public final endNs:Int64;
@@ -52,7 +52,7 @@ private class BufferRevision {
  * publishes execution. Retire a preview only after the caller certifies its
  * transformed motion, joining state and events. No accepted output is retimed.
  */
-class TimedMotionBuffer {
+class TimedMotionBuffer implements std.Disposable {
   final pressureAdvance:Float;
   final pressureWindow:Float;
   final drivenJoint:Null<Int>;

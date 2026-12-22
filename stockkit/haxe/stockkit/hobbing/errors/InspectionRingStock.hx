@@ -13,7 +13,7 @@ typedef InspectionSlice = {first:Int, last:Int, low:Float, high:Float};
     supplied to inspection. Every retained coordinate must be bit-identical to
     the dense grid. Unsupported coordinates fail rather than fabricate coverage.
     Not a volume, load, mesh or force-feedback stock representation. */
-class InspectionRingStock implements GearRings {
+class InspectionRingStock implements GearRings implements std.Disposable {
   public final grid:RingGrid;
   public final stocks:Array<RingStock>;
   final radial:InspectionSlice;

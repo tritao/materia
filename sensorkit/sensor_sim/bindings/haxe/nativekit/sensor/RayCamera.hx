@@ -32,7 +32,7 @@ typedef RayCameraFrame = {rgb:Bytes, depth:Bytes};
  * SensorKit's ray-traced RGB and depth camera over a SceneKit snapshot, headless. The pose follows SceneKit's
  * camera convention: local +X forward, +Z up. Call dispose after use.
  */
-class RayCamera {
+class RayCamera implements std.Disposable {
   public final spec:RayCameraSpec;
   final owner:Ownednksensor_ray_camera;
   var disposed = false;

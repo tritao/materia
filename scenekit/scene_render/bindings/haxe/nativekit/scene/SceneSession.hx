@@ -10,7 +10,7 @@ import haxeon.gpu.Renderer;
  * Individual SceneFrame values remain caller-owned so an application can
  * retain immutable frames for asynchronous work.
  */
-class SceneSession {
+class SceneSession implements std.Disposable {
   final sceneValue:Scene;
   final rendererValue:SceneRenderer;
   final gpuOwner:Null<Renderer>;

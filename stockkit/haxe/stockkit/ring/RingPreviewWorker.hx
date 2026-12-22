@@ -5,7 +5,7 @@ import std.thread.Thread;
 import stockkit.StockMesh;
 
 /** Single-flight, bounded snapshot preview. Worker owns its contour stock and only transfers buffers. */
-class RingPreviewWorker {
+class RingPreviewWorker implements std.Disposable {
   final source:RingStock;
   final condition = new Condition();
   var pending:Null<RingSnapshot> = null;

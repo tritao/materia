@@ -11,7 +11,8 @@ import motionkit.program.MotionProgram;
   it plans to `sink`, which owns the plans from then on; a compilation owns
   only the motion it has not finished planning.
 **/
-@:allow(motionkit.robot.ProgramCompiler) class ProgramCompilation implements ProgramPlanningWork {
+@:allow(motionkit.robot
+  .ProgramCompiler) class ProgramCompilation implements ProgramPlanningWork implements std.Disposable {
   public final compiler:ProgramCompiler;
   public final program:MotionProgram;
   public final sink:ProgramSink;

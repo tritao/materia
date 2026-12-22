@@ -5,7 +5,7 @@ import robotkit.runtime.RobotContactOtherKind;
 
 /** Position/effort controlled parallel jaws. Grasp feedback requires contact on both jaws;
  * a close command or nominal width alone never confirms possession. No kinematic attachment. */
-class SimulatedElectricGripper implements SimulationStepObserver {
+class SimulatedElectricGripper implements SimulationStepObserver implements std.Disposable {
   final simulation:Simulation;
   final robot:Int;
   final joint:Int;

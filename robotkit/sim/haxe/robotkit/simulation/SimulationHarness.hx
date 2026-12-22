@@ -17,7 +17,7 @@ import std.Int64;
  * SimulationSpace and session directly and drive them itself, as the app
  * (ApplicationSimulation, SimulationSpace) does.
  */
-class SimulationHarness {
+class SimulationHarness implements std.Disposable {
   public final space:SimulationSpace;
   public final simulation:Simulation;
   var disposed:Bool = false;

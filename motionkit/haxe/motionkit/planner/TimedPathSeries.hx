@@ -16,7 +16,7 @@ private typedef TimedRange = {
 /** One owner's retained clock laws. Streaming keeps only filter/event context;
  * a whole-path request drains the same laws and joins their polynomial output.
  */
-class TimedPathSeries {
+class TimedPathSeries implements std.Disposable {
   final ranges:Array<TimedRange> = [];
   var end = Int64.ofInt(0);
   var disposed = false;

@@ -61,7 +61,7 @@ private class TrackingFeedback implements WelderFeedback {
 /** Checked air motion and measured welding share one exclusive arm owner.
  * The process lifecycle is ProcessRun's; laser failures fail safely, while arc
  * interruptions use its ordinary stopped-state backoff and re-engagement. */
-class TrackedWeldingRunner implements processkit.skill.WeldRunner {
+class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std.Disposable {
   public final motion:ManipulatorMotion;
   public final tracking:WeldTrackingMotion;
   public var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;

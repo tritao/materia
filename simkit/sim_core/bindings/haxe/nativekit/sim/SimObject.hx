@@ -4,7 +4,7 @@ import NativeKitSim;
 import spatialkit.Transform3;
 
 /** One environment body owned by a session. */
-class SimObject {
+class SimObject implements std.Disposable {
   @:allow(nativekit.sim.SimSession) final session:SimSession;
   public final handle:nksim_object;
   public final initialConfiguration:SimObjectConfiguration;

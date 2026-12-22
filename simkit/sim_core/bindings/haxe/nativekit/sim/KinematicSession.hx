@@ -6,7 +6,7 @@ import std.Int64;
  * world, device, integration substeps or contact observations are constructed.
  * The source owns its model and trajectory; a failed sample leaves the clock
  * unchanged. The owner decides which sample times its geometry needs. */
-class KinematicSession<T> {
+class KinematicSession<T> implements std.Disposable {
   public final fidelity:SimulationFidelity = SimulationFidelity.Kinematic;
   public final modelLayers:SimulationModelLayers;
   var sample:Null<Int64->T>;

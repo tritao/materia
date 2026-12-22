@@ -20,7 +20,7 @@ private typedef CellBody = {
  * supplies kinematic poses and attachments, without a rigid-body solver.
  * Robot reach/IK remains the caller's robot-model responsibility.
  */
-class KinematicCell {
+class KinematicCell implements std.Disposable {
   final world:CollisionWorld;
   final margins:CollisionMargins;
   final bodies:Map<String, CellBody> = [];

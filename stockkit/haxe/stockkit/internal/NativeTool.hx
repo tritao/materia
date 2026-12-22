@@ -6,7 +6,7 @@ import toolpathkit.tool.Tool;
 
 /** Not part of the API: used by `Stock`. */
 /** A tool registered with the core: its flutes cut, its shank and holder are checked for contact. */
-class NativeTool {
+class NativeTool implements std.Disposable {
   public final tool:Tool;
   final owner:Ownedsk_tool_handle;
   var disposed = false;

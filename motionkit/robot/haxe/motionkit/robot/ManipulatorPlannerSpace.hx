@@ -4,7 +4,7 @@ import motionkit.planner.BoxClearanceSpace;
 import robotkit.manipulation.Manipulator;
 
 /** Maps the active manipulator coordinates into the complete robot's collision-planner state. */
-class ManipulatorPlannerSpace implements BoxClearanceSpace {
+class ManipulatorPlannerSpace implements BoxClearanceSpace implements std.Disposable {
   final inner:CollisionPlannerSpace;
   final arm:Manipulator;
   final reference:Array<Float>;

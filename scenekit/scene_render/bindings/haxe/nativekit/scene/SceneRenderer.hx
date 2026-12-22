@@ -14,7 +14,7 @@ import std.bytes.Bytes;
  * Keeps render-plan and NativeKit GPU synchronization behind one explicit
  * render boundary. Scene snapshots and change sets are owned by the caller.
  */
-class SceneRenderer {
+class SceneRenderer implements std.Disposable {
   var executor:Ownednkscene_render_executor;
   var planOwner:Null<Ownednkscene_render_plan> = null;
   var lastUpdateValue:Null<nkscene_render_update> = null;

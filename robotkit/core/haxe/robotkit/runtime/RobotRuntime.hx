@@ -29,7 +29,7 @@ import trajectorykit.validation.ValidationGuarantee;
  * `Simulation` are externally driven and advance only through that shared
  * simulation so all robots observe one physics tick.
  */
-class RobotRuntime {
+class RobotRuntime implements std.Disposable {
   public final endpoint:RuntimeEndpoint;
   /** Current identity of the endpoint timeline, including its reset epoch. */
   public var sourceClockId(get, never):String;

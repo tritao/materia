@@ -8,7 +8,7 @@ import visionkit.ImageView;
 import visionkit.MarkerDetector;
 
 /** Converts raw RGB camera frames into typed marker poses. */
-class VisionKitFiducialDetector implements FiducialDetector {
+class VisionKitFiducialDetector implements FiducialDetector implements std.Disposable {
   public final calibration:CameraCalibration;
   public final markerSizeMetres:Float;
   final detector:MarkerDetector;

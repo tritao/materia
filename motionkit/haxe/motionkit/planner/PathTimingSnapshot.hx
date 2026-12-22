@@ -21,7 +21,7 @@ class RetainedPathLaw {
  * A replacement must additionally bind to its certified executing plan and
  * retain its scalar envelopes and delayed shaping/filter source context.
  */
-@:allow(motionkit.planner.TimedPathSeries) class PathTimingSnapshot {
+@:allow(motionkit.planner.TimedPathSeries) class PathTimingSnapshot implements std.Disposable {
   final windows:Array<RetainedPathLaw>;
   var disposed = false;
   public final beginNs:Int64;

@@ -4,7 +4,7 @@ import RobotKitRuntime;
 import RobotKitSimKit;
 
 /** Owned, immutable native presentation copied at one simulation revision. */
-class SimulationPresentationSnapshot {
+class SimulationPresentationSnapshot implements std.Disposable {
   public static inline var ROBOT_BASE:Int = 1;
   public static inline var ROBOT_LINK:Int = 2;
 

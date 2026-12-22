@@ -4,7 +4,7 @@ import NativeKitSim;
 import spatialkit.Transform3;
 
 /** Immutable view of a session's bodies and clock after one tick. */
-class SimFrame {
+class SimFrame implements std.Disposable {
   final owner:Ownednksim_frame;
   var disposed:Bool = false;
 

@@ -11,7 +11,7 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 
 /** Immutable compiled 6R geometry, independent of recipe or arm dimensions. */
-class EaikChain {
+class EaikChain implements std.Disposable {
   public final group:KinematicGroup;
   public final armIndices:Array<Int>;
   public final armRoot:LinkId;

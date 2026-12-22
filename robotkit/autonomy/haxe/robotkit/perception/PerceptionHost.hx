@@ -5,7 +5,7 @@ import robotkit.streams.ImageDetectionObservation;
 import robotkit.core.SensorFrame;
 
 /** Routes camera frames to configured pipelines; submit does not wait for inference. */
-class PerceptionHost {
+class PerceptionHost implements std.Disposable {
   final pipelines:Array<PerceptionPipeline>;
   public function new(pipelines:Array<PerceptionPipeline>) {
     if (pipelines == null) throw "PerceptionHost needs pipelines";

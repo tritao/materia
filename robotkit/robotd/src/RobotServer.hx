@@ -54,7 +54,7 @@ private enum ControlOwner {
 }
 
 /** Authoritative robot process boundary. RobotRuntime ownership stays off the network path. */
-class RobotServer {
+class RobotServer implements std.Disposable {
   public static inline final CONTROL_LEASE_TIMEOUT_MS:Int = 3000;
   public static inline final VELOCITY_TARGET_EXPIRY_MS:Int = 100;
 

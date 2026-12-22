@@ -3,7 +3,7 @@ package nativekit.scene;
 import NativeKitScene;
 
 /** Owns one scene texture asset. */
-class Texture {
+class Texture implements std.Disposable {
   final scene:Scene;
   final value:nkscene_texture_id;
   var disposed:Bool = false;

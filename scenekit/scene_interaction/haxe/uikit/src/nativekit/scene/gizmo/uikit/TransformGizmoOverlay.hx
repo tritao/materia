@@ -7,7 +7,7 @@ import nativekit.scene.gizmo.TranslationHandle;
 import spatialkit.Vec3;
 
 /** Optional UIKit presentation of the pure gizmos. No documents, World, assets or history dependencies. */
-class TransformGizmoOverlay {
+class TransformGizmoOverlay implements std.Disposable {
   public var move(default, null):Null<TranslationGizmo>;
   public var rotate(default, null):Null<RotationGizmo>;
   public var scale(default, null):Null<ScaleGizmo>;

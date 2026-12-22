@@ -15,7 +15,7 @@ import spatialkit.Transform3;
  * A `CollisionWorld` on coal, through collisionkit's C ABI (`ck_*`, see
  * `collisionkit.h`). Owns the native handle; call `dispose` when done.
  */
-class NativeCollisionWorld implements RelativeMotionCollisionWorld {
+class NativeCollisionWorld implements RelativeMotionCollisionWorld implements std.Disposable {
   final owner:Ownedck_world_handle;
   var disposed = false;
   var bodies = 0;

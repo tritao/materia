@@ -21,7 +21,7 @@ import toolpathkit.tool.Tool;
   and bands. Every cut move is kept in `history` and its index there is
   the source recorded on the surfaces it made.
 **/
-class Stock {
+class Stock implements std.Disposable {
   /** Source of surfaces no move has touched. */
   public static inline final ORIGINAL = -1;
 

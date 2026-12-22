@@ -14,7 +14,7 @@ enum TimingStreamStep {
 /** Owned candidate. Peek for certification, then commit to transfer its result.
  * Discarding an uncommitted candidate disposes both its motion and distance map.
  */
-@:allow(motionkit.planner.PathTimingStream) class PathTimingPreview {
+@:allow(motionkit.planner.PathTimingStream) class PathTimingPreview implements std.Disposable {
   public final windowIndex:Int;
   /** Zero while a lazy producer has not reached its final window. */
   public final totalWindows:Int;
@@ -83,7 +83,7 @@ enum TimingStreamStep {
  * their results independently of the source path and this stream's lifetime.
  */
 @:allow(motionkit.path.NativeJointPath) @:allow(motionkit.planner.ToppraPathTiming) @:allow(motionkit.planner
-  .PathTimingPreview) class PathTimingStream {
+  .PathTimingPreview) class PathTimingStream implements std.Disposable {
   final owner:Ownedmk_path_timing_stream_handle;
   final geometry:motionkit.path.NativeJointPath;
   final requireFeasible:Bool;

@@ -62,7 +62,7 @@ class ServoTick {
  * queue run dry within the lead, and the runtime or device then brakes
  * every joint at its acceleration limit (reporting an underflow).
  */
-class ServoSession {
+class ServoSession implements std.Disposable {
   public final robot:Robot;
   public var planCheck:Null<PlanCheck>;
   public final planChecks:PlanCheckSummary = new PlanCheckSummary();

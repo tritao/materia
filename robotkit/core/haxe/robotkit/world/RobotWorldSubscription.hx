@@ -3,7 +3,7 @@ package robotkit.world;
 
 
 /** Disposable observation subscription owned by one RobotWorld. */
-class RobotWorldSubscription {
+class RobotWorldSubscription implements std.Disposable {
   final cancel:Void->Void;
   var active:Bool = true;
 

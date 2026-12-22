@@ -14,7 +14,7 @@ typedef PolicyTensor = {name:String, elements:Int, offset:Int};
  * controller must carry between calls (a recurrent network's, say) is an
  * ordinary input the caller feeds back from an output.
  */
-class OnnxPolicy {
+class OnnxPolicy implements std.Disposable {
   final owner:Ownedrk_policy;
   final io:rk_policy_io;
   public final inputs:Array<PolicyTensor> = [];

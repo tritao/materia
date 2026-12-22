@@ -29,7 +29,7 @@ class StreamingPathGeometry {
 /** One worker's unpublished raw timing and continuous filter context. A step either
  * prepares one timing window or offers one independently certified execution chunk.
  */
-class StreamingPathMotion {
+class StreamingPathMotion implements std.Disposable {
   final timing:PathTimingStream;
   final buffer:TimedMotionBuffer;
   final path:PosePath;

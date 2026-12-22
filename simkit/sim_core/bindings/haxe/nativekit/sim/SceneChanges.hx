@@ -3,7 +3,7 @@ package nativekit.sim;
 import NativeKitScene;
 
 /** The single scene transaction committed by one simulation step. */
-class SceneChanges {
+class SceneChanges implements std.Disposable {
   final value:nkscene_change_set;
   var disposed:Bool = false;
 

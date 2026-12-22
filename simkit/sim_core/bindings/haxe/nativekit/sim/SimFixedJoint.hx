@@ -3,7 +3,7 @@ package nativekit.sim;
 import NativeKitSim;
 
 /** A removable rigid connection between two objects, owned by their session. */
-class SimFixedJoint {
+class SimFixedJoint implements std.Disposable {
   final session:SimSession;
   final handle:nksim_joint;
 

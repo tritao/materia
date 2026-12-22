@@ -3,7 +3,7 @@ package nativekit.scene;
 import NativeKitScene;
 
 /** Immutable read-only scene state captured at one scene revision. */
-class SceneSnapshot {
+class SceneSnapshot implements std.Disposable {
   final owner:Ownednkscene_snapshot;
   var disposed:Bool = false;
   var nodeCache:Null<Array<SceneNode>> = null;

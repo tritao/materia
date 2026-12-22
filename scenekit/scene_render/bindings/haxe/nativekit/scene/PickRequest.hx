@@ -4,7 +4,7 @@ import NativeKitSceneRender;
 import nativekit.ffi.NativeKitGpu;
 
 /** Owns one asynchronous GPU ID-pass readback. */
-class PickRequest {
+class PickRequest implements std.Disposable {
   final renderer:SceneRenderer;
   final owner:Ownednkscene_render_pick_request;
   var disposed:Bool = false;

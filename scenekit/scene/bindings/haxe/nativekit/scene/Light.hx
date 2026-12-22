@@ -3,7 +3,7 @@ package nativekit.scene;
 import NativeKitScene;
 
 /** Owns one scene light asset. */
-class Light {
+class Light implements std.Disposable {
   final scene:Scene;
   final value:nkscene_light_id;
   var disposed:Bool = false;

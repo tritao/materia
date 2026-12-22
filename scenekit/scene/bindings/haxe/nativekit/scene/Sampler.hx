@@ -3,7 +3,7 @@ package nativekit.scene;
 import NativeKitScene;
 
 /** Owns one scene sampler asset. */
-class Sampler {
+class Sampler implements std.Disposable {
   final scene:Scene;
   final value:nkscene_sampler_id;
   var disposed:Bool = false;

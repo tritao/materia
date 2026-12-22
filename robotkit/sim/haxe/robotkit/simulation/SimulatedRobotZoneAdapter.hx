@@ -26,7 +26,7 @@ typedef RobotZoneMechanism = {
  * `margin` of any of its boxes. The links are their collision hulls and a carried part its simulated shape.
  * The zone's own machine and parts lying free (the stock in the vise) never occupy it.
  */
-class SimulatedRobotZoneAdapter implements SimulationStepObserver {
+class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std.Disposable {
   final simulation:Simulation;
   final runtime:RobotRuntime;
   final robotIndex:Int;

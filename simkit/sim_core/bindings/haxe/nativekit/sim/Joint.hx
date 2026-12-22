@@ -3,7 +3,7 @@ package nativekit.sim;
 import NativeKitSim;
 
 /** Owns one simulation joint handle. */
-class Joint {
+class Joint implements std.Disposable {
   final world:SimWorld;
   final value:nksim_joint;
   var disposed:Bool = false;

@@ -9,7 +9,7 @@ import stockkit.ring.RingStock;
     convex-prism sweep supplies circle intervals; no target GearSpec or quality
     formula is passed to the cutter. The sampler must resolve motion between its
     time knots; maxTimeStep also caps sampling of nonlinear/perturbed trajectories. */
-class HobbingSweep {
+class HobbingSweep implements std.Disposable {
   public final hob:HobDesign;
   public final tolerance:Float;
   final owner:Ownedsk_rake_tool_handle;

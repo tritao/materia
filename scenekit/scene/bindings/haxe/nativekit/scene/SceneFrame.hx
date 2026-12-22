@@ -8,7 +8,7 @@ package nativekit.scene;
  * consumed them. The change set may be null for an initial or explicitly
  * refreshed frame.
  */
-class SceneFrame {
+class SceneFrame implements std.Disposable {
   final snapshotValue:SceneSnapshot;
   final changesValue:Null<ChangeSet>;
   var disposed:Bool = false;

@@ -3,7 +3,7 @@ package visionkit;
 import VisionKitNative;
 
 /** Reusable native remap. Dispose it after use. */
-class UndistortMap {
+class UndistortMap implements std.Disposable {
   final owner:Ownedvk_undistort_map;
   public final rectified:CameraModel;
   var disposed:Bool = false;

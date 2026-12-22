@@ -7,7 +7,7 @@ import nativekit.scene.Scene;
 import spatialkit.Transform3;
 
 /** Creates the engine-neutral simulation façade with the MuJoCo backend. */
-class MujocoSimWorld {
+class MujocoSimWorld implements std.Disposable {
   /** Unloaded velocity-mode response rate; force limits and contacts may reduce tracking. */
   public static function velocityResponseRate():Float return NativeKitSimMujoco.nksim_mujoco_velocity_response_rate();
   final world:SimWorld;

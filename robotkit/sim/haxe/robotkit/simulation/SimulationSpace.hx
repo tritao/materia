@@ -14,7 +14,7 @@ import robotkit.runtime.RobotRuntimeBlueprint;
  * join the session. Shared by the app and by anything else that needs to own
  * a session end to end, such as a test.
  */
-class SimulationSpace {
+class SimulationSpace implements std.Disposable {
   /** The deterministic, dependency-free test backend. */
   public static inline var DETERMINISTIC:Int = 0;
   /** The MuJoCo backend; must be built in. */

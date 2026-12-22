@@ -3,7 +3,7 @@ package nativekit.scene;
 import NativeKitScene;
 
 /** Owns one scene camera asset. */
-class Camera {
+class Camera implements std.Disposable {
   final scene:Scene;
   final value:nkscene_camera_id;
   var disposed:Bool = false;

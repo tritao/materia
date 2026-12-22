@@ -4,7 +4,7 @@ import NativeKitScene;
 import NativeKitSim;
 
 /** Owns one body handle. The body remains bound to its scene node. */
-class Body {
+class Body implements std.Disposable {
   final world:SimWorld;
   final value:nksim_body;
   var disposed:Bool = false;

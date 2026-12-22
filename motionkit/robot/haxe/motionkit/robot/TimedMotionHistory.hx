@@ -8,7 +8,7 @@ import std.Int64;
 /** Owned raw joint/filter history captured before publication retires it.
  * Artificial context boundaries preserve their original global clock.
  */
-class TimedMotionHistory {
+class TimedMotionHistory implements std.Disposable {
   final raw:Trajectory;
   final settings:MotionFilterSettings;
   final terms:Array<{leader:Int, follower:Int, ratio:Float, offset:Float}>;

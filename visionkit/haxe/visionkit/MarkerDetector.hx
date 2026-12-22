@@ -5,7 +5,7 @@ import spatialkit.Transform3;
 import std.bytes.Bytes;
 
 /** Synchronous ArUco or AprilTag detector. Call dispose after use. */
-class MarkerDetector {
+class MarkerDetector implements std.Disposable {
   public static inline final ARUCO_4X4_50 = 1;
   public static inline final ARUCO_5X5_100 = 2;
   public static inline final APRILTAG_36H11 = 3;

@@ -3,7 +3,7 @@ package nativekit.sim;
 import NativeKitSim;
 
 /** Immutable simulation state captured after a fixed tick. */
-class SimSnapshot {
+class SimSnapshot implements std.Disposable {
   final owner:Ownednksim_snapshot;
   var disposed:Bool = false;
 

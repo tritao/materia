@@ -4,7 +4,7 @@ import cadkit.Shape;
 import cadkit.parametric.TopologyResolution.ResolutionMethod;
 
 /** Owned, prepared replacement for one topology reference during recompute. */
-class TopologyReferenceUpdate {
+class TopologyReferenceUpdate implements std.Disposable {
   public final reference:TopologyReference;
   public final current:Null<Shape>;
   public final fingerprint:TopologyFingerprint;

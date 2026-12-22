@@ -7,7 +7,7 @@ import spatialkit.Transform3;
  * A group of kinematic parts a session moves along a timed trajectory. They
  * push dynamic bodies in their way and nothing pushes them back.
  */
-class SimActor {
+class SimActor implements std.Disposable {
   final session:SimSession;
   public final handle:nksim_actor;
   public final partCount:Int;

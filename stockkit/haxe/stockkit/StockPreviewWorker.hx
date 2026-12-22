@@ -11,7 +11,7 @@ import std.thread.Thread;
   changed and posts their meshes, which `take` returns on the caller's
   thread. Only the caller's thread touches `source`.
 **/
-class StockPreviewWorker {
+class StockPreviewWorker implements std.Disposable {
   public final source:Stock;
   final coloring:StockColoring;
   final chunkTiles:Int;

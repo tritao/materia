@@ -1,7 +1,7 @@
 package motionkit.robot;
 
 /** Validated plan blocks and nonfatal planning notes. Owns its plans. */
-class CompiledProgram {
+class CompiledProgram implements std.Disposable {
   public final blocks:Array<ProgramBlock>;
   public final notes:Array<String>;
   var ownsPlans:Bool = true;

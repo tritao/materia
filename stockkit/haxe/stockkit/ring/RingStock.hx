@@ -6,7 +6,7 @@ import stockkit.StockMesh;
 
 /** Circumferential stock for gear cutting. Millimetres, radians; unlike Cartesian Stock's metres.
     Exact angular interval endpoints at cell-centred (r,z) samples. No angle raster. */
-class RingStock implements gearkit.GearRings {
+class RingStock implements gearkit.GearRings implements std.Disposable {
   public final grid:RingGrid;
   final owner:Ownedsk_ring_stock_handle;
   var disposed = false;

@@ -29,7 +29,7 @@ private enum PlannedStep {
   library's handle tables, seen as a segmentation fault or double free when a program exited just after a weld
   that gave up mid-plan). Whoever ends the process, or tears a world down, calls `shutdown` first.
 **/
-class ProgramPlanner {
+class ProgramPlanner implements std.Disposable {
   /** Planners whose worker has not yet stopped, under `registry`. */
   static final live:Array<ProgramPlanner> = [];
   static final registry = new Mutex();

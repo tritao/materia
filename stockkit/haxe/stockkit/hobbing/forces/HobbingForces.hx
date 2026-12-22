@@ -9,7 +9,7 @@ import stockkit.ring.RingStock;
     Call after EVERY pass in cutting order; unrelated stock edits invalidate attribution.
     Summary storage is bounded. Pass means are rectangular loads over their windows;
     maxima sum overlapping windows at each start. These are NOT tooth-force peaks. */
-class HobbingForces {
+class HobbingForces implements std.Disposable {
   public final material:KienzleMaterial;
   public final edgeWidth:Float;
   public final workRadius:Float;

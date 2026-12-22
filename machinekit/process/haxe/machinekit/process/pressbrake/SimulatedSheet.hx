@@ -24,7 +24,7 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 
 /** Physical developed stock: free rigid bodies outside the press, measured-depth motion inside it. */
-class SimulatedSheet {
+class SimulatedSheet implements std.Disposable {
   public final root:SimObject;
   public final mass:Float;
   final session:SimSession;

@@ -26,7 +26,7 @@ private class FrameMeta {
  * With calibration, output boxes use ideal pinhole pixels. A rectified-input model
  * uses UndistortMap.rectified intrinsics; otherwise the original K is retained.
  */
-class ObjectDetectorPipeline implements PerceptionPipeline {
+class ObjectDetectorPipeline implements PerceptionPipeline implements std.Disposable {
   public static function install():Void {
     PerceptionPipelineRegistry.register("object_detector",
       (config, producerId) -> new ObjectDetectorPipeline(producerId,

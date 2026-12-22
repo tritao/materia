@@ -43,7 +43,7 @@ class InferenceResult {
 }
 
 /** Caller-owned model session; its worker performs image conversion and inference. */
-class InferenceSession {
+class InferenceSession implements std.Disposable {
   final owner:Ownedrk_inference_session;
   public final inputBytes:Int;
   public final outputBytes:Int;

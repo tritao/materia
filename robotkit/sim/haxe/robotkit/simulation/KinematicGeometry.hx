@@ -18,7 +18,7 @@ import spatialkit.Transform3;
  * FK/collision adapters; never constructs runtime drives or integrates forces.
  * Owns the supplied query world. Collision queries are discrete geometry at the
  * sampled time, not a claim that the unsampled path is continuously clear. */
-class KinematicGeometry {
+class KinematicGeometry implements std.Disposable {
   public final fidelity:SimulationFidelity = SimulationFidelity.Kinematic;
   public final description:CollisionDescription;
   public final build:CollisionBuild;

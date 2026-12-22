@@ -10,7 +10,7 @@ import NativeKitSceneRender;
  * asynchronous hover request, applies selection and hover layers, and then
  * renders the view.
  */
-class ScenePresentation {
+class ScenePresentation implements std.Disposable {
   public final interaction:SceneInteraction;
   public final view:SceneView;
   final selectionMaterial:Material;

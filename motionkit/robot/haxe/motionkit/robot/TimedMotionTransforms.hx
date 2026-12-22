@@ -7,7 +7,7 @@ import motionkit.trajectory.Trajectory;
 import std.Int64;
 
 /** What `TimedMotionTransforms` makes of a timed motion; it owns the trajectories it made (not the motion it was given). */
-class TimedMotion {
+class TimedMotion implements std.Disposable {
   /**
 	 * What is executed when the merged form is refused: the shaped motion when there is shaping (shaped from the pre-shape
 	 * merge, so already within half the merge tolerances of the advanced one), else the coupled (and advanced) one, else the
