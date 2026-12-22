@@ -762,8 +762,19 @@ class DocumentHxd {
           case "constrained":
             final data = constrained.get(path);
             if (data == null) throw new ParametricError('Missing bound constrained sketch at $path');
-            final plane = resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit,
-              data.z.value / mmPerUnit);
+            final support = data.support;
+            final axis = data.face_axis;
+            if (support == null && (axis != null || node.field("face_position") != null))
+              throw new ParametricError("A face selector requires a sketch support");
+            if (support != null && (axis == null || node.field("plane") != null || node.field("x") != null
+                || node.field("y") != null || node.field("z") != null))
+              throw new ParametricError("An attached sketch requires face_axis and cannot specify a fixed plane or origin");
+            final attachment = if (support != null && axis != null) {
+              final normal = resolveVector(axis, 'constrained "$path" face_axis');
+              final source = compileByRef(support, 'constrained "$path" support');
+              final recipe = new SelectionRecipe("face", "plane", normal, data.face_position, normal);
+              {source:source, recipe:recipe, x:cadkit.sketch.FaceWorkplane.xForNormal(normal)};
+            } else null;
             final projections = [for (p in data.projectEdge) {
               final key = p.header.id ?? throw new ParametricError("Missing persistent ID on projectEdge");
               final source = compileByRef(p.source, 'projectEdge #$key');
@@ -771,8 +782,12 @@ class DocumentHxd {
                 p.edge_axis, 1, 'projectEdge #$key') ?? throw new ParametricError('Missing selector for projectEdge #$key');
               {key:key, source:source, recipe:recipe};
             }];
-            if (projections.length > 0) cadDoc.recompute();
-            final feat = cadDoc.add(HxdSketch.build(data, plane, part.length_unit, projections));
+            if (attachment != null || projections.length > 0) cadDoc.recompute();
+            final plane = attachment == null
+              ? resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
+              : cadkit.sketch.FaceWorkplane.resolve(attachment.source.currentShape()
+                  ?? throw new ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x);
+            final feat = cadDoc.add(HxdSketch.build(data, plane, part.length_unit, projections, attachment));
             if (projections.length > 0) projectedSketches.push(feat);
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:false

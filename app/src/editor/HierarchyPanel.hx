@@ -73,9 +73,11 @@ import haxeon.ui.widgets.text.Text;
     if (part != null) {
       final rows = [new Keyed("heading", app.sectionHeading("PART"))];
       final selectedSketch = part.activeSketch;
-      if (selectedSketch != null) {
+      final enabled = !app.documents.blocked() && !app.simulation.isActive();
+      if (part.creatingSketch) {
+        rows.push(new Keyed("new-face-sketch", new Text("Draw a closed profile on the face")));
+      } else if (selectedSketch != null) {
         final sketch:app.PartSketch = selectedSketch;
-        final enabled = !app.documents.blocked() && !app.simulation.isActive();
         final options = [for (node in part.sketches()) new SelectOption<String>(node.id, node.label, node.id)];
         rows.push(new Keyed("sketch-heading", app.sectionHeading("ACTIVE SKETCH")));
         final selectStyle = new LayoutStyle();
@@ -90,8 +92,16 @@ import haxeon.ui.widgets.text.Text;
         }, enabled, ButtonVariant.Primary)));
         else rows.push(new Keyed("draft", new Text(app.scene.sketchEditingDimension() != null
           ? "Enter to preview · Esc to stop typing" : "Apply to update the solid")));
-        if (part.sketchMessage != "") rows.push(new Keyed("dimension-error", new Text(part.sketchMessage)));
       }
+      if (!part.editingSketch) {
+        final ready = app.scene.canCreateFaceSketch();
+        rows.push(new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
+          app.scene.createFaceSketch();
+          app.invalidateView();
+        }, enabled && ready)));
+        if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face to sketch on")));
+      }
+      if (part.sketchMessage != "") rows.push(new Keyed("dimension-error", new Text(part.sketchMessage)));
       rows.push(new Keyed("tree", tree));
       return new Column(rows, treeStyle);
     }

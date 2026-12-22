@@ -27,10 +27,11 @@ class HxdSketchPatch {
   }
 
   public static function build(part:DocumentHxd, sketchId:String, original:ConstrainedSketch,
-      candidate:ConstrainedSketch, solved:SolvedSketch, ?projections:Array<HxdEdgeProjection>):Result<HxdSketchPatch, String> {
+      candidate:ConstrainedSketch, solved:SolvedSketch, ?projections:Array<HxdEdgeProjection>,
+      ?newBlock:String):Result<HxdSketchPatch, String> {
     final patch = new HxdSketchPatch(candidate, solved);
     try {
-      patch.source = try patch.write(part, sketchId, original, projections ?? []);
+      patch.source = try patch.write(part, sketchId, original, projections ?? [], newBlock);
       return Ok(patch);
     } catch (failure:Exception) {
       return Err(failure.message);
@@ -62,8 +63,11 @@ class HxdSketchPatch {
     return Ok(bytes.getString(0, offset) + "arc" + bytes.getString(offset + 6, bytes.length - offset - 6));
   }
 
-  function write(part:DocumentHxd, sketchId:String, base:ConstrainedSketch, projections:Array<HxdEdgeProjection>):Result<String, String> {
-    final parent = part.blockById(sketchId);
+  function write(part:DocumentHxd, sketchId:String, base:ConstrainedSketch,
+      projections:Array<HxdEdgeProjection>, newBlock:Null<String>):Result<String, String> {
+    var staged = part.hxd;
+    if (newBlock != null) staged = try staged.restructure([Insert(staged.document.roots[0], newBlock)]);
+    final parent = staged.blockById(sketchId);
     if (parent == null || parent.kind != "constrained") return Err("Missing sketch");
     final target:std.document.Block = parent;
     final structure:Array<StructureEdit> = [];
@@ -243,7 +247,6 @@ class HxdSketchPatch {
       }
     }
     // Structural transactions invalidate field spans. Resolve the surviving IDs against the new binding.
-    var staged = part.hxd;
     if (structure.length > 0) staged = try staged.restructure(structure);
     for (item in resized) {
       final field = staged.blockById(item.id)?.field(item.name);

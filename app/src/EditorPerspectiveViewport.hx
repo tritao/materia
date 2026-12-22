@@ -2201,12 +2201,19 @@ class EditorPerspectiveViewport implements View implements Observable {
     final dimensions = scene.part?.activeSketch;
     if (dimensions != null && scene.part?.editingSketch != true) {
       final space = dimensions.space;
-      if (sketchPainter == null) sketchPainter = new app.editor.SketchAnnotationPainter(host.fonts);
       final project = (x:Float, y:Float) -> {
         final world = space.toWorld(x, y);
         return camera.project(world.x, world.y, world.z, width, height);
       };
-      sketchPainter.paint(canvas, dimensions.annotations(pixelSize(space, width, height)), project,
+      final pixel = pixelSize(space, width, height);
+      final lines = dimensions.profileLines(Math.max(pixel * 0.5, 1e-9));
+      if (lines.length > 0) {
+        final outline = new PathBuilder();
+        for (points in lines) strokePolyline(outline, points, project);
+        canvas.strokeTransient(outline.build(), Color.rgba(0.08, 0.28, 0.78, 1), 2);
+      }
+      if (sketchPainter == null) sketchPainter = new app.editor.SketchAnnotationPainter(host.fonts);
+      sketchPainter.paint(canvas, dimensions.annotations(pixel), project,
         null, "", "");
       return;
     }

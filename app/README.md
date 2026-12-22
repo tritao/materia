@@ -288,6 +288,19 @@ geometry with new IDs, offset by five sketch units along each axis per paste.
 The clipboard lasts for the current sketch draft. Use **Move** to position
 the copy before applying.
 
+### Sketching on a solid face
+
+Open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd), click the
+flat top of the solid and choose **Sketch on face** in the hierarchy. The new
+sketch starts empty. Draw a closed profile, then choose **Apply**. The sketch
+appears under **Active sketch**. **Cancel** discards the entire draft, and
+undo after Apply removes the sketch in one step.
+
+The sketch origin follows the face center and its normal points out of the
+solid. Changing the body height moves a sketch on its top face. The support
+needs a persistent feature ID and a uniquely selectable planar face.
+A saved sketch by itself leaves the solid unchanged.
+
 ### Following an edge from an earlier feature
 
 To create a reference, open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd).

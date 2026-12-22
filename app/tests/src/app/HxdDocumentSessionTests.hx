@@ -716,6 +716,57 @@ part "Mini Block" #c001 {
     part.cancelSketch();
   }
 
+  static function faceSketch(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    final scene = session.scene;
+    function plane():cadkit.modeling.Plane
+      return (scene.sketchSpace() ?? throw new Exception("Missing workplane")).plane;
+    final part = scene.part ?? throw new Exception("Missing part");
+    final source = part.current.source;
+    final doc = part.current.partDocument ?? throw new Exception("Missing CAD document");
+    final shape = doc.result();
+    var top = -1, side = -1, curved = -1;
+    for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
+      final face = shape.subshape(CadKit.ShapeKind.Face, i);
+      defer face.close();
+      if (face.surfaceKind() != CadKit.SurfaceKind.Plane) curved = i;
+      else if (face.faceNormal().get_z() > 0.99) top = i;
+      else if (face.faceNormal().get_x() < -0.99) side = i;
+    }
+    check(top >= 0 && side >= 0 && curved >= 0, "test face indices");
+    check(!part.beginFaceSketch(curved) && !part.editingSketch, "reject nonplanar support");
+    check(part.beginFaceSketch(side) && part.creatingSketch, "start on vertical face");
+    near(plane().origin.x, -60, "side origin follows body");
+    near(plane().normal.x, -1, "side workplane points outwards");
+    check(part.applySketch().isErr() && part.editingSketch, "empty sketch stays a draft");
+    drawProfile(part, "circle", 0, 0, 2, 0, true);
+    part.cancelSketch();
+    check(part.current.source == source && part.activeSketch?.id == "a1" && !session.document.canUndo,
+      "cancel removes unpublished sketch");
+    check(part.beginFaceSketch(top) && !part.selectSketch("a1"), "lock target during creation");
+    near(plane().origin.z, 12, "sketch on top");
+    drawProfile(part, "circle", 0, 0, 3, 0, true);
+    publishSketch(part);
+    final after = part.current.source;
+    check(after.contains('support = "b3"') && after.contains("face_axis") && part.activeSketch?.id == "f1",
+      "persist face query and select new sketch");
+    final attached = part.activeSketch ?? throw new Exception("Missing attached sketch");
+    final lines = attached.profileLines(0.01);
+    check(lines.length == 1 && lines[0].length > 8 && attached.profileLines(0.01) == lines,
+      "display and reuse the saved circle outline");
+    check(session.document.undo() && part.current.source == source && part.activeSketch?.id == "a1"
+      && session.document.redo() && part.current.source == after && part.activeSketch?.id == "f1", "undo and redo creation");
+    check(part.edit("b1", "amount", Units.lengthMm(16), part.revision).unwrap(), "increase body height");
+    check(part.beginSketch(), "reopen attached profile");
+    near(plane().origin.z, 16, "workplane follows resized support");
+    part.cancelSketch();
+    check(HxdDocumentSession.openPart(after.replace('support = "b3"', 'support = "f1"')).isErr(), "reject support cycle");
+    check(HxdDocumentSession.openPart(after.replace("face_axis", 'plane = "XY" face_axis')).isErr(),
+      "reject competing plane definitions");
+  }
+
   static function pickProjectedFace(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -1755,6 +1806,7 @@ part "Mini Block" #c001 {
     defineAndFillet(root);
     chamferMirrorOffset(root);
     pickProjectedEdge(root);
+    faceSketch(root);
     pickProjectedFace(root);
     projectedEdges(root);
     patternsAndSplit(root);

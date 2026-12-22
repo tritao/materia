@@ -1,6 +1,8 @@
 package app;
 
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.sketch.FaceWorkplane;
+import cadkit.modeling.Vector;
 import haxeon.ui.editing.EditorDocument;
 import nativekit.scene.GeometryData;
 import std.expression.Value;
@@ -11,7 +13,11 @@ class HxdPartProject implements std.Observable {
   public final scene:EditorScene;
   public var current(default, null):HxdDocumentSession;
   public var revision(default, null):Int = 0;
-  public var activeSketch(default, null):Null<PartSketch>;
+  var selectedSketch:Null<PartSketch>;
+  public var activeSketch(get, never):Null<PartSketch>;
+  function get_activeSketch():Null<PartSketch> return binding?.view ?? selectedSketch;
+  public var creatingSketch(get, never):Bool;
+  function get_creatingSketch():Bool return binding?.newBlock != null;
   final edits:ProjectEditCoordinator;
   var binding:Null<HxdSketchDraft>;
   public var editingSketch(get, never):Bool;
@@ -30,7 +36,7 @@ class HxdPartProject implements std.Observable {
     this.edits = new ProjectEditCoordinator(owner);
     this.current = current;
     this.scene = scene;
-    this.activeSketch = activeSketch;
+    this.selectedSketch = activeSketch;
     scene.part = this;
   }
 
@@ -70,8 +76,8 @@ class HxdPartProject implements std.Observable {
     if (activeSketch?.id == id) return true;
     if (editingSketch) return false;
     report("");
-    final next = new PartSketch(id, feature, part.part.length_unit, revision);
-    activeSketch = next;
+    final next = PartSketch.fromFeature(id, feature, part.part.length_unit, revision);
+    selectedSketch = next;
     return true;
   }
 
@@ -98,19 +104,51 @@ class HxdPartProject implements std.Observable {
       if (node.kind != "constrained" || (preferred != null && preferred != node.id)) continue;
       final feature = solvedFeature(session, node.id);
       if (feature == null) continue;
-      activeSketch = new PartSketch(node.id, feature, part.part.length_unit, revision);
+      activeSketch = PartSketch.fromFeature(node.id, feature, part.part.length_unit, revision);
       break;
     }
     if (preferred != null && activeSketch == null) throw new Exception("The active sketch is no longer solved");
     return {item:item, meshes:meshes, activeSketch:activeSketch};
   }
 
+  public function beginFaceSketch(index:Int):Bool {
+    final doc = current.partDocument;
+    if (doc == null || editingSketch || index < 0) return false;
+    try {
+      final output = doc.document.outputFeature();
+      final shape = doc.result();
+      if (index >= shape.subshapeCount(CadKit.ShapeKind.Face)) throw new Exception("Select a face again");
+      final node = current.sceneTree().find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
+      if (node == null) throw new Exception("Give the supporting solid a persistent ID first");
+      final face = shape.subshape(CadKit.ShapeKind.Face, index);
+      defer face.close();
+      if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw new Exception("Select a flat face");
+      final normal = Vector.fromNative(face.faceNormal()).normalized();
+      if (FaceWorkplane.selectionForFace(shape, face, normal) == null)
+        throw new Exception("The face cannot be identified uniquely. Select another flat face.");
+      final plane = FaceWorkplane.fromFace(face, FaceWorkplane.xForNormal(normal));
+      var number = 1;
+      while (doc.blockById("f" + number) != null || current.sceneTree().find(n -> n.label == "Face sketch " + number) != null)
+        number++;
+      final id = "f" + number;
+      final block = 'constrained "Face sketch $number" #$id {\n  support = "${node.id}"\n  face_axis = [${normal.x}, ${normal.y}, ${normal.z}]\n}';
+      final view = new PartSketch(id, new cadkit.sketch.ConstrainedSketch(plane), doc.part.length_unit, revision, true);
+      return openDraft(new HxdSketchDraft(this, view, block, node.id));
+    } catch (problem:Exception) {
+      report(problem.message);
+      return false;
+    }
+  }
+
   public function beginSketch():Bool {
     final view = activeSketch;
     if (view == null || view.revision != revision) return false;
     if (binding != null) return true;
-    final next = new HxdSketchDraft(this, view);
-    final space = view.space;
+    return openDraft(new HxdSketchDraft(this, view));
+  }
+
+  function openDraft(next:HxdSketchDraft):Bool {
+    final space = next.view.space;
     scene.sketchController.open(next.draft, () -> space);
     binding = next;
     report("");
@@ -148,7 +186,7 @@ class HxdPartProject implements std.Observable {
     final pending = binding;
     if (pending == null) return Err("No sketch draft");
     final result = switch pending.patch(this) {
-      case Ok(patch): publish("Edit sketch", patch.source, patch);
+      case Ok(patch): publish(creatingSketch ? "Sketch on face" : "Edit sketch", patch.source, patch);
       case Err(reason): Err(reason);
     };
     switch result {
@@ -180,10 +218,12 @@ class HxdPartProject implements std.Observable {
     final before = current.source;
     if (before == after) return Ok(false);
     try {
+      final beforeId = selectedSketch?.id;
+      final afterId = activeSketch?.id;
       final accepted = edits.apply(label, () -> {
-        install(after, preview);
+        install(after, afterId, preview);
         preview = null; // Undo history retains source snapshots only.
-      }, () -> install(before),
+      }, () -> install(before, beforeId),
         (before.length + after.length) * 2);
       return accepted ? Ok(true) : Err("Part edit exceeds the undo history budget");
     } catch (failure:Exception) {
@@ -191,7 +231,7 @@ class HxdPartProject implements std.Observable {
     }
   }
 
-  function install(source:String, ?patch:HxdSketchPatch):Void {
+  function install(source:String, preferred:Null<String>, ?patch:HxdSketchPatch):Void {
     final next = loadPart(source);
     try {
       if (patch != null) {
@@ -199,9 +239,9 @@ class HxdPartProject implements std.Observable {
         final actual = solvedFeature(next, view.id)?.solvedSketch();
         if (actual == null || !patch.matches(actual)) throw new Exception("The saved sketch would differ from the preview");
       }
-      final preview = project(next, revision + 1, activeSketch?.id);
+      final preview = project(next, revision + 1, preferred);
       scene.replacePartGeometry(preview.item, preview.meshes);
-      activeSketch = preview.activeSketch;
+      selectedSketch = preview.activeSketch;
     } catch (failure:Exception) {
       next.dispose();
       throw failure;

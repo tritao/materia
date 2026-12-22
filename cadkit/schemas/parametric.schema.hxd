@@ -76,6 +76,9 @@ schema "part" {
       "horizontalDistance", "verticalDistance", "lineDistance", "diameter", "arcLength",
       "angle", "collinear", "concentric", "symmetric", "pointSymmetric", "translated", "rotated", "pattern"
     ]
+    field "support" { type = "String" required = false }
+    field "face_axis" { type = "List<Float>" required = false }
+    field "face_position" { type = "String" default = "max" }
     field "plane" { type = "String" default = "XY" }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }

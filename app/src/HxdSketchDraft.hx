@@ -16,21 +16,27 @@ import cadkit.parametric.HxdSketchPatch;
 class HxdSketchDraft {
   public final draft:SketchDraft;
   final base:String;
-  final view:PartSketch;
+  public final view:PartSketch;
+  public final newBlock:Null<String>;
   final projections:Array<HxdEdgeProjection> = [];
   var serial = 0;
 
-  public function new(part:HxdPartProject, view:PartSketch) {
+  public function new(part:HxdPartProject, view:PartSketch, ?newBlock:String, ?supportId:String) {
+    this.newBlock = newBlock;
     this.view = view;
     base = part.current.source;
     draft = new SketchDraft(view.sketch, true);
     final doc = part.current.partDocument;
     if (doc == null) return;
-    // The latest solid before this sketch is the body the user can build on.
+    // A face sketch references its own support, even if a different solid appears later.
+    final feature = doc.featureByBlockId(view.id);
+    final support = supportId != null ? doc.featureByBlockId(supportId)
+      : feature is ConstrainedSketchFeature ? cast(feature, ConstrainedSketchFeature).support : null;
     for (node in part.current.sceneTree()) {
-      if (node.id == view.id) break;
+      if (support == null && node.id == view.id) break;
       if (!node.hasExplicitId) continue;
       final source = doc.featureByBlockId(node.id);
+      if (support != null && source != support) continue;
       if (source == null || !source.active || source.currentShape()?.hasSolidBoundary() != true) continue;
       final body:Feature = source;
       draft.projectGeometry = face -> picker(part, node.id, node.label, body, face);
@@ -118,6 +124,9 @@ class HxdSketchDraft {
     if (draft.editor.editingDimension != null) return Err("Press Enter or Escape to finish typing");
     final solved = draft.sketch.solution;
     if (!draft.active || !draft.sketch.isSolved || solved == null) return Err("Resolve the sketch before applying");
-    return HxdSketchPatch.build(doc, view.id, view.sketch, draft.sketch.snapshot(), solved, projections);
+    final candidate = draft.sketch.snapshot();
+    if (newBlock != null && candidate.viewEntities().find(e -> !e.construction) == null)
+      return Err("Draw a closed profile on the face before applying");
+    return HxdSketchPatch.build(doc, view.id, view.sketch, candidate, solved, projections, newBlock);
   }
 }

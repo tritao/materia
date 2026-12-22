@@ -16,6 +16,27 @@ moves the straight edge from its initial −56 mm to −60 mm. Changing its `len
 leaves the authored coordinates intact. Nested constraint changes rebuild the projection,
 while ordinary feature parameters can still use incremental recomputation.
 
+### Attaching a sketch to a face
+
+A constrained sketch can use a solid feature as its workplane support.
+For example, append this sketch to the [two-sketch lug](examples/two-sketch-lug.part.hxd)
+inside the part block.
+
+```hxd
+constrained "Face sketch 1" #f1 {
+  support = "b3"
+  face_axis = [0, 0, 1]
+  point #d0 { x = 0mm y = 0mm }
+  circle #d1 { center = "d0" radius = 3mm }
+}
+```
+
+The selector matches planar faces normal to `face_axis` and uses
+`face_position` (default `"max"`) to choose an extreme along that axis.
+Exactly one face must match. The origin is its center of mass. Local X
+follows projected world X, using world Y when X is nearly normal to the
+face. Omit the fixed `plane`, `x`, `y` and `z` fields for attached sketches.
+
 ### Projecting an edge into a sketch
 
 The [projected-edge lug](examples/projected-edge-lug.part.hxd) measures the drill center

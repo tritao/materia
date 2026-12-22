@@ -13,18 +13,39 @@ class PartSketch {
   public final space:SketchSpace;
   public final sketch:ConstrainedSketch;
   public final revision:Int;
-  final solved:SolvedSketch;
+  final solved:Null<SolvedSketch>;
+  final attached:Bool;
+  var cachedDeflection:Float = -1;
+  var profile:Array<Array<Float>> = [];
 
-  public function new(id:String, feature:ConstrainedSketchFeature, units:String, revision:Int) {
+  public static function fromFeature(id:String, feature:ConstrainedSketchFeature, units:String, revision:Int):PartSketch {
+    final sketch = feature.sketch().withPlane(feature.workplane());
+    return new PartSketch(id, sketch, units, revision, feature.support != null, feature.solvedSketch() ?? throw new Exception("Unsolved sketch"));
+  }
+
+  public function new(id:String, sketch:ConstrainedSketch, units:String, revision:Int, attached:Bool, ?solved:SolvedSketch) {
     this.id = id;
     this.revision = revision;
-    sketch = feature.sketch();
-    solved = feature.solvedSketch() ?? throw new Exception("Unsolved sketch");
+    this.sketch = sketch;
+    this.solved = solved;
+    this.attached = attached;
     final plane = sketch.plane;
     final mm = spatialkit.LengthUnit.millimetresPerUnit(units);
     space = new SketchSpace(new cadkit.modeling.Plane(plane.origin.scale(mm), plane.xDirection, plane.normal), units);
   }
 
+  /** A standalone face profile has no solid edges to show it after Apply. */
+  public function profileLines(deflection:Float):Array<Array<Float>> {
+    if (!attached || solved == null || cachedDeflection == deflection) return profile;
+    final geometry = cadkit.sketch.SketchGeometry.build(sketch, solved);
+    defer geometry.close();
+    final lines = geometry.polylines(deflection);
+    final entities = sketch.viewEntities();
+    profile = [for (i in 0...entities.length) if (!entities[i].construction) lines[i]];
+    cachedDeflection = deflection;
+    return profile;
+  }
+
   public function annotations(pixel:Float):Array<SketchAnnotation>
-    return SketchAnnotations.compute(sketch, solved, pixel).filter(a -> a.dimension);
+    return solved == null ? [] : SketchAnnotations.compute(sketch, solved, pixel).filter(a -> a.dimension);
 }

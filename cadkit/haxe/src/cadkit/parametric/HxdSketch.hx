@@ -26,7 +26,8 @@ class HxdSketch {
   }
 
   public static function build(data:HxdPartConstrained, plane:Plane, units:String,
-      projections:Array<{key:String, source:Feature, recipe:SelectionRecipe}>):ConstrainedSketchFeature {
+      projections:Array<{key:String, source:Feature, recipe:SelectionRecipe}>,
+      ?attachment:{source:Feature, recipe:SelectionRecipe, x:cadkit.modeling.Vector}):ConstrainedSketchFeature {
     final mmPerUnit = spatialkit.LengthUnit.millimetresPerUnit(units);
     // SketchProfile scales its local coordinates to mm. DocumentHxd already
     // normalizes all geometry (including the plane and extrusion) to model
@@ -94,7 +95,8 @@ class HxdSketch {
     for (c in data.coincident) sketch.addConstraint(SketchConstraint.coincident(id(c.header), c.first, c.second));
     for (p in data.pattern)
       sketch.addPattern(new cadkit.sketch.SketchPattern(id(p.header), p.count, p.members, p.links, p.helpers));
-    final feature = new ConstrainedSketchFeature(sketch);
+    final feature = attachment == null ? new ConstrainedSketchFeature(sketch)
+      : new ConstrainedSketchFeature(sketch, attachment.source, attachment.recipe, attachment.x);
     if (externals.length > 0) feature.restoreExternals(externals);
     return feature;
   }

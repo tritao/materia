@@ -903,6 +903,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function clearSketchDraft():Bool return sketchController.clearDraft();
 
   public function canCreateFaceSketch():Bool {
+    if (part != null) return !hasActiveSketchEdit() && pickedFace != null;
     var face = selectedCadFace;
     if (activeSketchEdit != null || face == null || selectedCadFaceIndex < 0) return false;
     var item = object(selectedId);
@@ -916,6 +917,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Create a face-attached sketch using the exact face selected in the viewport. */
   public function createFaceSketch():Bool {
     if (!canCreateFaceSketch()) return false;
+    final project = part;
+    if (project != null) return project.beginFaceSketch(pickedFace?.index ?? -1);
     var face = selectedCadFace;
     if (face == null) return false;
     var id = selectedId;
@@ -925,8 +928,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var supportShape = support.currentShape();
     if (supportShape == null) return false;
     var normal = Vector.fromNative(face.faceNormal()).normalized();
-    var xDirection = Math.abs(normal.dot(Vector.X())) > 0.99 ? Vector.Y() : Vector.X();
-    var fallback = supportSelectionForFace(supportShape, face, normal);
+    var xDirection = cadkit.sketch.FaceWorkplane.xForNormal(normal);
+    var fallback = cadkit.sketch.FaceWorkplane.selectionForFace(supportShape, face, normal);
     var feature = new ConstrainedSketchFeature(SketchEditController.starterSketch(6),
       support,
       fallback,
@@ -940,15 +943,6 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     openCadSketch(id, session.beginSketchEdit(featureIndex), feature.workplane());
     refreshSelectionRevision();
     return true;
-  }
-
-  function supportSelectionForFace(support:Shape, face:Shape, normal:Vector):Null<SelectionRecipe> {
-    var recipe = new SelectionRecipe("face", "plane", normal, "max", normal, 1, 0.000001);
-    var matches:Array<Shape>;
-    try matches = recipe.resolve(support) catch (_:Exception) return null;
-    var isSelectedFace = matches.length == 1 && matches[0].sameAs(face);
-    for (match in matches) match.close();
-    return isSelectedFace ? recipe : null;
   }
 
   /** A sheet base uses an explicitly chosen stock and development rule. */
@@ -2054,6 +2048,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       for (key => mesh in old) generatedGeometry.set(key, mesh);
       throw failure;
     }
+    clearSelectedCadFace();
   }
 
   public function refreshGenerated(data:Array<SceneObjectData>,
