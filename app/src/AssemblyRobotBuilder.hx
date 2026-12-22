@@ -363,15 +363,28 @@ class AssemblyRobotBuilder {
     }
     if (control != null) for (wire in session.signals) if (wire.to.controller
       == control.id) converted.model.addSensor(new robotkit.model.Sensor(wire.name,
-      "digital_input",
+      wire.analog ? "analog_input" : "digital_input",
       0.0,
       wire.name));
     var missionFrames = new Map<String, robotkit.model.Frame>();
     var program = programOf(session, control);
-    if (program != null) for (step in program.steps) if (step.kind == "moveJoints" || step.kind == "moveVia") {
-      var at:SceneArtifactPlace = cast step.at;
-      var name = AssemblyRobot.missionFrameName(at);
-      if (!missionFrames.exists(name)) missionFrames.set(name, mountFrame(name, at));
+    if (program != null) {
+      function missionFrame(at:SceneArtifactPlace):Void {
+        var name = AssemblyRobot.missionFrameName(at);
+        if (!missionFrames.exists(name)) missionFrames.set(name, mountFrame(name, at));
+      }
+      for (step in program.steps) {
+        if (step.kind == "moveJoints" || step.kind == "moveVia" || step.kind == "bend") {
+          var at = step.at;
+          if (at == null) throw 'Mission step "${step.kind}" has no mounted arm frame';
+          missionFrame(at);
+        }
+        // Regrip transfers use the selected tool's primary TCP even when no separate moveVia step names it.
+        var regrip = step.regrip, bend = step.bend;
+        if ((regrip != null && regrip.approach != null) || (bend != null && bend.clampApproach != null))
+          for (tool in session.robotTools) if ((step.tool == null || tool.channel == step.tool)
+            && toolFrames.exists(tool.contact.occurrence)) missionFrame(tool.contact);
+      }
     }
     var machine = session.machineMotion;
     var device:Null<robotkit.runtime.VirtualDeviceOptions> = null;
@@ -431,13 +444,8 @@ class AssemblyRobotBuilder {
       && machine != null && machine.program != null) blueprint.ownerPeriodNs = std.Int64.ofInt(1000000);
     blueprint.linkCollisionShapes.truncate(0);
     for (source in simulationShapes) blueprint.linkCollisionShapes.push(source);
-    if (control != null) for (name in control.channels) {
-      var found = false;
-      for (entry in blueprint.channels) if (entry.id == name) found = true;
-      if (!found) blueprint.addChannel(new ProcessChannelDeclaration(name, ProcessEventValue.Digital(false)));
-    }
-    // Process channels (a machine's spindle and coolant, a tool's vacuum) must be declared before the
-    // robot is added.
+    // Process declarations own their value types and stop policies before remaining cabinet outputs
+    // receive a default declaration.
     if (channels != null) for (channel in channels) blueprint.addChannel(channel);
     if (hobbing != null) {
       if (control != null) throw "Hobbing currently needs a single assembly controller";
@@ -484,6 +492,12 @@ class AssemblyRobotBuilder {
       heaterSetups = PrintProgramPlayer.heaterSetups(printJob, extruder);
       for (heater in printJob.heaters) blueprint.addTool(new robotkit.tool.HeaterChannels(heater.target, heater.fan));
       robotkit.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
+    }
+    if (control != null) for (name in control.channels) {
+      var found = false;
+      for (entry in blueprint.channels) if (entry.id == name) found = true;
+      if (!found) blueprint.addChannel(new ProcessChannelDeclaration(name,
+        control.analogChannels.indexOf(name) >= 0 ? ProcessEventValue.Analog(0) : ProcessEventValue.Digital(false)));
     }
     if (virtualWelder) {
       var torches = [for (tool in session.robotTools) if (tool.torch != null) tool];

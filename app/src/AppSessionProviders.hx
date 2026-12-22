@@ -46,6 +46,7 @@ class AppSessionProviders {
   }
 
   public static function standard():Array<SessionProvider> return [
+    new SheetStockSessionProvider(),
     new CncSessionProvider(),
     new PressBrakeSessionProvider(),
     new PrintSessionProvider(),

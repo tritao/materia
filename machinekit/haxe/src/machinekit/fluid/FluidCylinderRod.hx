@@ -56,9 +56,9 @@ class FluidCylinderRod extends MachineComponent {
         ComponentRecipeSupport.text("purchasedWith", "")
       ],
       v -> new FluidCylinderRod(FluidManifold.parseKind(v.token("kind")),
-        v.number("diameter"),
-        v.number("length"),
-        v.token("purchasedWith")))
+      v.number("diameter"),
+      v.number("length"),
+      v.token("purchasedWith")))
       .numbered(v -> '${v.token("kind").toUpperCase()}-ROD-${Dimension.format(v.number("diameter"))}x${Dimension.format(v.number("length"))}')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["diameter", "length"]));
   }

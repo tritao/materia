@@ -1,0 +1,273 @@
+package app;
+
+import BendingCellMotion;
+import RobotKitRuntime;
+import machinekit.process.pressbrake.BendMissionSkill;
+import machinekit.process.pressbrake.PressBrakeSessionProvider;
+import processkit.pressbrake.PressBrakeAlarm;
+import processkit.session.MissionSessionProvider;
+import processkit.session.SimulatedToolsSessionProvider;
+import robotkit.world.RobotWorld;
+import std.fs.Files;
+import std.fs.Path;
+
+/** Public native integration from source pickup through actual finger registration, stroke and outfeed. */
+class BendingCellTests {
+  public static function main():Void {
+    var root = Files.workingDirectory().toString();
+    while (!Files.metadata(root + "/machinekit/examples/press-brake/materia.cell.project.toml").isOk()) {
+      var parent = ({var _p = Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
+      if (parent == root || parent.length == 0) throw "Could not locate Materia repository";
+      root = parent;
+    }
+    Files.setWorkingDirectory(root).unwrap();
+    run(root);
+  }
+
+  public static function run(root:String, ?job:String):Void {
+    var manifest = root + "/machinekit/examples/press-brake/materia.cell.project.toml";
+    var generated = MateriaProjectRunner.loadProject(manifest, null, null, job);
+    BendingPreparedStockTests.run(root, generated);
+    runGenerated(root, generated);
+  }
+
+  /** Replay an immutable generated artifact while authoring the next reference part. */
+  public static function runGenerated(root:String, generated:GeneratedAssemblyScene):Void {
+    var manifest = root + "/machinekit/examples/press-brake/materia.cell.project.toml";
+    var plan = generated.missions == null ? null : generated.missions[0];
+    if (plan == null) throw "Bending cell has no generated mission";
+    var expectedSteps = plan.steps.length, expectedBends = 0, expectedClamps = 0;
+    for (step in plan.steps) if (step.kind == "bend") {
+      expectedBends++;
+      if (step.bend != null && step.bend.clampRegrip != null) expectedClamps++;
+    }
+    var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
+    var observedTime = 0.0, observedStep = -1;
+    try {
+      project.openGeneratedProject(generated, manifest);
+      simulation.setBackend(ApplicationSimulation.MUJOCO);
+      if (!simulation.rebuild(project.sensors, project.scene, project))
+        throw 'Bending cell builds: ${simulation.error}';
+      var mission = MissionSessionProvider.player(simulation),
+        stock = SheetStockSessionProvider.stock(simulation, "project:blank"),
+        active = simulation.activeSession();
+      if (mission == null || stock == null || active == null || project.robotTools.length != 1)
+        throw "Bending cell lost its robot, authored stock, session or mounted tool";
+      var pressHost = PressBrakeSessionProvider.player(simulation);
+      if (pressHost == null) throw "Bending cell lost its press controller";
+      for (drive in pressHost.assemblyRobot().blueprint.cylinderDrives)
+        if (drive.control == robotkit.runtime.CylinderControl.FlowLimited
+          && Math.abs(drive.workingSpeed - BendingCellMotion.WORKING_SPEED_MM_PER_SECOND * 0.001) > 1e-9)
+          throw 'Bending cell working flow ${drive.workingSpeed} m/s disagrees with its authored setup';
+      var robot = mission.assemblyRobot(), tool = project.robotTools[0];
+      var carrier = robot.part("project:" + tool.contact.occurrence);
+      var frame = robot.toolFrames.get(tool.contact.occurrence);
+      if (frame == null) throw "Bending cell lost its mounted tool contact frame";
+      var arm = new robotkit.manipulation.Manipulator(robot.model, robot.model.links[0].id, frame.id);
+      var indices = arm.jointIndices(), minimumMargin = 1.0, minimumJoint = "", minimumTime = 0.0;
+      var rootObject = stock.sheet.root, collisions = 0, payloadContactSamples = 0, firstCollision = "";
+      var releases:Map<Int, Float> = [], maximumFollow = 0.0, lastCompleted = 0;
+      var nearestCup = Math.POSITIVE_INFINITY, nextProgress = 10.0;
+      var completedClamps:Map<Int, Bool> = [];
+      while (!mission.finished && active.simulationTime() < 180 * expectedBends) {
+        observedTime = active.simulationTime();
+        observedStep = mission.stepIndex;
+        if (observedTime >= nextProgress) {
+          println('Bending mission step $observedStep: $observedTime simulated seconds');
+          nextProgress += 10;
+        }
+        simulation.step();
+        for (contact in robot.runtime.contacts()) if (contact.linkIndex == carrier.linkIndex
+          && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object)
+          for (wall in stock.sheet.wallBodies()) if (wall.handle.rawValue == contact.otherObject)
+          nearestCup = Math.min(nearestCup, contact.distance);
+        if (mission.failure != null) {
+          var press = PressBrakeSessionProvider.player(simulation);
+          var image = press == null ? null : press.outputs;
+          var feedback = image == null ? "no press image"
+            : 'phase=${image.phase}, ram=${image.ramPositionMm} mm, left=${image.fingerLeft}, right=${image.fingerRight}';
+          if (press != null && press.failure != null) feedback += '; controller=${press.failure}';
+          var stockPose = stock.occurrencePose();
+          feedback += '; stockOrigin=[' + stockPose.position.join(",") + '], closestCupContact=' + nearestCup;
+          feedback += '; toolLink=[' + simulation.physicalLinkPosition(carrier.robotIndex, carrier.linkIndex).join(",")
+            + ']';
+          var contacts = robot.runtime.contacts();
+          for (contact in contacts) if (contact.linkIndex == carrier.linkIndex)
+            feedback += '; cupContact=${contact.otherKind}:${contact.otherRobot}/${contact.otherLink}'
+            + '/object=${contact.otherObject}/piece=${contact.toolPieceIndex}:${contact.otherPieceIndex}'
+            + '/payload=${contact.carriedObject}/active=${contact.active}/distance=${contact.distance}';
+          var rawBend = mission.lastBend;
+          var bend:Null<BendMissionSkill> = rawBend == null ? null : cast rawBend;
+          if (bend != null) {
+            feedback +=
+              '; registration=${bend.runner.registeredTravelMetres} m, contactRam=${bend.stroke.contactRamPositionMm} mm, nominalContactRam=${bend.stroke.nominalContactRamPositionMm()} mm';
+            var entry = bend.runner.registrationEntry.translation(),
+              command = bend.runner.commandedPose().translation();
+            var contact = bend.stroke.contactGripPose().translation();
+            feedback +=
+              '; preparation=${bend.runner.preparationTravelMetres} m, entry=[${entry.x},${entry.y},${entry.z}], command=[${command.x},${command.y},${command.z}], materialContact=[${contact.x},${contact.y},${contact.z}]';
+            var sample = bend.runner.observation;
+            if (sample != null) {
+              var target = sample.target.translation(), tcp = sample.measured.translation(), state = sample.snapshot;
+              feedback +=
+                '; followTarget=[${target.x},${target.y},${target.z}], measuredTcp=[${tcp.x},${tcp.y},${tcp.z}], angularError=${sample.angularDeviationRadians}, stream=${state.sessionState}, active=${state.trajectoryActive}, queued=${state.trajectoryQueueDepth}';
+              feedback += '; q=[' + [for (index in indices) state.positions.get(index)].join(",") + '], dq=['
+                + [for (index in indices) state.velocities.get(index)].join(",") + ']';
+              feedback += '; commandedDq=[' + sample.commandedVelocity.join(",") + '], limited=['
+                + sample.limited.join(",")
+                + '], fallback=${sample.fallback}, qpStatus=${sample.qpStatus}, qpIterations=${sample.qpIterations}, qpFailures=${sample.qpFailures}, maximumQpIterations=${sample.maximumQpIterations}';
+            }
+            for (error in bend.stroke.registrationErrors())
+              feedback +=
+                '; wall=${error.wall}, delta=[${error.displacement.x},${error.displacement.y},${error.displacement.z}] m, angle=${error.angle} rad';
+          }
+          throw 'Bending cell step ${mission.stepIndex}, time ${active.simulationTime()}: ${mission.failure}; $feedback';
+        }
+        if (stock.sheet.root != rootObject) throw "A bend or regrip replaced the source root";
+        if (mission.completed != lastCompleted) {
+          println('Bending mission step $lastCompleted ${plan.steps[lastCompleted].kind}: completed at ${active.simulationTime()} s');
+          lastCompleted = mission.completed;
+        }
+        var rawBending = mission.lastBend;
+        var bending:Null<BendMissionSkill> = rawBending == null ? null : cast rawBending;
+        if (bending != null) {
+          maximumFollow = Math.max(maximumFollow, bending.runner.maximumDeviationMetres);
+          if (bending.runner.clampRegripCompleted) completedClamps.set(bending.stroke.bendId(), true);
+          if (bending.stroke.released()) {
+            var id = bending.stroke.bendId();
+            var released = stock.sheet.measuredAngle(id);
+            if (!releases.exists(id)) {
+              println('Bending mission released bend $id: ${released * 180 / Math.PI} degrees at ${active.simulationTime()} s');
+            }
+            releases.set(id, released);
+          }
+        }
+        var measured = robot.runtime.snapshot();
+        var stoppingBend = bending;
+        var registrationStop = stoppingBend != null && stoppingBend.runner.registrationStopping()
+          && measured.safety == RobotKitRuntimeConstants.RK_SAFETY_STOPPING;
+        if (measured.faultCode != 0
+          || (measured.safety != RobotKitRuntimeConstants.RK_SAFETY_READY && !registrationStop))
+          throw 'Bending cell robot fault ${measured.faultCode}, safety ${measured.safety}';
+        for (index in 0...indices.length) {
+          var limit = arm.group.limitsOf(index), position = measured.q.get(indices[index]);
+          var margin = Math.min(position - limit.lower, limit.upper - position) / (limit.upper - limit.lower);
+          if (margin < minimumMargin) {
+            minimumMargin = margin;
+            minimumJoint = arm.group.jointIds[index];
+            minimumTime = active.simulationTime();
+          }
+        }
+        var press = PressBrakeSessionProvider.player(simulation);
+        if (press == null || press.failure != null) throw "Bending cell lost its healthy press controller";
+        var image = press.outputs;
+        if (image != null && image.alarm != PressBrakeAlarm.None) {
+          var input = press.inputs;
+          var observed = input == null ? "no input image"
+            : 'top=${input.atTop}, decompressed=${input.decompressed}, gauge=${input.axesInPosition}, depth=${input.depthStopInPosition}, step=${input.programStep}/${input.configuredStep}, fingers=${input.fingerLeft}/${input.fingerRight}, holding=${input.holding}';
+          var hosted = press.assemblyRobot(), positions = hosted.robot.snapshot().positions;
+          var motion = project.machineMotion, configured = motion == null ? null : motion.pressBrake;
+          if (configured != null) for (sensor in hosted.blueprint.sensors)
+            if (configured.fingerSwitches.indexOf(sensor.id) >= 0)
+            observed += '; ${sensor.id}=${positions.get(sensor.joint)} rad';
+          throw 'Bending cell press interlock ${image.alarm}, step ${mission.stepIndex}, time ${active.simulationTime()}, phase=${image.phase}, ram=${image.ramPositionMm} mm; $observed';
+        }
+        for (contact in robot.runtime.contacts()) {
+          if (!contact.active || contact.distance >= -1e-5) continue;
+          // The runtime also reports the carried sheet's contact loads at the wrist.
+          // These are material/process observations, not contact by the robot geometry.
+          if (contact.carriedObject != 0) {
+            var carriedSheet = false;
+            for (part in stock.sheet.physicalParts())
+              if (part.object.handle.rawValue == contact.carriedObject) carriedSheet = true;
+            if (!carriedSheet) throw "Bending arm carries an unexpected payload";
+            payloadContactSamples++;
+            continue;
+          }
+          var intended = false;
+          if (contact.linkIndex == carrier.linkIndex
+            && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object)
+            for (wall in stock.sheet.wallBodies()) if (wall.handle.rawValue == contact.otherObject) intended = true;
+          if (!intended) {
+            collisions++;
+            if (firstCollision.length == 0) {
+              var other = contact.otherRobot == carrier.robotIndex ? robot : press.assemblyRobot();
+              var knownRobot = other.parts.length > 0 && other.parts[0].robotIndex == contact.otherRobot;
+              var otherName = contact.otherKind == robotkit.runtime.RobotContactOtherKind.RobotLink && knownRobot
+                && contact.otherLink >= 0 && contact.otherLink < other.model.links.length
+                ? other.model.links[contact.otherLink].id : "unmapped";
+              firstCollision =
+                'time ${active.simulationTime()}, step ${mission.stepIndex}, link ${robot.model.links[contact.linkIndex].id}'
+                + ', other $otherName (kind=${contact.otherKind}, robot=${contact.otherRobot}, link=${contact.otherLink}, object=${contact.otherObject})'
+                + ', pieces ${contact.toolPieceIndex}/${contact.otherPieceIndex}, payload ${contact.carriedObject}, depth ${contact.distance}'
+                + ', q=[' + [for (index in indices) measured.q.get(index)].join(",") + ']'
+                + (image == null ? "" : ', press=${image.phase}, ram=${image.ramPositionMm}');
+              println('Bending first unintended contact: $firstCollision');
+            }
+          }
+        }
+      }
+      if (!mission.finished || mission.completed != expectedSteps)
+        throw "Bending cell mission did not finish all generated physical steps";
+      if ([for (_ in completedClamps.keys()) true].length != expectedClamps)
+        throw "Not every clamped regrip confirmed release and a new seal";
+      var cycleSeconds = active.simulationTime();
+      if (plan.expectedDurationSeconds != null) {
+        var expected = plan.expectedDurationSeconds;
+        var error = Math.abs(cycleSeconds - expected) / cycleSeconds;
+        println('Cell predicted $expected s, simulated $cycleSeconds s, time error ${100 * error}%');
+        if (error > 0.15) throw "Bending cell time prediction differs from simulation by more than 15 percent";
+      }
+      var finalRaw = mission.lastBend;
+      var bend:Null<BendMissionSkill> = finalRaw == null ? null : cast finalRaw;
+      if (bend == null || bend.stroke.releasedAngle == null || !bend.stroke.released())
+        throw "Bending cell did not physically release its bend";
+      if (maximumFollow >= 0.001) throw "Bending cell follow exceeded 1 mm";
+      if (collisions != 0) throw 'Bending cell has $collisions unintended robot contacts: $firstCollision';
+      if (minimumMargin < 0.1)
+        throw 'Bending cell joint margin $minimumMargin at $minimumJoint, $minimumTime s is below 10 percent';
+      if (stock.sheet.root != rootObject || SimulatedToolsSessionProvider.heldIds(simulation).indexOf(stock.id) >= 0
+        || active.objectCarrier(rootObject).rawValue != 0)
+        throw "Bending cell did not release the same source root onto the outfeed";
+      var record = project.sheets[0];
+      if ([for (_ in releases.keys()) true].length != expectedBends) throw "Not every bend confirmed physical release";
+      var id = record.graph.bends[0].id, target = record.graph.bends[0].angle;
+      for (_ in 0...100) simulation.step();
+      if (expectedBends > 1) {
+        var landing = plan.steps[plan.steps.length - 1].at, definition = generated.assemblyDefinition;
+        if (landing == null || definition == null)
+          throw "Multi-bend outfeed needs its derived stock-origin support datum";
+        var assembly = new cadkit.modeling.AssemblyState(definition, generated.assemblyState);
+        var expectedPose = assembly.worldConnector(landing.occurrence, landing.connector);
+        var actualPose = stock.occurrencePose();
+        var dx = actualPose.position[0] - expectedPose.x * 0.001;
+        var dy = actualPose.position[1] - expectedPose.y * 0.001;
+        var dz = actualPose.position[2] - expectedPose.z * 0.001;
+        var dot = Math.abs(actualPose.rotation[0] * expectedPose.qx + actualPose.rotation[1] * expectedPose.qy
+          + actualPose.rotation[2] * expectedPose.qz + actualPose.rotation[3] * expectedPose.qw);
+        var drift = Math.sqrt(dx * dx + dy * dy + dz * dz), tilt = 2 * Math.acos(Math.min(1, dot));
+        if (drift > 0.002 || tilt > Math.PI / 90)
+          throw 'Released outfeed stock left its support pose: $drift m, $tilt rad';
+      }
+      var angle = stock.sheet.measuredAngle(id);
+      println('Cell stroke result: cycle=$cycleSeconds s, follow=$maximumFollow m, collisions=$collisions, materialContactSamples=$payloadContactSamples, margin=$minimumMargin, deepest=${bend.stroke.deepestDepthMm} mm, loaded=${bend.stroke.loadedAngleBeforeRelease}, released=$angle rad');
+      for (expected in record.graph.bends) {
+        var measured = stock.sheet.measuredAngle(expected.id);
+        println('Released bend ${expected.id}: ${measured * 180 / Math.PI} degrees, target ${expected.angle * 180 / Math.PI} degrees');
+        if (Math.abs(measured - expected.angle) > Math.PI / 360)
+          throw 'Released bend ${expected.id} angle $measured differs from ${expected.angle} by more than 0.5 degrees';
+      }
+      if (Math.abs(angle - target) > Math.PI / 360)
+        throw 'Bending cell released angle $angle differs from $target by more than 0.5 degrees';
+      println('Physical bending cell integration passed: $cycleSeconds s, angle=$angle, follow=$maximumFollow m, collisions=$collisions, joint margin=$minimumMargin');
+    } catch (failure:Dynamic) {
+      simulation.dispose();
+      project.dispose();
+      throw 'Bending cell at step $observedStep, time $observedTime s: $failure';
+    }
+    simulation.dispose();
+    project.dispose();
+  }
+}

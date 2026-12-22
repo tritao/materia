@@ -1,3 +1,4 @@
+import RobotKitRuntime.RobotKitRuntimeConstants;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import machinekit.assembly.AssemblyPreview;
@@ -49,7 +50,6 @@ class BendFollowRuntimeChecks {
     BendFollowChecks.run();
     BendingVacuumToolChecks.run();
     PressBrakeDeviceChecks.run();
-    PressBrakeInterfaceTests.run();
     var source = new CobotArm(Reach1300);
     var scene = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(source,
       "follow-arm")));

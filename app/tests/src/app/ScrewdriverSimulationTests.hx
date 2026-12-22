@@ -3,6 +3,8 @@ package app;
 import processkit.screwdriving.*;
 import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
 import processkit.screwdriving.TighteningModel.TighteningJoint;
+import processkit.session.SimulationAssemblyParts.ArticulatedPartCarrier;
+import processkit.session.SimulationAssemblyParts.RigidObjectCarrier;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import processkit.simulation.SimulatedScrewdriver.ScrewdriverSetup;
 import processkit.simulation.SimulatedScrewdriver;
@@ -293,23 +295,21 @@ class ScrewdriverSimulationTests {
       var head = new Transform3(0.02, 0, 0.1, 0, 0, 0, 1);
       var body = new Transform3(0.02, 0, 0.101, 0, 0, 0, 1);
       var fixture = new SimulationAssemblyPart("work-fixture",
-        harness.simulation,
         [0.0, 0.0, 0.0],
-        [],
-        {
+        new ArticulatedPartCarrier(harness.simulation, {
           id: "work-fixture",
           robotIndex: 0,
           linkIndex: 4,
           offset: materia.assembly.AssemblyFrames.identity(),
           center: [0.0, 0.0, 0.0]
-        },
-        null);
+        }, []));
       var fixtureObject:Null<nativekit.sim.SimObject> = null;
       if (dynamicFixture) {
         var member = harness.spawnBox([0, 0.07, 0.01], [0.001, 0.001, 0.001], true, 0.1);
         fixture.retain(member, harness.simulation.objectPose(member));
         fixtureObject = member;
-        fixture = new SimulationAssemblyPart("work-fixture", harness.simulation, [0.0, 0.0, 0.0], [], null, member);
+        fixture = new SimulationAssemblyPart("work-fixture", [0.0, 0.0, 0.0],
+          new RigidObjectCarrier(harness.simulation, member, [0.0, 0.0, 0.0], []));
       }
       observer.configure(1,
         {
@@ -473,11 +473,8 @@ class ScrewdriverSimulationTests {
           var contact = observer.configure(2, wrong);
         });
         var wrongFixture = new SimulationAssemblyPart("different-fixture",
-          harness.simulation,
           [0.0, 0.0, 0.0],
-          [],
-          null,
-          freeFixture);
+          new RigidObjectCarrier(harness.simulation, freeFixture, [0.0, 0.0, 0.0], []));
         var misplaced:ScrewdriverSetup = {
           program: qualified.program,
           joint: qualified.joint,
@@ -494,22 +491,17 @@ class ScrewdriverSimulationTests {
         // CAD members can share a native rigid parent. That parent alone does
         // not identify the member on which this particular joint was released.
         var alias = fixtureObject != null ? new SimulationAssemblyPart("another-member",
-          harness.simulation,
           [0.0, 0.0, 0.0],
-          [],
-          null,
-          fixtureObject) : new SimulationAssemblyPart("another-member",
-          harness.simulation,
+          new RigidObjectCarrier(harness.simulation, fixtureObject, [0.0, 0.0, 0.0], []))
+          : new SimulationAssemblyPart("another-member",
           [0.0, 0.0, 0.0],
-          [],
-          {
+          new ArticulatedPartCarrier(harness.simulation, {
             id: "another-member",
             robotIndex: 0,
             linkIndex: 4,
             offset: materia.assembly.AssemblyFrames.identity(),
             center: [0.0, 0.0, 0.0]
-          },
-          null);
+          }, []));
         var aliased:ScrewdriverSetup = {
           program: qualified.program,
           joint: qualified.joint,
@@ -608,11 +600,8 @@ class ScrewdriverSimulationTests {
         && Math.abs(harness.simulation.objectPose(clamped).y - clampedBefore.y - 0.01) < 0.0001,
         "The clamped member travels with the threaded fixture after accepted final tightening");
       var member = new SimulationAssemblyPart("free-fixture",
-        harness.simulation,
         [0.0, 0.0, 0.0],
-        [],
-        null,
-        freeFixture);
+        new RigidObjectCarrier(harness.simulation, freeFixture, [0.0, 0.0, 0.0], []));
       fixture.releaseRigid(screw);
       member.retain(screw, moved);
       freeFixture.drive(new Transform3(0.02, 0.02, 0.1));
@@ -622,7 +611,8 @@ class ScrewdriverSimulationTests {
         "A named environment fixture also carries its fastened screw without a robot-link guess");
       refuses(() -> harness.simulation.holdObjectOnObject(screw, screw, new Transform3(0, 0, 0)));
       var plate = harness.spawnBox([0.05, 0.05, 0.1], [0.0001, 0.0001, 0.0001], true, 0.01);
-      var assembly = new SimulationAssemblyPart("dynamic-plate", harness.simulation, [0.0, 0.0, 0.0], [], null, plate);
+      var assembly = new SimulationAssemblyPart("dynamic-plate", [0.0, 0.0, 0.0],
+        new RigidObjectCarrier(harness.simulation, plate, [0.0, 0.0, 0.0], []));
       member.releaseRigid(screw);
       fixture.releaseRigid(clamped);
       var screwBeforeCarry = harness.simulation.objectPose(screw),

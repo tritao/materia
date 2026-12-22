@@ -134,6 +134,7 @@ class ProjectDocumentSession implements Observable {
   public var hobbingScenario:Null<String> = null;
   public var machineMotion(default, null):Null<materia.project.SceneArtifact.SceneArtifactMachineMotion> = null;
   public var controllers(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellController> = [];
+  public var sheets(default, null):Array<materia.project.SceneArtifactSheet> = [];
   public var signals(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
   /** The project's print job, run on its printer in the simulation. */
   public var printJob(default, null):Null<materia.project.SceneArtifact.SceneArtifactPrinting> = null;
@@ -358,6 +359,7 @@ class ProjectDocumentSession implements Observable {
       generated.assemblyModel,
       generated.controllers,
       generated.signals,
+      generated.sheets,
       generated.printJob);
     projectVariant = generated.projectVariant;
     presentationGeometryFingerprint = generated.presentationGeometryFingerprint
@@ -413,6 +415,7 @@ class ProjectDocumentSession implements Observable {
       ?model:cadkit.modeling.CompiledAssembly,
       ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
       ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
+      ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
       ?print:materia.project.SceneArtifact.SceneArtifactPrinting):Void {
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
     // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
@@ -464,6 +467,7 @@ class ProjectDocumentSession implements Observable {
     hobbingScenario = machine == null || machine.hobbing == null ? null : machine.hobbing.scenario;
     controllers = cellControllers == null ? [] : cellControllers.copy();
     signals = cellSignals == null ? [] : cellSignals.copy();
+    sheets = sheetStocks == null ? [] : sheetStocks.copy();
     printJob = print;
     if (reference != null) {
       projectReference = reference;
@@ -609,6 +613,7 @@ class ProjectDocumentSession implements Observable {
     hobbingScenario = machineMotion == null || machineMotion.hobbing == null ? null : machineMotion.hobbing.scenario;
     controllers = generated.controllers == null ? [] : generated.controllers.copy();
     signals = generated.signals == null ? [] : generated.signals.copy();
+    sheets = generated.sheets == null ? [] : generated.sheets.copy();
     printJob = generated.printJob;
   }
 
@@ -1576,6 +1581,7 @@ class ProjectDocumentSession implements Observable {
     hobbingScenario = null;
     controllers = [];
     signals = [];
+    sheets = [];
     printJob = null;
     assemblyRuntime = null;
     assemblyLocalCentersByDefinition = null;

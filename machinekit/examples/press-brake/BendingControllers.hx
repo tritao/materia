@@ -110,6 +110,7 @@ class BendingControllers extends MachineAssembly {
     var scene = AssemblyPreview.scene(this, "bending-controllers");
     if (arm.tool == null || scene.assemblyDefinition == null) throw "Bending controllers lost their arm/tool assembly";
     scene.robotTools = RobotScene.robotTools(arm.tool, "arm/tool", null, BendingVacuumTool.idealSimulation(arm.tool));
+    PressBrakePreview.applyDriveJerk(scene, press, "press/");
     BendingCellMotion.configure(scene.assemblyDefinition, "arm/");
     var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
     var ready = arm.ready();

@@ -360,9 +360,15 @@ class Main {
     // `--frame=ID` frames the camera on that scene object once the project is open, leaving nothing selected.
     var frameId:Null<String> = null;
     for (arg in args) if (arg.indexOf("--frame=") == 0) frameId = arg.substr(8);
+    final previewTrace:Null<PreviewPerformanceTrace> = launch.captureDirectory == null
+      ? null : new PreviewPerformanceTrace();
     host.onFrameRendered = () -> {
       var editor = activeEditor;
-      if (editor != null) editor.projectFrameRendered();
+      if (editor != null) {
+        editor.projectFrameRendered();
+        var trace = previewTrace;
+        if (trace != null) trace.rendered(editor.simulation);
+      }
       var viewport = editor == null ? null : editor.perspectiveViewport;
       if (orbitBenchmark && editor != null && !editor.openingProject() && viewport != null)
         viewport.benchmarkOrbitStep(editor.context());

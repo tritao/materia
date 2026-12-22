@@ -244,6 +244,7 @@ class ProjectArtifactLoader {
       machineMotion: artifact.machineMotion,
       controllers: artifact.controllers,
       signals: artifact.signals,
+      sheets: artifact.sheets,
       printJob: artifact.printing
     };
   }

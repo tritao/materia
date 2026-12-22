@@ -8,6 +8,7 @@ import processkit.session.RobotMotionTrack;
 import toolpathkit.motion.CncJob;
 
 typedef GeneratedAssemblyScene = {
+  @:optional var sheets:Array<materia.project.SceneArtifactSheet>;
   @:optional var sourceMap:materia.project.SceneSourceMap;
   @:optional var navigation:Array<materia.project.SceneSourceMap.SceneNavigation>;
   /** The recorded steps of parts a viewer can roll back; the part's scene object keeps its static geometry otherwise. */

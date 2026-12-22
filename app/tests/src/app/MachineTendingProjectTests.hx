@@ -123,15 +123,16 @@ class MachineTendingProjectTests {
       "the robot cabinet owns every robot request output");
     var first = robotSignals[0], output = false, published = false, now = 0.0;
     var publishedSequence = Int64.ofInt(0);
-    var bus = new CellSignals(wires, () -> now, (controller, channel) -> channel == first.name && output, (controller,
-      channel,
-      on,
-      sequence,
-      stamp) -> {
+    var bus = new CellSignals(wires, () -> now,
+      (controller, channel) -> motionkit.event.EventValue.Digital(channel == first.name && output),
+      (controller, channel, on, sequence, stamp) -> {
         if (channel == first.name) {
           check(Int64.compare(sequence, publishedSequence) > 0, "Cell signal samples remain monotonic across Reset");
           publishedSequence = sequence;
-          published = on;
+          published = switch on {
+            case Digital(value): value;
+            case _: false;
+          };
         }
       });
     bus.feed();
@@ -162,12 +163,7 @@ class MachineTendingProjectTests {
       && published, "the wired digital output reaches the next controller tick and its sensor");
     bus.reset();
     var resetInput = bus.input(first.to.controller, first.name);
-    check(resetInput != null && switch resetInput {
-      case Digital(on):
-        !on;
-      case _:
-        false;
-    }, "Reset clears the wired input before the next sample");
+    check(resetInput == null, "Reset clears the wired input before the next sample");
     bus.feed();
     var alarmBit = RobotInterfaceChannels.alarmCodeBits()[0];
     var alarmWire = [for (wire in wires) if (wire.name == alarmBit) wire];
@@ -175,7 +171,7 @@ class MachineTendingProjectTests {
     var alarmOutput = false;
     var alarmBus = new CellSignals(wires,
       () -> now,
-      (controller, channel) -> channel == alarmBit && alarmOutput,
+      (controller, channel) -> motionkit.event.EventValue.Digital(channel == alarmBit && alarmOutput),
       (_controller, _channel, _on, _sequence, _stamp) -> {});
     alarmBus.feed();
     alarmOutput = true;
@@ -196,23 +192,22 @@ class MachineTendingProjectTests {
         false;
     }, "the declared alarm-code wire publishes its digital input on the next signal image");
     var writtenController:Null<String> = null, writtenName:Null<String> = null, writtenValue = false;
-    var writerBus = new CellSignals(wires, () -> now, (_controller, _channel) -> false, (_controller,
-      _channel,
-      _on,
-      _sequence,
-      _stamp) -> {}, (controller,
-      channel,
-      on) -> {
+    var writerBus = new CellSignals(wires, () -> now,
+      (_controller, _channel) -> motionkit.event.EventValue.Digital(false),
+      (_controller, _channel, _on, _sequence, _stamp) -> {}, (controller, channel, on) -> {
         writtenController = controller;
         writtenName = channel;
-        writtenValue = on;
+        writtenValue = switch on {
+          case Digital(value): value;
+          case _: false;
+        };
       });
     var writeRobotOutput = writerBus.outputFor(first.from.controller);
     writeRobotOutput(first.name, true);
     check(writtenController == first.from.controller && writtenName == first.name && writtenValue,
       "a mission's typed output callback writes through its owning controller");
     var crossControllerWriteRejected = false;
-    try writerBus.bus.write(first.to.controller, first.name,
+    try writerBus.writeControllerSignal(first.to.controller, first.name,
       true) catch (_:Dynamic) crossControllerWriteRejected = true;
     check(crossControllerWriteRejected, "a robot mission cannot write an output owned by the CNC cabinet");
     // This scenario isolates cabinet outputs, physical valves and belt refresh when no CNC player
@@ -352,7 +347,10 @@ class MachineTendingProjectTests {
       var fired = false;
       for (_ in 0...100) {
         simulation.step();
-        if (signals.bus.readOutput(first.from.controller, first.name)) {
+        if (switch signals.readOutput(first.from.controller, first.name) {
+          case Digital(on): on;
+          case _: false;
+        }) {
           fired = true;
           var input = signals.input(first.to.controller, first.name);
           check(input != null && switch input {
@@ -1006,9 +1004,9 @@ class MachineTendingProjectTests {
         throw 'Timed out waiting for $name=$expected at ${simulation.activeSession().simulationTime()} s $detail';
       }
       function request(name:String, response:String, maxTicks:Int):Void {
-        signals.bus.write("robotController", name, true);
+        signals.writeControllerSignal("robotController", name, true);
         awaitSignal(response, true, maxTicks);
-        signals.bus.write("robotController", name, false);
+        signals.writeControllerSignal("robotController", name, false);
         simulation.step();
       }
 
@@ -1083,9 +1081,9 @@ class MachineTendingProjectTests {
         function restoreAir():Void {
           simulation.setFluidSupplyPressure("mill/airSupply", 600000.0);
           for (_ in 0...5) simulation.step();
-          signals.bus.write("robotController", RobotInterfaceChannels.FAULT_RESET, true);
+          signals.writeControllerSignal("robotController", RobotInterfaceChannels.FAULT_RESET, true);
           for (_ in 0...5) simulation.step();
-          signals.bus.write("robotController", RobotInterfaceChannels.FAULT_RESET, false);
+          signals.writeControllerSignal("robotController", RobotInterfaceChannels.FAULT_RESET, false);
           simulation.step();
         }
         restoreAir();
@@ -1142,9 +1140,9 @@ class MachineTendingProjectTests {
           throw "The enclosure unlocked before the spindle reached standstill";
         if (resumingAfterAirLoss && (@:privateAccess player.spindleStopped())
           && (@:privateAccess player.axesAtLoad())) {
-          signals.bus.write("robotController", RobotInterfaceChannels.FAULT_RESET, true);
+          signals.writeControllerSignal("robotController", RobotInterfaceChannels.FAULT_RESET, true);
           for (_ in 0...5) simulation.step();
-          signals.bus.write("robotController", RobotInterfaceChannels.FAULT_RESET, false);
+          signals.writeControllerSignal("robotController", RobotInterfaceChannels.FAULT_RESET, false);
           simulation.step();
           check(player.interfaceAlarm == RobotInterfaceAlarm.None,
             "the held-cycle alarm resets only after spindle standstill at load");

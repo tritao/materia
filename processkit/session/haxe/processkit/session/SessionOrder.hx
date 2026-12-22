@@ -14,23 +14,25 @@ class SessionOrder {
   public static inline final MOTIONS = 2;
   /** The simulated tools on the robots. */
   public static inline final TOOLS = 3;
+  /** Physical sheet-metal stock bodies. */
+  public static inline final SHEETS = 4;
   /** A mobile power system's battery. */
-  public static inline final POWER = 4;
-  public static inline final CNC = 5;
-  public static inline final GUARD = 6;
-  public static inline final HOBBING = 7;
-  public static inline final PRINT = 8;
+  public static inline final POWER = 5;
+  public static inline final CNC = 6;
+  public static inline final GUARD = 7;
+  public static inline final HOBBING = 8;
+  public static inline final PRINT = 9;
   /** A machine's axis program. */
-  public static inline final MACHINE_PROGRAM = 9;
-  public static inline final DIGITAL_PROGRAM = 10;
-  public static inline final PRESS = 11;
+  public static inline final MACHINE_PROGRAM = 10;
+  public static inline final DIGITAL_PROGRAM = 11;
+  public static inline final PRESS = 12;
   /** One program per robot controller. */
-  public static inline final MISSIONS = 12;
+  public static inline final MISSIONS = 13;
   /** The weld metal a welding program lays. */
-  public static inline final BEADS = 13;
+  public static inline final BEADS = 14;
   /** Rendered laser profilers that observe the plant after beads publish geometry. */
-  public static inline final LASERS = 14;
-  public static inline final WORKFORCE = 15;
+  public static inline final LASERS = 15;
+  public static inline final WORKFORCE = 16;
 
   /**
    * Retired on replace before the old robots leave the world: a mission finishes its planning while the
@@ -40,6 +42,7 @@ class SessionOrder {
 
   /** Retired on replace once the new session is installed, in this order. */
   public static final REPLACE_AFTER_INSTALL:Array<Int> = [
+    SHEETS,
     CNC,
     GUARD,
     HOBBING,
@@ -60,6 +63,7 @@ class SessionOrder {
   /** Retired after the participants have left a cleared session, in this order. */
   public static final CLEAR_AFTER:Array<Int> = [
     WORKFORCE,
+    SHEETS,
     CNC,
     GUARD,
     HOBBING,
@@ -72,5 +76,5 @@ class SessionOrder {
   ];
 
   /** Retired when a build fails after creating them: those that hold native resources of their own. */
-  public static final FAILED_BUILD:Array<Int> = [HOBBING, LASERS, WORKFORCE];
+  public static final FAILED_BUILD:Array<Int> = [SHEETS, HOBBING, LASERS, WORKFORCE];
 }

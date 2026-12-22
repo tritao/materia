@@ -264,6 +264,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     var candidateSupplies:Null<SimulatedFluidSupplies> = null;
     var candidateCameras:Null<SimulatedCameras> = null;
     var candidateObjects:Array<{id:String, object:SimObject}> = [];
+    var candidateSheets:Array<SimulatedSheetStock> = [];
+    var sheetsRegistered = false;
     var candidateAssemblyParts:Array<AssemblyVisual> = [];
     var candidateWarnings:Array<String> = [];
     var candidateBelts:Array<BeltVisuals> = [];
@@ -311,18 +313,36 @@ class ApplicationSimulation implements Observable implements SessionMembers {
             if (source == null) throw 'Signal source controller "$controller" has no runtime';
             return switch source.runtime.channelValue(channel) {
               case Digital(on):
-                on;
-              case _:
-                throw 'Signal "$channel" is not a digital output';
+                EventValue.Digital(on);
+              case Analog(number):
+                EventValue.Analog(number);
+              case Process(_, _):
+                throw 'Signal "$channel" is not a digital or analog output';
             };
-          }, (controller, channel, on, sequence, stamp) -> {
+          }, (controller, channel, value, sequence, stamp) -> {
           var target = candidateByController.get(controller);
           if (target == null) throw 'Signal target controller "$controller" has no runtime';
-          target.runtime.publishSensorFrame(channel, [on ? 1.0 : 0.0], sequence, stamp, "cell.controller.tick");
-        }, (controller, channel, on) -> {
+          var sample = switch value {
+            case Digital(on):
+              on ? 1.0 : 0.0;
+            case Analog(number):
+              number;
+            case Process(_, _):
+              throw 'Signal "$channel" is not a sensor value';
+          };
+          target.runtime.publishSensorFrame(channel, [sample], sequence, stamp, "cell.controller.tick");
+        }, (controller, channel, value) -> {
           var source = candidateByController.get(controller);
           if (source == null) throw 'Signal source controller "$controller" has no runtime';
-          source.runtime.writeDigitalOutput(channel, on);
+          var output = switch value {
+            case Digital(on):
+              robotkit.execution.ProcessEventValue.Digital(on);
+            case Analog(number):
+              robotkit.execution.ProcessEventValue.Analog(number);
+            case Process(_, _):
+              throw 'Signal "$channel" is not a controller output';
+          };
+          source.runtime.writeOutput(channel, output);
         });
       }
       var build = new SessionBuild(buildContext,
@@ -441,11 +461,20 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       var customMaterials = session == null ? null : session.customMaterials;
       var assemblyOwned = new Map<String, Bool>();
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);
+      var pendingSheets:Array<{record:materia.project.SceneArtifactSheet, object:SceneObjectData}> = [];
       createdSpace.session.beginTopologyUpdate();
       environmentTopologyOpen = true;
       for (object in environmentRecords) if ((object.collisionEnabled
         || object.dynamicBody) && !assemblyOwned.exists(object.id) && scene.hasCollisionBody(object.id)) {
         if (control != null) control.throwIfCancelled();
+        var authoredSheets = session == null ? [] : [for (stock in session.sheets)
+          if (object.id == "project:" + stock.occurrence) stock];
+        if (authoredSheets.length > 0) {
+          if (authoredSheets.length != 1) throw "Physical sheet stock has duplicate scene records";
+          // Sheet stock builds its bodies in its own topology batches, after this one closes.
+          pendingSheets.push({record: authoredSheets[0], object: object});
+          continue;
+        }
         var centerX = object.x, centerY = object.y, centerZ = object.z;
         var halfX = object.width / 2.0, halfY = object.height / 2.0, halfZ = object.depth / 2.0;
         var shape = SimShape.box(halfX, halfY, halfZ);
@@ -515,6 +544,14 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       }
       environmentTopologyOpen = false;
       createdSpace.session.endTopologyUpdate();
+      if (session != null && pendingSheets.length > 0) {
+        for (pending in pendingSheets) {
+          var stock = new SimulatedSheetStock(pending.record, pending.object, session, createdSpace.session, scene);
+          candidateSheets.push(stock);
+          candidateObjects.push({id: pending.object.id, object: stock.sheet.root});
+        }
+        build.put(SheetStockSessionProvider.STOCKS, candidateSheets);
+      }
       // The robot's tools act on the free objects after each step, as their channels say.
       var candidateTools = new SimulatedTools([for (entry in candidateObjects) {
         id: entry.id, object: entry.object
@@ -524,7 +561,10 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         control.throwIfCancelled();
         control.phase("Preparing programs and mission");
       }
-      for (provider in providers) provider.environmentBuilt(build);
+      for (provider in providers) {
+        provider.environmentBuilt(build);
+        if (provider.id() == SheetStockSessionProvider.ID) sheetsRegistered = true;
+      }
 
       var freeObjects = [for (entry in candidateObjects) entry.object];
       for (index in 0...candidateBlueprints.length) {
@@ -650,6 +690,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       error = '$failure';
       if (environmentTopologyOpen
         && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Dynamic) {}
+      if (!sheetsRegistered) for (stock in candidateSheets) stock.dispose();
       if (candidateBuild != null) retire(candidateBuild.members(), SessionOrder.FAILED_BUILD);
       if (candidateCameras != null && candidateCameras != cameras) candidateCameras.dispose();
       if (candidateSpace != null && candidateSpace != space) releaseSpace(candidateSpace, candidate);
@@ -743,6 +784,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     prepared.space = null;
     prepared.simulation = null;
     prepared.simulatedIds = [];
+    prepared.entries = [];
+    prepared.refreshMembers();
     prepared.detachedPreparedRobots = null;
   }
 
@@ -814,8 +857,24 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     advanceMembers(active.session.fixedTimestep());
     feedMembers();
     presentMembers();
-    active.session.step(timestampNs == null ? Int64.ofInt(0) : timestampNs);
+    stepSession(active.session, timestampNs, false);
     presentAssemblyPhysics = true;
+  }
+
+  /** Preserve a participant's specific rejection when the shared clock can report only a backend failure. */
+  function stepSession(session:SimSession, timestamp:Null<Int64>, paced:Bool):Void {
+    try {
+      if (paced) session.stepPaced();
+      else session.step(timestamp == null ? Int64.ofInt(0) : timestamp);
+    } catch (failure:Dynamic) {
+      var robots = simulation;
+      if (robots != null) {
+        var rejected = robots.rejection();
+        if (rejected != RobotKitRuntimeConstants.RK_OK)
+          throw 'RobotKit rejected the shared simulation tick with status $rejected: $failure';
+      }
+      throw failure;
+    }
   }
 
   /** Every robot's latest observation. Built on request: stepping does not need it. */
@@ -993,7 +1052,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         world.pump();
         for (robot in ownedRobots) robot.streams();
         world.pump();
-        presentMembers();
+        presentMembers(frame);
         presentedPlaybackRevision = frame.revision;
       }
       return;
@@ -1030,7 +1089,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     for (_ in 0...count) {
       if (deterministic) advanceMembers(active.session.fixedTimestep());
       feedMembers();
-      active.session.stepPaced();
+      stepSession(active.session, null, true);
     }
     if (present && count > 0) presentMembers();
   }
@@ -1114,10 +1173,17 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   }
 
   /** Publishes every member's current state to the scene, once per presented frame. */
-  function presentMembers():Void {
-    for (member in members) if ((member is SessionPhysicsPresentation))
-      (cast member:SessionPhysicsPresentation).presentPhysics(presentAssemblyPhysics);
-    else member.present();
+  function presentMembers(?frame:ApplicationPresentationSnapshot):Void {
+    for (member in members) {
+      if (frame != null && (member is SimulatedSheetStock)) {
+        var stock:SimulatedSheetStock = cast member;
+        var snapshots = [for (sheet in frame.sheets) if (sheet.id == stock.id) sheet];
+        if (snapshots.length != 1) throw "Playback frame lost its physical sheet presentation";
+        stock.presentSnapshot(snapshots[0]);
+      } else if ((member is SessionPhysicsPresentation))
+        (cast member:SessionPhysicsPresentation).presentPhysics(presentAssemblyPhysics);
+      else member.present();
+    }
   }
 
   /** True in both running and paused simulation modes. */
@@ -1216,13 +1282,19 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       default:
     }
     var orderedEnvironment:Array<SimulationPoseVisual> = [];
+    var sheetStocks = SheetStockSessionProvider.stocks(this);
     if (frame != null) {
       for (object in simulatedObjects) {
         var pose = frame.objectPose(object.object);
-        orderedEnvironment.push({
-          id: object.id,
+        var stocks = [for (stock in sheetStocks) if (stock.id == object.id) stock];
+        var visual = stocks.length == 1 ? stocks[0].visualPose(pose) : {
           position: [pose.x, pose.y, pose.z],
           rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
+        };
+        orderedEnvironment.push({
+          id: object.id,
+          position: visual.position,
+          rotation: visual.rotation
         });
       }
       frame.dispose();
@@ -1233,7 +1305,13 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       var pose = AssemblyRobot.composeComponents(link.position, link.rotation, part.offset);
       orderedEnvironment.push({id: part.id, position: pose.position, rotation: pose.rotation});
     }
-    return new ApplicationPresentationSnapshot(physics, robots, orderedEnvironment, presentationEpoch);
+    var sheets:Array<SheetStockPresentation>;
+    try sheets = [for (stock in sheetStocks) stock.capturePresentation()]
+    catch (error:Dynamic) {
+      if (physics != null) physics.dispose();
+      throw error;
+    }
+    return new ApplicationPresentationSnapshot(physics, robots, orderedEnvironment, presentationEpoch, sheets);
   }
 
   /**

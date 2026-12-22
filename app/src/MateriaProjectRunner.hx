@@ -657,6 +657,9 @@ class MateriaProjectRunner {
       robotTools: generated.robotTools,
       robotSensors: generated.robotSensors,
       machineMotion: generated.machineMotion,
+      controllers: generated.controllers,
+      signals: generated.signals,
+      sheets: generated.sheets,
       printJob: generated.printJob
     };
   }

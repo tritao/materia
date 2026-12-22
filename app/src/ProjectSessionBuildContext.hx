@@ -9,6 +9,7 @@ import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
+import materia.project.SceneArtifactSheet;
 import processkit.session.SessionAssemblyPlacement;
 import processkit.session.SessionBuildContext;
 import processkit.session.SessionBuildContext.SessionPlanarFace;
@@ -45,6 +46,8 @@ class ProjectSessionBuildContext implements SessionBuildContext {
   public function robotSensors():Array<SceneArtifactRobotSensor> return session.robotSensors;
 
   public function robotTools():Array<SceneArtifactRobotTool> return session.robotTools;
+
+  public function sheets():Array<SceneArtifactSheet> return session.sheets;
 
   public function mobileBase():Null<SceneArtifactMobileBase> return session.mobileBase;
 
