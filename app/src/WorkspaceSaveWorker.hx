@@ -180,6 +180,7 @@ class WorkspaceSaveWorker {
       pending = null;
       urgent = false;
       state.release();
+      if (snapshot == null) continue;
 
       var error:Null<String> = null;
       try storage.save(key, DockWorkspaceSnapshotCodec.encode(snapshot));

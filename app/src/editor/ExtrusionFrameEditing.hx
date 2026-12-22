@@ -86,8 +86,9 @@ import materia.project.SceneArtifact;
     var saved = session.projectSaveData(session.path == null ? reference + ".materia" : session.path);
     var baseline = session.projectBaseline, definitionBefore = session.generatedAssemblyDefinition;
     var centers = session.assemblyLocalCentersByDefinition, recipeBefore = session.recipeDocument;
-    var runtime = session.assemblyRuntime;
-    if (baseline == null || definitionBefore == null || centers == null || recipeBefore == null || runtime == null)
+    var runtime = session.assemblyRuntime, physical = session.projectPhysical;
+    if (baseline == null || definitionBefore == null || centers == null || recipeBefore == null
+      || runtime == null || physical == null)
       throw "Frame project snapshot is incomplete";
     var before:GeneratedAssemblyScene = {
       objects: baseline,
@@ -96,7 +97,7 @@ import materia.project.SceneArtifact;
       assemblyState: runtime.record(),
       localCentersByDefinition: centers,
       metresPerUnit: session.assemblyMetresPerUnit,
-      physical: session.projectPhysical,
+      physical: physical,
       recipeDocument: DocumentCodec.encode(recipeBefore),
       faceDescriptorsByDefinition: session.assemblyFaceDescriptors
     };
@@ -174,19 +175,21 @@ import materia.project.SceneArtifact;
     }
     if (session.retainedFrameRecipes.indexOf(recipeBefore) < 0) session.retainedFrameRecipes.push(recipeBefore);
     session.retainedFrameRecipes.push(recipeAfter);
+    final prevRecipe = recipeBefore;
+    final nextRecipe = recipeAfter;
     return session.edits.apply("Resize rectangular frame", () -> {
       // Redo may follow reattachment of an authored accessory, so validate again before mutation.
       var invalid = problems(session, proposed);
       if (invalid.length > 0) throw invalid.join("\n");
-      try apply(after, recipeAfter, recordAfter) catch (failure:Dynamic) {
-        try apply(before, recipeBefore, recordBefore) catch (restore:Dynamic)
+      try apply(after, nextRecipe, recordAfter) catch (failure:Dynamic) {
+        try apply(before, prevRecipe, recordBefore) catch (restore:Dynamic)
           throw "Frame resize failed (" + Std.string(failure) + "); restoring the previous frame also failed ("
           + Std.string(restore) + ")";
         throw failure;
       }
     }, () -> {
-      try apply(before, recipeBefore, recordBefore) catch (failure:Dynamic) {
-        try apply(after, recipeAfter, recordAfter) catch (restore:Dynamic)
+      try apply(before, prevRecipe, recordBefore) catch (failure:Dynamic) {
+        try apply(after, nextRecipe, recordAfter) catch (restore:Dynamic)
           throw "Frame undo failed (" + Std.string(failure) + "); restoring the current frame also failed ("
           + Std.string(restore) + ")";
         throw failure;

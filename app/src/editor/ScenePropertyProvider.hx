@@ -139,7 +139,7 @@ import haxeon.ui.properties.PropertyValue;
     }, colour));
     var finishOptions = new PropertyDescriptorOptions();
     finishOptions.category = "Rendering";
-    var sourceFinish = scene.componentFinishes.get(id);
+    final sourceFinish = scene.componentFinishes.get(id);
     if (sourceFinish != null) finishOptions.options.push(new PropertyOption("component", "Component finish"));
     for (material in MaterialLibrary.all()) finishOptions.options.push(new PropertyOption(material.id, material.name));
     finishOptions.options.push(new PropertyOption("custom", "Custom"));
@@ -153,9 +153,10 @@ import haxeon.ui.properties.PropertyValue;
     result.push(new PropertyDescriptor(prefix + "finish", "Finish", PropertyType.Enum, () -> {
       var item = scene.requiredObject(id);
       var appearance = item.appearance;
-      if (sourceFinish != null && EditorScene.sameFinish(appearance,
-        sourceFinish.appearance) && item.red == sourceFinish.red
-        && item.green == sourceFinish.green && item.blue == sourceFinish.blue) return PropertyValue.Enum("component");
+      var finish = sourceFinish;
+      if (finish != null && EditorScene.sameFinish(appearance,
+        finish.appearance) && item.red == finish.red
+        && item.green == finish.green && item.blue == finish.blue) return PropertyValue.Enum("component");
       if (appearance == null) return PropertyValue.Enum("neutral");
       var preset = MaterialLibrary.get(appearance.finish);
       return PropertyValue.Enum(preset != null && Appearances.same(appearance,
@@ -228,8 +229,9 @@ import haxeon.ui.properties.PropertyValue;
       FilletFeature)) result.push(scene.filletRadiusProperty(id,
       selectedFeature.id.toInt(),
       prefix));
-    if (scene.activeSketchEdit != null && scene.activeSketchObjectId == id) scene.appendSketchDraftProperties(result,
-      scene.activeSketchEdit,
+    var sketchEdit = scene.activeSketchEdit;
+    if (sketchEdit != null && scene.activeSketchObjectId == id) scene.appendSketchDraftProperties(result,
+      sketchEdit,
       prefix);
     var assemblyProperties = scene.assemblyPropertyProvider;
     if (assemblyProperties != null) for (property in assemblyProperties(id)) result.push(property);

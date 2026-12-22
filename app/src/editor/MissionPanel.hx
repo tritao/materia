@@ -138,9 +138,9 @@ class MissionPanel implements Observable {
 }
 
 private class MissionListModel implements ListViewModel {
-  var mission:SceneArtifactMission;
-  var progress:Null<processkit.session.MissionPlayer.MissionProgress>;
-  var tokens:ThemeTokens;
+  var mission:Null<SceneArtifactMission> = null;
+  var progress:Null<processkit.session.MissionPlayer.MissionProgress> = null;
+  var tokens:Null<ThemeTokens> = null;
   var stateKey = "";
   public function new() {}
   public function show(mission:SceneArtifactMission,
@@ -153,7 +153,7 @@ private class MissionListModel implements ListViewModel {
     this.progress = progress;
     this.tokens = tokens;
   }
-  public function count():Int return mission.steps.length;
+  public function count():Int return mission == null ? 0 : mission.steps.length;
   public function keyAt(index:Int):String return 'step-$index';
   public function estimatedExtent():Float return MissionPanel.ROW_HEIGHT;
   public function extentIsUniform():Bool return true;
@@ -161,6 +161,9 @@ private class MissionListModel implements ListViewModel {
   public function extentRevisionAt(index:Int):Int return 0;
   public function totalExtent():Null<Float> return count() * MissionPanel.ROW_HEIGHT;
   public function buildItem(index:Int):View {
+    var currentMission = mission;
+    var currentTokens = tokens;
+    if (currentMission == null || currentTokens == null) return new Text("");
     var state = progress == null ? "" : index < progress.completedInLoop ? "Done" : index == progress.stepIndex
       && progress.phase == "failed" ? "Failed" : index == progress.stepIndex
       && progress.phase == "executing" ? "Current" : "";
@@ -168,11 +171,11 @@ private class MissionListModel implements ListViewModel {
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.fixed(MissionPanel.ROW_HEIGHT);
     style.padding = new Insets(6.0, 6.0, 6.0, 6.0);
-    if (state == "Current" || state == "Failed") style.background = tokens.surfaceSunken;
-    return new Text((index + 1) + "  " + MissionStepPresentation.label(mission.steps[index])
+    if (state == "Current" || state == "Failed") style.background = currentTokens.surfaceSunken;
+    return new Text((index + 1) + "  " + MissionStepPresentation.label(currentMission.steps[index])
       + (state == "" ? "" : " · " + state),
       style,
-      state == "Failed" ? tokens.danger : tokens.textPrimary);
+      state == "Failed" ? currentTokens.danger : currentTokens.textPrimary);
   }
 }
 

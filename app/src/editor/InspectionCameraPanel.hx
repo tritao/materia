@@ -98,19 +98,22 @@ import haxeon.ui.widgets.text.Text;
     }
     if (app.session.presentation == null) return new Text("Open an assembly to inspect its views.");
     if (app.hostContext == null) return new Text("Inspection rendering requires the desktop GPU host.");
+    var currentViewport = viewport;
+    if (currentViewport == null) return new Text("Inspection camera is not ready.");
+    final activeViewport = currentViewport;
     rows.push(new Keyed("views",
-      PresentationControls.build(viewport, () -> app.invalidateView())));
+      PresentationControls.build(activeViewport, () -> app.invalidateView())));
     var tools:Array<Keyed> = [];
     function action(id:String, label:String, fn:Void->Void):Void tools.push(new Keyed(id,
       new Button(label, null, fn)));
     action("zoom-in", "Zoom +", () -> {
-      zoom = Math.max(0.2, viewport.presentationZoom() / 1.4);
-      viewport.setPresentationZoom(zoom);
+      zoom = Math.max(0.2, activeViewport.presentationZoom() / 1.4);
+      activeViewport.setPresentationZoom(zoom);
       app.invalidateView();
     });
     action("zoom-out", "Zoom -", () -> {
-      zoom = Math.min(8, viewport.presentationZoom() * 1.4);
-      viewport.setPresentationZoom(zoom);
+      zoom = Math.min(8, activeViewport.presentationZoom() * 1.4);
+      activeViewport.setPresentationZoom(zoom);
       app.invalidateView();
     });
     action("presentation", inOverlay ? "Dock" : "Picture in picture", () -> {
@@ -123,7 +126,7 @@ import haxeon.ui.widgets.text.Text;
     });
     rows.push(new Keyed("tools", new Row(tools)));
     rows.push(new Keyed("camera",
-      new SizedBox(viewport, LayoutAxis.grow(), LayoutAxis.grow())));
+      new SizedBox(activeViewport, LayoutAxis.grow(), LayoutAxis.grow())));
     rows.push(new Keyed("caption", new Text("Orbit / pan / wheel zoom · independent view")));
     return new Column(rows, style);
   }

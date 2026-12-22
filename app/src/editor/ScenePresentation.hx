@@ -46,7 +46,16 @@ import nativekit.scene.ChangeSet;
   final poseTransformScratch:Array<Transform> = [];
   final poseValuesScratch:Array<Array<Float>> = [];
 
-  public function new() bridge = new SceneBridge();
+  public function new() {
+    bridge = new SceneBridge();
+    translucentViewMaterial = bridge.scene.createMaterial();
+    selectionMaterial = bridge.scene.createMaterial();
+    hoverMaterial = bridge.scene.createMaterial();
+    collidingMaterial = bridge.scene.createMaterial();
+    nearMaterial = bridge.scene.createMaterial();
+    snapshot = bridge.scene.snapshot();
+    spatial = SpatialIndex.create(snapshot);
+  }
 
   public function queueRenderChanges(changes:ChangeSet):Void {
     if (renderNeedsRefresh) {
@@ -146,8 +155,9 @@ import nativekit.scene.ChangeSet;
       var session = owner.cadSessions.get(id);
       if (session == null) return null;
       var output = session.document.outputFeatureOrNull();
-      if (output == null || output.currentShape() == null) return null;
-      var face:Shape = output.currentShape().subshape(CadKit.ShapeKind.Face, faceIndex);
+      var currentShape = output == null ? null : output.currentShape();
+      if (currentShape == null) return null;
+      var face:Shape = currentShape.subshape(CadKit.ShapeKind.Face, faceIndex);
       try {
         var result = session.model.geometryFor(face, true);
         face.close();
@@ -217,7 +227,8 @@ import nativekit.scene.ChangeSet;
     }
     var faceHoverNode = hoveredId == null
       || hoveredFaceIndex == null || hoveredFaceIndex < 0 ? null : faceHoverNodes.get(hoveredId);
-    var faceHoverShown = faceHoverNode != null && faceHoverIndexes.get(hoveredId) == hoveredFaceIndex;
+    var faceHoverShown = faceHoverNode != null && hoveredId != null
+      && faceHoverIndexes.get(hoveredId) == hoveredFaceIndex;
     // A face drawn with a texture (a thread, a knurl, a scale) is highlighted through its own overlay, so the pattern stays on it;
     // a plain highlight face drawn over it would hide the texture.
     var detailed:Null<NodeId> = hoveredId == null
@@ -226,7 +237,7 @@ import nativekit.scene.ChangeSet;
     if (detailed != null) {
       faceHoverShown = false;
       view.applyHoverNodes([detailed], highlightMaterial);
-    } else if (faceHoverShown) {
+    } else if (faceHoverShown && faceHoverNode != null) {
       // The face node is hidden in the scene and shown only in this presentation view.
       view.setVisibility(faceHoverNode, true);
       view.applyHover(faceHoverNode, highlightMaterial);
@@ -279,7 +290,7 @@ import nativekit.scene.ChangeSet;
           }
           // The face overlay is a child of its object with an identity transform, but a pose
           // override moves only its own node, so the overlay needs the object's pose as well.
-          if (faceHoverShown && pose.id == hoveredId) {
+          if (faceHoverShown && faceHoverNode != null && pose.id == hoveredId) {
             poseNodes.push(faceHoverNode);
             poseTransforms.push(poseTransforms[poseTransforms.length - 1]);
           }

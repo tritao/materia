@@ -94,6 +94,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
     }
     var mate = model.slotMate();
     if (mate != null) {
+      final currentMate = mate;
       var info = new PropertyDescriptorOptions();
       info.category = "Extrusion";
       info.readOnly = true;
@@ -106,9 +107,9 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
       result.push(new PropertyDescriptor(prefix + "mount-status", "Mount status", PropertyType.Text, () -> {
         var diagnostics = scene.extrusionPlacement.diagnostics;
         return PropertyValue.Text(diagnostics.length == 0
-          ? mate.end == null ? "Fixed to slot" : "Fixed to end" : diagnostics.join("; "));
+          ? currentMate.end == null ? "Fixed to slot" : "Fixed to end" : diagnostics.join("; "));
       }, (_, _) -> {}, info));
-      if (mate.end == null) {
+      if (currentMate.end == null) {
         var position = new PropertyDescriptorOptions();
         position.category = "Extrusion";
         position.unit = "mm";

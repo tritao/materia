@@ -49,7 +49,8 @@ class CadPreviewGeometry {
     var centerX = origin != null ? origin[0] : centered ? (minimum[0] + maximum[0]) * 0.5 : 0.0;
     var centerY = origin != null ? origin[1] : centered ? (minimum[1] + maximum[1]) * 0.5 : 0.0;
     var centerZ = origin != null ? origin[2] : centered ? (minimum[2] + maximum[2]) * 0.5 : 0.0;
-    var geometry = new CadGeometryData(part.threads, [centerX, centerY, centerZ], scale, part.details);
+    var geometry = new CadGeometryData(part.threads != null ? part.threads : [],
+      [centerX, centerY, centerZ], scale, part.details);
     geometry.setClosed(part.closed == true);
     if (includeTopology) for (index in 0...part.vertexCount) {
       var source = index * 24;

@@ -41,14 +41,17 @@ class LaserProfileSessionProvider implements SessionProvider {
     var scene = build.get(AppSessionProviders.SCENE);
     var plantPoses = build.get(AppSessionProviders.PLANT_POSES);
     if (scene == null || plantPoses == null) throw "Rendered laser capture requires scene and plant pose access";
+    final readPlantPoses = plantPoses;
     var missions = [for (member in build.membersOf(MissionSessionProvider.ID)) cast(member, MissionPlayer)];
     if (missions.length != 1) throw "Rendered laser capture requires a synchronized localization host";
     var activeMission = missions[0];
     var beads:Null<WeldBeads> = null;
     for (member in build.membersOf(MissionSessionProvider.BEADS_ID)) beads = cast(member, WeldBeads);
+    final activeBeads = beads;
     var combinedPoses = () -> {
-      if (beads != null) beads.publishGeometry();
-      return plantPoses();
+      var currentBeads = activeBeads;
+      if (currentBeads != null) currentBeads.publishGeometry();
+      return readPlantPoses();
     };
     var captureRenderer = makeRenderer();
     var host:SimulatedLaserProfiles;

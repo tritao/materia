@@ -305,14 +305,16 @@ class ProjectDocumentSession implements Observable {
     var data = SceneCodec.decodeRoot(root);
     var nextDocument = createDocument();
     var next = new EditorScene(data, nextDocument);
-    var nextSensors:SensorConfiguration = null;
+    var nextSensors:SensorConfiguration;
+    var createdSensors:Null<SensorConfiguration> = null;
     var nextBim:BimDocument;
     try {
       nextSensors = new SensorConfiguration(SceneCodec.decodeSensorsRoot(root), nextDocument);
+      createdSensors = nextSensors;
       nextBim = SceneCodec.decodeBimRoot(root);
     } catch (error:Dynamic) {
       next.dispose();
-      if (nextSensors != null) nextSensors.dispose();
+      if (createdSensors != null) createdSensors.dispose();
       throw error;
     }
     replace(next, nextSensors, absolute, null, nextBim, nextDocument);
@@ -416,15 +418,19 @@ class ProjectDocumentSession implements Observable {
     var nextDocument = createDocument();
     var next = new EditorScene(data, nextDocument, null, geometryBySnapshot);
     if (reference != null) next.configureComponentFinishes(data);
-    var nextSensors:SensorConfiguration = null;
-    var nextBim:BimDocument = null;
+    var nextSensors:SensorConfiguration;
+    var nextBim:BimDocument;
+    var createdSensors:Null<SensorConfiguration> = null;
+    var createdBim:Null<BimDocument> = null;
     try {
       nextSensors = new SensorConfiguration(null, nextDocument, assemblyDefinition != null);
+      createdSensors = nextSensors;
       nextBim = new BimDocument();
+      createdBim = nextBim;
     } catch (error:Dynamic) {
       next.dispose();
-      if (nextSensors != null) nextSensors.dispose();
-      if (nextBim != null) nextBim.close();
+      if (createdSensors != null) createdSensors.dispose();
+      if (createdBim != null) createdBim.close();
       throw error;
     }
     var runtime:Null<AssemblyState> = null;
@@ -530,18 +536,24 @@ class ProjectDocumentSession implements Observable {
     var baseline = generated.objects;
     var data = materializeProject(baseline, project, SceneCodec.decodeRoot(root), diagnostics, materials);
     var nextDocument = createDocument();
-    var next:EditorScene = null, nextSensors:SensorConfiguration = null, nextBim:BimDocument = null;
+    var next:EditorScene, nextSensors:SensorConfiguration, nextBim:BimDocument;
+    var createdScene:Null<EditorScene> = null;
+    var createdSensors:Null<SensorConfiguration> = null;
+    var createdBim:Null<BimDocument> = null;
     try {
       next = new EditorScene(data, nextDocument, null, generated.geometryBySnapshot);
+      createdScene = next;
       next.configureComponentFinishes(baseline);
       nextSensors = new SensorConfiguration(SceneCodec.decodeSensorsRoot(root),
         nextDocument,
         generated.assemblyDefinition != null);
+      createdSensors = nextSensors;
       nextBim = SceneCodec.decodeBimRoot(root);
+      createdBim = nextBim;
     } catch (error:Dynamic) {
-      if (next != null) next.dispose();
-      if (nextSensors != null) nextSensors.dispose();
-      if (nextBim != null) nextBim.close();
+      if (createdScene != null) createdScene.dispose();
+      if (createdSensors != null) createdSensors.dispose();
+      if (createdBim != null) createdBim.close();
       throw error;
     }
     var runtime:Null<AssemblyState> = null;
@@ -722,8 +734,8 @@ class ProjectDocumentSession implements Observable {
     var key = sceneId + "@" + assemblyRevision;
     var cached = mateJointCache;
     if (cached != null && cached.key == key) return cached.joint;
-    var occurrence = try mateOccurrence(definition, sceneId) catch (_:Dynamic) null;
-    var joint = occurrence == null ? null : try AssemblyMateJoints.infer(definition,
+    var occurrence:Null<AssemblyComponentOccurrence> = try mateOccurrence(definition, sceneId) catch (_:Dynamic) null;
+    var joint:Null<AssemblyMateJoint> = occurrence == null ? null : try AssemblyMateJoints.infer(definition,
       state.record(), occurrence.id) catch (_:Dynamic) null;
     mateJointCache = joint == null ? null : {key: key, joint: joint};
     return joint;
@@ -863,7 +875,7 @@ class ProjectDocumentSession implements Observable {
       faceIndex:Int):Null<cadkit.parametric.GeometricConnectors.GeometricFeatureKind> {
     var definition = projectAssemblyDefinition;
     if (definition == null) return null;
-    var occurrence = try mateOccurrence(definition, sceneId) catch (_:Dynamic) null;
+    var occurrence:Null<AssemblyComponentOccurrence> = try mateOccurrence(definition, sceneId) catch (_:Dynamic) null;
     if (occurrence == null) return null;
     return ProjectAssemblyMates.describedFeature(assemblyFaceDescriptors.get(occurrence.definition), faceIndex);
   }
@@ -970,10 +982,11 @@ class ProjectDocumentSession implements Observable {
   function assemblyPropertiesForOccurrence(sceneId:String):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
     var wholeFrame = extrusionFrameSettings();
+    var recipe = recipeDocument;
     if (wholeFrame != null) result = app.editor.ExtrusionFrameEditing.properties(this);
-    else if (recipeDocument != null && StringTools.startsWith(sceneId, "project:")) {
+    else if (recipe != null && StringTools.startsWith(sceneId, "project:")) {
       var occurrenceId = sceneId.substr(8);
-      for (element in recipeDocument.allElements()) {
+      for (element in recipe.allElements()) {
         var identity = element.property("machinekit.occurrence");
         if (element.kind != "instance" || identity == null || identity.value != occurrenceId) continue;
         result = result.concat(BimInspectorDescriptors.forInstanceInputs(cast element,
@@ -1275,13 +1288,13 @@ class ProjectDocumentSession implements Observable {
     for (mate in assemblyMates.mates) if (mate.first == occurrence || mate.second == occurrence) mated = true;
     if (mated) {
       // The runtime definition already has the mates overlay laid over it.
-      var mateDrag = try new AssemblyMateDrag(definition,
+      var mateDrag:Null<AssemblyMateDrag> = try new AssemblyMateDrag(definition,
         state.record(),
         occurrence,
         new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Dynamic) null;
       if (mateDrag != null) return new ProjectMateDrag(this, mateDrag, state.record(), unit);
     }
-    var drag = try new AssemblyDrag(state,
+    var drag:Null<AssemblyDrag> = try new AssemblyDrag(state,
       occurrence,
       null,
       assemblyDependentJointIds(),
@@ -1328,9 +1341,10 @@ class ProjectDocumentSession implements Observable {
       applyAssemblyStateRecord(before);
       return false;
     }
-    applyAssemblyStateRecord(after);
+    final committedAfter = after;
+    applyAssemblyStateRecord(committedAfter);
     document.record(new EditOperation(label,
-      () -> applyAssemblyStateRecord(after),
+      () -> applyAssemblyStateRecord(committedAfter),
       () -> applyAssemblyStateRecord(before),
       null,
       null,
@@ -1607,21 +1621,22 @@ class ProjectDocumentSession implements Observable {
   public function applyRecipeEdit(label:String, change:Void->Void):Bool {
     var recipe = recipeDocument;
     if (recipe == null || projectReference == null) throw "This project has no editable recipe document";
+    final activeRecipe = recipe;
     var first = true;
     try {
       return edits.apply(label, () -> {
         if (first) {
           change();
           first = false;
-        } else if (!recipe.redo()) throw "Recipe redo history is out of sync";
+        } else if (!activeRecipe.redo()) throw "Recipe redo history is out of sync";
         refreshRecipeScene();
       }, () -> {
-        if (!recipe.undo()) throw "Recipe undo history is out of sync";
+        if (!activeRecipe.undo()) throw "Recipe undo history is out of sync";
         refreshRecipeScene();
       });
     } catch (error:Dynamic) {
       if (!first) {
-        recipe.undo();
+        activeRecipe.undo();
         try refreshRecipeScene() catch (_:Dynamic) {}
       }
       throw error;
@@ -1731,9 +1746,10 @@ class ProjectDocumentSession implements Observable {
 
   /** The dependent joints to save: null when they are what the definition derives, so later source changes apply. */
   function savedDependentJoints():Null<Array<String>> {
-    if (projectAssemblyDefinition == null || assemblyRuntime == null) return null;
+    var runtime = assemblyRuntime;
+    if (projectAssemblyDefinition == null || runtime == null) return null;
     var chosen = assemblyDependentJointIds();
-    return chosen.join(",") == assemblyRuntime.dependentJoints().join(",") ? null : chosen;
+    return chosen.join(",") == runtime.dependentJoints().join(",") ? null : chosen;
   }
 
   function assemblyDependentJointIds():Array<String> {
@@ -2060,9 +2076,10 @@ class ProjectDocumentSession implements Observable {
     sensors.dispose();
     if (scriptOwnership != null) scriptOwnership.dispose();
     bim.close();
-    if (recipeDocument != null) {
-      MachineKitRecipes.forget(recipeDocument);
-      recipeDocument.close();
+    var recipe = recipeDocument;
+    if (recipe != null) {
+      MachineKitRecipes.forget(recipe);
+      recipe.close();
     }
   }
 

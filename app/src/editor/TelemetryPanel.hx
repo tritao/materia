@@ -60,49 +60,51 @@ class TelemetryPanel {
     }));
     var workers = new Keyed("workers", new TrackedScope("worker-structure", () -> {
       var groups:Array<Keyed> = [];
-      if (simulation != null) for (workerId in WorkforceSessionProvider.workerIds(simulation)) {
-        var id = workerId;
-        var cachedFrame:Null<ApplicationPresentationSnapshot> = null;
-        var cachedSignals:Null<HumanWorkerSignals> = null;
-        var signalsReady = false;
-        function workerSignals():Null<HumanWorkerSignals> {
-          var next = frame();
-          if (!signalsReady || cachedFrame != next) {
-            cachedFrame = next;
-            cachedSignals = WorkforceSessionProvider.signals(simulation, id);
-            signalsReady = true;
-          }
-          return cachedSignals;
-        }
-        groups.push(new Keyed("worker-" + id, new TrackedScope("worker-lines", () -> {
-          var signals = workerSignals();
-          var robots:Array<String> = [];
-          if (signals != null) for (robotId in simulation.simulatedRobotIds())
-            if (signals.separation.get(robotId) != null) robots.push(robotId);
-          var key = [for (robot in robots) robot.length + ":" + robot].join("");
-          return new EqualInputs<TelemetryStructure>("rows", new TelemetryStructure(key), _ -> {
-            var rows:Array<Keyed> = [new Keyed("step", new LiveText("step", () -> {
-              frame();
-              return workerLine(simulation, id);
-            })),
-              new Keyed("zones", new LiveText("zones", () -> {
-              var value = workerSignals();
-              return "Zones: " + (value == null ? "—" : value.zones.join(", "));
-            }))];
-            for (robotId in robots) {
-              var robot = robotId;
-              rows.push(new Keyed("robot-" + robot, new LiveText("separation", () -> {
-                var current = workerSignals();
-                var distance = current == null ? null : current.separation.get(robot);
-                return robot + " separation: " + Std.string(distance) + " m";
-              })));
+      if (simulation != null) {
+        final activeSimulation = simulation;
+        for (workerId in WorkforceSessionProvider.workerIds(activeSimulation)) {
+          var id = workerId;
+          var cachedFrame:Null<ApplicationPresentationSnapshot> = null;
+          var cachedSignals:Null<HumanWorkerSignals> = null;
+          var signalsReady = false;
+          function workerSignals():Null<HumanWorkerSignals> {
+            var next = frame();
+            if (!signalsReady || cachedFrame != next) {
+              cachedFrame = next;
+              cachedSignals = WorkforceSessionProvider.signals(activeSimulation, id);
+              signalsReady = true;
             }
-            var groupStyle = new LayoutStyle();
-            groupStyle.childGap = 8.0;
-            return new Column(rows, groupStyle);
-          });
-        })));
-
+            return cachedSignals;
+          }
+          groups.push(new Keyed("worker-" + id, new TrackedScope("worker-lines", () -> {
+            var signals = workerSignals();
+            var robots:Array<String> = [];
+            if (signals != null) for (robotId in activeSimulation.simulatedRobotIds())
+              if (signals.separation.get(robotId) != null) robots.push(robotId);
+            var key = [for (robot in robots) robot.length + ":" + robot].join("");
+            return new EqualInputs<TelemetryStructure>("rows", new TelemetryStructure(key), _ -> {
+              var rows:Array<Keyed> = [new Keyed("step", new LiveText("step", () -> {
+                frame();
+                return workerLine(activeSimulation, id);
+              })),
+                new Keyed("zones", new LiveText("zones", () -> {
+                var value = workerSignals();
+                return "Zones: " + (value == null ? "—" : value.zones.join(", "));
+              }))];
+              for (robotId in robots) {
+                var robot = robotId;
+                rows.push(new Keyed("robot-" + robot, new LiveText("separation", () -> {
+                  var current = workerSignals();
+                  var distance = current == null ? null : current.separation.get(robot);
+                  return robot + " separation: " + Std.string(distance) + " m";
+                })));
+              }
+              var groupStyle = new LayoutStyle();
+              groupStyle.childGap = 8.0;
+              return new Column(rows, groupStyle);
+            });
+          })));
+        }
       }
       return new Column(groups);
     }));

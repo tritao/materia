@@ -212,8 +212,9 @@ class CharacterPreview implements SessionParticipant {
       character.publish();
     } else {
       var presented = model;
-      if (presented == null) return;
-      player.advance(elapsed);
+      var activePlayer = player;
+      if (presented == null || activePlayer == null) return;
+      activePlayer.advance(elapsed);
       presented.update();
     }
     if (moving) angle += elapsed * walkSpeed / PATH_RADIUS;
@@ -318,14 +319,17 @@ class CharacterPreview implements SessionParticipant {
   }
 
   function startClip():Void {
+    var activePlayer = player;
+    var activeInstance = instance;
+    if (activePlayer == null || activeInstance == null) return;
     var name = clipName != null ? clipName : "walk";
-    if (!player.playNamed(name, 0.0) && asset.clipNames.length > 0) {
+    if (!activePlayer.playNamed(name, 0.0) && asset.clipNames.length > 0) {
       if (clipName != null) Sys.println('materia: $path has no clip "$clipName"; playing "${asset.clipNames[0]}"');
-      player.play(0, 0.0);
+      activePlayer.play(0, 0.0);
     }
-    var current = player.currentClip();
+    var current = activePlayer.currentClip();
     moving = current >= 0 && asset.clipNames[current].toLowerCase().indexOf("walk") >= 0;
-    var bounds = instance.bounds();
+    var bounds = activeInstance.bounds();
     walkSpeed = WALK_HEIGHTS_PER_SECOND * Math.max(bounds[5] - bounds[2], 0.1);
   }
 

@@ -161,10 +161,12 @@ class SensorConfiguration implements Observable {
   public function removeRobotConfiguration(id:String):Bool {
     captureCurrent();
     if (!configurations.exists(id) || configuredRobotIds().length <= 1) return false;
-    var record = configurations.get(id),
-      live = liveModels.get(id),
-      selection = selections.get(id),
-      savedNextId = nextIds.get(id);
+    var record = configurations.get(id);
+    if (record == null) return false;
+    final savedRecord = record;
+    final live = liveModels.get(id);
+    final selection = selections.get(id);
+    final savedNextId = nextIds.get(id);
     var position = robotPosition(id), rotation = robotRotation(id);
     var fallback = [for (candidate in configuredRobotIds()) if (candidate != id) candidate][0];
     document.apply(new EditOperation("Remove robot configuration", () -> {
@@ -176,10 +178,13 @@ class SensorConfiguration implements Observable {
       rotations.remove(id);
       if (robotId == id) activate(fallback, configurations.get(fallback));
     }, () -> {
-      configurations.set(id, record);
-      if (live != null) liveModels.set(id, live);
-      if (selection != null) selections.set(id, selection);
-      if (savedNextId != null) nextIds.set(id, savedNextId);
+      configurations.set(id, savedRecord);
+      var savedLive = live;
+      if (savedLive != null) liveModels.set(id, savedLive);
+      var savedSelection = selection;
+      if (savedSelection != null) selections.set(id, savedSelection);
+      var nextId = savedNextId;
+      if (nextId != null) nextIds.set(id, nextId);
       positions.set(id, position.copy());
       rotations.set(id, rotation.copy());
     }));
@@ -425,9 +430,10 @@ class SensorConfiguration implements Observable {
 
   public function properties():Array<PropertyDescriptor> {
     if (!isEditable()) return [];
-    var sensor = selected();
-    if (sensor == null) return [];
-    var owner = model;
+    var selectedSensor = selected();
+    if (selectedSensor == null) return [];
+    final sensor = selectedSensor;
+    final owner = model;
     var result:Array<PropertyDescriptor> = [];
     result.push(text(sensor, "name", "Name", () -> sensor.name, value -> sensor.name = value));
     result.push(readonlyText(sensor, "kind", "Kind", sensor.kind));
@@ -506,8 +512,9 @@ class SensorConfiguration implements Observable {
       value -> setSensorLink(owner, sensor, value),
       [for (link in owner.links) new PropertyOption(link.id, link.name)],
       "Mount"));
-    var frame = sensor.frame;
-    if (frame != null) {
+    var sensorFrame = sensor.frame;
+    if (sensorFrame != null) {
+      final frame = sensorFrame;
       for (axis in 0...3) result.push(number(sensor, "position-" + ["x",
         "y", "z"][axis], "Mount " + ["X", "Y", "Z"][axis], () -> frame.position[axis], value -> {
           frame.position[axis] = value;

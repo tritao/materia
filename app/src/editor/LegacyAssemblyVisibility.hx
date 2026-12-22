@@ -20,8 +20,12 @@ class LegacyAssemblyVisibility {
       for (segment in path.split("/")) {
         prefix += (prefix == "" ? "" : "/") + segment;
         var key = "parts:" + container + ":" + prefix;
-        if (!result.exists(key)) result.set(key, []);
-        for (id in ids) if (result.get(key).indexOf(id) < 0) result.get(key).push(id);
+        var list = result.get(key);
+        if (list == null) {
+          list = [];
+          result.set(key, list);
+        }
+        for (id in ids) if (list.indexOf(id) < 0) list.push(id);
       }
     }
     for (body in bodies) {

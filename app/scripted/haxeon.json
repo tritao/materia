@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nullSafety": "warn",
+  "nullSafety": "strict",
   "package": { "name": "materia-scripted-setup" },
   "entry": "app.scripted.Main",
   "sourceRoots": ["src"],

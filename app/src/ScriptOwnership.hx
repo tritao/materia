@@ -94,7 +94,8 @@ class ScriptOwnership {
     }
   }
   public function materialize():ScriptMaterialization {
-    var source:SensorConfiguration = baseline.sensors;
+    var source = baseline.sensors;
+    if (source == null) throw "Script baseline sensors are unavailable";
     var record:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(source.records()));
     var sensors = new SensorConfiguration(record, document);
     try {
@@ -227,9 +228,11 @@ class ScriptOwnership {
     };
   }
   static function contentHash(value:ScriptedSetup):String {
+    var sensors = value.sensors;
+    if (sensors == null) throw "Scripted setup has no sensors";
     return CanonicalJson.digest({
       version: value.version,
-      sensors: value.sensors.records(),
+      sensors: sensors.records(),
       objects: value.objects,
       backend: value.backend,
       timestep: value.timestep
@@ -282,7 +285,8 @@ class ScriptOwnership {
   function refreshDiagnostics():Void {
     var sensors:Null<SensorConfiguration> = null;
     try {
-      var source:SensorConfiguration = baseline.sensors;
+      var source = baseline.sensors;
+      if (source == null) throw "Script baseline sensors are unavailable";
       var records:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(source.records()));
       sensors = new SensorConfiguration(records);
       var objects = cloneObjects();
@@ -295,7 +299,8 @@ class ScriptOwnership {
     if (sensors != null) sensors.dispose();
   }
   function validateCandidate(changedKey:String):Void {
-    var source:SensorConfiguration = baseline.sensors;
+    var source = baseline.sensors;
+    if (source == null) throw "Script baseline sensors are unavailable";
     var records:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(source.records()));
     var sensors = new SensorConfiguration(records);
     try {

@@ -23,8 +23,10 @@ import materia.assembly.AssemblyDefinition;
   public final filteredTreeController = new TreeController();
   var selectedGroup:Null<String>;
   var groupSelectionRevision:Int = -1;
-  public function selectionKey():String return selectedGroup != null
-    && groupSelectionRevision == scene.selectionRevision ? selectedGroup : scene.treeSelectionKey();
+  public function selectionKey():String {
+    var group = selectedGroup;
+    return group != null && groupSelectionRevision == scene.selectionRevision ? group : scene.treeSelectionKey();
+  }
   /** Complete root-to-row path; includes every authored assembly and a CAD feature's owning part. */
   public function selectionPath():Array<String> {
     return objectPath(selectionKey());

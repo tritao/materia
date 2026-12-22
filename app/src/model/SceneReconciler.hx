@@ -93,9 +93,10 @@ import nativekit.scene.Transaction;
           if (geometry == null) {
             geometry = owner.scene.createGeometry();
             prepared.createdGeometry.push(geometry);
+            var snapshotKey = record.meshSnapshot;
             var geometryData = session != null ? session.geometry()
-              : (record.type == "cad-preview"
-              ? owner.previewGeometry(record.meshSnapshot) : owner.plainGeometry(record.id,
+              : (record.type == "cad-preview" && snapshotKey != null
+              ? owner.previewGeometry(snapshotKey) : owner.plainGeometry(record.id,
               record.type,
               record.width,
               record.height,
@@ -188,9 +189,10 @@ import nativekit.scene.Transaction;
             if (geometry == null) {
               geometry = owner.scene.createGeometry();
               prepared.createdGeometry.push(geometry);
+              var snapshotKey = record.meshSnapshot;
               var geometryData = session != null ? session.geometry()
-                : (record.type == "cad-preview"
-                ? owner.previewGeometry(record.meshSnapshot) : owner.plainGeometry(record.id,
+                : (record.type == "cad-preview" && snapshotKey != null
+                ? owner.previewGeometry(snapshotKey) : owner.plainGeometry(record.id,
                 record.type,
                 record.width,
                 record.height,

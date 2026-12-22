@@ -39,13 +39,15 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
     var changed = false;
     for (feature in features) {
       var id = "project:" + feature.occurrence, item = owner.object(id);
-      if (item == null || item.kind != "cad-preview" || item.meshSnapshot == null) continue;
+      if (item == null || item.kind != "cad-preview") continue;
+      var meshSnapshot = item.meshSnapshot;
+      if (meshSnapshot == null) continue;
       for (face in (feature.whole ? [-1] : feature.faces)) {
         var key = id + ":" + face;
         if (active.indexOf(key) >= 0) continue;
         active.push(key);
         if (entries.exists(key)) continue;
-        var data = face < 0 ? null : owner.previewGeometry(item.meshSnapshot).subelementGeometry(face);
+        var data = face < 0 ? null : owner.previewGeometry(meshSnapshot).subelementGeometry(face);
         if (face >= 0 && data == null) continue;
         var geometry = face < 0 ? owner.runtimeFor(id).geometry : owner.scene.createGeometry();
         try {
@@ -60,7 +62,7 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
             edit.setTransform(node, owner.info(id).worldTransform());
             edit.commit();
             entries.set(key,
-              {id: id, snapshot: item.meshSnapshot, node: node, face: face, owned: face >= 0, geometry: geometry});
+              {id: id, snapshot: meshSnapshot, node: node, face: face, owned: face >= 0, geometry: geometry});
           } catch (error:Dynamic) {
             edit.dispose();
             throw error;

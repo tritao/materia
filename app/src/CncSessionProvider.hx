@@ -79,7 +79,7 @@ class CncSessionProvider implements SessionProvider {
     if (pending == null) return;
     var robot = pending.robot, job = document == null ? null : document.cncJob, context = build.context;
     if (robot == null || job == null || tools == null || context == null) throw "CNC job lost its controller";
-    var parts = new SimulationAssemblyParts(build.simulation, [robot], tools.objectsByScene(), build.context);
+    var parts = new SimulationAssemblyParts(build.simulation, [robot], tools.objectsByScene(), context);
     var player = new CncProgramPlayer(job,
       robot,
       build.simulation,

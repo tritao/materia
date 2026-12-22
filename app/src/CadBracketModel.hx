@@ -67,7 +67,9 @@ class CadBracketModel implements CadSessionModel {
       document.parameter(WALL).bind(base.dimension("wall-top"));
 
       var extrusion = document.add(ExtrudeFeature.along(base, depth, Vector.Y(), false, true));
-      document.defineTypedParameter(DEPTH, depth, ParameterKind.Length, "mm").bind(extrusion.amount);
+      var extrusionAmount = extrusion.amount;
+      if (extrusionAmount == null) throw "Bracket extrusion depth parameter is missing";
+      document.defineTypedParameter(DEPTH, depth, ParameterKind.Length, "mm").bind(extrusionAmount);
 
       var faceSupport = new SelectionRecipe("face", "plane", Vector.Y(), "min", Vector.Y(), 1);
       var holeSketchModel = new ConstrainedSketch(Plane.XY(), "mm");
@@ -77,8 +79,10 @@ class CadBracketModel implements CadSessionModel {
       holeSketchModel.addConstraint(SketchConstraint.fixed("hole-anchor", "hole-center"));
       holeSketchModel.addConstraint(SketchConstraint.radius("hole-radius", "mounting-hole", wall * 0.25));
       var holeSketch = document.add(new ConstrainedSketchFeature(holeSketchModel, extrusion, faceSupport, Vector.X()));
+      var holeRadius = holeSketch.dimension("hole-radius");
+      if (holeRadius == null) throw "Bracket hole radius dimension is missing";
       document.defineTypedParameter(HOLE_RADIUS,
-        wall * 0.25, ParameterKind.Length, "mm").bind(holeSketch.dimension("hole-radius"));
+        wall * 0.25, ParameterKind.Length, "mm").bind(holeRadius);
 
       var pocket = document.add(PocketFeature.throughAll(extrusion, holeSketch));
       var outerEdges = new SelectionRecipe("edge", "line", Vector.Y(), "ends", Vector.X(), 4);

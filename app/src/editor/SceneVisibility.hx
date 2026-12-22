@@ -50,7 +50,10 @@ typedef VisibilityState = {
     for (item in scene.items()) {
       var masks:Array<String> = [];
       if (item.hiddenBy.indexOf("isolate:scene") >= 0) masks.push("isolate:scene");
-      for (key in active.keys()) if (groups.get(key).indexOf(item.id) >= 0) masks.push(key);
+      for (key in active.keys()) {
+        var members = groups.get(key);
+        if (members != null && members.indexOf(item.id) >= 0) masks.push(key);
+      }
       var visible = item.visible && !legacyHidden.exists(item.id);
       if (visible != item.visible || !same(item.hiddenBy, masks)) changed = true;
       states.push({id: item.id, visible: visible, hiddenBy: masks});

@@ -148,6 +148,7 @@ class MainWeb {
       #if wasm
       stored = storedFiles("/");
       #end
+      var missionPlayer = processkit.session.MissionSessionProvider.player(app.simulation);
       Sys.println("materia-report " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         mode: app.mode.id,
         examples: [for (entry in ExampleCatalog.available()) entry.id],
@@ -159,8 +160,7 @@ class MainWeb {
         simulationActive: app.simulation.isActive(),
         simulationError: app.simulation.error,
         collisions: app.collisionSummary,
-        mission: processkit.session.MissionSessionProvider.player(app.simulation) == null
-          ? null : processkit.session.MissionSessionProvider.player(app.simulation).progress(),
+        mission: missionPlayer == null ? null : missionPlayer.progress(),
         objects: [for (record in app.scene.records()) {
           id: record.id, label: record.label, type: record.type, x: record.x, y: record.y
         }],

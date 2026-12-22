@@ -408,13 +408,14 @@ class MateriaProjectRunner {
     var bytes = generateArtifact(path, null, null, variantId);
     var artifact = SceneArtifact.decodeView(bytes);
     var files = new Map<String, Bytes>();
-    if (artifact.machining != null && artifact.machining.programFile != null) {
-      var job = artifact.machining;
-      var program = ProjectSourceLoader.programReader(path)(job.programFile);
+    var job = artifact.machining;
+    var programFile = job == null ? null : job.programFile;
+    if (job != null && programFile != null) {
+      var program = ProjectSourceLoader.programReader(path)(programFile);
       materia.project.SceneArtifactProgram.resolve(job, _ -> program);
       // Reserved top-level artifact name must never overwrite a dependency.
-      if (job.programFile == "preview.mtrg") throw "Program path conflicts with the bundle artifact";
-      files.set(job.programFile, program);
+      if (programFile == "preview.mtrg") throw "Program path conflicts with the bundle artifact";
+      files.set(programFile, program);
       var manifest:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
       var selected = ProjectVariants.selected(manifest, variantId);
       var motion:Dynamic = motionDocument(path);

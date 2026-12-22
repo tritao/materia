@@ -208,8 +208,10 @@ class SceneCollision {
       var id = "project:" + occurrence.id;
       var item = scene.object(id);
       if (item == null || !item.collisionEnabled) continue;
+      var component = components.get(occurrence.definition);
+      if (component == null) continue;
       var pieces = materia.assembly.AssemblyPhysical.collisionPieces(occurrence.id,
-        components.get(occurrence.definition),
+        component,
         parts.get(occurrence.definition));
       if (pieces.length == 0) continue;
       var frame = designed.worldPose(occurrence.id);

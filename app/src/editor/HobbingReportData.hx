@@ -33,7 +33,8 @@ class HobbingReportData implements Observable {
         || text.indexOf("covered") >= 0 || text.indexOf("profile control") >= 0 ? "Coverage" : "Assessment";
       // Missing face endpoints are a coverage issue as well as missing samples.
       if (text.indexOf("endpoints") >= 0) group = "Coverage";
-      groups.get(group).push(warning);
+      var bucket = groups.get(group);
+      if (bucket != null) bucket.push(warning);
     }
     return groups;
   }

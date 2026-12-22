@@ -234,8 +234,10 @@ import app.Main.ReferenceEditorApp;
         value) -> switch (value) {
           case PropertyValue.Enum(key):
             var rotation = Std.parseInt(key);
+            if (rotation == null) throw "Rotation requires a supported angle";
+            final nextRotation = rotation;
             inventory.editPlan(selectedPlanId, plan -> {
-              for (item in plan.placements) if (item.id == placementId) item.rotation = rotation;
+              for (item in plan.placements) if (item.id == placementId) item.rotation = nextRotation;
             });
 
           default:

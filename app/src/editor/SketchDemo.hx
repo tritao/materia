@@ -34,13 +34,20 @@ class SketchDemo {
       if (entity.kind == "circle") circle = entity.id;
       if (entity.kind == "line" && line == null) line = entity;
     }
+    final circleId = circle;
+    final lineEntity = line;
     editor.apply("demo dimensions", sketch -> {
       sketch.addPoint(new SketchPoint("demo-a", -60, 35));
       sketch.addPoint(new SketchPoint("demo-b", 60, 35));
       sketch.addEntity(SketchEntity.line("demo-axis", "demo-a", "demo-b", true));
-      if (circle != null) sketch.addConstraint(SketchConstraint.radius("demo-radius", circle, 10.0));
-      if (line != null && line.second != null)
-        sketch.addConstraint(SketchConstraint.horizontalDistance("demo-width", line.first, line.second, 80.0));
+      var currentCircle = circleId;
+      if (currentCircle != null) sketch.addConstraint(SketchConstraint.radius("demo-radius", currentCircle, 10.0));
+      var currentLine = lineEntity;
+      if (currentLine != null) {
+        var second = currentLine.second;
+        if (second != null)
+          sketch.addConstraint(SketchConstraint.horizontalDistance("demo-width", currentLine.first, second, 80.0));
+      }
     });
     // "edit": typing over the width dimension; "hud": a line in progress with its heads-up fields.
     if (mode == "edit") {

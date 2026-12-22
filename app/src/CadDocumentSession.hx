@@ -148,9 +148,10 @@ class CadDocumentSession {
   public function perform(edit:CadDocumentSession->Void):Void {
     ensureOpen();
     var ticket = beginEvaluation();
-    var previousCancellationCheck = document.evaluationCancellationCheck;
+    final previousCancellationCheck = document.evaluationCancellationCheck;
     document.evaluationCancellationCheck = () -> {
-      return !isEvaluationCurrent(ticket) || (previousCancellationCheck != null && previousCancellationCheck());
+      var previous = previousCancellationCheck;
+      return !isEvaluationCurrent(ticket) || (previous != null && previous());
     };
     var authored = false;
     try {

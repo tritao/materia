@@ -360,14 +360,17 @@ private typedef ThreadGroup = {
         live.image.dispose();
         continue;
       }
-      var pair:ThreadTextures = cast textures.get(entry.textureKey);
+      var textureKey = entry.textureKey;
+      if (textureKey == null) continue;
+      var pair = textures.get(textureKey);
+      if (pair == null) continue;
       pair.references--;
       if (pair.references == 0) {
         pair.color.dispose();
         pair.normal.dispose();
         pair.colorImage.dispose();
         pair.normalImage.dispose();
-        textures.remove(entry.textureKey);
+        textures.remove(textureKey);
       }
     }
     groups.remove(id);

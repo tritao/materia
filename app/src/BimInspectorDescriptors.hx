@@ -188,7 +188,8 @@ class BimInspectorDescriptors {
       property:TypedProperty, ?edit:BimProjectEdit):PropertyDescriptor {
     return propertyDescriptor("element:" + element.id.value, property, next -> {
       var before = element.property(property.name);
-      apply(edit, "Set " + property.name, () -> element.setProperty(next), () -> element.setProperty(before));
+      final previous = before != null ? before : property;
+      apply(edit, "Set " + property.name, () -> element.setProperty(next), () -> element.setProperty(previous));
     });
   }
 
@@ -196,10 +197,11 @@ class BimInspectorDescriptors {
       property:TypedProperty, ?edit:BimProjectEdit):PropertyDescriptor {
     return propertyDescriptor("definition:" + definition.id.value, property, next -> {
       var before = definition.property(property.name);
+      final previous = before != null ? before : property;
       apply(edit,
         "Set " + property.name,
         () -> definition.setProperty(next),
-        () -> definition.setProperty(before));
+        () -> definition.setProperty(previous));
     });
   }
 

@@ -254,9 +254,10 @@ class EditorPerspectiveViewport implements View implements Observable {
     var draft = offsetDraft, save = offsetSaved;
     cancelPresentationOffsetEdit();
     if (keep && draft != null && save != null) {
-      if (presentation != null) {
-        presentation.selectProcedure(null);
-        presentation.setExplode(1);
+      var activePresentation = presentation;
+      if (activePresentation != null) {
+        activePresentation.selectProcedure(null);
+        activePresentation.setExplode(1);
       }
       save(draft);
     }
@@ -300,7 +301,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (current == null && (record == null || definition == null)) return;
     if (current != null && current.matchesSource(record, definition)) return;
     var next = record == null || definition == null ? null : new PresentationController(definition, record);
-    if (next != null && current != null && current.matchesDefinition(definition)) next.retainCursor(current);
+    if (next != null && current != null && definition != null
+      && current.matchesDefinition(definition)) next.retainCursor(current);
     presentation = next;
     presentationCenters = centers;
     presentationScale = scale;
@@ -583,7 +585,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         pitch = p;
     }
     var previous = presentationTarget;
-    if (reframe) {
+    if (reframe || previous == null) {
       camera.setAngle(yaw, pitch);
       camera.setTarget(point[0],
         point[1],
@@ -824,7 +826,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     var width = Std.int(Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.width))));
     var height = Std.int(Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.height))));
     var displayRevision = scene.visualRevision + ":" + runtimeRevision + ":" + presentationRevision;
-    if (renderer != null && (surface == null || renderedRevision != displayRevision
+    var activeRenderer = renderer;
+    if (activeRenderer != null && (surface == null || renderedRevision != displayRevision
       || renderedCameraRevision != camera.revision || renderedLightingRevision != lightingRevision
       || renderedSliceRevision != sliceRevision
       || renderedSampleCount != sampleCountRequested || renderedHoverRevision != hoverRevision
@@ -843,7 +846,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       // gradient shows through.
       var changes = scene.takeRenderChanges();
       var step:SurfaceFrameStep;
-      try step = renderer.renderImageStep(scene.renderSnapshot(),
+      try step = activeRenderer.renderImageStep(scene.renderSnapshot(),
         view, width, height, sampleCountRequested, 0.0, 0.0, 0.0, 0.0, changes) catch (error:Dynamic) {
           if (changes != null) changes.dispose();
           throw error;
@@ -889,7 +892,9 @@ class EditorPerspectiveViewport implements View implements Observable {
    * arrives with the first render and a new size; while steps are queued, `updateRetainedPaint` watches for it.
    */
   function showRenderedImage():Void {
-    var rendered = renderer.renderedImage();
+    var activeRenderer = renderer;
+    if (activeRenderer == null) return;
+    var rendered = activeRenderer.renderedImage();
     sampleCountEffective = rendered.sampleCount;
     sampleCountMaximum = rendered.maxSampleCount;
     awaitingImage = rendered.pending;
@@ -1131,17 +1136,19 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   /** Camera motion changes projection and lighting, not the scene's presentation overrides. */
   function prepareRenderView(projection:Transform):SceneView {
-    if (retainedRenderView == null || retainedRenderViewKey != renderViewKey()) {
-      retainedRenderView = sectionView(scene.configureRenderView(new SceneView(), projection, displayPoses(),
+    var view = retainedRenderView;
+    if (view == null || retainedRenderViewKey != renderViewKey()) {
+      view = sectionView(scene.configureRenderView(new SceneView(), projection, displayPoses(),
         hoveredObjectId, hoveredFaceIndex, collisionPairs, cosmeticThreadsVisible));
       var sourceSelection = scene.sourceSelection;
       var sourceFeatures = sourceSelection == null ? null : sourceSelection();
-      retainedRenderView.setFullDetail(readOnly || (sourceFeatures != null && sourceFeatures.length > 0));
+      view.setFullDetail(readOnly || (sourceFeatures != null && sourceFeatures.length > 0));
+      retainedRenderView = view;
       // Creating derived overlays can publish a new visual revision; retain the resulting state.
       retainedRenderViewKey = renderViewKey();
-    } else retainedRenderView.setViewProjection(projection);
-    configureView(retainedRenderView);
-    return retainedRenderView;
+    } else view.setViewProjection(projection);
+    configureView(view);
+    return view;
   }
 
   /**
@@ -1182,7 +1189,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   public function frameSelected():Void {
     orbitPivot = null;
     var ids = selectionTree == null ? [scene.selectedId] : selectionTree.selectedObjects();
-    var bounds:Array<Float> = null;
+    var bounds:Null<Array<Float>> = null;
     for (id in ids) {
       var item = scene.object(id);
       if (item == null) continue;
@@ -1598,11 +1605,13 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (hoverSceneRevision == scene.visualRevision) return;
     hoverSceneRevision = scene.visualRevision;
     // A hover on a part that is now hidden is gone, wherever the cursor is.
-    if (hoveredObjectId != null
-      && scene.object(hoveredObjectId) != null && !scene.isVisible(hoveredObjectId)) clearHover();
+    var hovered = hoveredObjectId;
+    if (hovered != null
+      && scene.object(hovered) != null && !scene.isVisible(hovered)) clearHover();
     if (!cursorInside || readOnly || navigationPointer != null) return;
     if (simulationActive) {
-      if (hoveredObjectId != null && !scene.isVisible(hoveredObjectId)) clearHover();
+      var activeHover = hoveredObjectId;
+      if (activeHover != null && !scene.isVisible(activeHover)) clearHover();
       return;
     }
     updateHover(cursorX, cursorY);
@@ -2180,9 +2189,10 @@ class EditorPerspectiveViewport implements View implements Observable {
     var space = scene.sketchSpace();
     var sketch = scene.sketchDraftSnapshot();
     if (space == null || sketch == null) return;
+    final activeSpace = space;
     var solution = scene.sketchDraftSolution();
     var project = (x:Float, y:Float) -> {
-      var world = space.toWorld(x, y);
+      var world = activeSpace.toWorld(x, y);
       return camera.project(world.x, world.y, world.z, width, height);
     };
     var pixel = pixelSize(space, width, height);
@@ -2223,12 +2233,16 @@ class EditorPerspectiveViewport implements View implements Observable {
       canvas.fillRect(new Rect(projected.x - size / 2, projected.y - size / 2, size, size),
         isSelected ? SELECTED_SKETCH_COLOR : isFree ? FREE_SKETCH_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0));
     }
-    if (sketchPainter == null) sketchPainter = new app.editor.SketchAnnotationPainter(host.fonts);
-    sketchPainter.paint(canvas, scene.sketchAnnotations(pixel), project, scene.sketchEditingDimension(),
+    var painter = sketchPainter;
+    if (painter == null) {
+      painter = new app.editor.SketchAnnotationPainter(host.fonts);
+      sketchPainter = painter;
+    }
+    painter.paint(canvas, scene.sketchAnnotations(pixel), project, scene.sketchEditingDimension(),
       scene.sketchDimensionText(), scene.sketchDimensionError(), scene.sketchSelectedConstraints());
     var hudFields = scene.sketchHudFields();
     if (hudFields.length > 0)
-      sketchPainter.paintHud(canvas, hudFields, scene.sketchHudFocus(), sketchPointerX, sketchPointerY);
+      painter.paintHud(canvas, hudFields, scene.sketchHudFocus(), sketchPointerX, sketchPointerY);
     var preview = scene.sketchPreview();
     if (preview == null) return;
     var rubber = new PathBuilder();
@@ -2779,7 +2793,8 @@ class EditorPerspectiveViewport implements View implements Observable {
         if (event.kind == UiEventKind.PointerUp) {
           assemblyDrag.setFreeDetents(event.modifiers.contains(UiModifier.Alt));
           updateAssemblyDrag(event.localX, event.localY);
-          assemblyDrag.commit();
+          var activeDrag = assemblyDrag;
+          if (activeDrag != null) activeDrag.commit();
         } else assemblyDrag.cancel();
         assemblyDrag = null;
         assemblyDragRevision++;

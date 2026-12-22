@@ -30,12 +30,16 @@ class SimulationBuildJob {
     }>> = null;
     var captureFailure:Null<String> = null;
     try models = configuration.robotModels() catch (error:Dynamic) captureFailure = Std.string(error);
+    final initialFailure = captureFailure;
     function prepare():Void {
       var target = source.preparationTarget();
       var problem:Null<String> = null;
       try {
-        if (captureFailure != null) throw captureFailure;
-        if (!target.rebuild(configuration, scene, session, false, self.control, models)) throw target.error;
+        var failure = initialFailure;
+        if (failure != null) throw failure;
+        if (!target.rebuild(configuration, scene, session, false, self.control, models)) {
+          throw target.error != null ? target.error : "Simulation rebuild failed";
+        }
         self.control.throwIfCancelled();
         target.detachPreparedRobots();
       } catch (error:Dynamic) {

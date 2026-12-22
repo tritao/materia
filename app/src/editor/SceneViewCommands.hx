@@ -26,11 +26,15 @@ import haxeon.ui.properties.PropertyValue;
       app.log("Perspective view reset");
     }, null, () -> !app.documents.blocked() && app.perspectiveViewport != null));
     app.commands.register(new Command("scene.toggle-orthographic", "Toggle orthographic view", () -> {
-      if (app.perspectiveViewport == null) return;
-      app.perspectiveViewport.toggleOrthographic();
-      app.log(app.perspectiveViewport.isOrthographic() ? "Orthographic view" : "Perspective view");
+      var viewport = app.perspectiveViewport;
+      if (viewport == null) return;
+      viewport.toggleOrthographic();
+      app.log(viewport.isOrthographic() ? "Orthographic view" : "Perspective view");
     }, null, () -> !app.documents.blocked() && app.perspectiveViewport != null,
-      () -> app.perspectiveViewport != null && app.perspectiveViewport.isOrthographic()));
+      () -> {
+      var viewport = app.perspectiveViewport;
+      return viewport != null && viewport.isOrthographic();
+    }));
     app.commands.register(new Command("scene.copy-view-state", "Copy view state", () -> {
       var viewport = app.perspectiveViewport;
       if (viewport == null) return;

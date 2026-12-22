@@ -681,12 +681,13 @@ class ApplicationSimulation implements Observable implements SessionMembers {
 
   /** Release logical-world ownership on the builder before publishing its result. */
   public function detachPreparedRobots():Void {
-    detachedPreparedRobots = [];
+    var detached = [];
     for (id in simulatedIds) {
       var robot = world.detach(id);
       if (robot == null) throw 'Prepared robot "$id" is unavailable';
-      detachedPreparedRobots.push(robot);
+      detached.push(robot);
     }
+    detachedPreparedRobots = detached;
     world.close();
   }
 
@@ -948,7 +949,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       var active = space;
       if (active != null) active.session.stop();
     }
-    if (!resetRobotSafety(failed[0].failedRobot())) return false;
+    var failedId = failed[0].failedRobot();
+    if (failedId == null || !resetRobotSafety(failedId)) return false;
     var retried = failed[0].retryFailedStep();
     if (resume) start();
     return retried;
@@ -1082,7 +1084,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     playbackMutex.acquire();
     playbackStop = true;
     playbackMutex.release();
-    playbackDone.acquire();
+    var done = playbackDone;
+    if (done != null) done.acquire();
     playbackDone = null;
     playbackActive = false;
     playbackFrame = null;
@@ -1094,10 +1097,13 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     var devices:Null<SessionVirtualDevices> = null;
     for (member in members) if (devices == null
       && Std.isOfType(member, SessionVirtualDevices)) devices = (cast member:SessionVirtualDevices);
-    if (virtualWelder && !virtualDevicePrepared && simulation != null && devices != null
-      && devices.welderRobot() >= 0) virtualDevicePrepared = simulation.virtualDeviceReady(devices.welderRobot());
-    if (virtualNutrunner && !virtualDevicePrepared && simulation != null && devices != null
-      && devices.nutrunnerRobot() >= 0) virtualDevicePrepared = simulation.virtualDeviceReady(devices.nutrunnerRobot());
+    var activeSimulation = simulation;
+    if (virtualWelder && !virtualDevicePrepared && activeSimulation != null && devices != null
+      && devices.welderRobot() >= 0) virtualDevicePrepared = activeSimulation.virtualDeviceReady(devices.welderRobot());
+    if (virtualNutrunner && !virtualDevicePrepared && activeSimulation != null && devices != null
+      && devices.nutrunnerRobot() >= 0) {
+      virtualDevicePrepared = activeSimulation.virtualDeviceReady(devices.nutrunnerRobot());
+    }
     for (member in members) {
       if ((virtualWelder || virtualNutrunner) && !virtualDevicePrepared && Std.isOfType(member,
         SessionVirtualDeviceWait)) continue;
@@ -1316,9 +1322,11 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   public function clear():Void clearWithReleases(null);
 
   public function clearWithReleases(releases:Null<Array<Void->Void>>):Void {
+    final targetReleases = releases;
     function release(action:Void->Void):Void {
-      if (releases == null) action();
-      else releases.push(action);
+      var target = targetReleases;
+      if (target == null) action();
+      else target.push(action);
     }
     stop();
     retire(entries, SessionOrder.CLEAR_FIRST);
@@ -1341,7 +1349,10 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       detachedPreparedRobots = null;
     } else for (id in simulatedIds) {
       var robot = world.detach(id);
-      if (robot != null) release(() -> robot.close());
+      if (robot != null) {
+        final detachedRobot = robot;
+        release(() -> detachedRobot.close());
+      }
     }
     ownedRobots = [];
     simulatedIds.truncate(0);

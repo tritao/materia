@@ -42,7 +42,9 @@ class Main {
       simulation = new ApplicationSimulation(world);
       simulation.setBackend(setup.backend);
       simulation.setTimestep(setup.timestep);
-      if (!simulation.rebuild(setup.sensors, setup.scene)) throw simulation.error;
+      if (!simulation.rebuild(setup.sensors, setup.scene)) {
+        throw simulation.error != null ? simulation.error : "Simulation rebuild failed";
+      }
       Sys.println(Json.print(JsonValue.Object(JsonObject.of([
         new JsonField("reference", JsonValue.Text(reference)),
         new JsonField("version", JsonValue.Integer(Int64.ofInt(ownership.configurationVersion))),

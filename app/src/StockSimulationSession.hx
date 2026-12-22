@@ -69,7 +69,7 @@ class StockSimulationSession {
     this.width = width;
     this.height = height;
     this.depth = depth;
-    var program = demoProgram();
+    var program = demoProgram(width, height, depth);
     var controller = new CncController(LinuxCnc, program.program.tools);
     var setup = new Setup("1", new Vec3(0, 0, 0), new SetupStock(0, width, 0, height, 0, -depth, program.safeZ));
     var authored = new ToolpathProgram(program.program.ops, program.program.tools, [setup]);
@@ -94,14 +94,16 @@ class StockSimulationSession {
       depth / 2),
       moves,
       250);
-    var part = finishedPart(program);
+    var part = finishedPart(width, height, depth, program);
+    var builtTarget:Stock;
     try {
-      target = stockkit.cad.CadStock.fromMesh(lattice, part.shape.tessellate(1e-6, 0.1));
+      builtTarget = stockkit.cad.CadStock.fromMesh(lattice, part.shape.tessellate(1e-6, 0.1));
     } catch (error:Dynamic) {
       part.close();
       timeline.stock.dispose();
       throw error;
     }
+    target = builtTarget;
     part.close();
   }
 
@@ -235,7 +237,7 @@ class StockSimulationSession {
     - 1) % OPERATION_COLOURS.length];
 
   /** Work-coordinate geometry of the demo, in metres. */
-  function demoProgram():{
+  static function demoProgram(width:Float, height:Float, depth:Float):{
     program:ToolpathProgram,
     safeZ:Float,
     outer:Array<Float>,
@@ -310,7 +312,7 @@ class StockSimulationSession {
     fillets there, which show as leftover) and minus the drilled holes as
     cylinders (the drill's cone tip shows as leftover below them).
   **/
-  function finishedPart(program:{
+  static function finishedPart(width:Float, height:Float, depth:Float, program:{
     program:ToolpathProgram,
     safeZ:Float,
     outer:Array<Float>,

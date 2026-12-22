@@ -61,11 +61,12 @@ class ProjectArtifactLoader {
     var partNumbers = new Map<String, String>();
     var labels = new Map<String, String>();
     var runtimeState:Null<AssemblyState> = null;
-    if (artifact.assemblyDefinition != null) {
+    var assemblyDefinition = artifact.assemblyDefinition;
+    if (assemblyDefinition != null) {
       var initialState = artifact.assemblyState
-        == null ? null : materia.assembly.AssemblyDefinitionFlattener.flattenState(artifact.assemblyDefinition,
+        == null ? null : materia.assembly.AssemblyDefinitionFlattener.flattenState(assemblyDefinition,
         artifact.assemblyState);
-      var model = cadkit.modeling.CompiledAssembly.takeOwnership(artifact.assemblyDefinition);
+      var model = cadkit.modeling.CompiledAssembly.takeOwnership(assemblyDefinition);
       artifact.assemblyDefinition = model.definition;
       runtimeState = AssemblyState.fromModel(model, initialState);
       for (occurrence in model.definition.occurrences) {

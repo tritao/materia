@@ -28,7 +28,8 @@ class AssemblyHierarchy {
       var path = occurrence.groupPath != null ? occurrence.groupPath : occurrence.includePath == null
         ? "" : occurrence.includePath;
       ensureGroup(path);
-      children.get(key(path)).push(object);
+      var groupChildren = children.get(key(path));
+      if (groupChildren != null) groupChildren.push(object);
       parents.set(object, key(path));
     }
   }

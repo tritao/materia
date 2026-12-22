@@ -165,13 +165,15 @@ class SceneDocumentController implements Observable {
   }
 
   function saveThen(as:Bool, after:Null<Void->Void>):Void {
+    final afterSave = after;
     var write = (path:String) -> {
       try session.save(path) catch (failure:Dynamic) {
         fail(failure);
         return;
       }
       changed();
-      if (after != null) after();
+      var next = afterSave;
+      if (next != null) next();
     };
     var path = session.path;
     if (!as && path != null) write(path);

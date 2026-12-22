@@ -386,7 +386,10 @@ import haxeon.ui.properties.PropertyValue;
         if (warnings.length > 0) error = warnings.join("; ");
       }
     }
-    if (error != null) result.push(readOnly(prefix + "worker-error", "Job error", () -> error));
+    if (error != null) {
+      final jobError = error;
+      result.push(readOnly(prefix + "worker-error", "Job error", () -> jobError));
+    }
     if (spec == null) {
       result.push(new PropertyDescriptor(prefix + "worker-json",
         "Job JSON", PropertyType.Text, () -> PropertyValue.Text(current(scene,

@@ -51,8 +51,9 @@ typedef SceneRecordChange = {
   public function duplicateSelected(owner:EditorScene):Bool {
     if (!owner.canCreate() || owner.object(owner.selectedId) == null) return false;
     var data = records();
-    var source:SceneObjectData = null;
+    var source:Null<SceneObjectData> = null;
     for (item in data) if (item.id == owner.selectedId) source = item;
+    if (source == null) return false;
     var id = allocateId(owner);
     var cadGraph = EditorScene.isCadKind(source.type) ? owner.currentCadGraph(source.id) : source.cadGraph;
     data.push({
@@ -278,6 +279,7 @@ typedef SceneRecordChange = {
     });
     for (change in additions) {
       var target = forward ? change.after : change.before;
+      if (target == null) continue;
       var index = forward ? change.afterIndex : change.beforeIndex;
       if (index < 0) index = data.length;
       if (index > data.length) index = data.length;

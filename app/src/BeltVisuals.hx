@@ -145,19 +145,21 @@ class BeltVisuals {
       phase -= visual.pitch * Math.floor(phase / visual.pitch);
       var phaseDelta = Math.abs(phase - display.phase);
       if (!routeChanged && Math.min(phaseDelta, visual.pitch - phaseDelta) <= DISPLAY_TOLERANCE) continue;
-      if (routeChanged) {
+      var belt = display.belt;
+      if (routeChanged || belt == null) {
         var wraps:Array<BeltWrap> = [];
         for (i in 0...display.attachments.length) {
           var attachment = display.attachments[i], wrap = visual.wraps[i];
           wraps.push(new BeltWrap(attachment.currentX, attachment.currentY, wrap.radius, wrap.side));
         }
-        display.belt = new TimingBelt(machinekit.transmission.TimingBeltProfile.Custom("CUSTOM", visual.pitch, 0.0),
+        belt = new TimingBelt(machinekit.transmission.TimingBeltProfile.Custom("CUSTOM", visual.pitch, 0.0),
           visual.width,
           wraps);
+        display.belt = belt;
         display.route = wraps;
       }
       var mesh = display.mesh;
-      mesh.update(display.belt, phase, side, visual.thickness, scale, display.part.center);
+      mesh.update(belt, phase, side, visual.thickness, scale, display.part.center);
       var geometry = new GeometryData();
       geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, mesh.positions,
         mesh.vertexCount, 12);

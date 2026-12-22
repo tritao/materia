@@ -64,8 +64,9 @@ class HaxeonLaunchPlan {
   }
 
   static function parse(json:String):HaxeonLaunchPlan {
-    var value = Json.parse(json).unwrap().asObject();
-    if (value == null) throw "Haxeon launch plan must be a JSON object";
+    var parsed = Json.parse(json).unwrap().asObject();
+    if (parsed == null) throw "Haxeon launch plan must be a JSON object";
+    final value = parsed;
     function text(name:String):String {
       var field = value.string(name);
       if (field == null) throw 'Haxeon launch plan has no "$name"';

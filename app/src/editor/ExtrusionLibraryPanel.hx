@@ -282,11 +282,12 @@ import materia.project.AtomicWrite;
     })));
     var current = app.session.extrusionFrameSettings();
     if (current != null) {
+      final currentFrame = current;
       rows.push(new Keyed("current-settings",
-        new Text("Current: " + current.width + " × " + current.depth + " × " + current.height + " mm · "
-        + current.profile)));
+        new Text("Current: " + currentFrame.width + " × " + currentFrame.depth + " × " + currentFrame.height
+        + " mm · " + currentFrame.profile)));
       rows.push(new Keyed("load", actionButton("Load current frame dimensions", () -> {
-        browser.loadFrame(current);
+        browser.loadFrame(currentFrame);
         app.invalidateView();
       })));
     }
@@ -344,8 +345,9 @@ import materia.project.AtomicWrite;
     rows.push(new Keyed("create", actionButton("Create new frame project…", () -> {
       var chooser = app.files;
       if (chooser == null) return;
+      final fileChooser = chooser;
       var plan = browser.frame();
-      app.documents.requestRun(() -> chooser.chooseExport("Save generated frame", "Extrusion frame.mtrg",
+      app.documents.requestRun(() -> fileChooser.chooseExport("Save generated frame", "Extrusion frame.mtrg",
         (path, error) -> {
           if (error != null) browser.error = error;
           else if (path != null) {

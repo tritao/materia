@@ -147,7 +147,8 @@ class CncPanel implements Observable {
     var heading = new Keyed("heading", new TrackedScope("heading", () -> {
       var props = headingState;
       return new EqualInputs<CncHeading>("label", props,
-        value -> new Text(value.live ? value.title : value.printing ? "PRINT PROGRAM" : "CNC PROGRAM",
+        value -> new Text(value.live && value.title != null ? value.title
+        : value.printing ? "PRINT PROGRAM" : "CNC PROGRAM",
         null, tokens.textSecondary, TextStyleOverride.text(11.0, 0.8)));
     }));
     var link = new Keyed("printer", new Text(printer == null ? "" : "Printer: " + printer));
@@ -157,14 +158,16 @@ class CncPanel implements Observable {
       if (linked) items.push(link);
       if (text == null) items.push(new Keyed("empty", new Text("This project has no machining or print program.")));
       else {
+        final previewText = text;
         items.push(new Keyed("status", new Text("Ready · Play to start")));
         items.push(new Keyed("gcode", new TrackedScope("preview-list", () -> {
-          model.show(text, 0, tokens.surfaceSunken);
+          model.show(previewText, 0, tokens.surfaceSunken);
           return programList();
         }, fill())));
       }
       return new Column(items, style);
     }
+    final activePlayer = player;
     var failure = displayedFailure;
     var problem = failure == null ? null : ProgramErrorMessage.fromFailure(failure);
     var buttonsStyle = new LayoutStyle();
@@ -172,9 +175,9 @@ class CncPanel implements Observable {
     buttonsStyle.childGap = 6.0;
     var buttons = new Keyed("buttons", new TrackedScope("controls", () -> {
       var controls = controlState, line = selectedLine;
-      var hold = new Button("Hold", null, () -> simulation.control(() -> player.hold()),
+      var hold = new Button("Hold", null, () -> simulation.control(() -> activePlayer.hold()),
         !controls.held && !controls.failed);
-      var resume = new Button("Resume", null, () -> simulation.control(() -> player.resume()),
+      var resume = new Button("Resume", null, () -> simulation.control(() -> activePlayer.resume()),
         controls.held && !controls.failed);
       var restart = new Button(line > 0 ? 'Restart at line $line' : "Restart at line", null, () -> {
         var selected = selectedLine;
@@ -186,9 +189,10 @@ class CncPanel implements Observable {
         buttonsStyle);
     }, wide()));
     var state = new Keyed("status", new LiveText("status", () -> statusText(statusState)));
-    var speedReason = player.speedOverrideUnavailableReason();
+    var speedReason = activePlayer.speedOverrideUnavailableReason();
     var speedRow = new Keyed("speed", new TrackedScope("speed", () -> new Slider("Speed override", liveSpeed, 0.05, 1.0,
-      0.05, value -> simulation.control(() -> player.setSpeedOverride(value)), null, speedReason == null), wide()));
+      0.05, value -> simulation.control(() -> activePlayer.setSpeedOverride(value)), null, speedReason == null),
+      wide()));
     var gcode = new Keyed("gcode", new TrackedScope("live-list", () -> {
       model.show(text ?? "", liveLine, tokens.surfaceSunken);
       return programList();
@@ -207,7 +211,7 @@ class CncPanel implements Observable {
         });
       items.push(new Keyed("recovery-actions",
         new Row([new Keyed("reset", reset), new Keyed("details", details)], buttonsStyle)));
-      if (errorDetails) items.push(new Keyed("error-details", new Text(failure)));
+      if (errorDetails && failure != null) items.push(new Keyed("error-details", new Text(failure)));
     }
     if (linked) items.push(link);
     items.push(buttons);

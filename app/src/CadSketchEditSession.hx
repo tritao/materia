@@ -42,10 +42,12 @@ class CadSketchEditSession {
   /** Apply the current solved draft through document recompute and result publication. */
   public function apply():Void {
     ensureActive();
-    if (feature == null) throw "new sketch drafts must be applied through the editor document history";
+    var target = feature;
+    if (target == null) throw "new sketch drafts must be applied through the editor document history";
+    final targetFeature = target;
     if (!sketch.isSolved) throw "cannot apply a sketch draft with conflicting or invalid constraints";
     owner.perform(_ -> {
-      feature.replaceSketch(sketch.snapshot());
+      targetFeature.replaceSketch(sketch.snapshot());
       owner.document.recompute();
     });
     active = false;

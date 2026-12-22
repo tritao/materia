@@ -120,9 +120,10 @@ struct SceneTreeRow implements Component implements Equatable {
     for (child in children) node.add(context.withStyleParent(computed, () -> child.build(context)));
     var isolateAction = action;
     if (isolateAction != null) {
+      final activeAction = isolateAction;
       // The glyph reads this row's hover while painting, so invalidate only that small display list.
       var repaint:UiEvent->Void = event -> {
-        if (event.target.equals(rowId)) isolateAction.invalidatePaint();
+        if (event.target.equals(rowId)) activeAction.invalidatePaint();
       };
       node.on(UiEventKind.HoverEnter, repaint);
       node.on(UiEventKind.HoverLeave, repaint);

@@ -455,9 +455,10 @@ typedef ExampleEntry = {
   }
 
   static function showModel(app:ReferenceEditorApp):Void {
-    if (app.perspectiveViewport == null) return;
+    var viewport = app.perspectiveViewport;
+    if (viewport == null) return;
     app.workspace.activate("perspective");
     app.scene.select("scene");
-    app.perspectiveViewport.frameSelected();
+    viewport.frameSelected();
   }
 }

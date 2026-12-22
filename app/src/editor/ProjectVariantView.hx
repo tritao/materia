@@ -37,7 +37,8 @@ class ProjectVariantView {
         variant.id));
       var style = new LayoutStyle();
       style.width = LayoutAxis.grow();
-      var select = new Select<String>(options, active ? state.selected : "", id -> {
+      var selectedValue = active && state.selected != null ? state.selected : "";
+      var select = new Select<String>(options, selectedValue, id -> {
         if (id != "") controller.select(id);
       }, style, enabled: state.switchAllowed, accessibilityLabel: label);
       rows.push(new Keyed(group + "-label", new Text(label, null, tokens.textSecondary)));

@@ -55,9 +55,13 @@ import haxeon.ui.core.UiKey;
         }, null, () -> app.files != null && app.scene.selectedSheetFeature() != null));
     }
     app.commands.register(new Command("scene.roll-back-to-feature", "Roll back to selected feature", () -> {
-      var step = selectedStep(app);
-      app.runSceneEdit("Could not roll back", () -> step != null
-        && app.scene.canRollBackToStep(step) ? app.scene.rollBackToStep(step) : app.scene.rollBackToSelectedFeature());
+      final step = selectedStep(app);
+      app.runSceneEdit("Could not roll back", () -> {
+        var currentStep = step;
+        return currentStep != null
+          && app.scene.canRollBackToStep(currentStep) ? app.scene.rollBackToStep(currentStep)
+          : app.scene.rollBackToSelectedFeature();
+      });
     }, null, () -> {
       var step = selectedStep(app);
       return (step != null && app.scene.canRollBackToStep(step)) || app.scene.canRollBackToSelectedFeature();

@@ -39,8 +39,8 @@ class BimModelEditor implements Observable {
   public final model:BimDocument;
   final projectDocument:Null<EditorDocument>;
   final applyEdit:Null<BimProjectEdit>;
-  final undoButton:View;
-  final redoButton:View;
+  var undoButton:Null<View> = null;
+  var redoButton:Null<View> = null;
   public final spatialTree:BimSpatialTree;
   public final typeTree:BimTypeTree;
   public var showingTypes(default, null):Bool;
@@ -54,13 +54,13 @@ class BimModelEditor implements Observable {
     this.model = model;
     this.projectDocument = projectDocument;
     this.applyEdit = applyEdit;
-    undoButton = new EqualInputs("bim-undo", new BimHistoryInput(this, false), historyButton);
-    redoButton = new EqualInputs("bim-redo", new BimHistoryInput(this, true), historyButton);
     spatialTree = new BimSpatialTree(model);
     typeTree = new BimTypeTree(model);
     showingTypes = false;
     selectedElementId = null;
     selectedDefinitionId = null;
+    undoButton = new EqualInputs("bim-undo", new BimHistoryInput(this, false), historyButton);
+    redoButton = new EqualInputs("bim-redo", new BimHistoryInput(this, true), historyButton);
   }
 
   public function showSpatialTree():Void {
@@ -96,12 +96,16 @@ class BimModelEditor implements Observable {
     toolbarStyle.width = LayoutAxis.grow();
     toolbarStyle.childGap = 4.0;
     toolbarStyle.padding = new Insets(6.0, 4.0, 6.0, 4.0);
+    var undo = undoButton;
+    if (undo == null) undo = undoButton = new EqualInputs("bim-undo", new BimHistoryInput(this, false), historyButton);
+    var redo = redoButton;
+    if (redo == null) redo = redoButton = new EqualInputs("bim-redo", new BimHistoryInput(this, true), historyButton);
     var toolbar = new Row([
       new Keyed("spatial", modeButton("Spatial", false, context)),
       new Keyed("types",
         modeButton("Types", true, context)),
-      new Keyed("undo", undoButton),
-      new Keyed("redo", redoButton)
+      new Keyed("undo", undo),
+      new Keyed("redo", redo)
     ], toolbarStyle);
     var treeStyle = new LayoutStyle();
     treeStyle.width = compact ? LayoutAxis.grow() : LayoutAxis.fixed(280.0);

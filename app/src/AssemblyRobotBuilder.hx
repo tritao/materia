@@ -297,11 +297,11 @@ class AssemblyRobotBuilder {
       sensor.frame = mount;
     }
     // A frame on a link at a connector of the part riding it, in the link's frame and metres.
+    final scale = physical.metresPerUnit;
     function mountFrame(name:String, at:SceneArtifactPlace):robotkit.model.Frame {
       var carrier = converted.partLinks.get(at.occurrence);
       if (carrier == null) throw '"$name" is not mounted on a part of the robot';
       var connector = AssemblyRobot.connectorFrame(assembly, at);
-      var scale = physical.metresPerUnit;
       var placed = AssemblyFrames.compose(carrier.offset,
         {
           x: connector.x * scale,
@@ -481,6 +481,7 @@ class AssemblyRobotBuilder {
     }
     var heaterSetups:Array<robotkit.simulation.VirtualHeaters.HeaterSetup> = [];
     if (printJob != null && device != null) {
+      if (extruder == null) throw "Print job extruder is missing";
       heaterSetups = PrintProgramPlayer.heaterSetups(printJob, extruder);
       for (heater in printJob.heaters) blueprint.addTool(new robotkit.tool.HeaterChannels(heater.target, heater.fan));
       robotkit.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);

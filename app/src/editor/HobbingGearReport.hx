@@ -106,8 +106,8 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
         warningCount == 0 ? "No inspection warnings" : '$warningCount inspection warnings',
         tokens.textSecondary));
       for (name in ["Sampling", "Coverage", "Assessment"]) {
-        var warnings:Array<String> = groups.get(name);
-        if (warnings.length > 0) disclosure(state,
+        var warnings = groups.get(name);
+        if (warnings != null && warnings.length > 0) disclosure(state,
           rows,
           name,
           '$name (${warnings.length})',
