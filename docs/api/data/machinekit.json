@@ -19717,8 +19717,50 @@
       {
        "name": "info",
        "kind": "method",
-       "signature": "(id:String):{area:Float, cadUrl:String, checkedDate:String, columns:Int, productUrl:String, rows:Int, sha256:String}",
+       "signature": "(id:String):SupplierSectionInfo",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "SupplierSectionInfo",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/extrusion/SupplierSectionData.hx",
+     "fields": [
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cadUrl",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "checkedDate",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "columns",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "productUrl",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "sha256",
+       "kind": "var",
+       "signature": ":String"
       }
      ]
     }

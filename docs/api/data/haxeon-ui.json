@@ -4945,14 +4945,14 @@
      "name": "DescriptionFields",
      "kind": "class",
      "file": "haxeon/packages/ui/src/core/DescriptionFields.hx",
-     "doc": "Two descriptions compared field by field, as the compiler's synthesized equality compares a struct: each field by its\nown equality, an array element by element. It reads the fields by reflection, so it costs a lookup per field: it is for\nthe rebuild report (`UiDiagnostics.explainRebuilds`), which names the field that made a body run again.",
+     "doc": "Two descriptions compared field by field, as the compiler's synthesized equality compares a struct: each field by its\nown equality, an array element by element. It reads the fields by reflection, so it costs a lookup per field and pulls in\n`std.reflect.Mirror`: it is compiled only with `-D haxeon_ui_explain_rebuilds` for the rebuild report\n(`UiDiagnostics.explainRebuilds`), which names the field that made a body run again.",
      "fields": [
       {
        "name": "firstUnequal",
        "kind": "method",
        "signature": "(previous:View, next:View):Null<String>",
        "static": true,
-       "doc": "The first field, in declaration order, in which `previous` and `next` differ; null when every field is equal."
+       "doc": "The first field, in declaration order, in which `previous` and `next` differ; null when every field is equal or when built without `-D haxeon_ui_explain_rebuilds`."
       }
      ]
     },
@@ -7434,7 +7434,7 @@
        "name": "explainRebuilds",
        "kind": "var",
        "signature": ":Bool",
-       "doc": "Why each component body was built again, by the first field of its description that differs, and where a\ndescription's equality disagrees with its fields (`HAXEON_UI_EXPLAIN_REBUILDS=1`, `BuildContext.explainRebuilds`)."
+       "doc": "Why each component body was built again, by the first field of its description that differs, and where a\ndescription's equality disagrees with its fields (`HAXEON_UI_EXPLAIN_REBUILDS=1`, `BuildContext.explainRebuilds`).\nField comparison requires building with `-D haxeon_ui_explain_rebuilds`."
       },
       {
        "name": "layoutCost",
