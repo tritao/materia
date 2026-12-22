@@ -8,7 +8,6 @@ import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentValue;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.MachineKitComponents;
 import machinekit.assembly.MachineAssembly.AssemblyBomMass;
 import machinekit.assembly.MachineAssemblyDescription;
 import materia.assembly.AssemblyDefinition;
@@ -296,6 +295,7 @@ class MachineAssemblyCodec {
 
   static function levelRecord(assembly:MachineAssembly):MachineLevelRecord {
     var members:Array<MemberRecord> = [for (member in assembly.mechanical.members) {
+      ComponentRegistry.recordBuiltin(member.component.type);
       var record:MemberRecord = {occurrence: member.id, source: memberSource(member.component)};
       var machining = member.component.machinedCuts();
       if (machining.length > 0) record.machining = machining;
@@ -427,7 +427,7 @@ class MachineAssemblyCodec {
       ?registry:ComponentRegistry):Void {
     if (description == null || description.machine == null) throw "Missing machine assembly description";
     requireVersion(description.schemaVersion);
-    if (registry == null) registry = MachineKitComponents.defaultRegistry();
+    if (registry == null) registry = ComponentRegistry.fallback();
     var mechanical = description.mechanical;
     AssemblyDefinitionCodec.validate(mechanical);
     var table = new Map<String, AssemblySubdefinition>();

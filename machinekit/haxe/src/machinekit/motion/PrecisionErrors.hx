@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
 import machinekit.transmission.ValueBasis;
@@ -46,7 +45,11 @@ class PrecisionErrors implements ComponentFacet {
     return null;
   }
   /** Path-qualified readout, including nested assemblies, without recentering or applying errors. */
-  public static function inAssembly(assembly:MachineAssembly):Array<{part:String, error:PrecisionError}> {
+  public static function inAssembly(assembly:{function components():Array<{
+    var id:String;
+    var component:MachineComponent;
+  }>;
+  }):Array<{part:String, error:PrecisionError}> {
     var result:Array<{part:String, error:PrecisionError}> = [];
     for (m in assembly.components()) {
       var f = of(m.component);
