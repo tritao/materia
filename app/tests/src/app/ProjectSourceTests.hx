@@ -137,6 +137,15 @@ class ProjectSourceTests {
         suite("printer-shaping", physical, PrinterProjectTests.checkPrinterShaping),
         suite("printer-mirror", model, PrinterProjectTests.checkPrinterMirror),
         suite("printer-frame", mixed, PrinterProjectTests.checkPrinterFrame),
+        suite("foam-cutter", physical, WireCuttingProjectTests.checkFoamCutter),
+        suite("wire-configuration", physical, WireCutConfigurationTests.run),
+        suite("wire-visuals", model, WireVisualsTests.run),
+        suite("wire-player", physical, WireCutPlayerTests.run),
+        suite("wire-player-hot", physical, WireCutPlayerTests.runHot),
+        suite("wire-player-multi", physical, WireCutPlayerTests.runMulti),
+        suite("wire-cam-artifacts", model, WireCamJobTests.run),
+        focused("wire-player-star", physical, WireCamPlayerTests.star),
+        focused("wire-player-wing", physical, WireCamPlayerTests.wing),
         suite("mobile-base", mixed, MobileBaseProjectTests.checkMobileBase),
         suite("mobile-mission", physical, MobileBaseProjectTests.checkMobileMission),
         suite("mobile-obstacle", physical, MobileBaseProjectTests.checkMobileObstacle),
@@ -234,6 +243,15 @@ class ProjectSourceTests {
         "printer-shaping",
         "printer-mirror",
         "printer-frame"
+      ]),
+      group("wire-cutting", [
+        "foam-cutter",
+        "wire-configuration",
+        "wire-visuals",
+        "wire-player",
+        "wire-player-hot",
+        "wire-player-multi",
+        "wire-cam-artifacts"
       ]),
       group("mobile", [
         "mobile-base",

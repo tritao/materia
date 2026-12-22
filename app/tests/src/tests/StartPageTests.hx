@@ -28,10 +28,13 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   static function run():Void {
     var all = ExampleCatalog.entries;
+    check(ExampleBrowser.categories.length == ExampleCatalog.categories.length + 1,
+      "Start page categories are derived from ExampleCatalog");
     var groups = ExampleBrowser.families(all);
     var seen:Map<String, Bool> = new Map();
     for (family in groups) {
-      check(ExampleBrowser.categories.indexOf(family.category) > 0, "each family has a category");
+      check(family.category != null && ExampleBrowser.categories.indexOf(family.category) > 0,
+        "each family has a category");
       for (entry in family.examples) {
         check(!seen.exists(entry.id), "variants appear in exactly one family");
         seen.set(entry.id, true);
@@ -85,6 +88,21 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     var hobber = ExampleCatalog.find("flexspline-hobber");
     check(hobber != null && std.fs.Files.metadata("machines/flexspline-hobber/materia.project.hxd").isOk(),
       "hobber project exists");
+    browser.selectCategory("Foam cutting");
+    var foam = browser.filtered(all);
+    check(foam.length == 1 && foam[0].examples[0].id == "foam-cutter",
+      "foam cutter is directly accessible under Foam cutting");
+    var foamEntry = ExampleCatalog.find("foam-cutter");
+    check(foamEntry != null && std.fs.Files.metadata("manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").isOk(),
+      "foam cutter project exists");
+    browser.selectCategory("CAD & design");
+    var cad = browser.filtered(all);
+    check([for (family in cad) if (family.id == "cabinet-assembly") family].length == 1,
+      "cabinet assembly is directly accessible under CAD & design");
+    var cabinetEntry = ExampleCatalog.find("cabinet-assembly");
+    check(cabinetEntry != null
+      && std.fs.Files.metadata("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxd").isOk(),
+      "cabinet assembly project exists");
     browser.selectCategory("All");
 
     // A partial installation still groups only the variants that are actually available.
@@ -237,6 +255,7 @@ private class PendingExampleLoadJob extends app.ExampleLoadJob {
       title: "Test project",
       description: [],
       tag: "",
+      category: null,
       kind: app.editor.ExampleCatalog.ExampleKind.WorkerRackToTable
     });
   }

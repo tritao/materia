@@ -59,6 +59,7 @@ machinekit-corexy-plotter-example = { path = "manufacturing/machinekit/examples/
 machinekit-corexy-printer-example = { path = "manufacturing/machinekit/examples/printer" }
 machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
 machinekit-eoat-example = { path = "manufacturing/machinekit/examples/eoat" }
+machinekit-foam-cutter-example = { path = "manufacturing/machinekit/examples/foam-cutter" }
 machinekit-gantry-picker-example = { path = "manufacturing/machinekit/examples/gantry-picker" }
 machinekit-gantry-welder-example = { path = "manufacturing/machinekit/examples/gantry-welder" }
 machinekit-linear-stage-example = { path = "manufacturing/machinekit/examples/linear-stage" }
