@@ -356,6 +356,63 @@
      "doc": "A fixed stock envelope in machine coordinates, metres."
     },
     {
+     "name": "CncCompletedStock",
+     "kind": "typedef",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/CncStockController.hx",
+     "fields": [
+      {
+       "name": "collisions",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "finishedMass",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gouge",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "leftover",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "massError",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rapidContacts",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "rawVolume",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "removedVolume",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "targetMass",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "CncJob",
      "kind": "typedef",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/CncJob.hx",
@@ -536,6 +593,12 @@
      "doc": "A stock occurrence a CNC job may cut: its raw geometry and CAD bounds in metres."
     },
     {
+     "name": "CncProgramCompilerSupport",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/CncProgramCompilerSupport.hx",
+     "doc": "Axis-planning, G-code compilation, load-position parking, and cutter-shape\nhelpers for `CncProgramPlayer`."
+    },
+    {
      "name": "CncProgramPlayer",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
@@ -552,7 +615,7 @@
       {
        "name": "completedStocks",
        "kind": "var",
-       "signature": ":Array<{collisions:Int, finishedMass:Float, gouge:Float, leftover:Float, massError:Float, occurrence:String, rapidContacts:Int, rawVolume:Float, removedVolume:Float, targetMass:Float}>",
+       "signature": ":Array<CncCompletedStock>",
        "final": true
       },
       {
@@ -563,19 +626,17 @@
       {
        "name": "stock",
        "kind": "var",
-       "signature": "(default, null):Null<MachiningStock>",
-       "doc": "The stock the job is cutting, when it has one."
+       "signature": "(get, never):Null<MachiningStock>"
       },
       {
        "name": "cuttingSeconds",
        "kind": "var",
-       "signature": "(default, null):Float",
-       "doc": "Wall-clock seconds spent cutting and meshing the stock, for profiling."
+       "signature": "(get, never):Float"
       },
       {
        "name": "meshingSeconds",
        "kind": "var",
-       "signature": "(default, null):Float"
+       "signature": "(get, never):Float"
       },
       {
        "name": "spindleUtilization",
@@ -586,13 +647,13 @@
       {
        "name": "interfaceAlarm",
        "kind": "var",
-       "signature": "(default, null):RobotInterfaceAlarm",
+       "signature": "(get, never):RobotInterfaceAlarm",
        "doc": "The interlock alarm currently published by the machine's robot interface."
       },
       {
        "name": "robotInZone",
        "kind": "var",
-       "signature": "(default, null):Bool",
+       "signature": "(get, never):Bool",
        "doc": "The machine's zone scanner reading at the last interface update: a robot body is in its zone."
       },
       {
@@ -616,16 +677,16 @@
        "static": true
       },
       {
-       "name": "feed",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Runs before each tick, to supply what that tick will consume."
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(job:CncJob, robot:AssemblyRobot, simulation:Simulation, project:SessionBuildContext, session:SimSession, assemblyParts:SimulationAssemblyParts, ?cellInput:(String) -> Null<EventValue>, ?check:PlanCheckOptions, interfaceManaged:Bool = false)",
        "doc": "`robot` is `project`'s assembly, simulated in `simulation`. The simulated\njoints read from the assembly's starting pose, so each axis maps machine coordinates onto them\nwith that pose as its offset."
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
       },
       {
        "name": "canRestart",
@@ -649,21 +710,33 @@
        "name": "restartFromLine",
        "kind": "method",
        "signature": "(line:Int):Bool",
-       "doc": "Restarts the program at G-code line `line`, or the first line after it that moves: the machine\nstops, climbs clear of the work, loads that line's tool, starts the spindle as the program had it\nand carries on from there. Returns false when no later line moves."
+       "doc": "Restarts the program at G-code line `line`, or the first line after it that moves.\nReturns false when no later line moves."
       },
       {
        "name": "present",
        "kind": "method",
        "signature": "():Void",
-       "doc": "Shows the tool in the spindle, and the stock as cut so far: a few times a second the stock is\nre-contoured on its own thread, where it changed, and the chunks it rebuilt are shown when ready."
+       "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
       },
       {
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Stops cutting and gives the stock and tool parts their own geometry back."
+       "doc": "Nothing to retire here; a player that holds stock releases it."
       }
      ]
+    },
+    {
+     "name": "CncRobotInterfaceBridge",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/CncRobotInterfaceBridge.hx",
+     "doc": "Owns the robot-tended CNC machine's interlock PLC state, solenoid valve\ndrivers, and cell-signal I/O handshakes."
+    },
+    {
+     "name": "CncStockController",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/CncStockController.hx",
+     "doc": "Manages simulated CNC stock sources, active cutting volume tracking,\nbackground preview meshing, and finished-mass persistence."
     },
     {
      "name": "CutterGeometry",
