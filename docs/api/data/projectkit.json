@@ -1907,6 +1907,12 @@
        "signature": ":String"
       },
       {
+       "name": "limitOnceReferenced",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
        "name": "part",
        "kind": "var",
        "signature": ":String"
@@ -3996,6 +4002,13 @@
        "doc": "Dry static friction coefficient against steel, defaulting to 0.5 when unset on legacy custom materials."
       },
       {
+       "name": "isInsulator",
+       "kind": "method",
+       "signature": "(item:MaterialDef):Bool",
+       "static": true,
+       "doc": "Whether the material is declared electrically insulating; unspecified materials count as conducting."
+      },
+      {
        "name": "specs",
        "kind": "method",
        "signature": "():Array<String>",
@@ -4076,6 +4089,12 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/project/MaterialDef.hx",
      "fields": [
+      {
+       "name": "conductive",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
+      },
       {
        "name": "dampingLossFactor",
        "kind": "var",
@@ -5029,6 +5048,12 @@
        "name": "signals",
        "kind": "var",
        "signature": ":Array<SceneArtifactCellSignal>",
+       "optional": true
+      },
+      {
+       "name": "wireCutting",
+       "kind": "var",
+       "signature": ":SceneWireCutting",
        "optional": true
       }
      ]
@@ -8420,6 +8445,53 @@
      "doc": "Contact registration after parking. Nominal is assembly_T_work; uncertainty rotates about the chassis origin."
     },
     {
+     "name": "SceneCuttingWire",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneWireCutting.hx",
+     "fields": [
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":SceneWireTower"
+      },
+      {
+       "name": "restLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":SceneWireTower"
+      },
+      {
+       "name": "spring",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "springStroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "thermal",
+       "kind": "var",
+       "signature": ":SceneWireThermal"
+      }
+     ]
+    },
+    {
      "name": "SceneNavigation",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneSourceMap.hx",
@@ -8860,6 +8932,112 @@
      ]
     },
     {
+     "name": "SceneWireCutting",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneWireCutting.hx",
+     "fields": [
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "channelScope",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "heatTransfer",
+       "kind": "var",
+       "signature": ":SceneWireHeatTransfer"
+      },
+      {
+       "name": "mach3",
+       "kind": "var",
+       "signature": ":SceneWireMach3"
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":SceneWireMaterial"
+      },
+      {
+       "name": "maxKerf",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":SceneWireProgram"
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":SceneWireSupply"
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wires",
+       "kind": "var",
+       "signature": ":Array<SceneCuttingWire>"
+      }
+     ],
+     "doc": "Portable Mach3 four-axis job. Geometry, lengths and kerf are SI; temperature is Celsius.\nSource coordinates are the two installed guides, ordered left X/Z then right X/Z.\nThe first wire defines those coordinates; all other wires share the tower motion.\nNominal rest length certifies springs at nominalCelsius. This is not a dynamic bow model."
+    },
+    {
+     "name": "SceneWireCuttingCodec",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneWireCutting.hx",
+     "doc": "Typed wire codec and semantic validator for hot-wire scene jobs.",
+     "fields": [
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(job:SceneWireCutting):String",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(encoded:String):SceneWireCutting",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(job:SceneWireCutting, data:SceneArtifactData):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SceneWireHeatTransfer",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneWireCutting.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "conductancePerLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cuttingOnsetCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "SceneWireJson",
      "kind": "class",
      "file": "projectkit/src/materia/project/SceneWireJson.hx",
@@ -8891,6 +9069,265 @@
        "signature": "(raw:Null<JsonValue>, canonical:Null<JsonValue>):Array<JsonValue>",
        "static": true,
        "doc": "Current enum arguments are the CAD job, the numeric snug slot or the named final reference."
+      }
+     ]
+    },
+    {
+     "name": "SceneWireMach3",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneWireCutting.hx",
+     "fields": [
+      {
+       "name": "axisLetters",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "dwellPSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fullScaleS",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fullScaleWatts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "powerScale",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "workOffsets",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>"
+      }
+     ],
+     "doc": "Mach3 A/B/C letters are configured linear. S may map voltage or power;\nG4 P uses the explicitly configured seconds or milliseconds convention."
+    },
+    {
+     "name": "SceneWireMaterial",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneWireCutting.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "k0",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "k1",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxKerf",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minKerf",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Quasi-steady kerf law; assumed remains explicit until measured calibration."
+    },
+    {
+     "name": "SceneWireProgram",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneWireCutting.hx",
+     "fields": [
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":Null<SceneArtifactController>",
+       "optional": true
+      },
+      {
+       "name": "controllerId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      },
+      {
+       "name": "loop",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stocks",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      }
+     ],
+     "doc": "Executable program envelope for a wire-cutting process."
+    },
+    {
+     "name": "SceneWireSupply",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneWireCutting.hx",
+     "fields": [
+      {
+       "name": "ambient",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cutoutCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "heater",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maxVolts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mount",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "nominalCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nominalResistance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratedCurrent",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratedRise",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "settlingSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "thermalAssumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "transformerCapacity",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "transformerLoss",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SceneWireThermal",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneWireCutting.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "capacity",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "coefficient",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "loss",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "referenceCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "resistance",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SceneWireTower",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneWireCutting.hx",
+     "fields": [
+      {
+       "name": "mount",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      },
+      {
+       "name": "plane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x0",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z0",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },

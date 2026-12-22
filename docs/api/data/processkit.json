@@ -3702,6 +3702,394 @@
    ]
   },
   {
+   "name": "processkit.foam",
+   "types": [
+    {
+     "name": "WireFoamThermalModel",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/foam/WireFoamThermalModel.hx",
+     "doc": "Lumped, quasi-steady wire/foam boundary, with explicit calibration basis.\nConductance is W/(m K) of immersed wire. Foam is a reservoir at ambient;\nheat below the cutting-onset temperature is assigned to preheating, and\nthe excess supplies the calibrated kerf law. This does not resolve foam\ndiffusion, axial wire temperature, dwell duration or phase-change fronts.\nA coefficient inferred from electrical input alone is not a calibration.",
+     "fields": [
+      {
+       "name": "conductancePerLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cuttingOnsetCelsius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(conductancePerLength:Float, cuttingOnsetCelsius:Float, assumed:Bool = true)"
+      },
+      {
+       "name": "heatPerLength",
+       "kind": "method",
+       "signature": "(wireCelsius:Float, ambient:Float):Float",
+       "doc": "Total heat delivered to the foam reservoir, W/m, including preheating."
+      },
+      {
+       "name": "cuttingPowerPerLength",
+       "kind": "method",
+       "signature": "(wireCelsius:Float):Float",
+       "doc": "Available effective cutting W/m, above the declared onset. It is also\nqueryable outside foam for a prospective entry at the current temperature."
+      },
+      {
+       "name": "calibrate",
+       "kind": "method",
+       "signature": "(wireCelsius:Float, ambient:Float, immersedLength:Float, foamWatts:Float, cuttingOnsetCelsius:Float):WireFoamThermalModel",
+       "static": true,
+       "doc": "The independently measured heat into foam excludes wire storage and\nheat lost elsewhere. A total supply-power reading is not this quantity."
+      }
+     ]
+    },
+    {
+     "name": "WireHeating",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/foam/WireHeating.hx",
+     "doc": "Runtime glue: board output duty drives simulation truth; an explicit foam\nboundary admits intact wires with cutting heat, including residual heat.\nWithout that boundary the legacy gate requires power. Motion is independent\nof wire continuity.",
+     "fields": [
+      {
+       "name": "plant",
+       "kind": "var",
+       "signature": ":WireSupplyPlant",
+       "final": true
+      },
+      {
+       "name": "heater",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plant:WireSupplyPlant, outputs:VirtualHeaters, heater:String = \"wire\")"
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(seconds:Float):Void"
+      },
+      {
+       "name": "cut",
+       "kind": "method",
+       "signature": "(stock:Stock, wire:Int, moves:Array<CutMove>):CutReport"
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():{brokenWires:Array<String>, supplyTripped:Bool, temperatures:Array<Float>}"
+      }
+     ]
+    },
+    {
+     "name": "WireKerfPiece",
+     "kind": "typedef",
+     "file": "processkit/haxe/processkit/foam/WireSweepKerf.hx",
+     "fields": [
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "WireSupplyPlant",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/foam/WireSupplyPlant.hx",
+     "doc": "Simulation truth for parallel resistance wires on an open-loop transformer.\nNo wire temperature or continuity is fed back to the controller. The supply\nrating sets I² heating, and its own thermal cutout latches wire power off.",
+     "fields": [
+      {
+       "name": "wires",
+       "kind": "var",
+       "signature": ":Array<WireThermalSpec>",
+       "final": true
+      },
+      {
+       "name": "maxVolts",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ratedCurrent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ambient",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "transformerCapacity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "transformerLoss",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ratedRise",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cutoutCelsius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "transformerCelsius",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "tripped",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "volts",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "amps",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "duty",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "elapsed",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wires:Array<WireThermalSpec>, maxVolts:Float, ratedCurrent:Float, ambient:Float = 20, transformerCapacity:Float = 500, transformerLoss:Float = 2, ratedRise:Float = 40, cutoutCelsius:Float = 100)"
+      },
+      {
+       "name": "setConnected",
+       "kind": "method",
+       "signature": "(index:Int, value:Bool):Void",
+       "doc": "Virtual input: a broken wire stays broken until repaired explicitly.\nThis changes only the plant and the run report, never motion state."
+      },
+      {
+       "name": "setCuttingLoad",
+       "kind": "method",
+       "signature": "(index:Int, watts:Float):Void",
+       "doc": "Energy taken by foam, watts. FC9 supplies removalRate * energyPerVolume."
+      },
+      {
+       "name": "setRemovalRate",
+       "kind": "method",
+       "signature": "(index:Int, cubicMetresPerSecond:Float, joulesPerCubicMetre:Float):Void"
+      },
+      {
+       "name": "temperature",
+       "kind": "method",
+       "signature": "(index:Int):Float"
+      },
+      {
+       "name": "setFoamContact",
+       "kind": "method",
+       "signature": "(index:Int, model:WireFoamThermalModel, wireLength:Float, contactLength:Float):Void",
+       "doc": "Geometry supplies the actual immersed length, including independent\ncontact with each stock. The remaining wire loses heat to air."
+      },
+      {
+       "name": "clearFoamContact",
+       "kind": "method",
+       "signature": "(index:Int):Void"
+      },
+      {
+       "name": "cuttingPowerPerLength",
+       "kind": "method",
+       "signature": "(index:Int):Float"
+      },
+      {
+       "name": "foamHeatWatts",
+       "kind": "method",
+       "signature": "(index:Int):Float"
+      },
+      {
+       "name": "power",
+       "kind": "method",
+       "signature": "(index:Int):Float"
+      },
+      {
+       "name": "canCut",
+       "kind": "method",
+       "signature": "(index:Int):Bool"
+      },
+      {
+       "name": "brokenWires",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "settled",
+       "kind": "method",
+       "signature": "(rateCelsiusPerSecond:Float = 0.5):Bool",
+       "doc": "Simulation-only readiness: every connected wire's temperature is settling.\nThere is no measured-temperature condition on the real controller."
+      },
+      {
+       "name": "coldPreheatSeconds",
+       "kind": "method",
+       "signature": "(outputDuty:Float, targetCelsius:Float, maxSeconds:Float = 120, sampleSeconds:Float = 0.01, maxSamples:Int = 100000):Float",
+       "doc": "Forecast sensorless preheat from ambient with every installed wire\nintact and outside foam. Does not mutate this plant or expose invented\ncontroller feedback. Returns the first sampled time when every wire\nreaches the target, using this model's thermal assumptions."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(seconds:Float, outputDuty:Float, maxSubsteps:Int = 1000000):Void"
+      },
+      {
+       "name": "resetCutout",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The thermal cutout may be reset only after cooling below the rated rise."
+      }
+     ]
+    },
+    {
+     "name": "WireSweepKerf",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/foam/WireSweepKerf.hx",
+     "doc": "Kerf bounds for the bilinear surface between two observed straight wires.\nEndpoint displacements determine mean velocities; no authored feed enters.\nTemperature/cutting power is held at the caller's sampled value for this\ninterval. This is a spatial bound, not a transient thermal/dwell model.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(before:Array<Float>, after:Array<Float>, seconds:Float, stationNormal:Array<Float>, material:HotWireMaterial, powerPerLength:Float, wireDiameter:Float)"
+      },
+      {
+       "name": "pieces",
+       "kind": "method",
+       "signature": "(radiusTolerance:Float, maxCells:Int = 4096, maxDepth:Int = 24):Array<WireKerfPiece>",
+       "doc": "All cells are resolved before returning. Excessive work refuses without\ngiving a caller a partial set to cut. Radius overestimate is at most\nradiusTolerance; StockKit's slab approximation has its own tolerance."
+      },
+      {
+       "name": "point",
+       "kind": "method",
+       "signature": "(fraction:Float, time:Float):Array<Float>",
+       "doc": "The point on the measured bilinear surface, in the observation frame."
+      }
+     ]
+    },
+    {
+     "name": "WireThermalSpec",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/foam/WireThermalSpec.hx",
+     "doc": "Lumped wire properties. SI units; resistance is at referenceCelsius.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "resistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "coefficient",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "capacity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "loss",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "referenceCelsius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, resistance:Float, coefficient:Float, capacity:Float, loss:Float, referenceCelsius:Float = 20)"
+      },
+      {
+       "name": "ohms",
+       "kind": "method",
+       "signature": "(celsius:Float):Float"
+      },
+      {
+       "name": "timeConstant",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "processkit.guard",
    "types": [
     {

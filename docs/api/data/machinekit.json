@@ -208,6 +208,11 @@
        "signature": ":Array<AssemblyJointInterface>"
       },
       {
+       "name": "jointPlacements",
+       "kind": "var",
+       "signature": ":Map<String, Float>"
+      },
+      {
        "name": "model",
        "kind": "var",
        "signature": ":RobotModel"
