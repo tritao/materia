@@ -1,6 +1,8 @@
 package cadkit.parametric;
 
 import cadkit.modeling.Vector;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** What a `FeatureCodec` may use from the document being saved or restored. */
 class FeatureCodecContext {
@@ -13,6 +15,13 @@ class FeatureCodecContext {
     this.remapDocument = remapDocument;
   }
 
+  static function asObject(record:Dynamic):Null<JsonObject> {
+    if (record == null) return null;
+    if ((record is JsonObject)) return cast record;
+    if ((record is JsonValue)) return (cast record:JsonValue).asObject();
+    return DocumentCodec.toJsonValue(record).asObject();
+  }
+
   public function encodeElementReference(value:ElementReference):Dynamic
     return {document: value.documentId.value, element: value.elementId.value};
 
@@ -23,11 +32,64 @@ class FeatureCodecContext {
       new ElementId(string(value, "element")));
   }
 
+  /** Whether a payload object has a field named `name` (even if null). */
+  public function has(record:Dynamic, name:String):Bool {
+    var obj = asObject(record);
+    return obj != null && obj.has(name);
+  }
+
+  /** An optional field of a payload object, or null when absent or JSON null. */
+  public function optionalField(record:Dynamic, name:String):Null<JsonValue> {
+    var obj = asObject(record);
+    var value = obj == null ? null : obj.field(name);
+    return value == null || value == JsonValue.Null ? null : value;
+  }
+
+  /** An optional string field of a payload object, or null when absent or JSON null. */
+  public function optionalString(record:Dynamic, name:String):Null<String> {
+    var value = optionalField(record, name);
+    if (value == null) return null;
+    var text = value.asText();
+    if (text == null) throw new ParametricError('document field is not a string: $name');
+    return text;
+  }
+
+  /** An optional number field of a payload object, or null when absent or JSON null. */
+  public function optionalNumber(record:Dynamic, name:String):Null<Float> {
+    var value = optionalField(record, name);
+    if (value == null) return null;
+    var result = value.asNumber();
+    if (result == null) throw new ParametricError('document field is not a number: $name');
+    if (!Math.isFinite(result)) throw new ParametricError('document field is not finite: $name');
+    return result;
+  }
+
+  /** An optional boolean field of a payload object, or `fallback` when absent or JSON null. */
+  public function optionalBool(record:Dynamic, name:String, fallback:Bool = false):Bool {
+    var value = optionalField(record, name);
+    if (value == null) return fallback;
+    var flag = value.asBool();
+    if (flag == null) throw new ParametricError('document field is not a boolean: $name');
+    return flag;
+  }
+
+  /** An optional array field of a payload object, or null when absent or JSON null. */
+  public function optionalArray(record:Dynamic, name:String):Null<Array<Dynamic>> {
+    var value = optionalField(record, name);
+    if (value == null) return null;
+    var items = value.asList();
+    if (items == null) throw new ParametricError('document field is not an array: $name');
+    return [for (item in items) DocumentCodec.fromJson(item)];
+  }
+
   /** A required array field of a payload object. */
   public function array(record:Dynamic, name:String):Array<Dynamic> {
-    var value:Dynamic = Reflect.field(record, name);
-    if (value == null) throw new ParametricError('document field is missing: $name');
-    return cast value;
+    var obj = asObject(record);
+    var value = obj == null ? null : obj.field(name);
+    if (value == null || value == JsonValue.Null) throw new ParametricError('document field is missing: $name');
+    var items = value.asList();
+    if (items == null) throw new ParametricError('document field is not an array: $name');
+    return [for (item in items) DocumentCodec.fromJson(item)];
   }
 
   /** An earlier feature of the document being decoded, by saved id. */
@@ -52,20 +114,19 @@ class FeatureCodecContext {
 
   /** A required finite number field of a payload object. */
   public function number(record:Dynamic, name:String):Float {
-    var value:Dynamic = Reflect.field(record, name);
-    if (value == null || !((value is Float) || (value is Int)))
-      throw new ParametricError('document field is not a number: $name');
-    var result:Float = cast value;
+    var obj = asObject(record);
+    var result = obj == null ? null : obj.number(name);
+    if (result == null) throw new ParametricError('document field is not a number: $name');
     if (!Math.isFinite(result)) throw new ParametricError('document field is not finite: $name');
     return result;
   }
 
   /** A required string field of a payload object. */
   public function string(record:Dynamic, name:String):String {
-    var value:Dynamic = Reflect.field(record, name);
-    if (value == null
-      || !(value is String)) throw new ParametricError('document field is not a string: $name');
-    return cast value;
+    var obj = asObject(record);
+    var value = obj == null ? null : obj.string(name);
+    if (value == null) throw new ParametricError('document field is not a string: $name');
+    return value;
   }
 
   /** A required whole-number field of a payload object. */
@@ -78,16 +139,17 @@ class FeatureCodecContext {
 
   /** A required boolean field of a payload object. */
   public function boolean(record:Dynamic, name:String):Bool {
-    var value:Dynamic = Reflect.field(record, name);
-    if (value == null
-      || !(value is Bool)) throw new ParametricError('document field is not a boolean: $name');
-    return cast value;
+    var obj = asObject(record);
+    var value = obj == null ? null : obj.bool(name);
+    if (value == null) throw new ParametricError('document field is not a boolean: $name');
+    return value;
   }
 
   /** A required field of a payload object, whatever its type. */
   public function field(record:Dynamic, name:String):Dynamic {
-    var value:Dynamic = Reflect.field(record, name);
-    if (value == null) throw new ParametricError('document field is missing: $name');
+    var obj = asObject(record);
+    var value = obj == null ? null : obj.field(name);
+    if (value == null || value == JsonValue.Null) throw new ParametricError('document field is missing: $name');
     return value;
   }
 
@@ -107,7 +169,7 @@ class FeatureCodecContext {
 
   public function decodeSelection(record:Dynamic):SelectionRecipe {
     if (record == null) throw new ParametricError("document selection is missing");
-    var parallel:Dynamic = Reflect.field(record, "parallel");
+    var parallel = optionalField(record, "parallel");
     return new SelectionRecipe(string(record, "kind"), string(record, "geometry"),
       parallel == null ? null : decodeVector(parallel),
       string(record, "position"), decodeVector(field(record, "axis")), integer(record, "expectedCount"),

@@ -22,13 +22,14 @@ class HumanJobBuilder {
     var actionSteps:Array<Int> = [];
     for (stepIndex in 0...spec.steps.length) {
       var step = spec.steps[stepIndex];
-      var action:String = Reflect.field(step, "action");
+      var action = step.action;
       switch action {
         case "walkTo":
-          var target:Dynamic = Reflect.field(step, "target");
-          var id:Null<String> = Reflect.field(target, "object");
-          var point:Null<Array<Float>> = id == null ? Reflect.field(target, "point") : null;
-          var via:Null<Array<Array<Float>>> = Reflect.field(step, "via");
+          var target = step.target;
+          if (target == null) throw "walkTo step needs target";
+          var id = target.object;
+          var point = id == null ? target.point : null;
+          var via = step.via;
           if (id != null) {
             var destination = box(targets, id);
             if (via == null || via.length == 0) job.add(WalkTo.deferred(() -> stopAt(destination, body),
@@ -40,11 +41,12 @@ class HumanJobBuilder {
             else job.add(WalkTo.along(via.concat([point]), 1.0).avoiding(obstacles));
           }
         case "pick":
-          var id:String = Reflect.field(step, "object");
+          var id = step.object;
+          if (id == null) throw "pick step needs object";
           var b = box(targets, id);
           var point = [b.center[0], b.center[1], b.center[2] + b.halfExtents[2] + 0.01];
-          var hands = limbs(Reflect.field(step, "hand"));
-          var fromId:Null<String> = Reflect.field(step, "from");
+          var hands = limbs(step.hand ?? "right");
+          var fromId = step.from;
           var restingOn = fromId == null ? null : box(targets, fromId);
           job.add(new ApproachFor(point, hands[0], 1.0, hands.length == 2, null, restingOn).avoiding(obstacles));
           var pick = new Pick(point, hands, 0.35, b);
@@ -52,13 +54,14 @@ class HumanJobBuilder {
           for (hand in hands) holds.push({action: pick, objectId: id, grasp: point.copy(), hand: hand});
           for (hand in hands) heldByHand.set(hand, id);
         case "place":
-          var heldHands = limbs(Reflect.field(step, "hand"));
+          var heldHands = limbs(step.hand ?? "right");
           var heldId = heldByHand.get(heldHands[0]);
           if (heldId == null) throw "Place needs a preceding pick";
-          var supportId:String = Reflect.field(step, "onto");
+          var supportId = step.onto;
+          if (supportId == null) throw "place step needs onto";
           var support = box(targets, supportId);
           var held = box(targets, heldId);
-          var offset:Null<Array<Float>> = Reflect.field(step, "offset");
+          var offset = step.offset;
           if (offset == null) offset = [0.0, 0.0];
           var c = Math.cos(support.yaw), s = Math.sin(support.yaw);
           var point = [
@@ -81,7 +84,7 @@ class HumanJobBuilder {
             }
             if (Math.abs(dx) >= Math.abs(dy)) return [point[0] + (dx >= 0 ? 0.8 : -0.8), root[13]];
             return [root[12], point[1] + (dy >= 0 ? 0.8 : -0.8)];
-          }, 1.0, Reflect.field(step, "retreat") == "backward"));
+          }, 1.0, step.retreat == "backward"));
           for (hand in heldHands) job.add(new ReleaseLimb(hand, 0.2));
           job.add(WalkTo.deferred(() -> {
             var root = body.rootTransform();
@@ -96,14 +99,17 @@ class HumanJobBuilder {
           }, 1.0).avoiding(obstacles));
           for (hand in heldHands) heldByHand.remove(hand);
         case "press":
-          var target:Dynamic = Reflect.field(step, "target");
-          var id:Null<String> = Reflect.field(target, "object");
+          var target = step.target;
+          if (target == null) throw "press step needs target";
+          var id = target.object;
           var point:Array<Float>;
           if (id == null) {
-            point = Reflect.field(target, "point");
-          } else point = anchor(box(targets, id), Reflect.field(target, "anchor"), body);
-          var hands = limbs(Reflect.field(step, "hand"));
-          if (id != null && Reflect.field(target, "anchor") == "front") {
+            var targetPoint = target.point;
+            if (targetPoint == null) throw "press target needs object or point";
+            point = targetPoint;
+          } else point = anchor(box(targets, id), target.anchor, body);
+          var hands = limbs(step.hand ?? "right");
+          if (id != null && target.anchor == "front") {
             var button = box(targets, id);
             var resolved:Null<Array<Float>> = null;
             var resolve = () -> {
@@ -117,9 +123,14 @@ class HumanJobBuilder {
             job.add(new Press(point, hands[0]));
           }
         case "wait":
-          job.add(new Wait(Reflect.field(step, "seconds")));
+          var seconds = step.seconds;
+          if (seconds == null) throw "wait step needs seconds";
+          job.add(new Wait(seconds));
         case "playClip":
-          job.add(new PlayClip(Reflect.field(step, "clip"), Reflect.field(step, "seconds")));
+          var clip = step.clip;
+          var seconds = step.seconds;
+          if (clip == null || seconds == null) throw "playClip step needs clip and seconds";
+          job.add(new PlayClip(clip, seconds));
       }
       while (actionSteps.length < job.orderedActions().length) actionSteps.push(stepIndex);
     }

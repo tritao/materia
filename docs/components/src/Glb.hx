@@ -168,21 +168,18 @@ class Glb {
     return accessors.length - 1;
   }
 
-  public static function toJsonValue(value:Dynamic):JsonValue {
-    if (value == null) return JsonValue.Null;
-    if ((value is JsonValue)) return cast value;
-    if ((value is Bool)) return JsonValue.Bool(cast value);
-    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if ((value is Float)) {
-      var number:Float = cast value;
-      if (Math.isFinite(number) && number >= -2147483648.0 && number <= 2147483647.0 && number.truncate() == number)
-        return JsonValue.Integer(Int64.ofInt(number.toInt()));
-      return JsonValue.Number(number);
-    }
-    if ((value is String)) return JsonValue.Text(cast value);
-    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
-      toJsonValue(item)]);
-    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
-      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
-  }
+  public static function toJsonValue(value:Dynamic):JsonValue
+    return normalizeNumbers(materia.project.CanonicalJson.toJsonValue(value));
+
+  static function normalizeNumbers(value:JsonValue):JsonValue return switch value {
+    case Number(number)
+      if (Math.isFinite(number) && number >= -2147483648.0 && number <= 2147483647.0 && number.truncate() == number):
+      JsonValue.Integer(Int64.ofInt(number.toInt()));
+    case List(items):
+      JsonValue.List([for (item in items) normalizeNumbers(item)]);
+    case Object(obj):
+      JsonValue.Object(JsonObject.of([for (entry in obj) new JsonField(entry.name, normalizeNumbers(entry.value))]));
+    case _:
+      value;
+  };
 }

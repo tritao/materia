@@ -30,61 +30,11 @@ typedef SceneNavigation = {
 }
 
 class SceneSourceMaps {
-  static function fields(raw:Dynamic, names:Array<String>):Void {
-    if (raw == null || (raw is Array) || (raw is String)) throw "Invalid scene source record";
-    for (name in Reflect.fields(raw)) if (names.indexOf(name) < 0) throw "Unknown scene source field: " + name;
-    for (name in names) if (!Reflect.hasField(raw, name)) throw "Missing scene source field: " + name;
-  }
-  static function array(raw:Dynamic):Array<Dynamic> {
-    if (!(raw is Array)) throw "Scene source field must be an array";
-    var values:Array<Dynamic> = cast raw;
-    if (values.length > 100000) throw "Scene source array is too large";
-    return values;
-  }
-  static function string(raw:Dynamic):String {
-    if (!(raw is String)) throw "Scene source field must be text";
-    var value:String = raw;
-    text(value);
-    return value;
-  }
-  public static function decode(raw:Dynamic):SceneSourceMap {
-    fields(raw, ["features", "members"]);
-    return {features: [for (feature in array(Reflect.field(raw, "features"))) {
-      fields(feature, ["id", "label", "occurrence", "faces", "whole"]);
-      var whole = Reflect.field(feature, "whole");
-      if (!(whole is Bool)) throw "Whole source flag must be boolean";
-      var faces:Array<Int> = [];
-      for (face in array(Reflect.field(feature, "faces"))) {
-        if (!(face is Int)) throw "Source face must be an integer";
-        faces.push(face);
-      }
-      {
-        id:string(Reflect.field(feature,
-          "id")), label:string(Reflect.field(feature, "label")), occurrence:string(Reflect.field(feature,
-          "occurrence")), faces:faces, whole:(whole:Bool)
-      };
-    }], members: [for (member in array(Reflect.field(raw, "members"))) {
-      fields(member, ["occurrence", "sources", "shared"]);
-      var shared = Reflect.field(member, "shared");
-      if (!(shared is Bool)) throw "Shared source flag must be boolean";
-      {
-        occurrence:string(Reflect.field(member,
-          "occurrence")), shared:(shared:Bool), sources:[for (source in array(Reflect.field(member,
-          "sources"))) string(source)]
-      };
-    }]};
-  }
-  public static function decodeNavigation(raw:Dynamic):Array<SceneNavigation> {
-    return [for (link in array(raw)) {
-      fields(link, ["occurrence", "label", "variant", "target"]);
-      {
-        occurrence:string(Reflect.field(link,
-          "occurrence")), label:string(Reflect.field(link, "label")), variant:string(Reflect.field(link,
-          "variant")), target:string(Reflect.field(link,
-          "target"))
-      };
-    }];
-  }
+  public static function decode(raw:Dynamic):SceneSourceMap
+    return decodeJson((raw is JsonValue) ? cast raw : CanonicalJson.toJsonValue(raw));
+
+  public static function decodeNavigation(raw:Dynamic):Array<SceneNavigation>
+    return decodeNavigationJson((raw is JsonValue) ? cast raw : CanonicalJson.toJsonValue(raw));
 
   static function jsonFields(raw:Null<JsonValue>, names:Array<String>):JsonObject {
     var obj = raw == null ? null : raw.asObject();

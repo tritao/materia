@@ -1,9 +1,11 @@
 package materia.project;
 
+import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.json.Json;
 import std.json.JsonField;
+import std.json.JsonObject;
 import std.json.JsonValue;
 import std.text.StringBuilder;
 
@@ -69,6 +71,34 @@ class CanonicalJson {
     return out.toString();
   }
 
+  /** Converts a `JsonValue`, `JsonObject`, or dynamic record value into a `JsonValue`. */
+  public static function toJsonValue(value:Dynamic):JsonValue {
+    if (value == null) return JsonValue.Null;
+    if ((value is JsonValue)) return cast value;
+    if ((value is JsonObject)) return JsonValue.Object(cast value);
+    if ((value is Bool)) {
+      var flag:Bool = value;
+      return JsonValue.Bool(flag);
+    }
+    if ((value is Int)) {
+      var intValue:Int = value;
+      return JsonValue.Integer(Int64.ofInt(intValue));
+    }
+    if ((value is Float)) {
+      var floatValue:Float = value;
+      return JsonValue.Number(floatValue);
+    }
+    if ((value is String)) {
+      var text:String = value;
+      return JsonValue.Text(text);
+    }
+    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+      toJsonValue(item)]);
+    if (runtime.DynamicAccess.isFunction(value)) throw "A function has no JSON form";
+    return JsonValue.Object(JsonObject.of([for (key in runtime.DynamicAccess.fields(value))
+      new JsonField(key, toJsonValue(runtime.DynamicAccess.field(value, key)))]));
+  }
+
   static function parse(text:String):JsonValue return switch Json.parse(text) {
     case Ok(value): value;
     case Err(error): throw 'Invalid JSON: $error';
@@ -117,6 +147,8 @@ class CanonicalJson {
   static function put(out:StringBuilder, value:Dynamic, nulls:Bool):Void {
     if ((value is JsonValue)) {
       putJson(out, cast value, nulls);
+    } else if ((value is JsonObject)) {
+      putJson(out, JsonValue.Object(cast value), nulls);
     } else if (absent(value)) {
       out.append("null");
     } else if ((value is String)) {
@@ -133,15 +165,15 @@ class CanonicalJson {
         put(out, items[index], nulls);
       }
       out.append("]");
-    } else if (Reflect.isFunction(value)) {
+    } else if (runtime.DynamicAccess.isFunction(value)) {
       throw "A function has no JSON form";
     } else {
-      var keys = Reflect.fields(value);
+      var keys = runtime.DynamicAccess.fields(value);
       keys.sort(compareKeys);
       out.append("{");
       var first = true;
       for (key in keys) {
-        var field:Dynamic = Reflect.field(value, key);
+        var field:Dynamic = runtime.DynamicAccess.field(value, key);
         if (!nulls && ((field is JsonValue) ? absentJson(cast field) : absent(field))) continue;
         if (!first) out.append(",");
         first = false;

@@ -1434,67 +1434,8 @@ class SceneArtifact {
   }
 
   /** Decode the portable project settings without retaining dynamic JSON object graphs. */
-  public static function decodeProject(raw:Dynamic):SceneArtifactProject {
-    var parts:Dynamic = Reflect.field(raw, "dynamicParts"), motions:Dynamic = Reflect.field(raw, "motions");
-    var variant:Dynamic = Reflect.field(raw, "variant");
-    if (variant != null && (!(variant is String)
-      || variant.trim().length == 0 || variant.length > 500)) throw "Invalid artifact project variant";
-    if (variant != null) {
-      var variantText:String = variant;
-      for (i in 0...variantText.length) if (variantText.charCodeAt(i) == 0) throw "Invalid artifact project variant";
-    }
-    if (!(parts is Array) || !(motions is Array)) throw "Invalid artifact project settings";
-    var dynamicParts:Array<String> = [];
-    for (id in (cast parts:Array<Dynamic>)) {
-      if (!(id is String)) throw "Invalid project dynamic part";
-      dynamicParts.push(id);
-    }
-    var tracks:Array<SceneArtifactProjectMotion> = [];
-    for (motion in (cast motions:Array<Dynamic>)) {
-      var joint:Dynamic = Reflect.field(motion, "joint"), loop:Dynamic = Reflect.field(motion, "loop");
-      if (!(joint is String) || !(loop is Bool)
-        || !(Reflect.field(motion, "keys") is Array)) throw "Invalid project motion";
-      var keys:Array<{time:Float, position:Float}> = [];
-      for (key in (cast Reflect.field(motion, "keys"):Array<Dynamic>)) {
-        var time:Dynamic = Reflect.field(key, "time"), position:Dynamic = Reflect.field(key, "position");
-        for (value in [time,
-          position]) if (!(value is Int) && !(value is Float)) throw "Invalid project motion key";
-        keys.push({time: time, position: position});
-      }
-      tracks.push({joint: joint, loop: loop, keys: keys});
-    }
-    for (field in ["initialView", "inspectionCameras", "hiddenPrefixes"]) if (Reflect.hasField(raw,
-      field)) throw 'Removed project presentation field "$field"; use AssemblyPresentation';
-    var sources:Null<materia.project.SceneSourceMap> = Reflect.field(raw,
-      "sources") == null ? null : materia.project.SceneSourceMap.SceneSourceMaps.decode(Reflect.field(raw,
-      "sources"));
-    var navigation:Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = Reflect.field(raw,
-      "navigation") == null ? null : materia.project.SceneSourceMap.SceneSourceMaps.decodeNavigation(Reflect.field(raw,
-      "navigation"));
-    var histories:Null<Array<SceneArtifactHistory>> = null;
-    if (Reflect.field(raw, "histories") != null) {
-      var rawHistories:Dynamic = Reflect.field(raw, "histories");
-      if (!(rawHistories is Array)
-        || (cast rawHistories:Array<Dynamic>).length > 256) throw "Invalid project histories";
-      histories = [];
-      for (entry in (cast rawHistories:Array<Dynamic>)) {
-        var occurrence:Dynamic = Reflect.field(entry,
-          "occurrence"),
-          document:Dynamic = Reflect.field(entry, "document");
-        if (!(occurrence is String) || !(document is String) || occurrence.length == 0
-          || document.length == 0 || document.length > 1000000) throw "Invalid project history";
-        histories.push({occurrence: occurrence, document: document});
-      }
-    }
-    return {
-      variant: variant,
-      dynamicParts: dynamicParts,
-      motions: tracks,
-      sources: sources,
-      navigation: navigation,
-      histories: histories
-    };
-  }
+  public static function decodeProject(raw:Dynamic):SceneArtifactProject
+    return decodeProjectJson((raw is JsonValue) ? cast raw : CanonicalJson.toJsonValue(raw));
 
   static function validateProject(project:SceneArtifactProject, data:SceneArtifactData):Void {
     decodeProject(project);
@@ -2706,32 +2647,47 @@ class SceneArtifact {
 
   /** `project` with each part history's document read as the JSON value it holds, so its canonical form is taken too. */
   static function projectRecord(project:SceneArtifactProject):Dynamic {
-    var record:Dynamic = Reflect.copy(project);
-    if (project.histories != null) record.histories = [for (history in project.histories) {
-      occurrence: history.occurrence,
-      document: parseJson(history.document)
-    }];
-    return record;
+    var fields:Array<std.json.JsonField> = [];
+    var source = CanonicalJson.toJsonValue(project).asObject();
+    if (source != null) {
+      for (entry in source) {
+        if (entry.name == "histories" && project.histories != null) {
+          fields.push(new std.json.JsonField("histories", JsonValue.List([
+            for (history in project.histories)
+              JsonValue.Object(JsonObject.of([
+                new std.json.JsonField("occurrence", JsonValue.Text(history.occurrence)),
+                new std.json.JsonField("document", parseJson(history.document))
+              ]))
+          ])));
+        } else {
+          fields.push(entry);
+        }
+      }
+    }
+    return JsonValue.Object(JsonObject.of(fields));
   }
 
   /** Mission envelopes retain their ordinary fields; wire invocations use their explicit IDs. */
   static function encodeMission(mission:SceneArtifactMission):String {
+    var obj = CanonicalJson.toJsonValue(mission).asObject();
     var parts:Array<String> = [];
-    for (name in Reflect.fields(mission)) if (name != "steps"
-      && name != "screwFeeders" && name != "blowFeeds") parts.push(CanonicalJson.write(name) + ":"
-      + CanonicalJson.write(Reflect.field(mission, name)));
+    if (obj != null) for (entry in obj) if (entry.name != "steps"
+      && entry.name != "screwFeeders" && entry.name != "blowFeeds") parts.push(CanonicalJson.write(entry.name) + ":"
+      + CanonicalJson.writeJson(entry.value));
     if (mission.blowFeeds != null) parts.push('"blowFeeds":'
       + SceneWireJson.preserveNumbers(JsonWire.encode(mission.blowFeeds)));
     if (mission.screwFeeders != null) parts.push('"screwFeeders":'
       + SceneWireJson.preserveNumbers(JsonWire.encode(mission.screwFeeders)));
     var steps:Array<String> = [];
     for (step in mission.steps) {
+      var stepObj = CanonicalJson.toJsonValue(step).asObject();
       var stepParts:Array<String> = [];
-      for (name in Reflect.fields(step)) if (name != "screw") stepParts.push(CanonicalJson.write(name) + ":"
-        + CanonicalJson.write(Reflect.field(step, name)));
+      if (stepObj != null) for (entry in stepObj) if (entry.name != "screw")
+        stepParts.push(CanonicalJson.write(entry.name)
+        + ":" + CanonicalJson.writeJson(entry.value));
       var invocation = step.screw;
       if (invocation != null) stepParts.push('"screw":' + SceneWireJson.preserveNumbers(JsonWire.encode(invocation)));
-      else if (Reflect.hasField(step, "screw")) stepParts.push('"screw":null');
+      else if (stepObj != null && stepObj.has("screw")) stepParts.push('"screw":null');
       steps.push("{" + stepParts.join(",") + "}");
     }
     parts.push('"steps":[' + steps.join(",") + "]");

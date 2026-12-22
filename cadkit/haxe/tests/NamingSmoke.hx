@@ -102,26 +102,30 @@ class NamingSmoke {
 
   /** A stored name from other naming rules is dropped on load (TN-D13); one from today's rules is kept. */
   static function checkScheme():Void {
-    var record:Dynamic = {
-      surface: "plane",
-      curve: "unknown",
-      x: 0,
-      y: 0,
-      z: 0,
-      dx: 0,
-      dy: 0,
-      dz: 1,
-      measure: 1,
-      name: "f1:box.+z",
-      naming: Shape.namingScheme()
-    };
-    check(cadkit.parametric.DocumentCodec.decodeFingerprint(record, CadKit.ShapeKind.Face).name == "f1:box.+z",
+    var baseFields = [
+      new std.json.JsonField("surface", std.json.JsonValue.Text("plane")),
+      new std.json.JsonField("curve", std.json.JsonValue.Text("unknown")),
+      new std.json.JsonField("x", std.json.JsonValue.Number(0)),
+      new std.json.JsonField("y", std.json.JsonValue.Number(0)),
+      new std.json.JsonField("z", std.json.JsonValue.Number(0)),
+      new std.json.JsonField("dx", std.json.JsonValue.Number(0)),
+      new std.json.JsonField("dy", std.json.JsonValue.Number(0)),
+      new std.json.JsonField("dz", std.json.JsonValue.Number(1)),
+      new std.json.JsonField("measure", std.json.JsonValue.Number(1)),
+      new std.json.JsonField("name", std.json.JsonValue.Text("f1:box.+z"))
+    ];
+    var currentRecord = std.json.JsonValue.Object(std.json.JsonObject.of(baseFields.concat([
+      new std.json.JsonField("naming", std.json.JsonValue.Integer(std.Int64.ofInt(Shape.namingScheme())))
+    ])));
+    check(cadkit.parametric.DocumentCodec.decodeFingerprint(currentRecord, CadKit.ShapeKind.Face).name == "f1:box.+z",
       "current names load");
-    Reflect.setField(record, "naming", Shape.namingScheme() + 1);
-    check(cadkit.parametric.DocumentCodec.decodeFingerprint(record, CadKit.ShapeKind.Face).name == null,
+    var otherRecord = std.json.JsonValue.Object(std.json.JsonObject.of(baseFields.concat([
+      new std.json.JsonField("naming", std.json.JsonValue.Integer(std.Int64.ofInt(Shape.namingScheme() + 1)))
+    ])));
+    check(cadkit.parametric.DocumentCodec.decodeFingerprint(otherRecord, CadKit.ShapeKind.Face).name == null,
       "other rules' names are dropped");
-    Reflect.deleteField(record, "naming");
-    check(cadkit.parametric.DocumentCodec.decodeFingerprint(record, CadKit.ShapeKind.Face).name == null,
+    var unversionedRecord = std.json.JsonValue.Object(std.json.JsonObject.of(baseFields));
+    check(cadkit.parametric.DocumentCodec.decodeFingerprint(unversionedRecord, CadKit.ShapeKind.Face).name == null,
       "unversioned names are dropped");
   }
 

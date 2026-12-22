@@ -27,7 +27,7 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 
-@:access(WeldPlanningTests) @:access(processkit.ContactRegistrationRunner) class ContactSearchMotionTests {
+@:access(WeldPlanningTests) @:access(processkit.ContactRegistrationRunner) @:access(processkit.ContactProbeRunner) class ContactSearchMotionTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;
@@ -523,8 +523,8 @@ import std.Int64;
         snapshot.sourceClockId);
       if (registration) registrationRunner.update(0.01);
       else probe.update(0.01);
-      if (!registration && !fineRangeChecked && '${Reflect.field(probe, "phase")}' == "Fine") {
-        var fine:ContactSearchRunner = cast Reflect.field(probe, "search");
+      if (!registration && !fineRangeChecked && '${probe.phase}' == "Fine") {
+        var fine = probe.search;
         check(fine != null && Math.abs(fine.search.distance - requested.backoff) < 1e-12,
           "Fine search reaches the corrected material point without adding the calibrated contact offset twice");
         fineRangeChecked = true;
@@ -937,7 +937,7 @@ private class StepLimitedProbeSolver extends motionkit.robot.ManipulatorKinemati
   }
 }
 
-private class RegistrationReturnProbe extends ContactProbeRunner {
+@:access(processkit.ContactProbeRunner) private class RegistrationReturnProbe extends ContactProbeRunner {
   public var requests(default, null):Int = 0;
   public final starts:Array<Float> = [];
   var fakeRunning = false;
@@ -953,15 +953,14 @@ private class RegistrationReturnProbe extends ContactProbeRunner {
   }
 
   function recordMeasurement(point:Null<Vec3>):Void {
-    Reflect.setField(this, "contact", point);
+    contact = point;
     if (point == null) {
-      Reflect.setField(this, "contactMeasurement", null);
+      contactMeasurement = null;
       return;
     }
     var snapshot = motion.robot.snapshot();
     var stamp = snapshot.sourceTimestampNs + Int64.ofInt(requests);
-    Reflect.setField(this, "contactMeasurement",
-      new processkit.perception.ContactMeasurement(sensor,
+    contactMeasurement = new processkit.perception.ContactMeasurement(sensor,
       sensor,
       sensorKind,
       coordinateFrame,
@@ -971,7 +970,7 @@ private class RegistrationReturnProbe extends ContactProbeRunner {
       stamp,
       Int64.ofInt(0),
       point,
-      0.000001));
+      0.000001);
   }
 
   override public function start(request:ContactProbeRequest):Void {
@@ -980,7 +979,7 @@ private class RegistrationReturnProbe extends ContactProbeRunner {
     requests++;
     measured = request.approach.translation();
     recordMeasurement(null);
-    Reflect.setField(this, "failure", null);
+    failure = null;
     fakeCompleted = false;
     if (requests == 1) {
       motion.reset();
@@ -999,7 +998,7 @@ private class RegistrationReturnProbe extends ContactProbeRunner {
     if (!fakeRunning) return;
     motion.update(dt);
     if (motion.failure != null) {
-      Reflect.setField(this, "failure", motion.failure);
+      failure = motion.failure;
       fakeRunning = false;
     } else if (motion.completed) {
       recordMeasurement(measured);

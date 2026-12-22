@@ -115,9 +115,11 @@ class TypedPropertySmoke {
       && clonedFeatureRef.documentId == clone.id.value && clonedFeatureRef.targetId == '${feature.id.toInt()}',
       "definition and feature references clone with their document");
     var opaque = property(clonedSource, "ifc.Pset_Custom.UnknownMeasure");
-    check(opaque.type == "ifc.positive-length" && Reflect.field(opaque.metadata,
-      "sourceType") == "IfcPositiveLengthMeasure" && Reflect.field(opaque.value,
-      "wrappedValue") == 4.5,
+    var opaqueMeta = DocumentCodec.toJsonValue(opaque.metadata).asObject();
+    var opaqueVal = DocumentCodec.toJsonValue(opaque.value).asObject();
+    check(opaque.type == "ifc.positive-length" && opaqueMeta != null
+      && opaqueMeta.string("sourceType") == "IfcPositiveLengthMeasure" && opaqueVal != null
+      && opaqueVal.number("wrappedValue") == 4.5,
       "unknown property schemas round-trip with type metadata");
     var clonedDefinitionProperty = clone.definition(unique.id).property("bim.class");
     check(clonedDefinitionProperty != null, "definition properties round-trip");

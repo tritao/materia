@@ -199,7 +199,7 @@ private class LinearPatternCodec extends ModelingCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var second:Dynamic = Reflect.field(data, "secondDirection");
+    var second = context.optionalField(data, "secondDirection");
     return new LinearPatternFeature(context.feature(context.integer(data, "source")), context.number(data, "count"),
       context.number(data, "spacing"), context.decodeVector(context.field(data, "direction")),
       context.number(data, "secondCount"),
@@ -257,8 +257,8 @@ private class HoleCodec extends ModelingCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    if (!Reflect.hasField(data, "thread")) throw new ParametricError("document field is missing: thread");
-    var rawThread:Dynamic = Reflect.field(data, "thread");
+    if (!context.has(data, "thread")) throw new ParametricError("document field is missing: thread");
+    var rawThread = context.optionalField(data, "thread");
     var thread:Null<ThreadSpecData> = rawThread == null
       ? null : switch JsonWire.decode<ThreadSpecData>(DocumentCodec.wireText(rawThread)) {
         case Ok(value): value;

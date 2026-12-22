@@ -200,8 +200,8 @@ class PresentationTests {
     scene.assemblyDefinition = null;
     rejects(() -> materia.project.SceneArtifact.encode(scene));
     var encoded = PresentationCodec.encode(definition, value);
-    var viewFields = Reflect.fields(value.views[0]);
-    check(viewFields.indexOf("$haxeonObservableState") < 0,
+    var viewObject = materia.project.CanonicalJson.toJsonValue(value.views[0]).asObject();
+    check(viewObject != null && !viewObject.has("$haxeonObservableState"),
       "Observable wire source stays out of reflected presentation fields");
     var encodedView = std.wire.JsonWire.encode(value.views[0]);
     check(encodedView.indexOf("haxeonObservableState") < 0,

@@ -26,6 +26,10 @@ import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolverSettings;
+import std.Int64;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /**
  * Codecs for CadKit's profile, solid and placement features: sketches (constrained, simple and on a datum), imported STEP, face, extrude,
@@ -60,15 +64,16 @@ class SolidFeatureTypes {
       ? null : [for (reference in references) DocumentCodec.encodeFingerprint(reference.fingerprintData())];
 
   public static function decodeEdges(data:Dynamic):Null<Array<TopologyFingerprint>> {
-    var value:Dynamic = Reflect.field(data, "edges");
-    if (value == null) return null;
-    var records:Array<Dynamic> = cast value;
-    if (records.length == 0) throw new ParametricError("document edge selection must not be empty");
+    var obj = DocumentCodec.toJsonValue(data).asObject();
+    var value = obj == null ? null : obj.field("edges");
+    if (value == null || value == JsonValue.Null) return null;
+    var records = value.asList();
+    if (records == null || records.length == 0) throw new ParametricError("document edge selection must not be empty");
     return [for (record in records) DocumentCodec.decodeFingerprint(record, CadKit.ShapeKind.Edge)];
   }
 
   public static function optionalSelection(data:Dynamic, context:FeatureCodecContext):Null<SelectionRecipe> {
-    var value:Dynamic = Reflect.field(data, "selection");
+    var value = context.optionalField(data, "selection");
     return value == null ? null : context.decodeSelection(value);
   }
 }
@@ -95,16 +100,18 @@ private class SketchCodec extends SolidCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var sketch:SketchFeature = cast feature;
-    var data:Dynamic = {
-      profile: sketch.profile, width: sketch.width.value, height: sketch.height.value,
-      plane: {
-        origin: context.encodeVector(sketch.plane.origin),
-        xDirection: context.encodeVector(sketch.plane.xDirection),
-        normal: context.encodeVector(sketch.plane.normal)
-      }
-    };
-    if (sketch.radius != null) Reflect.setField(data, "radius", sketch.radius.value);
-    return data;
+    var fields:Array<JsonField> = [
+      new JsonField("profile", JsonValue.Text(sketch.profile)),
+      new JsonField("width", JsonValue.Number(sketch.width.value)),
+      new JsonField("height", JsonValue.Number(sketch.height.value)),
+      new JsonField("plane", JsonValue.Object(JsonObject.of([
+        new JsonField("origin", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.origin))),
+        new JsonField("xDirection", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.xDirection))),
+        new JsonField("normal", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.normal)))
+      ])))
+    ];
+    if (sketch.radius != null) fields.push(new JsonField("radius", JsonValue.Number(sketch.radius.value)));
+    return JsonValue.Object(JsonObject.of(fields));
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
@@ -114,7 +121,7 @@ private class SketchCodec extends SolidCodec {
       new Plane(context.decodeVector(context.field(plane, "origin")),
       context.decodeVector(context.field(plane, "xDirection")),
       context.decodeVector(context.field(plane, "normal"))),
-      Reflect.hasField(data, "radius") ? context.number(data, "radius") : 0);
+      context.has(data, "radius") ? context.number(data, "radius") : 0);
   }
 }
 
@@ -230,7 +237,7 @@ private class FaceCodec extends SolidCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var fingerprint:Dynamic = Reflect.field(data, "fingerprint");
+    var fingerprint = context.optionalField(data, "fingerprint");
     return new FaceFeature(context.feature(context.integer(data, "source")), context.integer(data, "index"),
       fingerprint == null ? null : DocumentCodec.decodeFingerprint(fingerprint, CadKit.ShapeKind.Face));
   }
@@ -257,7 +264,7 @@ private class ExtrudeCodec extends SolidCodec {
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
     var source = context.feature(context.integer(data, "source"));
     var x = context.number(data, "x"), y = context.number(data, "y"), z = context.number(data, "z");
-    if (Reflect.field(data, "amount") == null) return new ExtrudeFeature(source, x, y, z);
+    if (context.optionalField(data, "amount") == null) return new ExtrudeFeature(source, x, y, z);
     return ExtrudeFeature.along(source, context.number(data, "amount"), new Vector(x, y, z),
       context.boolean(data, "reversed"),
       context.boolean(data, "symmetric"));
@@ -481,98 +488,102 @@ private class ConstrainedSketchCodec extends SolidCodec {
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var value:ConstrainedSketchFeature = cast feature;
     var sketch = value.sketch();
-    var constraints:Array<Dynamic> = [];
+    var constraints:Array<JsonValue> = [];
     for (constraint in sketch.constraints()) {
       var number = constraint.value;
       // A driving dimension saves its current value, in the sketch's units.
       if (!constraint.reference && SketchConstraint.isLengthDimension(constraint.kind))
         number = UnitConversion.fromCanonical(value.dimension(constraint.id).value, ParameterKind.Length, sketch.units);
       else if (!constraint.reference && constraint.kind == "angle") number = value.dimension(constraint.id).value;
-      var record:Dynamic = {
-        id: constraint.id,
-        kind: constraint.kind,
-        first: constraint.first,
-        second: constraint.second,
-        third: constraint.third,
-        value: number
-      };
-      if (constraint.reference) Reflect.setField(record, "reference", true);
-      if (constraint.inactive) Reflect.setField(record, "inactive", true);
-      constraints.push(record);
+      var recordFields:Array<JsonField> = [
+        new JsonField("id", JsonValue.Text(constraint.id)),
+        new JsonField("kind", JsonValue.Text(constraint.kind)),
+        new JsonField("first", JsonValue.Text(constraint.first)),
+        new JsonField("second", constraint.second == null ? JsonValue.Null : JsonValue.Text(constraint.second)),
+        new JsonField("third", constraint.third == null ? JsonValue.Null : JsonValue.Text(constraint.third)),
+        new JsonField("value", JsonValue.Number(number))
+      ];
+      if (constraint.reference) recordFields.push(new JsonField("reference", JsonValue.Bool(true)));
+      if (constraint.inactive) recordFields.push(new JsonField("inactive", JsonValue.Bool(true)));
+      constraints.push(JsonValue.Object(JsonObject.of(recordFields)));
     }
-    var entities:Array<Dynamic> = [];
+    var entities:Array<JsonValue> = [];
     for (entity in sketch.entities()) {
-      var entityRecord:Dynamic = {
-        id: entity.id,
-        kind: entity.kind,
-        first: entity.first,
-        second: entity.second,
-        third: entity.third,
-        radius: entity.radius,
-        clockwise: entity.clockwise,
-        construction: entity.construction
-      };
-      if (entity.fourth != null) Reflect.setField(entityRecord, "fourth", entity.fourth);
+      var entityFields:Array<JsonField> = [
+        new JsonField("id", JsonValue.Text(entity.id)),
+        new JsonField("kind", JsonValue.Text(entity.kind)),
+        new JsonField("first", JsonValue.Text(entity.first)),
+        new JsonField("second", entity.second == null ? JsonValue.Null : JsonValue.Text(entity.second)),
+        new JsonField("third", entity.third == null ? JsonValue.Null : JsonValue.Text(entity.third)),
+        new JsonField("radius", JsonValue.Number(entity.radius)),
+        new JsonField("clockwise", JsonValue.Bool(entity.clockwise)),
+        new JsonField("construction", JsonValue.Bool(entity.construction))
+      ];
+      if (entity.fourth != null) entityFields.push(new JsonField("fourth", JsonValue.Text(entity.fourth)));
       if (entity.kind == "spline") {
-        Reflect.setField(entityRecord, "controls", entity.controls.copy());
-        Reflect.setField(entityRecord, "degree", entity.degree);
+        entityFields.push(new JsonField("controls", JsonValue.List([for (c in entity.controls) JsonValue.Text(c)])));
+        entityFields.push(new JsonField("degree", JsonValue.Integer(Int64.ofInt(entity.degree))));
       }
-      entities.push(entityRecord);
+      entities.push(JsonValue.Object(JsonObject.of(entityFields)));
     }
-    var result:Dynamic = {
-      units: sketch.units,
-      plane: {
-        origin: context.encodeVector(sketch.plane.origin),
-        xDirection: context.encodeVector(sketch.plane.xDirection),
-        normal: context.encodeVector(sketch.plane.normal)
-      },
-      settings: {
-        tolerance: sketch.settings.tolerance,
-        rankTolerance: sketch.settings.rankTolerance,
-        maxIterations: sketch.settings.maxIterations,
-        initialDamping: sketch.settings.initialDamping
-      },
-      points: [for (point in sketch.points()) {id: point.id, x: point.x, y: point.y}],
-      entities: entities,
-      constraints: constraints,
-      support: value.support == null ? null : context.featureId(value.support),
-      supportSelection: context.encodeSelection(value.supportSelection),
-      supportFaceFingerprint: value.supportFaceReference == null ? null
-        : DocumentCodec.encodeFingerprint(value.supportFaceReference.fingerprintData()),
-      supportXDirection: value.supportXDirection == null ? null : context.encodeVector(value.supportXDirection),
-      supportOffset: value.supportOffset,
-      supportFlipped: value.supportFlipped
-    };
+    var resultFields:Array<JsonField> = [
+      new JsonField("units", JsonValue.Text(sketch.units)),
+      new JsonField("plane", JsonValue.Object(JsonObject.of([
+        new JsonField("origin", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.origin))),
+        new JsonField("xDirection", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.xDirection))),
+        new JsonField("normal", DocumentCodec.toJsonValue(context.encodeVector(sketch.plane.normal)))
+      ]))),
+      new JsonField("settings", JsonValue.Object(JsonObject.of([
+        new JsonField("tolerance", JsonValue.Number(sketch.settings.tolerance)),
+        new JsonField("rankTolerance", JsonValue.Number(sketch.settings.rankTolerance)),
+        new JsonField("maxIterations", JsonValue.Integer(Int64.ofInt(sketch.settings.maxIterations))),
+        new JsonField("initialDamping", JsonValue.Number(sketch.settings.initialDamping))
+      ]))),
+      new JsonField("points", JsonValue.List([
+        for (point in sketch.points()) JsonValue.Object(JsonObject.of([
+          new JsonField("id", JsonValue.Text(point.id)),
+          new JsonField("x", JsonValue.Number(point.x)),
+          new JsonField("y", JsonValue.Number(point.y))
+        ]))
+      ])),
+      new JsonField("entities", JsonValue.List(entities)),
+      new JsonField("constraints", JsonValue.List(constraints)),
+      new JsonField("support",
+        value.support == null ? JsonValue.Null : JsonValue.Integer(Int64.ofInt(context.featureId(value.support)))),
+      new JsonField("supportSelection", DocumentCodec.toJsonValue(context.encodeSelection(value.supportSelection))),
+      new JsonField("supportFaceFingerprint", value.supportFaceReference == null ? JsonValue.Null
+        : DocumentCodec.toJsonValue(DocumentCodec.encodeFingerprint(value.supportFaceReference.fingerprintData()))),
+      new JsonField("supportXDirection", value.supportXDirection == null ? JsonValue.Null
+        : DocumentCodec.toJsonValue(context.encodeVector(value.supportXDirection))),
+      new JsonField("supportOffset", JsonValue.Number(value.supportOffset)),
+      new JsonField("supportFlipped", JsonValue.Bool(value.supportFlipped))
+    ];
     var regions = value.selectedRegions();
-    if (regions != null) Reflect.setField(result, "regions", regions);
+    if (regions != null) resultFields.push(new JsonField("regions",
+      JsonValue.List([for (r in regions) JsonValue.Text(r)])));
     var externals = value.externals();
     if (externals.length > 0) {
-      var records:Array<Dynamic> = [];
+      var records:Array<JsonValue> = [];
       for (external in externals) {
         var reference = external.reference;
         var fingerprint = reference == null ? external.fingerprint : reference.fingerprintData();
-        var item:Dynamic = {
-          id: external.id,
-          kind: external.kind,
-          shape: external.shape,
-          source: external.source == null ? null : context.featureId(external.source),
-          mode: external.mode,
-          axis: external.axis,
-          fingerprint: fingerprint == null ? null : DocumentCodec.encodeFingerprint(fingerprint)
-        };
-        if (external.group != "") Reflect.setField(item, "group", external.group);
-        records.push(item);
+        var itemFields:Array<JsonField> = [
+          new JsonField("id", JsonValue.Text(external.id)),
+          new JsonField("kind", JsonValue.Text(external.kind)),
+          new JsonField("shape", JsonValue.Text(external.shape)),
+          new JsonField("source", external.source == null ? JsonValue.Null
+            : JsonValue.Integer(Int64.ofInt(context.featureId(external.source)))),
+          new JsonField("mode", JsonValue.Text(external.mode)),
+          new JsonField("axis", JsonValue.Integer(Int64.ofInt(external.axis))),
+          new JsonField("fingerprint", fingerprint == null ? JsonValue.Null
+            : DocumentCodec.toJsonValue(DocumentCodec.encodeFingerprint(fingerprint)))
+        ];
+        if (external.group != "") itemFields.push(new JsonField("group", JsonValue.Text(external.group)));
+        records.push(JsonValue.Object(JsonObject.of(itemFields)));
       }
-      Reflect.setField(result, "externals", records);
+      resultFields.push(new JsonField("externals", JsonValue.List(records)));
     }
-    return result;
-  }
-
-  static function optionalString(record:Dynamic, name:String):Null<String> {
-    var value:Dynamic = Reflect.field(record, name);
-    if (value == null) return null;
-    if (!(value is String)) throw new ParametricError('document field is not a string: $name');
-    return cast value;
+    return JsonValue.Object(JsonObject.of(resultFields));
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
@@ -612,44 +623,45 @@ private class ConstrainedSketchCodec extends SolidCodec {
     for (value in context.array(data, "constraints")) {
       var constraint = SketchConstraint.raw(context.string(value, "id"), context.string(value, "kind"),
         context.string(value, "first"),
-        optionalString(value, "second"), optionalString(value, "third"), context.number(value, "value"));
-      var reference:Null<Bool> = Reflect.field(value, "reference");
-      var inactive:Null<Bool> = Reflect.field(value, "inactive");
-      var restored = reference == true ? constraint.asReference() : constraint;
-      sketch.addConstraint(inactive == true ? restored.asInactive() : restored);
+        context.optionalString(value, "second"), context.optionalString(value, "third"),
+        context.number(value, "value"));
+      var reference = context.optionalBool(value, "reference", false);
+      var inactive = context.optionalBool(value, "inactive", false);
+      var restored = reference ? constraint.asReference() : constraint;
+      sketch.addConstraint(inactive ? restored.asInactive() : restored);
     }
-    var support:Dynamic = Reflect.field(data, "support");
+    var support = context.optionalField(data, "support");
     var feature:ConstrainedSketchFeature;
     if (support == null) {
       feature = new ConstrainedSketchFeature(sketch);
     } else {
-      var selection:Dynamic = Reflect.field(data, "supportSelection");
-      var face:Dynamic = Reflect.field(data, "supportFaceFingerprint");
+      var selection = context.optionalField(data, "supportSelection");
+      var face = context.optionalField(data, "supportFaceFingerprint");
       feature = new ConstrainedSketchFeature(sketch, context.feature(context.integer(data, "support")),
         selection == null ? null : context.decodeSelection(selection),
         context.decodeVector(context.field(data, "supportXDirection")),
         context.number(data, "supportOffset"), context.boolean(data, "supportFlipped"), null,
         face == null ? null : DocumentCodec.decodeFingerprint(face, CadKit.ShapeKind.Face));
     }
-    var regionRecords:Null<Array<Dynamic>> = Reflect.field(data, "regions");
+    var regionRecords = context.optionalArray(data, "regions");
     if (regionRecords != null) {
       var names:Array<String> = [];
       for (name in regionRecords) names.push('$name');
       feature.restoreRegionSelection(names);
     }
-    var externalRecords:Null<Array<Dynamic>> = Reflect.field(data, "externals");
+    var externalRecords = context.optionalArray(data, "externals");
     if (externalRecords != null) {
       var externals:Array<ExternalGeometry> = [];
       for (value in externalRecords) {
-        var sourceValue:Dynamic = Reflect.field(value, "source");
-        var fingerprintValue:Dynamic = Reflect.field(value, "fingerprint");
+        var sourceValue = context.optionalField(value, "source");
+        var fingerprintValue = context.optionalField(value, "fingerprint");
         var kind = context.string(value, "kind");
         externals.push(new ExternalGeometry(context.string(value, "id"), kind, context.string(value, "shape"),
           sourceValue == null ? null : context.feature(context.integer(value, "source")), context.string(value, "mode"),
           context.integer(value, "axis"),
           fingerprintValue == null ? null : DocumentCodec.decodeFingerprint(fingerprintValue,
           kind == "vertex" ? CadKit.ShapeKind.Vertex : CadKit.ShapeKind.Edge),
-          Reflect.hasField(value, "group") ? context.string(value, "group") : ""));
+          context.has(value, "group") ? context.string(value, "group") : ""));
       }
       feature.restoreExternals(externals);
     }

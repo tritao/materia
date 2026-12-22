@@ -1,5 +1,11 @@
 package processkit.session;
 
+import materia.project.CanonicalJson;
+import std.Int64;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+
 /** A document-owned, time-based position track for one simulated robot joint. */
 class RobotMotionTrack {
   public final robotId:String;
@@ -31,47 +37,57 @@ class RobotMotionTrack {
   }
 
   public function record():Dynamic {
-    var result:Dynamic = {
-      version: 1,
-      robotId: robotId,
-      joint: joint,
-      loop: loop,
-      keys: [for (key in keys) {
-        time: key.time, position: key.position
-      }]
-    };
-    if (jointId != null) Reflect.setField(result, "jointId", jointId);
-    return result;
+    var recordFields:Array<JsonField> = [
+      new JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
+      new JsonField("robotId", JsonValue.Text(robotId)),
+      new JsonField("joint", JsonValue.Integer(Int64.ofInt(joint))),
+      new JsonField("loop", JsonValue.Bool(loop)),
+      new JsonField("keys", JsonValue.List([
+        for (key in keys) JsonValue.Object(JsonObject.of([
+          new JsonField("time", JsonValue.Number(key.time)),
+          new JsonField("position", JsonValue.Number(key.position))
+        ]))
+      ]))
+    ];
+    if (jointId != null) recordFields.push(new JsonField("jointId", JsonValue.Text(jointId)));
+    return JsonValue.Object(JsonObject.of(recordFields));
   }
 
   public static function decode(raw:Dynamic):Array<RobotMotionTrack> {
     if (raw == null) return [];
-    if (!(raw is Array)) throw "Robot motions must be an array";
+    var value:JsonValue = (raw is JsonValue) ? cast raw : CanonicalJson.toJsonValue(raw);
+    if (value == JsonValue.Null) return [];
+    var items = value.asList();
+    if (items == null) throw "Robot motions must be an array";
     var result:Array<RobotMotionTrack> = [];
     var seen = new Map<String, Bool>();
-    for (item in (cast raw:Array<Dynamic>)) {
-      fields(item, ["version", "robotId", "joint", "jointId", "loop", "keys"]);
-      if (Reflect.field(item, "version") != 1) throw "Unsupported robot motion version";
-      var robotId:Dynamic = Reflect.field(item, "robotId");
-      var jointId:Dynamic = Reflect.field(item, "jointId");
-      var joint:Dynamic = Reflect.field(item, "joint");
-      if (joint == null && jointId != null) joint = 0;
-      var loop:Dynamic = Reflect.field(item, "loop");
-      var rawKeys:Dynamic = Reflect.field(item, "keys");
-      if (!(robotId is String) || robotId == "" || !(joint is Int) || joint < 0 || joint >= 64 || !(loop is Bool)
-        || !(rawKeys is Array)
-        || (jointId != null && (!(jointId is String) || jointId == ""))) throw "Invalid robot motion header";
+    for (itemValue in items) {
+      var item = objectFields(itemValue, ["version", "robotId", "joint", "jointId", "loop", "keys"]);
+      if (item.int("version") != 1) throw "Unsupported robot motion version";
+      var robotId = item.string("robotId");
+      var jointIdValue = item.field("jointId");
+      var jointId:Null<String> = null;
+      if (jointIdValue != null && jointIdValue != JsonValue.Null) {
+        jointId = jointIdValue.asText();
+        if (jointId == null || jointId == "") throw "Invalid robot motion header";
+      }
+      var jointField = item.field("joint");
+      var joint:Null<Int> = jointField == null || jointField == JsonValue.Null
+        ? (jointId != null ? 0 : null) : item.int("joint");
+      var loop = item.bool("loop");
+      var rawKeys = item.array("keys");
+      if (robotId == null || robotId == "" || joint == null || joint < 0 || joint >= 64 || loop == null
+        || rawKeys == null) throw "Invalid robot motion header";
       var identity = robotId + ":" + (jointId != null ? jointId : '$joint');
       if (seen.exists(identity)) throw 'Duplicate robot motion "$identity"';
       seen.set(identity, true);
       var keys:Array<{time:Float, position:Float}> = [];
-      for (rawKey in (cast rawKeys:Array<Dynamic>)) {
-        fields(rawKey, ["time", "position"]);
-        var rawTime:Dynamic = Reflect.field(rawKey, "time");
-        var rawPosition:Dynamic = Reflect.field(rawKey, "position");
-        if ((!(rawTime is Int) && !(rawTime is Float)) || (!(rawPosition is Int) && !(rawPosition is Float)))
+      for (rawKeyValue in rawKeys) {
+        var rawKey = objectFields(rawKeyValue, ["time", "position"]);
+        var time = rawKey.number("time");
+        var position = rawKey.number("position");
+        if (time == null || position == null)
           throw "Robot motion keys need numeric time and position";
-        var time:Float = cast rawTime, position:Float = cast rawPosition;
         if (!Math.isFinite(time) || !Math.isFinite(position)
           || time < 0 || (keys.length == 0 && time != 0) || (keys.length > 0 && time <= keys[keys.length
           - 1].time)) throw "Robot motion keys need finite positions and increasing times starting at zero";
@@ -86,8 +102,10 @@ class RobotMotionTrack {
     return result;
   }
 
-  static function fields(value:Dynamic, allowed:Array<String>):Void {
-    if (value == null || (value is Array) || (value is String)) throw "Robot motion needs an object";
-    for (name in Reflect.fields(value)) if (allowed.indexOf(name) < 0) throw 'Unknown robot motion field "$name"';
+  static function objectFields(value:JsonValue, allowed:Array<String>):JsonObject {
+    var obj = value.asObject();
+    if (obj == null) throw "Robot motion needs an object";
+    for (entry in obj) if (allowed.indexOf(entry.name) < 0) throw 'Unknown robot motion field "${entry.name}"';
+    return obj;
   }
 }

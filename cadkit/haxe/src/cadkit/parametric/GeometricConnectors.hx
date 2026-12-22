@@ -219,18 +219,21 @@ class GeometricConnectors {
   public static function reference(connector:AssemblyConnector):Null<GeometricConnector> {
     var text = connector.reference;
     if (text == null) return null;
-    var record:Dynamic = switch std.json.Json.parse(text) {
-      case Ok(value): DocumentCodec.fromJson(value);
+    var record = switch std.json.Json.parse(text) {
+      case Ok(value): value.asObject();
       case Err(_): null;
     };
-    if (record == null || Reflect.field(record, "format") != REFERENCE_FORMAT) return null;
-    var kind = Reflect.field(record, "kind") == "edge" ? CadKit.ShapeKind.Edge : CadKit.ShapeKind.Face;
-    var feature:String = Reflect.field(record, "feature");
-    var direction:Array<Float> = Reflect.field(record, "direction");
-    var radius:Float = Reflect.field(record, "radius");
-    var flip:Null<Bool> = Reflect.field(record, "flip");
+    if (record == null || record.string("format") != REFERENCE_FORMAT) return null;
+    var kind = record.string("kind") == "edge" ? CadKit.ShapeKind.Edge : CadKit.ShapeKind.Face;
+    var feature = record.string("feature");
+    var directionList = record.array("direction");
+    var radius = record.number("radius");
+    var fingerprintField = record.field("fingerprint");
+    if (feature == null || directionList == null || radius == null || fingerprintField == null) return null;
+    var direction = [for (v in directionList) v.asNumber() ?? 0.0];
+    var flip = record.bool("flip");
     return new GeometricConnector(connector.name,
-      DocumentCodec.decodeFingerprint(Reflect.field(record, "fingerprint"), kind),
+      DocumentCodec.decodeFingerprint(fingerprintField, kind),
       featureKind(feature),
       direction,
       radius,
@@ -546,17 +549,27 @@ class GeometricConnectors {
   }
 
   static function parseDescriptors(text:String):Array<GeometricCandidate> {
-    var records:Array<Dynamic> = DocumentCodec.parseJson(text);
-    return [for (record in records) {
-      var origin:Array<Float> = Reflect.field(record, "origin"),
-        direction:Array<Float> = Reflect.field(record,
-          "direction");
-      var reference:Null<Array<Float>> = Reflect.field(record, "reference");
-      var radius:Float = Reflect.field(record, "radius"), signed:Bool = Reflect.field(record, "signed") == true;
-      var index:Int = Reflect.field(record, "index"), feature:String = Reflect.field(record, "feature");
+    var records = std.json.Json.parse(text).unwrap().asList();
+    if (records == null) throw "Face descriptors must be a JSON array";
+    return [for (recordValue in records) {
+      var record = recordValue.asObject();
+      if (record == null) throw "Face descriptor entry must be a JSON object";
+      var originList = record.array("origin");
+      var directionList = record.array("direction");
+      var refList = record.array("reference");
+      var radius = record.number("radius");
+      var index = record.int("index");
+      var feature = record.string("feature");
+      var fingerprintField = record.field("fingerprint");
+      if (originList == null || directionList == null || radius == null || index == null || feature == null
+        || fingerprintField == null) throw "Malformed face descriptor entry";
+      var origin = [for (v in originList) v.asNumber() ?? 0.0];
+      var direction = [for (v in directionList) v.asNumber() ?? 0.0];
+      var reference:Null<Array<Float>> = refList == null ? null : [for (v in refList) v.asNumber() ?? 0.0];
+      var signed = record.bool("signed") == true;
       new GeometricCandidate(index,
         new GeometricFeature(featureKind(feature), origin, direction, reference, radius, signed),
-        DocumentCodec.decodeFingerprint(Reflect.field(record, "fingerprint"), CadKit.ShapeKind.Face));
+        DocumentCodec.decodeFingerprint(fingerprintField, CadKit.ShapeKind.Face));
     }];
   }
 

@@ -156,7 +156,7 @@ class AssemblyModel {
         throw 'Assembly joint "$jointId" is not a movable tree joint';
       if (driven && joint.passive == true) throw 'Passive assembly joint "$jointId" cannot be driven';
       if (driven) joint.driven = true;
-      else Reflect.deleteField(joint, "driven");
+      else joint.driven = null;
       solved = null;
       return;
     }
@@ -169,7 +169,7 @@ class AssemblyModel {
       if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
         || (passive && joint.driven == true)) throw 'Assembly joint "$jointId" cannot be passive';
       if (passive) joint.passive = true;
-      else Reflect.deleteField(joint, "passive");
+      else joint.passive = null;
       solved = null;
       return;
     }
@@ -199,7 +199,7 @@ class AssemblyModel {
     for (joint in data.joints) if (joint.id == jointId) {
       if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
         throw 'Assembly joint "$jointId" cannot carry a bias force';
-      if (force == 0) Reflect.deleteField(joint, "biasForce");
+      if (force == 0) joint.biasForce = null;
       else joint.biasForce = force;
       solved = null;
       return;

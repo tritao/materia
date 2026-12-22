@@ -422,8 +422,9 @@ class ConstrainedSketchSmoke {
     failed = false;
     var widthRemovalError = "";
     try feature.removeConstraint("width") catch (error:Dynamic) {
-      var detail:Dynamic = Reflect.field(error, "message");
-      widthRemovalError = detail == null ? '$error' : cast detail;
+      widthRemovalError = (error is cadkit.parametric.ParametricError)
+        ? (cast error:cadkit.parametric.ParametricError).message : (error is Exception)
+        ? (cast error:Exception).message : '$error';
       failed = widthRemovalError.indexOf("named parameter width") >= 0;
     }
     check(failed

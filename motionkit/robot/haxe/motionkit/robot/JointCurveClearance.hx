@@ -60,9 +60,8 @@ class JointCurveClearance implements JointPathClearanceProof {
       policy:Null<Transform3->Bool>,
       guard:Null<(Transform3, Float) -> Bool>):Bool return this.world == world
     && this.contact == contact
-    && (this.policy == null ? policy == null : policy != null && Reflect.compareMethods(this.policy,
-    policy)) && (this.guard == null ? guard == null : guard != null && Reflect.compareMethods(this.guard,
-    guard));
+    && (this.policy == null ? policy == null : policy != null && this.policy == policy)
+    && (this.guard == null ? guard == null : guard != null && this.guard == guard);
   public function covers(path:JointPathSamples, tolerance:Array<Float>):Bool {
     if (!checked || failedSpan >= 0 || tolerance == null || tolerance.length != this.tolerance.length
       || path.s.length != snapshot.s.length || path.jointCount != snapshot.jointCount) return false;

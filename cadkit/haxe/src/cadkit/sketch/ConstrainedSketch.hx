@@ -89,14 +89,14 @@ class ConstrainedSketch {
   }
 
   public function removeConstraint(id:String):Void {
-    removeById(constraintValues, id, "constraint");
+    removeById(constraintValues, id, c -> c.id, "constraint");
   }
 
   public function removeEntity(id:String):Void {
     for (constraint in constraintValues)
       if (constraint.first == id || constraint.second == id || constraint.third == id)
         throw "entity is referenced by constraint: " + constraint.id;
-    removeById(entityValues, id, "entity");
+    removeById(entityValues, id, e -> e.id, "entity");
   }
 
   public function removePoint(id:String):Void {
@@ -106,24 +106,24 @@ class ConstrainedSketch {
     for (constraint in constraintValues)
       if (constraint.first == id || constraint.second == id || constraint.third == id)
         throw "point is referenced by constraint: " + constraint.id;
-    removeById(pointValues, id, "point");
+    removeById(pointValues, id, p -> p.id, "point");
   }
 
   public function replaceConstraint(value:SketchConstraint):Void {
-    replaceById(constraintValues, value.id, value, "constraint");
+    replaceById(constraintValues, value.id, value, c -> c.id, "constraint");
   }
 
   public function replacePoint(value:SketchPoint):Void {
-    replaceById(pointValues, value.id, value, "point");
+    replaceById(pointValues, value.id, value, p -> p.id, "point");
   }
 
   public function replaceEntity(value:SketchEntity):Void {
-    replaceById(entityValues, value.id, value, "entity");
+    replaceById(entityValues, value.id, value, e -> e.id, "entity");
   }
 
-  private function removeById<T>(values:Array<T>, id:String, kind:String):Void {
+  private function removeById<T>(values:Array<T>, id:String, idOf:T->String, kind:String):Void {
     for (index in 0...values.length) {
-      if (Reflect.field(values[index], "id") == id) {
+      if (idOf(values[index]) == id) {
         values.splice(index, 1);
         usedIds.remove(id);
         return;
@@ -132,9 +132,9 @@ class ConstrainedSketch {
     throw "unknown sketch " + kind + ": " + id;
   }
 
-  private function replaceById<T>(values:Array<T>, id:String, value:T, kind:String):Void {
+  private function replaceById<T>(values:Array<T>, id:String, value:T, idOf:T->String, kind:String):Void {
     for (index in 0...values.length) {
-      if (Reflect.field(values[index], "id") == id) {
+      if (idOf(values[index]) == id) {
         values[index] = value;
         return;
       }

@@ -5,6 +5,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Definition;
 import cadkit.parametric.Document;
+import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.DocumentId;
 import cadkit.parametric.Element;
 import cadkit.parametric.ElementId;
@@ -21,8 +22,6 @@ import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.LevelBoxFeature;
 import std.Int64;
 import std.json.Json;
-import std.json.JsonField;
-import std.json.JsonObject;
 import std.json.JsonValue;
 import std.text.StringBuilder;
 
@@ -585,11 +584,9 @@ private class Ifc4Document {
   }
 
   function propertySetFor(property:TypedProperty):String {
-    var fromMetadata = property.metadata == null ? null : Reflect.field(property.metadata, "propertySet");
-    if ((fromMetadata is String)) {
-      var name:String = cast fromMetadata;
-      if (name.trim() != "") return name;
-    }
+    var meta = property.metadata == null ? null : DocumentCodec.toJsonValue(property.metadata).asObject();
+    var name = meta == null ? null : meta.string("propertySet");
+    if (name != null && name.trim() != "") return name;
     if (property.name.startsWith("ifc.Pset_")) {
       var separator = property.name.indexOf(".", 4);
       if (separator >= 0) return property.name.substring(4, separator);
@@ -599,7 +596,8 @@ private class Ifc4Document {
 
   function propertyOutputName(property:TypedProperty):String {
     var setName = propertySetFor(property);
-    var metadataSet = property.metadata == null ? null : Reflect.field(property.metadata, "propertySet");
+    var meta = property.metadata == null ? null : DocumentCodec.toJsonValue(property.metadata).asObject();
+    var metadataSet = meta == null ? null : meta.string("propertySet");
     if (metadataSet == setName) return afterLastDot(property.name);
     if (property.name.startsWith("ifc." + setName + ".")) return afterLastDot(property.name);
     return property.name;
@@ -607,14 +605,19 @@ private class Ifc4Document {
 
   function propertyNominalValue(property:TypedProperty):Null<String> {
     var value:Dynamic = property.value;
-    var metadata = property.metadata;
-    var sourceType:Dynamic = metadata == null ? null : Reflect.field(metadata, "sourceType");
-    if (value != null && Reflect.isObject(value)
-      && Reflect.hasField(value, "wrappedValue")) value = Reflect.field(value,
-      "wrappedValue");
-    if ((sourceType is String)
-      && std.regex.Regex.compile("^Ifc[A-Za-z0-9]+$").unwrap().isMatch(cast sourceType)) return cast(sourceType,
-      String).toUpperCase() + "(" + rawStepValue(value) + ")";
+    var meta = property.metadata == null ? null : DocumentCodec.toJsonValue(property.metadata).asObject();
+    var sourceType = meta == null ? null : meta.string("sourceType");
+    if (value != null && !(value is Bool) && !(value is Int) && !(value is Float) && !(value is String)
+      && !(value is Array) && !(value is PersistentReference) && !(value is Placement)) {
+      var valueObj = DocumentCodec.toJsonValue(value).asObject();
+      if (valueObj != null && valueObj.has("wrappedValue")) {
+        var wrapped = valueObj.field("wrappedValue");
+        value = wrapped == null ? null : DocumentCodec.fromJson(wrapped);
+      }
+    }
+    if (sourceType != null
+      && std.regex.Regex.compile("^Ifc[A-Za-z0-9]+$").unwrap().isMatch(sourceType)) return sourceType.toUpperCase()
+      + "(" + rawStepValue(value) + ")";
     return switch property.type {
       case TypedProperty.TypeBoolean:
         "IFCBOOLEAN(" + (value == true ? ".T." : ".F.") + ")";
@@ -656,20 +659,7 @@ private class Ifc4Document {
     return IfcStepWriter.string(jsonString(value));
   }
 
-  static function jsonString(value:Dynamic):String return Json.print(toJsonValue(value));
-
-  static function toJsonValue(value:Dynamic):JsonValue {
-    if (value == null) return JsonValue.Null;
-    if ((value is JsonValue)) return cast value;
-    if ((value is Bool)) return JsonValue.Bool(cast value);
-    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if ((value is Float)) return JsonValue.Number(cast value);
-    if ((value is String)) return JsonValue.Text(cast value);
-    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
-      toJsonValue(item)]);
-    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
-      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
-  }
+  static function jsonString(value:Dynamic):String return Json.print(DocumentCodec.toJsonValue(value));
 
   function isInternalProperty(name:String):Bool {
     return name == "bim.class"

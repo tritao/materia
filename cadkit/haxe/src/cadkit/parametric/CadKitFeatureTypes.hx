@@ -1,5 +1,9 @@
 package cadkit.parametric;
 
+import std.Int64;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 import cadkit.modeling.Plane;
@@ -73,19 +77,24 @@ private class PlaceCodec extends CoreCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var place:PlaceFeature = cast feature;
-    var data:Dynamic = {
-      source: context.featureId(place.source), x: place.x.value, y: place.y.value, z: place.z.value,
-      xDirection: context.encodeVector(place.xDirection), normal: context.encodeVector(place.normal)
-    };
-    if (place.datum != null) Reflect.setField(data, "datum", context.encodeElementReference(place.datum));
-    return data;
+    var fields:Array<JsonField> = [
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(place.source)))),
+      new JsonField("x", JsonValue.Number(place.x.value)),
+      new JsonField("y", JsonValue.Number(place.y.value)),
+      new JsonField("z", JsonValue.Number(place.z.value)),
+      new JsonField("xDirection", DocumentCodec.toJsonValue(context.encodeVector(place.xDirection))),
+      new JsonField("normal", DocumentCodec.toJsonValue(context.encodeVector(place.normal)))
+    ];
+    if (place.datum != null) fields.push(new JsonField("datum",
+      DocumentCodec.toJsonValue(context.encodeElementReference(place.datum))));
+    return JsonValue.Object(JsonObject.of(fields));
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var datum:Dynamic = Reflect.field(data, "datum");
+    var datum = context.optionalField(data, "datum");
     return new PlaceFeature(context.feature(context.number(data, "source").toInt()),
       new Plane(new Vector(context.number(data, "x"), context.number(data, "y"), context.number(data, "z")),
-      context.decodeVector(Reflect.field(data, "xDirection")), context.decodeVector(Reflect.field(data, "normal"))),
+      context.decodeVector(context.field(data, "xDirection")), context.decodeVector(context.field(data, "normal"))),
       datum == null ? null : context.decodeElementReference(datum));
   }
 }
@@ -108,9 +117,9 @@ private class PolygonCodec extends CoreCodec {
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
     return new PolygonFeature([for (p in context.array(data, "points")) new Vector(context.number(p, "x"),
       context.number(p, "y"), 0)],
-      new Plane(context.decodeVector(Reflect.field(data, "origin")),
-      context.decodeVector(Reflect.field(data, "xDirection")),
-      context.decodeVector(Reflect.field(data, "normal"))));
+      new Plane(context.decodeVector(context.field(data, "origin")),
+      context.decodeVector(context.field(data, "xDirection")),
+      context.decodeVector(context.field(data, "normal"))));
 }
 
 private class ProfileCodec extends CoreCodec {
@@ -147,8 +156,8 @@ private class ProfileCodec extends CoreCodec {
     var edges:Array<ProfileEdge> = [for (row in context.array(data, "edges")) {
       var name = context.string(row, "name");
       Named(name, switch context.string(row, "kind") {
-        case "line": Straight(at(Reflect.field(row, "from")), at(Reflect.field(row, "to")));
-        case "arc": Arc(at(Reflect.field(row, "centre")), context.number(row, "radius"), context.number(row, "start"),
+        case "line": Straight(at(context.field(row, "from")), at(context.field(row, "to")));
+        case "arc": Arc(at(context.field(row, "centre")), context.number(row, "radius"), context.number(row, "start"),
           context.number(row, "end"),
           context.boolean(row, "clockwise"));
         case "spline": Spline([for (point in context.array(row, "points")) at(point)]);
@@ -159,8 +168,8 @@ private class ProfileCodec extends CoreCodec {
       name: context.string(row, "name"),
       value: context.number(row, "value")
     }];
-    return new ProfileFeature(edges, new Plane(context.decodeVector(Reflect.field(data, "origin")),
-      context.decodeVector(Reflect.field(data, "xDirection")), context.decodeVector(Reflect.field(data, "normal"))),
+    return new ProfileFeature(edges, new Plane(context.decodeVector(context.field(data, "origin")),
+      context.decodeVector(context.field(data, "xDirection")), context.decodeVector(context.field(data, "normal"))),
       dimensions);
   }
 }
@@ -213,8 +222,8 @@ private class CylinderAlongCodec extends CoreCodec {
   }
 
   override public function decode(data:Dynamic,
-      context:FeatureCodecContext):Feature return new CylinderAlongFeature(context.decodeVector(Reflect.field(data,
-    "origin")), context.decodeVector(Reflect.field(data, "axis")), context.number(data, "radius"),
+      context:FeatureCodecContext):Feature return new CylinderAlongFeature(context.decodeVector(context.field(data,
+    "origin")), context.decodeVector(context.field(data, "axis")), context.number(data, "radius"),
     context.number(data, "from"), context.number(data, "to"));
 }
 
@@ -229,7 +238,7 @@ private class SphereCodec extends CoreCodec {
   }
 
   override public function decode(data:Dynamic,
-      context:FeatureCodecContext):Feature return new SphereFeature(context.decodeVector(Reflect.field(data, "centre")),
+      context:FeatureCodecContext):Feature return new SphereFeature(context.decodeVector(context.field(data, "centre")),
     context.number(data, "radius"));
 }
 
@@ -274,7 +283,7 @@ private class HolesCodec extends CoreCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var specs:Array<HoleSpec> = switch JsonWire.decode<Array<HoleSpec>>(DocumentCodec.wireText(Reflect.field(data,
+    var specs:Array<HoleSpec> = switch JsonWire.decode<Array<HoleSpec>>(DocumentCodec.wireText(context.field(data,
       "holes"))) {
         case Ok(value): value;
         case Err(error): throw new WireFailure(error);
@@ -304,9 +313,9 @@ private class StrokeTextCodec extends CoreCodec {
   }
 
   override public function decode(data:Dynamic,
-      context:FeatureCodecContext):Feature return new StrokeTextFeature('${Reflect.field(data, "text")}',
+      context:FeatureCodecContext):Feature return new StrokeTextFeature(context.string(data, "text"),
     context.number(data, "height"), context.number(data, "stroke"), context.number(data, "z0"),
-    context.number(data, "z1"), Reflect.field(data, "mirror") == true, context.number(data, "x"),
+    context.number(data, "z1"), context.optionalBool(data, "mirror", false), context.number(data, "x"),
     context.number(data, "y"),
     context.number(data, "rotation"));
 }
@@ -352,9 +361,9 @@ private class FaceDetailCodec extends CoreCodec {
     var d:Dynamic = context.field(data, "detail");
     var detail:FaceDetail = switch context.string(d, "kind") {
       case "thread":
-        var length:Null<Float> = Reflect.field(d, "length");
+        var length = context.optionalNumber(d, "length");
         var data:materia.project.ThreadSpecData =
-          switch JsonWire.decode<materia.project.ThreadSpecData>(DocumentCodec.wireText(Reflect.field(d, "thread"))) {
+          switch JsonWire.decode<materia.project.ThreadSpecData>(DocumentCodec.wireText(context.field(d, "thread"))) {
             case Ok(value): value;
             case Err(error): throw new WireFailure(error);
           };
@@ -366,13 +375,13 @@ private class FaceDetailCodec extends CoreCodec {
         Surface(Graduation(context.integer(d, "divisions"), context.integer(d, "every"), context.number(d, "slant"),
           context.number(d, "endRadius")));
       case "display":
-        var rows:Array<Dynamic> = context.field(d, "bindings");
+        var rows = context.array(d, "bindings");
         Surface(Display(new cadkit.threads.SurfaceDetail.DisplaySpec(context.number(d, "width"),
           context.number(d, "height"),
           context.number(d, "offsetX"), context.number(d, "offsetY"), context.string(d, "source"),
           context.string(d, "profile"),
-          [for (row in rows) new cadkit.threads.SurfaceDetail.DisplayBinding('${Reflect.field(row, "signal")}',
-          '${Reflect.field(row, "joint")}')],
+          [for (row in rows) new cadkit.threads.SurfaceDetail.DisplayBinding(context.string(row, "signal"),
+          context.string(row, "joint"))],
           context.string(d, "channel"), context.boolean(d, "round"))));
       case other:
         throw new ParametricError('unknown face detail "$other"');

@@ -364,14 +364,19 @@ class ModelCodecAndImportTests {
     var mechanicalRecord = jsonObject(encoded.toString());
     check(!mechanicalRecord.has("mobileBase") && !mechanicalRecord.has("forkMechanism"),
       "the canonical mechanical model has no interpretation fields");
-    var wrongVersion = robotkit.profile.RobotProfileCodec.toRecord(restoredProfile);
-    Reflect.setField(wrongVersion, "schemaVersion", 0);
+    var parsedProfileJson = robotkit.profile.RobotProfileCodec.toJson(restoredProfile).asObject();
+    if (parsedProfileJson == null) throw "Expected profile JSON object";
+    var profileJson = parsedProfileJson;
+    function withSchemaVersion(version:Int):std.json.JsonValue return std.json.JsonValue.Object(std.json.JsonObject.of([
+      for (entry in profileJson)
+        new std.json.JsonField(entry.name,
+        entry.name == "schemaVersion" ? std.json.JsonValue.Integer(std.Int64.ofInt(version)) : entry.value)
+    ]));
     var oldProfileError = "";
-    try robotkit.profile.RobotProfileCodec.fromRecord(wrongVersion) catch (error:Dynamic) oldProfileError =
+    try robotkit.profile.RobotProfileCodec.fromRecord(withSchemaVersion(0)) catch (error:Dynamic) oldProfileError =
       '$error';
-    Reflect.setField(wrongVersion, "schemaVersion", 99);
     var futureProfileError = "";
-    try robotkit.profile.RobotProfileCodec.fromRecord(wrongVersion) catch (error:Dynamic) futureProfileError =
+    try robotkit.profile.RobotProfileCodec.fromRecord(withSchemaVersion(99)) catch (error:Dynamic) futureProfileError =
       '$error';
     check(oldProfileError == "Unsupported RobotProfile schema version" && futureProfileError == oldProfileError,
       "all unsupported profile versions have one rejection message");

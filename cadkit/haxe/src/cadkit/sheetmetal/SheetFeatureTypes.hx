@@ -397,7 +397,7 @@ private class SheetHolesCodec extends SheetCodec {
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
     var specs:Array<cadkit.parametric.HoleSpec> =
-      switch JsonWire.decode<Array<cadkit.parametric.HoleSpec>>(DocumentCodec.wireText(Reflect.field(data, "holes"))) {
+      switch JsonWire.decode<Array<cadkit.parametric.HoleSpec>>(DocumentCodec.wireText(context.field(data, "holes"))) {
         case Ok(value): value;
         case Err(error): throw new WireFailure(error);
       };

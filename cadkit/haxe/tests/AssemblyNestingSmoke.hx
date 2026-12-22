@@ -117,14 +117,21 @@ class AssemblyNestingSmoke {
     AssemblyDefinitionCodec.validateState(unjoined, groupPose);
     if (Math.abs(new AssemblyState(unjoined, groupPose).worldPose("module/body").x - 200)
       > 1e-9) throw "Saved subassembly root pose did not reach its flattened member";
-    var legacy:Dynamic = DocumentCodec.parseJson(std.json.Json.print(DocumentCodec.toJsonValue(handBuilt)));
-    Reflect.setField(legacy, "schemaVersion", 1);
-    reject(() -> AssemblyDefinitionCodec.decode(std.json.Json.print(DocumentCodec.toJsonValue(legacy))),
+    var legacy = DocumentCodec.toJsonValue(handBuilt).asObject();
+    if (legacy == null) throw "Expected assembly definition object";
+    var legacyJson = std.json.JsonValue.Object(std.json.JsonObject.of([
+      for (entry in legacy) new std.json.JsonField(entry.name,
+        entry.name == "schemaVersion" ? std.json.JsonValue.Integer(std.Int64.ofInt(1)) : entry.value)
+    ]));
+    reject(() -> AssemblyDefinitionCodec.decode(std.json.Json.print(legacyJson)),
       "old JSON assembly definition");
-    var oldState:Dynamic = DocumentCodec.parseJson(std.json.Json.print(DocumentCodec.toJsonValue(saved)));
-    Reflect.setField(oldState, "schemaVersion", 1);
-    reject(() -> AssemblyDefinitionCodec.decodeState(restored,
-      std.json.Json.print(DocumentCodec.toJsonValue(oldState))),
+    var oldState = DocumentCodec.toJsonValue(saved).asObject();
+    if (oldState == null) throw "Expected assembly state object";
+    var oldStateJson = std.json.JsonValue.Object(std.json.JsonObject.of([
+      for (entry in oldState) new std.json.JsonField(entry.name,
+        entry.name == "schemaVersion" ? std.json.JsonValue.Integer(std.Int64.ofInt(1)) : entry.value)
+    ]));
+    reject(() -> AssemblyDefinitionCodec.decodeState(restored, std.json.Json.print(oldStateJson)),
       "old JSON assembly state");
     var nestedAssemblies = nested.assemblies;
     if (nestedAssemblies == null) throw "Expected nested assemblies";

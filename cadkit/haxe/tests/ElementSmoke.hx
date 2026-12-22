@@ -199,23 +199,45 @@ class ElementSmoke {
     check(cloned.id.value != persisted.id.value && cloned.elementAt(0).id.value == persistedElement.id.value,
       "cloning assigns a document identity distinct from opening");
 
-    var unsupportedVersion:Dynamic = DocumentCodec.parseJson(encoded);
-    Reflect.setField(unsupportedVersion, "version", 99);
+    var parsedDoc = Json.parse(encoded).unwrap().asObject();
+    if (parsedDoc == null) throw "Expected document JSON object";
+    var unsupportedVersion = std.json.JsonValue.Object(std.json.JsonObject.of([
+      for (entry in parsedDoc) new std.json.JsonField(entry.name,
+        entry.name == "version" ? std.json.JsonValue.Integer(std.Int64.ofInt(99)) : entry.value)
+    ]));
     failed = false;
-    try DocumentCodec.decode(Json.print(DocumentCodec.toJsonValue(unsupportedVersion))) catch (error:Dynamic) failed =
-      true;
+    try DocumentCodec.decode(Json.print(unsupportedVersion)) catch (error:Dynamic) failed = true;
     check(failed, "unsupported document versions are rejected");
-    var duplicateIds:Dynamic = DocumentCodec.parseJson(encoded);
-    var duplicateRecords:Array<Dynamic> = cast Reflect.field(duplicateIds, "elements");
-    duplicateRecords.push({id: persistedElement.id.value, name: "Duplicate", output: persistedBox.id.toInt()});
+    var duplicateIds = std.json.JsonValue.Object(std.json.JsonObject
+      .of([for (entry in parsedDoc) new std.json.JsonField(entry.name, entry.name == "elements" ? {
+        var elems = (entry.value.asList() ?? []).copy();
+        elems.push(DocumentCodec.toJsonValue({
+          id: persistedElement.id.value,
+          name: "Duplicate",
+          output: persistedBox.id.toInt()
+        }));
+        std.json.JsonValue.List(elems);
+      } : entry.value)]));
     failed = false;
-    try DocumentCodec.decode(Json.print(DocumentCodec.toJsonValue(duplicateIds))) catch (error:Dynamic) failed = true;
+    try DocumentCodec.decode(Json.print(duplicateIds)) catch (error:Dynamic) failed = true;
     check(failed, "duplicate persisted element IDs are rejected");
-    var dangling:Dynamic = DocumentCodec.parseJson(encoded);
-    var danglingRecords:Array<Dynamic> = cast Reflect.field(dangling, "elements");
-    Reflect.setField(danglingRecords[0], "output", 9999);
+    var dangling = std.json.JsonValue.Object(std.json.JsonObject
+      .of([for (entry in parsedDoc) new std.json.JsonField(entry.name, entry.name == "elements" ? {
+        var elems = entry.value.asList() ?? [];
+        var updated:Array<std.json.JsonValue> = [];
+        for (i in 0...elems.length) {
+          if (i == 0) {
+            var firstObj = elems[i].asObject();
+            updated.push(firstObj == null ? elems[i] : std.json.JsonValue.Object(std.json.JsonObject.of([
+              for (f in firstObj) new std.json.JsonField(f.name,
+                f.name == "output" ? std.json.JsonValue.Integer(std.Int64.ofInt(9999)) : f.value)
+            ])));
+          } else updated.push(elems[i]);
+        }
+        std.json.JsonValue.List(updated);
+      } : entry.value)]));
     failed = false;
-    try DocumentCodec.decode(Json.print(DocumentCodec.toJsonValue(dangling))) catch (error:Dynamic) failed = true;
+    try DocumentCodec.decode(Json.print(dangling)) catch (error:Dynamic) failed = true;
     check(failed, "dangling persisted element outputs are rejected");
 
     cloned.close();

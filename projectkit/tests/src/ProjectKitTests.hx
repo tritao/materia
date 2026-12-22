@@ -2373,7 +2373,7 @@ class ProjectKitTests {
       "machining jobs do not save driver microstepping");
     job.controller = {stepTickHz: 0};
     rejects(() -> SceneArtifact.encode(data), "machining controller with no step rate");
-    Reflect.deleteField(job, "controller");
+    job.controller = null;
     var bare = SceneArtifact.decode(SceneArtifact.encode(data)).machining;
     check(bare != null && bare.controller == null, "a job names no controller unless it is given one");
     job.controller = {stepTickHz: 40000};
