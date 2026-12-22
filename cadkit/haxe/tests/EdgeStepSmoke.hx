@@ -97,28 +97,29 @@ class EdgeStepSmoke {
     }
     var sawSizes = sizes(Part.prism(profile, 0, 10)), diagonal = Math.sqrt(2);
     check(sawSizes.filter(h -> near(h, diagonal)).length >= 30, 'sawtooth tips and roots fade as 1.41 mm steps');
-    // A bolt head's hexagon (5 mm sides, 10 mm tall): adjacent sides turn 60 degrees, so nothing is a step. Each side edge
-    // lies between two alike 5 mm sides, a run of size 2.5; each 5 mm cap edge's own extent gives 2.5 too.
+    // A bolt head's hexagon (5 mm sides, 10 mm tall): adjacent sides turn 60 degrees, so nothing is a step, and every edge
+    // keeps its own length.
     var hexagon = [for (k in 0...6) new Vector(5 * Math.cos(k * Math.PI / 3), 5 * Math.sin(k * Math.PI / 3), 0)];
     var hexSizes = sizes(Part.prism(hexagon, 0, 10));
-    check(hexSizes.length > 0 && hexSizes.filter(h -> !near(h, 2.5)).length == 0,
-      'every hexagon edge fades at 2.5, got $hexSizes');
-    // A 1 mm plate: its outline lies beside the 20 mm top or bottom, which is no run, so it keeps the size of its own
-    // 20 mm length; only its 1 mm upright corners are that small.
+    check(hexSizes.filter(h -> near(h, 2.5)).length >= 12 && hexSizes.filter(h -> near(h, 5.0)).length >= 6
+      && hexSizes.filter(h -> !near(h, 2.5) && !near(h, 5.0)).length == 0,
+      'hexagon edges keep their own length, got $hexSizes');
+    // A 1 mm plate: its outline keeps the size of its own 20 mm length; only its 1 mm upright corners are small.
     var thin = sizes(Part.box(20, 20, 1));
     check(thin.filter(h -> near(h, 10.0)).length >= 8 && thin.filter(h -> !near(h, 10.0) && !near(h, 0.5)).length == 0,
       'a plate keeps its outline at its own length, got $thin');
-    // A chamfer between two wide faces is no run: its 8 mm edges keep their own length, not the 1.41 mm chamfer width.
+    // Chamfer edges, 8 mm long, keep their own length, not the 1.41 mm chamfer width.
     var chamferEdges = Selection.from(box.shape, Edge), cham = box.chamfer(chamferEdges, 1.0);
     chamferEdges.close();
     check(sizes(cham).filter(h -> near(h, 4.0)).length >= 12, 'chamfer edges keep their own length');
-    check(sizes(box).filter(h -> !near(h, 5.0)).length == 0, 'a 10 mm box: runs of alike faces, and edges 10 mm long');
-    // A strip with a row of 3 mm holes: each rim is a dot below a couple of pixels, whatever the strip's faces: at most
-    // its 1.5 (and its 2 mm wall beside the strip's top makes a run of 1, which fades it sooner).
+    check(sizes(box).filter(h -> !near(h, 5.0)).length == 0, 'a box keeps its 10 mm edges');
+    // A strip with a row of 3 mm holes: each rim is a dot below a couple of pixels, whatever the strip's faces.
     var holes = [for (k in 0...10) Part.cylinderSpan(1.5, -1, 3).translated(new Vector(-45 + 10 * k, 0, 0))];
     var strip = Part.box(100, 10, 2).subtractAll(holes);
     var stripSizes = sizes(strip);
-    check(stripSizes.filter(h -> h > 0.0 && h <= 1.5 + 1e-6).length >= 20, 'hole rims fade by their 3 mm diameter');
+    // Its extent is the diagonal of its 3 mm square bounds, a little less where the tessellation misses the extremes.
+    check(stripSizes.filter(h -> h > 2.0 && h <= 1.5 * Math.sqrt(2) + 1e-6).length >= 20,
+      'hole rims fade by their own extent');
     check(stripSizes.filter(h -> near(h, 50.0)).length >= 2, "the strip's long outline keeps its own length");
     // Sizes keep every step's height.
     check(sizes(raised).filter(h -> near(h, 0.05)).length >= 8, 'step sizes are the step heights');

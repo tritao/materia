@@ -56,24 +56,15 @@ class MeshFeatureEdges {
       edgeIds:Null<Bytes>):Array<Float> return analyse(vertices, indices, vertexCount, indexCount, triangleFaces,
     edgeSegments, edgeIds, false);
 
-  /** Within a run of repeated detail, the wider of an edge's two faces is at most this many times the narrower. */
-  static inline var RUN_RATIO = 4.0;
-
-  /** Pixels two lines need between them to read as two: an edge in a run fades below this many pixels of spacing. */
+  /** Pixels an edge must span to read as a line: one smaller than this is a dot, and fades. */
   static inline var READABLE_PIXELS = 2.0;
-
-  /** Boundary segments within this angle of an edge run along it, for measuring a face's width (cos 15 degrees). */
-  static inline var ALONG_COS = 0.9659258262890683;
 
   /**
    * The size each segment of `edgeSegments` needs on screen to draw fully, in mesh units; it draws in proportion below
    * that, and 0 means it always draws fully (app/plans/EDGE_SIGNIFICANCE.md, EDGE_DENSITY.md). A step edge's size is its
-   * height (`steps`). A corner in a run of repeated detail (teeth, grooves, ribs, a bolt head's sides) is one whose two
-   * faces are both narrow across it and alike, the wider at most `RUN_RATIO` times the narrower: its size is the narrower
-   * width over `READABLE_PIXELS`, so lines closer than that many pixels fade. A corner beside a wide face (a plate's end,
-   * a chamfer, a rib's top) is no run. Every B-rep edge also needs its own extent over `READABLE_PIXELS`: a hole's rim or a
-   * short edge under a couple of pixels across is a dot, and fades. The smallest of these sizes rules; a long edge that
-   * is neither a step nor in a run draws fully. `faces`, when given, receives each segment's two faces (as
+   * height (`steps`). Every B-rep edge also needs its own extent over `READABLE_PIXELS`: a hole's rim or a short edge
+   * under a couple of pixels across is a dot, and fades. The smaller of the two rules. Lines that crowd each other are the
+   * renderer's to limit, on screen. `faces`, when given, receives each segment's two faces (as
    * `triangleFaces` numbers them, -1 where fewer): what the renderer matches against the face each pixel shows.
    */
   public static function sizes(vertices:Bytes,
@@ -93,7 +84,7 @@ class MeshFeatureEdges {
       triangleFaces:Array<Int>,
       edgeSegments:Null<Bytes>,
       edgeIds:Null<Bytes>,
-      spacing:Bool,
+      extent:Bool,
       ?strokeFaces:Array<Int>):Array<Float> {
     var strokes = edgeSegments;
     if (strokes == null) return [];
@@ -230,47 +221,6 @@ class MeshFeatureEdges {
       var h = Math.abs(g.offset - a.offset);
       return h > 0.0 ? h : 0.0;
     }
-    // Width of `face` across from the edge p0-p1 beside it: the nearest boundary of `face` that runs along the edge and
-    // lies across from it for at least half its length (its pieces added up at one distance, so a tessellated curve
-    // counts and a hole near the edge does not), measured square to the edge (no plane needed: a tooth flank is
-    // curved). Infinite when none.
-    function width(face:Int, p0:Array<Float>, p1:Array<Float>):Float {
-      var f = faces.get(face);
-      if (f == null) return Math.POSITIVE_INFINITY;
-      var d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
-      var length = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-      if (!(length > 0.0)) return Math.POSITIVE_INFINITY;
-      for (axis in 0...3) d[axis] /= length;
-      var tolerance = Math.max(1e-7, length * 1e-6), candidates:Array<{distance:Float, overlap:Float}> = [];
-      for (edge in f.boundary) {
-        var e = [edge.end[0] - edge.start[0], edge.end[1] - edge.start[1], edge.end[2] - edge.start[2]];
-        var el = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
-        if (!(el > 0.0) || Math.abs((e[0] * d[0] + e[1] * d[1] + e[2] * d[2]) / el) < ALONG_COS) continue;
-        var s0 = (edge.start[0] - p0[0]) * d[0] + (edge.start[1] - p0[1]) * d[1] + (edge.start[2] - p0[2]) * d[2];
-        var s1 = (edge.end[0] - p0[0]) * d[0] + (edge.end[1] - p0[1]) * d[1] + (edge.end[2] - p0[2]) * d[2];
-        if (Math.max(s0, s1) <= tolerance || Math.min(s0, s1) >= length - tolerance) continue;
-        var r = [
-          edge.start[0] - p0[0] - s0 * d[0],
-          edge.start[1] - p0[1] - s0 * d[1],
-          edge.start[2] - p0[2] - s0 * d[2]
-        ];
-        var distance = Math.sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
-        var overlap = Math.min(Math.max(s0, s1), length) - Math.max(Math.min(s0, s1), 0.0);
-        if (distance > tolerance && overlap > 0.0) candidates.push({distance: distance, overlap: overlap});
-      }
-      candidates.sort((x, y) -> x.distance < y.distance ? -1 : x.distance > y.distance ? 1 : 0);
-      var start = 0;
-      while (start < candidates.length) {
-        var group = candidates[start].distance, covered = 0.0, next = start;
-        while (next < candidates.length && candidates[next].distance <= group * 1.05 + tolerance) {
-          covered += candidates[next].overlap;
-          next++;
-        }
-        if (covered >= 0.5 * length) return group;
-        start = next;
-      }
-      return Math.POSITIVE_INFINITY;
-    }
     var result:Array<Float> = [];
     for (i in 0...count) {
       var o = i * 48;
@@ -293,11 +243,6 @@ class MeshFeatureEdges {
         var p1 = [strokes.getDouble(o + 24), strokes.getDouble(o + 32), strokes.getDouble(o + 40)];
         var first = across(beside[0], beside[1], p0, p1, list), second = across(beside[1], beside[0], p0, p1, list);
         step = first == 0.0 ? second : second == 0.0 ? first : Math.min(first, second);
-        if (spacing && step == 0.0) {
-          var a = width(beside[0], p0, p1), b = width(beside[1], p0, p1);
-          var narrower = Math.min(a, b), wider = Math.max(a, b);
-          if (Math.isFinite(wider) && wider <= RUN_RATIO * narrower) step = narrower / READABLE_PIXELS;
-        }
       }
       result.push(step);
     }
@@ -315,7 +260,7 @@ class MeshFeatureEdges {
       }
       // A small edge (a hole's or slot's rim, a short edge) is a dot below a couple of pixels across, whatever its faces:
       // it needs its own extent, over READABLE_PIXELS, to draw fully. The smallest of its sizes rules.
-      if (spacing) {
+      if (extent) {
         var low:Map<Int, Array<Float>> = [], high:Map<Int, Array<Float>> = [];
         for (i in 0...count) {
           var id = edgeIds.getInt32(i * 4), lo = low.get(id), hi = high.get(id);

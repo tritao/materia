@@ -60,8 +60,8 @@ class CadGeometryData extends GeometryData {
   public final details:Array<CadDetailGeometry>;
   final cadStrokes:Array<{points:Array<Float>, id:Int, feature:Bool, step:Float, faceA:Int, faceB:Int}> = [];
   var edgeMode:CadEdgeMode = Feature;
-  /** `step` is the size the edge needs on screen to draw fully, in scene units: a step's height or half the spacing of
-      repeated detail, 0 to always draw fully (see MeshFeatureEdges.sizes). `faceA` and `faceB` are the B-rep faces
+  /** `step` is the size the edge needs on screen to draw fully, in scene units: a step's height or half
+      the edge's own extent, 0 to always draw fully (see MeshFeatureEdges.sizes). `faceA` and `faceB` are the B-rep faces
       the edge bounds, as `addSubelement` numbers them (-1 unknown): the renderer draws a point of the edge where a pixel
       around it shows one of them. */
   public function addCadStroke(points:Array<Float>, id:Int, feature:Bool, step:Float = 0.0, faceA:Int = -1,

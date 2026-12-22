@@ -1,6 +1,8 @@
 # Edge density: lines closer than a pixel
 
-Status: 2026-11-13, superseded in part after review (below): run detection goes, extent moves to whole loops, and\ncrowding is limited in screen space.
+Status: 2026-12-22. In use: crowding is limited in screen space (the line layer, `line_density_limit` in
+`gpu_executor.cpp`), and run detection is gone. An edge still needs its own step height or extent on screen. The rule and
+steps D0 to D4 below are history. Open: extent per connected loop (L1), and a ranking so outlines outlast internal joints.
 
 ## Problem
 
@@ -96,10 +98,11 @@ half-width plus the antialiasing skirt); whether small parts lose all their line
 
 ## L2 prototype (2026-12-21)
 
-Off by default; `NK_SCENE_LINE_DENSITY=0.3` turns it on with that limit. Strokes and section contours draw into a
+The limit is 0.3; the measurements below were taken while it could be set. Strokes and section contours draw into a
 one-sample RGBA8 layer after the scene pass resolves, and one full-screen pass (`lines_fragment.glsl`) composites it,
 scaling each pixel by `min(1, limit / ink)`, where ink is the layer's mean coverage under a Gaussian of 3 px standard
-deviation. Unset, the 3D view is pixel-identical to the renderer before it.
+deviation. A frame drawn straight to a window has no
+layer and no limit; the editor's 3D view is always an image.
 
 `archkit/examples/house.hxd` in the editor at 1600 x 1000, 4x MSAA; near-black pixels, and 8 x 8 windows over 60%
 near-black (sampled every 4 px), after 0 and 12 wheel clicks out:

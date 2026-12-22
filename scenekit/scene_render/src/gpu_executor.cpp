@@ -501,8 +501,8 @@ struct NativeKitGpuExecutor::State {
     nkgpu_renderer renderer{};
     nkgpu_shader shader{};
     nkgpu_sampler ao_sampler{};
-    /* Slot 0 draws single-sample passes; slot 1 draws the multisampled capture pass. */
-    /* Slot 2 holds only the line layer's stroke pipeline. */
+    /* Slot 0 draws single-sample passes, slot 1 the multisampled capture pass; slot 2 holds only the line layer's stroke
+       pipeline. */
     std::array<PassPipelines, 3> pipelines{};
     nkgpu_shader stroke_shader{};
     /* The line layer: strokes and contours drawn apart from the scene, so the composite can limit their density. */
@@ -1117,8 +1117,6 @@ bool ensure_stroke_pipeline(StateT &state, GpuExecutionStats &stats, std::uint32
     blend.src_alpha = NKGPU_BLENDFACTOR_ONE;
     blend.dst_alpha = NKGPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
     blend.op_alpha = NKGPU_BLENDOP_ADD;
-    if (samples > 1 && (result = nkgpu_pipeline_multisample(pipeline_builder, samples, 0)) != NKGPU_OK)
-        return set_failure(state, stats, result);
     if (samples == line_layer_samples) {
         if ((result = nkgpu_pipeline_depth_stencil(pipeline_builder, 0)) != NKGPU_OK ||
             (result = nkgpu_pipeline_color_target(pipeline_builder, 0, NKGPU_IMAGEFORMAT_RGBA8,
@@ -1268,8 +1266,6 @@ bool ensure_surface_pipelines(StateT &state, const SceneSnapshot &snapshot, std:
             if (!geometry->second.indexed && !geometry->second.lods.empty() &&
                 !ensure_pipeline(state, stats, true, blended, samples)) return false;
         }
-        if (geometry->second.stroke_vertex_count && !ensure_stroke_pipeline(state, stats, samples))
-            return false;
     }
     return true;
 }
@@ -1876,13 +1872,8 @@ bool ensure_postprocess_pipeline(StateT &state, GpuExecutionStats &stats) {
     return true;
 }
 
-/* The largest share of a small area lines may cover, from NK_SCENE_LINE_DENSITY (above 0, below 1); 0 when unset, which
-   draws lines straight into the scene. */
-float line_density_limit() {
-    const auto *value = std::getenv("NK_SCENE_LINE_DENSITY");
-    const auto limit = value ? std::strtof(value, nullptr) : 0.0f;
-    return limit > 0.0f && limit < 1.0f ? limit : 0.0f;
-}
+/* The largest share of a small area lines may cover (app/plans/EDGE_DENSITY.md): above it, they lighten together. */
+constexpr float line_density_limit = 0.3f;
 
 template <class StateT>
 bool ensure_line_layer(StateT &state, std::uint32_t width, std::uint32_t height, GpuExecutionStats &stats) {
@@ -3329,6 +3320,9 @@ GpuExecutionStats NativeKitGpuExecutor::execute(const RenderPlan &plan,
             return stats;
         }
         state_->surface_buffer_ready = true;
+        // Pipelines cannot be made inside the pass. This one draws straight to the window: there is no layer to limit.
+        if (!ensure_stroke_pipeline(*state_, stats, 1))
+            return stats;
     }
 
     if(!prepare_caps(*state_,plan,snapshot,state_->viewport_width,state_->viewport_height,1,false,false,stats) ||
@@ -3419,15 +3413,15 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     const bool use_ao = plan.studio_lighting().enabled && detail[0] > 0.0f && detail[1] > 0.0f;
     // The visible-surface prepass holds each pixel's part and position: ambient occlusion samples it, and strokes
     // take their visibility from it.
-    const bool surfaces = use_ao || frame_has_lines(*state_, plan);
+    const bool lines = frame_has_lines(*state_, plan);
+    const bool surfaces = use_ao || lines;
     if (surfaces && render_pick_pass(*state_, plan, snapshot, width, height, stats, true) != NKGPU_OK)
         return state_->last_result;
     state_->surface_buffer_ready = surfaces;
-    const auto line_limit = frame_has_lines(*state_, plan) ? line_density_limit() : 0.0f;
-    if (line_limit > 0.0f && !ensure_line_layer(*state_, width, height, stats))
+    if (lines && !ensure_line_layer(*state_, width, height, stats))
         return state_->last_result;
     if(!prepare_caps(*state_,plan,snapshot,width,height,samples,false,false,stats) ||
-       !prepare_contours(*state_,plan,snapshot,samples,stats))return state_->last_result;
+       !prepare_contours(*state_,plan,snapshot,line_layer_samples,stats))return state_->last_result;
     if (profiler) profiler->prepared(timing);
     auto result = nkgpu_frame_begin(state_->renderer);
     if (result != NKGPU_OK) {
@@ -3494,14 +3488,6 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     if ((result = draw_surfaces(*state_, plan, snapshot, clip_data, lighting_data, samples, stats, true)) !=
         NKGPU_OK)
         return fail_frame(result);
-    const auto draw_lines = [&](std::uint32_t line_samples) {
-        if (profiler) profiler->pass("surfaceEdges");
-        if (!draw_stroke_batches(*state_, plan, snapshot, line_samples, stats)) return false;
-        if (profiler) profiler->pass("contours");
-        return draw_contours(*state_, plan, snapshot, line_samples, stats);
-    };
-    if (line_limit <= 0.0f && !draw_lines(samples))
-        return fail_frame(stats.result);
     if(profiler)profiler->pass("resolve");
     if ((result = nkgpu_end_pass(state_->renderer)) != NKGPU_OK) {
         pass_active = false;
@@ -3513,7 +3499,7 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     pass_active = false;
     if(profiler)profiler->end(timing);
 
-    if (line_limit > 0.0f) {
+    if (lines) {
         const auto begin_pass = [&](nkgpu_image target, nkgpu_load_action load) {
             nkgpu_render_pass_desc desc{};
             desc.struct_size = sizeof(desc);
@@ -3535,12 +3521,16 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
         };
         if (!begin_pass(state_->line_layer, NKGPU_LOADACTION_CLEAR))
             return fail_frame(result);
-        if (!draw_lines(line_layer_samples))
+        if (profiler) profiler->pass("surfaceEdges");
+        if (!draw_stroke_batches(*state_, plan, snapshot, line_layer_samples, stats))
+            return fail_frame(stats.result);
+        if (profiler) profiler->pass("contours");
+        if (!draw_contours(*state_, plan, snapshot, line_layer_samples, stats))
             return fail_frame(stats.result);
         if (!end_pass())
             return fail_frame(result);
         if (profiler) profiler->pass("lineComposite");
-        const std::array<float, 4> params{1.0f / width, 1.0f / height, line_limit, 0.0f};
+        const std::array<float, 4> params{1.0f / width, 1.0f / height, line_density_limit, 0.0f};
         if (!begin_pass(state_->capture_color, NKGPU_LOADACTION_LOAD) ||
             (result = nkgpu_apply_pipeline(state_->renderer, state_->lines_pipeline)) != NKGPU_OK ||
             (result = nkgpu_apply_vertex_buffer(state_->renderer, 0, state_->lines_vertex_buffer, 0)) != NKGPU_OK ||
