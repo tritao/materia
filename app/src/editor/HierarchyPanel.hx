@@ -75,7 +75,13 @@ import haxeon.ui.widgets.text.TextField;
       final rows = [new Keyed("heading", app.sectionHeading("PART"))];
       final selectedSketch = part.activeSketch;
       final enabled = !app.documents.blocked() && !app.simulation.isActive();
-      if (part.creatingSketch) {
+      if (part.rolledBack) {
+        rows.push(new Keyed("history", new Text("History preview • read only")));
+        rows.push(new Keyed("end", new Button("Return to end", null, () -> {
+          part.showStep(part.timeline.length - 1);
+          app.invalidateView();
+        }, enabled)));
+      } else if (part.creatingSketch) {
         rows.push(new Keyed("new-face-sketch", new Text("Draw a closed profile on the face")));
       } else if (selectedSketch != null) {
         final sketch:app.PartSketch = selectedSketch;
@@ -109,7 +115,7 @@ import haxeon.ui.widgets.text.TextField;
           new Keyed("pocket", new Button("Pocket", null, () -> extrude("pocket"), enabled))
         ], ReferenceEditorApp.actionRowStyle())));
       }
-      if (!part.editingSketch) {
+      if (!part.editingSketch && !part.rolledBack) {
         final ready = app.scene.canCreateFaceSketch();
         rows.push(new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
           app.scene.createFaceSketch();

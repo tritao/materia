@@ -777,7 +777,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   function paintKey():String return "perspective:" + scene.visualRevision + ":" + runtimeRevision + ":"
-    + presentationRevision + ":" + scene.part?.activeSketch?.id
+    + presentationRevision + ":" + scene.part?.overlaySketch?.id
     + ":cosmetic:" + cosmeticThreadsVisible + ":overlays:" + overlaysVisible + ":annotations:" + annotations.key() + ":"
     + annotationSourceRevision
     + ":" + sliceRevision + ":" + sketchDragRevision + ":" + scene.sketchRevision() + ":"
@@ -2198,7 +2198,7 @@ class EditorPerspectiveViewport implements View implements Observable {
    * marker), and what is selected. Everything goes through the sketch's own space, so units and the part's placement are right.
    */
   function paintSketchDraft(canvas:Canvas, width:Float, height:Float):Void {
-    final dimensions = scene.part?.activeSketch;
+    final dimensions = scene.part?.overlaySketch;
     if (dimensions != null && scene.part?.editingSketch != true) {
       final space = dimensions.space;
       final project = (x:Float, y:Float) -> {
@@ -2730,8 +2730,8 @@ class EditorPerspectiveViewport implements View implements Observable {
         return;
       }
       final part = scene.part;
-      if (event.button == 0 && editingEnabled() && (part?.activeSketch != null || scene.hasActiveSketchEdit())) {
-        final space = part?.activeSketch?.space ?? scene.sketchSpace();
+      if (event.button == 0 && editingEnabled() && (part?.overlaySketch != null || scene.hasActiveSketchEdit())) {
+        final space = part?.overlaySketch?.space ?? scene.sketchSpace();
         final at = space == null ? null
           : app.editor.SketchViewportInput.toSketch(space, camera, event.localX, event.localY, viewportWidth,
           viewportHeight);

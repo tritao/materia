@@ -12,7 +12,17 @@ class PartInspector {
     final session = project.current;
     final revision = project.revision;
     final properties:Array<PropertyDescriptor> = [];
+    final focus = project.focusedStep;
+    // Scene nodes are in preorder. Inherit visibility through nested sketch constraints.
+    final included = new Map<String, Bool>();
+    if (project.rolledBack)
+      for (index in (project.shownIndex + 1)...project.timeline.length) included.set(project.timeline[index].id, false);
     for (node in session.sceneTree()) {
+      final parent = node.parentId;
+      final visible = focus?.id == node.id || (included.get(node.id) != false
+        && (parent == null ? focus == null : included.get(parent) == true));
+      included.set(node.id, visible);
+      if (!visible) continue;
       // Solver seeds are not driving dimensions.
       if (node.kind == "point" || node.kind == "circle") continue;
       if (cadkit.parametric.HxdSketch.dimensionField(node.kind) != null && session.isReferenceDimension(node.id)) continue;
@@ -25,7 +35,7 @@ class PartInspector {
             final options = new PropertyDescriptorOptions();
             options.category = node.label == "" ? node.kind + " #" + node.id : node.label;
             options.unit = angular ? "deg" : "mm";
-            options.readOnly = project.editingSketch || !row.isEditableLiteral;
+            options.readOnly = project.rolledBack || project.editingSketch || !row.isEditableLiteral;
             options.recordHistory = false;
             final field = row.fieldName;
             options.commit = (_, value, _) -> switch value {

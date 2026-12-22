@@ -143,6 +143,19 @@ Apply, the entire edit is one project undo step. **Save As** writes a
 `.part.hxd` copy, preserving comments, formulas and solver seeds. **Save** updates
 the open file, including the example if you opened it directly.
 
+### Inspecting part history
+
+The strip below the viewport lists HXD features in evaluation order. Hover over
+a number for its name and operation. Click it to inspect its dimensions, then
+click it again to see all available dimensions. Selecting a constrained sketch
+also makes it the active sketch at the end of history.
+
+Drag the slider or use the arrows to preview the result of each step. For
+example, step 2 of the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd)
+shows the body before drilling. Earlier steps are read-only. Choose **End** to
+restore the declared output and resume editing. Moving the marker leaves the
+file and undo history unchanged. Finish any sketch draft to show the strip.
+
 ### Drawing on a constrained sketch
 
 Open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd).

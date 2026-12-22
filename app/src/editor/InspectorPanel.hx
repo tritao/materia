@@ -52,9 +52,11 @@ import spatialkit.Radians;
     final part = scene.part;
     if (part != null) {
       final rows = PartInspector.rows(part);
-      if (rows.length == 0) return new Text("No part dimensions");
+      final focus = part.focusedStep;
+      final title = focus == null ? "Part dimensions" : focus.label;
+      if (rows.length == 0) return new Text(title + " • No dimensions");
       final inspector = new PropertyInspector(rows, style, null, null,
-        app.inspectorState("part:" + session.generation), "Part dimensions",
+        app.inspectorState("part:" + session.generation + ":" + (focus?.id ?? "")), title,
         enabled: !app.documents.blocked() && !simulation.isActive(), labelWidth: 96.0);
       app.sceneInspector = inspector;
       return inspector;

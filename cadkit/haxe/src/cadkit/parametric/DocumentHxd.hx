@@ -52,6 +52,14 @@ import std.schema.HxdPath;
 import std.schema.Quantity;
 import std.schema.Schema;
 
+/** An authored operation ends at its output, after any generated tools. */
+typedef HxdTimelineStep = {
+  final id:String;
+  final label:String;
+  final kind:String;
+  final nativeIndex:Int;
+}
+
 private typedef FeatureEntry = {
   final kind:String;
   final path:String;
@@ -133,6 +141,24 @@ class DocumentHxd {
 
   /** Primary evaluated OCCT solid/shape output of the parametric document. */
   public function result():Shape return document.result();
+
+  public function timeline():Array<HxdTimelineStep> {
+    final outputs = new Map<Int, FeatureEntry>();
+    for (entry in entriesByPath) outputs.set(entry.outputFeature.id.toInt(), entry);
+    final steps:Array<HxdTimelineStep> = [];
+    for (index in 0...document.featureCount()) {
+      final entry = outputs.get(document.featureAt(index).id.toInt());
+      if (entry == null) continue;
+      var kind = entry.kind;
+      if (kind == "extrude") {
+        if (entry.outputFeature is PocketFeature) kind = "pocket";
+        else if (entry.outputFeature is BooleanFeature) kind = "pad";
+      }
+      final id = entry.blockId ?? entry.path;
+      steps.push({id:id, label:entry.label == "" ? kind + " #" + id : entry.label, kind:kind, nativeIndex:index});
+    }
+    return steps;
+  }
 
   /** Parse a `.part.hxd` source string and compile it to a live `cadkit.parametric.Document`. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<DocumentHxd, String> {

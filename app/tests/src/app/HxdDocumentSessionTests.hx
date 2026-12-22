@@ -716,6 +716,36 @@ part "Mini Block" #c001 {
     part.cancelSketch();
   }
 
+  static function partTimeline(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/face-sketch-lug.part.hxd");
+    final part = session.scene.part ?? throw new Exception("Missing part");
+    final doc = part.current.partDocument ?? throw new Exception("Missing CAD");
+    final source = part.current.source;
+    final volume = doc.result().volume();
+    check(part.timeline.map(step -> step.id).join(",") == "a1,b1,a2,b2,b3,f1", "authored timeline order");
+    check(part.focusStep(1) && part.overlaySketch == null, "focus solid without sketch overlays");
+    final rows = app.editor.PartInspector.rows(part);
+    check(rows.length == 1 && rows[0].id == "part.b1.amount", "inspect focused extrusion");
+    check(part.showStep(0) && part.rolledBack && part.activeSketch == null, "preview planar sketch");
+    check(!part.focusStep(2) && !part.showStep(6) && part.shownIndex == 0, "reject future selection and invalid marker");
+    check(part.showStep(1) && doc.document.displayedShape().volume() > volume, "solid before drilling");
+    check(!part.beginSketch() && !part.beginFaceSketch(0) && !part.selectSketch("f1")
+      && part.edit("b1", "amount", Units.lengthMm(16), part.revision).isErr(), "history is read only");
+    for (index in 2...6) check(part.showStep(index), "step forward " + index);
+    near(doc.document.displayedShape().volume(), volume, "restore explicit solid output after final sketch");
+    check(!part.rolledBack && doc.document.rollbackIndex == -1 && part.current.source == source
+      && part.revision == 0 && !session.isDirty() && !session.document.canUndo, "preview leaves document unchanged");
+    check(part.focusStep(5) && part.activeSketch?.id == "f1" && part.beginSketch() && !part.showStep(0),
+      "focused sketch opens and locks history during draft");
+    part.cancelSketch();
+    check(part.extrudeSketch("pad", "5").unwrap() && part.timeline.length == 7
+      && part.timeline[6].kind == "pad" && part.timeline[6].nativeIndex == 7, "hide generated pad tool");
+    check(part.showStep(4) && session.isDirty() && session.document.undo() && !part.rolledBack
+      && part.timeline.length == 6 && session.document.redo() && part.shownIndex == 6, "undo and redo rebuild timeline");
+  }
+
   static function faceExtrusions(root:String):Void {
     final fixture = root + "/cadkit/examples/face-sketch-lug.part.hxd";
     final path = std.process.Environment.temporaryDirectory().join("extrude-" + std.time.Clock.unixTime() + ".part.hxd").toString();
@@ -736,6 +766,7 @@ part "Mini Block" #c001 {
         && part.extrudeSketch(operation, "0").isErr() && !session.document.canUndo, "reject nonpositive depth");
       check(part.extrudeSketch(operation, "0.5 cm").unwrap(), "apply " + operation);
       final after = part.current.source;
+      check(part.timeline.length == 7 && part.timeline[6].kind == operation, "one authored step for " + operation);
       check(after.contains('output = "b4"') && after.contains('operation = "$operation"') && after.contains("amount = 5mm"),
         "persist extrusion and explicit output");
       near(volume(part), initial + area * 5, "signed volume");
@@ -1851,6 +1882,7 @@ part "Mini Block" #c001 {
     defineAndFillet(root);
     chamferMirrorOffset(root);
     pickProjectedEdge(root);
+    partTimeline(root);
     faceExtrusions(root);
     faceSketch(root);
     pickProjectedFace(root);
