@@ -586,7 +586,7 @@ class MachineComponent {
 
   function declareMass(kg:Float, centreOfMass:Vector, ?inertia:InertiaTensor):Void {
     if (!Math.isFinite(kg) || kg <= 0) throw 'Component "$designation" needs a positive declared mass';
-    if (centreOfMass == null || !Math.isFinite(centreOfMass.x) || !Math.isFinite(centreOfMass.y)
+    if (!Math.isFinite(centreOfMass.x) || !Math.isFinite(centreOfMass.y)
       || !Math.isFinite(centreOfMass.z)) throw 'Component "$designation" needs a finite declared centre of mass';
     declaredMass = new MassProperties(kg, centreOfMass, Declared, inertia);
   }

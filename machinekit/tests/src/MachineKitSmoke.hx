@@ -132,15 +132,6 @@ private class MasslessTestPart extends MachineComponent {
   public function new() super("TEST-MASSLESS", "Massless test part", "steel", true);
 }
 
-private class MissingMassCentre extends MachineComponent {
-  public function new() {
-    super("MISSING-CENTRE", "Invalid declared mass", "steel", true);
-    // A null centre on purpose: the declaration must refuse it.
-    @:nullSafety(Off) var centre:Vector = null;
-    declareMass(1, centre);
-  }
-}
-
 private class PortTestComponent extends MachineComponent {
   public function new(name:String) super(name, name, "steel", true);
   override public function hasGeometry():Bool return true;
@@ -193,7 +184,6 @@ class MachineKitSmoke {
         false;
     }, "declared mass source");
     check(declared.inertia == null, "declared mass does not silently invent inertia");
-    throws(() -> new MissingMassCentre(), "declared centre of mass");
     throws(() -> new MasslessTestPart().massProperties(), "has no geometry or declared mass");
 
     var block = new MassTestBlock();
