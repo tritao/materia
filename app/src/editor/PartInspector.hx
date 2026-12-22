@@ -35,7 +35,7 @@ class PartInspector {
             final options = new PropertyDescriptorOptions();
             options.category = node.label == "" ? node.kind + " #" + node.id : node.label;
             options.unit = angular ? "deg" : "mm";
-            options.readOnly = project.rolledBack || project.editingSketch || !row.isEditableLiteral;
+            options.readOnly = project.rolledBack || project.editingFeature || !row.isEditableLiteral;
             options.recordHistory = false;
             final field = row.fieldName;
             options.commit = (_, value, _) -> switch value {

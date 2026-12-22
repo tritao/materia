@@ -172,6 +172,24 @@ implicit outputs. The editor checks every feature crossed and regenerates the
 part on drop. These edits require persistent feature IDs. Each accepted move
 is one undo step and persists with **Save**.
 
+### Editing a feature in context
+
+At **End**, double-click a constrained sketch, extrusion, pad or pocket in
+the strip, or select it and choose **Edit feature**. The viewport shows the
+operation at that point in the model. A face sketch shows its supporting
+solid. Edit sketches with the usual sketch tools.
+
+For extrusions, type a depth in the hierarchy. Bare numbers use the part's
+length unit. **Reverse direction** is available for one-sided standalone
+extrusions with a literal direction flag. Pads and pockets follow the face
+normal. Change driving formulas in HXD.
+
+Depth changes regenerate a trial part. If regeneration fails, the last valid
+preview stays visible. The error icon identifies the failing feature and
+triangles mark affected operations. Correct the input and choose **Apply**
+to commit one undo step, or **Cancel** to restore the finished part. Finish
+the draft before saving or moving the history marker.
+
 ### Drawing on a constrained sketch
 
 Open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd).

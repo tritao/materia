@@ -21,7 +21,7 @@ class HxdPartProject implements std.Observable {
   function get_rolledBack():Bool return shownIndex < timeline.length - 1;
 
   public function focusStep(index:Int):Bool {
-    if (editingSketch || index < -1 || index > shownIndex || current.isDisposed) return false;
+    if (editingFeature || index < -1 || index > shownIndex || current.isDisposed) return false;
     final step = index < 0 ? null : timeline[index];
     if (!rolledBack && step != null && step.active && step.kind == "constrained" && !selectSketch(step.id)) return false;
     report("");
@@ -31,7 +31,7 @@ class HxdPartProject implements std.Observable {
 
   /** Navigate evaluated shapes without publishing a source edit or changing the output. */
   public function showStep(index:Int):Bool {
-    if (editingSketch || index < 0 || index >= timeline.length || current.isDisposed) return false;
+    if (editingFeature || index < 0 || index >= timeline.length || current.isDisposed) return false;
     if (index == shownIndex) return true;
     final part = current.partDocument;
     if (part == null) return false;
@@ -57,7 +57,7 @@ class HxdPartProject implements std.Observable {
   function get_overlaySketch():Null<PartSketch>
     return focusedStep == null || focusedStep?.id == activeSketch?.id ? activeSketch : null;
   public var activeSketch(get, never):Null<PartSketch>;
-  function get_activeSketch():Null<PartSketch> return rolledBack ? null : (binding?.view ?? selectedSketch);
+  function get_activeSketch():Null<PartSketch> return rolledBack || extrusion != null ? null : (binding?.view ?? selectedSketch);
   public var creatingSketch(get, never):Bool;
   function get_creatingSketch():Bool return binding?.newBlock != null;
   final edits:ProjectEditCoordinator;
@@ -85,8 +85,8 @@ class HxdPartProject implements std.Observable {
     scene.part = this;
   }
 
-  static function loadPart(source:String):HxdDocumentSession {
-    return switch HxdDocumentSession.openPart(source) {
+  static function loadPart(source:String, ?onFailure:String->Void):HxdDocumentSession {
+    return switch HxdDocumentSession.openPart(source, onFailure: onFailure) {
       case Ok(session): session;
       case Err(reason): throw new Exception(reason);
     };
@@ -116,7 +116,7 @@ class HxdPartProject implements std.Observable {
 
   public function selectSketch(id:String):Bool {
     final part = current.partDocument;
-    if (rolledBack || editingSketch) return false;
+    if (rolledBack || editingFeature) return false;
     final feature = solvedFeature(current, id);
     if (feature == null || part == null) return false;
     if (focusedStep != null) focusedStep = timeline.find(step -> step.id == id);
@@ -127,12 +127,20 @@ class HxdPartProject implements std.Observable {
     return true;
   }
 
-  static function project(session:HxdDocumentSession, revision:Int, ?preferred:String, withSketch:Bool = true) {
+  static function project(session:HxdDocumentSession, revision:Int, ?preferred:String, withSketch:Bool = true, ?historyId:String, serial:Int = 0) {
     final part = session.partDocument ?? throw new Exception("Missing part projection");
     final root = session.sceneTree()[0];
     final id = "part:" + root.id;
-    final key = id + ":" + revision + ":" + part.document.rollbackIndex;
-    final shape = part.document.displayedShape();
+    final key = id + ":" + revision + ":" + part.document.rollbackIndex + ":" + serial;
+    var feature = historyId == null ? part.document.displayedFeature() : part.featureByBlockId(historyId);
+    var visible = true;
+    if (historyId != null && feature is ConstrainedSketchFeature) {
+      final sketch:ConstrainedSketchFeature = cast feature;
+      // The shared sketch editor draws the evolving profile. Only show its supporting geometry.
+      visible = sketch.support != null;
+      feature = sketch.support ?? sketch;
+    }
+    final shape = feature?.currentShape() ?? throw new Exception("Feature has no evaluated shape");
     final scale = part.document.metresPerUnit;
     final bounds = shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
     final center = [(low.get_x()+high.get_x())/2, (low.get_y()+high.get_y())/2, (low.get_z()+high.get_z())/2];
@@ -143,7 +151,7 @@ class HxdPartProject implements std.Observable {
       id:id, label:root.label, type:"cad-preview", meshSnapshot:key,
       x:center[0]*scale, y:center[1]*scale, z:center[2]*scale,
       width:size.width, height:size.height, depth:size.depth,
-      red:0.54, green:0.62, blue:0.71, visible:true, mass:0.0, dynamicBody:false, collisionEnabled:false
+      red:0.54, green:0.62, blue:0.71, visible:visible, mass:0.0, dynamicBody:false, collisionEnabled:false
     };
     var activeSketch:Null<PartSketch> = null;
     if (withSketch) for (node in session.sceneTree()) {
@@ -157,9 +165,118 @@ class HxdPartProject implements std.Observable {
     return {item:item, meshes:meshes, activeSketch:activeSketch};
   }
 
+  public var historyStep(default, null):Null<HxdTimelineStep>;
+  public var extrusion(default, null):Null<PartExtrusionDraft>;
+  public var editingFeature(get, never):Bool;
+  function get_editingFeature():Bool return editingSketch || extrusion != null;
+  public var failedStep(default, null):Null<String>;
+  public var affected(default, null):Array<String> = [];
+  var previewSerial:Int = 0;
+
+  function clearFailure():Void {
+    failedStep = null;
+    affected = [];
+    report("");
+  }
+
+  function markFailure(id:String):Void {
+    failedStep = id;
+    affected = current.partDocument?.affectedSteps(id) ?? [];
+  }
+
+  function failEdit(id:String, reason:String):Void {
+    if (failedStep == null) markFailure(id);
+    final failed = timeline.find(step -> failedStep == step.id);
+    report(failed == null ? reason : failed.label + " • " + reason);
+  }
+
+  /** Only the mesh is temporary. Keep the live CAD document and undo stack at the committed tip. */
+  function showFeature(session:HxdDocumentSession, id:String):Void {
+    final preview = project(session, revision, null, false, id, ++previewSerial);
+    scene.replacePartGeometry(preview.item, preview.meshes);
+  }
+
+  public function beginFeature(index:Int):Bool {
+    if (editingFeature || rolledBack || index < 0 || index >= timeline.length || current.isDisposed) return false;
+    final step = timeline[index];
+    if (!step.active || !focusStep(index)) return false;
+    clearFailure();
+    try {
+      if (step.kind == "constrained") {
+        showFeature(current, step.id);
+        historyStep = step;
+        if (!beginSketch()) {
+          cancelFeature();
+          return false;
+        }
+      } else {
+        if (step.kind != "extrude" && step.kind != "pad" && step.kind != "pocket") return false;
+        final draft = new PartExtrusionDraft(current, step.id);
+        showFeature(current, step.id);
+        historyStep = step;
+        extrusion = draft;
+      }
+      return true;
+    } catch (failure:Exception) {
+      if (historyStep != null) cancelFeature();
+      report(failure.message);
+      return false;
+    }
+  }
+
+  public function previewExtrusion(text:String, reversed:Bool):Bool {
+    final draft = extrusion;
+    final doc = current.partDocument;
+    if (draft == null || doc == null) return false;
+    clearFailure();
+    final source = switch draft.candidate(doc, text, reversed) {
+      case Ok(value): value;
+      case Err(reason): failEdit(draft.id, reason); return false;
+    };
+    try {
+      final trial = loadPart(source, markFailure);
+      defer trial.dispose();
+      showFeature(trial, draft.id);
+      draft.validSource = source;
+      return true;
+    } catch (failure:Exception) {
+      failEdit(draft.id, failure.message);
+      return false;
+    }
+  }
+
+  public function applyExtrusion():Result<Bool, String> {
+    final draft = extrusion;
+    if (draft == null) return Err("No extrusion draft");
+    if (draft.pending) previewExtrusion(draft.depth, draft.reversed);
+    final source = draft.validSource;
+    if (source == null) return Err(sketchMessage);
+    final result = publish("Edit extrusion", source, null, draft.id);
+    switch result {
+      case Ok(false): cancelFeature();
+      case Ok(true): clearFailure();
+      case Err(reason): failEdit(draft.id, reason);
+    }
+    return result;
+  }
+
+  function restoreOutput():Void {
+    if (historyStep == null) return;
+    final preview = project(current, revision, null, false);
+    scene.replacePartGeometry(preview.item, preview.meshes);
+    historyStep = null;
+    extrusion = null;
+    clearFailure();
+  }
+
+  public function cancelFeature():Void {
+    if (editingSketch) cancelSketch();
+    else restoreOutput();
+  }
+
   public function beginFaceSketch(index:Int):Bool {
     final doc = current.partDocument;
-    if (doc == null || rolledBack || editingSketch || index < 0) return false;
+    if (doc == null || rolledBack || editingFeature || index < 0) return false;
     try {
       final output = doc.document.outputFeature();
       final shape = doc.result();
@@ -225,19 +342,21 @@ class HxdPartProject implements std.Observable {
     if (binding == null) return;
     scene.sketchController.close();
     binding = null;
-    report("");
+    restoreOutput();
+    clearFailure();
   }
 
   public function applySketch():Result<Bool, String> {
     final pending = binding;
     if (pending == null) return Err("No sketch draft");
+    clearFailure();
     final result = switch pending.patch(this) {
       case Ok(patch): publish(creatingSketch ? "Sketch on face" : "Edit sketch", patch.source, patch);
       case Err(reason): Err(reason);
     };
     switch result {
       case Ok(_): cancelSketch();
-      case Err(reason): report(reason);
+      case Err(reason): failEdit(pending.view.id, reason);
     }
     return result;
   }
@@ -250,7 +369,7 @@ class HxdPartProject implements std.Observable {
 
   public function edit(id:String, field:String, value:Value, expected:Int):Result<Bool, String> {
     if (rolledBack) return Err("Return to the end of history to edit");
-    if (editingSketch) return Err("Apply or cancel sketch edits first");
+    if (editingFeature) return Err("Apply or cancel feature edits first");
     if (expected != revision || current.isDisposed) return Err("The part changed while editing");
     if (current.isReferenceDimension(id)) return Err("Reference dimensions are measured");
     final row = current.inspectorRow(id, field);
@@ -273,7 +392,7 @@ class HxdPartProject implements std.Observable {
 
   function addExtrusion(operation:String, text:String):Result<Bool, String> {
     if (rolledBack) return Err("Return to the end of history to edit");
-    if (editingSketch) return Err("Apply the sketch before extruding");
+    if (editingFeature) return Err("Finish the current edit before extruding");
     final view = selectedSketch;
     final doc = current.partDocument;
     if (doc == null || view == null || !view.onOutput || view.revision != revision)
@@ -304,7 +423,7 @@ class HxdPartProject implements std.Observable {
 
   public function toggleStep(id:String, expected:Int):Result<Bool, String> {
     final doc = current.partDocument;
-    if (doc == null || revision != expected || editingSketch || rolledBack) return Err("Part history is read only or stale");
+    if (doc == null || revision != expected || editingFeature || rolledBack) return Err("Part history is read only or stale");
     final step = timeline.find(item -> item.id == id);
     if (step == null) return Err("Unknown feature");
     final source = try doc.toggleSource(id);
@@ -318,7 +437,7 @@ class HxdPartProject implements std.Observable {
 
   public function moveStepTo(id:String, destination:Int, expected:Int):Result<Bool, String> {
     final doc = current.partDocument;
-    if (doc == null || revision != expected || editingSketch || rolledBack) return Err("Part history is read only or stale");
+    if (doc == null || revision != expected || editingFeature || rolledBack) return Err("Part history is read only or stale");
     final edit = try doc.moveSource(id, destination);
     return publish("Move feature", edit.source, null, id, edit.order);
   }
@@ -328,7 +447,8 @@ class HxdPartProject implements std.Observable {
     if (before == after) return Ok(false);
     try {
       final beforeId = selectedSketch?.id;
-      final afterId = activeSketch?.id == focus && focus != null && order == null ? null : activeSketch?.id;
+      final preferred = activeSketch?.id ?? beforeId;
+      final afterId = preferred == focus && focus != null && order == null ? null : preferred;
       final accepted = edits.apply(label, () -> {
         install(after, afterId, preview, order);
         if (focus != null) focusedStep = timeline.find(step -> focus == step.id);
@@ -343,7 +463,7 @@ class HxdPartProject implements std.Observable {
   }
 
   function install(source:String, preferred:Null<String>, ?patch:HxdSketchPatch, ?order:Array<String>):Void {
-    final next = loadPart(source);
+    final next = loadPart(source, editingFeature ? markFailure : null);
     try {
       if (patch != null) {
         final view = activeSketch ?? throw new Exception("Missing active sketch");
@@ -364,6 +484,9 @@ class HxdPartProject implements std.Observable {
             throw new Exception("Set an explicit output before changing the final solid");
       }
       scene.replacePartGeometry(preview.item, preview.meshes);
+      historyStep = null;
+      extrusion = null;
+      clearFailure();
       timeline = steps;
       shownIndex = steps.length - 1;
       focusedStep = null;
@@ -379,6 +502,8 @@ class HxdPartProject implements std.Observable {
   }
 
   public function close():Void {
+    historyStep = null;
+    extrusion = null;
     cancelSketch();
     current.dispose();
   }

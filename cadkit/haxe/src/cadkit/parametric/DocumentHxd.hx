@@ -220,6 +220,38 @@ class DocumentHxd {
     return related;
   }
 
+  /** Transitive authored consumers, including geometry, generated tools and formula inputs. */
+  public function affectedSteps(id:String):Array<String> {
+    final result:Array<String> = [];
+    final seen = new Map<String, Bool>();
+    final queue = [id];
+    seen.set(id, true);
+    var cursor = 0;
+    while (cursor < queue.length) {
+      final key = queue[cursor++];
+      final input = entriesByBlockId.get(key) ?? entriesByPath.get(key);
+      final block = hxd.findBlock(key);
+      if (input == null || block == null) continue;
+      final fields = relatedFields(block, true);
+      for (other in entriesByPath) {
+        final next = other.blockId ?? other.path;
+        if (seen.exists(next) || !other.outputFeature.active) continue;
+        final node = hxd.findBlock(next);
+        if (!uses(other, input.outputFeature) && (node == null || !containsRelated(node, fields))) continue;
+        seen.set(next, true);
+        result.push(next);
+        queue.push(next);
+      }
+    }
+    return result;
+  }
+
+  static function containsRelated(node:Block, fields:Map<Int, Bool>):Bool {
+    if (fields.exists(node.start)) return true;
+    for (child in node.children) if (containsRelated(child, fields)) return true;
+    return false;
+  }
+
   /** For each final index, null means reachable. A barrier also blocks every slot beyond it. */
   public function moveTargets(id:String):Array<Null<String>> {
     final steps = timeline();
@@ -241,11 +273,6 @@ class DocumentHxd {
     for (direction in [-1, 1]) {
       final later = direction > 0;
       final fields = relatedFields(block, later);
-      function related(node:Block):Bool {
-        if (fields.exists(node.start)) return true;
-        for (child in node.children) if (related(child)) return true;
-        return false;
-      }
       var reason:Null<String> = null;
       var i = index + direction;
       var previous = block.start;
@@ -259,7 +286,7 @@ class DocumentHxd {
           else {
             final before = later ? moving : other;
             final after = later ? other : moving;
-            if (uses(after, before.outputFeature) || related(node)) reason = after.label + " depends on " + before.label;
+            if (uses(after, before.outputFeature) || containsRelated(node, fields)) reason = after.label + " depends on " + before.label;
             else if (uses(before, after.outputFeature)) reason = before.label + " depends on " + after.label;
             else if (moving.solid && other.solid && ((part.output == null && (index == lastSolid || i == lastSolid))
                 || (body != null && body.output == null && (index == lastBodySolid || i == lastBodySolid))))
@@ -318,12 +345,12 @@ class DocumentHxd {
   }
 
   /** Parse a `.part.hxd` source string and compile it to a live `cadkit.parametric.Document`. */
-  public static function parse(source:String, ?schema:Schema, ?context:Context):Result<DocumentHxd, String> {
+  public static function parse(source:String, ?schema:Schema, ?context:Context, ?onFailure:String->Void):Result<DocumentHxd, String> {
     final resolvedContext = context ?? Units.metricMm();
     final doc = schema == null
       ? try DocumentHxdSchema.open(source, resolvedContext)
       : try HxdDocument.open<HxdPart>(source, schema, resolvedContext);
-    return fromHxdDocument(doc);
+    return buildFresh(doc, onFailure);
   }
 
   /** Compile an already-bound `HxdDocument<HxdPart>` into a fresh live `cadkit.parametric.Document`. */
@@ -340,8 +367,8 @@ class DocumentHxd {
     return parse(source, schema, context);
   }
 
-  static function buildFresh(hxd:HxdDocument<HxdPart>):Result<DocumentHxd, String> {
-    final compiled = try compile(hxd.binding);
+  static function buildFresh(hxd:HxdDocument<HxdPart>, ?onFailure:String->Void):Result<DocumentHxd, String> {
+    final compiled = try compile(hxd.binding, onFailure);
     final dirtyIds:Array<String> = [];
     for (id in compiled.entriesByBlockId.keys()) dirtyIds.push(id);
     return Ok(new DocumentHxd(hxd,
@@ -784,7 +811,7 @@ class DocumentHxd {
       prev.active);
   }
 
-  static function compile(binding:Binding<HxdPart>):Result<CompileOutput, String> {
+  static function compile(binding:Binding<HxdPart>, ?onFailure:String->Void):Result<CompileOutput, String> {
     final part = binding.value;
     final metresPerUnit = try {
       LengthUnit.metresPerUnit(part.length_unit);
@@ -905,6 +932,7 @@ class DocumentHxd {
 
     final visiting = new Map<String, Bool>();
     final compiledSolids = new Map<String, Bool>();
+    var building:Null<String> = null;
 
     try {
       var compileRecord:({node: Block, path: String, bodyName: Null<String>}) -> Void = _ -> {};
@@ -921,6 +949,8 @@ class DocumentHxd {
         if (entriesByPath.exists(rec.path)) return;
         if (visiting.exists(rec.path)) throw new ParametricError('Cyclic feature dependency involving ${rec.path}');
         visiting.set(rec.path, true);
+        final previous = building;
+        building = rec.node.id ?? rec.path;
         final node = rec.node;
         final path = rec.path;
         final bodyName = rec.bodyName;
@@ -1143,6 +1173,7 @@ class DocumentHxd {
             null;
         };
 
+        building = previous;
         visiting.remove(rec.path);
         if (built == null) return;
         final header = built.header;
@@ -1211,10 +1242,14 @@ class DocumentHxd {
       }
 
       cadDoc.recompute();
-      checkFaceExtrusions(entriesByPath);
+      checkFaceExtrusions(entriesByPath, id -> building = id);
+      building = null;
       for (sketch in projectedSketches)
         for (edge in sketch.externals())
-          if (edge.state == "dangling") throw new ParametricError('projectEdge #${edge.id}: ${edge.message}');
+          if (edge.state == "dangling") {
+            for (entry in entriesByPath) if (entry.outputFeature == sketch) building = entry.blockId ?? entry.path;
+            throw new ParametricError('projectEdge #${edge.id}: ${edge.message}');
+          }
       return Ok({
         document: cadDoc,
         hasProjections: projectedSketches.length > 0,
@@ -1224,18 +1259,27 @@ class DocumentHxd {
         elementsByBodyId: elementsByBodyId
       });
     } catch (error:Exception) {
+      if (error is RecomputeError) {
+        final failed = cast(error, RecomputeError).feature.toInt();
+        for (entry in entriesByPath)
+          if (entry.outputFeature.id.toInt() == failed || entry.editableFeature.id.toInt() == failed)
+            building = entry.blockId ?? entry.path;
+      }
       if (!cadDoc.isClosed()) cadDoc.close();
+      final owner = building;
+      if (onFailure != null && owner != null) onFailure(owner);
       return Err(error.message);
     }
   }
 
   /** A successful kernel operation can still miss the body or create a detached solid. */
-  static function checkFaceExtrusions(entries:Map<String, FeatureEntry>):Void {
+  static function checkFaceExtrusions(entries:Map<String, FeatureEntry>, ?checking:String->Void):Void {
     for (entry in entries) {
       final feature = entry.outputFeature;
       if (entry.kind != "extrude" || !feature.active) continue;
       final pocket = feature is PocketFeature;
       if (!pocket && !(feature is BooleanFeature)) continue;
+      if (checking != null) checking(entry.blockId ?? entry.path);
       final target = pocket ? cast(feature, PocketFeature).target : cast(feature, BooleanFeature).first;
       final before = target.currentShape() ?? throw new ParametricError("Missing supporting solid");
       final after = feature.currentShape() ?? throw new ParametricError("Missing extrusion result");

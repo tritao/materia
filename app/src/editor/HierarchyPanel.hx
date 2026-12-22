@@ -76,7 +76,35 @@ import haxeon.ui.widgets.text.TextField;
       final selectedSketch = part.activeSketch;
       final enabled = !app.documents.blocked() && !app.simulation.isActive();
       final focus = part.focusedStep;
-      if (focus != null && !part.rolledBack && !part.editingSketch) {
+      final trial = part.extrusion;
+      if (trial != null) {
+        final project:app.HxdPartProject = part;
+        final draft:app.PartExtrusionDraft = trial;
+        final trialDoc = project.current.partDocument;
+        final label = "Depth (" + (trialDoc == null ? "mm" : trialDoc.part.length_unit) + ")";
+        rows.push(new Keyed("edit-label", app.sectionHeading("EDIT • " + (focus?.label ?? "Extrusion"))));
+        rows.push(new Keyed("trial-label", new Text(label)));
+        rows.push(new Keyed("trial-depth", new TextField(draft.depth, text -> {
+          draft.queue(text, haxeon.platform.app.PlatformClock.now());
+          app.invalidateView();
+        }, label: label, enabled: enabled)));
+        if (draft.canReverse) rows.push(new Keyed("reverse", new Button(draft.reversed ? "Use forward direction" : "Reverse direction",
+          null, () -> {
+            project.previewExtrusion(draft.depth, !draft.reversed);
+            app.invalidateView();
+          }, enabled)));
+        rows.push(new Keyed("finish", new Row([
+          new Keyed("apply", new Button("Apply", null, () -> {
+            _ = project.applyExtrusion();
+            app.invalidateView();
+          }, enabled && (draft.pending || draft.validSource != null), ButtonVariant.Primary)),
+          new Keyed("cancel", new Button("Cancel", null, () -> {
+            project.cancelFeature();
+            app.invalidateView();
+          }))
+        ], ReferenceEditorApp.actionRowStyle())));
+      }
+      if (focus != null && !part.rolledBack && !part.editingFeature) {
         final step:cadkit.parametric.DocumentHxd.HxdTimelineStep = focus;
         final project:app.HxdPartProject = part;
         final revision = part.revision;
@@ -88,6 +116,11 @@ import haxeon.ui.widgets.text.TextField;
           }
         }
         rows.push(new Keyed("feature", app.sectionHeading(step.label)));
+        if (step.active && (step.kind == "extrude" || step.kind == "pad" || step.kind == "pocket" || step.kind == "constrained"))
+          rows.push(new Keyed("edit-feature", new Button("Edit feature", null, () -> {
+            project.beginFeature(index);
+            app.invalidateView();
+          }, enabled)));
         rows.push(new Keyed("activation", new Button(step.active ? "Suppress" : "Restore", null,
           () -> perform(part.toggleStep(step.id, revision)), enabled)));
         rows.push(new Keyed("order", new Row([
@@ -135,7 +168,7 @@ import haxeon.ui.widgets.text.TextField;
           new Keyed("pocket", new Button("Pocket", null, () -> extrude("pocket"), enabled))
         ], ReferenceEditorApp.actionRowStyle())));
       }
-      if (!part.editingSketch && !part.rolledBack) {
+      if (!part.editingFeature && !part.rolledBack) {
         final ready = app.scene.canCreateFaceSketch();
         rows.push(new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
           app.scene.createFaceSketch();
@@ -143,7 +176,7 @@ import haxeon.ui.widgets.text.TextField;
         }, enabled && ready)));
         if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face to sketch on")));
       }
-      if (part.sketchMessage != "") rows.push(new Keyed("dimension-error", new Text(part.sketchMessage)));
+      if (part.sketchMessage != "") rows.push(new Keyed("dimension-error", new Text(part.sketchMessage, null, context.theme.tokens.danger)));
       rows.push(new Keyed("tree", tree));
       return new Column(rows, treeStyle);
     }

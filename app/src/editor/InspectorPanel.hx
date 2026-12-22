@@ -51,6 +51,9 @@ import spatialkit.Radians;
     var groupKey = app.treeModel.selectionKey();
     final part = scene.part;
     if (part != null) {
+      final draft = part.extrusion;
+      if (draft != null) return new Text(draft.pending ? "Waiting for depth" :
+        (draft.validSource == null ? "Showing last valid preview" : "Preview depth • " + draft.depth), style);
       final rows = PartInspector.rows(part);
       final focus = part.focusedStep;
       final title = focus == null ? "Part dimensions" : focus.label;

@@ -43,7 +43,7 @@ class PartTimeline {
     strip.width = LayoutAxis.stretch();
     strip.height = LayoutAxis.fixed(38);
     final children = [new Keyed("steps", new ScrollView(new FeatureStrip(part, enabled, changed), strip, ScrollAxis.Horizontal))];
-    if (last > 0) {
+    if (last > 0 && !part.editingFeature) {
       final marker = new LayoutStyle();
       marker.width = LayoutAxis.grow();
       final navigation = new LayoutStyle();
@@ -70,6 +70,8 @@ class PartTimeline {
 }
 
 private class StripDrag implements Observable {
+  @:unobservable public var lastClick:Float = -1;
+  @:unobservable public var lastId:String = "";
   @:unobservable public var pointer:Int = -1;
   @:unobservable public var from:Int = -1;
   @:unobservable public var startX:Float = 0;
@@ -128,7 +130,14 @@ private class FeatureStrip implements Stateful<StripDrag> {
       return -1;
     }
     function select(index:Int):Void {
-      part.focusStep(part.focusedStep?.id == steps[index].id ? -1 : index);
+      final now = std.time.Clock.unixTime();
+      final step = steps[index];
+      final twice = state.lastId == step.id && part.focusedStep?.id == step.id
+        && now - state.lastClick <= SketchViewportInput.DOUBLE_CLICK_SECONDS;
+      state.lastClick = twice ? -1 : now;
+      state.lastId = step.id;
+      if (twice && !part.rolledBack) part.beginFeature(index);
+      else part.focusStep(part.focusedStep?.id == step.id ? -1 : index);
       changed();
     }
     final dragging = state.hover != -2;
@@ -139,7 +148,12 @@ private class FeatureStrip implements Stateful<StripDrag> {
       final hint = (index + 1) + ". " + step.label + " (" + step.kind + ")" + (step.active ? "" : " • Suppressed");
       var glyph = step.active ? icon(step.kind) : IconName.Pause;
       if (dragging && index != state.from) glyph = state.targets[index] == null ? IconName.Check : IconName.ErrorCircle;
-      final button = new Button("" + (index + 1), null, () -> select(index),
+      final style = new LayoutStyle();
+      if (part.failedStep == step.id) {
+        style.background = context.theme.tokens.danger;
+        glyph = IconName.ErrorCircle;
+      } else if (part.affected.contains(step.id)) glyph = IconName.AlertTriangle;
+      final button = new Button("" + (index + 1), style, () -> select(index),
         enabled && index <= part.shownIndex, selected ? ButtonVariant.Primary : ButtonVariant.Navigation,
         selected, null, glyph, accessibilityLabel: hint);
       final measure = new RootModifier().onResolved(box -> bounds.set(index, box));
@@ -149,6 +163,8 @@ private class FeatureStrip implements Stateful<StripDrag> {
     caption.padding = new Insets(8, 10, 0, 10);
     final current = part.focusedStep ?? steps[part.shownIndex];
     var message = current.label + (current.active ? "" : " • Suppressed");
+    if (part.historyStep != null) message = "Editing " + current.label;
+    if (part.failedStep != null && part.sketchMessage != "") message = part.sketchMessage;
     if (dragging) {
       final to = state.hover;
       message = to < 0 || to == state.from ? "Release to cancel" : state.targets[to]
@@ -177,6 +193,7 @@ private class FeatureStrip implements Stateful<StripDrag> {
           if (Math.abs(event.globalX - state.startX) < 5 && Math.abs(event.globalY - state.startY) < 5) return;
           final doc = part.current.partDocument;
           if (doc == null) return;
+          state.lastClick = -1;
           state.targets = doc.moveTargets(steps[state.from].id);
         }
         state.hover = hit(event);

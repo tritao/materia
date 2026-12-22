@@ -268,8 +268,8 @@ class HxdDocumentSession {
   }
 
   /** Open a `.part.hxd` parametric CAD document from source text. */
-  public static function openPart(source:String, ?path:String):Result<HxdDocumentSession, String> {
-    final initial = try DocumentHxd.parse(source);
+  public static function openPart(source:String, ?path:String, ?onFailure:String->Void):Result<HxdDocumentSession, String> {
+    final initial = try DocumentHxd.parse(source, onFailure: onFailure);
     final state = new PartState(initial);
     final hooks:HxdSessionHooks<HxdPart> = {onEditField: (current: HxdDocument<HxdPart>, blockId: String,
       fieldName: String, value: Value) -> {

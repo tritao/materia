@@ -1574,6 +1574,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     pollSimulationStop();
     pollSimulationBuild();
     projectVariants.tick();
+    final part = scene.part;
+    final draft = part?.extrusion;
+    if (part != null && draft != null && draft.pending) {
+      if (draft.ready(haxeon.platform.app.PlatformClock.now())) {
+        part.previewExtrusion(draft.depth, draft.reversed);
+        invalidateView();
+      } else if (hostContext != null) hostContext.requestFrame();
+    }
     var queued = startLoading;
     if (queued != null) {
       var job = startJob;
@@ -2857,9 +2865,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       new Keyed("canvas", new SizedBox(canvas, LayoutAxis.grow(), LayoutAxis.grow()))
     ];
     final part = scene.part;
-    if (part != null && !part.editingSketch && part.timeline.length > 0)
+    if (part != null && (!part.editingSketch || part.historyStep != null) && part.timeline.length > 0)
       viewportRows.push(new Keyed("part-timeline", app.editor.PartTimeline.build(part,
-        !documents.blocked() && !simulation.isActive(), invalidateView)));
+        !part.editingFeature && !documents.blocked() && !simulation.isActive(), invalidateView)));
     if (hobberControls != null) viewportRows.insert(1, new Keyed("machine-scenario", hobberControls));
     return new Column(viewportRows, panelStyle);
   }
