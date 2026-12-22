@@ -98,8 +98,9 @@ import tests.HeadlessEditorProfile.Target;
           && node.semantics.positionInSet == index + 1) found = node;
       });
       var row = found;
-      if (row == null || row.resolved == null) throw "Missing visible CNC row " + index;
-      var bounds = row.resolved.clippedViewportBounds();
+      var resolved = row == null ? null : row.resolved;
+      if (row == null || resolved == null) throw "Missing visible CNC row " + index;
+      var bounds = resolved.clippedViewportBounds();
       editor.ui.pointerDown(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0);
       editor.ui.pointerUp(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0);
     }

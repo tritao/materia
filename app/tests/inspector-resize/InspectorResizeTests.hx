@@ -65,9 +65,10 @@ class InspectorResizeTests {
         root = submit();
         var controls = 0;
         root.walk(node -> {
-          if (node.focusable && node.resolved != null
+          var resolved = node.resolved;
+          if (node.focusable && resolved != null
             && (node.semantics == null || node.semantics.role != AccessibilityRole.ScrollArea)) {
-            var bounds = node.resolved.clippedViewportBounds();
+            var bounds = resolved.clippedViewportBounds();
             if (bounds.width > 0 && bounds.height > 0) controls++;
           }
         });

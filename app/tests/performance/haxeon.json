@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nullSafety": "warn",
+  "nullSafety": "strict",
   "package": { "name": "editor-performance" },
   "entry": "tests.HeadlessEditorProfile",
   "sourceRoots": ["src", "../src", "../inspector-resize", "../reference-arms"],

@@ -134,9 +134,10 @@ import tests.HeadlessEditorProfile.Target;
         if (editor.missionPanel.scroll.offsetY <= 0) throw "Mission did not follow the current step";
         var root = editor.ui.root, row:Null<RenderNode> = null;
         if (root != null) root.walk(node -> {
+          var resolved = node.resolved;
           if (row == null && node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem
-            && node.resolved != null) {
-            var clipped = node.resolved.clippedViewportBounds();
+            && resolved != null) {
+            var clipped = resolved.clippedViewportBounds();
             if (clipped.width > 0 && clipped.height > 4) row = node;
           }
         });

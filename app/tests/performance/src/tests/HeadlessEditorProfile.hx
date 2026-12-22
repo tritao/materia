@@ -70,7 +70,7 @@ private typedef InputProbe = {
   // Measurement-only: exact second occurrence, stopped before timeline serialization.
   static var actionCensusFilter = Sys.getEnv("MATERIA_ACTION_CENSUS");
   static var actionCensusOutput = Sys.getEnv("MATERIA_ACTION_CENSUS_OUT");
-  static var actionCensusMarker:ActionCensusCalibrationMarker;
+  static var actionCensusMarker:Null<ActionCensusCalibrationMarker> = null;
   static var actionCensusSeen:Int = 0;
   static var actionCensusRecording:Bool = false;
   static var actionCensusCaptured:Bool = false;
@@ -111,7 +111,8 @@ private typedef InputProbe = {
       drainCensusWorkspaces();
       hl.Gc.censusStop();
       actionCensusRecording = false;
-      hl.Gc.censusDump(actionCensusOutput);
+      var outputPath = actionCensusOutput;
+      if (outputPath != null) hl.Gc.censusDump(outputPath);
       actionCensusCaptured = true;
     }
   }
@@ -403,8 +404,9 @@ private typedef InputProbe = {
           && node.semantics.label == key) row = node;
       });
       var target = row;
-      if (target == null || target.resolved == null) throw "BIM tree row is unavailable: " + key;
-      var bounds = target.resolved.clippedViewportBounds();
+      var resolved = target == null ? null : target.resolved;
+      if (target == null || resolved == null) throw "BIM tree row is unavailable: " + key;
+      var bounds = resolved.clippedViewportBounds();
       if (bounds.width <= 0 || bounds.height <= 0) throw "BIM tree row is outside its viewport: " + key;
       var x = bounds.x + bounds.width * 0.75, y = bounds.y + bounds.height * 0.5;
       var path = editor.ui.events.hitTestPath(x, y);
@@ -534,9 +536,11 @@ private typedef InputProbe = {
       frames:Array<String>,
       actions:Array<String>,
       events:haxeon.platform.event.EventPump):Void {
-    CncRetention.run(editor.ui.buildContext.fonts, output, cycles, frames);
-    MissionRetention.run(editor.ui.buildContext.fonts, output, cycles, frames);
-    MachineControlRetention.run(editor.ui.buildContext.fonts, output, cycles, frames);
+    var fonts = editor.ui.buildContext.fonts;
+    if (fonts == null) throw "Panel flows scenario requires loaded fonts";
+    CncRetention.run(fonts, output, cycles, frames);
+    MissionRetention.run(fonts, output, cycles, frames);
+    MachineControlRetention.run(fonts, output, cycles, frames);
     runBimFlowsScenario(editor, frame, cycles, frames);
     // A camera panel needs no generated machine to exercise its headless presentation transitions.
     showPanel(editor, frame, frames, "inspection-camera");
@@ -572,7 +576,6 @@ private typedef InputProbe = {
     }
     editor.session.presentation = originalPresentation;
     // The host services can be exercised without creating a window or submitting GPU work.
-    var fonts = editor.ui.buildContext.fonts;
     var host = haxeon.ui.host.UiHostContext.detached(fonts, events);
     var cameraEditor = new ReferenceEditorApp(fonts,
       output + "/camera-workspace.json",
@@ -809,7 +812,9 @@ private typedef InputProbe = {
       editor.simulation.step();
       editor.invalidateView();
       submit(editor, frame, frames, "telemetry-step", cycle);
-      seen.set(textStarting(editor, "Physics step"), true);
+      var stepText = textStarting(editor, "Physics step");
+      if (stepText == null) throw "Telemetry does not show the physics step";
+      seen.set(stepText, true);
       if (textStarting(editor, "Zones:") == null) throw "Telemetry does not show the human workers";
     }
     var distinct = [for (key in seen.keys()) key].length;
@@ -891,9 +896,10 @@ private typedef InputProbe = {
     var order:Array<String> = [];
     var subtreeNodes:Array<Float> = [];
     // MATERIA_INTERACTION_ONLY=hover-enter,hover-other limits the run to those actions (for the allocation census); the other actions are skipped entirely.
-    var only = Sys.getEnv("MATERIA_INTERACTION_ONLY");
+    final only = Sys.getEnv("MATERIA_INTERACTION_ONLY");
     var measure = (name:String, input:Void->Void) -> {
-      if (only != null && only.length > 0 && only.split(",").indexOf(name) < 0) return;
+      var filter = only;
+      if (filter != null && filter.length > 0 && filter.split(",").indexOf(name) < 0) return;
       beginActionCensus(name);
       var before = hl.Gc.totalAllocated();
       input();
@@ -901,12 +907,14 @@ private typedef InputProbe = {
       submit(editor, frame, frames, name);
       // Up to the end of the frame: the harness's own timeline record is not the UI's allocation.
       var bytes = lastFrameAllocatedAt - before;
-      if (!results.exists(name)) {
-        results.set(name, []);
+      var series = results.get(name);
+      if (series == null) {
+        series = [];
+        results.set(name, series);
         dirtyCounts.set(name, 0);
         order.push(name);
       }
-      results.get(name).push(bytes);
+      series.push(bytes);
       if (dirty) {
         var count:Int = cast dirtyCounts.get(name);
         dirtyCounts.set(name, count + 1);
@@ -954,7 +962,9 @@ private typedef InputProbe = {
     }
     var lines:Array<Dynamic> = [];
     for (name in order) {
-      var values = results.get(name).slice(Std.int(cycles / 4));
+      var series = results.get(name);
+      if (series == null) continue;
+      var values = series.slice(Std.int(cycles / 4));
       values.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
       lines.push({
         action: name,
@@ -1020,8 +1030,9 @@ private typedef InputProbe = {
     var root = editor.ui.root;
     if (root == null) throw "UI tree is not ready";
     var node = target.find(root);
-    if (node == null || node.resolved == null) throw "Benchmark target is unavailable: " + target.name;
-    var bounds = node.resolved.clippedViewportBounds();
+    var resolved = node == null ? null : node.resolved;
+    if (node == null || resolved == null) throw "Benchmark target is unavailable: " + target.name;
+    var bounds = resolved.clippedViewportBounds();
     return {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2};
   }
 
@@ -1116,13 +1127,14 @@ private typedef InputProbe = {
 
     var position = candidate.object("stress-9999");
     if (position == null) throw "Architecture scenario lost its selected stress object";
+    final stressY = position.y;
     var previousX = position.x;
     for (cycle in 0...1000) {
       var fromX = previousX;
       var nextX = 0.25 + (cycle % 2) * 0.01;
       candidate.document.apply(new EditOperation("Stress move " + cycle,
-        () -> candidate.setPositionXY("stress-9999", nextX, position.y),
-        () -> candidate.setPositionXY("stress-9999", fromX, position.y)));
+        () -> candidate.setPositionXY("stress-9999", nextX, stressY),
+        () -> candidate.setPositionXY("stress-9999", fromX, stressY)));
       previousX = nextX;
     }
     if (candidate.document.history.undoCount
@@ -1423,9 +1435,10 @@ private typedef InputProbe = {
     var root = editor.ui.root;
     if (root == null) throw "UI tree is not ready";
     var node = target.find(root);
-    if (node == null || node.resolved == null) throw "Benchmark target is unavailable: " + target.name;
+    var resolved = node == null ? null : node.resolved;
+    if (node == null || resolved == null) throw "Benchmark target is unavailable: " + target.name;
     var lookupDone = Sys.time();
-    var bounds = node.resolved.clippedViewportBounds();
+    var bounds = resolved.clippedViewportBounds();
     if (bounds.width <= 0 || bounds.height <= 0) throw "Benchmark target is outside the viewport: " + target.name;
     var x = bounds.x + bounds.width / 2;
     var y = bounds.y + bounds.height / 2;
@@ -1511,6 +1524,8 @@ class Target {
   public static function button(labels:Array<String>):Target
     return new Target(labels.join(" / "), node -> {
       var semantics = node.semantics;
-      return semantics != null && semantics.role == AccessibilityRole.Button && labels.indexOf(semantics.label) >= 0;
+      var label = semantics == null ? null : semantics.label;
+      return semantics != null && semantics.role == AccessibilityRole.Button && label != null
+        && labels.indexOf(label) >= 0;
     });
 }

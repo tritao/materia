@@ -183,9 +183,10 @@ class ReferenceArmsApplicationTests {
       }
       var path = root + "/build/" + id + "/" + id + "-cartesian.mtrg";
       var moving = ProjectSourceLoader.load(path);
-      check(moving.robotMotions != null && moving.robotMotions.length == 6,
+      var robotMotions = moving.robotMotions;
+      check(robotMotions != null && robotMotions.length == 6,
         "Cartesian artifact must retain six tracks");
-      for (track in moving.robotMotions) check(Math.abs(track.keys[0].position) < 1e-12,
+      if (robotMotions != null) for (track in robotMotions) check(Math.abs(track.keys[0].position) < 1e-12,
         "Playback coordinates must start at the saved pose without a jump");
       var editor = new ReferenceEditorApp(null,
         root + "/build/test-workspace.json",
@@ -233,7 +234,8 @@ class ReferenceArmsApplicationTests {
         "Comparison source job must load every occurrence");
       var saved = ProjectSourceLoader.load(root + "/build/comparison/" + mounting + ".mtrg");
       check(saved.objects.length == 137, "Combined saved artifact must load every occurrence");
-      var definition:materia.assembly.AssemblyDefinition = generated.assemblyDefinition;
+      var definition = generated.assemblyDefinition;
+      if (definition == null) throw "Comparison scene is missing its assembly definition";
       var moving = [for (joint in definition.joints) if (joint.type != "fixed") joint];
       check(moving.length == 18, "Combined scene must retain eighteen moving joints");
       var ours = [for (joint in moving) if (StringTools.startsWith(joint.id, "zeroerr/")) joint];
@@ -258,7 +260,8 @@ class ReferenceArmsApplicationTests {
     var registeredModels:Array<String> = [];
     for (id in ["zeroerr", "ur5e", "fairino5_v6"]) {
       var generated = ProjectSourceLoader.load(root + "/build/cell-registration/" + id + "-cell.mtrg");
-      var definition:materia.assembly.AssemblyDefinition = generated.assemblyDefinition;
+      var definition = generated.assemblyDefinition;
+      if (definition == null) throw "Registered cell is missing its assembly definition";
       check(definition.lengthUnit == "m" && generated.objects.length > 100,
         "Registered cell imports must retain metre-scale fixtures and tool");
       var moving = [for (joint in definition.joints) if (joint.type != "fixed") joint];
@@ -284,13 +287,15 @@ class ReferenceArmsApplicationTests {
     if (Sys.args().indexOf("--original-reference") >= 0) {
       var original = ProjectSourceLoader.load(root + "/../zeroerr-arm/build/zeroerr5.mtrg");
       check(original.objects.length == 127, "Original supplier project must retain 127 occurrences");
-      var definition:materia.assembly.AssemblyDefinition = original.assemblyDefinition;
+      var definition = original.assemblyDefinition;
+      if (definition == null) throw "Original supplier project is missing its assembly definition";
       var moving = [for (j in definition.joints) if (j.type == "revolute") j];
       check(moving.length == 6, "Original supplier project needs six joints");
       for (j in moving) check(j.passive == true && j.limits.lower == null && j.limits.upper == null,
         "Original supplier project must remain passive without modified-arm limits");
       var cell = ProjectSourceLoader.load(root + "/build/cell-registration/zeroerr-original-cell.mtrg");
-      var cellDefinition:materia.assembly.AssemblyDefinition = cell.assemblyDefinition;
+      var cellDefinition = cell.assemblyDefinition;
+      if (cellDefinition == null) throw "Original registered cell is missing its assembly definition";
       var cellMoving = [for (j in cellDefinition.joints) if (j.type == "revolute") j];
       check(cell.objects.length > 127 && cellMoving.length == 6,
         "Original registered cell must import fixtures and six arm joints");
