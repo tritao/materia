@@ -4,8 +4,13 @@
 #include <BRepBuilderAPI_MakeWire.hxx>
 #include <BRepBuilderAPI_MakePolygon.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
+#include <BRepBndLib.hxx>
 #include <BRepCheck_Analyzer.hxx>
+#include <BRepClass_FaceClassifier.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
+#include <Bnd_Box.hxx>
+#include <Geom_Plane.hxx>
+#include <gp_Pln.hxx>
 #include <BRepOffsetAPI_ThruSections.hxx>
 #include <BRepOffsetAPI_MakePipe.hxx>
 #include <BRepOffsetAPI_MakeOffset.hxx>
@@ -221,32 +226,119 @@ extern "C" CADKIT_API cad_result cad_planar_face(cad_shape outer, const cad_shap
         require_model(boundary.Closed(), "outer wire must be closed");
         BRepBuilderAPI_MakeFace face(boundary, true);
         require_model(face.IsDone(), "outer wire must be planar");
-        // Subtraction handles either winding and validates hole containment.
         TopoDS_Shape result = face.Shape();
-        for (uint32_t i = 0; i < count; ++i) {
-            auto hole = model_wire(holes[i].shape);
-            require_model(hole.Closed(), "hole wire must be closed");
-            for (TopExp_Explorer explorer(result, TopAbs_WIRE); explorer.More(); explorer.Next()) {
-                BRepExtrema_DistShapeShape distance(hole, explorer.Current());
-                require_model(distance.IsDone() && distance.Value() > 1e-7,
+        if (count > 0) {
+            const TopoDS_Face outer_face = TopoDS::Face(face.Shape());
+            occ::handle<Geom_Plane> outer_plane = occ::down_cast<Geom_Plane>(BRep_Tool::Surface(outer_face));
+            require_model(!outer_plane.IsNull(), "outer wire must be planar");
+            const gp_Pln plane = outer_plane->Pln();
+            constexpr double tol = 1e-7;
+
+            struct HoleInfo {
+                TopoDS_Wire wire;
+                TopoDS_Face face;
+                Bnd_Box box;
+                gp_Pnt sample;
+            };
+            std::vector<HoleInfo> hole_infos;
+            hole_infos.reserve(count);
+            bool fallback = false;
+
+            const gp_Dir outer_normal =
+                outer_face.Orientation() == TopAbs_REVERSED ? plane.Axis().Direction().Reversed() : plane.Axis().Direction();
+            for (uint32_t i = 0; i < count; ++i) {
+                auto hole = model_wire(holes[i].shape);
+                require_model(hole.Closed(), "hole wire must be closed");
+                BRepBuilderAPI_MakeFace hole_maker(hole, true);
+                require_model(hole_maker.IsDone(), "hole must be planar");
+                const TopoDS_Face hole_face = TopoDS::Face(hole_maker.Shape());
+                occ::handle<Geom_Plane> hole_plane = occ::down_cast<Geom_Plane>(BRep_Tool::Surface(hole_face));
+                require_model(!hole_plane.IsNull(), "hole must be planar");
+                const gp_Pln h_pln = hole_plane->Pln();
+                require_model(std::abs(plane.Distance(h_pln.Location())) <= tol &&
+                              plane.Axis().Direction().IsParallel(h_pln.Axis().Direction(), tol),
+                              "holes must be coplanar, inside the outer wire, and non-overlapping");
+
+                TopExp_Explorer vexp(hole, TopAbs_VERTEX);
+                require_model(vexp.More(), "hole wire has no vertices");
+                const gp_Pnt sample = BRep_Tool::Pnt(TopoDS::Vertex(vexp.Current()));
+                require_model(std::abs(plane.Distance(sample)) <= tol,
+                              "holes must be coplanar, inside the outer wire, and non-overlapping");
+
+                BRepExtrema_DistShapeShape dist_outer(hole, boundary);
+                require_model(dist_outer.IsDone() && dist_outer.Value() > tol,
                               "holes must not touch each other or the outer boundary");
+
+                BRepClass_FaceClassifier cls_outer(outer_face, sample, tol);
+                require_model(cls_outer.State() == TopAbs_IN,
+                              "holes must be coplanar, inside the outer wire, and non-overlapping");
+
+                Bnd_Box hbox;
+                BRepBndLib::Add(hole, hbox);
+                hbox.Enlarge(tol);
+
+                for (const auto& prev : hole_infos) {
+                    if (!hbox.IsOut(prev.box)) {
+                        BRepExtrema_DistShapeShape dist_hh(hole, prev.wire);
+                        require_model(dist_hh.IsDone() && dist_hh.Value() > tol,
+                                      "holes must not touch each other or the outer boundary");
+                        BRepClass_FaceClassifier cls_in_prev(prev.face, sample, tol);
+                        require_model(cls_in_prev.State() == TopAbs_OUT,
+                                      "holes must be coplanar, inside the outer wire, and non-overlapping");
+                        BRepClass_FaceClassifier cls_prev_in_cur(hole_face, prev.sample, tol);
+                        require_model(cls_prev_in_cur.State() == TopAbs_OUT,
+                                      "holes must be coplanar, inside the outer wire, and non-overlapping");
+                    }
+                }
+
+                // Orient the hole wire opposite to the outer face using the already-built hole face.
+                TopExp_Explorer wexp(hole_face, TopAbs_WIRE);
+                if (!wexp.More()) {
+                    fallback = true;
+                    break;
+                }
+                const gp_Dir hole_normal =
+                    hole_face.Orientation() == TopAbs_REVERSED ? h_pln.Axis().Direction().Reversed() : h_pln.Axis().Direction();
+                TopoDS_Wire oriented_hole = TopoDS::Wire(
+                    outer_normal.Dot(hole_normal) > 0 ? wexp.Current().Reversed() : wexp.Current());
+                hole_infos.push_back({oriented_hole, hole_face, hbox, sample});
             }
-            BRepBuilderAPI_MakeFace hole_face(hole, true);
-            require_model(hole_face.IsDone(), "hole must be planar");
-            // Measure the uncovered hole itself, rather than subtracting two
-            // large outer areas (which loses precision for small holes).
-            BRepAlgoAPI_Cut remainder(hole_face.Shape(), result);
-            remainder.Build();
-            require_model(remainder.IsDone() && !remainder.HasErrors(), "hole containment check failed");
-            GProp_GProps removed, uncovered;
-            BRepGProp::SurfaceProperties(hole_face.Shape(), removed);
-            BRepGProp::SurfaceProperties(remainder.Shape(), uncovered);
-            require_model(removed.Mass() > 0 && uncovered.Mass() <= removed.Mass() * 1e-7,
-                          "holes must be coplanar, inside the outer wire, and non-overlapping");
-            BRepAlgoAPI_Cut cut(result, hole_face.Shape());
-            cut.Build();
-            require_model(cut.IsDone() && !cut.HasErrors(), "hole subtraction failed");
-            result = cut.Shape();
+
+            if (!fallback) {
+                BRepBuilderAPI_MakeFace direct(outer_face);
+                for (const auto& info : hole_infos) direct.Add(info.wire);
+                if (direct.IsDone()) {
+                    TopoDS_Shape candidate = direct.Shape();
+                    if (BRepCheck_Analyzer(candidate).IsValid()) {
+                        result = candidate;
+                    } else {
+                        fallback = true;
+                    }
+                } else {
+                    fallback = true;
+                }
+            }
+
+            if (fallback) {
+                result = outer_face;
+                for (uint32_t i = 0; i < count; ++i) {
+                    auto hole = model_wire(holes[i].shape);
+                    BRepBuilderAPI_MakeFace hole_face(hole, true);
+                    require_model(hole_face.IsDone(), "hole must be planar");
+                    BRepAlgoAPI_Cut remainder(hole_face.Shape(), result);
+                    remainder.Build();
+                    require_model(remainder.IsDone() && !remainder.HasErrors(), "hole containment check failed");
+                    GProp_GProps removed, uncovered;
+                    BRepGProp::SurfaceProperties(hole_face.Shape(), removed);
+                    BRepGProp::SurfaceProperties(remainder.Shape(), uncovered);
+                    require_model(removed.Mass() > 0 && uncovered.Mass() <= removed.Mass() * 1e-7,
+                                  "holes must be coplanar, inside the outer wire, and non-overlapping");
+                    BRepAlgoAPI_Cut cut(result, hole_face.Shape());
+                    cut.Build();
+                    require_model(cut.IsDone() && !cut.HasErrors(), "hole subtraction failed");
+                    result = cut.Shape();
+                }
+            }
         }
         NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> faces;
         TopExp::MapShapes(result, TopAbs_FACE, faces);

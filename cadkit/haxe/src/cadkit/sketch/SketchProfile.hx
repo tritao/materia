@@ -26,6 +26,10 @@ private class ProfileBoundary {
   public final polyline:Array<Array<Float>>;
   public final area:Float;
   public final entityIds:Array<String>;
+  public final minX:Float;
+  public final maxX:Float;
+  public final minY:Float;
+  public final maxY:Float;
   public var parent:Int;
   public var depth:Int;
 
@@ -37,6 +41,22 @@ private class ProfileBoundary {
     this.polyline = polyline;
     this.area = area;
     this.entityIds = entityIds;
+    var loX = 1e300;
+    var hiX = -1e300;
+    var loY = 1e300;
+    var hiY = -1e300;
+    for (point in polyline) {
+      var px = point[0];
+      var py = point[1];
+      if (px < loX) loX = px;
+      if (px > hiX) hiX = px;
+      if (py < loY) loY = py;
+      if (py > hiY) hiY = py;
+    }
+    minX = loX;
+    maxX = hiX;
+    minY = loY;
+    maxY = hiY;
     parent = -1;
     depth = 0;
   }
@@ -413,12 +433,32 @@ class SketchProfile {
 
   private static function validateIntersections(boundaries:Array<ProfileBoundary>, tolerance:Float):Void {
     for (first in 0...boundaries.length) {
+      var a = boundaries[first];
+      var aMaxSeg = maxSegmentSpan(a.polyline);
       for (second in (first + 1)...boundaries.length) {
-        if (polylinesIntersect(boundaries[first].polyline, boundaries[second].polyline, tolerance))
-          throw new ProfileError("overlapping", boundaries[first].entityIds.concat(boundaries[second].entityIds),
+        var b = boundaries[second];
+        var padding = tolerance * Math.max(1.0, Math.max(aMaxSeg, maxSegmentSpan(b.polyline)));
+        if (a.maxX + padding < b.minX - padding || b.maxX + padding < a.minX - padding
+          || a.maxY + padding < b.minY - padding || b.maxY + padding < a.minY - padding)
+          continue;
+        if (polylinesIntersect(a.polyline, b.polyline, tolerance))
+          throw new ProfileError("overlapping", a.entityIds.concat(b.entityIds),
             "profile boundaries overlap or touch");
       }
     }
+  }
+
+  private static function maxSegmentSpan(polyline:Array<Array<Float>>):Float {
+    var best = 0.0;
+    for (index in 0...(polyline.length - 1)) {
+      var p = polyline[index];
+      var q = polyline[index + 1];
+      var dx = Math.abs(q[0] - p[0]);
+      var dy = Math.abs(q[1] - p[1]);
+      if (dx > best) best = dx;
+      if (dy > best) best = dy;
+    }
+    return best;
   }
 
   private static function constructFaces(boundaries:Array<ProfileBoundary>, plane:Plane, solved:SolvedSketch):Sketch {
@@ -578,55 +618,86 @@ class SketchProfile {
   private static function segmentsIntersect(a:Array<Float>, b:Array<Float>, c:Array<Float>, d:Array<Float>,
       tolerance:Float):Bool {
     // Most pairs in a discretized profile are spatially separate. Reject those
-    // before building vectors or doing the more expensive intersection math.
-    // The normalized crossing tolerance can extend a segment by tolerance *
-    // its length, while the parallel test uses a distance tolerance, so account
-    // for both to keep this rejection conservative.
-    var abX = b[0] - a[0];
-    var abY = b[1] - a[1];
-    var cdX = d[0] - c[0];
-    var cdY = d[1] - c[1];
-    var padding = Math.max(tolerance, tolerance * Math.max(Math.max(Math.abs(abX), Math.abs(abY)),
-      Math.max(Math.abs(cdX), Math.abs(cdY))));
-    if (Math.max(a[0], b[0]) + padding < Math.min(c[0], d[0]) - padding
-      || Math.max(c[0], d[0]) + padding < Math.min(a[0], b[0]) - padding
-      || Math.max(a[1], b[1]) + padding < Math.min(c[1], d[1]) - padding
-      || Math.max(c[1], d[1]) + padding < Math.min(a[1], b[1]) - padding)
-      return false;
-    var ab = [b[0] - a[0], b[1] - a[1]];
-    var cd = [d[0] - c[0], d[1] - c[1]];
-    var denominator = cross(ab, cd);
+    // before doing the intersection math.
+    var ax = a[0];
+    var ay = a[1];
+    var bx = b[0];
+    var by = b[1];
+    var cx = c[0];
+    var cy = c[1];
+    var dx = d[0];
+    var dy = d[1];
+    var abX = bx - ax;
+    var abY = by - ay;
+    var cdX = dx - cx;
+    var cdY = dy - cy;
+    var span = Math.abs(abX);
+    var t = Math.abs(abY);
+    if (t > span) span = t;
+    t = Math.abs(cdX);
+    if (t > span) span = t;
+    t = Math.abs(cdY);
+    if (t > span) span = t;
+    var padding = tolerance * span;
+    if (tolerance > padding) padding = tolerance;
+    var aMaxX = ax > bx ? ax : bx;
+    var cMinX = cx < dx ? cx : dx;
+    if (aMaxX + padding < cMinX - padding) return false;
+    var cMaxX = cx > dx ? cx : dx;
+    var aMinX = ax < bx ? ax : bx;
+    if (cMaxX + padding < aMinX - padding) return false;
+    var aMaxY = ay > by ? ay : by;
+    var cMinY = cy < dy ? cy : dy;
+    if (aMaxY + padding < cMinY - padding) return false;
+    var cMaxY = cy > dy ? cy : dy;
+    var aMinY = ay < by ? ay : by;
+    if (cMaxY + padding < aMinY - padding) return false;
+    var denominator = abX * cdY - abY * cdX;
     if (Math.abs(denominator) <= tolerance)
-      return pointSegmentDistance(a, c, d) <= tolerance || pointSegmentDistance(b, c, d) <= tolerance
-        || pointSegmentDistance(c, a, b) <= tolerance || pointSegmentDistance(d, a, b) <= tolerance;
-    var ac = [c[0] - a[0], c[1] - a[1]];
-    var u = cross(ac, cd) / denominator;
-    var v = cross(ac, ab) / denominator;
+      return pointSegmentDistanceXY(ax, ay, cx, cy, dx, dy) <= tolerance
+        || pointSegmentDistanceXY(bx, by, cx, cy, dx, dy) <= tolerance
+        || pointSegmentDistanceXY(cx, cy, ax, ay, bx, by) <= tolerance
+        || pointSegmentDistanceXY(dx, dy, ax, ay, bx, by) <= tolerance;
+    var acX = cx - ax;
+    var acY = cy - ay;
+    var u = (acX * cdY - acY * cdX) / denominator;
+    var v = (acX * abY - acY * abX) / denominator;
     return u >= -tolerance && u <= 1 + tolerance && v >= -tolerance && v <= 1 + tolerance;
   }
 
-  private static function pointSegmentDistance(point:Array<Float>, start:Array<Float>, end:Array<Float>):Float {
-    var dx = end[0] - start[0];
-    var dy = end[1] - start[1];
+  private static function pointSegmentDistanceXY(px:Float, py:Float, sx:Float, sy:Float, ex:Float, ey:Float):Float {
+    var dx = ex - sx;
+    var dy = ey - sy;
     var lengthSquared = dx * dx + dy * dy;
-    if (lengthSquared == 0)
-      return distance(point, start);
-    var parameter = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / lengthSquared;
-    parameter = Math.max(0, Math.min(1, parameter));
-    return distance(point, [start[0] + parameter * dx, start[1] + parameter * dy]);
+    if (lengthSquared == 0) {
+      var qx = px - sx;
+      var qy = py - sy;
+      return Math.sqrt(qx * qx + qy * qy);
+    }
+    var parameter = ((px - sx) * dx + (py - sy) * dy) / lengthSquared;
+    if (parameter < 0) parameter = 0;
+    else if (parameter > 1) parameter = 1;
+    var rx = px - (sx + parameter * dx);
+    var ry = py - (sy + parameter * dy);
+    return Math.sqrt(rx * rx + ry * ry);
   }
 
   private static function pointIn(polyline:Array<Array<Float>>, point:Array<Float>, tolerance:Float):Bool {
-    for (index in 0...(polyline.length - 1))
-      if (pointSegmentDistance(point, polyline[index], polyline[index + 1]) <= tolerance)
+    var px = point[0];
+    var py = point[1];
+    for (index in 0...(polyline.length - 1)) {
+      var a = polyline[index];
+      var b = polyline[index + 1];
+      if (pointSegmentDistanceXY(px, py, a[0], a[1], b[0], b[1]) <= tolerance)
         return false;
+    }
     var inside = false;
     var previous = polyline.length - 2;
     for (index in 0...(polyline.length - 1)) {
       var current = polyline[index];
       var prior = polyline[previous];
-      if ((current[1] > point[1]) != (prior[1] > point[1])
-        && point[0] < (prior[0] - current[0]) * (point[1] - current[1]) / (prior[1] - current[1]) + current[0])
+      if ((current[1] > py) != (prior[1] > py)
+        && px < (prior[0] - current[0]) * (py - current[1]) / (prior[1] - current[1]) + current[0])
         inside = !inside;
       previous = index;
     }
@@ -708,7 +779,7 @@ class SketchProfile {
   private static function distance(first:Array<Float>, second:Array<Float>):Float {
     var x = first[0] - second[0];
     var y = first[1] - second[1];
-    return Math.pow(x * x + y * y, 0.5);
+    return Math.sqrt(x * x + y * y);
   }
 
   private static function cross(first:Array<Float>, second:Array<Float>):Float {
