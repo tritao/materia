@@ -25,7 +25,7 @@
     "animkit": ["scenekit"],
     "robotkit": ["collisionkit", "kinematicskit", "projectkit", "scenekit", "simkit", "spatialkit", "trajectorykit", "visionkit"],
     "motionkit": ["collisionkit", "kinematicskit", "robotkit", "spatialkit", "trajectorykit"],
-    "processkit": ["collisionkit", "kinematicskit", "motionkit", "projectkit", "robotkit", "sensorkit-laser", "simkit", "spatialkit"],
+    "processkit": ["collisionkit", "kinematicskit", "motionkit", "projectkit", "robotkit", "sensorkit-laser", "simkit", "spatialkit", "stockkit", "toolpathkit"],
     "automationkit": ["robotkit", "spatialkit"],
     "humankit": ["animkit", "automationkit", "robotkit", "scenekit", "simkit", "spatialkit"],
     "humankit-sim": ["animkit", "automationkit", "collisionkit", "humankit", "processkit-session", "robotkit", "scenekit", "simkit", "spatialkit"],

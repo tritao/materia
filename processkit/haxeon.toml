@@ -21,6 +21,8 @@ robotkit-sim = { path = "../robotkit/sim" }
 sensorkit-laser = { path = "../sensorkit/laser" }
 simkit = { path = "../simkit" }
 spatialkit = { path = "../spatialkit" }
+stockkit = { path = "../stockkit" }
+toolpathkit = { path = "../toolpathkit" }
 
 [format]
 indent = "spaces"

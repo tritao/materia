@@ -22,6 +22,13 @@ class ProcessKitTests {
   static var assertions = 0;
 
   public static function main():Void {
+    if (std.process.Environment.variable("PROCESSKIT_ONLY") == "wire-heat") {
+      WireSweepKerfTests.run();
+      WireFoamThermalTests.run();
+      WireHeatTests.run();
+      WireHeatingDeviceTests.run();
+      return;
+    }
     if (std.process.Environment.variable("PROCESSKIT_ONLY") == "planning") {
       WelderProcessTests.run();
       WeldPlanningTests.run();
@@ -88,7 +95,14 @@ class ProcessKitTests {
       {name: "ModbusTests", run: ModbusTests.main},
       {name: "WeldPlanningMain", run: WeldPlanningMain.main},
       {name: "WeldRunTests", run: WeldRunTests.main},
-      {name: "WeldStationTests", run: WeldStationTests.main}]);
+      {name: "WeldStationTests", run: WeldStationTests.main},
+      {name: "WireSweepKerfTests", run: WireSweepKerfTests.run},
+      {
+        name: "WireFoamThermalTests",
+        run: WireFoamThermalTests.run
+      },
+      {name: "WireHeatTests", run: WireHeatTests.run},
+      {name: "WireHeatingDeviceTests", run: WireHeatingDeviceTests.run}]);
     if (everything) println('ProcessKit tests passed ($assertions assertions)');
   }
 

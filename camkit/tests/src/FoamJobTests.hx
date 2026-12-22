@@ -8,10 +8,25 @@ import camkit.foam.FoamProfile;
 import camkit.foam.RuledProfiles;
 import camkit.foam.Ruledness;
 import camkit.hotwire.HotWireTestParts;
+import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.WireKinematics;
+import motionkit.path.OrientationPolicy;
+import motionkit.planner.ToppraPathTiming;
+import motionkit.program.MotionProgram;
+import motionkit.robot.ProgramCompiler;
+import motionkit.robot.StartTolerances;
+import motionkit.trajectory.ValidationLimits;
+import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.Int64;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.PathGeometry;
+import toolpathkit.motion.HeaterBinding;
+import toolpathkit.motion.MachineBinding;
+import toolpathkit.motion.ToolpathChannels;
+import toolpathkit.motion.ToolpathMotion;
+import toolpathkit.motion.WireBinding;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.RuledGeometry;
 import toolpathkit.path.ToolpathProgram;
@@ -76,10 +91,61 @@ class FoamJobTests {
     check(waiting == 1 && preheats == 1 && cold >= 3,
       "voltage settling and timed preheat separate cold approach from cutting");
     check(contours.length >= 3, "cut includes lead-in, contour and lead-out");
-    // NOTE(foam-cutter Part 2): Once motionkit.kinematics.WireKinematics,
-    // toolpathkit.motion.WireBinding, and HeaterBinding land, re-enable
-    // ToolpathMotion.lower(program, binding) and ProgramCompiler.compile() here.
+    // Exercise actual wire lowering, including the wait barrier and heater
+    // distance events, rather than merely checking enum constructors.
+    var geometry = new WireKinematics({plane: -0.1, x0: 0.0, z0: 0.0}, {plane: length + 0.1, x0: 0.0, z0: 0.0}, 0,
+      length, length + 0.2, 0.5);
+    var binding = MachineBinding.forWire("wire", new WireBinding(geometry), 0.1, new ToolpathChannels(""));
+    binding.heaters.set("wire", new HeaterBinding(20, 50, 10));
+    var lowered = ToolpathMotion.lower(program, binding).program;
+    if (lowered == null) throw "CAM wire program did not lower";
+    var waits = 0;
+    var paths = 0;
+    for (op in lowered.ops) switch op {
+      case WaitInput(_, _, _):
+        waits++;
+      case FollowPath(_, _, _, _):
+        paths++;
+      case _:
+    }
+    check(waits == 1 && paths >= 2, "wire CAM lowers to a real heater barrier and paired motion paths");
+    compile(lowered, geometry);
     return contours.slice(1, contours.length - 1);
+  }
+
+  static function compile(program:MotionProgram, geometry:WireKinematics):Void {
+    var start:Null<Transform3> = null;
+    for (op in program.ops) switch op {
+      case FollowPath(path, _, _, _):
+        if (start == null) start = path.primitives[0].startWaypoint().pose;
+      case _:
+    }
+    if (start == null) throw "CAM program has no motion start";
+    var q = geometry.solvePose(start, [0.0, 0, 0, 0], new IkTolerance(1e-6, 0.001), OrientationPolicy.FreeAboutTool);
+    if (q == null) throw "CAM fixture start is unreachable";
+    var limits = new ValidationLimits(4, Int64.ofInt(1), Int64.ofInt(1));
+    for (i in 0...4) {
+      limits.position(i, -4, 4);
+      limits.velocity(i, 0.2);
+      limits.acceleration(i, 1);
+      limits.jerk(i, 50);
+    }
+    var compiler = new ProgramCompiler(geometry, limits, "wire", [0.2, 0.2, 0.2, 0.2], [1.0, 1, 1, 1], [
+      50.0,
+      50,
+      50,
+      50
+    ],
+      ["foam-job test", "foam-job test", "foam-job test", "foam-job test"],
+      StartTolerances.uniform(4, 1e-6, 1e-6, 1e-6), new ToppraPathTiming(), 0.005, 0.1, 0.00005, 0.001);
+    var compiled = compiler.compile(program, q, Int64.ofInt(500));
+    var plans = 0;
+    for (block in compiled.blocks) for (plan in block.plans) {
+      plans++;
+      check(plan.jointCount == 4 && plan.durationSeconds > 0, "CAM produces certified four-axis native plans");
+    }
+    check(plans >= 3, "approach, heated contour and retraction all reach the planner");
+    compiled.dispose();
   }
 
   static function solid(part:Part, length:Float, label:String):Void {

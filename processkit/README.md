@@ -19,6 +19,51 @@ generic manipulation and tool control remain in RobotKit. The low-level runtime
 continues to validate the frozen external sensor frame contract at publication;
 process state, planning and simulated arc behavior belong here.
 
+## Open-loop wire heat
+
+`processkit.foam.WireSupplyPlant` simulates parallel resistance wires on a
+transformer. `WireThermalSpec` supplies resistance at a reference temperature,
+its temperature coefficient, heat capacity and loss to air (SI units).
+Each wire follows `C dT/dt = V²/R(T) - h(T - ambient) - cuttingPower`.
+`setRemovalRate` takes m³/s and J/m³ to obtain the power taken by foam; the
+specific removal energy still requires separate calibration. RK4 substeps are
+bounded by the wire and transformer time constants. All thermal coefficients
+beyond the wire's catalog material properties are assumptions until calibrated.
+
+`WireFoamThermalModel` models the lumped wire/foam boundary conductance and
+cutting-onset temperature separately from supply power, while
+`toolpathkit.foam.HotWireMaterial` and `toolpathkit.foam.WireKerf` own the
+shared quasi-steady kerf law and instantaneous velocity projection for both CAM
+and simulation. `processkit.foam.WireSweepKerf` bounds conservative
+perpendicular sweep radii across bilinear wire intervals between observed guide
+motions.
+
+The supply voltage is `maxVolts * duty`, with all wires in parallel. Its
+current rating sets a transformer heat budget: I² heating gives `ratedRise`
+at rated current in steady state. The transformer's own thermal cutout
+latches the secondary off; resetting requires a zero command and a cooled
+transformer. This is the baseline transformer model, not an invented
+controller current sensor or a constant-power regulator. Overload trips by
+heating; there is no instantaneous electronic current clamp.
+
+`WireHeating` consumes the virtual board's output duty, advances the plant,
+and submits StockKit wire sweeps only for intact powered wires. Its report
+names broken wires and gives actual simulated temperatures and cutout state.
+`plant.setConnected` is a virtual input; a break does not fault the controller
+or stop carriage motion. `plant.settled()` supplies simulation readiness for
+a heat wait; its temperatures are simulation truth, never physical feedback.
+
+The IR uses `HeatSetpoint.Temperature(celsius)` and `Power(wattsPerWire)`.
+`toolpathkit.motion.HeaterBinding` validates the kind and converts wire power
+to voltage using resistance at the nominal cutting temperature. Supply voltage
+and current ratings are checked before execution.
+
+Run wire-heat tests via:
+
+```sh
+PROCESSKIT_ONLY=wire-heat haxeon run --project processkit/tests/haxeon.toml
+```
+
 Screwdriving uses `ScrewdriverOutputs`, `ScrewdriverFeedback` and
 `ScrewdriverProcessDevice` for simulation and commissioned controllers.
 `DiscreteScrewdriver` requires an atomic I/O acquisition containing the actual

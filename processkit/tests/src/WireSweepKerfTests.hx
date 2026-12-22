@@ -1,0 +1,63 @@
+import processkit.foam.WireSweepKerf;
+import toolpathkit.foam.HotWireMaterial;
+import toolpathkit.foam.WireKerf;
+
+class WireSweepKerfTests {
+  static var checks = 0;
+
+  static function check(ok:Bool, message:String):Void {
+    checks++;
+    if (!ok) throw message;
+  }
+
+  static function near(actual:Float, expected:Float, message:String):Void
+    check(Math.abs(actual - expected) < 1e-12, '$message: $actual versus $expected');
+
+  static function refuses(action:Void->Void, fragment:String):Void {
+    var message = "";
+    try action() catch (error:Dynamic) message = '$error';
+    check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
+  }
+
+  public static function run():Void {
+    checks = 0;
+    var material = HotWireMaterial.eps();
+    var before = [0.0, 0, 0, 0, 1, 0];
+    var after = [0.005, 0, 0, -0.005, 1, 0];
+    var sweep = new WireSweepKerf(before, after, 1, [0, 1, 0], material, 20, 0.0001);
+    var tolerance = 0.00001;
+    var pieces = sweep.pieces(tolerance);
+    check(pieces.length > 1 && pieces.length < 1024,
+      "pivot subdivision is bounded without unnecessary time duplication");
+    var area = 0.0;
+    for (piece in pieces) {
+      area += (piece.to - piece.from) * (piece.end - piece.start);
+      check(piece.radius - piece.minRadius <= tolerance, "each complete axial/time cell meets its radius budget");
+      for (si in 0...7) for (ti in 0...7) {
+        var fraction = piece.from + (piece.to - piece.from) * si / 6;
+        var time = piece.start + (piece.end - piece.start) * ti / 6;
+        var guides = sweep.point(0, time).concat(sweep.point(1, time));
+        var sampled = new WireKerf(guides, [0.005, 0, 0, -0.005, 0, 0], [0, 1, 0]).at(fraction, material, 20, 0.0001);
+        var radius = Math.max(0.0001, sampled.kerf * Math.cos(sampled.tilt)) / 2;
+        check(radius <= piece.radius + 1e-14 && radius >= piece.minRadius - 1e-14,
+          "dense independent instantaneous samples lie inside the sweep bound");
+      }
+    }
+    near(area, 1, "resolved cells cover the measured surface exactly once");
+    var tilt = new WireSweepKerf([0, 0, 0, 1, 1, 0], [0, 0, 0.01, 1, 1, 0.01], 1, [0, 1, 0], material, 20,
+      0.0001).pieces(tolerance);
+    var face = new WireKerf([0, 0, 0, 1, 1, 0], [0, 0, 0.01, 0, 0, 0.01], [0, 1, 0]).at(0.5, material, 20, 0.0001);
+    check(tilt.length == 1, "uniform tilted translation needs one slab");
+    near(tilt[0].radius, face.kerf * Math.cos(face.tilt) / 2, "perpendicular sweep radius undoes face tilt once");
+    refuses(() -> {
+      sweep.pieces(tolerance, 1);
+    }, "cell budget");
+    refuses(() -> {
+      sweep.pieces(tolerance, 4096, 0);
+    }, "depth budget");
+    refuses(() -> {
+      new WireSweepKerf(before, after, 0, [0, 1, 0], material, 20, 0.0001);
+    }, "elapsed time");
+    println('Wire sweep kerf tests passed ($checks assertions)');
+  }
+}
