@@ -40,8 +40,21 @@ jobs:
   native-ctest:
     name: Fast native C++ CTest suites
     runs-on: ubuntu-latest
+    env:
+      CCACHE_DIR: ${{ runner.temp }}/ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPRESS: "true"
+      CCACHE_MAXSIZE: "1G"
     steps:
       - uses: actions/checkout@v4
+      - name: Cache ccache (Release)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'stockkit/native/**', 'collisionkit/native/CMakeLists.txt', 'collisionkit/native/src/**', 'collisionkit/native/include/**', 'collisionkit/native/tests/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**', 'motionkit/native/CMakeLists.txt', 'motionkit/native/src/**', 'motionkit/native/include/**', 'motionkit/native/tests/**', 'motionkit/native/tools/**', 'kinematicskit/native/src/proxsuite_config/**', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'sensorkit/**') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-release-
       - name: Check out lightweight native submodules
         run: |
           git submodule update --init --depth 1 \
@@ -59,35 +72,43 @@ jobs:
           git -C haxeon submodule update --init --depth 1 vendor/nativekit
           git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
       - name: Install build tools and native dependencies
-        run: sudo apt-get update && sudo apt-get install -y ninja-build libeigen3-dev libboost-dev libgl-dev
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build ccache libeigen3-dev libboost-dev libgl-dev
+          ccache --zero-stats
       - name: Build and test trajectorykit
         run: |
-          cmake -S trajectorykit/native -B build/ci/trajectorykit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake -S trajectorykit/native -B build/ci/trajectorykit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/trajectorykit --parallel "$(nproc)"
           ctest --test-dir build/ci/trajectorykit --output-on-failure --parallel "$(nproc)"
       - name: Build and test stockkit
         run: |
-          cmake -S stockkit/native -B build/ci/stockkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake -S stockkit/native -B build/ci/stockkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/stockkit --parallel "$(nproc)"
           ctest --test-dir build/ci/stockkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test collisionkit
         run: |
-          cmake -S collisionkit/native -B build/ci/collisionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake -S collisionkit/native -B build/ci/collisionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/collisionkit --parallel "$(nproc)"
           ctest --test-dir build/ci/collisionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test robotkit
         run: |
-          cmake -S robotkit -B build/ci/robotkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DRK_BUILD_TESTS=ON
+          cmake -S robotkit -B build/ci/robotkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DRK_BUILD_TESTS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/robotkit --parallel "$(nproc)"
           ctest --test-dir build/ci/robotkit --output-on-failure -LE rust --parallel "$(nproc)"
       - name: Build and test motionkit
         run: |
-          cmake -S motionkit/native -B build/ci/motionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake -S motionkit/native -B build/ci/motionkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/motionkit --parallel "$(nproc)"
           ctest --test-dir build/ci/motionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test scenekit/scene, scene_interaction, and simkit/sim_core
         run: |
           cmake -S simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF
           cmake --build build/ci/simkit --parallel "$(nproc)" --target \
             nativekit_scene_foundation_tests nativekit_scene_transaction_tests nativekit_scene_versioned_state_tests \
@@ -100,45 +121,100 @@ jobs:
             -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction)|sim_.*)$'
       - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim)
         run: |
+          # sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
+          # simkit and sensorkit stay separate CMake builds; ccache reuses the shared objects.
           cmake -S sensorkit -B build/ci/sensorkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DNK_BUILD_TESTS=ON -DNKSENSOR_BUILD_SIM=ON -DNKSENSOR_BUILD_RENDER=OFF
           cmake --build build/ci/sensorkit --parallel "$(nproc)" --target \
             nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests nativekit_sensor_sim_tests
           ctest --test-dir build/ci/sensorkit --output-on-failure --parallel "$(nproc)" \
             -R '^sensor_(core|wire|wire_codegen|stream|sim)$'
+      - name: Show ccache statistics
+        if: always()
+        run: ccache --show-stats
 
   native-sanitizers:
-    name: Fast native C++ CTest suites (ASan + UBSan)
+    name: Fast native C++ CTest suites (ASan + UBSan, ${{ matrix.shard }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: core
+            apt_packages: ninja-build ccache libeigen3-dev
+            submodules: >-
+              collisionkit/native/vendor/coal
+              collisionkit/native/vendor/v-hacd
+              robotkit/vendor/mcap
+              robotkit/vendor/lz4
+          - shard: motion
+            apt_packages: ninja-build ccache libboost-dev
+            submodules: >-
+              motionkit/native/vendor/ruckig
+              motionkit/native/vendor/eigen
+              motionkit/native/vendor/toppra
+              motionkit/native/vendor/eaik
+              kinematicskit/native/vendor/proxsuite
+          - shard: scene-sim-sensor
+            apt_packages: ninja-build ccache libgl-dev
+            submodules: haxeon
     env:
       SAN_FLAGS: "-fsanitize=address,undefined -fno-omit-frame-pointer"
       SAN_LINK_FLAGS: "-fsanitize=address,undefined"
       ASAN_OPTIONS: "detect_leaks=1"
       UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
+      CCACHE_DIR: ${{ runner.temp }}/ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPRESS: "true"
+      CCACHE_MAXSIZE: "1G"
     steps:
       - uses: actions/checkout@v4
-      - name: Check out lightweight native submodules
+      - name: Cache ccache (ASan+UBSan, core)
+        if: matrix.shard == 'core'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'stockkit/native/**', 'collisionkit/native/CMakeLists.txt', 'collisionkit/native/src/**', 'collisionkit/native/include/**', 'collisionkit/native/tests/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-asan-core-
+      - name: Cache ccache (ASan+UBSan, motion)
+        if: matrix.shard == 'motion'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'motionkit/native/CMakeLists.txt', 'motionkit/native/src/**', 'motionkit/native/include/**', 'motionkit/native/tests/**', 'motionkit/native/tools/**', 'kinematicskit/native/src/proxsuite_config/**') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-asan-motion-
+      - name: Cache ccache (ASan+UBSan, scene-sim-sensor)
+        if: matrix.shard == 'scene-sim-sensor'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'sensorkit/**') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-asan-scene-sim-sensor-
+      - name: Check out native submodules (${{ matrix.shard }})
         run: |
-          git submodule update --init --depth 1 \
-            collisionkit/native/vendor/coal \
-            collisionkit/native/vendor/v-hacd \
-            robotkit/vendor/mcap \
-            robotkit/vendor/lz4 \
-            motionkit/native/vendor/ruckig \
-            motionkit/native/vendor/eigen \
-            motionkit/native/vendor/toppra \
-            motionkit/native/vendor/eaik \
-            kinematicskit/native/vendor/proxsuite \
-            haxeon
-          git -C motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
-          git -C haxeon submodule update --init --depth 1 vendor/nativekit
-          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
-      - name: Install build tools and native dependencies
-        run: sudo apt-get update && sudo apt-get install -y ninja-build libeigen3-dev libboost-dev libgl-dev
+          set -euo pipefail
+          git submodule update --init --depth 1 ${{ matrix.submodules }}
+          if [ "${{ matrix.shard }}" = "motion" ]; then
+            git -C motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
+          elif [ "${{ matrix.shard }}" = "scene-sim-sensor" ]; then
+            git -C haxeon submodule update --init --depth 1 vendor/nativekit
+            git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
+          fi
+      - name: Install build tools and native dependencies (${{ matrix.shard }})
+        run: |
+          sudo apt-get update && sudo apt-get install -y ${{ matrix.apt_packages }}
+          ccache --zero-stats
       - name: Build and test trajectorykit (ASan+UBSan)
+        if: matrix.shard == 'core'
         run: |
           cmake -S trajectorykit/native -B build/ci-asan/trajectorykit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -146,9 +222,11 @@ jobs:
           cmake --build build/ci-asan/trajectorykit --parallel "$(nproc)"
           ctest --test-dir build/ci-asan/trajectorykit --output-on-failure --parallel "$(nproc)"
       - name: Build and test stockkit (ASan+UBSan)
+        if: matrix.shard == 'core'
         run: |
           cmake -S stockkit/native -B build/ci-asan/stockkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -156,12 +234,14 @@ jobs:
           cmake --build build/ci-asan/stockkit --parallel "$(nproc)"
           ctest --test-dir build/ci-asan/stockkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test collisionkit (ASan+UBSan)
+        if: matrix.shard == 'core'
         run: |
           # Upstream coal (v3.0.4) intentionally casts ConvexBase* to dummy tag SmallConvex*
           # in getSupportFuncTpl for overload dispatch; suppress only that vptr check.
           echo "vptr:collisionkit/native/vendor/coal/src/narrowphase/minkowski_difference.cpp" > /tmp/coal_ubsan.supp
           cmake -S collisionkit/native -B build/ci-asan/collisionkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -170,9 +250,11 @@ jobs:
           UBSAN_OPTIONS="$UBSAN_OPTIONS:suppressions=/tmp/coal_ubsan.supp" \
             ctest --test-dir build/ci-asan/collisionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test robotkit (ASan+UBSan)
+        if: matrix.shard == 'core'
         run: |
           cmake -S robotkit -B build/ci-asan/robotkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -180,9 +262,11 @@ jobs:
           cmake --build build/ci-asan/robotkit --parallel "$(nproc)"
           ctest --test-dir build/ci-asan/robotkit --output-on-failure -LE rust --parallel "$(nproc)"
       - name: Build and test motionkit (ASan+UBSan)
+        if: matrix.shard == 'motion'
         run: |
           cmake -S motionkit/native -B build/ci-asan/motionkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -190,9 +274,11 @@ jobs:
           cmake --build build/ci-asan/motionkit --parallel "$(nproc)"
           ctest --test-dir build/ci-asan/motionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test scenekit/scene, scene_interaction, and simkit/sim_core (ASan+UBSan)
+        if: matrix.shard == 'scene-sim-sensor'
         run: |
           cmake -S simkit -B build/ci-asan/simkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -207,9 +293,13 @@ jobs:
           ctest --test-dir build/ci-asan/simkit --output-on-failure --parallel "$(nproc)" \
             -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction)|sim_.*)$'
       - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim) (ASan+UBSan)
+        if: matrix.shard == 'scene-sim-sensor'
         run: |
+          # sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
+          # simkit and sensorkit stay separate CMake builds; ccache reuses the shared objects.
           cmake -S sensorkit -B build/ci-asan/sensorkit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
@@ -218,6 +308,9 @@ jobs:
             nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests nativekit_sensor_sim_tests
           ctest --test-dir build/ci-asan/sensorkit --output-on-failure --parallel "$(nproc)" \
             -R '^sensor_(core|wire|stream|sim)$'
+      - name: Show ccache statistics
+        if: always()
+        run: ccache --show-stats
 
   haxe-unit:
     name: Pure-Haxe unit test suites
