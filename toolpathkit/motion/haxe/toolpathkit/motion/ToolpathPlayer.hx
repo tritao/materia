@@ -240,12 +240,12 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
     }
     motion.update(session.fixedTimestep());
     if (encoders.readings.length > 0) {
-      var seen = robot.robot.snapshot();
-      encoders.observe(seen.positions.toArray(), seen.setpointPositions.toArray(), session.simulationTime());
+      var seen = robot.runtime.physicalTrackingObservation();
+      encoders.observe(seen.positions, seen.setpointPositions, session.simulationTime());
       for (axis in 0...axisJoints.length) {
         var joint = axisJoints[axis];
         axisTrackingPeak[axis] = Math.max(axisTrackingPeak[axis],
-          Math.abs(seen.positions.get(joint) - seen.setpointPositions.get(joint)));
+          Math.abs(seen.positions[joint] - seen.setpointPositions[joint]));
       }
     }
     var spent = std.time.Clock.unixTime() - clock;

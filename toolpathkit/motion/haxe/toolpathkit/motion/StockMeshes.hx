@@ -46,7 +46,9 @@ class StockMeshes {
 	 * The chunks finished refreshes rebuilt, as geometry by chunk index, or null when none finished.
 	 * `chunks` is how many chunks the stock shows as.
 	 */
-  public function take():Null<Map<Int, GeometryData>> {
+  public function take():Null<Map<Int, GeometryData>> return harvest(true);
+
+  function harvest(publish:Bool):Null<Map<Int, GeometryData>> {
     var updates = preview.take();
     if (updates.length == 0) return null;
     var changedChunks:Map<Int, GeometryData> = new Map();
@@ -55,7 +57,7 @@ class StockMeshes {
         != update.chunksX * update.chunksY) chunkMeshes = [for (_ in 0...update.chunksX * update.chunksY) null];
       for (k in 0...update.chunks.length) {
         chunkMeshes[update.chunks[k]] = update.meshes[k];
-        changedChunks.set(update.chunks[k], meshGeometry([update.meshes[k]]));
+        if (publish) changedChunks.set(update.chunks[k], meshGeometry([update.meshes[k]]));
       }
     }
     return changedChunks;
@@ -68,7 +70,7 @@ class StockMeshes {
     preview.wait();
     refresh();
     preview.wait();
-    take();
+    harvest(false);
     return meshGeometry([for (mesh in chunkMeshes) if (mesh != null) mesh]);
   }
 

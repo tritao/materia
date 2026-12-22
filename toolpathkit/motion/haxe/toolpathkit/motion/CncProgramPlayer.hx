@@ -347,15 +347,31 @@ class CncProgramPlayer extends ToolpathPlayer {
       entry.offset[2]);
     var loadPositionCopy = loadPosition;
     // A program runs from wherever the machine is, so each pass compiles it from there.
+    var startLoads = [for (id in job.axes) robotkit.model.DriveLoads.basicForAxis(machineModel, id)];
     function compileProgram(position:Vec3):{
       compiled:ToolpathProgram,
       program:MotionProgram,
       sourceMap:ToolpathSourceMap,
       kinds:Map<Provenance, MoveKind>
     } {
+      // Homing reports the physical position, which can straddle an authored
+      // stop within the nearest-step cell. Canonicalize only the compiler's
+      // initial point; retain measured feedback and strict target/travel checks.
+      var coordinates = [position.x, position.y, position.z];
+      var travel = machine.travel;
+      if (travel != null) {
+        var lows = [travel.lower.x, travel.lower.y, travel.lower.z];
+        var highs = [travel.upper.x, travel.upper.y, travel.upper.z];
+        for (index in 0...3) {
+          var load = startLoads[index];
+          if (load != null) coordinates[index] = load.planningStartAtStop(coordinates[index], lows[index],
+            highs[index]);
+        }
+      }
+      var initial = new Vec3(coordinates[0], coordinates[1], coordinates[2]);
       var compiled = CncCompiler.compileDetailed(job.source,
         controller,
-        position,
+        initial,
         machine.travel);
       var sourceLines = job.source.split("\n");
       var errors = [for (diagnostic in compiled.diagnostics) if (diagnostic.severity == CncSeverity.Error) {
@@ -490,6 +506,12 @@ class CncProgramPlayer extends ToolpathPlayer {
       axisJoint,
       (joint, offset) -> simulation.setJointSlip(robotIndex, joint, offset));
     var readCellInput = cellInput;
+    // A pulse counter can stop one emitted step short of the continuous plan endpoint.
+    // Keep the machining completion band at least as wide as the drive's resolution.
+    var completionTolerance = [for (index in planning.indices) {
+      var load = robotkit.model.DriveLoads.basicForAxis(machineModel, machineModel.joints[index].id);
+      load == null ? 1e-5 : Math.max(1e-5, load.stepResolution() * (1.0 + 1e-9));
+    }];
     super(robot, session, job.source, job.loop, check, {solver: binding.solver,
       axisJoints: planning.indices,
       program: initialCompiled.program,
@@ -543,7 +565,7 @@ class CncProgramPlayer extends ToolpathPlayer {
           }
           return EventValue.Digital(true);
         }, () -> robot.runtime.pollEvents(),
-          planning.indices, [for (_ in planning.indices) 1e-5], null,
+          planning.indices, completionTolerance, null,
           new motionkit.robot.PublishedPathClockSettings(binding.blueprint.ownerPeriodSeconds(),
           60,
           0.001));

@@ -162,7 +162,7 @@ class RigidObjectCarrier extends NativePartFixture implements SimulationPartCarr
 }
 
 /** A CAD occurrence's live frame and collision pieces, delegated to its actual physical carrier. */
-class SimulationAssemblyPart implements robotkit.simulation.SimulationObjectFixture {
+class SimulationAssemblyPart implements robotkit.simulation.SimulationObjectFixture implements StockPoseSource {
   public final id:String;
   /** Preview geometry centre in the occurrence's own frame, in metres. */
   public final center:Array<Float>;

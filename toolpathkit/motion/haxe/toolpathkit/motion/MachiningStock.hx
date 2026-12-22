@@ -1,7 +1,7 @@
 package toolpathkit.motion;
 
 import nativekit.scene.GeometryData;
-import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
+import processkit.session.StockPoseSource;
 import spatialkit.Vec3;
 import stockkit.CutFrame;
 import stockkit.CutMotion;
@@ -55,8 +55,8 @@ class MachiningStock {
   final meshes:StockMeshes;
   /** The tool in the spindle; nothing cuts until one is loaded. */
   var tool:Null<Tool> = null;
-  final stockPart:SimulationAssemblyPart;
-  final spindlePart:SimulationAssemblyPart;
+  final stockPart:StockPoseSource;
+  final spindlePart:StockPoseSource;
   final center:Array<Float>;
   var last:Null<Vec3> = null;
   /** Volume removed so far, in cubic metres. */
@@ -76,8 +76,8 @@ class MachiningStock {
       maximum:Array<Float>,
       center:Array<Float>,
       spacing:Float,
-      stockPart:SimulationAssemblyPart,
-      spindlePart:SimulationAssemblyPart,
+      stockPart:StockPoseSource,
+      spindlePart:StockPoseSource,
       ?targetMesh:{positions:Array<Float>, indices:Array<Int>},
       ?stockMesh:{positions:Array<Float>, indices:Array<Int>}) {
     this.stockPart = stockPart;
