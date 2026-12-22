@@ -525,7 +525,13 @@ class HaxeonSmoke {
       || selectedDocument.lastRemapReport.remapped < 2) return 83;
 
     var selectedSerialized = DocumentCodec.encode(selectedDocument);
-    if (selectedSerialized.indexOf("\"edges\"") < 0) return 84;
+    // Wire field IDs are numeric. Check selected edges through both codecs.
+    var binarySelected = DocumentCodec.decodeBytes(DocumentCodec.encodeBytes(selectedDocument));
+    var binaryFillet:FilletFeature = cast binarySelected.featureAt(1);
+    var binaryChamfer:ChamferFeature = cast binarySelected.featureAt(2);
+    if (binaryFillet.edgeReferences.length != 1 || !binaryFillet.edgeReferences[0].isResolved()
+      || binaryChamfer.edgeReferences.length != 1 || !binaryChamfer.edgeReferences[0].isResolved()) return 84;
+    binarySelected.close();
     var loadedSelected = DocumentCodec.decode(selectedSerialized);
     if (loadedSelected.featureCount() != 3) return 85;
     var loadedSelectedFillet:FilletFeature = cast loadedSelected.featureAt(1);
