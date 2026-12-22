@@ -40,7 +40,7 @@ class TestPaths {
   public static function repository():String {
     var root = app.RepositoryFiles.root();
     if (root == null)
-      throw "The app tests run inside the repository (no materia.workspace.json above the test program)";
+      throw "The app tests run inside the repository (no materia.workspace.toml above the test program)";
     return root;
   }
 }

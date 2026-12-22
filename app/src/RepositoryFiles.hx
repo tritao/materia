@@ -3,11 +3,11 @@ package app;
 
 /**
  * Files that ship in the Materia repository (examples, worker documents, animation assets), named by their path from the
- * repository root. The root is the nearest directory holding `materia.workspace.json` above the running program, so these
+ * repository root. The root is the nearest directory holding `materia.workspace.toml` above the running program, so these
  * resolve the same whichever directory the app was started from. Paths the user types go through `LaunchPaths` instead.
  */
 class RepositoryFiles {
-  public static inline var MARKER = "materia.workspace.json";
+  public static inline var MARKER = "materia.workspace.toml";
 
   static var found:Null<String> = null;
 

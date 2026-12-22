@@ -1,0 +1,214 @@
+version = 1
+buildDir = "build/workspace"
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120
+
+[layering]
+layers = [
+  ["spatialkit", "sensorkit-laser"],
+  ["projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator"],
+  ["collisionkit", "kinematicskit-native", "manufacturingkit", "motionkit", "cnckit", "stockkit", "simkit", "animkit", "sensorkit", "sensorkit-render"],
+  ["collisionkit-native", "cadkit", "robotkit-core", "humankit"],
+  ["bimkit", "camkit", "stockkit-cad", "robotkit-policy", "robotkit-remote", "robotkit-serial"],
+  ["robotkit-recording", "robotkit-autonomy", "machinekit"],
+  ["robotkit-sim", "materia-automation", "motionkit-robot", "machinekit-robot", "machinekit-pendant-native"],
+  ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
+  ["processkit-session", "cadbridge-process", "machinekit-motion"],
+  ["humankit-sim", "machinekit-process", "toolpathkit-motion"],
+  ["flexspline-hobber-session"],
+]
+applicationOnly = ["robotkit"]
+
+[[projects]]
+path = "animkit/tests/haxeon.toml"
+name = "animkit"
+
+[[projects]]
+path = "automationkit/tests/haxeon.toml"
+name = "automationkit"
+
+[[projects]]
+path = "camkit/tests/haxeon.toml"
+name = "camkit"
+tags = ["cadkit"]
+
+[[projects]]
+path = "cnckit/tests/haxeon.toml"
+name = "cnckit"
+
+[[projects]]
+path = "docs/figures/haxeon.toml"
+name = "docs-figures"
+
+[[projects]]
+path = "docs/components/haxeon.toml"
+name = "docs-components"
+
+[[projects]]
+path = "gearkit/tests/haxeon.toml"
+name = "gearkit"
+
+[[projects]]
+path = "haxeon/packages/editor/tests/haxeon.toml"
+name = "haxeon-editor"
+
+[[projects]]
+path = "humankit/tests/haxeon.toml"
+name = "humankit"
+
+[[projects]]
+path = "humankit/sim/tests/haxeon.toml"
+name = "humankit-sim"
+tags = ["mujoco"]
+
+[[projects]]
+path = "machinekit/tests/haxeon.toml"
+name = "machinekit"
+tags = ["cadkit"]
+shards = 4
+
+[[projects]]
+path = "machines/flexspline-hobber/tests/haxeon.toml"
+name = "flexspline-hobber"
+tags = ["cadkit"]
+shards = 2
+
+[[projects]]
+path = "manufacturingkit/tests/haxeon.toml"
+name = "manufacturingkit"
+
+[[projects]]
+path = "motionkit/tests/haxeon.toml"
+name = "motionkit"
+shards = 4
+
+[[projects]]
+path = "machinekit/examples/printer/benchmark/haxeon.toml"
+name = "printing-gate"
+tags = ["cadkit"]
+
+[[projects]]
+path = "processkit/tests/haxeon.toml"
+name = "processkit"
+
+[[projects]]
+path = "processkit/tests/moonraker/haxeon.toml"
+name = "processkit-moonraker"
+
+[[projects]]
+path = "projectkit/tests/haxeon.toml"
+name = "projectkit"
+
+[[projects]]
+path = "sensorkit/tests/haxeon.toml"
+name = "sensorkit"
+
+[[projects]]
+path = "spatialkit/tests/haxeon.toml"
+name = "spatialkit"
+
+[[projects]]
+path = "robotkit/core/tests/haxeon.toml"
+name = "robotkit-core"
+
+[[projects]]
+path = "robotkit/tests/haxeon.toml"
+name = "robotkit"
+
+[[projects]]
+path = "robotkit/tests/integration/haxeon.toml"
+name = "robotkit-integration"
+tags = ["peer"]
+cache = false
+
+[[projects]]
+path = "machinekit/cadbridge/tests/haxeon.toml"
+name = "cadbridge"
+tags = ["cadkit"]
+
+[[projects]]
+path = "stockkit/tests/core/haxeon.toml"
+name = "stockkit-core"
+
+[[projects]]
+path = "stockkit/tests/haxeon.toml"
+name = "stockkit"
+tags = ["cadkit"]
+shards = 4
+
+[[projects]]
+path = "toolpathkit/tests/haxeon.toml"
+name = "toolpathkit"
+
+[[projects]]
+path = "toolpathkit/motion/tests/haxeon.toml"
+name = "toolpathkit-motion"
+
+[[projects]]
+path = "machinekit/tests/gearing/haxeon.toml"
+name = "hobber-gearing"
+
+[[projects]]
+path = "visionkit/tests/haxeon.toml"
+name = "visionkit"
+tags = ["opencv"]
+
+[[projects]]
+path = "robotkit/tests/mujoco/haxeon.toml"
+name = "robotkit-mujoco"
+tags = ["mujoco"]
+
+[[projects]]
+path = "machinekit/cadbridge/tests/mujoco/haxeon.toml"
+name = "cadbridge-mujoco"
+tags = ["mujoco", "cadkit"]
+
+[[projects]]
+path = "app/tests/haxeon.toml"
+name = "app"
+tags = ["cadkit"]
+shards = 4
+
+[[projects]]
+path = "kinematicskit/tests/haxeon.toml"
+name = "kinematicskit"
+
+[[projects]]
+path = "kinematicskit/native/tests/haxeon.toml"
+name = "kinematicskit-native"
+
+[[projects]]
+path = "collisionkit/native/tests/haxeon.toml"
+name = "collisionkit-native"
+
+[[projects]]
+path = "scenekit/scene_interaction/tests/gizmo/haxeon.toml"
+name = "scenekit-gizmo"
+
+[[projects]]
+path = "cadkit/haxe/tests/haxeon.toml"
+name = "cadkit"
+tags = ["cadkit"]
+shards = 4
+
+[[projects]]
+path = "machinekit/pendant_virtual/tests/haxeon.toml"
+name = "machinekit-pendant_virtual"
+tags = ["cadkit"]
+
+[[projects]]
+path = "machinekit/tests/core/haxeon.toml"
+name = "machinekit-core"
+tags = ["cadkit"]
+shards = 4
+
+[[projects]]
+path = "machinekit/tests/enclosure/haxeon.toml"
+name = "machinekit-enclosure"
+
+[[projects]]
+path = "machinekit/tests/actuator/haxeon.toml"
+name = "machinekit-actuator"

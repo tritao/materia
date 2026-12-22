@@ -27,7 +27,7 @@ trajectorykit/native/tools/update-haxeon-hxi.sh --check
 motionkit/native/tools/update-haxeon-hxi.sh --check
 
 # This is the maintained successor to the untracked x7-suite.sh.
-haxeon/scripts/haxeon workspace test --workspace materia.workspace.json \
+haxeon/scripts/haxeon workspace test --workspace materia.workspace.toml \
     --jobs 4 --compilers 2 --no-test-cache --skip-tag peer
 fi
 

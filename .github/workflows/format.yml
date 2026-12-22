@@ -5,7 +5,7 @@ on:
     paths:
       - "**/*.hx"
       - "**/*haxeon*.toml"
-      - "materia.workspace.json"
+      - "materia.workspace.toml"
       - "tools/check-layering.py"
       - "tools/check-no-haxe-compat.py"
       - "tools/layering.json"
@@ -16,7 +16,7 @@ on:
     paths:
       - "**/*.hx"
       - "**/*haxeon*.toml"
-      - "materia.workspace.json"
+      - "materia.workspace.toml"
       - "tools/check-layering.py"
       - "tools/check-no-haxe-compat.py"
       - "tools/layering.json"
@@ -54,5 +54,5 @@ jobs:
       - run: |
           manifests=$(git ls-files '*haxeon.toml' '*haxeon.json' | sed 's/^/--manifest /')
           git ls-files -z '*.hx' | xargs -0 haxeon/scripts/haxeon lint $manifests
-      # Checks workspace package/layer dependencies declared in materia.workspace.json.
-      - run: haxeon/scripts/haxeon lint --only layering --workspace materia.workspace.json
+      # Checks workspace package/layer dependencies declared in materia.workspace.toml.
+      - run: haxeon/scripts/haxeon lint --only layering --workspace materia.workspace.toml
