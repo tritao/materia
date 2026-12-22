@@ -107,7 +107,7 @@ class MillSpindleIntegrity {
         if (MillZAxis.isTranslating(id.substr(6))) head.push(row);
         else fixed.push(row);
       } else if (xyEnvelope.member(id)) {
-        var b = cache.box(member.component, pose), localId = id.substr(8);
+        var b = cache.box(member.component, pose);
         var dx = xyEnvelope.table(id) ? 2 * xyEnvelope.xHalfTravel : 0.0;
         var dy = xyEnvelope.fixed(id) ? 0.0 : 2 * xyEnvelope.yHalfTravel;
         xy.push(keep(id,

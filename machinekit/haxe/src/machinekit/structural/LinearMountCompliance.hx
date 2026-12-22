@@ -39,28 +39,33 @@ class LinearMountCompliance implements ComponentFacet {
     return value == null ? null : new LinearMountCompliance(copy(value));
   }
   static function numeric(value:Dynamic):Bool return (value is Float) || (value is Int);
+  static function requireString(value:Dynamic, message:String):String {
+    if (!(value is String)) throw message;
+    return cast value;
+  }
   static function copy(value:Dynamic):MountComplianceRecord {
-    if (value == null || value.frame == null || value.terms == null) throw "Incomplete mount compliance record";
+    if (value == null || value.frame == null || !(value.terms is Array)) throw "Incomplete mount compliance record";
     var frame = value.frame, terms:Array<MountComplianceTerm> = [];
-    var source:Array<Dynamic> = value.terms;
+    var source:Array<Dynamic> = cast value.terms;
     for (term in source) {
-      if (term == null || term.members == null || !(term.assumed is Bool)) throw "Incomplete mount compliance term";
+      if (term == null || !(term.members is Array) || !(term.assumed is Bool))
+        throw "Incomplete mount compliance term";
       if (!numeric(term.xMPerN)) throw "Missing mount flexibility: xMPerN";
       if (!numeric(term.yMPerN)) throw "Missing mount flexibility: yMPerN";
       if (!numeric(term.zMPerN)) throw "Missing mount flexibility: zMPerN";
       var ids:Array<String> = [];
-      var raw:Array<Dynamic> = term.members;
+      var raw:Array<Dynamic> = cast term.members;
       for (id in raw) {
         if (!(id is String)) throw "Invalid mount member identity";
         ids.push(id);
       }
       terms.push({
-        name: term.name,
+        name: requireString(term.name, "Invalid mount compliance term name"),
         members: ids,
         xMPerN: term.xMPerN,
         yMPerN: term.yMPerN,
         zMPerN: term.zMPerN,
-        reference: term.reference,
+        reference: requireString(term.reference, "Invalid mount compliance term reference"),
         assumed: term.assumed
       });
     }
@@ -75,8 +80,8 @@ class LinearMountCompliance implements ComponentFacet {
     ]) if (!numeric(pair.value)) throw "Missing mount frame coordinate: " + pair.name;
     return {
       schema: value.schema,
-      host: value.host,
-      element: value.element,
+      host: requireString(value.host, "Invalid mount compliance host"),
+      element: requireString(value.element, "Invalid mount compliance element"),
       frame: {x: frame.x, y: frame.y, z: frame.z, qx: frame.qx, qy: frame.qy, qz: frame.qz, qw: frame.qw},
       terms: terms
     };

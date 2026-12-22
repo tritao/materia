@@ -72,7 +72,7 @@ class WeldPathProblem {
     fullSeamLength = authored.length();
     seam = startDistance == 0 ? authored : ProcessPathSlice.from(authored, startDistance);
     seamLength = seam.length();
-    var first = plan.start(), last = plan.stop();
+    var last = plan.stop();
     var start = seam.poseAt(0), stop = last;
     var restartFrame = start;
     var nearEntry = displaced(restartFrame, -plan.parameters.approach);

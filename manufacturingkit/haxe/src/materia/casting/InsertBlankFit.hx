@@ -21,7 +21,7 @@ class InsertBlankFit {
     var selected = switch blank {
       case InsertBlank.Unselected:
         return InsertBlankFitResult.Unselected;
-      case Stock(reference, solid, frame):
+      case Stock(_, solid, frame):
         {solid: solid, frame: frame};
     };
     CastingSolid.CastingSolidCodec.validate(selected.solid);

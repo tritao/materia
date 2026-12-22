@@ -281,7 +281,7 @@ class StancePlanner {
     var made = lean(required - stance.standDistance);
     // The lean carries the belly toward the edge along with the shoulder, so the worker stands that much further
     // back, and leans for the larger gap that leaves; the second round is the correction to the first.
-    for (round in 0...2) {
+    for (_ in 0...2) {
       if (!(made.belly > 0.002)) break;
       required = requiredAtFirst + made.belly;
       made = lean(required - stance.standDistance);

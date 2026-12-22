@@ -76,8 +76,9 @@ class ZeroErrReferenceArm extends MachineAssembly {
       if (!std.fs.Files.metadata(preparedPath)
         .isOk()) throw "Prepare native CAD first: run prepare-reference.py --repair after building";
       {
-        var records:Array<Dynamic> =
-          cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(preparedPath).unwrap());
+        var records =
+          requireArray(cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(preparedPath).unwrap()),
+          "Expected repairs array");
         for (r in records) {
           var asset = '${r.asset}', index = (cast r.solid:Float).toInt(), key = asset + '-solid$index';
           var original = [for (a in layout.assets) if (a.id == asset) a];
@@ -103,8 +104,9 @@ class ZeroErrReferenceArm extends MachineAssembly {
       }
       var derivedPath = vendorDirectory + "/derived-links.json";
       if (std.fs.Files.metadata(derivedPath).isOk()) {
-        var records:Array<Dynamic> =
-          cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(derivedPath).unwrap());
+        var records =
+          requireArray(cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(derivedPath).unwrap()),
+          "Expected derived links array");
         for (record in records) {
           var asset = '${record.asset}';
           var originals = [for (a in layout.assets) if (a.id == asset) a];
@@ -195,10 +197,15 @@ class ZeroErrReferenceArm extends MachineAssembly {
     return hex.toString();
   }
 
+  static function requireArray(raw:Dynamic, message:String):Array<Dynamic> {
+    if (!(raw is Array)) throw message;
+    return cast raw;
+  }
+
   static function decode(text:String):ZeroErrLayout {
     var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     var assets:Array<ZeroErrAsset> = [];
-    var rawAssets:Array<Dynamic> = value.assets;
+    var rawAssets = requireArray(value.assets, "Expected ZeroErr assets array");
     for (a in rawAssets) assets.push({
       id: '${a.id}',
       sha256: '${a.sha256}',
@@ -208,28 +215,29 @@ class ZeroErrReferenceArm extends MachineAssembly {
       partitionOutputSpigot: a.partitionOutputSpigot == true
     });
     var occurrences:Array<ZeroErrOccurrence> = [];
-    var rawOccurrences:Array<Dynamic> = value.occurrences;
+    var rawOccurrences = requireArray(value.occurrences, "Expected ZeroErr occurrences array");
     for (o in rawOccurrences) {
-      var matrix:Array<Float> = [], rawMatrix:Array<Dynamic> = o.matrix;
+      var matrix:Array<Float> = [], rawMatrix = requireArray(o.matrix, "Expected occurrence matrix array");
       for (v in rawMatrix) matrix.push(v);
       var row:ZeroErrOccurrence = {id: '${o.id}', asset: '${o.asset}', matrix: matrix};
       if (o.statorSolid != null) {
         row.statorSolid = (cast o.statorSolid:Float).toInt();
         row.rotorSolid = (cast o.rotorSolid:Float).toInt();
-        var details:Array<Int> = [], rawDetails:Array<Dynamic> = o.rotorDetails;
+        var details:Array<Int> = [], rawDetails = requireArray(o.rotorDetails, "Expected rotor details array");
         for (v in rawDetails) details.push((cast v:Float).toInt());
         row.rotorDetails = details;
       } else row.parent = '${o.parent}';
       occurrences.push(row);
     }
-    var joints:Array<ZeroErrJoint> = [], rawJoints:Array<Dynamic> = value.joints;
+    var joints:Array<ZeroErrJoint> = [], rawJoints = requireArray(value.joints, "Expected ZeroErr joints array");
     for (j in rawJoints) joints.push({
       id: '${j.id}',
       parent: '${j.parent}',
       child: '${j.child}',
       module: '${j.module}'
     });
-    var mounts:Array<{parent:String, child:String}> = [], rawMounts:Array<Dynamic> = value.fixedModuleMounts;
+    var mounts:Array<{parent:String, child:String}> = [],
+      rawMounts = requireArray(value.fixedModuleMounts, "Expected fixed module mounts array");
     for (m in rawMounts) mounts.push({parent: '${m.parent}', child: '${m.child}'});
     return {
       schema: (cast value.schema: Float).toInt(),

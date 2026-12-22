@@ -582,7 +582,7 @@ class RobotServer implements std.Disposable {
       // Validate the complete configured deployment before relinquishing the current host.
       new RobotDeployment(path);
       nextDeployment = path;
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       sendTo(transport,
         targetSession,
         new RobotFrame(RobotMessageType.Fault,

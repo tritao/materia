@@ -99,7 +99,7 @@ class SceneWireJson {
       var pair = item.asList();
       if (pair == null) throw "Scene wire field needs a tuple";
       if (pair.length != 2) throw "Scene wire field needs an ID and value";
-      var checked = fieldId(pair[0]);
+      fieldId(pair[0]);
       result.push(pair);
     }
     return result;

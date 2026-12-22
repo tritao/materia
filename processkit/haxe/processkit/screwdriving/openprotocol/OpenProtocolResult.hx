@@ -57,7 +57,7 @@ class OpenProtocolResult {
       [155, 5],
       [162, 5]
     ]) {
-      var value = OpenProtocolFrame.number(bytes, field[0], field[1]);
+      OpenProtocolFrame.number(bytes, field[0], field[1]);
     }
     if (OpenProtocolFrame.number(bytes, 218, 1) > 3) throw "Open Protocol result has invalid batch status";
     for (offset in [176, 197]) {
@@ -65,7 +65,7 @@ class OpenProtocolResult {
       if (date.charAt(4) != "-" || date.charAt(7) != "-" || date.charAt(10) != ":" || date.charAt(13) != ":"
         || date.charAt(16) != ":") throw "Open Protocol result timestamp has invalid separators";
       for (field in [[0, 4], [5, 2], [8, 2], [11, 2], [14, 2], [17, 2]]) {
-        var value = OpenProtocolFrame.number(bytes, offset + field[0], field[1]);
+        OpenProtocolFrame.number(bytes, offset + field[0], field[1]);
       }
     }
     program = OpenProtocolFrame.number(bytes, 90, 3).toInt();

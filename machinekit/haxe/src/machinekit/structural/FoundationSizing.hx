@@ -131,7 +131,7 @@ class FoundationSizing {
       for (index in 0...fixedRows.length) fixed.set(fixedRows[index].id, fixedParts[index]);
       // Hardware changes the casting mass. Resolve that known design coupling
       // without borrowing workshop strength values or dropping hardware mass.
-      for (pass in 0...8) {
+      for (_ in 0...8) {
         var demand = liftingShare;
         var parts = machinekit.cache.Parallel.all([for (row in rows)() -> fixed.exists(row.id)
           ? fixed.get(row.id) : machinekit.tooling.InsertAnchorGeometry.derive(row.id, row.part, rule,

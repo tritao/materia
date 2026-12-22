@@ -104,6 +104,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     var definition = project.assemblyDefinition();
     if (definition == null) throw "Hobbing needs assembly placement";
     var placement = project.placement();
+    if (placement == null) throw "Hobbing needs assembly placement";
     offsets = [for (i in 0...6) placement.joint(config.axes[i]) * (i < 3 ? project.assemblyUnitMetres() : 1.0)];
     var frame = placement.worldPose(config.stock);
     frontDirection = AssemblyRobot.rotate([frame.qx, frame.qy, frame.qz, frame.qw],
@@ -187,9 +188,10 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       var sleeve = definition.occurrences.filter(o -> o.id == sleeveId)[0];
       if (sleeve == null) throw "Handling sleeve is absent";
       var sc = project.assemblyPreviewCenter(sleeve.definition);
+      if (sc == null) throw "Handling sleeve preview center is absent";
       sleeveCenter = [for (v in sc) v * project.assemblyUnitMetres()];
     } else sleeveCenter = [0.0, 0, 0];
-    motion = newMotion();
+    motion = buildMotion(robot, compiler, indices, spindleAtSpeedChannel, job);
     stock = new HobbingStock(config, centerMetres);
     observerId = simulation.addStepObserver(this);
     selectScenario(project.hobbingScenario() == null ? config.scenario : project.hobbingScenario());
@@ -284,23 +286,28 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     default:
       "Ready";
   };
-  function newMotion():ManipulatorMotion return new ManipulatorMotion(robot.robot,
-    compiler,
-    input,
-    () -> robot.runtime.pollEvents());
-  function input(channel:String):Null<EventValue> {
-    var s = robot.robot.snapshot(), b = s.velocities.get(indices[4]);
-    // The cartridge encoder supplies absolute phase to the electronic gear. A velocity drive has no position-zero
-    // contract, and a compliant transmission may settle away from its assembled angle while stopped.
-    if (channel == "hob.job_ready") return Digital(Math.abs(b) < 0.01);
-    if (channel == "hob.stopped") return Digital(Math.abs(b) < 0.01);
-    if (channel == spindleAtSpeedChannel) return Digital(spindleAtSpeed(b));
-    return null;
+  static function buildMotion(robot:AssemblyRobot,
+      compiler:ProgramCompiler,
+      indices:Array<Int>,
+      spindleAtSpeedChannel:String,
+      job:HobbingJob):ManipulatorMotion {
+    function readInput(channel:String):Null<EventValue> {
+      var s = robot.robot.snapshot(), b = s.velocities.get(indices[4]);
+      // The cartridge encoder supplies absolute phase to the electronic gear. A velocity drive has no position-zero
+      // contract, and a compliant transmission may settle away from its assembled angle while stopped.
+      if (channel == "hob.job_ready") return Digital(Math.abs(b) < 0.01);
+      if (channel == "hob.stopped") return Digital(Math.abs(b) < 0.01);
+      if (channel == spindleAtSpeedChannel) return Digital(isSpindleAtSpeed(job, b));
+      return null;
+    }
+    return new ManipulatorMotion(robot.robot, compiler, readInput, () -> robot.runtime.pollEvents());
   }
-  function spindleAtSpeed(velocity:Float):Bool {
+  static function isSpindleAtSpeed(job:HobbingJob, velocity:Float):Bool {
     var target = job.rpm * 2 * Math.PI / 60;
     return Math.abs(velocity - target) < Math.max(0.01, target * 0.001);
   }
+  function newMotion():ManipulatorMotion return buildMotion(robot, compiler, indices, spindleAtSpeedChannel, job);
+  function spindleAtSpeed(velocity:Float):Bool return isSpindleAtSpeed(job, velocity);
   /** Display-only transfer time; paused playback never advances it. */
   public function advance(seconds:Float):Void advanceHandling(seconds);
 
@@ -425,7 +432,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
             b: contact.otherLink < 0 ? "environment" : robot.model.links[contact.otherLink].id,
             distanceM: contact.distance
           });
-        } catch (ignored:Exception) {}
+        } catch (_:Exception) {}
         println("HOBBER_TRACE " + materia.project.CanonicalJson.write({
           t: traceTime,
           x: axes.x,

@@ -40,8 +40,8 @@ class RapidClearance {
         case ToolChange(number, _):
           toolNumber = number;
           result.push(op);
-        case Move(kind, geometry, speed, tolerance, span),
-          MachineMove(kind, geometry, speed, tolerance, span) if (kind == Rapid || kind == Link || kind == Retract):
+        case Move(kind, geometry, speed, _, span),
+          MachineMove(kind, geometry, speed, _, span) if (kind == Rapid || kind == Link || kind == Retract):
           var tool = toolNumber < 0 ? null : program.tools.tool(toolNumber);
           if (tool == null) {
             result.push(op);

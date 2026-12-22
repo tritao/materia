@@ -120,7 +120,6 @@ class FrameAssembly {
     if (reference != null && !(reference.length() > 1e-9)) throw 'Member "$name" reference has zero length';
     var resolvedStartCut = startCut == null ? Square : startCut;
     var resolvedEndCut = endCut == null ? Square : endCut;
-    var centerline = requirePoint(end).subtract(requirePoint(start)).length();
     validateCut(resolvedStartCut);
     validateCut(resolvedEndCut);
     members.push({

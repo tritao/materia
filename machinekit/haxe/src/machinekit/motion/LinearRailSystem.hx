@@ -236,7 +236,7 @@ class LinearRailSystem {
     for (i in 0...blockCount) if (travelMin + i * spec.blockLength
       > travelMax + 1e-9) throw "Linear rail is too short for the requested blocks";
     rail = LinearRail.metric(spec.designation, railLength);
-    blocks = [for (i in 0...blockCount) LinearRailBlock.metric(spec.designation)];
+    blocks = [for (_ in 0...blockCount) LinearRailBlock.metric(spec.designation)];
   }
 
   function initialTravel(index:Int):Float return travelMin + index * spec.blockLength;

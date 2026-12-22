@@ -47,7 +47,9 @@ class LinearMountNutCassette extends MachineComponent {
       .toHex()).setToken("stations",
       '[{"connector":"metadata-example","x":0,"y":0}]'))
       .numbered(v -> 'NUT-CASSETTE-${v.token("size")}-${v.token("layout").toUpperCase()}').purchaseKeyed(v -> {
-        var rows:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(v.token("stations"));
+        var parsed:Dynamic = cadkit.parametric.DocumentCodec.parseJson(v.token("stations"));
+        if (!(parsed is Array)) throw "Nut cassette needs actual element connectors";
+        var rows:Array<Dynamic> = cast parsed;
         var coordinates = [for (row in rows) ComponentNumberKey.encode(row.x) + "," + ComponentNumberKey.encode(row.y)];
         return [
           ComponentNumberKey.encode(v.number("length")),
@@ -72,12 +74,15 @@ class LinearMountNutCassette extends MachineComponent {
     if (!Math.isFinite(length) || !Math.isFinite(width)
       || length <= 0 || width < washer.outerDiameter + 4) throw "Nut cassette stock does not enclose its hardware";
     stations = [];
-    var raw:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(v.token("stations")),
+    var parsed:Dynamic = cadkit.parametric.DocumentCodec.parseJson(v.token("stations")),
       seen:Map<String, Bool> = [];
-    if (raw == null || raw.length == 0) throw "Nut cassette needs actual element connectors";
+    if (!(parsed is Array)) throw "Nut cassette needs actual element connectors";
+    var raw:Array<Dynamic> = cast parsed;
+    if (raw.length == 0) throw "Nut cassette needs actual element connectors";
     for (row in raw) {
-      var id:String = row.connector;
-      if (id == null || id.trim() == "" || seen.exists(id)) throw "Invalid nut cassette connector identity";
+      if (!(row.connector is String)) throw "Invalid nut cassette connector identity";
+      var id:String = cast row.connector;
+      if (id.trim() == "" || seen.exists(id)) throw "Invalid nut cassette connector identity";
       seen.set(id, true);
       if (row.x == null || row.y == null) throw "Missing nut cassette coordinates";
       var x:Float = row.x, y:Float = row.y, r = washer.outerDiameter / 2 + 0.25;

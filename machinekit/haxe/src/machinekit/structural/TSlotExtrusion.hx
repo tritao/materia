@@ -404,7 +404,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
 
   static function rotate90(p:Vector, times:Int):Vector {
     var x = p.x, y = p.y;
-    for (i in 0...times) {
+    for (_ in 0...times) {
       var nx = -y, ny = x;
       x = nx;
       y = ny;

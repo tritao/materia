@@ -263,7 +263,7 @@ class CollisionSceneBuilder {
 
   public function build(world:CollisionWorld):CollisionBuild {
     sealed = true;
-    var articulation = bodies.declare();
+    bodies.declare();
     var build = description.build(world);
     return build;
   }
@@ -271,7 +271,7 @@ class CollisionSceneBuilder {
   /** The same geometry and named pair policy through RobotKit's process adapter. */
   public function clearance(makeWorld:Void->CollisionWorld):robotkit.collision.CollisionClearance {
     sealed = true;
-    var articulation = bodies.declare();
+    bodies.declare();
     return new robotkit.collision.CollisionClearance(arm, description, reference, makeWorld, bodies);
   }
 }

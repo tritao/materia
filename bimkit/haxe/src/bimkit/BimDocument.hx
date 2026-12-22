@@ -673,7 +673,7 @@ class BimDocument implements Observable {
 
   /** A wall with openings must be emptied explicitly before deletion. */
   public function removeWall(wallId:ElementId):Void {
-    var role = wallRole(wallId);
+    wallRole(wallId);
     if (openingsForWall(wallId).length != 0) throw new BimError("wall still hosts openings: " + wallId.value);
     for (element in cad.allElements()) if (element.placementParent != null && element.placementParent.elementId.value
       == wallId.value) throw new BimError("wall still has placement child: " + element.id.value);

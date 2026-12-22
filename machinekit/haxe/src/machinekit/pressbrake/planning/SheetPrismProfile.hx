@@ -101,7 +101,7 @@ class SheetPrismProfile {
     for (point in points) if (result.length == 0
       || result[result.length - 1].distanceTo(point) > 1e-10) result.push(point);
     if (result.length > 1 && result[0].distanceTo(result[result.length - 1]) <= 1e-10) {
-      var removed = result.pop();
+      result.pop();
     }
     return result;
   }

@@ -38,7 +38,7 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
     && requested > 0 && client.ready() && client.selectedProgram == profile.code(requested) && machine.ready();
   public function selectProgram(slot:Int):Void {
     if (closed || failure != null) throw "Network screwdriver selection requires a stopped, healthy device";
-    var code = profile.code(slot);
+    profile.code(slot);
     machine.selectProgram(slot);
     requested = slot;
     selecting = false;

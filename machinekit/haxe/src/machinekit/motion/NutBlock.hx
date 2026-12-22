@@ -253,7 +253,7 @@ class NutBlock extends MachineComponent {
    * deep, in the middle of the thickness).
    */
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
-    var base = SocketHeadCapScrew.catalog().get(BASE_THREAD);
+    SocketHeadCapScrew.catalog().get(BASE_THREAD);
     return [
       machinekit.component.BoltedFace.tapped("nut",
         machinekit.component.BoltedFace.frameOf({x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 1}, {x: 1, y: 0, z: 0}),

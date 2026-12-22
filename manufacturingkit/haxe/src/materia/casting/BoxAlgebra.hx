@@ -224,7 +224,7 @@ class BoxAlgebra {
     for (p in planes) p.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
     var dims = [for (p in planes) p.length - 1], nx = dims[0], ny = dims[1], nz = dims[2], total = nx * ny * nz;
     if (total <= 0 || total > 200000) return [for (b in input) b.copy()];
-    var occupied = [for (i in 0...total) false];
+    var occupied = [for (_ in 0...total) false];
     for (b in input) {
       function indexAt(axis:Int, value:Float):Int {
         for (i in 0...planes[axis].length) if (Math.abs(planes[axis][i] - value) <= PLANE_EPSILON) return i;

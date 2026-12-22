@@ -28,7 +28,7 @@ class VirtualServoOptions {
       // The simulated pulse board cannot represent more than one count per tick at rated peak speed.
       // Expose that coarser command grid explicitly; never change the CAD motor or its physical encoder.
       switch actuator.transmission {
-        case SimpleTransmission(joint, ratio, offset):
+        case SimpleTransmission(joint, ratio, _):
           var index = -1;
           for (i in 0...model.joints.length) if (model.joints[i].id == joint) index = i;
           if (index < 0) throw "Virtual servo joint is missing";

@@ -23,7 +23,7 @@ class CastingMoldView {
     body.name = "Finished casting";
     body.physicalMassKg = 0;
     body.physicalMassDeclared = true;
-    body.physicalInertiaKgM2 = [for (index in 0...9) 0.0];
+    body.physicalInertiaKgM2 = [for (_ in 0...9) 0.0];
     scene.parts.push(body);
     definition.definitions.push({id: REFERENCE_ID, connectors: [], collisionHulls: []});
     definition.occurrences.push({id: REFERENCE_ID,

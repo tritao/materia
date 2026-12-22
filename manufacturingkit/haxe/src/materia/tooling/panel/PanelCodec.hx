@@ -156,7 +156,7 @@ class PanelCodec {
       && coating != CoatedFace.Both && (p.contactFace:String) != (coating:String)) throw "Uncoated contact face";
     var ids = new Map<String, Bool>(), setups = new Map<String, String>();
     for (o in arr(r, "operations", 128)) {
-      var op = operationSnapshot(o), contour = op.contour;
+      var op = operationSnapshot(o);
       identifier(op.id);
       identifier(op.setupId);
       if (setups.exists(op.setupId)

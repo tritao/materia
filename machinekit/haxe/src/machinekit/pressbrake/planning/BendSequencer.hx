@@ -52,7 +52,7 @@ class BendSequencer {
       || !Math.isFinite(retract) || retract < 0 || maxNodes < 1
       || maxSetups < 1) throw new SheetDiagnosis("press.sequence-input",
       "Sequence search needs finite withdrawal, grips and positive budgets");
-    var validated = sheet.evaluate(sheet.flat());
+    sheet.evaluate(sheet.flat());
     failures = [];
     deepest = -1;
     attempts = 0;
@@ -142,7 +142,7 @@ class BendSequencer {
     // Setups are compared exactly, within buckets of the same bend, station, face and direction.
     var seen:Map<String, Array<BendSetupResult>> = new Map();
     for (bend in sheet.bends()) if (completed.indexOf(bend.id) >= 0) {
-      var applied = state.set(bend.id, bend.angle);
+      state.set(bend.id, bend.angle);
     }
     for (bend in sheet.bends()) if (completed.indexOf(bend.id)
       < 0) for (station in press.installedTools.stations()) for (reverse in [
@@ -240,7 +240,7 @@ class BendSequencer {
           var contact = press.station(station.id),
             travel = contact.ramTravel(prediction.depth);
           minimum = Math.min(minimum, timing.minimumActionTime(travel, retract));
-        } catch (failure:SheetDiagnosis) {}
+        } catch (_:SheetDiagnosis) {}
       }
       result.set(bend.id, Math.isFinite(minimum) ? minimum : 0);
     }

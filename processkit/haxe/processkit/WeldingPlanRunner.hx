@@ -220,7 +220,6 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
 
   public static function planningWithLimits(manipulator:KinematicGroup,
       planning:PlanningLimits, ?clearance:ClearanceWorld):WeldPlanning {
-    var count = manipulator.group.count();
     planning.requireGroup(manipulator);
     var limits = planning.validation();
     var solver = new ManipulatorKinematics(manipulator, 1e-8);

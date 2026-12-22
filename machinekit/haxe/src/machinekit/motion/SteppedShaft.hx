@@ -14,18 +14,6 @@ import machinekit.standard.BearingFit.BearingShaftFit;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 
-private typedef RecipeKey = {
-  var size:String;
-  var length:Float;
-  var codeOnly:Bool;
-  var spec:ParallelKeySpec;
-}
-private typedef RecipeKeyway = {
-  var name:String;
-  var z0:Float;
-  var key:RecipeKey;
-}
-
 /** One constant-diameter length of a stepped shaft, in millimetres. */
 typedef ShaftSection = {
   var diameter:Float;
@@ -350,7 +338,11 @@ class SteppedShaft extends MachineComponent {
       materialSpec());
   }
 
-  static function rows(text:String):Array<Dynamic> return cadkit.parametric.DocumentCodec.parseJson(text);
+  static function rows(text:String):Array<Dynamic> {
+    var parsed:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
+    if (!(parsed is Array)) throw "Expected JSON array in SteppedShaft recipe";
+    return cast parsed;
+  }
   static function field(object:Dynamic, name:String):Dynamic {
     var obj = materia.casting.CastingRecordCodec.asObject(object);
     var v = obj == null ? null : obj.field(name);

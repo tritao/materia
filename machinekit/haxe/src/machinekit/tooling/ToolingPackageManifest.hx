@@ -473,8 +473,9 @@ class ToolingPackageManifest {
     if (!(manifest.files is Array)) throw "Invalid tooling manifest files";
     var files:Array<Dynamic> = cast manifest.files, previous = "";
     for (file in files) {
-      var name:String = file.path;
-      if (name == null || name.length == 0 || name.indexOf("\\") >= 0 || name == "manifest.json"
+      if (!(file.path is String)) throw "Invalid tooling manifest path/order";
+      var name:String = cast file.path;
+      if (name.length == 0 || name.indexOf("\\") >= 0 || name == "manifest.json"
         || std.Comparison.compare(previous,
         name) >= 0) throw "Invalid tooling manifest path/order";
       for (part in name.split("/")) if (part == ""

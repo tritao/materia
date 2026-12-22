@@ -465,7 +465,7 @@ class ConstraintDiagnosis {
     for (row in rows) {
       var v = [for (_ in 0...variables) 0.0];
       for (e in 0...row.index.length) v[row.index[e]] += row.value[e];
-      for (pass in 0...2)
+      for (_ in 0...2)
         for (b in basis) {
           var d = 0.0;
           for (i in 0...variables) d += v[i] * b[i];

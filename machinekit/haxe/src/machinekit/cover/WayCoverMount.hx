@@ -172,6 +172,10 @@ class WayCoverMount extends MachineComponent {
   }
   static function readHoles(rows:Null<Array<Dynamic>>):Null<Array<machinekit.component.BoltedFace.BoltHole>>
     return rows == null ? null : [for (r in rows) {x: r.x, y: r.y}];
+  static function requireString(value:Dynamic, message:String):String {
+    if (!(value is String)) throw message;
+    return cast value;
+  }
   static function readAttachment(text:String):Null<MountAttachment> {
     var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     if (data == null) return null;
@@ -181,13 +185,15 @@ class WayCoverMount extends MachineComponent {
     var bolts:Array<BoltedFace> = [for (f in (cast data.bolted:Array<Dynamic>)) {
       var recess:Null<machinekit.component.BoltedFace.BoltRecess> = f.recess == null ? null
         : {diameter: f.recess.diameter, depth: f.recess.depth};
-      new BoltedFace(f.id, readFrame(f.frame), Clamped(f.size, f.clearance, f.grip, recess), readHoles(f.holes),
+      new BoltedFace(requireString(f.id, "A bolted face needs an id"), readFrame(f.frame),
+        Clamped(f.size, f.clearance, f.grip, recess), readHoles(f.holes),
         f.width, f.height, null, f.drawn, f.washer, f.alternative, f.rated);
     }];
     var pins:Array<PinnedFace> = [for (f in (cast data.pinned:Array<Dynamic>)) {
       var holes = readHoles(f.holes);
       if (holes == null) throw "A locating face needs its hole pattern";
-      new PinnedFace(f.id, readFrame(f.frame), holes, f.diameter, f.depth, f.through, f.drawn, f.fit);
+      new PinnedFace(requireString(f.id, "A locating face needs an id"), readFrame(f.frame), holes, f.diameter,
+        f.depth, f.through, f.drawn, requireString(f.fit, "A locating face needs a fit"));
     }];
     return {stock: stock, bolted: bolts, pinned: pins};
   }

@@ -49,7 +49,6 @@ class CobotArm extends MachineAssembly {
     addComponent("joint1", modules[0]);
     addMate("base-joint1", "fixed", "baseFlange", "moduleSeat", "joint1", "stator");
     for (i in 0...6) {
-      var nextRadius = i < 5 ? modules[i + 1].diameter / 2 : toolFlange.flangeDiameter / 2;
       var d = reference.d[i] - (i == 5 ? toolFlange.thickness : 0);
       var linkId = 'link${i + 1}';
       var link:MachineComponent = i == 0 || i == 3 || i == 4 ? new CobotWristLink(drawing(linkId),

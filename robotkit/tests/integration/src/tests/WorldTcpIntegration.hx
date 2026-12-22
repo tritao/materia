@@ -56,7 +56,7 @@ class WorldTcpIntegration {
     var world = new RobotWorld();
     var remote = new RemoteRobot(LOGICAL_ID, IntegrationCredentials.controller());
     world.attach(remote);
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     try {
       remote.connect(host, port, runtime.events);
       waitUntil(runtime,
@@ -90,7 +90,7 @@ class WorldTcpIntegration {
     world.attach(remote);
     var simulationHarness = new robotkit.simulation.SimulationHarness();
     var simulation = simulationHarness.simulation;
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     try {
       var profile = new robotkit.profile.RobotProfile();
       var model = new robotkit.model.RobotModel("demo-forklift");

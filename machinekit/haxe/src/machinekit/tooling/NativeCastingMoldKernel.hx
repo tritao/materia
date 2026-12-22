@@ -258,7 +258,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
         var candidate = query.own(machinekit.structural.CastingRegionCad.part(region));
         volumes.push(measure(query.own(filled.intersect(candidate))).volumeMm3);
       }
-    } else for (region in regions) volumes.push(0);
+    } else for (_ in regions) volumes.push(0);
     return volumes;
   }
 

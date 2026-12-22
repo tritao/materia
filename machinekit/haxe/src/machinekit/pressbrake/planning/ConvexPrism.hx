@@ -64,7 +64,7 @@ class ConvexPrism {
       for (point in clipped) if (polygon.length == 0
         || point.subtract(polygon[polygon.length - 1]).length() > 1e-8) polygon.push(point);
       if (polygon.length > 1 && polygon[0].subtract(polygon[polygon.length - 1]).length() <= 1e-8) {
-        var removed = polygon.pop();
+        polygon.pop();
       }
       if (polygon.length < 3) return null;
     }

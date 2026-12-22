@@ -30,7 +30,7 @@ class ConvexDistance {
     var vx = a[0] - b[0], vy = a[1] - b[1], vz = a[2] - b[2];
     var simplex:Array<Array<Float>> = [];
     var separated = 0.0;
-    for (iteration in 0...ITERATIONS) {
+    for (_ in 0...ITERATIONS) {
       var vv = vx * vx + vy * vy + vz * vz;
       if (vv < 1e-18) return 0.0;
       // The point of the difference farthest from the origin's side: a's extreme point away from v, minus b's toward it.

@@ -138,7 +138,7 @@ class BoxMoldCad {
     }
     var i = p.document.input.inserts[0], pose = F.compose(p.document.setup.sourceToMold, i.pose);
     a.addComponent(i.id, insert(p), pose);
-    var fixture = p.fixtures[0], f = fixture.mountingFace, t = p.document.recipe.panel.measuredThickness;
+    var fixture = p.fixtures[0], t = p.document.recipe.panel.measuredThickness;
     for (fixing in fixture.fixings) {
       var hole = materia.tooling.casting.InsertFixturePlanner.holes(i).filter(h -> h.id == fixing.sourceHoleId)[0];
       var thread:materia.casting.InsertHole.InsertThread = cast hole.thread;

@@ -133,7 +133,6 @@ private class Candidates {
   final settings:FullyDefineOptions;
   final queue:Array<SketchConstraint> = [];
   var stage = 0;
-  var counter = 0;
   final scale:Float;
 
   public function new(work:ConstrainedSketch, solved:SolvedSketch, added:Array<SketchConstraint>,

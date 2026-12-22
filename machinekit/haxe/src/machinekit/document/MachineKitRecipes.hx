@@ -269,8 +269,7 @@ class MachineKitRecipes {
           }
           var value = input.isNumeric() ? UnitConversion.fromCanonical(oldInput.defaultValue,
             input.kind, input.unit) : oldInput.defaultValue;
-          var normalized:Dynamic;
-          try normalized = input.normalize(value, input.unit) catch (error:Exception) {
+          try input.normalize(value, input.unit) catch (error:Exception) {
             diagnostics.push('Saved input "${input.name}" on "${entry.id}" is no longer valid: ${error}');
             continue;
           }

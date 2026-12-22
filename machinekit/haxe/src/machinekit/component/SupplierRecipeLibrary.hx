@@ -11,11 +11,14 @@ class SupplierRecipeLibrary {
     this.registry = registry;
     var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     if (data.schema_version != 1) throw "Unsupported supplier recipe library";
-    var recipes:Array<Dynamic> = data.recipes;
+    if (!(data.recipes is Array)) throw "Unsupported supplier recipe library";
+    var recipes:Array<Dynamic> = cast data.recipes;
     for (entry in recipes) {
       var key = entry.supplier_id + ":" + entry.sku;
       if (bindings.exists(key)) throw 'Duplicate supplier recipe "$key"';
-      if (!registry.has(entry.type_id)) throw 'Unregistered supplier recipe "${entry.type_id}"';
+      if (!(entry.type_id is String)) throw 'Invalid supplier recipe type_id for "$key"';
+      var typeId:String = cast entry.type_id;
+      if (!registry.has(typeId)) throw 'Unregistered supplier recipe "$typeId"';
       bindings.set(key, entry);
     }
   }
@@ -23,8 +26,11 @@ class SupplierRecipeLibrary {
   public function create(supplierId:String, sku:String, ?requested:ComponentValues):MachineComponent {
     var entry = bindings.get(supplierId + ":" + sku);
     if (entry == null) throw "No generator binding for supplier SKU";
-    var type = registry.byId(entry.type_id), values = new ComponentValues();
-    var required:Array<String> = entry.required_inputs;
+    if (!(entry.type_id is String)) throw "Invalid supplier recipe type_id";
+    var typeId:String = cast entry.type_id;
+    var type = registry.byId(typeId), values = new ComponentValues();
+    if (!(entry.required_inputs is Array)) throw "Invalid supplier recipe required_inputs";
+    var required:Array<String> = cast entry.required_inputs;
     if (requested != null) for (name in requested.names()) if (required.indexOf(name)
       < 0) throw 'Cannot override supplier-bound parameter "$name"';
     var valuesObj = materia.project.CanonicalJson.toJsonValue(entry.values).asObject();

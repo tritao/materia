@@ -34,7 +34,7 @@ class SketchContinuation {
         current = SketchSolver.solve(target, current, cancellationCheck, diagnose && next >= 1);
         at = next;
         step = Math.min(0.5, step * 1.5);
-      } catch (error:SketchSolveError) {
+      } catch (_:SketchSolveError) {
         step /= 2;
         if (step < MIN_STEP)
           return null;

@@ -60,7 +60,7 @@ class SheetDemoParts {
     var base = part.wall(WallOutline.rectangle(60 - 2 * setback, 120));
     for (edge in [1, 3]) {
       var side = part.flange(base, edge, 40 - setback - lipSetback, Math.PI / 2, radius);
-      var lip = part.flange(side, 1, 20 - lipSetback, -Math.PI / 2, lipRadius);
+      part.flange(side, 1, 20 - lipSetback, -Math.PI / 2, lipRadius);
     }
     return sheet;
   }
@@ -88,7 +88,7 @@ class SheetDemoParts {
       new Vec2(g, g)
     ]));
     for (edge in [0, 3, 6, 9]) {
-      var side = part.flange(base, edge, 25 - setback, Math.PI / 2, radius);
+      part.flange(base, edge, 25 - setback, Math.PI / 2, radius);
     }
     return sheet;
   }

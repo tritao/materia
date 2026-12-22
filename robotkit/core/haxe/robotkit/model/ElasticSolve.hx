@@ -94,7 +94,7 @@ class ElasticSolve {
         if (at >= 0) {
           var row = [for (_ in 0...count) 0.0];
           row[at] = 1.0;
-          var held = constraint(rigid, basis, row);
+          constraint(rigid, basis, row);
         }
     }
     var size = count + rigid.length;

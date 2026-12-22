@@ -73,7 +73,7 @@ class PressGeometry {
     contactDatums = contacts.copy();
     otherVolumes = members.copy();
     for (installed in installedTools.stations()) {
-      var contact = station(installed.id);
+      station(installed.id);
     }
     for (i in 0...toolStations.length) for (j in 0...i) if (toolStations[i].id
       == toolStations[j].id) throw 'Duplicate press station "${toolStations[i].id}"';

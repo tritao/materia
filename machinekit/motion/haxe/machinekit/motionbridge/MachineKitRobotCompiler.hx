@@ -244,7 +244,6 @@ class MachineKitRobotCompiler {
     for (index in 0...bindings.length) {
       var binding = bindings[index];
       var shaftId = binding.shaftJointId;
-      var ratio = ratios[index];
       // This convenience compiler states a 24 V, rated-current drive. The motor part owns its curve.
       var source = binding.axis.motor.actuator('${binding.id}.motor.${binding.axis.motor.designation}',
         shaftId,

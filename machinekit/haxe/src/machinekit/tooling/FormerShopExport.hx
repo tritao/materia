@@ -128,7 +128,7 @@ class FormerShopExport {
       switch construction.build {
         case Solid(stock, _, _):
           board(item.id, stock, MoldRegions.tooling(former.volume), construction.stockToMold, former.draftDegrees);
-        case PanelBox(stock, panels, body):
+        case PanelBox(stock, panels, _):
           for (joint in panels.joints) {
             var screw = plan.document.recipe.former.pocketScrew;
             var seat = joint.seat;

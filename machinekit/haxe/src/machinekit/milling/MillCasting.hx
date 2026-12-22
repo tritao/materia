@@ -438,7 +438,9 @@ class MillCasting extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   static function bossesOf(text:Null<String>):Array<ColumnBoss> {
     if (text == null) return [];
-    var raw:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(text);
+    var parsed:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
+    if (!(parsed is Array)) throw "Expected column bosses array";
+    var raw:Array<Dynamic> = cast parsed;
     return [for (b in raw) {
       y: (b.y: Float),
       z: (b.z: Float),

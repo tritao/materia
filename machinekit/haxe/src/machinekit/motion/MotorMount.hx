@@ -201,10 +201,18 @@ class MotorMount extends MachineComponent {
     return spec;
   }
 
+  static function requireArray(value:Dynamic, message:String):Array<Dynamic> {
+    if (!(value is Array)) throw message;
+    return cast value;
+  }
+  static function requireString(value:Dynamic, message:String):String {
+    if (!(value is String)) throw message;
+    return cast value;
+  }
   static function rbkData(model:String, revision:String):Dynamic {
     var interfaces = rbkCache.get(() -> {
       var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(RbkMountData.text());
-      var rows:Array<Dynamic> = data.interfaces;
+      var rows:Array<Dynamic> = requireArray(data.interfaces, "Invalid RBK interface data");
       return rows;
     });
     for (entry in interfaces) if (entry.model == model && entry.revision == revision) return entry;
@@ -228,9 +236,9 @@ class MotorMount extends MachineComponent {
   /** RBK brackets publish their interfaces and CAD, not body dimensions: the nominal body follows the NEMA face. */
   static function rbkRow(model:String, revision:String):MotorMountSpec {
     var e = rbkData(model, revision), face = model.endsWith("-86") ? 86.0 : 57.0;
-    var holes:Array<Dynamic> = e.base_holes,
-      aux:Array<Dynamic> = e.auxiliary_holes,
-      bolts:Array<Array<Float>> = e.motor_bolts_xy;
+    var holes:Array<Dynamic> = requireArray(e.base_holes, "Invalid RBK base_holes"),
+      aux:Array<Dynamic> = requireArray(e.auxiliary_holes, "Invalid RBK auxiliary_holes"),
+      bolts:Array<Array<Float>> = cast requireArray(e.motor_bolts_xy, "Invalid RBK motor_bolts_xy");
     var sh:Float = e.shaft_height_mm, deepest = 0.0;
     function hole(h:Dynamic):MotorMountHole {
       var result:MotorMountHole = {x: h.x, z: h.z, diameter: h.diameter};
@@ -247,7 +255,7 @@ class MotorMount extends MachineComponent {
       model: model,
       maker: "Vallder",
       revision: revision,
-      reference: e.drawing_url,
+      reference: requireString(e.drawing_url, "Invalid RBK drawing_url"),
       family: "RBK",
       construction: "integrated",
       acceptsSupport: null,
@@ -258,7 +266,7 @@ class MotorMount extends MachineComponent {
       motorBolts: [for (b in bolts) {
         x: b[0], y: b[1] - sh
       }],
-      thread: e.motor_thread,
+      thread: requireString(e.motor_thread, "Invalid RBK motor_thread"),
       threadDepth: e.motor_thread_depth_mm,
       threadRootRadius: e.motor_thread_root_radius_mm,
       flange: flange,

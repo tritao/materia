@@ -164,7 +164,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
             deposit(identity);
             delivered = identity;
             deliveries++;
-            var released = buffer.shift();
+            buffer.shift();
             pending = false;
           }
         }

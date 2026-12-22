@@ -71,7 +71,7 @@ class HobberYPart extends MachineComponent {
         }, false));
     }
     if (role == "carriage") for (face in HobberYPart.yHeadFaces()) switch face.role {
-      case Clamped(size, clearance, grip, recess):
+      case Clamped(size, clearance, _, recess):
         var holes = face.holes;
         if (holes == null) throw "Head interface needs its pattern";
         out.push(BoltedFace.clamped(face.id, F.compose(skeleton.headInModule(), face.frame), holes, clearance,

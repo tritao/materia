@@ -171,7 +171,7 @@ class ConvexSolid {
     var count = offsets.length;
     var qx = x, qy = y, qz = z;
     var ix = [for (_ in 0...count) 0.0], iy = [for (_ in 0...count) 0.0], iz = [for (_ in 0...count) 0.0];
-    for (sweep in 0...DYKSTRA_SWEEPS) {
+    for (_ in 0...DYKSTRA_SWEEPS) {
       var moved = 0.0;
       for (index in 0...count) {
         var yx = qx + ix[index], yy = qy + iy[index], yz = qz + iz[index];

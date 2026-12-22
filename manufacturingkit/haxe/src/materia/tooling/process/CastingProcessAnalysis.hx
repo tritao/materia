@@ -119,7 +119,6 @@ class CastingProcessAnalysis {
     if (compound.status == Unsupported && sections == null) {
       var ids = compound.affectedIds.copy();
       for (finding in sectionAssessment.validation) if (finding.status == Unsupported) for (id in finding.affectedIds) {
-        var features = p.document.input.features.filter(feature -> feature.id == id);
         var owner = id;
         if (ids.indexOf(owner) < 0) ids.push(owner);
       }

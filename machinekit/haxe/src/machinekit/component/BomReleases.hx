@@ -41,11 +41,19 @@ class BomReleases {
     var document:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
     if (document == null || document.version != 1 || document.releases == null)
       throw "Unsupported BOM release schema";
-    var raw:Array<Dynamic> = document.releases;
+    if (!(document.releases is Array)) throw "Unsupported BOM release schema";
+    var raw:Array<Dynamic> = cast document.releases;
     var records:Array<BomRelease> = [];
     for (row in raw) {
       if (row == null) throw "Invalid BOM release record";
-      records.push({partNumber: row.partNumber, revision: row.revision, fingerprint: row.fingerprint, date: row.date});
+      if (!(row.partNumber is String) || !(row.revision is String) || !(row.fingerprint is String)
+        || !(row.date is String)) throw "Invalid BOM release record";
+      records.push({
+        partNumber: cast row.partNumber,
+        revision: cast row.revision,
+        fingerprint: cast row.fingerprint,
+        date: cast row.date
+      });
     }
     return new BomReleases(records);
   }

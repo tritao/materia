@@ -1467,8 +1467,7 @@ class HobberSkeleton {
     }
   }
   public function zBellowsSaddleReceivers():Array<BoltedFace> {
-    var p = zBellowsPlan(),
-      mount = zBellowsMovingMount(),
+    var mount = zBellowsMovingMount(),
       face = mount.fasteningFaces().filter(f -> f.id == "saddle")[0],
       out = [];
     for (side in [-1, 1]) for (upper in [false, true]) {

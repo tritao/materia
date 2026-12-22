@@ -366,7 +366,7 @@ class CastingMoldCad {
     if (p.construction == SinglePocket) return BoxMoldCad.assembly(p);
     enableGeometry();
     CastingMoldPlanner.validate(p);
-    var a = PanelKit.assembly(p.panels, "coated particleboard"), b = p.cavity;
+    var a = PanelKit.assembly(p.panels, "coated particleboard");
     for (i in 0...p.supportPanels.length) {
       var m = p.supportPanels[i], pose = F.compose(F.identity(), m.pose);
       a.addComponent(m.panel.id, ToolingPanel.fromPlan(m.panel), pose);

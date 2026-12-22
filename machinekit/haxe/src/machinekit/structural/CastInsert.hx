@@ -140,7 +140,7 @@ class CastInsert extends MachineComponent {
     var stock = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(body) {
       case Box(width, depth, height):
         {width: width, depth: depth, height: height};
-      case Cylinder(diameter, height):
+      case Cylinder(diameter, _):
         {width: diameter, depth: diameter, height: materia.casting.InsertSpec.InsertBodyCodec.height(body)};
     };
     var interfaces =

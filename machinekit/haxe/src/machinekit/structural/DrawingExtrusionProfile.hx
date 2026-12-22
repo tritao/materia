@@ -17,7 +17,8 @@ class DrawingExtrusionProfile implements StructuralProfile {
   public final sectionId:String;
   public function new(section:Dynamic) {
     this.section = validatedSection(section);
-    this.sectionId = this.section.section_id;
+    if (!(this.section.section_id is String)) throw "Drawing section requires a string section_id";
+    this.sectionId = cast this.section.section_id;
     // Geometry identity excludes supplier, price, download URL and other provenance fields.
     configurationHash = materia.project.CanonicalJson.digest({
       loops: this.section.loops,
@@ -92,7 +93,7 @@ class DrawingExtrusionProfile implements StructuralProfile {
   }
   /** Conservative rectangular-envelope torsion constant; measured torsion requires solving Saint-Venant's problem. */
   public function torsionConstant():Float {
-    var dimensions:Array<Float> = section.dimensions_mm;
+    var dimensions:Array<Float> = cast array(section.dimensions_mm);
     var a = Math.max(dimensions[0], dimensions[1]), b = Math.min(dimensions[0], dimensions[1]);
     return a * b * b * b * (1.0 / 3 - 0.21 * b / a * (1 - b * b * b * b / (12 * a * a * a * a)));
   }
@@ -102,7 +103,7 @@ class DrawingExtrusionProfile implements StructuralProfile {
   public function geometryIdentity():String return configurationHash;
   public function profileDescription():String return "Drawing-derived extrusion; interfaces unqualified";
   public function sectionBounds():SectionBounds {
-    var dimensions:Array<Float> = section.dimensions_mm;
+    var dimensions:Array<Float> = cast array(section.dimensions_mm);
     return {minX: -dimensions[0] / 2, maxX: dimensions[0] / 2, minY: -dimensions[1] / 2, maxY: dimensions[1] / 2};
   }
 
@@ -113,7 +114,7 @@ class DrawingExtrusionProfile implements StructuralProfile {
       for (edge in edges) edge.close();
     }
     for (i in 0...vertices.length) {
-      var a:Array<Float> = vertices[i], b:Array<Float> = vertices[(i + 1) % vertices.length];
+      var a:Array<Float> = cast array(vertices[i]), b:Array<Float> = cast array(vertices[(i + 1) % vertices.length]);
       var start = new Vector(a[0], a[1]), end = new Vector(b[0], b[1]);
       edges.push(Curve.named(Math.abs(a[2]) < 1e-12 ? Curve.line(start, end) : Curve.arc(start,
         new Vector((a[0] + b[0]) / 2 + (b[1] - a[1]) * a[2] / 2, (a[1] + b[1]) / 2 - (b[0] - a[0]) * a[2] / 2),
@@ -125,10 +126,10 @@ class DrawingExtrusionProfile implements StructuralProfile {
 
   public function geometry(length:Float):Part {
     if (!Math.isFinite(length) || length <= 0) throw "Drawing extrusion requires a positive length";
-    var loops:Array<Dynamic> = section.loops, circles:Array<Dynamic> = section.circles;
+    var loops:Array<Dynamic> = array(section.loops), circles:Array<Dynamic> = array(section.circles);
     var wires:Array<Curve> = [];
     try {
-      for (k => vertices in loops) wires.push(loop(vertices, k));
+      for (k => vertices in loops) wires.push(loop(array(vertices), k));
       for (k => circle in circles) wires.push(Curve.named(Curve.circle(circle.radius,
         new Plane(new Vector(circle.x, circle.y), Vector.X(), Vector.Z().scale(-1))), 'C$k'));
       var face = Sketch.face(wires[0], wires.slice(1));
@@ -139,7 +140,7 @@ class DrawingExtrusionProfile implements StructuralProfile {
       }
       for (wire in wires) wire.close();
       wires = [];
-      var bounds = part.shape.bounds(), dimensions:Array<Float> = section.dimensions_mm;
+      var bounds = part.shape.bounds(), dimensions:Array<Float> = cast array(section.dimensions_mm);
       if (!part.valid() || part.solidCount() != 1 || Math.abs(bounds.get_min().get_x() + dimensions[0] / 2) > 0.02
         || Math.abs(bounds.get_max().get_x() - dimensions[0] / 2) > 0.02
         || Math.abs(bounds.get_min().get_y() + dimensions[1] / 2) > 0.02 || Math.abs(bounds.get_max().get_y()

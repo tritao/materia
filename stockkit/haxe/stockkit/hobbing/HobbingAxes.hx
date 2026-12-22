@@ -27,7 +27,7 @@ class HobbingAxes {
   public function poseValues():Array<Float> {
     var ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
     var r = [-cb, -sa * sb, -ca * sb, sb, -sa * cb, -ca * cb, 0.0, -ca, sa]; // columns
-    var values = [for (i in 0...12) 0.0];
+    var values = [for (_ in 0...12) 0.0];
     for (j in 0...3) {
       values[j] = cc * r[3 * j] + sc * r[3 * j + 1];
       values[3 + j] = -sc * r[3 * j] + cc * r[3 * j + 1];

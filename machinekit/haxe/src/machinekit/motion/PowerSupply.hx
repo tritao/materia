@@ -62,7 +62,7 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
   override public function electricalSource():Null<ElectricalSource> return this;
 
   public function outputRating(name:String):ElectricalSupplyRating {
-    var output = port(name);
+    port(name);
     return {voltage: voltage, current: current, regenerativePower: regenerativePower};
   }
 

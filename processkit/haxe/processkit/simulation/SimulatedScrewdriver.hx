@@ -189,7 +189,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (settings.runDownSpeed > maxSpeed || settings.finalSpeed > maxSpeed
       || settings.finalTorqueLimit > maxTorque || settings.maximumStroke > strokeLimitMm || setup.joint.springRate
       != springRate) throw "Screwdriver program exceeds its capacity, stroke or spring rating";
-    var checked = new TighteningModel(setup.program, setup.joint);
+    new TighteningModel(setup.program, setup.joint);
     if (carried() != null && carried() != setup.screw) throw "Qualified slot does not describe the held screw";
     var connection = setup.connection;
     if (setup.clamped != null
@@ -719,8 +719,6 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         -1,
         Math.min(1, headAxis.x * holeAxis[0] + headAxis.y * holeAxis[1] + headAxis.z * holeAxis[2])));
       var alignment = Math.max(pickAlignment, screwAlignment);
-      var linkFrame = Transform3.from(Vec3.fromArray(link.position),
-        new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]));
       var anchor = anchoredBody;
       var pending = pendingEngagement;
       if (anchor == null && pending != null && suctionScrew() != null) {

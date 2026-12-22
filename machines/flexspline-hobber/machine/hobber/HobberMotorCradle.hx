@@ -214,7 +214,6 @@ class HobberMotorCradle extends HobberMadePart {
       inSeat:Bool):Array<machinekit.component.ManufacturingRoute.RouteHole> {
     var list:Array<machinekit.component.ManufacturingRoute.RouteHole> = [],
       m8 = machinekit.standard.SocketHeadCapScrew.catalog().get("M8").tapDrill;
-    var n = 0;
     // The floor's four M8 (clearance, the rear row's counterbore, the seat's thread) are derived (`fasteningFaces`).
     if (inSeat) return list;
     var motor = cradleMotor(), flange = motor.mounting();

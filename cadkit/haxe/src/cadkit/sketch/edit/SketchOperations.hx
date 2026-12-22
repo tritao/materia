@@ -367,8 +367,11 @@ class SketchOperations {
       var points:Array<Array<Dynamic>> = [];
       var pointAt = function(px:Float, py:Float):String {
         for (known in points)
-          if (Math.abs(known[1] - px) < tolerance && Math.abs(known[2] - py) < tolerance)
-            return known[0];
+          if (Math.abs(known[1] - px) < tolerance && Math.abs(known[2] - py) < tolerance) {
+            var id:Null<String> = known[0];
+            if (id == null) throw "Missing offset point id";
+            return id;
+          }
         var id = w.point(px, py);
         points.push([id, px, py]);
         return id;

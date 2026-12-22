@@ -675,7 +675,7 @@ class Shape {
       try {
         var box = bounds(), low = box.get_min(), high = box.get_max();
         extent = [low.get_x(), low.get_y(), low.get_z(), high.get_x(), high.get_y(), high.get_z()];
-      } catch (error:Exception) {
+      } catch (_:Exception) {
         return null;
       }
     }

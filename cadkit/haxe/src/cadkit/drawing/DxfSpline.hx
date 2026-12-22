@@ -60,7 +60,7 @@ class DxfSpline {
         // At an unclamped domain end the insertion span can lie beyond n;
         // clamping it to n would change the endpoint instead of refining it.
         while (k + 1 < u.length && u[k + 1] <= value) k++;
-        var q:Array<Array<Float>> = [for (i in 0...p.length + 1)[0.0, 0.0, 1.0]];
+        var q:Array<Array<Float>> = [for (_ in 0...p.length + 1)[0.0, 0.0, 1.0]];
         for (i in 0...k - degree + 1) q[i] = p[i];
         for (i in k - multiplicity...n + 1) q[i + 1] = p[i];
         for (i in k - degree + 1...k - multiplicity + 1) {

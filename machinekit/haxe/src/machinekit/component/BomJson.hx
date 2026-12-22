@@ -8,6 +8,6 @@ class BomJson {
       throw "Unsupported BOM schema or version";
     if (document.assembly == null || document.procurement == null)
       throw "Incomplete BOM document";
-    return document;
+    return cast document;
   }
 }

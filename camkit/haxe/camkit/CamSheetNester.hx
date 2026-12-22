@@ -54,7 +54,7 @@ class CamSheetNester {
     for (item in stocks) {
       if (item.quantity < 1 || item.quantity > 100 || result.length + item.quantity
         > 1000) throw "Nesting stock quantity must be 1..100, with at most 1000 source sheets";
-      for (i in 0...item.quantity) {
+      for (_ in 0...item.quantity) {
         var w = SheetPlanValidator.millimetres(item.stock.width,
           item.stock.lengthUnit),
           h = SheetPlanValidator.millimetres(item.stock.height,

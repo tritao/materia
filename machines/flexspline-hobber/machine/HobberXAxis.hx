@@ -16,7 +16,6 @@ class HobberXAxis extends HobberUnit {
     super("xAxis", skeleton);
     var centre = 0.0;
     for (placed in layout.rails("bed", layout.foundationPlacements("bed"))) {
-      var insert = "bed/" + placed.insertId;
       externalPart(placed.memberId, placed.rail, layout.inMachine(placed.pose), "foundation",
         "bed-" + placed.insertId, layout.inMachine(placed.contact), true);
     }

@@ -360,7 +360,6 @@ class LinearRackMount {
             topPoint.z,
             [direction[0], direction[1], direction[2]],
             [-up.x, -up.y, -up.z]);
-          var tubeTop = F.transformPoint(F.inverse(builder.zeroPose(tubeId)), topPoint.x, topPoint.y, topPoint.z);
           // Explicit RHS top/underside in its source coordinates.
           var localTop = F.compose(F.inverse(builder.zeroPose(tubeId)), top);
           localTop = F.withTranslation(localTop, localTop.x, tube.profile.height / 2, localTop.z);

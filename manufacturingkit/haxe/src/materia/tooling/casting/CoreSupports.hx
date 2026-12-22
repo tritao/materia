@@ -295,7 +295,6 @@ class CoreSupports {
       t = r.panel.measuredThickness,
       l = r.minimumLigament,
       tool = r.routerDiameter,
-      g = r.adhesiveLineThickness,
       hw = r.hardware;
     PanelJoints.validateClearance(r.jointClearance,
       r.panel.thicknessVariation,
@@ -400,7 +399,7 @@ class CoreSupports {
     if (s.kind != CoreSupportKind.RoutedSocket) return;
     if (foot == null) throw "Missing locating foot";
     if (Math.abs(s.embedDepth - r.panel.measuredThickness / 3) > 1e-7) throw "Locating foot does not match support";
-    var f = foot.foam, b = foot.cutting.block, p = foot.cutting.stockToMold, v = foot.cutting.wireDirection;
+    var f = foot.foam, b = foot.cutting.block, p = foot.cutting.stockToMold;
     for (n in [
       f.x,
       f.y,
@@ -671,8 +670,7 @@ class CoreSupports {
       for (rail in rails) {
         var x = rail.right ? b.x + b.width + 2 * t : b.x - 2 * t,
           py = y - width / 4,
-          byy = y + width / 4,
-          d = r.hardware.locatingPinDiameter + r.jointClearance;
+          byy = y + width / 4;
         registration({
           receiver: rail.panel,
           bridge: beam,
