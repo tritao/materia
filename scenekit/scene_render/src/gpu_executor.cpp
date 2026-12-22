@@ -76,9 +76,65 @@ struct StrokeUniformData {
     std::array<float, 4> viewport_width_height_half_width{};
 };
 
+/*
+ * How the visible-surface buffer measures distance. `axis` gives a world point's distance along the view direction:
+ * dot(axis.xyz, point) + axis.w. `unproject` takes a pixel and the distance shown there back to the world: its last row gives
+ * the clip-space w at a distance, from (0, 0, distance, 1); the others the point, from (ndc * w, distance, 1).
+ */
+struct SurfaceSpace {
+    std::array<float, 4> axis{};
+    std::array<float, 16> unproject{};
+};
+
+SurfaceSpace surface_space(const std::array<float, 16> &view_projection) noexcept {
+    using Row = std::array<double, 4>;
+    const auto row = [&](int index) {
+        return Row{view_projection[index], view_projection[4 + index], view_projection[8 + index], view_projection[12 + index]};
+    };
+    const auto length = [](const Row &v) { return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); };
+    const auto cross = [](const Row &a, const Row &b) {
+        return Row{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0], 0};
+    };
+    const Row x = row(0), y = row(1), w = row(3);
+    // In perspective, w grows along the view direction. In a parallel view it is constant, and depth does.
+    const double per_distance = length(w);
+    const bool perspective = per_distance > 1.0e-12;
+    Row axis = perspective ? w : row(2);
+    const double scale = perspective ? per_distance : std::max(length(axis), 1.0e-30);
+    for (auto &component : axis) component /= scale;
+
+    SurfaceSpace result;
+    for (int index = 0; index < 4; ++index) result.axis[index] = static_cast<float>(axis[index]);
+    // A point satisfies x.point = ndc.x * w - x.w, y.point = ndc.y * w - y.w and axis.point = distance - axis.w.
+    const Row to_x = cross(y, axis), to_y = cross(axis, x), to_axis = cross(x, y);
+    const double determinant = x[0] * to_x[0] + x[1] * to_x[1] + x[2] * to_x[2];
+    if (determinant == 0) return result;
+    for (int index = 0; index < 3; ++index) {
+        result.unproject[index] = static_cast<float>(to_x[index] / determinant);
+        result.unproject[4 + index] = static_cast<float>(to_y[index] / determinant);
+        result.unproject[8 + index] = static_cast<float>(to_axis[index] / determinant);
+        result.unproject[12 + index] = static_cast<float>(
+            -(to_x[index] * x[3] + to_y[index] * y[3] + to_axis[index] * axis[3]) / determinant);
+    }
+    result.unproject[11] = static_cast<float>(perspective ? per_distance : 0.0);
+    result.unproject[15] = static_cast<float>(perspective ? 0.0 : w[3]);
+    return result;
+}
+
+// The distance the visible-surface buffer holds where nothing is shown; the shaders compare with a little less.
+constexpr float no_surface_distance = 1.0e30f;
+
+struct PickOutputUniformData {
+    // x: 1 for the visible-surface buffer; y: double sided; z: 1 and 2 for a cap's steps; w: a cap's plane.
+    std::array<float, 4> output{};
+    std::array<float, 4> surface_axis{};
+};
+
 /* The line shader's view of the visible-surface buffer (stroke_fragment.glsl). */
 struct StrokeSurfaceUniformData {
     std::array<float, 16> view_projection{};
+    std::array<float, 16> unproject{};
+    std::array<float, 4> axis{};
     // xy: buffer size; w: tolerance in world units.
     std::array<float, 4> viewport{};
 };
@@ -135,9 +191,10 @@ struct LightingUniformData {
     std::array<float, 4> camera_view_direction{0.0f, 0.0f, 1.0f, 0.0f};
     std::array<float, 4> ao_params{};
     std::array<float, 4> ao_viewport{};
+    std::array<float, 16> ao_unproject{};
 };
 
-static_assert(sizeof(LightingUniformData) == sizeof(float) * (32 * 4 * 4 + 28));
+static_assert(sizeof(LightingUniformData) == sizeof(float) * (32 * 4 * 4 + 44));
 
 struct PostProcessUniformData {
     std::array<float, 4> color_params{};
@@ -517,8 +574,7 @@ struct NativeKitGpuExecutor::State {
     nkgpu_sampler lines_sampler{};
     nkgpu_shader pick_shader{};
     nkgpu_pipeline pick_pipeline{};
-    nkgpu_pipeline surface_position_pipeline{};
-    std::array<std::array<nkgpu_pipeline,3>,2> pick_caps{};
+    std::array<nkgpu_pipeline,3> pick_caps{};
     struct CapDraw { std::size_t batch, instance, plane; std::array<int,4> scissor; };
     std::vector<CapDraw> caps;
     struct ContourGpu {
@@ -537,8 +593,8 @@ struct NativeKitGpuExecutor::State {
     /** Nearest-filtered, for reading the visible-surface buffer in the line pass. */
     nkgpu_sampler surface_sampler{};
     /**
-     * This frame's visible-surface buffer is rendered: the part id (pick_color) and world position
-     * (surface_positions) of the surface each pixel shows. Ambient occlusion samples it; strokes and section contours
+     * This frame's visible-surface buffer is rendered: the part id (pick_color), face (pick_subelement) and
+     * distance along the view direction (pick_depth_value) of the surface each pixel shows. Ambient occlusion samples it; strokes and section contours
      * take their visibility from it (app/plans/STROKE_VISIBILITY.md).
      */
     bool surface_buffer_ready = false;
@@ -559,8 +615,6 @@ struct NativeKitGpuExecutor::State {
     nkgpu_image pick_color{};
     nkgpu_image pick_subelement{};
     nkgpu_image pick_depth_value{};
-    nkgpu_image surface_positions{};
-    std::uint32_t surface_width = 0, surface_height = 0;
     nkgpu_image pick_depth{};
     nkgpu_image default_image{};
     nkgpu_sampler default_sampler{};
@@ -632,7 +686,7 @@ struct NativeKitGpuExecutor::State {
     void release_gpu() noexcept {
         if(renderer.id) {
             for(auto buffer:{cap_vertices,cap_pick_vertices,cap_instances})if(buffer.id)(void)nkgpu_buffer_destroy(renderer,buffer);
-            for(auto &set:pick_caps)for(auto pipeline:set)if(pipeline.id)(void)nkgpu_pipeline_destroy(renderer,pipeline);
+            for(auto pipeline:pick_caps)if(pipeline.id)(void)nkgpu_pipeline_destroy(renderer,pipeline);
         }
         cap_vertices={};cap_pick_vertices={};cap_instances={};pick_caps={};caps.clear();
         for(auto &[key,entry]:contours)if(renderer.id&&entry.buffer.id)
@@ -682,8 +736,6 @@ struct NativeKitGpuExecutor::State {
             (void)nkgpu_image_destroy(renderer, pick_color);
         if (renderer.id && pick_subelement.id)
             (void)nkgpu_image_destroy(renderer, pick_subelement);
-        if (renderer.id && surface_positions.id)
-            (void)nkgpu_image_destroy(renderer, surface_positions);
         if (renderer.id && pick_depth_value.id)
             (void)nkgpu_image_destroy(renderer, pick_depth_value);
         if (renderer.id && pick_depth.id)
@@ -700,8 +752,6 @@ struct NativeKitGpuExecutor::State {
         if (renderer.id && ao_sampler.id) (void)nkgpu_sampler_destroy(renderer, ao_sampler);
         if (renderer.id && shader.id)
             (void)nkgpu_shader_destroy(renderer, shader);
-        if (renderer.id && surface_position_pipeline.id)
-            (void)nkgpu_pipeline_destroy(renderer, surface_position_pipeline);
         if (renderer.id && pick_pipeline.id)
             (void)nkgpu_pipeline_destroy(renderer, pick_pipeline);
         if (renderer.id && pick_shader.id)
@@ -730,7 +780,6 @@ struct NativeKitGpuExecutor::State {
         shader = {};
         ao_sampler = {};
         pick_pipeline = {};
-        surface_position_pipeline = {};
         pick_shader = {};
         postprocess_pipeline = {};
         postprocess_shader = {};
@@ -750,8 +799,6 @@ struct NativeKitGpuExecutor::State {
         pick_color = {};
         pick_subelement = {};
         pick_depth_value = {};
-        surface_positions = {};
-        surface_width = surface_height = 0;
         pick_depth = {};
         default_image = {};
         default_sampler = {};
@@ -920,7 +967,7 @@ bool ensure_pipeline(StateT &state, GpuExecutionStats &stats, bool indexed, bool
             (result = nkgpu_shader_texture(shader_builder, 4, 0, NKGPU_SHADERSTAGE_FRAGMENT,
                                            "emissive_texture_image_scene_sampler")) != NKGPU_OK ||
             (result = nkgpu_shader_texture(shader_builder, 5, 0, NKGPU_SHADERSTAGE_FRAGMENT,
-                                           "ao_position_texture_image_ao_sampler")) != NKGPU_OK ||
+                                           "ao_distance_texture_image_ao_sampler")) != NKGPU_OK ||
             (result = nkgpu_shader_uniform_block(shader_builder, 2, NKGPU_SHADERSTAGE_FRAGMENT,
                                                  sizeof(ClipUniformData))) != NKGPU_OK ||
             (result = nkgpu_shader_uniform(shader_builder, 2, 0, "clip_params",
@@ -995,12 +1042,15 @@ bool ensure_pipeline(StateT &state, GpuExecutionStats &stats, bool indexed, bool
 template <class StateT>
 nkgpu_result apply_stroke_surfaces(StateT &state, const RenderPlan &plan, bool by_depth = false) {
     StrokeSurfaceUniformData data;
+    const auto space = surface_space(plan.view_projection());
     data.view_projection = plan.view_projection();
+    data.unproject = space.unproject;
+    data.axis = space.axis;
     data.viewport = {static_cast<float>(std::max(state.viewport_width, 1u)),
                      static_cast<float>(std::max(state.viewport_height, 1u)), by_depth ? 1.0f : 0.0f, 1.0e-6f};
     nkgpu_result result = NKGPU_OK;
     if ((result = nkgpu_apply_image(state.renderer, 0, state.pick_color)) != NKGPU_OK ||
-        (result = nkgpu_apply_image(state.renderer, 1, state.surface_positions)) != NKGPU_OK ||
+        (result = nkgpu_apply_image(state.renderer, 1, state.pick_depth_value)) != NKGPU_OK ||
         (result = nkgpu_apply_image(state.renderer, 2, state.pick_subelement)) != NKGPU_OK ||
         (result = nkgpu_apply_sampler(state.renderer, 0, state.surface_sampler)) != NKGPU_OK)
         return result;
@@ -1043,11 +1093,11 @@ bool ensure_stroke_pipeline(StateT &state, GpuExecutionStats &stats, std::uint32
             (result = nkgpu_shader_uniform_block(shader_builder, 4, NKGPU_SHADERSTAGE_FRAGMENT,
                                                  sizeof(StrokeSurfaceUniformData))) != NKGPU_OK ||
             (result = nkgpu_shader_uniform(shader_builder, 4, 0, "surface_params",
-                                           NKGPU_UNIFORMTYPE_FLOAT4, 5)) != NKGPU_OK ||
+                                           NKGPU_UNIFORMTYPE_FLOAT4, sizeof(StrokeSurfaceUniformData) / sizeof(std::array<float, 4>))) != NKGPU_OK ||
             (result = nkgpu_shader_texture(shader_builder, 0, 0, NKGPU_SHADERSTAGE_FRAGMENT,
                                            "pick_ids_texture_image_stroke_sampler")) != NKGPU_OK ||
             (result = nkgpu_shader_texture(shader_builder, 1, 0, NKGPU_SHADERSTAGE_FRAGMENT,
-                                           "surface_position_texture_image_stroke_sampler")) != NKGPU_OK ||
+                                           "surface_distance_texture_image_stroke_sampler")) != NKGPU_OK ||
             (result = nkgpu_shader_texture(shader_builder, 2, 0, NKGPU_SHADERSTAGE_FRAGMENT,
                                            "pick_faces_texture_image_stroke_sampler")) != NKGPU_OK ||
             (result = nkgpu_shader_uniform_block(shader_builder, 1, NKGPU_SHADERSTAGE_VERTEX,
@@ -1381,7 +1431,7 @@ nkgpu_result draw_surfaces(StateT &state, const RenderPlan &plan, const SceneSna
             (result = nkgpu_apply_image(state.renderer, 4, material_gpu->second.images[4])) !=
                 NKGPU_OK ||
             (result = nkgpu_apply_image(state.renderer, 5, lighting_data.ao_params[1] > 0.0f
-                ? state.surface_positions : material_gpu->second.images[3])) != NKGPU_OK ||
+                ? state.pick_depth_value : material_gpu->second.images[3])) != NKGPU_OK ||
             (result = nkgpu_apply_sampler(state.renderer, 1, state.ao_sampler)) != NKGPU_OK ||
             (result = nkgpu_apply_sampler(state.renderer, 0, material_gpu->second.sampler)) !=
                 NKGPU_OK ||
@@ -1446,8 +1496,8 @@ nkgpu_result draw_surfaces(StateT &state, const RenderPlan &plan, const SceneSna
 }
 
 template <class StateT>
-bool ensure_pick_pipeline(StateT &state, GpuExecutionStats &stats, bool visible_surfaces = false, int cap_mode = 0) {
-    auto &pipeline = cap_mode ? state.pick_caps[visible_surfaces?1:0][cap_mode-1] : visible_surfaces ? state.surface_position_pipeline : state.pick_pipeline;
+bool ensure_pick_pipeline(StateT &state, GpuExecutionStats &stats, int cap_mode = 0) {
+    auto &pipeline = cap_mode ? state.pick_caps[cap_mode-1] : state.pick_pipeline;
     const bool stencil_only = cap_mode == 1 || cap_mode == 2;
     if (pipeline.id)
         return true;
@@ -1480,9 +1530,9 @@ bool ensure_pick_pipeline(StateT &state, GpuExecutionStats &stats, bool visible_
             (result = nkgpu_shader_uniform(shader_builder, 1, 0, "view_params",
                                            NKGPU_UNIFORMTYPE_FLOAT4, 4)) != NKGPU_OK ||
             (result = nkgpu_shader_uniform_block(shader_builder, 0, NKGPU_SHADERSTAGE_FRAGMENT,
-                                                 sizeof(float) * 4)) != NKGPU_OK ||
+                                                 sizeof(PickOutputUniformData))) != NKGPU_OK ||
             (result = nkgpu_shader_uniform(shader_builder, 0, 0, "pick_output_params",
-                                           NKGPU_UNIFORMTYPE_FLOAT4, 1)) != NKGPU_OK ||
+                                           NKGPU_UNIFORMTYPE_FLOAT4, 2)) != NKGPU_OK ||
             (result = nkgpu_shader_uniform_block(shader_builder, 2, NKGPU_SHADERSTAGE_FRAGMENT,
                                                  sizeof(ClipUniformData))) != NKGPU_OK ||
             (result = nkgpu_shader_uniform(shader_builder, 2, 0, "clip_params",
@@ -1527,10 +1577,8 @@ bool ensure_pick_pipeline(StateT &state, GpuExecutionStats &stats, bool visible_
         (result = nkgpu_pipeline_color_target(pipeline_builder, 1, NKGPU_IMAGEFORMAT_RGBA8,
                                               stencil_only ? NKGPU_COLORMASK_NONE : NKGPU_COLORMASK_RGBA, nullptr)) != NKGPU_OK ||
         (result = nkgpu_pipeline_color_target(pipeline_builder, 2,
-                                              visible_surfaces ? NKGPU_IMAGEFORMAT_RGBA32F : NKGPU_IMAGEFORMAT_R32F,
-                                              stencil_only ? NKGPU_COLORMASK_NONE
-                                                           : visible_surfaces ? NKGPU_COLORMASK_RGBA : NKGPU_COLORMASK_R,
-                                              nullptr)) != NKGPU_OK ||
+                                              NKGPU_IMAGEFORMAT_R32F,
+                                              stencil_only ? NKGPU_COLORMASK_NONE : NKGPU_COLORMASK_R, nullptr)) != NKGPU_OK ||
         (cap_mode && (result=cap_pipeline_state(pipeline_builder,cap_mode))!=NKGPU_OK) ||
         (result = nkgpu_pipeline_end(pipeline_builder, &pipeline)) != NKGPU_OK)
         return set_failure(state, stats, result);
@@ -1613,28 +1661,6 @@ bool ensure_pick_targets(StateT &state, std::uint32_t width, std::uint32_t heigh
     }
     state.pick_width = width;
     state.pick_height = height;
-    return true;
-}
-
-// AO owns a sampled position target only when enabled. The picking depth/readback
-// contract remains unchanged, and the same mesh/clip pass supplies both outputs.
-template <class StateT>
-bool ensure_surface_position_target(StateT &state, std::uint32_t width, std::uint32_t height,
-                               GpuExecutionStats &stats) {
-    if (state.surface_positions.id && state.surface_width == width && state.surface_height == height) return true;
-    if (state.surface_positions.id) (void)nkgpu_image_destroy(state.renderer, state.surface_positions);
-    state.surface_positions = {};
-    nkgpu_image_desc position{};
-    position.struct_size = sizeof(position);
-    position.width = width;
-    position.height = height;
-    position.format = NKGPU_IMAGEFORMAT_RGBA32F;
-    position.usage = NKGPU_IMAGE_RENDER_TARGET | NKGPU_IMAGE_SAMPLED;
-    position.mip_count = position.sample_count = position.layer_count = 1;
-    const auto result = nkgpu_image_create_desc(state.renderer, &position, &state.surface_positions);
-    if (result != NKGPU_OK) return set_failure(state, stats, result);
-    state.surface_width = width;
-    state.surface_height = height;
     return true;
 }
 
@@ -2860,8 +2886,6 @@ nkgpu_result render_pick_pass(StateT &state, const RenderPlan &plan, const Scene
                               bool visible_surfaces = false) {
     if (!ensure_pick_targets(state, width, height, stats))
         return state.last_result;
-    if (visible_surfaces && !ensure_surface_position_target(state, width, height, stats))
-        return state.last_result;
     for (const auto &batch : state.batches) {
         const auto *material = snapshot.find_material(batch.key.material);
         if (visible_surfaces && material && !material_in_surface_buffer(*material->state)) continue;
@@ -2872,11 +2896,11 @@ nkgpu_result render_pick_pass(StateT &state, const RenderPlan &plan, const Scene
         if (geometry == state.geometry_resources.end() || !geometry->second.pick_buffer.id)
             continue;
         const auto element_count = geometry->second.pick_vertex_count;
-        if (element_count && !ensure_pick_pipeline(state, stats, visible_surfaces))
+        if (element_count && !ensure_pick_pipeline(state, stats))
             return state.last_result;
     }
 
-    if(!prepare_caps(state,plan,snapshot,width,height,1,true,visible_surfaces,stats))return state.last_result;
+    if(!prepare_caps(state,plan,snapshot,width,height,1,true,stats))return state.last_result;
     auto result = nkgpu_frame_begin(state.renderer);
     if (result != NKGPU_OK) {
         state.last_result = result;
@@ -2903,10 +2927,10 @@ nkgpu_result render_pick_pass(StateT &state, const RenderPlan &plan, const Scene
     pass.colors[1].action.load_action = NKGPU_LOADACTION_CLEAR;
     pass.colors[1].action.store_action = NKGPU_STOREACTION_STORE;
     pass.colors[1].action.clear_color = {0.0f, 0.0f, 0.0f, 0.0f};
-    pass.colors[2].image = visible_surfaces ? state.surface_positions : state.pick_depth_value;
+    pass.colors[2].image = state.pick_depth_value;
     pass.colors[2].action.load_action = NKGPU_LOADACTION_CLEAR;
     pass.colors[2].action.store_action = NKGPU_STOREACTION_STORE;
-    pass.colors[2].action.clear_color = {visible_surfaces ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f};
+    pass.colors[2].action.clear_color = {visible_surfaces ? no_surface_distance : 1.0f, 0.0f, 0.0f, 0.0f};
     pass.depth_stencil = state.pick_depth;
     pass.depth_stencil_action.load_action = NKGPU_LOADACTION_CLEAR;
     pass.depth_stencil_action.store_action = NKGPU_STOREACTION_STORE;
@@ -2922,11 +2946,12 @@ nkgpu_result render_pick_pass(StateT &state, const RenderPlan &plan, const Scene
         return fail_frame(result);
 
     const auto clip_data = clip_uniform_data(plan);
+    const auto surface_axis = surface_space(plan.view_projection()).axis;
     bool globals_bound = false;
     for (const auto &batch : state.batches) {
         const auto *material = snapshot.find_material(batch.key.material);
-        const std::array<float, 4> pick_output{visible_surfaces ? 1.0f : 0.0f,
-            material && has_material_flag(material->state->flags, MaterialFlags::DoubleSided) ? 1.0f : 0.0f, 0, 0};
+        const PickOutputUniformData pick_output{{visible_surfaces ? 1.0f : 0.0f,
+            material && has_material_flag(material->state->flags, MaterialFlags::DoubleSided) ? 1.0f : 0.0f, 0, 0}, surface_axis};
         if (visible_surfaces && material && !material_in_surface_buffer(*material->state)) continue;
         const auto geometry = state.geometry_resources.find(batch.key.geometry);
         if (geometry == state.geometry_resources.end() || !geometry->second.pick_buffer.id)
@@ -2935,7 +2960,7 @@ nkgpu_result render_pick_pass(StateT &state, const RenderPlan &plan, const Scene
         if (!element_count)
             continue;
         if (!globals_bound) {
-            if ((result = nkgpu_apply_pipeline(state.renderer, visible_surfaces ? state.surface_position_pipeline : state.pick_pipeline)) != NKGPU_OK ||
+            if ((result = nkgpu_apply_pipeline(state.renderer, state.pick_pipeline)) != NKGPU_OK ||
                 (result = nkgpu_apply_uniform_data(state.renderer, 1,
                     reinterpret_cast<const std::uint8_t *>(plan.view_projection().data()), sizeof(float) * 16)) != NKGPU_OK ||
                 (result = nkgpu_apply_uniform_data(state.renderer, 2,
@@ -2944,7 +2969,7 @@ nkgpu_result render_pick_pass(StateT &state, const RenderPlan &plan, const Scene
             globals_bound = true;
         }
         if ((result = nkgpu_apply_uniform_data(state.renderer, 0,
-                 reinterpret_cast<const std::uint8_t *>(pick_output.data()), sizeof(pick_output))) != NKGPU_OK ||
+                 reinterpret_cast<const std::uint8_t *>(&pick_output), sizeof(pick_output))) != NKGPU_OK ||
             (result = nkgpu_apply_vertex_buffer(state.renderer, 0, geometry->second.pick_buffer, 0)) !=
                 NKGPU_OK ||
             (result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer, 0)) != NKGPU_OK ||
@@ -3338,7 +3363,7 @@ GpuExecutionStats NativeKitGpuExecutor::execute(const RenderPlan &plan,
             return stats;
     }
 
-    if(!prepare_caps(*state_,plan,snapshot,state_->viewport_width,state_->viewport_height,1,false,false,stats) ||
+    if(!prepare_caps(*state_,plan,snapshot,state_->viewport_width,state_->viewport_height,1,false,stats) ||
        !prepare_contours(*state_,plan,snapshot,1,stats))return stats;
     auto result = nkgpu_begin_frame(state_->renderer);
     if (result != NKGPU_OK) {
@@ -3433,7 +3458,7 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     state_->surface_buffer_ready = surfaces;
     if (lines && !ensure_line_layer(*state_, width, height, stats))
         return state_->last_result;
-    if(!prepare_caps(*state_,plan,snapshot,width,height,samples,false,false,stats) ||
+    if(!prepare_caps(*state_,plan,snapshot,width,height,samples,false,stats) ||
        !prepare_contours(*state_,plan,snapshot,line_layer_samples,stats))return state_->last_result;
     if (profiler) profiler->prepared(timing);
     auto result = nkgpu_frame_begin(state_->renderer);
@@ -3497,6 +3522,7 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     if (use_ao) {
         lighting_data.ao_params = detail;
         lighting_data.ao_viewport = {1.0f / width, 1.0f / height, 0.0f, 0.0f};
+        lighting_data.ao_unproject = surface_space(plan.view_projection()).unproject;
     }
     if ((result = draw_surfaces(*state_, plan, snapshot, clip_data, lighting_data, samples, stats, true)) !=
         NKGPU_OK)

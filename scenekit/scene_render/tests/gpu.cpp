@@ -914,7 +914,14 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
         // An edge half a pixel under another part's border, like the wall of a groove a panel sits in: only a sliver of the
         // edge's face shows beside the panel, and pixel centres land on it here and there. The edge drew as ticks along the
         // panel's border.
-        for(const float tilt:{0.3f,1.3f}) {
+        // A parallel view, at the same scale, has no clip-space w to tell distances by.
+        const auto perspective_view=view.camera.view_projection;
+        for(const bool parallel:{false,true})for(const float tilt:{0.3f,1.3f}) {
+            if(parallel) {
+                const float half=std::sqrt(dot(eye,eye))*std::tan(fov/2);
+                const std::array<float,16> box{1/(half*aspect),0,0,0, 0,1/half,0,0, 0,0,-2/(f-n),0, 0,0,-(f+n)/(f-n),1};
+                for(int c=0;c<4;++c)for(int r=0;r<4;++r){float v=0;for(int k=0;k<4;++k)v+=box[k*4+r]*view_matrix[c*4+k];view.camera.view_projection[c*4+r]=v;}
+            }
             auto at=[&](float u,float v,float nearer){
                 const float s=u*std::cos(tilt)-v*std::sin(tilt),t=u*std::sin(tilt)+v*std::cos(tilt);
                 return Point{s*side[0]+t*up[0]-nearer*forward[0],s*side[1]+t*up[1]-nearer*forward[1],
@@ -944,11 +951,13 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
                 const auto plain=capture(executor,scene);
                 int drawn=0;
                 for(std::size_t i=0;i<plain.size();i+=4)drawn+=int(plain[i])-int(edged[i])>10;
-                std::printf("stroke visibility: edge under another part's border, tilt %.1f, %ux: %d pixels drawn\n",tilt,count,drawn);
+                std::printf("stroke visibility: edge under another part's border, %s view, tilt %.1f, %ux: %d pixels drawn\n",
+                    parallel?"parallel":"perspective",tilt,count,drawn);
                 std::fflush(stdout);
                 assert(drawn<=2&&"an edge under another part's border does not show as ticks along it");
             }
         }
+        view.camera.view_projection=perspective_view;
         // The far edge of a wall's top seen almost level: the top is one pixel row deep, so its only neighbours lie along the
         // edge and say nothing of how fast it recedes. The edge drew as dashes over the floor behind it.
         // Then an edge behind a plate that fills the frame, half a pixel from the frame's border, which stays hidden.

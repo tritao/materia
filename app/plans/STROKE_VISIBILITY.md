@@ -37,8 +37,8 @@ covers it, not how far away that surface is.
 ## Rule (as built)
 
 Every frame that draws lines (strokes, or section contours when the view has
-clip planes) renders the visible-surface buffer: each pixel's part (pick id)
-and world position, opaque surfaces and section caps. Ambient occlusion reads
+clip planes) renders the visible-surface buffer: each pixel's part (pick id),
+face and distance, opaque surfaces and section caps. Ambient occlusion reads
 the same buffer. Lines have no depth test; the line shader decides each point
 on the edge once, from the buffer, and every fragment of the ribbon carries
 that point (centroid-interpolated, so a multisampled border pixel cannot
@@ -90,7 +90,7 @@ by section_caps' touching-facets test.
 | SV2 | (done, smaller) Stroke vertices read the instance's pick colour; no face ids. | Stroke tests. |
 | SV3 | (done) With the buffer, the stroke shader decides each edge point from it and the depth test is off for strokes (own part: depth along the view ray within one pixel's depth change; other parts: tangent plane at the exact point); support strips are skipped. | All SceneKit tests pass; a grazing slab's silhouette and fold carry the same line per row (2.64 / 2.59). |
 | SV4 | (done) The hobber bellows replay shows no line across the skins; corners and band lines unchanged. Prepass cost: none added (it already ran for AO). | `frame.png` crops. |
-| SV5 | Web build: the buffer is RGBA8 ids + RGBA32F positions (the web host enables EXT_color_buffer_float via enableExtensionsByDefault), nearest sampling of float textures and centroid varyings, all WebGL2; the GLSL ES 3.0 shaders compile in the generator. Still to run: `app/web/test.sh`. | Web tour. |
+| SV5 | Web build: the buffer is RGBA8 ids + an R32F distance (the web host enables EXT_color_buffer_float via enableExtensionsByDefault), nearest sampling of float textures and centroid varyings, all WebGL2; the GLSL ES 3.0 shaders compile in the generator. Still to run: `app/web/test.sh`. | Web tour. |
 
 ## Visibility by face identity (2026-11-13: V0-V2 done)
 
@@ -150,3 +150,15 @@ frame's border used to count as uncovered and drew hidden lines along the view's
 for the missing ones. `stroke_visibility_regression` has all three cases. Counting the part's own nearer faces as cover was
 tried and dropped: it broke outlines and brought back the dots along gear racks. Short dashes remain on the enclosure's top
 frame.
+
+**One distance per pixel (2026-12-22):** the buffer held a world position per pixel (RGBA32F), but visibility only compares
+distances along the view direction. It now holds that distance (R32F) in the image picking already had, so the separate image
+and pipelines are gone; ambient occlusion and the depth rule for transparent parts work the position out from the pixel and
+the distance (`SurfaceSpace`). The distance is in world units, not device depth, so a very small near plane costs no
+precision. In a parallel view clip-space w is constant, so the old test could tell no distances apart and drew edges hidden
+under another part's border; the regression now runs in both views. GPU time for the house in a 3D view of about 800x820,
+buffer and strokes together: 0.67 ms before, 0.57 ms with a prototype of this.
+
+**Twice the resolution, measured and not taken:** with four samples of the buffer per pixel the dashes left on the
+enclosure's top frame go away, and so does the need for the sliver rule. It cost about 0.4 ms more in that small view.
+A 2880x1800 view has eight times its pixels: by estimate 2 to 3 ms more, and about 330 MB for the buffer.

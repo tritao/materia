@@ -108,11 +108,13 @@ int main(int argc, char **argv) {
         resource.bounds.minimum={-4,-4,-1.6f};resource.bounds.maximum={4,4,1.6f};
         scene->publish();
         view.camera.orthographic=false;
-        for(auto size:{96u,128u})for(auto samples:{1u,4u})for(auto near:{0.000001f,0.00001f,0.0001f,0.01f})for(auto distance:{0.5f,1.f,3.f}) {
+        for(auto size:{96u,128u})for(auto samples:{1u,4u})for(auto near:{0.000001f,0.00001f,0.0001f,0.01f})for(auto distance:{0.5f,1.f,3.f,30.f,90.f}) {
             executor.set_sample_count(samples);
+            // From far off, through a longer lens: the radius is under a pixel, and rounding in a position is larger.
+            const float lens=std::max(2.f,distance*2/3);
             const float far=100, c=(far+near)/(far-near), d=-2*far*near/(far-near);
             view.camera.position={0,0,distance};
-            view.camera.view_projection={2,0,0,0,0,2,0,0,0,0,-c,-1,0,0,c*distance+d,distance};
+            view.camera.view_projection={lens,0,0,0,0,lens,0,0,0,0,-c,-1,0,0,c*distance+d,distance};
             std::vector<std::uint8_t> plain,ao;
             auto capture=[&](std::vector<std::uint8_t> &pixels) {
                 auto plan=nkscene::compile(scene->snapshot(),view);

@@ -27,17 +27,18 @@ BLOCKS = {
                                  "vec4 light_color_intensity[32]; vec4 light_cones[32]; "
                                  "vec4 ambient_sky; vec4 ambient_ground; vec4 lighting_mode; "
                                  "vec4 camera_position; vec4 camera_view_direction; "
-                                 "vec4 ao_params; vec4 ao_viewport"),
+                                 "vec4 ao_params; vec4 ao_viewport; mat4 ao_unproject"),
         (2, "clip_params", "vec4 clip_planes[32]; vec4 clip_plane_count")),
     ("stroke", "vertex"): ((1, "view_params", "mat4 view_projection"),
                              (3, "stroke_view_params", "vec4 stroke_view")),
     ("stroke", "fragment"): ((0, "stroke_color_params", "vec4 stroke_color"),
                                (2, "clip_params", "vec4 clip_planes[32]; vec4 clip_plane_count"),
-                               (4, "surface_params", "mat4 surface_view_projection; vec4 surface_viewport")),
+                               (4, "surface_params", "mat4 surface_view_projection; mat4 surface_unproject; vec4 surface_axis; "
+                                                    "vec4 surface_viewport")),
     ("workplane", "fragment"): ((0, "grid_params", "vec4 grid_eye_spacing; vec4 grid_forward; "
                                                    "vec4 grid_right; vec4 grid_up"),),
     ("pick", "vertex"): ((1, "view_params", "mat4 view_projection"),),
-    ("pick", "fragment"): ((0, "pick_output_params", "vec4 pick_output"),
+    ("pick", "fragment"): ((0, "pick_output_params", "vec4 pick_output; vec4 surface_axis"),
                                (2, "clip_params", "vec4 clip_planes[32]; vec4 clip_plane_count")),
     ("lines", "fragment"): ((0, "lines_uniforms", "vec4 line_layer_params"),),
     ("postprocess", "fragment"): ((0, "postprocess_params", "vec4 color_params; "
@@ -66,7 +67,7 @@ def stage_source(program: str, stage: str) -> str:
             source = source.replace(f"uniform sampler2D {name};", "", 1)
             blocks.append(f"layout(binding={slot}) uniform texture2D {name}_image;")
             sampler = f"{program}_sampler"
-            if name == "ao_position_texture":
+            if name == "ao_distance_texture":
                 sampler = "ao_sampler"
                 blocks.append("layout(binding=1) uniform sampler ao_sampler;")
             source = re.sub(r"\btexture\(" + name + r"\s*,",

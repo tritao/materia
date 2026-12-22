@@ -16,12 +16,14 @@ uniform vec4 camera_position;
 uniform vec4 camera_view_direction;
 uniform vec4 ao_params;
 uniform vec4 ao_viewport;
+// Takes a pixel and the distance shown there to a world position (SurfaceSpace in gpu_executor.cpp).
+uniform mat4 ao_unproject;
 uniform sampler2D base_color_texture;
 uniform sampler2D metallic_roughness_texture;
 uniform sampler2D normal_texture;
 uniform sampler2D occlusion_texture;
 uniform sampler2D emissive_texture;
-uniform sampler2D ao_position_texture;
+uniform sampler2D ao_distance_texture;
 in vec3 world_position;
 flat in float face_orientation;
 in vec3 vertex_normal;
@@ -91,13 +93,15 @@ float screen_occlusion(vec3 N) {
         vec2 axis = vec2(cos(angle), sin(angle));
         for (int ring = 0; ring < 2; ++ring) {
             float radius = ring == 0 ? 0.35 : 0.8;
-            vec2 uv = (floor(pixel + axis * radius_pixels * radius) + 0.5) * ao_viewport.xy;
+            vec2 sample_pixel = floor(pixel + axis * radius_pixels * radius);
+            // A pixel does not occlude itself: the way to its own point is all rounding, and may point anywhere.
+            if (sample_pixel == floor(pixel)) continue;
+            vec2 uv = (sample_pixel + 0.5) * ao_viewport.xy;
             if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) continue;
-            // Store positions directly: reconstructing from device depth becomes
-            // ill-conditioned when a close camera needs a very small near plane.
-            vec4 sample_position = texture(ao_position_texture, uv);
-            if (sample_position.w == 0.0) continue;
-            vec3 delta = sample_position.xyz - world_position;
+            float sample_distance = texture(ao_distance_texture, uv).r;
+            if (sample_distance > 1.0e29) continue;
+            float w = (ao_unproject * vec4(0.0, 0.0, sample_distance, 1.0)).w;
+            vec3 delta = (ao_unproject * vec4((uv * 2.0 - 1.0) * w, sample_distance, 1.0)).xyz - world_position;
             float distance_to_sample = length(delta);
             if (distance_to_sample < 1.0e-6 || distance_to_sample >= ao_params.x) continue;
             float horizon = max(dot(N, delta / distance_to_sample) - ao_params.z, 0.0);

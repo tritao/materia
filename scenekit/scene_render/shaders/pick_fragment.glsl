@@ -12,6 +12,8 @@ out vec4 fragment_color;
 layout(location=1) out vec4 fragment_subelement;
 layout(location=2) out vec4 fragment_depth;
 uniform vec4 pick_output;
+// Distance along the view direction: dot(xyz, point) + w.
+uniform vec4 surface_axis;
 
 void main() {
     // Honour material sidedness, including mirrored instances in the same batch.
@@ -31,7 +33,8 @@ void main() {
                                float((id >> 8u) & 0xffu) / 255.0,
                                float((id >> 16u) & 0xffu) / 255.0,
                                cap_surface ? (pick_output.w + 1.0) / 255.0 : 1.0);
-    // Picking retains device depth; AO and stroke visibility consume positions with an explicit validity bit.
-    fragment_depth = pick_output.x > 0.0 ? vec4(world_position, 1.0)
-                                       : vec4(gl_FragCoord.z, 0.0, 0.0, 0.0);
+    // Picking retains device depth. Ambient occlusion and stroke visibility read the distance along the view direction, in
+    // world units, which keeps its precision when a close camera needs a very small near plane.
+    fragment_depth = vec4(pick_output.x > 0.0 ? dot(surface_axis.xyz, world_position) + surface_axis.w : gl_FragCoord.z,
+                          0.0, 0.0, 0.0);
 }

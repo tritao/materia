@@ -17,18 +17,34 @@ layout(location=0) out vec4 fragment_color;
 // Coverage of outlines alone, which the line layer keeps longest where lines crowd (lines_fragment.glsl).
 layout(location=1) out vec4 outline_color;
 
-// Visibility from the visible-surface buffer (app/plans/STROKE_VISIBILITY.md): the part id and world position of the
-// surface each pixel shows.
+// Visibility from the visible-surface buffer (app/plans/STROKE_VISIBILITY.md): the part id, the face and the
+// distance along the view direction of the surface each pixel shows.
 uniform sampler2D pick_ids_texture;
-uniform sampler2D surface_position_texture;
+uniform sampler2D surface_distance_texture;
 uniform sampler2D pick_faces_texture;
 uniform mat4 surface_view_projection;
+// Takes a pixel and the distance shown there to a world position (SurfaceSpace in gpu_executor.cpp).
+uniform mat4 surface_unproject;
+// Distance along the view direction, in world units: dot(xyz, point) + w.
+uniform vec4 surface_axis;
 // xy: buffer size in pixels; z: 1 for a part the buffer leaves out (blended or masked), whose edges take their
 // visibility from depth; w: tolerance in world units.
 uniform vec4 surface_viewport;
 
+// The distance of an empty pixel is farther than any surface's.
+const float NO_SURFACE = 1.0e29;
+
+float distance_at(ivec2 p) {
+    return texture(surface_distance_texture, (vec2(p) + 0.5) / surface_viewport.xy).r;
+}
+
+// The world position of the surface shown at p; w is 0 where there is none.
 vec4 surface_at(ivec2 p) {
-    return texture(surface_position_texture, (vec2(p) + 0.5) / surface_viewport.xy);
+    float shown = distance_at(p);
+    if (shown > NO_SURFACE) return vec4(0.0);
+    float w = (surface_unproject * vec4(0.0, 0.0, shown, 1.0)).w;
+    vec2 ndc = (vec2(p) + 0.5) / surface_viewport.xy * 2.0 - 1.0;
+    return vec4((surface_unproject * vec4(ndc * w, shown, 1.0)).xyz, 1.0);
 }
 
 float part_at(ivec2 p) {
@@ -42,9 +58,8 @@ float face_at(ivec2 p) {
     return floor(c.r * 255.0 + 0.5) + 256.0 * floor(c.g * 255.0 + 0.5) + 65536.0 * floor(c.b * 255.0 + 0.5);
 }
 
-// Distance along the view axis.
 float view_distance(vec3 point) {
-    return (surface_view_projection * vec4(point, 1.0)).w;
+    return dot(surface_axis.xyz, point) + surface_axis.w;
 }
 
 const float POINT_HIDDEN = 0.0;
@@ -79,6 +94,7 @@ float point_visibility(vec3 point, float pixel_size, ivec2 across, inout float r
     outline = false;
     vec4 clip = surface_view_projection * vec4(point, 1.0);
     if (clip.w <= 0.0) return POINT_HIDDEN;
+    float there = view_distance(point);
     vec2 position = (clip.xy / clip.w * 0.5 + 0.5) * surface_viewport.xy;
     ivec2 base = ivec2(floor(position - 0.5));
     bool measure = reach < 0.0;
@@ -88,14 +104,13 @@ float point_visibility(vec3 point, float pixel_size, ivec2 across, inout float r
     for (int y = 0; y < 2; ++y) for (int x = 0; x < 2; ++x) {
         // At the frame's edge the nearest pixels that have neighbours on all sides stand for the missing ones.
         ivec2 q = clamp(base + ivec2(x, y), ivec2(1), ivec2(surface_viewport.xy) - 2);
-        vec4 shown = surface_at(q);
-        if (shown.w < 0.5) {
+        float here = distance_at(q);
+        if (here > NO_SURFACE) {
             outline = true;
             return POINT_SHOWN;
         }
-        float here = view_distance(shown.xyz);
-        bool behind = here > clip.w + OUTLINE_GAP * pixel_size;
-        bool before = here < clip.w - pixel_size;
+        bool behind = here > there + OUTLINE_GAP * pixel_size;
+        bool before = here < there - pixel_size;
         if (result == POINT_SHOWN && !behind && !before) continue;
         bool same_part = part_at(q) == stroke_instance;
         if (before && !same_part) covered = true;
@@ -107,16 +122,16 @@ float point_visibility(vec3 point, float pixel_size, ivec2 across, inout float r
         if (measure) {
             for (int axis = 0; axis < 4; ++axis) {
                 ivec2 n = q + (axis == 0 ? ivec2(1, 0) : axis == 1 ? ivec2(-1, 0) : axis == 2 ? ivec2(0, 1) : ivec2(0, -1));
-                vec4 near = surface_at(n);
-                if (near.w > 0.5 && part_at(n) == stroke_instance && face_at(n) == face)
-                    change = max(change, abs(view_distance(near.xyz) - here));
+                float near = distance_at(n);
+                if (near < NO_SURFACE && part_at(n) == stroke_instance && face_at(n) == face)
+                    change = max(change, abs(near - here));
             }
             reach = max(reach, change);
         }
         // The point lies within that change (plus float noise) of the face shown. A sliver has no neighbour across the edge
         // to measure its change by, only along it, where the distance hardly changes: for one of the edge's faces the match
         // alone decides.
-        if (clip.w <= here + max(change, 0.0) + 1.0e-6 * here || own && is_sliver(q, face, across))
+        if (there <= here + max(change, 0.0) + 1.0e-6 * abs(here) || own && is_sliver(q, face, across))
             result = own ? POINT_SHOWN : POINT_UNDECIDED;
         if (result == POINT_SHOWN) seen = q;
     }
@@ -201,9 +216,8 @@ bool hidden_by_other_part(ivec2 q, vec3 point) {
     // part passed its plane test and drew as dashes along the part's outline.
     float step = max(length(across), length(down));
     float shown_w = (surface_view_projection * vec4(shown.xyz, 1.0)).w;
-    float point_w = (surface_view_projection * vec4(point, 1.0)).w;
     float reach = step > 0.0 ? min(2.0 * step, 0.1 * shown_w) : 0.1 * shown_w;
-    if (point_w > shown_w + reach + surface_viewport.w) return true;
+    if (view_distance(point) > view_distance(shown.xyz) + reach + surface_viewport.w) return true;
     vec3 n = cross(across, down);
     float area = length(n);
     if (area <= 0.0) return false;
