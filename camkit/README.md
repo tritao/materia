@@ -78,6 +78,63 @@ var controller = new CncController(LinuxCnc, program.tools);
 var linuxCnc = CncWriter.write(program, controller, machineBinding.travel);
 ```
 
+## Foam: paired profiles
+
+`camkit.foam.RuledProfiles` pairs two closed polygonal `CamContour`s in metres.
+Equal vertex counts pair corner to corner by default. For mismatched contours,
+explicit `{a: vertexIndex, b: vertexIndex}` synchronization points align features;
+they start at `{a: 0, b: 0}` and increase on both sides. Each region is paired by
+local arc-length fraction. The union of both profiles' vertex fractions splits
+the output into linear spans without skipping a corner on either face.
+Profiles must have matching winding and intentionally chosen starting vertices.
+Pairing does not guess feature correspondence. Each span exposes `a0`, `a1`,
+`b0`, `b1` for the two stations.
+
+`camkit.foam.Ruledness.validate(part, frame, profiles, tolerance)` checks those
+proposed profiles against independent intermediate B-rep sections (nine planes
+by default). The part and the CadKit `Plane` origin use millimetres; profiles
+use local XYZ metres, with local Z naming the station, and tolerance is in
+metres. A rigid placement of the part and frame preserves the result. The
+checker borrows the part and closes its own transformed shape and regions.
+
+The checker compares both directions of boundary distance, adaptively bounding
+each polygon segment rather than checking vertices alone. It adds allowances
+for CAD curve and circular-arc chord approximation. `measure` returns observed
+deviation, an upper bound, its station, section count and sample use without
+rejecting a poor match; the report's `requireRuled()` applies the tolerance.
+`validate` measures and rejects in one call. Empty, disconnected or holed
+sections and invalid proposed contours are refused for this single-boundary
+operation. A point/query budget bounds subdivision work.
+
+The bound covers boundaries at the checked planes; geometry between planes
+still needs appropriate section coverage.
+
+`FoamProfile` retains a section's exact local XY lines and circular arcs in SI
+units. Its CAD reader borrows the shape and closes the section region; the
+result owns no native handles. Sampling returns a `CamContour` and the vertex
+index of each original segment boundary, so unequal arc sample counts can
+still synchronize at exact feature boundaries. Coincident fractions from
+independent length accumulations are coalesced only within one picometre along
+the profiles, avoiding duplicate edges caused by roundoff.
+
+`RuledSolid.fromPart(part, frame, stationA, stationB, tolerance)` extracts both
+station profiles, ranks cyclic correspondences by normalized outline shape,
+then accepts one only after the independent intermediate CAD section check.
+Equal segment counts synchronize their feature boundaries. The result retains
+both exact profiles, the paired polygonal spans, the check report and number of
+attempts. Candidate and sampling budgets are explicit; an exhausted search is
+reported as a budget refusal rather than a claim that no correspondence exists.
+Stations/tolerance are metres and the CAD part/frame origin are millimetres,
+as for `Ruledness`.
+
+`RuledCurves` pairs exact `FoamProfile`s into `PathGeometry.Ruled` spans for
+CAM output. Sync points name original segment starts; equal segment counts
+pair every feature by default. Within each synchronized region it splits
+both sides at the union of their arc-length fractions, preserving each line
+and circular arc. Its span budget is explicit. It constructs geometry only;
+CAD certification, kerf, safe leads and heat scheduling belong to `FoamJob`
+(see [foam/README.md](haxe/camkit/foam/README.md)).
+
 ## Additive: slicing
 
 `camkit.additive.Slicer.slice(part, settings, profile, name)` turns a CadKit `Part` (millimetres) into a

@@ -1,0 +1,179 @@
+import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import camkit.foam.FoamCutSettings;
+import camkit.foam.FoamJob;
+import camkit.foam.FoamKerfField;
+import camkit.foam.FoamProfile;
+import camkit.foam.RuledProfiles;
+import camkit.foam.Ruledness;
+import camkit.hotwire.HotWireTestParts;
+import spatialkit.Vec3;
+import toolpathkit.foam.HotWireMaterial;
+import toolpathkit.geometry.GeometryOffset;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.path.MoveKind;
+import toolpathkit.path.RuledGeometry;
+import toolpathkit.path.ToolpathProgram;
+import toolpathkit.setup.Fixture;
+import toolpathkit.setup.Setup;
+import toolpathkit.setup.SetupStock;
+import toolpathkit.setup.WireFrame;
+
+class FoamJobTests {
+  static var checks = 0;
+
+  static function check(value:Bool, message:String):Void {
+    checks++;
+    if (!value) throw message;
+  }
+
+  static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
+
+  static function setup(length:Float, ?fixtures:Array<Fixture>):Setup return new Setup("wire", p(0, 0, 0),
+    new SetupStock(-0.2, 0.4, 0, length, 0.35, -0.05, 0.45, fixtures),
+    new WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), 0, length));
+
+  static function job(length:Float, kerf:Float = 0, ?fixtures:Array<Fixture>):FoamJob
+    return new FoamJob(setup(length, fixtures), {a: p(-0.3, -0.45, 0), b: p(-0.3, -0.45, length)},
+      new FoamCutSettings(0.01, 30, 0.0004, 2, kerf, kerf, 0.01, 0.00005));
+
+  static function refuses(action:Void->Void, fragment:String):Void {
+    var message = "";
+    try action() catch (error:Dynamic) message = '$error';
+    check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
+  }
+
+  static function verifyProgram(program:ToolpathProgram, length:Float):Array<PathGeometry> {
+    check(program.wireFindings.length == 0, "CAM emits valid paired wire IR");
+    var powered = false;
+    var waiting = 0;
+    var cold = 0;
+    var preheats = 0;
+    var contours:Array<PathGeometry> = [];
+    for (op in program.ops) switch op {
+      case Heat(_, Power(watts), wait, _):
+        powered = watts > 0;
+        if (wait) {
+          check(powered, "only positive power waits");
+          waiting++;
+        }
+      case Move(kind, geometry, feed, _, source):
+        check(source.operationId == "cam:0", "all phases retain operation provenance");
+        if (kind == MoveKind.Cut) {
+          check(powered && feed > 0, "every cut is powered and fed");
+          contours.push(geometry);
+        } else {
+          cold++;
+          check(!powered, "every rapid is cold");
+        }
+      case End(_): check(!powered, "the program ends with wire power off");
+      case Dwell(seconds, _):
+        check(powered && seconds == 2, "sensorless preheat is explicit and powered");
+        preheats++;
+      case _: throw "Foam job emitted an unrelated operation";
+    }
+    check(waiting == 1 && preheats == 1 && cold >= 3,
+      "voltage settling and timed preheat separate cold approach from cutting");
+    check(contours.length >= 3, "cut includes lead-in, contour and lead-out");
+    // NOTE(foam-cutter Part 2): Once motionkit.kinematics.WireKinematics,
+    // toolpathkit.motion.WireBinding, and HeaterBinding land, re-enable
+    // ToolpathMotion.lower(program, binding) and ProgramCompiler.compile() here.
+    return contours.slice(1, contours.length - 1);
+  }
+
+  static function solid(part:Part, length:Float, label:String):Void {
+    var producer = job(length).fromSolid(part, label);
+    var program = producer.finish();
+    var contour = verifyProgram(program, length);
+    check(producer.reports.length == 1 && producer.reports[0].deviationBound <= 0.00005,
+      "CAD ruledness evidence is retained");
+    var a = new FoamProfile([for (curve in contour) RuledGeometry.sides(curve).a]);
+    var b = new FoamProfile([for (curve in contour) RuledGeometry.sides(curve).b]);
+    var left = a.sample(0.00005 / 8);
+    var right = b.sample(0.00005 / 8);
+    var paired = new RuledProfiles(left.contour, right.contour, [
+      for (i in 0...contour.length) {a: left.knots[i], b: right.knots[i]}
+    ]);
+    var frame = new Plane(new Vector(), Vector.X(), Vector.Y());
+    var report = Ruledness.measure(part, frame, paired, 0.00005);
+    check(report.deviationBound <= 0.00005, '$label emitted ruled surface reproduces independent CAD sections');
+    check(part.volume() > 0, "the job borrows the CAD part");
+    println('Foam job $label: ${contour.length} contour spans, ${program.ops.length} ops, ${report.deviationBound * 1e6} um emitted-surface bound');
+    part.close();
+  }
+
+  public static function run():Int {
+    checks = 0;
+    var materialPart = HotWireTestParts.frustum();
+    var field = new FoamKerfField(HotWireMaterial.eps(), 20, 0.0004);
+    var materialJob = new FoamJob(setup(0.4), {a: p(-0.3, -0.45, 0), b: p(-0.3, -0.45, 0.4)},
+      new FoamCutSettings(0.005, 30, 0.0004, 2, null, null, 0.01, 0.00005, 100000, field));
+    verifyProgram(materialJob.fromSolid(materialPart, "material-frustum").finish(), 0.4);
+    check(materialJob.reports.length == 1, "material-dependent CAM borrows and checks the CAD solid");
+    materialPart.close();
+    solid(HotWireTestParts.starPrism(), 0.3, "star");
+    solid(HotWireTestParts.frustum(), 0.4, "frustum");
+    solid(HotWireTestParts.wingPanel(), 0.6, "wing");
+    var frustum = HotWireTestParts.frustum();
+    var compensated = job(0.4, 0.0006).fromSolid(frustum, "compensated");
+    verifyProgram(compensated.finish(), 0.4);
+    var count = compensated.finish().ops.length;
+    var base = Part.sphere(300);
+    // Both stations section the sphere away from its poles: rejection must
+    // come from its interior bulge, with a deviation, rather than an empty face.
+    var sphere = base.translated(new Vector(0, 200, 0));
+    base.close();
+    refuses(() -> {
+      compensated.fromSolid(sphere);
+    }, "not ruled");
+    check(compensated.finish().ops.length == count, "a rejected operation leaves the authored job unchanged");
+    sphere.close();
+    frustum.close();
+    var fixture = new Fixture("top clamp", -0.08, 0.08, 0.19, 0.21, 0.17, 0.18);
+    var held = HotWireTestParts.frustum();
+    refuses(() -> {
+      job(0.4, 0, [fixture]).fromSolid(held);
+    }, "fixture");
+    held.close();
+    refuses(() -> {
+      new FoamJob(setup(0.4), {a: p(0, -0.1, 0), b: p(0, -0.1, 0.4)}, new FoamCutSettings(0.01, 30, 0.0004, 2));
+    }, "Cold wire");
+    refuses(() -> {
+      new FoamCutSettings(0.01, 30, 0.0004, 2, 0.0001);
+    }, "physical wire");
+    refuses(() -> {
+      new FoamCutSettings(0.01, 30, 0.0004, 0);
+    }, "preheat time");
+    refuses(() -> {
+      job(0.4).finish();
+    }, "no cutting operations");
+    var circle = new FoamProfile([for (i in 0...4) Arc(p(0, -0.1, 0), 0.02, i * Math.PI / 2, Math.PI / 2)]);
+    var triangle = new FoamProfile([
+      Line(p(0.03, -0.12, 0.4), p(0, -0.08, 0.4)),
+      Line(p(0, -0.08, 0.4), p(-0.03, -0.12, 0.4)),
+      Line(p(-0.03, -0.12, 0.4), p(0.03, -0.12, 0.4))
+    ]);
+    verifyProgram(job(0.4).ruled(circle, triangle, [{a: 0, b: 0}, {a: 2, b: 2}], "mixed features").finish(), 0.4);
+    var points = [p(-0.1, -0.1, 0.8), p(-0.05, -0.1, 0.8), p(-0.05, -0.2, 0.8), p(-0.1, -0.2, 0.8)];
+    var section = new FoamProfile([for (i in 0...4) Line(points[i], points[(i + 1) % 4])]);
+    var repeated = job(0.4, 0.0004).profile(section, "first").profile(new FoamProfile([
+      for (curve in section.segments) GeometryOffset.translate(curve, [0.2, 0.0, 0])
+    ]), "second").finish();
+    var waits = 0;
+    var ids = new Map<String, Bool>();
+    for (op in repeated.ops) switch op {
+      case Heat(_, Power(watts), wait, _):
+        if (wait) {
+          check(watts > 0, "each operation waits for positive power");
+          waits++;
+        }
+      case Move(_, _, _, _, source): if (source.operationId != null) ids.set(source.operationId, true);
+      case _:
+    }
+    check(waits == 2 && ids.exists("cam:0") && ids.exists("cam:1"),
+      "sequential profile jobs keep distinct heat barriers and provenance");
+    println('Foam job tests passed ($checks assertions)');
+    return checks;
+  }
+}

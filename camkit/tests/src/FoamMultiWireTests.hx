@@ -1,0 +1,174 @@
+import camkit.foam.FoamBoards;
+import camkit.foam.FoamCopies;
+import camkit.foam.FoamCutSettings;
+import camkit.foam.FoamKerfField;
+import camkit.foam.FoamProfile;
+import camkit.hotwire.HotWireTestParts;
+import spatialkit.Vec3;
+import stockkit.CutMove;
+import stockkit.Stock;
+import stockkit.StockLattice;
+import stockkit.WireSweep;
+import toolpathkit.foam.HotWireMaterial;
+import toolpathkit.geometry.GeometryOffset;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.path.RuledGeometry;
+import toolpathkit.path.RuledGeometry.StationPoints;
+import toolpathkit.path.ToolpathProgram;
+import toolpathkit.setup.Fixture;
+import toolpathkit.setup.Setup;
+import toolpathkit.setup.SetupStock;
+import toolpathkit.setup.WireFrame;
+import toolpathkit.setup.WireSet;
+import toolpathkit.tool.Tool;
+
+class FoamMultiWireTests {
+  static var checks = 0;
+
+  static function check(value:Bool, message:String):Void {
+    checks++;
+    if (!value) throw message;
+  }
+
+  static function near(a:Float, b:Float, tolerance:Float, message:String):Void
+    check(Math.abs(a - b) <= tolerance, '$message: expected $b, got $a');
+
+  static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
+
+  static function refuses(action:Void->Void, fragment:String):Void {
+    var message = "";
+    try action() catch (error:Dynamic) message = '$error';
+    check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
+  }
+
+  // Geometric stock verification consumes the emitted powered moves and
+  // every declared wire, rather than reconstructing cuts from recipe inputs.
+  static function cut(program:ToolpathProgram, settings:FoamCutSettings, spacing:Float):Stock {
+    var setup = program.setups[0];
+    var block = setup.stock;
+    var frame = setup.wireFrame;
+    var wireSet = setup.wireSet;
+    if (block == null || frame == null || wireSet == null) throw "Multi-wire stock fixture needs its setup";
+    var stock = Stock.box(StockLattice.covering(block.minX, block.minY, block.bottom, block.maxX, block.maxY, block.top,
+      spacing), block.minX, block.minY, block.bottom, block.maxX, block.maxY, block.top);
+    var moves:Array<CutMove> = [];
+    var powered = false;
+    var tool = new Tool(1, 0, settings.wireDiameter);
+    var opIndex = 0;
+    for (op in program.ops) {
+      switch op {
+        case Heat(_, Power(watts), _, _): powered = watts > 0;
+        case Move(Cut, geometry, _, _, source):
+          check(powered, "every stock sweep comes from a powered cut");
+          for (offset in wireSet.offsets) {
+            var curve = GeometryOffset.translate(geometry, [offset.x, offset.y, 0.0]);
+            var pair = RuledGeometry.sides(curve);
+            var pieces = 1;
+            for (side in [pair.a, pair.b]) switch side {
+              case Arc(_, r, _, sweep):
+                var step = Math.min(Math.PI / 2, 4 * Math.asin(Math.sqrt(Math.min(1.0, 1e-6 / (2 * r)))));
+                pieces = Math.max(pieces, Math.ceil(Math.abs(sweep) / step)).toInt();
+              case _:
+            }
+            var length = RuledGeometry.length(curve);
+            var previous = frame.pointsAt(curve, 0);
+            for (i in 1...pieces + 1) {
+              var next = frame.pointsAt(curve, i == pieces ? length : length * (i / pieces));
+              moves.push(new CutMove(tool, Wire(new WireSweep(previous.a, previous.b, next.a, next.b,
+                settings.radius())), Cut, opIndex, source));
+              previous = next;
+            }
+          }
+        case ProgramStop(_): check(!powered, "copy removal stops have wire power off");
+        case _:
+      }
+      opIndex++;
+    }
+    stock.cut(moves);
+    return stock;
+  }
+
+  public static function run():Int {
+    checks = 0;
+    var wires = new WireSet([for (i in 0...6) p(0, -i * 0.05, 0)]);
+    var frame = new WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), -0.5, 0.5);
+    var setup = new Setup("boards", p(0, 0, 0), new SetupStock(-0.6, 0.6, -0.5, 0.5, 1, 0, 1.05), frame, wires);
+    var settings = new FoamCutSettings(0.01, 46.5, 0.0004, 11.1, 0.0005, 0.0005);
+    var initial:StationPoints = {a: p(-0.62, -1.06, -0.5), b: p(-0.62, -1.06, 0.5)};
+    var boards = new FoamBoards(setup, initial, settings, 0.0495);
+    var stock = cut(boards.program, settings, 0.005);
+    var field = new FoamKerfField(HotWireMaterial.eps(), 70, 0.0004);
+    var materialSettings = new FoamCutSettings(0.01, 46.5, 0.0004, 11.1, null, null, 0.01, 1e-5, 100000, field);
+    var materialBoards = new FoamBoards(setup, initial, materialSettings, 0.0495);
+    for (i in 0...6) {
+      near(materialBoards.heights[i], boards.heights[i], 1e-12, "model kerf places each board at the correct height");
+    }
+    refuses(() -> {
+      new FoamBoards(setup, initial, materialSettings, 0.05);
+    }, "pitch");
+    var pieces = stock.components();
+    pieces.sort((a, b) -> a.min.z < b.min.z ? -1 : 1);
+    check(pieces.length == 7, "six boards and top waste are separate native stock components");
+    for (i in 0...6) near(pieces[i].max.z - pieces[i].min.z, 0.0495, 1e-8, 'finished board $i thickness');
+    near(stock.volume(), 1.2 * (1 - 6 * 0.0005), 1e-7, "board stock removes exactly six kerfs");
+    stock.dispose();
+    refuses(() -> {
+      new FoamBoards(setup, initial, settings, 0.05);
+    }, "pitch");
+    var obstructed = new Setup("obstructed", p(0, 0, 0), new SetupStock(-0.6, 0.6, -0.5, 0.5, 1, 0, 1.05, [
+      new Fixture("upper-wire obstruction", -0.01, 0.01, -0.01, 0.01, 0.199, 0.201)
+    ]), frame, wires);
+    refuses(() -> {
+      new FoamBoards(obstructed, initial, settings, 0.0495);
+    }, "upper-wire obstruction");
+
+    var length = 1.2;
+    var copyFrame = new WireFrame(p(0, 0, 0), p(1, 0, 0), p(0, 0, -1), -length / 2, length / 2);
+    var copySetup = new Setup("copies", p(0, 0, 0), new SetupStock(-0.02, 0.14, -0.6, 0.6, 1.1, 0, 1.12), copyFrame,
+      new WireSet([p(0, 0, 0), p(0, -0.18, 0)]));
+    var outline = HotWireTestParts.corniceOutline();
+    function profile(z:Float):FoamProfile {
+      var points = [for (point in outline) p(point.x / 1000, -point.z / 1000, z)];
+      return new FoamProfile([for (i in 0...points.length) Line(points[i], points[(i + 1) % points.length])]);
+    }
+    var root = profile(-0.6);
+    var tip = profile(0.6);
+    var copySettings = new FoamCutSettings(0.01, 46.5, 0.0004, 11.1, 0.0006, 0.0006);
+    var start:StationPoints = {a: p(-0.03, -1.13, -0.6), b: p(-0.03, -1.13, 0.6)};
+    var copies = new FoamCopies(copySetup, start, copySettings, root, tip, [
+      p(0, -0.002, 0),
+      p(0, -0.362, 0),
+      p(0, -0.722, 0)
+    ]);
+    check(copies.placements.length == 6, "two installed wires and three passes produce six full-size cornices");
+    var stops = 0;
+    for (op in copies.program.ops) switch op {
+      case ProgramStop(source):
+        stops++;
+        check(source.featureRef == "remove finished copies", "removal stops explain the operator action");
+      case _:
+    }
+    check(stops == 2, "three indexed passes require two explicit copy-removal stops");
+    stock = cut(copies.program, copySettings, 0.002);
+    var all = stock.components();
+    var parts = [for (piece in all) if (Math.abs(piece.max.z - piece.min.z - 0.15) < 0.001) piece];
+    parts.sort((a, b) -> a.min.z < b.min.z ? -1 : 1);
+    check(parts.length == 6, "native swept slabs separate all six cornice copies");
+    var nominal = HotWireTestParts.cornice();
+    var volume = nominal.volume() / 1e9;
+    nominal.close();
+    for (i in 0...6) {
+      near(parts[i].min.z, 0.002 + i * 0.18, 0.0006, 'cornice $i placement');
+      near(parts[i].max.z - parts[i].min.z, 0.15, 0.0006, 'cornice $i full height');
+      near(parts[i].max.x - parts[i].min.x, 0.12, 0.0006, 'cornice $i full depth');
+      near(parts[i].volume, volume, volume * 0.02, 'cornice $i retained volume');
+    }
+    stock.dispose();
+    var cramped = new Setup("cramped", p(0, 0, 0), copySetup.stock, copyFrame, wires);
+    refuses(() -> {
+      new FoamCopies(cramped, start, copySettings, root, tip, [p(0, -0.002, 0)]);
+    }, "Overlapping target copies");
+    println('Multi-wire CAM tests passed ($checks assertions)');
+    return checks;
+  }
+}

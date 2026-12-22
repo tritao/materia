@@ -32,22 +32,58 @@ class CamKitTests {
       ?tolerance:Float = 1e-8):Void check(Math.abs(actual - expected) <= tolerance,
     '$message: expected $expected, got $actual');
 
+  static function runFoam():Void {
+    assertions += FoamKerfFieldTests.run();
+    assertions += FoamKerfTraceTests.run();
+    assertions += FoamVariableCompensationTests.run();
+    assertions += FoamBoundaryDistanceTests.run();
+    assertions += FoamOffsetTests.run();
+    assertions += FoamCompensationTests.run();
+    assertions += RuledLeadClearanceTests.run();
+    assertions += WireSweptClearanceTests.run();
+    assertions += FoamJobTests.run();
+    assertions += FoamMultiWireTests.run();
+    assertions += RuledProfilesTests.run();
+    assertions += RuledCurvesTests.run();
+    assertions += RulednessTests.run();
+    assertions += RuledSolidTests.run();
+    assertions += HotWireTestPartsTests.run();
+  }
+
   public static function main():Void {
-    if (std.process.Environment.variable("CAM_ONLY") == "island-pocket") {
+    var only = std.process.Environment.variable("CAM_ONLY");
+    if (only == "kerf") {
+      FoamKerfFieldTests.run();
+      FoamKerfTraceTests.run();
+      FoamVariableCompensationTests.run();
+      FoamBoundaryDistanceTests.run();
+      return;
+    }
+    if (only == "multiwire") {
+      FoamMultiWireTests.run();
+      return;
+    }
+    if (only == "hotwire") {
+      runFoam();
+      println('Hot-wire CAM tests passed ($assertions assertions)');
+      return;
+    }
+    if (only == "island-pocket") {
       CamIslandPocketFixture.run(check);
       println('Island pocket tests passed ($assertions assertions)');
       return;
     }
-    if (std.process.Environment.variable("CAM_ONLY") == "casting-contours") {
+    if (only == "casting-contours") {
       println('Casting contour tests passed (${CamCastingContourTests.run()} assertions)');
       return;
     }
-    if (std.process.Environment.variable("CAM_ONLY") == "additive") {
+    if (only == "additive") {
       println('Additive slicer tests passed (${AdditiveSlicerTests.run()} assertions)');
       return;
     }
     var everything = Shards.run([
       {name: "CamKitCore", run: runCore},
+      {name: "FoamCamTests", run: runFoam},
       {name: "HobbingCamTests", run: HobbingCamTests.main},
       {
         name: "SheetNestingChecks",
