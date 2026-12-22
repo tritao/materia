@@ -1333,11 +1333,84 @@
        "doc": "Parse JSON text into plain Haxe values using `std.json.Json`."
       },
       {
+       "name": "parseJsonValue",
+       "kind": "method",
+       "signature": "(text:String):JsonValue",
+       "static": true,
+       "doc": "Parse JSON text directly into a `JsonValue`."
+      },
+      {
        "name": "fromJson",
        "kind": "method",
        "signature": "(value:JsonValue):Dynamic",
        "static": true,
        "doc": "Project a `JsonValue` tree into plain Haxe values for record validators."
+      },
+      {
+       "name": "asObject",
+       "kind": "method",
+       "signature": "(raw:Dynamic):Null<JsonObject>",
+       "static": true
+      },
+      {
+       "name": "asList",
+       "kind": "method",
+       "signature": "(raw:Dynamic):Null<Array<Dynamic>>",
+       "static": true
+      },
+      {
+       "name": "asString",
+       "kind": "method",
+       "signature": "(raw:Dynamic):Null<String>",
+       "static": true
+      },
+      {
+       "name": "asNumber",
+       "kind": "method",
+       "signature": "(raw:Dynamic):Null<Float>",
+       "static": true
+      },
+      {
+       "name": "asBool",
+       "kind": "method",
+       "signature": "(raw:Dynamic):Null<Bool>",
+       "static": true
+      },
+      {
+       "name": "isObject",
+       "kind": "method",
+       "signature": "(raw:Dynamic):Bool",
+       "static": true
+      },
+      {
+       "name": "has",
+       "kind": "method",
+       "signature": "(raw:Dynamic, name:String):Bool",
+       "static": true
+      },
+      {
+       "name": "field",
+       "kind": "method",
+       "signature": "(raw:Dynamic, name:String):Null<JsonValue>",
+       "static": true
+      },
+      {
+       "name": "rawField",
+       "kind": "method",
+       "signature": "(raw:Dynamic, name:String):Null<JsonValue>",
+       "static": true
+      },
+      {
+       "name": "withField",
+       "kind": "method",
+       "signature": "(raw:Dynamic, name:String, value:Dynamic):JsonValue",
+       "static": true
+      },
+      {
+       "name": "withoutField",
+       "kind": "method",
+       "signature": "(raw:Dynamic, name:String):JsonValue",
+       "static": true
       },
       {
        "name": "referencePath",
@@ -1353,9 +1426,27 @@
        "static": true
       },
       {
+       "name": "optionalNumber",
+       "kind": "method",
+       "signature": "(raw:Dynamic, name:String):Null<Float>",
+       "static": true
+      },
+      {
        "name": "integer",
        "kind": "method",
        "signature": "(raw:Dynamic, name:String):Int",
+       "static": true
+      },
+      {
+       "name": "bool",
+       "kind": "method",
+       "signature": "(raw:Dynamic, name:String):Bool",
+       "static": true
+      },
+      {
+       "name": "optionalBool",
+       "kind": "method",
+       "signature": "(raw:Dynamic, name:String):Null<Bool>",
        "static": true
       },
       {

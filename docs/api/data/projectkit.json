@@ -3689,6 +3689,13 @@
        "signature": "(value:JsonValue):String",
        "static": true,
        "doc": "`write` for a `JsonValue`."
+      },
+      {
+       "name": "toJsonValue",
+       "kind": "method",
+       "signature": "(value:Dynamic):JsonValue",
+       "static": true,
+       "doc": "Converts a `JsonValue`, `JsonObject`, or dynamic record value into a `JsonValue`."
       }
      ]
     },

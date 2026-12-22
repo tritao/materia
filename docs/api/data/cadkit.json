@@ -7789,6 +7789,42 @@
        "signature": "(value:Dynamic):ElementReference"
       },
       {
+       "name": "has",
+       "kind": "method",
+       "signature": "(record:Dynamic, name:String):Bool",
+       "doc": "Whether a payload object has a field named `name` (even if null)."
+      },
+      {
+       "name": "optionalField",
+       "kind": "method",
+       "signature": "(record:Dynamic, name:String):Null<JsonValue>",
+       "doc": "An optional field of a payload object, or null when absent or JSON null."
+      },
+      {
+       "name": "optionalString",
+       "kind": "method",
+       "signature": "(record:Dynamic, name:String):Null<String>",
+       "doc": "An optional string field of a payload object, or null when absent or JSON null."
+      },
+      {
+       "name": "optionalNumber",
+       "kind": "method",
+       "signature": "(record:Dynamic, name:String):Null<Float>",
+       "doc": "An optional number field of a payload object, or null when absent or JSON null."
+      },
+      {
+       "name": "optionalBool",
+       "kind": "method",
+       "signature": "(record:Dynamic, name:String, fallback:Bool = false):Bool",
+       "doc": "An optional boolean field of a payload object, or `fallback` when absent or JSON null."
+      },
+      {
+       "name": "optionalArray",
+       "kind": "method",
+       "signature": "(record:Dynamic, name:String):Null<Array<Dynamic>>",
+       "doc": "An optional array field of a payload object, or null when absent or JSON null."
+      },
+      {
        "name": "array",
        "kind": "method",
        "signature": "(record:Dynamic, name:String):Array<Dynamic>",
