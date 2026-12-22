@@ -2142,9 +2142,9 @@
       {
        "name": "scene",
        "kind": "method",
-       "signature": "(assembly:MachineAssembly, assemblyId:String, maxGeometricFaces:Int = 0, ?massOf:(MachineComponent) -> MassProperties):SceneArtifactData",
+       "signature": "(assembly:MachineAssembly, assemblyId:String, maxGeometricFaces:Int = 0, ?massOf:(MachineComponent) -> MassProperties, inspectionGeometry:Bool = true, ?detailFor:(String) -> ComponentDetail):SceneArtifactData",
        "static": true,
-       "doc": "Scene of `assembly` in millimetres, with its joints and initial pose; `assemblyId` names the definition.\n`massOf`, when given, stands in for each component's own mass properties (a display-only estimate)."
+       "doc": "Scene of `assembly` in millimetres, with its joints and initial pose; `assemblyId` names the definition.\n`massOf`, when given, stands in for each component's own mass properties (a display-only estimate).\nPlanning consumers can set `inspectionGeometry = false` to omit inspector face annotations and use bounds meshes\nfor members with authored collision solids; exact collision geometry, named assembly mates and mass properties\nare still exported normally."
       },
       {
        "name": "preserveOwnership",
@@ -2163,7 +2163,7 @@
       {
        "name": "part",
        "kind": "method",
-       "signature": "(id:String, name:String, part:Part, materialId:String, ?deflection:Float, ?massProperties:MassProperties, maxGeometricFaces:Int = 0):SceneArtifactPart",
+       "signature": "(id:String, name:String, part:Part, materialId:String, ?deflection:Float, ?massProperties:MassProperties, maxGeometricFaces:Int = 0, inspectionGeometry:Bool = true, ?proxyHulls:Array<Array<Float>>):SceneArtifactPart",
        "static": true,
        "doc": "One scene part: tessellated mesh, material colour and mass properties. Closes `part`. The mesh\n`maxGeometricFaces` bounds automatic face-mate descriptors (0 keeps all); explicit\nassembly connectors and the complete mesh remain available. The mesh\ndeviates from the solid by a small fraction of its size, or by at most `deflection` (in the part's\nunits) when given, for a mesh that is measured against rather than only looked at."
       }
@@ -2209,6 +2209,20 @@
        "signature": "(component:MachineComponent):Array<String>",
        "static": true,
        "doc": "Category rules use BOM recipe identity, procurement and typed electrical ports, never instance names."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyStaging",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/AssemblyStaging.hx",
+     "doc": "Startup-only projection of a finished design into independently simulated\nparts. Preserves solved world poses; never moves bodies in a live simulation.",
+     "fields": [
+      {
+       "name": "freeAtCurrentPose",
+       "kind": "method",
+       "signature": "(scene:SceneArtifactData, ids:Array<String>, preserveChildren:Bool = false):Void",
+       "static": true
       }
      ]
     },
@@ -10173,6 +10187,28 @@
      ]
     },
     {
+     "name": "CollisionBore",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/component/DrilledCollision.hx",
+     "fields": [
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "CollisionHullFacet",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/component/CollisionHullFacet.hx",
@@ -11401,6 +11437,26 @@
      ]
     },
     {
+     "name": "DrilledCollision",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/component/DrilledCollision.hx",
+     "doc": "Conservative convex solids for drilled stock. Units follow the component's CAD frame.\nBores use inscribed polygons; outer cylinders use circumscribed polygons. Thus the\napproximation encloses the material, and its radial excess is bounded by `error`.\nThis preserves small holes deterministically without voxel decomposition or inflation.",
+     "fields": [
+      {
+       "name": "plate",
+       "kind": "method",
+       "signature": "(width:Float, depth:Float, z0:Float, z1:Float, bores:Array<CollisionBore>, error:Float = 0.01):Array<Array<Float>>",
+       "static": true
+      },
+      {
+       "name": "tube",
+       "kind": "method",
+       "signature": "(outer:Float, inner:Float, z0:Float, z1:Float, error:Float = 0.01):Array<Array<Float>>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "EffectiveDensities",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/component/EffectiveDensities.hx",
@@ -12036,8 +12092,14 @@
       {
        "name": "massProperties",
        "kind": "method",
-       "signature": "():MassProperties",
-       "doc": "The preview shape supplies volume and centroid; its density is kg/m³."
+       "signature": "(detail:ComponentDetail = Preview):MassProperties",
+       "doc": "The selected shape supplies volume and centroid; preview is the default. Its density is kg/m³."
+      },
+      {
+       "name": "geometryWithMass",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):{mass:MassProperties, part:Part}",
+       "doc": "One owned geometry build and its matching mass data. The caller closes\n`part`. Exporters can reuse the build instead of rebuilding the same CAD."
       },
       {
        "name": "toolSpecs",
@@ -34184,7 +34246,7 @@
       {
        "name": "massProperties",
        "kind": "method",
-       "signature": "():MassProperties",
+       "signature": "(detail:ComponentDetail = Preview):MassProperties",
        "doc": "Split published total mass between housing and exposed shaft, avoiding double counting.\nTotal centre is estimated at the body midpoint; housing inertia is unknown."
       },
       {
@@ -36200,8 +36262,8 @@
       {
        "name": "massProperties",
        "kind": "method",
-       "signature": "():MassProperties",
-       "doc": "The preview shape supplies volume and centroid; its density is kg/m³."
+       "signature": "(detail:ComponentDetail = Preview):MassProperties",
+       "doc": "The selected shape supplies volume and centroid; preview is the default. Its density is kg/m³."
       },
       {
        "name": "axialStiffness",
@@ -51659,6 +51721,800 @@
    ]
   },
   {
+   "name": "machinekit.process.assembly",
+   "types": [
+    {
+     "name": "AssemblyCheck",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyRecipe.hx",
+     "fields": [
+      {
+       "name": "angleToleranceRad",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "fasteningLeadInM",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "fasteningPolicy",
+       "kind": "var",
+       "signature": ":FasteningConfig",
+       "optional": true
+      },
+      {
+       "name": "fasteningRetention",
+       "kind": "var",
+       "signature": ":AssemblyRetentionPolicy",
+       "optional": true
+      },
+      {
+       "name": "fasteningScope",
+       "kind": "var",
+       "signature": ":AssemblyFasteningScope",
+       "optional": true
+      },
+      {
+       "name": "fasteningTorqueSource",
+       "kind": "var",
+       "signature": ":FasteningTorqueSource",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "planningFastening",
+       "kind": "var",
+       "signature": ":PlanningFasteningPolicy",
+       "optional": true
+      },
+      {
+       "name": "positionToleranceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyEvidence",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyRecipe.hx",
+     "fields": [
+      {
+       "name": "angleErrorRad",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "checkId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fasteningAcquisitions",
+       "kind": "var",
+       "signature": ":Array<FasteningAcquisition>",
+       "optional": true
+      },
+      {
+       "name": "fasteningRetentionAcquisitions",
+       "kind": "var",
+       "signature": ":Array<FasteningRetentionAcquisition>",
+       "optional": true
+      },
+      {
+       "name": "fasteningStart",
+       "kind": "var",
+       "signature": ":ScrewStartObservation",
+       "optional": true
+      },
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "planningFastening",
+       "kind": "var",
+       "signature": ":PlanningFasteningReceipt",
+       "optional": true
+      },
+      {
+       "name": "positionErrorMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "AssemblyFasteningCapture",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyFasteningCapture.hx",
+     "doc": "Passive recipe-bound collection through drive stop and tool withdrawal.\nThe tool owner supplies every frame; this adapter never commands the tool,\nchanges acceptance limits or infers completion from mission success.",
+     "fields": [
+      {
+       "name": "operationId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fastenerId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "requiresMeasuredStart",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": "(get, never):FasteningPhase"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(get, never):Null<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(run:AssemblyRun, operationId:String, checkId:String)"
+      },
+      {
+       "name": "refuse",
+       "kind": "method",
+       "signature": "(reason:String, ?sample:FasteningRetentionAcquisition):FasteningPhase",
+       "doc": "Invalidates this capture without commanding its tool owner. Reset and\nobservation-transport faults cannot leave a reusable accepted capture."
+      },
+      {
+       "name": "observe",
+       "kind": "method",
+       "signature": "(sample:Null<FasteningRetentionAcquisition>, ?measuredStart:ScrewStartObservation):FasteningPhase",
+       "doc": "Call once for each new owner acquisition, starting at the first drive\nframe. Supply measured start geometry only with that first frame when the\nrecipe requires it. Never skip the interval between stopping and retreat."
+      },
+      {
+       "name": "driveAcquisitions",
+       "kind": "method",
+       "signature": "():Array<FasteningAcquisition>"
+      },
+      {
+       "name": "withdrawalAcquisitions",
+       "kind": "method",
+       "signature": "():Array<FasteningRetentionAcquisition>"
+      },
+      {
+       "name": "rejectedDriveAcquisition",
+       "kind": "method",
+       "signature": "():Null<FasteningAcquisition>"
+      },
+      {
+       "name": "rejectedWithdrawalAcquisition",
+       "kind": "method",
+       "signature": "():Null<FasteningRetentionAcquisition>"
+      },
+      {
+       "name": "evidence",
+       "kind": "method",
+       "signature": "():AssemblyEvidence"
+      },
+      {
+       "name": "complete",
+       "kind": "method",
+       "signature": "(?otherChecks:Array<AssemblyEvidence>):Void",
+       "doc": "Other operation checks remain mandatory; completion replays every trace\nagainst the run's immutable recipe before recording the whole operation."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyFasteningScope",
+     "kind": "abstract",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyRecipe.hx",
+     "underlying": "String",
+     "doc": "Installed connections require tool withdrawal; isolated drive-stop references\nmust declare their narrower scope explicitly.",
+     "fields": [
+      {
+       "name": "Installed",
+       "kind": "var",
+       "signature": ":AssemblyFasteningScope",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DriveStop",
+       "kind": "var",
+       "signature": ":AssemblyFasteningScope",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "AssemblyOperation",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyRecipe.hx",
+     "fields": [
+      {
+       "name": "approachMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "checks",
+       "kind": "var",
+       "signature": ":Array<AssemblyCheck>"
+      },
+      {
+       "name": "executor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "pick",
+       "kind": "var",
+       "signature": ":{connector:String, part:String}",
+       "optional": true
+      },
+      {
+       "name": "place",
+       "kind": "var",
+       "signature": ":{connector:String, part:String}",
+       "optional": true
+      },
+      {
+       "name": "recovery",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "requires",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "skill",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPoseEstimate",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyPoseInput.hx",
+     "doc": "Qualified full 3D input, with provenance and conservative error bounds.\nIt supplies a planning target; it does not move the observed member or\nqualify grip/seating forces. Detection/image processing remains upstream.",
+     "fields": [
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "calibrationId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "clockId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "acquiredAtNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "positionErrorM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angleErrorRad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(member:String, pose:Transform3, policy:AssemblyPosePolicy, source:SensorFrame, position:Float, angle:Float)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPoseInput",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyPoseInput.hx",
+     "doc": "Validates detector/CAD registration inputs in one calibrated frame and clock.\nA batch commits sequence history only after all estimates qualify. Static\nfixtures/trays retain these poses for the operation; this is not visual servo.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(frames:FrameTree3, policy:AssemblyPosePolicy)"
+      },
+      {
+       "name": "qualify",
+       "kind": "method",
+       "signature": "(observation:AssemblyPoseObservation, nowNs:std.Int64):AssemblyPoseEstimate"
+      },
+      {
+       "name": "qualifyBatch",
+       "kind": "method",
+       "signature": "(observations:Array<AssemblyPoseObservation>, nowNs:std.Int64):Array<AssemblyPoseEstimate>"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPoseObservation",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyPoseInput.hx",
+     "fields": [
+      {
+       "name": "angleErrorRad",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "confidence",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":SensorFrame"
+      },
+      {
+       "name": "frameTmember",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "positionErrorM",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPosePolicy",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyPoseInput.hx",
+     "fields": [
+      {
+       "name": "calibrationAngleErrorRad",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "calibrationId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "calibrationPositionErrorM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "clockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maximumAgeNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "maximumAngleErrorRad",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumPositionErrorM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minimumConfidence",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceFrame",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "targetFrame",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyRecipe",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyRecipe.hx",
+     "doc": "Product operation graph. Evidence is an external observation, never inferred from a move.",
+     "fields": [
+      {
+       "name": "VERSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "data",
+       "kind": "var",
+       "signature": ":AssemblyRecipeData",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(data:AssemblyRecipeData)"
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(text:String):AssemblyRecipe",
+       "static": true
+      },
+      {
+       "name": "operation",
+       "kind": "method",
+       "signature": "(id:String):AssemblyOperation"
+      },
+      {
+       "name": "boundFasteningPolicy",
+       "kind": "method",
+       "signature": "(check:AssemblyCheck, start:Null<ScrewStartObservation>, first:Null<FasteningAcquisition>):FasteningPolicy",
+       "static": true,
+       "doc": "Live collection and persisted replay bind the same nominal policy."
+      },
+      {
+       "name": "ordered",
+       "kind": "method",
+       "signature": "():Array<AssemblyOperation>"
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyRecipeData",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyRecipe.hx",
+     "fields": [
+      {
+       "name": "connections",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<AssemblyOperation>"
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyRetentionPolicy",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyRecipe.hx",
+     "fields": [
+      {
+       "name": "minimumClearanceM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyRun",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/AssemblyRecipe.hx",
+     "doc": "One execution has one evidence domain; a walkthrough can never become a physical completion.",
+     "fields": [
+      {
+       "name": "REPORT_VERSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "recipe",
+       "kind": "var",
+       "signature": "(get, never):AssemblyRecipe",
+       "doc": "A detached view; editing it cannot change this execution's acceptance rules."
+      },
+      {
+       "name": "recipeSha256",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "generation",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Rework invalidates in-flight captures as well as recorded completions."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(recipe:AssemblyRecipe, mode:String)"
+      },
+      {
+       "name": "ready",
+       "kind": "method",
+       "signature": "():Array<AssemblyOperation>"
+      },
+      {
+       "name": "complete",
+       "kind": "method",
+       "signature": "(id:String, source:String, evidence:Array<AssemblyEvidence>):Void",
+       "doc": "Validate the whole result before recording anything; failed checks leave the operation pending."
+      },
+      {
+       "name": "finished",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "invalidate",
+       "kind": "method",
+       "signature": "(id:String):Array<String>",
+       "doc": "Rework invalidates every dependent acceptance record, including testing and final acceptance."
+      },
+      {
+       "name": "completed",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "PlanningFasteningEvidence",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/PlanningFasteningEvidence.hx",
+     "fields": [
+      {
+       "name": "validatePolicy",
+       "kind": "method",
+       "signature": "(policy:PlanningFasteningPolicy):Void",
+       "static": true
+      },
+      {
+       "name": "programHash",
+       "kind": "method",
+       "signature": "(program:TighteningSettings):String",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(fastener:String, policy:PlanningFasteningPolicy, receipt:Null<PlanningFasteningReceipt>, generation:Int):Void",
+       "static": true
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "(receipt:PlanningFasteningReceipt):PlanningFasteningReceipt",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PlanningFasteningPolicy",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/PlanningFasteningEvidence.hx",
+     "fields": [
+      {
+       "name": "fastening",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maximumSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":TighteningSettings"
+      }
+     ]
+    },
+    {
+     "name": "PlanningFasteningReceipt",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/assembly/PlanningFasteningEvidence.hx",
+     "fields": [
+      {
+       "name": "attachedTo",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fastener",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "finishedAt",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "generation",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "programSha256",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "result",
+       "kind": "var",
+       "signature": ":TighteningResult"
+      },
+      {
+       "name": "socketReleased",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "startedAt",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Controller/process result plus the executed attachment observation. This is\nplanning evidence, never a clamp-force or hardware-stop acquisition trace."
+    }
+   ]
+  },
+  {
    "name": "machinekit.process.guard",
    "types": [
     {
@@ -53442,6 +54298,29 @@
      ]
     },
     {
+     "name": "ScrewStaging",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/screwdriving/ScrewStaging.hx",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "like",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "template",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Start-of-run supply placement: free this identified body at its presenter\ntemplate, using the component definition of `like`. Never a runtime pose change."
+    },
+    {
      "name": "ScrewdrivingMission",
      "kind": "class",
      "file": "machinekit/process/haxe/machinekit/process/screwdriving/ScrewdrivingMission.hx",
@@ -53495,7 +54374,13 @@
       {
        "name": "fromFastening",
        "kind": "method",
-       "signature": "(source:FastenedAssembly, fastening:Fastening, prefix:String, scene:SceneArtifactData, presenter:String, presentedScrew:String, presentSensor:String, slot:Int, policy:TighteningPolicy, simulation:ScrewSimulationSettings, approach:Float = 0.04):SceneScrew",
+       "signature": "(source:MachineAssembly, fastening:Fastening, prefix:String, scene:SceneArtifactData, presenter:String, presentedScrew:String, presentSensor:String, slot:Int, policy:TighteningPolicy, simulation:ScrewSimulationSettings, approach:Float = 0.04):SceneScrew",
+       "static": true
+      },
+      {
+       "name": "stage",
+       "kind": "method",
+       "signature": "(scene:SceneArtifactData, supplies:Array<ScrewStaging>):Void",
        "static": true
       }
      ]
@@ -54006,7 +54891,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(size:Int = 32, expectedPartWidth:Float = 60, fingerLength:Float = 60, openingTravel:Float = 16, supportStep:Bool = false)"
+       "signature": "(size:Int = 32, expectedPartWidth:Float = 60, fingerLength:Float = 60, openingTravel:Float = 16, supportStep:Bool = false, fingerPadContactTimeConstantSec:Float = ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC, fingerPadContactDampingRatio:Float = 1.0)"
       },
       {
        "name": "expose",
@@ -54017,7 +54902,8 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(flange:RobotFlange):EndEffector"
+       "signature": "(flange:RobotFlange):EndEffector",
+       "doc": "The returned effector declares its robot-side interface with mount()."
       }
      ]
     },
@@ -54247,7 +55133,8 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(flange:RobotFlange):EndEffector"
+       "signature": "(flange:RobotFlange):EndEffector",
+       "doc": "The returned effector declares its robot-side interface with mount()."
       }
      ]
     },
@@ -54260,7 +55147,8 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(flange:RobotFlange):EndEffector"
+       "signature": "(flange:RobotFlange):EndEffector",
+       "doc": "The returned effector declares its robot-side interface with mount()."
       },
       {
        "name": "expose",
@@ -55793,7 +56681,8 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(flange:RobotFlange):EndEffector"
+       "signature": "(flange:RobotFlange):EndEffector",
+       "doc": "The returned effector declares its robot-side interface with mount()."
       }
      ]
     },
@@ -56988,6 +57877,12 @@
        "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
       },
       {
+       "name": "simulationContact",
+       "kind": "method",
+       "signature": "():Null<SceneContactSurface>",
+       "doc": "Explicit pad response override when non-default compliance is authored."
+      },
+      {
        "name": "hasGeometry",
        "kind": "method",
        "signature": "():Bool"
@@ -57110,6 +58005,13 @@
        "doc": "Assumed static/kinetic rubber-to-workpiece contact coefficient for the replaceable pads."
       },
       {
+       "name": "FINGER_PAD_CONTACT_TIME_CONSTANT_SEC",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Legacy hard-contact assumption; replace with calibrated pad response when available."
+      },
+      {
        "name": "FINGER_SUPPORT_STEP_PROJECTION",
        "kind": "var",
        "signature": ":Float",
@@ -57202,6 +58104,18 @@
        "final": true
       },
       {
+       "name": "fingerPadContactTimeConstantSec",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fingerPadContactDampingRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "fingerPadTorsionalFrictionMm",
        "kind": "var",
        "signature": ":Float",
@@ -57248,7 +58162,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(size:Int, expectedPartWidth:Float = 60.0, fingerLength:Float = 60.0, openingTravel:Float = 16.0, supportStep:Bool = false, ?fingerDepth:Float, ?fingerWidth:Float)"
+       "signature": "(size:Int, expectedPartWidth:Float = 60.0, fingerLength:Float = 60.0, openingTravel:Float = 16.0, supportStep:Bool = false, ?fingerDepth:Float, ?fingerWidth:Float, fingerPadContactTimeConstantSec:Float = FINGER_PAD_CONTACT_TIME_CONSTANT_SEC, fingerPadContactDampingRatio:Float = 1.0)"
       },
       {
        "name": "jawTravel",
@@ -58871,7 +59785,8 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(flange:RobotFlange):EndEffector"
+       "signature": "(flange:RobotFlange):EndEffector",
+       "doc": "The returned effector declares its robot-side interface with mount()."
       },
       {
        "name": "expose",
@@ -58971,7 +59886,8 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(flange:RobotFlange):EndEffector"
+       "signature": "(flange:RobotFlange):EndEffector",
+       "doc": "The returned effector declares its robot-side interface with mount()."
       },
       {
        "name": "expose",
@@ -58998,8 +59914,8 @@
       {
        "name": "declareFastening",
        "kind": "method",
-       "signature": "(screw:String, minimumDiameters:Null<Float> = null, angleWindow:Null<TighteningAngleWindow> = null):FastenedAssembly",
-       "doc": "Declare an engineering minimum or qualified angle limits for a seated screw occurrence."
+       "signature": "(screw:String, minimumDiameters:Null<Float> = null, angleWindow:Null<TighteningAngleWindow> = null, ?torqueTarget:TighteningTorqueTarget):FastenedAssembly",
+       "doc": "Declare an engagement minimum and optional joint torque/angle specification for a seated screw occurrence."
       },
       {
        "name": "fastenings",
@@ -59068,6 +59984,13 @@
        "name": "tightening",
        "kind": "var",
        "signature": ":TighteningTableRow",
+       "final": true,
+       "doc": "Catalog guidance only; never supplies the execution target implicitly."
+      },
+      {
+       "name": "torqueTarget",
+       "kind": "var",
+       "signature": ":Null<TighteningTorqueTarget>",
        "final": true
       },
       {
@@ -59079,7 +60002,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(screw:FasteningFace, clamped:FasteningFace, threaded:FasteningFace, frame:Plane, tip:Vector, engagementLength:Float, minimumEngagement:Float, thread:ThreadSpec, tightening:TighteningTableRow, angleWindow:Null<TighteningAngleWindow>)"
+       "signature": "(screw:FasteningFace, clamped:FasteningFace, threaded:FasteningFace, frame:Plane, tip:Vector, engagementLength:Float, minimumEngagement:Float, thread:ThreadSpec, tightening:TighteningTableRow, angleWindow:Null<TighteningAngleWindow>, ?torqueTarget:TighteningTorqueTarget)"
+      },
+      {
+       "name": "copyTorqueTarget",
+       "kind": "method",
+       "signature": "(value:Null<TighteningTorqueTarget>):Null<TighteningTorqueTarget>",
+       "static": true
       },
       {
        "name": "name",
@@ -59121,6 +60050,12 @@
        "name": "minimumDiameters",
        "kind": "var",
        "signature": ":Null<Float>"
+      },
+      {
+       "name": "torqueTarget",
+       "kind": "var",
+       "signature": ":TighteningTorqueTarget",
+       "optional": true
       }
      ],
      "doc": "Authored joint limits; thread faces, engagement and identities are always derived again."
@@ -59320,7 +60255,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(screw:SocketHeadCapScrew, fieldHead:Bool = false)"
+       "signature": "(screw:SocketHeadCapScrew, fieldHead:Bool = false, withEscapement:Bool = true)",
+       "doc": "Hand-loaded nests may omit the escapement; `fieldHead` keeps main's argument position."
       }
      ]
     },
@@ -59359,9 +60295,39 @@
        "doc": "Authored manufacturing clearance across flats; nominal drive identity stays unchanged."
       },
       {
+       "name": "noseBoreRadius",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "noseHeadRadius",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "noseSocketDepth",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "sleeveEnd",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "forSocketScrew",
+       "kind": "method",
+       "signature": "(screw:SocketHeadCapScrew, length:Float = 45, ?sleeveRadius:Float, fitClearance:Float = 0):ScrewdriverBit",
+       "static": true,
+       "doc": "Reference nose sized from the selected screw. The 0.25 mm sealing land is\na design input, not a calibrated vacuum rating. Existing constructor calls\nretain their original envelope."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(drive:ScrewDrive, length:Float = 45, sleeveRadius:Float = 6, fitClearance:Float = 0)"
+       "signature": "(drive:ScrewDrive, length:Float = 45, sleeveRadius:Float = 6, fitClearance:Float = 0, ?vacuumNose:ScrewdriverVacuumNose)"
       },
       {
        "name": "matches",
@@ -59600,6 +60566,29 @@
      ]
     },
     {
+     "name": "ScrewdriverVacuumNose",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/screwdriving/ScrewdriverBit.hx",
+     "fields": [
+      {
+       "name": "boreRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "headRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "socketDepth",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Authored rigid sealing land at the actual head plane; no air/seal physics is implied."
+    },
+    {
      "name": "ScrewdrivingInterfaces",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/screwdriving/ScrewdrivingInterfaces.hx",
@@ -59745,6 +60734,24 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "TighteningTorqueTarget",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/screwdriving/Fastening.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "torqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Authored target for this assembled joint, independent of screw catalog guidance."
     }
    ]
   },
