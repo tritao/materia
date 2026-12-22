@@ -5,8 +5,8 @@ import materia.project.artifact.SceneArtifactMotionTypes;
 import materia.project.artifact.SceneArtifactProcessTypes;
 import materia.project.artifact.SceneArtifactToolTypes;
 import materia.project.artifact.SceneArtifactTypes;
+import materia.project.SceneArtifactError;
 import std.bytes.Bytes;
-import std.json.JsonValue;
 
 typedef SceneArtifactFaceRange = SceneArtifactTypes.SceneArtifactFaceRange;
 typedef SceneArtifactPart = SceneArtifactTypes.SceneArtifactPart;
@@ -16,6 +16,7 @@ typedef SceneArtifactSignalPort = SceneArtifactTypes.SceneArtifactSignalPort;
 typedef SceneArtifactCellSignal = SceneArtifactTypes.SceneArtifactCellSignal;
 typedef SceneArtifactHistory = SceneArtifactTypes.SceneArtifactHistory;
 typedef SceneArtifactProject = SceneArtifactTypes.SceneArtifactProject;
+typedef SceneArtifactMotionKey = SceneArtifactTypes.SceneArtifactMotionKey;
 typedef SceneArtifactProjectMotion = SceneArtifactTypes.SceneArtifactProjectMotion;
 
 typedef SceneArtifactMachineMotion = SceneArtifactMotionTypes.SceneArtifactMachineMotion;
@@ -77,9 +78,12 @@ typedef SceneArtifactPlace = SceneArtifactMissionTypes.SceneArtifactPlace;
 
 typedef SceneArtifactMachiningMission = SceneArtifactProcessTypes.SceneArtifactMachiningMission;
 typedef SceneArtifactMachiningSetupJoint = SceneArtifactProcessTypes.SceneArtifactMachiningSetupJoint;
+typedef SceneArtifactWorkOffset = SceneArtifactProcessTypes.SceneArtifactWorkOffset;
+typedef SceneArtifactMachiningTarget = SceneArtifactProcessTypes.SceneArtifactMachiningTarget;
 typedef SceneArtifactMachining = SceneArtifactProcessTypes.SceneArtifactMachining;
 typedef SceneArtifactController = SceneArtifactProcessTypes.SceneArtifactController;
 typedef SceneArtifactTool = SceneArtifactProcessTypes.SceneArtifactTool;
+typedef SceneArtifactPrintingHeader = SceneArtifactProcessTypes.SceneArtifactPrintingHeader;
 typedef SceneArtifactPrinting = SceneArtifactProcessTypes.SceneArtifactPrinting;
 typedef SceneArtifactShaper = SceneArtifactProcessTypes.SceneArtifactShaper;
 typedef SceneArtifactHeater = SceneArtifactProcessTypes.SceneArtifactHeater;
@@ -92,7 +96,7 @@ enum abstract SceneArtifactScrewEngagementMode(String) from String to String {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-  public static inline var VERSION:Int = 51;
+  public static inline var VERSION:Int = 52;
   public static inline var MAX_BYTES:Int = 150000000;
   /**
    * Assembly definition and state records grow with the assembly, about 1.8 kB per occurrence (a 2000-part sheet router
@@ -105,6 +109,12 @@ class SceneArtifact {
 
   public static function digest(data:SceneArtifactData):String
     return SceneArtifactCodec.digest(data);
+
+  public static function tryDecode(source:Bytes):Result<SceneArtifactData, SceneArtifactError>
+    return SceneArtifactCodec.tryDecode(source);
+
+  public static function tryDecodeView(source:Bytes):Result<SceneArtifactData, SceneArtifactError>
+    return SceneArtifactCodec.tryDecodeView(source);
 
   public static function decode(source:Bytes):SceneArtifactData
     return SceneArtifactCodec.decode(source);
@@ -127,11 +137,11 @@ class SceneArtifact {
   static function validateHeader(data:SceneArtifactData):Void
     SceneArtifactValidator.validateHeader(data);
 
-  static function encodeMission(mission:SceneArtifactMission):String
+  static function encodeMission(mission:SceneArtifactMission):Bytes
     return SceneArtifactCodec.encodeMission(mission);
 
-  static function decodeMission(decodedValue:JsonValue):SceneArtifactMission
-    return SceneArtifactCodec.decodeMission(decodedValue);
+  static function decodeMission(bytes:Bytes):SceneArtifactMission
+    return SceneArtifactCodec.decodeMission(bytes);
 
   static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySearch>,
       hasScrews:Bool,

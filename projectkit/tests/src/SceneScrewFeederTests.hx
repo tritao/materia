@@ -33,7 +33,7 @@ class SceneScrewFeederTests {
     };
     var mission:SceneArtifactMission = {steps: [], screwFeeders: [feeder]};
     var source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
-    var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(std.json.Json.parse(source).unwrap());
+    var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(source);
     var paths = decoded.screwFeeders;
     check(paths != null && paths.length == 1 && paths[0].inventory.join(",") == "a,b",
       "Mission wire retains inventory identity/order");

@@ -3,34 +3,34 @@ package materia.project.artifact;
 import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
 import materia.project.SceneArtifactSuction;
 
-typedef SceneArtifactRobotSensor = {
-  var kind:String;
-  var id:String;
-  var mount:SceneArtifactPlace;
-  @:optional var updateRate:Float;
-  @:optional var lidar:SceneArtifactLidarModel;
-  @:optional var camera:SceneArtifactCameraModel;
-  @:optional var laser:SceneArtifactLaser;
+@:wire typedef SceneArtifactRobotSensor = {
+  @:id(1) var kind:String;
+  @:id(2) var id:String;
+  @:id(3) var mount:SceneArtifactPlace;
+  @:id(4) @:optional var updateRate:Float;
+  @:id(5) @:optional var lidar:SceneArtifactLidarModel;
+  @:id(6) @:optional var camera:SceneArtifactCameraModel;
+  @:id(7) @:optional var laser:SceneArtifactLaser;
 }
 
 /** Calibrated pinhole/laser sheet. Camera +X forward, +Z up; distances in metres. */
-typedef SceneArtifactLaser = {
-  var width:Int;
-  var height:Int;
-  var fovY:Float;
-  var nearMeters:Float;
-  var farMeters:Float;
-  var sheetNormal:Array<Float>;
-  var sheetOffsetMeters:Float;
-  var transverseAxis:Array<Float>;
-  var maxSurfaceStepMeters:Float;
-  var deliveryLatencySeconds:Float;
+@:wire typedef SceneArtifactLaser = {
+  @:id(1) var width:Int;
+  @:id(2) var height:Int;
+  @:id(3) var fovY:Float;
+  @:id(4) var nearMeters:Float;
+  @:id(5) var farMeters:Float;
+  @:id(6) var sheetNormal:Array<Float>;
+  @:id(7) var sheetOffsetMeters:Float;
+  @:id(8) var transverseAxis:Array<Float>;
+  @:id(9) var maxSurfaceStepMeters:Float;
+  @:id(10) var deliveryLatencySeconds:Float;
 }
 
 /** `rayCount` rays round the full circle from the connector's +X axis, seeing out to `maxRange` metres. */
-typedef SceneArtifactLidarModel = {
-  var rayCount:Int;
-  var maxRange:Float;
+@:wire typedef SceneArtifactLidarModel = {
+  @:id(1) var rayCount:Int;
+  @:id(2) var maxRange:Float;
 }
 
 /**
@@ -38,19 +38,19 @@ typedef SceneArtifactLidarModel = {
  * at the top left, metres. `imageNoise` is the additive Gaussian image noise in normalized RGB units; depth error
  * has standard deviation `depthNoiseConstant + depthNoiseQuadratic * z^2` and is quantized to `depthQuantization`.
  */
-typedef SceneArtifactCameraModel = {
-  var width:Int;
-  var height:Int;
-  var fx:Float;
-  var fy:Float;
-  var cx:Float;
-  var cy:Float;
-  var nearPlane:Float;
-  var farPlane:Float;
-  var imageNoise:Float;
-  var depthNoiseConstant:Float;
-  var depthNoiseQuadratic:Float;
-  var depthQuantization:Float;
+@:wire typedef SceneArtifactCameraModel = {
+  @:id(1) var width:Int;
+  @:id(2) var height:Int;
+  @:id(3) var fx:Float;
+  @:id(4) var fy:Float;
+  @:id(5) var cx:Float;
+  @:id(6) var cy:Float;
+  @:id(7) var nearPlane:Float;
+  @:id(8) var farPlane:Float;
+  @:id(9) var imageNoise:Float;
+  @:id(10) var depthNoiseConstant:Float;
+  @:id(11) var depthNoiseQuadratic:Float;
+  @:id(12) var depthQuantization:Float;
 }
 
 /**
@@ -66,61 +66,61 @@ typedef SceneArtifactCameraModel = {
  * its process sensor and tightening observer are supplied by the driving process. Tool data requires
  * the current scene schema; older versions are rejected.
  */
-typedef SceneArtifactRobotTool = {
-  var kind:String;
+@:wire typedef SceneArtifactRobotTool = {
+  @:id(1) var kind:String;
   /**
 	 * The robot controller whose arm carries the tool; only that controller's program uses it. A scene without
 	 * modelled controllers is one robot with an implicit controller, and its tools name none.
 	 */
-  @:optional var controller:String;
+  @:id(2) @:optional var controller:String;
   /** Exact CAD members of the complete mounted tool, including its plate and services. */
-  var members:Array<String>;
-  var contact:SceneArtifactPlace;
-  var channel:String;
-  @:optional var sensor:String;
-  @:optional var gripper:SceneArtifactGripper;
-  @:optional var torch:SceneArtifactTorch;
-  @:optional var screwdriver:SceneArtifactScrewdriver;
-  @:optional var suction:SceneArtifactSuction;
-  @:optional var suctionContacts:Array<SceneArtifactPlace>;
+  @:id(3) var members:Array<String>;
+  @:id(4) var contact:SceneArtifactPlace;
+  @:id(5) var channel:String;
+  @:id(6) @:optional var sensor:String;
+  @:id(7) @:optional var gripper:SceneArtifactGripper;
+  @:id(8) @:optional var torch:SceneArtifactTorch;
+  @:id(9) @:optional var screwdriver:SceneArtifactScrewdriver;
+  @:id(10) @:optional var suction:SceneArtifactSuction;
+  @:id(11) @:optional var suctionContacts:Array<SceneArtifactPlace>;
 }
 
 /** Nominal bit identity, portable without a dependency on MachineKit. */
-typedef SceneArtifactScrewdriverBit = {
-  var kind:String;
-  var size:String;
+@:wire typedef SceneArtifactScrewdriverBit = {
+  @:id(1) var kind:String;
+  @:id(2) var size:String;
 }
 /** Tool capacity in Nm and rad/s, travel in mm, spring rate in N/mm. Joint names identify real tool motion. */
-typedef SceneArtifactScrewdriver = {
-  var bit:SceneArtifactScrewdriverBit;
+@:wire typedef SceneArtifactScrewdriver = {
+  @:id(1) var bit:SceneArtifactScrewdriverBit;
   /** Exact CAD occurrence of the replaceable bit, derived from the mounted spindle assembly. */
-  var bitMember:String;
-  var directionChannel:String;
-  var programChannel:String;
-  var vacuumChannel:String;
-  var feedJoint:String;
-  var spindleJoint:String;
-  var strokeEncoder:String;
-  var maxTorque:Float;
-  var maxSpeed:Float;
-  var strokeMm:Float;
-  var springRate:Float;
+  @:id(2) var bitMember:String;
+  @:id(3) var directionChannel:String;
+  @:id(4) var programChannel:String;
+  @:id(5) var vacuumChannel:String;
+  @:id(6) var feedJoint:String;
+  @:id(7) var spindleJoint:String;
+  @:id(8) var strokeEncoder:String;
+  @:id(9) var maxTorque:Float;
+  @:id(10) var maxSpeed:Float;
+  @:id(11) var strokeMm:Float;
+  @:id(12) var springRate:Float;
 }
 
 /** Assumed physical limits used to choose and orient a grasp from the blank's planar faces. */
-typedef SceneArtifactGripper = {
+@:wire typedef SceneArtifactGripper = {
   /** Exact CAD members which may contact held stock. */
-  var padMembers:Array<String>;
+  @:id(1) var padMembers:Array<String>;
   /** Exact CAD members of this gripper's mechanical envelope. */
-  var envelopeMembers:Array<String>;
-  var minimumPartWidthMm:Float;
-  var nominalPartWidthMm:Float;
-  var maximumPartWidthMm:Float;
-  var fingerLengthMm:Float;
+  @:id(2) var envelopeMembers:Array<String>;
+  @:id(3) var minimumPartWidthMm:Float;
+  @:id(4) var nominalPartWidthMm:Float;
+  @:id(5) var maximumPartWidthMm:Float;
+  @:id(6) var fingerLengthMm:Float;
   /** Assumed sliding coefficient of the physical finger pads. */
-  var fingerPadFrictionCoefficient:Float;
+  @:id(7) var fingerPadFrictionCoefficient:Float;
   /** Assumed torsional friction of the pads: friction torque about their normal per newton pressing them, mm. */
-  var fingerPadTorsionalFrictionMm:Float;
+  @:id(8) var fingerPadTorsionalFrictionMm:Float;
 }
 
 /**
@@ -132,16 +132,16 @@ typedef SceneArtifactGripper = {
  * wire speed and `depositionEfficiency` the fraction of the melted wire that reaches the weld; the weld steps' recipes
  * were made for this wire, and the simulated weld deposits with the same figure.
  */
-typedef SceneArtifactTorch = {
-  var wireSpeedChannel:String;
-  var voltageChannel:String;
-  var groundedWork:Array<String>;
-  var maxCurrentA:Float;
-  var efficiency:Float;
-  var wireDiameterMm:Float;
-  var stickoutMm:Float;
-  var maxWireSpeedMPerMin:Float;
-  var depositionEfficiency:Float;
+@:wire typedef SceneArtifactTorch = {
+  @:id(1) var wireSpeedChannel:String;
+  @:id(2) var voltageChannel:String;
+  @:id(3) var groundedWork:Array<String>;
+  @:id(4) var maxCurrentA:Float;
+  @:id(5) var efficiency:Float;
+  @:id(6) var wireDiameterMm:Float;
+  @:id(7) var stickoutMm:Float;
+  @:id(8) var maxWireSpeedMPerMin:Float;
+  @:id(9) var depositionEfficiency:Float;
 }
 
 /**
@@ -157,52 +157,52 @@ typedef SceneArtifactTorch = {
  * assembly frame); everything outside the subtree is its world, held where it stands. Without
  * `robot` the whole assembly is the robot, standing at the assembly origin.
  */
-typedef SceneArtifactMobileBase = {
-  var leftWheel:String;
-  var rightWheel:String;
-  var wheelRadius:Float;
-  var trackWidth:Float;
-  var maxLinearSpeed:Float;
-  var maxAngularSpeed:Float;
-  var maxLinearAcceleration:Float;
-  var maxAngularAcceleration:Float;
-  @:optional var footprintLength:Float;
-  @:optional var footprintWidth:Float;
-  @:optional var robot:String;
-  @:optional var origin:SceneArtifactFloorPose;
+@:wire typedef SceneArtifactMobileBase = {
+  @:id(1) var leftWheel:String;
+  @:id(2) var rightWheel:String;
+  @:id(3) var wheelRadius:Float;
+  @:id(4) var trackWidth:Float;
+  @:id(5) var maxLinearSpeed:Float;
+  @:id(6) var maxAngularSpeed:Float;
+  @:id(7) var maxLinearAcceleration:Float;
+  @:id(8) var maxAngularAcceleration:Float;
+  @:id(9) @:optional var footprintLength:Float;
+  @:id(10) @:optional var footprintWidth:Float;
+  @:id(11) @:optional var robot:String;
+  @:id(12) @:optional var origin:SceneArtifactFloorPose;
   /** Battery, conversion, auxiliary-load and dock data derived from the CAD machine. */
-  @:optional var energy:SceneArtifactMobileEnergy;
+  @:id(13) @:optional var energy:SceneArtifactMobileEnergy;
 }
 
-typedef SceneArtifactMobileEnergy = {
+@:wire typedef SceneArtifactMobileEnergy = {
   /** Runtime scenario state; electrical ratings below come from the CAD pack and service components. */
-  var initialChargeFraction:Float;
-  var batteryOccurrence:String;
-  var nominalVolts:Float;
-  var capacityWh:Float;
-  var fullVoltage:Float;
-  var emptyVoltage:Float;
-  var cutoffVoltage:Float;
-  var internalResistanceOhms:Float;
-  var maxDischargeCurrentA:Float;
-  var maxChargePowerW:Float;
-  var chargeEfficiency:Float;
-  var inverterContinuousWatts:Float;
-  var inverterEfficiency:Float;
-  var armSupplyEfficiency:Float;
-  var driveSupplyEfficiency:Float;
-  var computerSupplyEfficiency:Float;
+  @:id(1) var initialChargeFraction:Float;
+  @:id(2) var batteryOccurrence:String;
+  @:id(3) var nominalVolts:Float;
+  @:id(4) var capacityWh:Float;
+  @:id(5) var fullVoltage:Float;
+  @:id(6) var emptyVoltage:Float;
+  @:id(7) var cutoffVoltage:Float;
+  @:id(8) var internalResistanceOhms:Float;
+  @:id(9) var maxDischargeCurrentA:Float;
+  @:id(10) var maxChargePowerW:Float;
+  @:id(11) var chargeEfficiency:Float;
+  @:id(12) var inverterContinuousWatts:Float;
+  @:id(13) var inverterEfficiency:Float;
+  @:id(14) var armSupplyEfficiency:Float;
+  @:id(15) var driveSupplyEfficiency:Float;
+  @:id(16) var computerSupplyEfficiency:Float;
   /** Electrical output to mechanical joint power; explicit motor and driver model assumptions. */
-  var armDriveEfficiency:Float;
-  var driveMotorEfficiency:Float;
-  var driveGearEfficiency:Float;
-  var computerLoadWatts:Float;
-  var chargerOccurrence:String;
-  var chargerPowerWatts:Float;
-  var dockPose:SceneArtifactFloorPose;
+  @:id(17) var armDriveEfficiency:Float;
+  @:id(18) var driveMotorEfficiency:Float;
+  @:id(19) var driveGearEfficiency:Float;
+  @:id(20) var computerLoadWatts:Float;
+  @:id(21) var chargerOccurrence:String;
+  @:id(22) var chargerPowerWatts:Float;
+  @:id(23) var dockPose:SceneArtifactFloorPose;
   /** Physical charging-contact alignment bounds, in metres and radians. */
-  var dockPositionToleranceMeters:Float;
-  var dockHeadingToleranceRadians:Float;
+  @:id(24) var dockPositionToleranceMeters:Float;
+  @:id(25) var dockHeadingToleranceRadians:Float;
 }
 
 /**
@@ -213,10 +213,10 @@ typedef SceneArtifactMobileEnergy = {
  */
 /** Physical initial displacement in SI units from the saved pose of a home-monitored joint. */
 
-typedef SceneArtifactFloorPose = {
-  var x:Float;
-  var y:Float;
-  var yaw:Float;
+@:wire typedef SceneArtifactFloorPose = {
+  @:id(1) var x:Float;
+  @:id(2) var y:Float;
+  @:id(3) var yaw:Float;
 }
 
 /** A named, single-program machining mission, executed by the CNC player. */

@@ -6,27 +6,27 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 
 /** Producer-declared source links; IDs are opaque and never inferred from labels. */
-typedef SceneSourceMap = {
-  var features:Array<SceneSourceFeature>;
-  var members:Array<SceneSourceMember>;
+@:wire typedef SceneSourceMap = {
+  @:id(1) var features:Array<SceneSourceFeature>;
+  @:id(2) var members:Array<SceneSourceMember>;
 }
-typedef SceneSourceFeature = {
-  var id:String;
-  var label:String;
-  var occurrence:String;
-  var faces:Array<Int>;
-  var whole:Bool;
+@:wire typedef SceneSourceFeature = {
+  @:id(1) var id:String;
+  @:id(2) var label:String;
+  @:id(3) var occurrence:String;
+  @:id(4) var faces:Array<Int>;
+  @:id(5) var whole:Bool;
 }
-typedef SceneSourceMember = {
-  var occurrence:String;
-  var sources:Array<String>;
-  var shared:Bool;
+@:wire typedef SceneSourceMember = {
+  @:id(1) var occurrence:String;
+  @:id(2) var sources:Array<String>;
+  @:id(3) var shared:Bool;
 }
-typedef SceneNavigation = {
-  var occurrence:String;
-  var label:String;
-  var variant:String;
-  var target:String;
+@:wire typedef SceneNavigation = {
+  @:id(1) var occurrence:String;
+  @:id(2) var label:String;
+  @:id(3) var variant:String;
+  @:id(4) var target:String;
 }
 
 class SceneSourceMaps {

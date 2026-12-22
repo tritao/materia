@@ -79,7 +79,7 @@ class SceneBlowFeedTests {
     SceneBlowFeeds.validate([path], mission, scene);
     check(true, "Named tube/receiver, actual sensor and owned inventory qualify");
     var source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
-    var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(std.json.Json.parse(source).unwrap());
+    var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(source);
     var paths = decoded.blowFeeds;
     check(paths != null && paths.length == 1 && paths[0].inventory[0] == "screw1" && paths[0].airPulse == 0.2,
       "Mission wire retains inventory and air timing");

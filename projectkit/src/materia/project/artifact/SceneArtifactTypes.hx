@@ -19,10 +19,10 @@ import materia.project.SurfaceDetailRenderData;
 import materia.project.ThreadRenderData;
 import std.bytes.Bytes;
 
-typedef SceneArtifactFaceRange = {
-  var faceIndex:Int;
-  var firstIndex:Int;
-  var indexCount:Int;
+@:wire typedef SceneArtifactFaceRange = {
+  @:id(1) var faceIndex:Int;
+  @:id(2) var firstIndex:Int;
+  @:id(3) var indexCount:Int;
 }
 
 typedef SceneArtifactPart = {
@@ -109,49 +109,54 @@ typedef SceneArtifactData = {
   @:optional var wireCutting:SceneWireCutting;
 }
 
-typedef SceneArtifactCellController = {
-  var id:String;
-  var kind:CabinetKind;
-  var joints:Array<String>;
-  var sensors:Array<String>;
-  var channels:Array<String>;
+@:wire typedef SceneArtifactCellController = {
+  @:id(1) var id:String;
+  @:id(2) var kind:CabinetKind;
+  @:id(3) var joints:Array<String>;
+  @:id(4) var sensors:Array<String>;
+  @:id(5) var channels:Array<String>;
   /** The channels among `channels` wired to analog terminals; the rest are digital. */
-  var analogChannels:Array<String>;
+  @:id(6) var analogChannels:Array<String>;
 }
 
-typedef SceneArtifactSignalPort = {
-  var controller:String;
-  var port:String;
+@:wire typedef SceneArtifactSignalPort = {
+  @:id(1) var controller:String;
+  @:id(2) var port:String;
 }
 
-typedef SceneArtifactCellSignal = {
-  var name:String;
-  var from:SceneArtifactSignalPort;
-  var to:SceneArtifactSignalPort;
+@:wire typedef SceneArtifactCellSignal = {
+  @:id(1) var name:String;
+  @:id(2) var from:SceneArtifactSignalPort;
+  @:id(3) var to:SceneArtifactSignalPort;
   /** Carried between analog terminals; otherwise digital. */
-  var analog:Bool;
+  @:id(4) var analog:Bool;
 }
 
 /** The recorded modeling history of one occurrence's part, so a viewer can roll the part back through its steps. */
-typedef SceneArtifactHistory = {
+@:wire typedef SceneArtifactHistory = {
   /** The assembly occurrence whose part this is. */
-  var occurrence:String;
+  @:id(1) var occurrence:String;
   /** A `cadkit.document` (JSON): the steps that built the part, in authoring order. Opaque here; the viewer decodes it. */
-  var document:String;
+  @:id(2) var document:String;
 }
 
-typedef SceneArtifactProject = {
-  @:optional var sources:materia.project.SceneSourceMap;
-  @:optional var histories:Array<SceneArtifactHistory>;
-  @:optional var navigation:Array<materia.project.SceneSourceMap.SceneNavigation>;
+@:wire typedef SceneArtifactProject = {
+  @:id(1) @:optional var sources:materia.project.SceneSourceMap;
+  @:id(2) @:optional var histories:Array<SceneArtifactHistory>;
+  @:id(3) @:optional var navigation:Array<materia.project.SceneSourceMap.SceneNavigation>;
   /** Source configuration selected by the generated project. */
-  @:optional var variant:String;
-  var dynamicParts:Array<String>;
-  var motions:Array<SceneArtifactProjectMotion>;
+  @:id(4) @:optional var variant:String;
+  @:id(5) var dynamicParts:Array<String>;
+  @:id(6) var motions:Array<SceneArtifactProjectMotion>;
 }
 
-typedef SceneArtifactProjectMotion = {
-  var joint:String;
-  var loop:Bool;
-  var keys:Array<{time:Float, position:Float}>;
+@:wire typedef SceneArtifactMotionKey = {
+  @:id(1) var time:Float;
+  @:id(2) var position:Float;
+}
+
+@:wire typedef SceneArtifactProjectMotion = {
+  @:id(1) var joint:String;
+  @:id(2) var loop:Bool;
+  @:id(3) var keys:Array<SceneArtifactMotionKey>;
 }

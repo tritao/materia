@@ -3,16 +3,16 @@ package materia.project.artifact;
 import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPowerUpOffset;
 import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPowerUpSideOffset;
 
-typedef SceneArtifactMachiningMission = {
-  var id:String;
-  var label:String;
+@:wire typedef SceneArtifactMachiningMission = {
+  @:id(1) var id:String;
+  @:id(2) var label:String;
 }
 
 /** Geometric setup condition, in metres for translation and radians for rotation. */
-typedef SceneArtifactMachiningSetupJoint = {
-  var joint:String;
-  var position:Float;
-  var tolerance:Float;
+@:wire typedef SceneArtifactMachiningSetupJoint = {
+  @:id(1) var joint:String;
+  @:id(2) var position:Float;
+  @:id(3) var tolerance:Float;
 }
 
 /**
@@ -32,40 +32,53 @@ typedef SceneArtifactMachiningSetupJoint = {
  * `controller` is the controller the machine's steppers are nominally wired to: the machine's own
  * limits are the motors' and drives', and the controller's step rate caps them further.
  */
-typedef SceneArtifactMachining = {
-  @:optional var setupJoints:Array<SceneArtifactMachiningSetupJoint>;
+@:wire typedef SceneArtifactWorkOffset = {
+  @:id(1) var number:Int;
+  @:id(2) var offset:Array<Float>;
+}
+
+@:wire typedef SceneArtifactMachiningTarget = {
+  @:id(1) var id:String;
+  @:id(2) var part:String;
+  @:id(3) var stock:String;
+  @:id(4) var position:Array<Float>;
+  @:id(5) var angle:Float;
+}
+
+@:wire typedef SceneArtifactMachining = {
+  @:id(1) @:optional var setupJoints:Array<SceneArtifactMachiningSetupJoint>;
   /** Explicit ideal-motion preview: travel checks apply, motor-load qualification does not. */
-  @:optional var kinematicPreview:Bool;
-  @:optional var mission:SceneArtifactMachiningMission;
-  @:optional var powerUpOffsets:Array<SceneArtifactPowerUpOffset>;
-  @:optional var powerUpSideOffsets:Array<SceneArtifactPowerUpSideOffset>;
-  @:optional var program:String;
+  @:id(2) @:optional var kinematicPreview:Bool;
+  @:id(3) @:optional var mission:SceneArtifactMachiningMission;
+  @:id(4) @:optional var powerUpOffsets:Array<SceneArtifactPowerUpOffset>;
+  @:id(5) @:optional var powerUpSideOffsets:Array<SceneArtifactPowerUpSideOffset>;
+  @:id(6) @:optional var program:String;
   /** Relative to the source project or prebuilt artifact; exactly one program source. */
-  @:optional var programFile:String;
-  @:optional var programSha256:String;
-  @:optional var workOffsets:Array<{number:Int, offset:Array<Float>}>;
+  @:id(7) @:optional var programFile:String;
+  @:id(8) @:optional var programSha256:String;
+  @:id(9) @:optional var workOffsets:Array<SceneArtifactWorkOffset>;
   /** Stock sampling pitch in metres; defaults to 0.5 mm. */
-  @:optional var stockSpacing:Float;
+  @:id(10) @:optional var stockSpacing:Float;
   /** Finished meshes in the named stock's local SI frame. */
-  @:optional var targets:Array<{id:String, part:String, stock:String, position:Array<Float>, angle:Float}>;
-  var axes:Array<String>;
+  @:id(11) @:optional var targets:Array<SceneArtifactMachiningTarget>;
+  @:id(12) var axes:Array<String>;
   /** A rotary joint the program indexes with its A word (3+1): the stock turns with it under the spindle. */
-  @:optional var rotaryAxis:String;
-  var spindle:String;
+  @:id(13) @:optional var rotaryAxis:String;
+  @:id(14) var spindle:String;
   /** Process-channel namespace, explicitly selected by the machine generator. */
-  var channelScope:String;
-  var workOffset:Array<Float>;
-  var tools:Array<SceneArtifactTool>;
-  var stocks:Array<String>;
-  @:optional var sacrificial:Array<String>;
-  @:optional var toolPart:String;
-  @:optional var loadedTool:Int;
-  @:optional var target:String;
-  @:optional var loop:Bool;
-  @:optional var controller:SceneArtifactController;
-  @:optional var controllerId:String;
+  @:id(15) var channelScope:String;
+  @:id(16) var workOffset:Array<Float>;
+  @:id(17) var tools:Array<SceneArtifactTool>;
+  @:id(18) var stocks:Array<String>;
+  @:id(19) @:optional var sacrificial:Array<String>;
+  @:id(20) @:optional var toolPart:String;
+  @:id(21) @:optional var loadedTool:Int;
+  @:id(22) @:optional var target:String;
+  @:id(23) @:optional var loop:Bool;
+  @:id(24) @:optional var controller:SceneArtifactController;
+  @:id(25) @:optional var controllerId:String;
   /** Where a robot-tended machine parks for loading, in machine coordinates. */
-  @:optional var loadPosition:Array<Float>;
+  @:id(26) @:optional var loadPosition:Array<Float>;
 }
 
 /**
@@ -77,10 +90,10 @@ typedef SceneArtifactMachining = {
 }
 
 /** One tool of a machining job's tool table; see SceneArtifactMachining. */
-typedef SceneArtifactTool = {
-  var number:Int;
-  var length:Float;
-  var profile:Array<Array<Float>>;
+@:wire typedef SceneArtifactTool = {
+  @:id(1) var number:Int;
+  @:id(2) var length:Float;
+  @:id(3) var profile:Array<Array<Float>>;
 }
 
 
@@ -110,6 +123,24 @@ typedef SceneArtifactTool = {
  * (`zv`, `mzv` or `ei`) cancels the vibration of a mode at `frequency` hertz and `damping` ratio, and the other joints
  * are delayed to stay in step (see `InputShaper`).
  */
+/** `@:wire` metadata for a print job; `source` (up to 40 MB Klipper G-code) is framed separately as raw UTF-8. */
+@:wire typedef SceneArtifactPrintingHeader = {
+  @:id(1) var axes:Array<String>;
+  @:id(2) var extruder:String;
+  @:id(3) var filamentDiameter:Float;
+  @:id(4) var gearRadius:Float;
+  @:id(5) var maxFlow:Float;
+  @:id(6) var pressureAdvance:Float;
+  @:id(7) var pressureAdvanceWindow:Float;
+  @:id(8) var meltLag:Float;
+  @:id(9) var rampLength:Float;
+  @:id(10) var heaters:Array<SceneArtifactHeater>;
+  @:id(11) var controller:SceneArtifactController;
+  @:id(12) var minExtrusionTemperature:Float;
+  @:id(13) @:optional var deposit:String;
+  @:id(14) @:optional var shaping:Array<SceneArtifactShaper>;
+}
+
 typedef SceneArtifactPrinting = {
   var source:String;
   var axes:Array<String>;
@@ -130,44 +161,44 @@ typedef SceneArtifactPrinting = {
 }
 
 /** One axis's input shaper in a print job; see SceneArtifactPrinting. */
-typedef SceneArtifactShaper = {
-  var axis:String;
-  var kind:String;
-  var frequency:Float;
-  var damping:Float;
+@:wire typedef SceneArtifactShaper = {
+  @:id(1) var axis:String;
+  @:id(2) var kind:String;
+  @:id(3) var frequency:Float;
+  @:id(4) var damping:Float;
 }
 
 /** One heater of a print job; see SceneArtifactPrinting. */
-typedef SceneArtifactHeater = {
-  var name:String;
-  var sensor:String;
-  var slot:Int;
-  var mount:String;
-  var target:String;
-  @:optional var fan:String;
+@:wire typedef SceneArtifactHeater = {
+  @:id(1) var name:String;
+  @:id(2) var sensor:String;
+  @:id(3) var slot:Int;
+  @:id(4) var mount:String;
+  @:id(5) var target:String;
+  @:id(6) @:optional var fan:String;
   /** The heater feeds the extruder: pushing filament while it is cold is a fault. */
-  var feedsExtruder:Bool;
-  var r0Ohm:Float;
-  var t0Celsius:Float;
-  var beta:Float;
-  var pullupOhm:Float;
-  var vRef:Float;
-  var kp:Float;
-  var ki:Float;
-  var kd:Float;
-  var maxDuty:Float;
-  var maxTemperature:Float;
-  var bandCelsius:Float;
-  var pidRangeCelsius:Float;
-  var gainWindowSeconds:Float;
-  var gainMinCelsius:Float;
-  var hysteresisCelsius:Float;
-  var hysteresisWindowSeconds:Float;
-  var heatCapacity:Float;
-  var power:Float;
-  var loss:Float;
-  var fanLoss:Float;
-  var ambient:Float;
+  @:id(7) var feedsExtruder:Bool;
+  @:id(8) var r0Ohm:Float;
+  @:id(9) var t0Celsius:Float;
+  @:id(10) var beta:Float;
+  @:id(11) var pullupOhm:Float;
+  @:id(12) var vRef:Float;
+  @:id(13) var kp:Float;
+  @:id(14) var ki:Float;
+  @:id(15) var kd:Float;
+  @:id(16) var maxDuty:Float;
+  @:id(17) var maxTemperature:Float;
+  @:id(18) var bandCelsius:Float;
+  @:id(19) var pidRangeCelsius:Float;
+  @:id(20) var gainWindowSeconds:Float;
+  @:id(21) var gainMinCelsius:Float;
+  @:id(22) var hysteresisCelsius:Float;
+  @:id(23) var hysteresisWindowSeconds:Float;
+  @:id(24) var heatCapacity:Float;
+  @:id(25) var power:Float;
+  @:id(26) var loss:Float;
+  @:id(27) var fanLoss:Float;
+  @:id(28) var ambient:Float;
 }
 
 /** Versioned, producer-independent scene geometry exchange format. */

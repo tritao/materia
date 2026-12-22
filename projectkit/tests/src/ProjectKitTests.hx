@@ -181,7 +181,7 @@ class ProjectKitTests {
     };
     var serialized = @:privateAccess SceneArtifact.encodeMission(mission);
     var decoded:materia.project.SceneArtifact.SceneArtifactMission =
-      @:privateAccess SceneArtifact.decodeMission(std.json.Json.parse(serialized).unwrap());
+      @:privateAccess SceneArtifact.decodeMission(serialized);
     check(decoded.screwEntrySearch != null && decoded.screwEntrySearch.sensor == profile.sensor
       && decoded.screwEntrySearch.contactForceN == 5 && decoded.screwEntrySearch.spiralPitchMeters == 0.0004
       && decoded.screwEntrySearch.entryAdvanceMeters == profile.entryAdvanceMeters
@@ -220,15 +220,17 @@ class ProjectKitTests {
       steps: [{kind: "changeTool", targetToolId: "screwdriver"}],
       toolChanger: toolChanger
     };
-    var changerJson = @:privateAccess SceneArtifact.encodeMission(changerMission);
+    var changerBytes = @:privateAccess SceneArtifact.encodeMission(changerMission);
     var changerDecoded:materia.project.SceneArtifact.SceneArtifactMission =
-      @:privateAccess SceneArtifact.decodeMission(std.json.Json.parse(changerJson).unwrap());
+      @:privateAccess SceneArtifact.decodeMission(changerBytes);
     check(changerDecoded.toolChanger != null && changerDecoded.toolChanger.initialToolId == "gripper"
       && changerDecoded.toolChanger.identityInputs[1] == "changer.id1"
       && changerDecoded.toolChanger.tools[1].identityCode == 2 && changerDecoded.steps[0].targetToolId == "screwdriver",
       "tool changer CAD interfaces, measured identity and change step round trip independently");
-    rejects(() -> @:privateAccess SceneArtifact.decodeMission(std.json.Json
-      .parse(changerJson.replace("\"identityCode\":2", "\"identityCode\":2.5")).unwrap()),
+    var changerJson = std.wire.JsonWire.encode(changerMission);
+    rejects(() -> std.wire.JsonWire
+      .decode<materia.project.SceneArtifact.SceneArtifactMission>(changerJson.replace('"6:identityCode",2',
+      '"6:identityCode",2.5')).unwrap(),
       "tool changer decoder rejects fractional physical identity codes");
     var noThreadForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement =
       {mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread};
@@ -2393,21 +2395,15 @@ class ProjectKitTests {
     check(chained.path.length == 2 && chained.path[1].normals[1][0] == -1.0 && chained.path[1].stop.position[1] == 0.06,
       "a chained weld keeps its segments");
     // A weld without a path is rejected.
-    var legacy = std.json.Json
-      .parse('{"seam":"plate:f3|upright:f7","joint":"fillet","metal":"plate","start":{"position":[0,0,0.01],"rotation":[0.96593,0,0,-0.25882]},'
+    var legacy =
+      '{"seam":"plate:f3|upright:f7","joint":"fillet","metal":"plate","start":{"position":[0,0,0.01],"rotation":[0.96593,0,0,-0.25882]},'
       + '"stop":{"position":[0.18,0,0.01],"rotation":[0.96593,0,0,-0.25882]},"normals":[[0,0,1],[0,-1,0]],"legSize":0.005,'
-      + '"process":{"wireSpeed":8,"voltage":24,"travelSpeed":0.01,"approach":0.05,"startDwell":0.2,"craterDwell":0.3,"burnback":0.1}}')
-      .unwrap();
+      + '"process":{"wireSpeed":8,"voltage":24,"travelSpeed":0.01,"approach":0.05,"startDwell":0.2,"craterDwell":0.3,"burnback":0.1}}';
     rejects(() -> {
-      @:privateAccess SceneArtifact.decodeMission(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("steps",
-          std.json.JsonValue.List([
-            std.json.JsonValue.Object(std.json.JsonObject.of([
-              new std.json.JsonField("kind", std.json.JsonValue.Text("weld")),
-              new std.json.JsonField("weld", legacy)
-            ]))
-          ]))
-      ])));
+      std.wire.JsonWire
+        .decode<materia.project.SceneArtifact.SceneArtifactMission>('{"version":1,"value":[["1:steps",[{"version":1,"value":[["1:kind","weld"],["7:weld",'
+        + legacy + ']]}]]]}')
+        .unwrap();
     }, "a weld without a path");
     function first(w:materia.project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact
       .SceneArtifactWeldSegment return w.path[0];
@@ -3069,6 +3065,36 @@ class ProjectKitTests {
     };
     check(foamDecoded.length == 2 && foamDecoded[0].physical.conductive == false
       && foamDecoded[1].physical.conductive == true, "material conductive flag survives typed wire round trip");
+    // Verify typed Result<SceneArtifactData, SceneArtifactError> decode seams.
+    var validBytes = SceneArtifact.encode(sceneData());
+    switch SceneArtifact.tryDecode(validBytes) {
+      case Ok(decoded): check(decoded.parts.length == 1, "tryDecode returns Ok for valid v52 artifact");
+      case Err(error): check(false, 'tryDecode failed on valid artifact: $error');
+    }
+    switch SceneArtifact.tryDecodeView(validBytes) {
+      case Ok(decoded): check(decoded.parts.length == 1, "tryDecodeView returns Ok for valid v52 artifact");
+      case Err(error): check(false, 'tryDecodeView failed on valid artifact: $error');
+    }
+    switch SceneArtifact.tryDecode(std.bytes.Bytes.ofString("BAD!")) {
+      case Err(InvalidHeader(_)): check(true, "tryDecode reports InvalidHeader on bad magic");
+      case other: check(false, 'expected InvalidHeader, got $other');
+    }
+    var badVersion = std.bytes.Bytes.alloc(validBytes.length);
+    badVersion.blit(0, validBytes, 0, validBytes.length);
+    badVersion.setInt32(4, SceneArtifact.VERSION - 1);
+    switch SceneArtifact.tryDecode(badVersion) {
+      case Err(UnsupportedVersion(found, expected)):
+        check(found == SceneArtifact.VERSION - 1 && expected == SceneArtifact.VERSION,
+          "tryDecode reports UnsupportedVersion with found and expected");
+      case other: check(false, 'expected UnsupportedVersion, got $other');
+    }
+    var truncated = std.bytes.Bytes.alloc(12);
+    truncated.blit(0, validBytes, 0, 12);
+    switch SceneArtifact.tryDecode(truncated) {
+      case Err(InvalidHeader(_) | MalformedData(_)):
+        check(true, "tryDecode rejects truncated artifact without throwing");
+      case other: check(false, 'expected truncation error, got $other');
+    }
     // Home switch limitOnceReferenced validation, codec round trip, and flattening.
     var switchFrame = AssemblyFrames.identity();
     var switchAssembly:AssemblyDefinition = {

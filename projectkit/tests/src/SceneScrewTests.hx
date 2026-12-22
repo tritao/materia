@@ -330,8 +330,7 @@ class SceneScrewTests {
     largePickup.x = 2147483648.0;
     var mission:materia.project.SceneArtifact.SceneArtifactMission = {steps: [{kind: "screw", screw: Single(large)}]};
     var encodedMission = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
-    var decodedMission = @:privateAccess materia.project.SceneArtifact
-      .decodeMission(std.json.Json.parse(SceneWireJson.preserveNumbers(encodedMission)).unwrap());
+    var decodedMission = @:privateAccess materia.project.SceneArtifact.decodeMission(encodedMission);
     var decodedJob = SceneScrewInvocation.job(decodedMission.steps[0].screw, decodedMission.steps);
     if (decodedJob == null) throw "Decoded mission lost its fastening";
     var decodedPickup = decodedJob.pickup;

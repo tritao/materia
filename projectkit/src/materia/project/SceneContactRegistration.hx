@@ -5,27 +5,27 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 
 /** Nominal polygonal CAD patches, including fixtures; lengths are metres in the named work frame. */
-typedef SceneContactFace = {
-  var member:String;
-  var face:String;
-  var target:Bool;
-  var normal:Array<Float>;
-  var centre:Array<Float>;
-  var chords:Array<Array<Array<Float>>>;
+@:wire typedef SceneContactFace = {
+  @:id(1) var member:String;
+  @:id(2) var face:String;
+  @:id(3) var target:Bool;
+  @:id(4) var normal:Array<Float>;
+  @:id(5) var centre:Array<Float>;
+  @:id(6) var chords:Array<Array<Array<Float>>>;
 }
 
 /** Contact registration after parking. Nominal is assembly_T_work; uncertainty rotates about the chassis origin. */
-typedef SceneContactWork = {
-  var frame:String;
-  var nominal:AssemblyFrame;
-  var translation:Array<Float>;
-  var rotation:Array<Float>;
+@:wire typedef SceneContactWork = {
+  @:id(1) var frame:String;
+  @:id(2) var nominal:AssemblyFrame;
+  @:id(3) var translation:Array<Float>;
+  @:id(4) var rotation:Array<Float>;
   /** Maximum total observation uncertainty after calibration and clock-age error, in metres. */
-  var measurementError:Float;
+  @:id(5) var measurementError:Float;
   /** Commissioned sensor-threshold uncertainty before acquisition-age error, in metres. */
-  var calibratedError:Float;
-  var contactOffset:Float;
-  var faces:Array<SceneContactFace>;
+  @:id(6) var calibratedError:Float;
+  @:id(7) var contactOffset:Float;
+  @:id(8) var faces:Array<SceneContactFace>;
 }
 
 /** Strict saved-data boundary; execution and uncertainty policies belong to ProcessKit. */

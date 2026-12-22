@@ -1,11 +1,11 @@
 package materia.project;
 
 /** Explicit ideal-seal assumptions in kPa below ambient; neither value is a cup holding rating. */
-typedef SceneArtifactSuction = {
-  var sealedVacuumKpa:Float;
-  var graspThresholdKpa:Float;
+@:wire typedef SceneArtifactSuction = {
+  @:id(1) var sealedVacuumKpa:Float;
+  @:id(2) var graspThresholdKpa:Float;
   /** Planned pickup penetration past the authored grasp datum, in metres. */
-  var pickupPressDepthMetres:Float;
+  @:id(3) var pickupPressDepthMetres:Float;
 }
 
 class SuctionModels {
