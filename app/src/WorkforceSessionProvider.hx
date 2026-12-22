@@ -54,7 +54,7 @@ class WorkforceSessionProvider implements SessionProvider {
     var scene = build.get(AppSessionProviders.SCENE);
     if (scene == null) throw "Workers need the editor scene";
     var environmentRecords = scene.records();
-    environmentRecords.sort((a, b) -> Reflect.compare(a.id, b.id));
+    environmentRecords.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var objectsById:Map<String, SimObject> = new Map();
     for (entry in build.objects) objectsById.set(entry.id, entry.object);
     var workforce = HumanWorkforce.build(build.session,

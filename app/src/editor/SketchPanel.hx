@@ -110,7 +110,7 @@ import haxeon.ui.widgets.text.TextField;
       result.push(sectionHeader(app, "list", "CONSTRAINT LIST (" + constraints.length + ")"));
       var shown = 0;
       for (constraint in constraints) {
-        if (StringTools.startsWith(constraint.id, "ext.")) continue;
+        if (constraint.id.startsWith("ext.")) continue;
         if (shown++ >= LIST_LIMIT) break;
         var id = constraint.id;
         var row = new Button(describe(constraint), null, () -> {
@@ -176,7 +176,7 @@ import haxeon.ui.widgets.text.TextField;
     var hiding = false;
     for (row in all) {
       var key = row.key.rawValue;
-      if (StringTools.startsWith(key, "sketch-section-")) {
+      if (key.startsWith("sketch-section-")) {
         hiding = app.sketchFolded.exists(key.substr("sketch-section-".length));
         result.push(row);
       } else if (!hiding) {

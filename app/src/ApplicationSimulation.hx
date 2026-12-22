@@ -437,7 +437,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         control.throwIfCancelled();
         control.phase("Building environment");
       }
-      environmentRecords.sort((a, b) -> Reflect.compare(a.id, b.id));
+      environmentRecords.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       var customMaterials = session == null ? null : session.customMaterials;
       var assemblyOwned = new Map<String, Bool>();
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);

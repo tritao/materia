@@ -28,8 +28,8 @@ class MissionStatusView {
     rows.push(new Keyed("status",
       new Text(state.status,
       null,
-      (state.progress != null && state.progress.phase == "failed") || StringTools.startsWith(state.machiningStatus,
-      "Failed") ? tokens.danger : tokens.textPrimary,
+      (state.progress != null && state.progress.phase == "failed")
+      || state.machiningStatus.startsWith("Failed") ? tokens.danger : tokens.textPrimary,
       TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     if (state.machiningPreview) rows.push(new Keyed("preview",
       new Text("Kinematic preview · motor loads are not qualified.",

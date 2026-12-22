@@ -357,7 +357,7 @@ typedef ExampleEntry = {
     try {
       var root = Json.parse(std.fs.Files.readText(projectPath).unwrap()).unwrap().asObject();
       var name = root == null ? null : root.string("name");
-      if (name != null && StringTools.trim(name).length > 0) return name;
+      if (name != null && name.trim().length > 0) return name;
     } catch (_:Dynamic) {}
     var folder = std.fs.Path.of(({var _p = std.fs.Path.of(projectPath).parent();
     _p == null ? "" : _p.toString();

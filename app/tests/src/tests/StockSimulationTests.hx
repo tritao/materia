@@ -58,7 +58,7 @@ class StockSimulationTests {
       var pocketX = -0.0151, pocketY = 0.0001;
       check(scene.selectAtRay(pocketX, pocketY, 1, 0, 0, -1) == id, "a ray onto the pocket floor hits the stock");
       var picked = text(scene, "Picked surface");
-      check(StringTools.startsWith(picked, "Operation 1 · line "), 'the pocket floor names its operation: $picked');
+      check(picked.startsWith("Operation 1 · line "), 'the pocket floor names its operation: $picked');
       var line = Std.parseInt(picked.substring("Operation 1 · line ".length, picked.indexOf(":")));
       check(line != null && line > 1 && line <= simulation.gcode.length, "the picked line is in the program");
       check(picked.indexOf("G") > 0, "the picked surface shows its G-code line");

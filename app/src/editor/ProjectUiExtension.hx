@@ -93,7 +93,7 @@ class ProjectUiExtension {
   }
 
   public function select(sceneId:String):Void {
-    if (sceneId == null || !StringTools.startsWith(sceneId, "project:")) {
+    if (sceneId == null || !sceneId.startsWith("project:")) {
       lastSelection = "";
       return;
     }
@@ -181,13 +181,13 @@ class ProjectUiExtension {
   static function requiredText(value:Dynamic, field:String):String {
     var result:Dynamic = Reflect.field(value, field);
     if (!Std.isOfType(result,
-      String) || StringTools.trim(result).length == 0) throw 'Project UI extension needs "$field"';
+      String) || result.trim().length == 0) throw 'Project UI extension needs "$field"';
     return result;
   }
 
   static function requiredPath(root:std.fs.Path, value:Dynamic):std.fs.Path {
     if (!Std.isOfType(value,
-      String) || StringTools.trim(value).length == 0) throw "Project UI extension needs a file path";
+      String) || value.trim().length == 0) throw "Project UI extension needs a file path";
     var path = std.fs.Path.of(value);
     return path.isAbsolute() ? path : root.join(path);
   }

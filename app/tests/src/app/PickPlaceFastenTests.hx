@@ -176,8 +176,7 @@ import robotkit.world.RobotWorld;
             if (Sys.getEnv("PICK_PLACE_TRACE") == "1") {
               var snapshot = handling.robot.runtime.snapshot();
               printProgress('Assembly handling joints: ${materia.project.CanonicalJson.write(snapshot.q.toArray())}');
-              for (frame in snapshot.sensors.toArray()) if (StringTools.contains(frame.sensorId,
-                "gripper"))
+              for (frame in snapshot.sensors.toArray()) if (frame.sensorId.contains("gripper"))
                 printProgress('Assembly handling sensor ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
             }
             nextProgress += tracePeriod;
@@ -217,8 +216,7 @@ import robotkit.world.RobotWorld;
           for (name in ["work/plate",
             "work/flange/housing"])
             printProgress('Assembly failure body $name: ${materia.project.CanonicalJson.write(handling.assemblyParts.get("project:"+name).pose())}');
-          for (frame in handling.robot.runtime.snapshot().sensors.toArray()) if (StringTools.contains(frame.sensorId,
-            "gripper"))
+          for (frame in handling.robot.runtime.snapshot().sensors.toArray()) if (frame.sensorId.contains("gripper"))
             printProgress('Assembly failure sensor ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
           printProgress('Assembly failure contacts: ${materia.project.CanonicalJson.write(handling.simulation.robotContacts(handling.robot.runtime))}');
           throw 'Assembly cell incomplete on backend $backend at ${clock.simulationTime()}: handling step ${handling.stepIndex} ${handling.failure}; fastening step ${fastening.stepIndex} ${fastening.failure}';
@@ -330,16 +328,14 @@ import robotkit.world.RobotWorld;
         if (tracing && clock.simulationTime() >= nextTrace && mission.stepIndex <= 1) {
           var snapshot = mission.robot.runtime.snapshot();
           var jaw = [for (index in 0...mission.robot.model.joints.length)
-            if (StringTools.contains(mission.robot.model.joints[index].name,
-            "gripperB/jaw")) {
+            if (mission.robot.model.joints[index].name.contains("gripperB/jaw")) {
               name: mission.robot.model.joints[index].name, q: snapshot.q.get(index)
             }];
-          var bits = [for (frame in snapshot.sensors.toArray()) if (StringTools.contains(frame.sensorId, "gripperB")) {
+          var bits = [for (frame in snapshot.sensors.toArray()) if (frame.sensorId.contains("gripperB")) {
             name: frame.sensorId, value: frame.values.length == 0 ? -1.0 : frame.values.get(0)
           }];
           var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
-          if (tools != null) for (gripper in tools.grippers) if (StringTools.contains(gripper.graspSensor,
-            "gripperB")) {
+          if (tools != null) for (gripper in tools.grippers) if (gripper.graspSensor.contains("gripperB")) {
             var contacts = [for (contact in mission.simulation.robotContacts(gripper.runtime)) if (contact.active
               && gripper.contactLinks.indexOf(contact.linkIndex) >= 0) {
                 link: contact.linkIndex,
@@ -353,8 +349,7 @@ import robotkit.world.RobotWorld;
       if (!mission.finished || mission.failure != null) {
         var tcp = @:privateAccess mission.toolContact("handling/tool/gripperB/body.close");
         printProgress('Unload diagnostic plate=${materia.project.CanonicalJson.write(plate.pose())}, TCP=${tcp.toArray()}');
-        for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (StringTools.contains(frame.sensorId,
-          "gripperB"))
+        for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (frame.sensorId.contains("gripperB"))
           printProgress('Unload diagnostic ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
         throw 'Unload diagnostic failed at step ${mission.stepIndex}: ${mission.failure}';
       }

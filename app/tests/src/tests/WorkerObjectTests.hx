@@ -81,7 +81,7 @@ class WorkerObjectTests {
         });
       app.editor.HumanWorkerKind.selectStep(workerId, 1);
       var action:Null<haxeon.ui.properties.PropertyDescriptor> = null;
-      for (field in app.scene.properties()) if (StringTools.endsWith(field.id, "worker-step-1-action")) action = field;
+      for (field in app.scene.properties()) if (field.id.endsWith("worker-step-1-action")) action = field;
       if (action == null) throw "Missing second worker step action";
       switch new PropertyBinding(action, app.scene.context()).apply(PropertyValue.Enum("place")) {
         case Rejected(message):

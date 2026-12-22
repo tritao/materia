@@ -91,7 +91,7 @@ class CadExtrusionModel extends CadImportedModel {
       var result = new CadExtrusionModel(document);
       if (result.supplierHardware() == null) {
         var type = document.definition(result.instance().definitionId).recipe;
-        if (!StringTools.startsWith(type, "machinekit.extrusion.")) throw "Not an extrusion library recipe";
+        if (!type.startsWith("machinekit.extrusion.")) throw "Not an extrusion library recipe";
       }
       result.slotMate();
       return result;

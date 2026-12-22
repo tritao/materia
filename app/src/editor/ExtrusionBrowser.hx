@@ -52,16 +52,16 @@ class ExtrusionBrowser implements Observable {
     if (text.length == 0) return false;
     var index = 0, digits = 0;
     while (index < text.length) {
-      var code = StringTools.fastCodeAt(text, index);
+      var code = text.charCodeAt(index);
       if (code >= "0".code && code <= "9".code) {
         digits++;
         index++;
       } else break;
     }
-    if (index < text.length && StringTools.fastCodeAt(text, index) == ".".code) {
+    if (index < text.length && text.charCodeAt(index) == ".".code) {
       index++;
       while (index < text.length) {
-        var code = StringTools.fastCodeAt(text, index);
+        var code = text.charCodeAt(index);
         if (code >= "0".code && code <= "9".code) {
           digits++;
           index++;
@@ -71,16 +71,16 @@ class ExtrusionBrowser implements Observable {
     if (digits == 0) return false;
     if (index == text.length) return true;
     if (!allowExponent) return false;
-    var exp = StringTools.fastCodeAt(text, index);
+    var exp = text.charCodeAt(index);
     if (exp != "e".code && exp != "E".code) return false;
     index++;
     if (index < text.length) {
-      var sign = StringTools.fastCodeAt(text, index);
+      var sign = text.charCodeAt(index);
       if (sign == "+".code || sign == "-".code) index++;
     }
     var expDigits = 0;
     while (index < text.length) {
-      var code = StringTools.fastCodeAt(text, index);
+      var code = text.charCodeAt(index);
       if (code >= "0".code && code <= "9".code) {
         expDigits++;
         index++;
@@ -92,19 +92,19 @@ class ExtrusionBrowser implements Observable {
   static function isUnsignedInteger(text:String):Bool {
     if (text.length == 0) return false;
     for (i in 0...text.length) {
-      var code = StringTools.fastCodeAt(text, i);
+      var code = text.charCodeAt(i);
       if (code < "0".code || code > "9".code) return false;
     }
     return true;
   }
 
   static function splitWords(text:String):Array<String> {
-    var trimmed = StringTools.trim(text).toLowerCase();
+    var trimmed = text.trim().toLowerCase();
     if (trimmed.length == 0) return [];
     var result:Array<String> = [];
     var start = -1;
     for (i in 0...trimmed.length) {
-      var code = StringTools.fastCodeAt(trimmed, i);
+      var code = trimmed.charCodeAt(i);
       var space = code == 32 || code == 9 || code == 10 || code == 13;
       if (space) {
         if (start >= 0) {
@@ -142,7 +142,7 @@ class ExtrusionBrowser implements Observable {
   public function frame():machinekit.extrusion.ExtrusionFrameBuilder {
     var numbers:Array<Float> = [];
     for (text in [frameWidth, frameDepth, frameHeight]) {
-      if (!isUnsignedDecimal(StringTools.trim(text), false)) throw "Enter frame dimensions in mm";
+      if (!isUnsignedDecimal(text.trim(), false)) throw "Enter frame dimensions in mm";
       numbers.push(Std.parseFloat(text));
     }
     return new machinekit.extrusion.ExtrusionFrameBuilder(frameProfile, numbers[0], numbers[1], numbers[2]);
@@ -150,22 +150,22 @@ class ExtrusionBrowser implements Observable {
 
   public function stockPlan(schedule:machinekit.extrusion.ExtrusionSchedule):machinekit.extrusion.ExtrusionStockPlan {
     function number(text:String):Float {
-      if (!isUnsignedDecimal(StringTools.trim(text), false)) throw "Enter stock dimensions in mm";
+      if (!isUnsignedDecimal(text.trim(), false)) throw "Enter stock dimensions in mm";
       var result = Std.parseFloat(text);
       if (!Math.isFinite(result)) throw "Stock dimensions must be finite";
       return result;
     }
     var stocks = [for (text in stockLengths.split(",")) number(text)];
     var offcuts:Array<machinekit.extrusion.ExtrusionStockPlan.ExtrusionOffcut> = [];
-    if (StringTools.trim(stockOffcuts) != "") for (record in stockOffcuts.split(";")) {
+    if (stockOffcuts.trim() != "") for (record in stockOffcuts.split(";")) {
       var fields = record.split(":");
-      if (fields.length != 3 || !isUnsignedInteger(StringTools.trim(fields[2])))
+      if (fields.length != 3 || !isUnsignedInteger(fields[2].trim()))
         throw "Offcuts: profile:length:quantity, separated by semicolons";
-      var countValue = Std.parseFloat(StringTools.trim(fields[2]));
+      var countValue = Std.parseFloat(fields[2].trim());
       if (!Math.isFinite(countValue) || countValue < 1 || countValue > 100000)
         throw "Offcut quantities must be between 1 and 100000";
       var count = Std.int(countValue);
-      offcuts.push({profile: StringTools.trim(fields[0]), length: number(fields[1]), quantity: count});
+      offcuts.push({profile: fields[0].trim(), length: number(fields[1]), quantity: count});
     }
     var profiles = [for (line in schedule.cutList()) line.profile];
     for (offcut in offcuts) if (profiles.indexOf(offcut.profile) < 0)
@@ -216,7 +216,7 @@ class ExtrusionBrowser implements Observable {
   }
 
   public function length():Float {
-    var text = StringTools.trim(lengthText);
+    var text = lengthText.trim();
     if (!isUnsignedDecimal(text, true)) throw "Enter a positive cut length in mm";
     var value = Std.parseFloat(text);
     if (!Math.isFinite(value) || value <= 0) throw "Enter a positive cut length in mm";
@@ -282,7 +282,7 @@ class ExtrusionBrowser implements Observable {
       scene.extrusionPlacement.frame(accessory(), spec);
       return spec;
     }
-    if (!isUnsignedDecimal(StringTools.trim(mountDistance), true))
+    if (!isUnsignedDecimal(mountDistance.trim(), true))
       throw "Enter a distance from the profile start in mm";
     var spec:ExtrusionSlotMate = {
       parent: mountTarget,

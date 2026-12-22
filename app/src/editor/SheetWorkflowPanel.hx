@@ -166,7 +166,7 @@ import app.Main.ReferenceEditorApp;
     }))], ReferenceEditorApp.actionRowStyle())));
     operationsChildren.push(new Keyed("confirm-actions",
       new Row([new Keyed("confirm", button(app, "Confirm completed cutting", () -> {
-        var timestamp = Std.string(Date.now().getTime());
+        var timestamp = Std.string(std.time.DateTime.now().unixSeconds() * 1000.0);
         var id = "cut-" + selectedPlanId + "-" + timestamp;
         var execution = inventory.execute(selectedPlanId, selectedPieceId, id, true);
         app.log("Recorded "

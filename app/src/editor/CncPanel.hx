@@ -306,7 +306,7 @@ private class GcodeListModel implements ListViewModel {
     style.height = LayoutAxis.fixed(CncPanel.ROW_HEIGHT);
     style.padding = new Insets(6.0, 2.0, 6.0, 2.0);
     if (index + 1 == running && tint != null) style.background = tint;
-    return new Text(StringTools.lpad(Std.string(index + 1), " ", 5) + "  " + lines[index], style);
+    return new Text(Std.string(index + 1).padStart(5, " ") + "  " + lines[index], style);
   }
 }
 

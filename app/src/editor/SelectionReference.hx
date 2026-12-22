@@ -62,5 +62,5 @@ class SelectionReference {
   }
 
   static function singleLine(value:String):String
-    return StringTools.replace(StringTools.replace(value, "\r", "\\r"), "\n", "\\n");
+    return value.replace("\r", "\\r").replace("\n", "\\n");
 }

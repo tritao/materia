@@ -132,7 +132,7 @@ class SceneCodec {
     if (version != 2) throw "Unsupported generated project record version";
     var reference = stringField(value, "reference");
     var variantId = optionalText(value, "variantId");
-    if (variantId != null && (StringTools.trim(variantId).length == 0
+    if (variantId != null && (variantId.trim().length == 0
       || variantId.length > 500 || containsNul(variantId))) throw "Invalid project variant ID";
     if (Reflect.hasField(value, "jobId")) throw 'Removed project field "jobId"; select a variant with "variantId"';
     for (name in ["initialView", "inspectionCameras",
@@ -178,7 +178,7 @@ class SceneCodec {
     }
     var removedIds:Array<String> = [];
     for (item in removedValues) {
-      if (!Std.isOfType(item, String) || StringTools.trim(cast item).length == 0
+      if (!Std.isOfType(item, String) || (cast item).trim().length == 0
         || containsNul(cast item)) throw "Invalid generated project removal ID";
       var id:String = cast item;
       if (seen.exists(id)) throw "Duplicate generated project edit ID";
@@ -461,7 +461,7 @@ class SceneCodec {
     var data = field(value, name);
     if (!Std.isOfType(data, String)) throw "Scene field must be text: " + name;
     var result:String = cast data;
-    if (StringTools.trim(result).length == 0
+    if (result.trim().length == 0
       || containsNul(result)) throw "Scene field cannot be empty or contain NUL: " + name;
     return result;
   }
@@ -511,7 +511,7 @@ class SceneCodec {
     for (item in items) {
       if (!Std.isOfType(item, String)) throw 'Scene field entries must be text: $name';
       var id:String = cast item;
-      if (StringTools.trim(id).length == 0
+      if (id.trim().length == 0
         || containsNul(id) || seen.exists(id)) throw 'Scene field contains an invalid or duplicate entry: $name';
       seen.set(id, true);
       result.push(id);

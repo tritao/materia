@@ -7,7 +7,7 @@ import std.text.StringBuilder;
 class ReferenceArmsApplicationTests {
   static function digest(path:String):String {
     var hash = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), out = new StringBuilder();
-    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
   static function check(condition:Bool, message:String):Void {
@@ -238,14 +238,14 @@ class ReferenceArmsApplicationTests {
       if (definition == null) throw "Comparison scene is missing its assembly definition";
       var moving = [for (joint in definition.joints) if (joint.type != "fixed") joint];
       check(moving.length == 18, "Combined scene must retain eighteen moving joints");
-      var ours = [for (joint in moving) if (StringTools.startsWith(joint.id, "zeroerr/")) joint];
+      var ours = [for (joint in moving) if (joint.id.startsWith("zeroerr/")) joint];
       check(ours.length == 6, "Combined scene must retain our six joints");
       for (joint in ours) check(joint.passive == true, "Comparison must preserve passive prototype joints");
       var planning:Dynamic =
         cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
         .readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap());
       for (id in ["j3", "j4"]) {
-        var restricted = [for (joint in ours) if (StringTools.endsWith(joint.id, "/" + id)) joint];
+        var restricted = [for (joint in ours) if (joint.id.endsWith("/" + id)) joint];
         var range:Array<Float> = Reflect.field(planning.limitsDeg, id);
         check(restricted.length == 1, "Comparison needs the restricted joint");
         var lower:Float = cast restricted[0].limits.lower, upper:Float = cast restricted[0].limits.upper;
@@ -272,7 +272,7 @@ class ReferenceArmsApplicationTests {
           cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
           .readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap());
         for (name in ["j3", "j4"]) {
-          var restricted = [for (joint in moving) if (StringTools.endsWith(joint.id, "/" + name)) joint];
+          var restricted = [for (joint in moving) if (joint.id.endsWith("/" + name)) joint];
           var range:Array<Float> = Reflect.field(planning.limitsDeg, name);
           check(restricted.length == 1, "Registered scene needs the restricted joint");
           var lower:Float = cast restricted[0].limits.lower, upper:Float = cast restricted[0].limits.upper;

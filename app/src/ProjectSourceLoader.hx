@@ -5,7 +5,7 @@ import std.bytes.Bytes;
 
 /** Selects the artifact producer. Shared materialization never interprets source paths. */
 class ProjectSourceLoader {
-  public static function isPrebuilt(path:String):Bool return StringTools.endsWith(path.toLowerCase(), ".mtrg");
+  public static function isPrebuilt(path:String):Bool return path.toLowerCase().endsWith(".mtrg");
 
   public static function executionRequirement(path:String, ?variantId:String):ProjectExecutionRequirement {
     if (!isPrebuilt(path)) return MateriaProjectRunner.executionRequirement(path, variantId);

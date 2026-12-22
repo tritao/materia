@@ -289,7 +289,7 @@ class ManipulatorProjectTests {
           var key = homeView.homingAxis() + ":" + homeView.homingStatus();
           homingPhases.set(key, (homingPhases.exists(key) ? homingPhases.get(key) : 0.0) + simulation.timestep);
         }
-        var before = hl.Gc.totalAllocated();
+        var before = std.memory.Collector.allocatedBytes().toFloat();
         var priorPlan = motion.executor.plan;
         if (paced) {
           simulation.runTicks(1);
@@ -301,7 +301,7 @@ class ManipulatorProjectTests {
         } else simulation.step();
         var currentHandling = handlingRunner(mission, handlingChannel);
         motion = currentHandling.motion;
-        var allocated = hl.Gc.totalAllocated() - before;
+        var allocated = std.memory.Collector.allocatedBytes().toFloat() - before;
         ticks++;
         if (mission.failure != null) {
           var failed = mission.robot.runtime.snapshot();
@@ -431,7 +431,7 @@ class ManipulatorProjectTests {
       check(measuredTicks > 0 && bytes / measuredTicks < 200000,
         "picker allocates below its assumed 200 KB execution-tick budget");
       var phaseNames = [for (key in homingPhases.keys()) key];
-      phaseNames.sort(Reflect.compare);
+      std.Comparison.sort(phaseNames);
       for (key in phaseNames) Sys.println("picker homing " + key + ": " + homingPhases.get(key) + " s");
       Sys.println((yaw ? "gantry C-head yaw picker mission: " : "gantry picker mission: ")
         + simulation.activeSession().simulationTime() + " s, six cartons; homing " + mission.homingSeconds
@@ -916,8 +916,8 @@ class ManipulatorProjectTests {
       return found[0];
     }
     var startPoses = simulation.capturePresentationSnapshot().environment;
-    check([for (entry in startPoses) if (StringTools.startsWith(entry.id,
-      "project:")) entry].length == definition.occurrences.length,
+    check([for (entry in startPoses) if (entry.id.startsWith("project:")) entry].length
+      == definition.occurrences.length,
       "robot arm publishes a pose for every part, tool and free workpiece included");
     var startWork = pose("project:workpiece").position.copy();
     var lift = 0.0, lastDone = 0, log:Array<String> = [];

@@ -132,7 +132,7 @@ import materia.project.SceneArtifact;
     var pending = editor.projectVariants.snapshot();
     check(UiQuery.find(editor.submit(frame), "Opening large") != null,
       "variant loading is visible in shared editor chrome without its chooser");
-    check(!pending.switchAllowed && StringTools.startsWith(pending.status, "Opening large · "),
+    check(!pending.switchAllowed && pending.status.startsWith("Opening large · "),
       "pending selection reports target and locks chooser");
     var loadingUi =
       editor.ui.submit(new ContextView(context -> editor.viewportWithControls(context, new Text("Scene"), 800)),

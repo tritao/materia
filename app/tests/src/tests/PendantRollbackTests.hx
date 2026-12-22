@@ -47,8 +47,8 @@ import nativekit.scene.GeometryData;
         later:Null<materia.project.SceneSourceMap.SceneSourceFeature> = null;
       for (feature in map.features) {
         if (feature.occurrence != "case/plate") continue;
-        if (base == null && StringTools.endsWith(feature.label, "Face plate")) base = feature;
-        if (later == null && StringTools.startsWith(feature.label, "Bosses · ")) later = feature;
+        if (base == null && feature.label.endsWith("Face plate")) base = feature;
+        if (later == null && feature.label.startsWith("Bosses · ")) later = feature;
       }
       if (base == null || later == null) throw "The plate has a base step and a later step";
       var baseId = base.id, laterLabel = later.label, laterFaces = later.faces.copy(), baseFaces = base.faces.copy();
@@ -65,7 +65,7 @@ import nativekit.scene.GeometryData;
       check(Math.abs(rolledZ.low - (0.0 - centre[2]) * scale) < 1e-6 && Math.abs(rolledZ.high - (3.0 - centre[2])
         * scale) < 1e-6, "The earlier shape sits in the static geometry's frame: " + rolledZ.low + ".." + rolledZ.high);
       check(fullZ.low < rolledZ.low - 1e-6, "The full plate reaches below the base, where the bosses are");
-      check(StringTools.startsWith(later.label, "Rolled back · ") && later.faces.length == 0,
+      check(later.label.startsWith("Rolled back · ") && later.faces.length == 0,
         "Later steps are marked and own no faces");
       var shown = scene.histories.session(plate).copyPublishedShape();
       var shownFaces = shown.subshapeCount(CadKit.ShapeKind.Face);

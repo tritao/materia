@@ -53,8 +53,7 @@ class AssemblyRobotBuilder {
     if (mobile != null && mobile.robot != null) {
       var prefix = mobile.robot + "/";
       for (occurrence in materia.assembly.AssemblyDefinitionFlattener.flatten(assembly).occurrences)
-        if (!StringTools.startsWith(occurrence.id,
-          prefix)) result.set(occurrence.id,
+        if (!occurrence.id.startsWith(prefix)) result.set(occurrence.id,
           true);
     }
     return result;

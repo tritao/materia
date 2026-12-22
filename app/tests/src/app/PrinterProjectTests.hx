@@ -129,7 +129,7 @@ class PrinterProjectTests {
     check(leaders.get("pulleyA-turn") == 2 && leaders.get("pulleyB-turn") == 2 && leaders.get("idlerAStart-turn") == 1,
       "each belt motor's pulley follows two axes, a gantry idler one");
     var homes = [for (contact in model.switches) if (contact.role == "home") contact.joint];
-    homes.sort(Reflect.compare);
+    std.Comparison.sort(homes);
     check(homes.join(",") == "x,y,z", 'the printer has home switches on x, y and z, got $homes');
     var compiled = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     check(compiled.couplings.length == model.couplings.length, "the runtime blueprint carries every coupling");
@@ -1041,7 +1041,7 @@ class PrinterProjectTests {
 
   static function median(values:Array<Float>):Float {
     var sorted = values.copy();
-    sorted.sort(Reflect.compare);
+    std.Comparison.sort(sorted);
     return sorted.length == 0 ? Math.NaN : sorted[sorted.length >> 1];
   }
 

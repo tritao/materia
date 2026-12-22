@@ -20,7 +20,7 @@ class SheetMetalAuthoring {
   public var angleDegrees:String = "90";
   public function new() {}
   public static function number(value:String, label:String):Float {
-    var text = StringTools.trim(value);
+    var text = value.trim();
     var index = 0;
     if (text.charAt(index) == "+" || text.charAt(index) == "-") index++;
     var digits = 0;
@@ -61,7 +61,7 @@ class SheetMetalAuthoring {
   public function flangeRadius():Millimetres return Millimetres.of(number(radius, "Inner radius"));
 
   public function stock(?customMaterials:Array<MaterialDef>):SheetMaterial {
-    if (StringTools.trim(materialId).length == 0) throw "Choose a material identity";
+    if (materialId.trim().length == 0) throw "Choose a material identity";
     var definition = MaterialLibrary.get(materialId);
     if (definition == null && customMaterials
       != null) for (candidate in customMaterials) if (candidate.id == materialId) definition = candidate;
@@ -71,7 +71,7 @@ class SheetMetalAuthoring {
       var stock = SheetMaterial.fromDefinition(definition,
         number(thickness, "Thickness"),
         defaults.grain ? Degrees.of(number(grainDegrees, "Rolling direction")).toRadians().value : null);
-      if (StringTools.trim(kFactor).length == 0) return stock;
+      if (kFactor.trim().length == 0) return stock;
       return new SheetMaterial(stock.id,
         stock.thickness,
         BendRule.KFactor(new KFactorTable([0], [number(kFactor, "ANSI K factor")])),

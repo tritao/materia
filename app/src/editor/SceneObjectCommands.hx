@@ -11,7 +11,7 @@ import haxeon.ui.core.UiKey;
   /** The step row selected in the tree (`occurrence#featureId`), or null when something else is. */
   static function selectedStep(app:ReferenceEditorApp):Null<String> {
     var key = app.treeModel == null ? null : app.treeModel.selectionKey();
-    return key != null && StringTools.startsWith(key, "source:") ? key.substr("source:".length) : null;
+    return key != null && key.startsWith("source:") ? key.substr("source:".length) : null;
   }
 
   public static function install(app:ReferenceEditorApp):Void {

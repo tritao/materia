@@ -27,8 +27,7 @@ class ProjectLoadingTests {
 
   static function files(root:String,
       extension:String):Array<String> return [for (name in [for (_e in std.fs.Files.list(root).unwrap()) _e.name])
-    if (StringTools.endsWith(name,
-    extension)) root + "/" + name];
+    if (name.endsWith(extension)) root + "/" + name];
 
   /** The store's entries are `<sha256>.memo` files: an 8-byte frame, then the payload. Which kind one is shows in its first bytes. */
   static function kindOf(path:String):String {
@@ -626,7 +625,7 @@ class ProjectLoadingTests {
       std.fs.Files.writeText(data, "other").unwrap();
       check(MateriaProjectRunner.loadProject(manifest).recipeDocument == "other-v1",
         "same-size declared input edit invalidates output");
-      std.fs.Files.writeText(root + "/LoadingPreview.hx", StringTools.replace(source, "-v1", "-v2")).unwrap();
+      std.fs.Files.writeText(root + "/LoadingPreview.hx", source.replace("-v1", "-v2")).unwrap();
       var editControl = new ProjectLoadControl();
       check(MateriaProjectRunner.loadProject(manifest, null, editControl).recipeDocument == "other-v2",
         "same-size source edit invalidates code and output");

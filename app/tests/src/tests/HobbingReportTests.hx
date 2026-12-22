@@ -80,7 +80,7 @@ import haxeon.ui.host.*;
     root.walk(node -> {
       var semantics = node.semantics;
       var label = semantics == null ? null : semantics.label;
-      if (label != null && StringTools.endsWith(label, "filtered deviations")) out.push(node);
+      if (label != null && label.endsWith("filtered deviations")) out.push(node);
     });
     return out;
   }

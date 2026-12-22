@@ -310,8 +310,8 @@ class MachiningProjectTests {
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "hobber has no assembly definition";
     // The external electrical rack: the panel, its supply and every drive's driver.
-    var drivers = [for (o in definition.occurrences) if (StringTools.startsWith(o.id, "machine/")
-      && StringTools.endsWith(o.id, "-driver")) o.id.substr("machine/".length)];
+    var drivers = [for (o in definition.occurrences) if (o.id.startsWith("machine/")
+      && o.id.endsWith("-driver")) o.id.substr("machine/".length)];
     for (axis in ["Xdrive-driver", "Ydrive-driver", "Zdrive-driver"]) check(drivers.indexOf(axis) >= 0,
       'hobber has the $axis driver (${drivers.join(", ")})');
     for (id in ["electricalPanel", "powerSupply"].concat(drivers)) {
@@ -416,7 +416,7 @@ class MachiningProjectTests {
     var processOwned = blueprint.processJoints();
     var processNames =
       [for (index in 0...model.joints.length) if (processOwned[index]) Std.string(model.joints[index].id)];
-    processNames.sort(Reflect.compare);
+    std.Comparison.sort(processNames);
     check(processNames.join(",") == "spindle-motor-turn,spindle-turn",
       "the spindle motor and belt-coupled cartridge both reject controller position targets");
     check(blueprint.servoStabilityInterval() > 0 && Math.isFinite(blueprint.servoStabilityInterval()),
@@ -460,7 +460,7 @@ class MachiningProjectTests {
       var player = CncSessionProvider.player(simulation);
       if (player == null) throw "Mill has no CNC player";
       simulation.step(); // Compile and initialise before counting steady runtime allocations, as on the router.
-      var allocated = hl.Gc.totalAllocated(), ticks = 0;
+      var allocated = std.memory.Collector.allocatedBytes().toFloat(), ticks = 0;
       while (player.passes == 0 && simulation.activeSession().simulationTime() < 600 && ticks++ < 1000000) {
         simulation.step();
         var failure = CncSessionProvider.failure(simulation);
@@ -470,7 +470,7 @@ class MachiningProjectTests {
             + [for (i in 0...model.joints.length) '${model.joints[i].id}=${observed.positions.get(i)}'].join(", ");
         }
       }
-      var bytes = (hl.Gc.totalAllocated() - allocated) / ticks;
+      var bytes = (std.memory.Collector.allocatedBytes().toFloat() - allocated) / ticks;
       var finishedState = simulation.snapshot().robots()[0];
       check(player.passes == 1,
         'mill completes one pass at ${simulation.activeSession().simulationTime()} s; velocities ' + [for (i in 0
@@ -1135,7 +1135,7 @@ class MachiningProjectTests {
     var axes = [for (joint in model.joints) if (joint.type == JointType.Prismatic) joint];
     check([for (joint in axes) Std.string(joint.id)].join(",") == "y,x,z", 'the $kind simulates axes y, x and z');
     var leads = [for (coupling in model.couplings) '${coupling.leader}:${Math.round(Math.abs(coupling.ratio))}'];
-    leads.sort(Reflect.compare);
+    std.Comparison.sort(leads);
     if (belts) {
       // Pulley and idler on x, a pair on each Y belt, and the Z screw; 1 / 6.366 mm is 157 rad per metre.
       check(leads.join(",") == "x:157,x:157,y:157,y:157,y:157,y:157,z:3142",
@@ -1252,7 +1252,8 @@ class MachiningProjectTests {
     var lastHomingSeconds = player.homingSeconds, machiningReference = false;
     var lowest = 0.0, steps = 0, stepping = 0.0, tools:Array<Int> = [player.loadedTool];
     // Allocation is counted, not timed, so it holds whatever else the machine is doing.
-    var allocatedBefore = hl.Gc.totalAllocated(), collectionsBefore = hl.Gc.collections();
+    var allocatedBefore = std.memory.Collector.allocatedBytes().toFloat(),
+      collectionsBefore = std.memory.Collector.collections().toFloat();
     while (player.passes == 0 && simulation.activeSession().simulationTime() < 600.0 && steps++ < 1000000) {
       var before = Sys.time();
       simulation.step();
@@ -1284,8 +1285,8 @@ class MachiningProjectTests {
     }
     check(player.passes == 1,
       'the $kind finishes its program: total=${simulation.activeSession().simulationTime()} s, homing=${player.homingSeconds} s, line=${player.currentLine}, homingStatus=${@:privateAccess player.homing.homingStatus()}');
-    var allocatedPerTick = (hl.Gc.totalAllocated() - allocatedBefore) / steps;
-    var collections = hl.Gc.collections() - collectionsBefore;
+    var allocatedPerTick = (std.memory.Collector.allocatedBytes().toFloat() - allocatedBefore) / steps;
+    var collections = std.memory.Collector.collections().toFloat() - collectionsBefore;
     // About 46 KB a tick when measured (2026-10-02, sensor values pooled per snapshot): mostly robot snapshots, then the stock's cut moves.
     check(allocatedPerTick < 80000,
       'the router allocates under 80 KB a simulated tick, got ${Math.round(allocatedPerTick)} bytes');
@@ -1422,7 +1423,7 @@ class MachiningProjectTests {
     check(run(600.0, () -> @:privateAccess player.homingComplete),
       "the router completes physical homing before machining controls");
     check(run(20.0, () -> player.currentLine > 0), "the player reports the line it runs");
-    check(StringTools.trim(lines[player.currentLine - 1]).length > 0, "the running line is a line of the program");
+    check(lines[player.currentLine - 1].trim().length > 0, "the running line is a line of the program");
     // The CNC panel, laid out on its own and operated by pointer.
     var fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
@@ -1437,7 +1438,7 @@ class MachiningProjectTests {
     }
     function button(root:RenderNode, label:String):Null<RenderNode>
       return tests.UiQuery.first(root, node -> node.semantics != null && node.semantics.role == AccessibilityRole.Button
-        && node.semantics.label != null && StringTools.startsWith(node.semantics.label, label));
+        && node.semantics.label != null && node.semantics.label.startsWith(label));
     function press(target:Null<RenderNode>, label:String):Void {
       if (target == null) throw 'the CNC panel shows $label (it shows ${tests.UiQuery.labels(submit())})';
       var resolved = target.resolved;

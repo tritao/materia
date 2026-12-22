@@ -24,7 +24,7 @@ class TendingZonePlanningTests {
         cnc.robot.runtime.writeOutput(RobotInterfaceChannels.DOOR_CLOSED, ProcessEventValue.Digital(closed));
         cnc.robot.runtime.writeOutput(RobotInterfaceChannels.IN_CYCLE, ProcessEventValue.Digital(cutting));
         var snapshot = ProjectSourceTestSupport.heldSnapshot(mission.cellCollisionSnapshot([]));
-        var zones = [for (hull in snapshot.hulls) if (StringTools.startsWith(hull.id, "robot-zone/")) hull].length;
+        var zones = [for (hull in snapshot.hulls) if (hull.id.startsWith("robot-zone/")) hull].length;
         return {zones: zones, other: snapshot.hulls.length - zones};
       }
       var closed = state(false, true, false), partial = state(false, false, false), open = state(true, false, false);

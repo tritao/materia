@@ -249,8 +249,7 @@ class Main {
           jobDone:Bool, doneAt:Null<Int>, jobFailure:Null<String>, part:Null<Array<Float>>}> = [];
         for (id in ids) {
           var worker = WorkforceSessionProvider.worker(editor.simulation, id);
-          var thing = [for (entry in editor.simulation.environmentVisualState()) if (entry.id == StringTools.replace(id,
-            "-worker",
+          var thing = [for (entry in editor.simulation.environmentVisualState()) if (entry.id == id.replace("-worker",
             "-part")) entry];
           workers.push({
             id: id,
@@ -477,8 +476,7 @@ class Main {
       var explicitContent = launch.projectPath != null || launch.setupScript != null
         || launch.demo || launch.componentLab || args.indexOf("--perspective") >= 0
         || args.indexOf("--inspection-camera") >= 0 || args.indexOf("--worker-demo=rack-to-table") >= 0
-        || args.indexOf("--worker-demo=gallery") >= 0 || Lambda.exists(args,
-        arg -> arg.indexOf("--character=") == 0);
+        || args.indexOf("--worker-demo=gallery") >= 0 || args.any(arg -> arg.indexOf("--character=") == 0);
       if (!explicitContent && editor.preferences.showStartPage) editor.showStartPage();
       return editor;
     }, host);
@@ -587,9 +585,7 @@ private class ReferenceEditorLaunchOptions {
     for (arg in args) {
       if (arg.indexOf("--capture-dir=") == 0) directory = arg.substr(14);
       else if (arg == "--record") recordPath = "app/build/recordings/materia-"
-        + StringTools.replace(Std.string(Sys.time()),
-        ".",
-        "-") + "-" + Sys.getPid() + ".jsonl";
+        + Std.string(Sys.time()).replace(".", "-") + "-" + Sys.getPid() + ".jsonl";
       else if (arg.indexOf("--record=") == 0) recordPath = arg.substr(9);
       else if (arg.indexOf("--frames=") == 0) {
         var parsed = Std.parseInt(arg.substr(9));
@@ -640,15 +636,15 @@ private class ReferenceEditorLaunchOptions {
       Sys.println("materia: --record requires a non-empty path");
       return null;
     }
-    if (setupScript != null && StringTools.trim(setupScript).length == 0) {
+    if (setupScript != null && setupScript.trim().length == 0) {
       Sys.println("materia: --setup-script requires a registered reference");
       return null;
     }
-    if (projectPath != null && StringTools.trim(projectPath).length == 0) {
+    if (projectPath != null && projectPath.trim().length == 0) {
       Sys.println("materia: --project requires a path");
       return null;
     }
-    if (projectVariant != null && (projectPath == null || StringTools.trim(projectVariant).length == 0)) {
+    if (projectVariant != null && (projectPath == null || projectVariant.trim().length == 0)) {
       Sys.println("materia: --variant requires --project and a variant ID");
       return null;
     }
@@ -2234,7 +2230,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var items:Array<Keyed> = [new Keyed("selection", selectionTip)];
     var mates = session.assemblyMateStatus();
     if (mates != null) {
-      var trouble = StringTools.startsWith(mates, "Mates conflict") || session.assemblyMateProblem != null;
+      var trouble = mates.startsWith("Mates conflict") || session.assemblyMateProblem != null;
       items.push(new Keyed("mates",
         new Text(shortenLabel(mates, wide ? 72 : 32),
         null,
@@ -2876,7 +2872,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function addPresentationStep(viewport:EditorPerspectiveViewport):Void {
     var controller = viewport.presentation, item = scene.object(scene.selectedId);
-    if (controller == null || item == null || !StringTools.startsWith(item.id, "project:")) {
+    if (controller == null || item == null || !item.id.startsWith("project:")) {
       log("Select an assembly part before adding a procedure step.");
       return;
     }

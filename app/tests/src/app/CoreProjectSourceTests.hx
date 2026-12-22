@@ -211,7 +211,7 @@ class CoreProjectSourceTests {
     }
     check(!missing.openingProject() && missing.scene.items().length == 0,
       "a launch project that cannot build ends the wait and leaves the empty scene");
-    check(Lambda.exists(missing.logLines, line -> line.indexOf("Could not open") >= 0),
+    check(missing.logLines.any(line -> line.indexOf("Could not open") >= 0),
       "a failed launch says why in the log");
     missing.dispose();
     for (editorIndex in 1...3) _ = std.fs.Files.remove(std.fs.Path.of(workspace + "-" + editorIndex + ".json"));
@@ -367,8 +367,7 @@ class CoreProjectSourceTests {
     check(!machineSimulation.pending(machineSession.sensors, machineSession.scene),
       "generated part name and visibility leave the physics configuration current");
     machineSession.scene.select(machineScene.objects[0].id);
-    var massProperty = [for (item in machineSession.scene.properties()) if (StringTools.endsWith(item.id,
-      ":mass")) item][0];
+    var massProperty = [for (item in machineSession.scene.properties()) if (item.id.endsWith(":mass")) item][0];
     var massEdit = new PropertyBinding(massProperty,
       machineSession.scene.context()).apply(PropertyValue.Float(machineScene.objects[0].mass * 1.1));
     check(massEdit.isApplied(), "generated part mass edit applies: " + massEdit);
@@ -501,8 +500,8 @@ class CoreProjectSourceTests {
     var generated = generatedScene.objects;
     check(generated.length == 13, "project generates all excavator parts");
     var base = generated[0];
-    check(generatedScene.geometryBySnapshot.exists(base.meshSnapshot) && StringTools.startsWith(base.meshSnapshot,
-      "materia.artifact-part/1:"),
+    check(generatedScene.geometryBySnapshot.exists(base.meshSnapshot)
+      && base.meshSnapshot.startsWith("materia.artifact-part/1:"),
       "generated parts carry direct runtime geometry and a compact source identity");
     var session = new ProjectDocumentSession();
     var output = "/tmp/materia-project-source-" + Sys.getPid() + ".materia.json";

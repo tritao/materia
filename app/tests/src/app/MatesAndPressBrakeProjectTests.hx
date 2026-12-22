@@ -93,7 +93,7 @@ class MatesAndPressBrakeProjectTests {
 
     var lift = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base, 5);
     var status = session.assemblyMateStatus();
-    check(status != null && StringTools.startsWith(status, "Mates conflict"),
+    check(status != null && status.startsWith("Mates conflict"),
       'a contradicting mate is a conflict: $status');
     expectPin(session, 30, 20, 10, "a conflicting mate leaves the placement");
     check(session.removeAssemblyMate(lift), "the conflicting mate can be removed");
@@ -332,7 +332,7 @@ class MatesAndPressBrakeProjectTests {
     var punchTip = Math.POSITIVE_INFINITY, dieTop = Math.NEGATIVE_INFINITY;
     for (occurrence in definition.occurrences) {
       if (occurrence.id.indexOf("-punch-") >= 0
-        && !StringTools.endsWith(occurrence.id, "-clamp")) punchTip = Math.min(punchTip,
+        && !occurrence.id.endsWith("-clamp")) punchTip = Math.min(punchTip,
         initial.worldConnector(occurrence.id, "contact").z);
       if (occurrence.id.indexOf("-die-") >= 0) dieTop = Math.max(dieTop,
         initial.worldConnector(occurrence.id, "contact").z);

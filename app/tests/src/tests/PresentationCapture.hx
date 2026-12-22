@@ -25,22 +25,22 @@ package tests;
       nativeSamples:Array<Float> = [];
     var procedure:Null<String> = null, editOffset:Null<String> = null;
     for (arg in args) {
-      if (StringTools.startsWith(arg, "--document=")) document = arg.substr(11);
+      if (arg.startsWith("--document=")) document = arg.substr(11);
       else if (arg == "--shaded") shaded = true;
-      else if (StringTools.startsWith(arg, "--section-mode=")) sectionMode = arg.substr(15);
-      else if (StringTools.startsWith(arg, "--hide-occurrence=")) hide.push(arg.substr(18));
-      else if (StringTools.startsWith(arg, "--camera-yaw=")) yaw = Std.parseFloat(arg.substr(13));
-      else if (StringTools.startsWith(arg, "--camera-pitch=")) pitch = Std.parseFloat(arg.substr(15));
-      else if (StringTools.startsWith(arg, "--view=")) id = arg.substr(7);
-      else if (StringTools.startsWith(arg, "--explode=")) explode = Std.parseFloat(arg.substr(10));
-      else if (StringTools.startsWith(arg, "--distance-scale=")) distanceScale = Std.parseFloat(arg.substr(17));
-      else if (StringTools.startsWith(arg, "--section-drag=")) {
+      else if (arg.startsWith("--section-mode=")) sectionMode = arg.substr(15);
+      else if (arg.startsWith("--hide-occurrence=")) hide.push(arg.substr(18));
+      else if (arg.startsWith("--camera-yaw=")) yaw = Std.parseFloat(arg.substr(13));
+      else if (arg.startsWith("--camera-pitch=")) pitch = Std.parseFloat(arg.substr(15));
+      else if (arg.startsWith("--view=")) id = arg.substr(7);
+      else if (arg.startsWith("--explode=")) explode = Std.parseFloat(arg.substr(10));
+      else if (arg.startsWith("--distance-scale=")) distanceScale = Std.parseFloat(arg.substr(17));
+      else if (arg.startsWith("--section-drag=")) {
         var count = Std.parseInt(arg.substr(15));
         if (count == null || count < 1) throw "Invalid section drag frame count";
         dragFrames = count;
-      } else if (StringTools.startsWith(arg, "--edit-offset=")) editOffset = arg.substr(14);
-      else if (StringTools.startsWith(arg, "--procedure=")) procedure = arg.substr(12);
-      else if (StringTools.startsWith(arg, "--step=")) {
+      } else if (arg.startsWith("--edit-offset=")) editOffset = arg.substr(14);
+      else if (arg.startsWith("--procedure=")) procedure = arg.substr(12);
+      else if (arg.startsWith("--step=")) {
         var parsed = Std.parseInt(arg.substr(7));
         if (parsed == null || parsed < 0) throw "Invalid procedure step";
         step = parsed;

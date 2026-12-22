@@ -213,7 +213,7 @@ class ScriptOwnership {
     var packageIdentity = SetupScriptRegistry.identity(reference);
     var values:Array<ScriptOverrideRecord> = [];
     for (k in overrides.keys()) values.push(copyOverride(overrides.get(k)));
-    values.sort((a, b) -> Reflect.compare(a.targetId + "/" + a.property, b.targetId + "/" + b.property));
+    values.sort((a, b) -> std.Comparison.compare(a.targetId + "/" + a.property, b.targetId + "/" + b.property));
     return {
       reference: reference,
       version: configurationVersion,
@@ -256,7 +256,7 @@ class ScriptOwnership {
       var rightItem:ScriptOverrideRecord = cast overrides.get(right);
       var leftPriority = leftItem.property == "mount.frameId" ? 0 : 1;
       var rightPriority = rightItem.property == "mount.frameId" ? 0 : 1;
-      return leftPriority == rightPriority ? Reflect.compare(left, right) : leftPriority - rightPriority;
+      return leftPriority == rightPriority ? std.Comparison.compare(left, right) : leftPriority - rightPriority;
     });
     for (k in orderedKeys) {
       var item:ScriptOverrideRecord = cast overrides.get(k);
@@ -280,7 +280,7 @@ class ScriptOwnership {
       staleOverrides.push(k);
       diagnostics.push("Stale or unsupported override: " + k);
     }
-    staleOverrides.sort(Reflect.compare);
+    std.Comparison.sort(staleOverrides);
   }
   function refreshDiagnostics():Void {
     var sensors:Null<SensorConfiguration> = null;
@@ -335,7 +335,7 @@ class ScriptOwnership {
     })));
   }
   static function validateSetup(value:ScriptedSetup, expectedReference:String):Void {
-    if (value.reference != expectedReference || StringTools.trim(value.reference).length == 0
+    if (value.reference != expectedReference || value.reference.trim().length == 0
       || value.version < 1 || value.sensors == null || value.objects == null
       || !Math.isFinite(value.timestep) || value.timestep <= 0) throw "Invalid setup script result";
     if (value.backend != ApplicationSimulation.DETERMINISTIC
@@ -455,8 +455,8 @@ class ScriptOwnership {
       false;
   }
   static function validateOverride(item:ScriptOverrideRecord):Void {
-    if (item.targetId == null || StringTools.trim(item.targetId).length == 0 || item.property == null
-      || StringTools.trim(item.property).length == 0) throw "Override target and property are required";
+    if (item.targetId == null || item.targetId.trim().length == 0 || item.property == null
+      || item.property.trim().length == 0) throw "Override target and property are required";
     switch item.kind {
       case "number":
         var raw = overrideValue(item);

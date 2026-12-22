@@ -45,8 +45,7 @@ class BimTypeTree implements TreeViewModel {
     return InstancePrefix + values[index].id.value;
   }
 
-  public function initiallyExpanded(key:String):Bool return StringTools.startsWith(key,
-    DefinitionPrefix) && childCount(key) > 0;
+  public function initiallyExpanded(key:String):Bool return key.startsWith(DefinitionPrefix) && childCount(key) > 0;
 
   public function estimatedExtent():Float return 26.0;
 
@@ -68,12 +67,12 @@ class BimTypeTree implements TreeViewModel {
   }
 
   public function definitionIdForKey(key:String):Null<String> {
-    if (key == null || !StringTools.startsWith(key, DefinitionPrefix)) return null;
+    if (key == null || !key.startsWith(DefinitionPrefix)) return null;
     return key.substr(DefinitionPrefix.length);
   }
 
   public function instanceIdForKey(key:String):Null<String> {
-    if (key == null || !StringTools.startsWith(key, InstancePrefix)) return null;
+    if (key == null || !key.startsWith(InstancePrefix)) return null;
     return key.substr(InstancePrefix.length);
   }
 
@@ -84,7 +83,7 @@ class BimTypeTree implements TreeViewModel {
       if (classification != null && classification.type == TypedProperty.TypeToken
         && classification.tokenDomain == BimSchema.DefinitionClass) result.push(definition);
     }
-    result.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
+    result.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
     return result;
   }
 
@@ -96,7 +95,7 @@ class BimTypeTree implements TreeViewModel {
       var instance:InstanceElement = cast element;
       if (instance.definitionId.value == definition.id.value) result.push(instance);
     }
-    result.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
+    result.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
     return result;
   }
 

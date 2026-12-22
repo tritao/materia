@@ -45,7 +45,7 @@ import haxeon.ui.properties.PropertyValue;
     name.category = "Object";
     name.validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
-        StringTools.trim(text).length == 0
+        text.trim().length == 0
           || SceneCodec.containsNul(text) ? "Name cannot be empty or contain NUL" : null;
       default:
         "Name requires text";

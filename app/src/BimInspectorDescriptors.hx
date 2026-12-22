@@ -213,7 +213,7 @@ class BimInspectorDescriptors {
   private static function propertyDescriptor(prefix:String,
       schema:TypedProperty, write:TypedProperty->Void):PropertyDescriptor {
     var options = new PropertyDescriptorOptions();
-    options.category = StringTools.startsWith(schema.name, "bim.") ? "BIM" : "Properties";
+    options.category = schema.name.startsWith("bim.") ? "BIM" : "Properties";
     options.unit = schema.unit;
     options.recordHistory = false;
     var editorType = propertyType(schema);

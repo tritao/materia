@@ -118,7 +118,7 @@ import spatialkit.Radians;
       appearance.theme.tokens.textSecondary,
       TextStyleOverride.text(12.0))));
     var assembly = session.projectAssemblyDefinition;
-    if (assembly != null && StringTools.startsWith(selected.id, "project:")) {
+    if (assembly != null && selected.id.startsWith("project:")) {
       var instanceId = selected.id.substr(8);
       var jointLines:Array<String> = [];
       for (joint in assembly.joints) if (joint.parent == instanceId
@@ -127,7 +127,7 @@ import spatialkit.Radians;
       if (jointLines.length > 0) rows.push(new Keyed("assembly-joints",
         textLines(jointLines)));
     }
-    if (StringTools.startsWith(selected.id, "project:")) {
+    if (selected.id.startsWith("project:")) {
       // When the part's mates leave it one turn or slide, offer the joint they amount to.
       var mateJoint = session.assemblyMateJoint(selected.id);
       var mateJointType = mateJoint == null ? null : mateJoint.type;

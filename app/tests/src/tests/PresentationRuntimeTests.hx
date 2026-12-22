@@ -23,7 +23,7 @@ import std.wire.JsonWire;
   }
   static function signature(frame:materia.presentation.PresentationEvaluator.PresentationFrame):String {
     var ids = [for (id in frame.poses.keys()) id];
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return [for (id in ids) {
       var pose = frame.poses.get(id);
       if (pose == null) throw "Missing display pose";

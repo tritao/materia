@@ -612,7 +612,7 @@ class ProjectDocumentSession implements Observable {
   /** The source CAD frame, before generated preview centring, in millimetres. */
   public function extrusionTarget(sceneId:String):Null<app.editor.ExtrusionPlacement.ExtrusionTarget> {
     var recipe = recipeDocument, state = assemblyRuntime;
-    if (recipe == null || state == null || !StringTools.startsWith(sceneId, "project:")) return null;
+    if (recipe == null || state == null || !sceneId.startsWith("project:")) return null;
     var occurrence = sceneId.substr(8);
     for (element in recipe.allElements()) {
       var identity = element.property("machinekit.occurrence");
@@ -890,8 +890,7 @@ class ProjectDocumentSession implements Observable {
   /** Whether the mates still let part `sceneId` move (see `AssemblyMateSolveResult.movable`). */
   public function assemblyPartStillFree(sceneId:String):Bool {
     var result = assemblyMateResult;
-    return result != null && StringTools.startsWith(sceneId,
-      "project:") && result.movable.indexOf(sceneId.substr(8)) >= 0;
+    return result != null && sceneId.startsWith("project:") && result.movable.indexOf(sceneId.substr(8)) >= 0;
   }
 
   /** A one-line account of the mates for the status bar, or null when there are none. */
@@ -971,7 +970,7 @@ class ProjectDocumentSession implements Observable {
 
   /** The root occurrence a scene id names; parts inside nested assemblies cannot be mated yet. */
   static function mateOccurrence(definition:AssemblyDefinition, sceneId:String):AssemblyComponentOccurrence {
-    var id = StringTools.startsWith(sceneId, "project:") ? sceneId.substr(8) : sceneId;
+    var id = sceneId.startsWith("project:") ? sceneId.substr(8) : sceneId;
     for (occurrence in definition.occurrences) if (occurrence.id == id) {
       if (occurrence.assembly != null) throw 'Mate a part inside "$id", not the sub-assembly itself';
       return occurrence;
@@ -984,7 +983,7 @@ class ProjectDocumentSession implements Observable {
     var wholeFrame = extrusionFrameSettings();
     var recipe = recipeDocument;
     if (wholeFrame != null) result = app.editor.ExtrusionFrameEditing.properties(this);
-    else if (recipe != null && StringTools.startsWith(sceneId, "project:")) {
+    else if (recipe != null && sceneId.startsWith("project:")) {
       var occurrenceId = sceneId.substr(8);
       for (element in recipe.allElements()) {
         var identity = element.property("machinekit.occurrence");
@@ -995,8 +994,8 @@ class ProjectDocumentSession implements Observable {
       }
     }
     var definition = projectAssemblyDefinition, centers = assemblyLocalCentersByDefinition;
-    if (definition == null || assemblyRuntime == null || centers == null || !StringTools.startsWith(sceneId,
-      "project:")) return result;
+    if (definition == null || assemblyRuntime == null || centers == null
+      || !sceneId.startsWith("project:")) return result;
     var occurrenceId = sceneId.substr(8);
     var occurrence:Null<AssemblyComponentOccurrence> = null;
     for (item in definition.occurrences) if (item.id == occurrenceId) {
@@ -1274,7 +1273,7 @@ class ProjectDocumentSession implements Observable {
   public function beginAssemblyDrag(sceneId:String, worldPoint:Array<Float>):Null<SceneAssemblyDrag> {
     var state = assemblyRuntime;
     var definition = projectAssemblyDefinition;
-    if (state == null || definition == null || !StringTools.startsWith(sceneId, "project:")) return null;
+    if (state == null || definition == null || !sceneId.startsWith("project:")) return null;
     if (worldPoint == null || worldPoint.length != 3) throw "Assembly drag needs a world point";
     var occurrence = sceneId.substr(8);
     var unit = assemblyMetresPerUnit;
@@ -1686,7 +1685,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   static function checkedPath(value:String):String {
-    if (StringTools.trim(value).length == 0 || SceneCodec.containsNul(value)) throw "Choose a valid scene filename";
+    if (value.trim().length == 0 || SceneCodec.containsNul(value)) throw "Choose a valid scene filename";
     // fullPath/realpath requires an existing destination; Save As does not.
     return std.fs.Path.of(value).isAbsolute() ? value : Sys.getCwd() + "/" + value;
   }

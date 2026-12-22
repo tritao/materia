@@ -46,7 +46,7 @@ class SceneAtomicityTests {
     scene.failureInjection = current -> {
       if (current == point) throw 'injected failure at $point';
     };
-    var cachePublicationFailure = StringTools.startsWith(point, "publish.");
+    var cachePublicationFailure = point.startsWith("publish.");
     if (cachePublicationFailure) {
       check(scene.createRectangle(), 'cache failure keeps the committed edit at ' + point);
     } else {

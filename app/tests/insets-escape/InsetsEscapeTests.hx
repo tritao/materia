@@ -17,7 +17,7 @@ class InsetsEscapeTests {
         var trash = [i, i + 1, i + 2];
         if (trash.length != 3) throw 'bad';
       }
-      hl.Gc.major();
+      std.memory.Collector.collectFully();
       for (i in 0...escaped.length) {
         var value:Insets = cast escaped[i];
         if (value.left != i + 1

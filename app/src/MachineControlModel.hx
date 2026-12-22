@@ -71,7 +71,7 @@ class MachineControlModel {
   }
 
   public static function parsePosition(text:String):Float {
-    var clean = StringTools.trim(text);
+    var clean = text.trim();
     if (!std.regex.Regex.compile("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$").unwrap()
       .isMatch(clean)) throw "Enter a numeric axis position";
     var value = Std.parseFloat(clean);

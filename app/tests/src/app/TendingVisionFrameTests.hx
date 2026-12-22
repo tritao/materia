@@ -22,7 +22,7 @@ class TendingVisionFrameTests {
       if (perception == null) throw "Vision frame fixture lost its perception";
       var places = [
         for (step in mission.mission.steps)
-          if (step.kind == "place" && step.at != null && StringTools.startsWith(step.at.occurrence, "outfeedTray/"))
+          if (step.kind == "place" && step.at != null && step.at.occurrence.startsWith("outfeedTray/"))
           step
       ];
       if (places.length != 4) throw "Vision frame fixture needs four deliveries";

@@ -73,7 +73,7 @@ import haxeon.ui.widgets.text.Text;
     var attachedIds = world.robotIds();
     var worldIds = attachedIds.copy();
     for (id in sensors.configuredRobotIds()) if (worldIds.indexOf(id) < 0) worldIds.push(id);
-    worldIds.sort(Reflect.compare);
+    std.Comparison.sort(worldIds);
     var simulatedIds = simulation.simulatedRobotIds();
     for (id in worldIds) {
       var robotButton = new Button(id, null, () -> {

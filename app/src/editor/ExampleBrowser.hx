@@ -53,7 +53,7 @@ class ExampleBrowser implements Observable {
   }
 
   public function filtered(entries:Array<ExampleEntry>):Array<ExampleFamily> {
-    var words = [for (word in StringTools.trim(query).toLowerCase().split(" ")) if (word.length > 0) word];
+    var words = [for (word in query.trim().toLowerCase().split(" ")) if (word.length > 0) word];
     var result:Array<ExampleFamily> = [];
     for (family in families(entries)) {
       if (category != "All" && family.category != category) continue;

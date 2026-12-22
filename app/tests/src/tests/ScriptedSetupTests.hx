@@ -120,8 +120,8 @@ class ScriptedSetupTests {
     var identity:Dynamic = Reflect.field(encoded, "script");
     check(Reflect.field(identity, "packageId") == "materia.examples" && Reflect.field(identity,
       "sourceSha256") == SetupScriptRegistry.TWO_ROBOT_SOURCE_SHA256 && Reflect.field(identity,
-      "configurationSha256") == ownership.configurationSha256 && StringTools.trim(Reflect.field(identity,
-      "configurationSha256")).length == 64,
+      "configurationSha256") == ownership.configurationSha256 && Reflect.field(identity,
+      "configurationSha256").trim().length == 64,
       "script documents persist package, source, and configuration identities");
     var encodedObjects:Array<Dynamic> = Reflect.field(encoded, "objects");
     check(encodedObjects.length == 0 && Reflect.field(encoded, "sensors") == null,

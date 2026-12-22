@@ -157,7 +157,7 @@ class MachineKitRecipeProjectTests {
       var kept:Array<Dynamic> = [];
       for (input in inputs) {
         var name:String = Reflect.field(input, "name");
-        if (StringTools.startsWith(name, "tool_")) removed++;
+        if (name.startsWith("tool_")) removed++;
         else kept.push(input);
       }
       Reflect.setField(definition, "inputs", kept);

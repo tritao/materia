@@ -43,11 +43,10 @@ class BrowserExamples {
         var path = raw == null ? null : raw.string("path");
         if (url == null || sha256 == null || bytes == null || path == null) throw "Invalid browser resource fields";
         var file:BrowserExampleFile = {url: url, sha256: sha256, bytes: bytes, path: path};
-        if (!validDigest(file.sha256) || file.bytes <= 0 || file.bytes > 150000000 || !StringTools.startsWith(file.url,
-          "objects/" + file.sha256) || !(StringTools.startsWith(file.path,
-          "/files/examples/") || StringTools.startsWith(file.path,
-          "/app/examples/") || StringTools.startsWith(file.path,
-          "/animkit/assets/")) || file.path.indexOf("..") >= 0) throw "Invalid browser example resource";
+        if (!validDigest(file.sha256) || file.bytes <= 0 || file.bytes > 150000000
+          || !file.url.startsWith("objects/" + file.sha256) || !(file.path.startsWith("/files/examples/")
+          || file.path.startsWith("/app/examples/") || file.path.startsWith("/animkit/assets/"))
+          || file.path.indexOf("..") >= 0) throw "Invalid browser example resource";
         entry.files.push(file);
       }
       if (entry.source != "" && [for (file in entry.files) if (file.path

@@ -62,8 +62,8 @@ class EnclosureRuntimeTests {
     // An enclosure post mounted at a second base connector of the same post: the closure disagrees with the rigid body.
     var badMount = badMountDefinition.joints.filter(j -> j.role
       == materia.assembly.AssemblyDefinition.AssemblyJointRole.Closure
-      && StringTools.startsWith(j.child, "enclosure/") && j.childConnector != "baseMount0"
-      && StringTools.startsWith(j.childConnector, "baseMount"))[0];
+      && j.child.startsWith("enclosure/") && j.childConnector != "baseMount0"
+      && j.childConnector.startsWith("baseMount"))[0];
     badMount.childConnector = "baseMount0";
     var badMountRejected = false;
     try {
@@ -395,8 +395,8 @@ class EnclosureRuntimeTests {
         "Selecting a view restores framing at the current target position");
       closeup.dispose();
       var enclosureParts = [for (rule in editorPresentation.views.filter(v -> v.id
-        == "enclosure-hidden")[0].visibility) if (StringTools.startsWith(rule.select.occurrence,
-        "enclosure/")) rule.select.occurrence];
+        == "enclosure-hidden")[0].visibility) if (rule.select.occurrence.startsWith("enclosure/"))
+        rule.select.occurrence];
       var externalIds = [for (rule in editorPresentation.views[0].visibility) rule.select.occurrence];
       function nodeCount(ids:Array<String>):Int {
         var nodes = new Map<String, Bool>();

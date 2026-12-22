@@ -43,7 +43,7 @@ class PrinterLink {
    * (`[fe80::1]:7125`), or bare when it has no port (`::1`); the host comes back without its brackets.
    */
   public static function parse(endpoint:String):{host:String, port:Int} {
-    var text = StringTools.trim(endpoint);
+    var text = endpoint.trim();
     if (text.length == 0) throw "The printer's address is empty";
     if (text.charAt(0) == "[") {
       var close = text.indexOf("]");

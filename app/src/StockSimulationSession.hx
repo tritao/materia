@@ -159,7 +159,7 @@ class StockSimulationSession {
   /** "Operation 1 · line 42: G1 X12 Y8" for a move. */
   public function describe(move:CutMove):String {
     var line = move.provenance.line;
-    var text = line >= 1 && line <= gcode.length ? StringTools.trim(gcode[line - 1]) : "";
+    var text = line >= 1 && line <= gcode.length ? gcode[line - 1].trim() : "";
     return 'Operation ${operationOf(move)} · line $line: $text';
   }
 

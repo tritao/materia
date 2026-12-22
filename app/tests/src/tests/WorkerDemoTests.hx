@@ -244,7 +244,7 @@ class WorkerDemoTests {
     var lines:Array<String> = [
       for (name => depth in depths) name + " " + Math.round(depth * 1000) + " mm in the " + worst.get(name)
     ];
-    lines.sort((a, b) -> Reflect.compare(a, b));
+    lines.sort((a, b) -> std.Comparison.compare(a, b));
     if (walkDepth > 0.02)
       throw "Walking from the rack to the table, the worker's " + walkName + " went " + Math.round(walkDepth * 1000)
         + " mm into a platform";

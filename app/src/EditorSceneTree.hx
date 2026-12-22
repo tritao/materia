@@ -34,7 +34,7 @@ import materia.assembly.AssemblyDefinition;
   /** Authored tree path for a physical object, independent of expansion and search. */
   function sourceFeature(key:String):Null<materia.project.SceneSourceMap.SceneSourceFeature> {
     var map = scene.sourceMap;
-    if (!StringTools.startsWith(key, "source:") || map == null) return null;
+    if (!key.startsWith("source:") || map == null) return null;
     for (feature in map.features) if (key == "source:" + feature.id) return feature;
     return null;
   }
@@ -43,8 +43,7 @@ import materia.assembly.AssemblyDefinition;
     if (map == null) return [];
     var feature = sourceFeature(selectionKey());
     if (feature != null) return [feature];
-    var id = StringTools.startsWith(scene.selectedId,
-      PROJECT) ? scene.selectedId.substr(PROJECT.length) : scene.selectedId;
+    var id = scene.selectedId.startsWith(PROJECT) ? scene.selectedId.substr(PROJECT.length) : scene.selectedId;
     if (scene.selectedCadFaceIndex >= 0) {
       var matches = map.features.filter(feature -> feature.occurrence == id
         && feature.faces.indexOf(scene.selectedCadFaceIndex) >= 0);
@@ -209,7 +208,7 @@ import materia.assembly.AssemblyDefinition;
   var filter:String = "";
   var filterRevision:Int = 0;
   public function setFilter(value:String):Void {
-    var next = StringTools.trim(value == null ? "" : value).toLowerCase();
+    var next = (value == null ? "" : value).trim().toLowerCase();
     if (next != filter) {
       filter = next;
       filterRevision++;
@@ -353,9 +352,8 @@ import materia.assembly.AssemblyDefinition;
     var visibilityGroups:Map<String, Array<String>> = ["scene" => visibilityMembers("scene")];
     for (key in groups.keys()) visibilityGroups.set(key, visibilityMembers(key));
     var legacy = false;
-    for (item in scene.items()) for (key in item.hiddenBy) if (StringTools.startsWith(key,
-      "parts:") || StringTools.startsWith(key,
-      PROJECT)) legacy = true;
+    for (item in scene.items()) for (key in item.hiddenBy) if (key.startsWith("parts:")
+      || key.startsWith(PROJECT)) legacy = true;
     SceneVisibility.rebind(scene,
       visibilityGroups,
       legacy ? LegacyAssemblyVisibility.groups(authored.definition) : null);

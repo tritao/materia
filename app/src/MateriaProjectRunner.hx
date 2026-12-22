@@ -84,7 +84,7 @@ class MateriaProjectRunner {
     var reference:Dynamic = Reflect.field(root, "robotMotions");
     if (reference == null) return null;
     if (!Std.isOfType(reference,
-      String) || StringTools.trim(reference).length == 0) throw 'Project field "robotMotions" must name a file';
+      String) || reference.trim().length == 0) throw 'Project field "robotMotions" must name a file';
     var file = resolveProjectPath(directory(manifestPath), reference);
     if (!std.fs.Files.metadata(file).isOk() || (switch std.fs.Files.metadata(file) {
       case Ok(_m): _m.isDirectory();
@@ -306,14 +306,14 @@ class MateriaProjectRunner {
   }
 
   static function manifestPackageName(path:String, text:String):String {
-    if (StringTools.endsWith(path, ".toml")) {
+    if (path.endsWith(".toml")) {
       var doc = switch Toml.parse(text) {
         case Ok(table): table;
         case Err(error): throw 'Could not parse $path: $error';
       };
       var pkg = doc.table("package");
       var name = pkg != null ? pkg.string("name") : null;
-      if (name == null || StringTools.trim(name).length == 0)
+      if (name == null || name.trim().length == 0)
         throw 'Project manifest $path is missing non-empty package.name';
       return name;
     }
@@ -533,7 +533,7 @@ class MateriaProjectRunner {
 
   /** Preserve the child error's heading and stack before adding bounded progress output. */
   static function commandFailureDetails(stdout:String, stderr:String):String {
-    var error = StringTools.trim(stderr), progress = StringTools.trim(stdout);
+    var error = stderr.trim(), progress = stdout.trim();
     if (error.length == 0) return progress.length <= 6000 ? progress : progress.substr(progress.length - 6000);
     if (error.length > 4200) error = error.substr(0, 3000) + "\n...\n" + error.substr(error.length - 1195);
     var available = 6000 - error.length - 1;
@@ -697,7 +697,7 @@ class MateriaProjectRunner {
     var result:Dynamic = field(value, name);
     if (!Std.isOfType(result, String)) throw 'Project field "$name" must be non-empty text';
     var text:String = result;
-    if (StringTools.trim(text).length == 0) throw 'Project field "$name" must be non-empty text';
+    if (text.trim().length == 0) throw 'Project field "$name" must be non-empty text';
     return text;
   }
 

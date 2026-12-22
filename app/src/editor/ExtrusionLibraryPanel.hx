@@ -352,7 +352,7 @@ import materia.project.AtomicWrite;
           if (error != null) browser.error = error;
           else if (path != null) {
             try {
-              if (!StringTools.endsWith(path.toLowerCase(), ".mtrg"))
+              if (!path.toLowerCase().endsWith(".mtrg"))
                 throw "Save the generated frame with a .mtrg extension";
               var bytes = materia.project.SceneArtifact.encode(plan.artifact());
               var generated = new app.ProjectArtifactLoader().load(bytes);

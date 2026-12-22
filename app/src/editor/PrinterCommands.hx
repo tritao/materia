@@ -22,7 +22,7 @@ import machinekit.printing.KlipperConfig;
     function hasJob():Bool return app.session.printJob != null;
     function connect():Bool {
       var endpoint = app.preferences.store.getString(AppSettings.PRINTER_ENDPOINT);
-      if (StringTools.trim(endpoint).length == 0) {
+      if (endpoint.trim().length == 0) {
         app.log("Set the printer's address under Editor Settings > Machine > Printer first");
         return false;
       }
@@ -55,7 +55,7 @@ import machinekit.printing.KlipperConfig;
       app.log(link.note);
     }), null, () -> available() && hasJob()));
     app.commands.register(new Command("printer.install-config", "Printer: Install Klipper config", guarded(() -> {
-      var path = StringTools.trim(app.preferences.store.getString(AppSettings.PRINTER_CONFIG));
+      var path = app.preferences.store.getString(AppSettings.PRINTER_CONFIG).trim();
       if (path.length == 0) throw "Set the Klipper config file under Editor Settings > Machine > Printer first";
       var text = std.fs.Files.readText(path).unwrap();
       var expected = KlipperConfig.parse(text);

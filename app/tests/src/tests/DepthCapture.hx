@@ -52,13 +52,13 @@ import std.bytes.Bytes;
     var probes:Array<Array<Int>> = [];
     var boundsFilters:Array<String> = [];
     for (arg in cliArgs) {
-      if (StringTools.startsWith(arg, "--state=")) statePath = arg.substr(8);
-      else if (StringTools.startsWith(arg, "--out=")) out = arg.substr(6);
-      else if (StringTools.startsWith(arg, "--max-focus-step-px=")) focusLimit = Std.parseFloat(arg.substr(20));
-      else if (StringTools.startsWith(arg, "--max-step-px=")) maxLimit = Std.parseFloat(arg.substr(14));
+      if (arg.startsWith("--state=")) statePath = arg.substr(8);
+      else if (arg.startsWith("--out=")) out = arg.substr(6);
+      else if (arg.startsWith("--max-focus-step-px=")) focusLimit = Std.parseFloat(arg.substr(20));
+      else if (arg.startsWith("--max-step-px=")) maxLimit = Std.parseFloat(arg.substr(14));
       else if (arg == "--presentation-camera") presentationCamera = true;
-      else if (StringTools.startsWith(arg, "--bounds=")) boundsFilters.push(arg.substr(9));
-      else if (StringTools.startsWith(arg, "--probe=")) {
+      else if (arg.startsWith("--bounds=")) boundsFilters.push(arg.substr(9));
+      else if (arg.startsWith("--probe=")) {
         var xy = arg.substr(8).split(",");
         var px = Std.parseInt(xy[0]), py = Std.parseInt(xy[1]);
         if (px == null || py == null) throw 'Invalid --probe argument: $arg';

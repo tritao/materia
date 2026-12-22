@@ -70,7 +70,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     if (benchEntry == null) throw "Bench mill entry is missing";
     switch benchEntry.kind {
       case Project(path):
-        check(StringTools.endsWith(path, "materia.bench.project.json"), "bench mill card opens its own project");
+        check(path.endsWith("materia.bench.project.json"), "bench mill card opens its own project");
       default:
         throw "Bench mill must open a source project";
     }

@@ -30,7 +30,7 @@ class MatePickTool {
   /** Offers a clicked face (`sceneId` null or `faceIndex` < 0 for a click on nothing usable). */
   public function pick(sceneId:Null<String>, faceIndex:Int):Void {
     if (finished) return;
-    if (sceneId == null || faceIndex < 0 || !StringTools.startsWith(sceneId, "project:")) {
+    if (sceneId == null || faceIndex < 0 || !sceneId.startsWith("project:")) {
       message = "Pick a face of an assembly part";
       return;
     }

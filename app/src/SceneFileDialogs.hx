@@ -94,7 +94,7 @@ class SceneFileDialogs {
             return;
           }
           #if wasm
-          if (!StringTools.startsWith(items[0].uri, "file://")) {
+          if (!items[0].uri.startsWith("file://")) {
             browserFile(save, items[0], suggestedName, complete);
             return;
           }
@@ -165,10 +165,10 @@ class SceneFileDialogs {
   }
 
   public static function localPath(uri:String):String {
-    if (!StringTools.startsWith(uri, "file://")) throw "Choose a local file for this scene";
+    if (!uri.startsWith("file://")) throw "Choose a local file for this scene";
     var encoded = uri.substr(7);
-    if (StringTools.startsWith(encoded, "localhost/")) encoded = encoded.substr(9);
-    if (!StringTools.startsWith(encoded, "/")) throw "Choose a local file for this scene";
+    if (encoded.startsWith("localhost/")) encoded = encoded.substr(9);
+    if (!encoded.startsWith("/")) throw "Choose a local file for this scene";
     var source = Bytes.ofString(encoded);
     var output = Bytes.alloc(source.length);
     var count = 0;

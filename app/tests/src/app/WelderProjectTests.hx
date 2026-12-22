@@ -107,7 +107,7 @@ class WelderProjectTests {
         });
       }
       check(singles.length == 2, "the CAD weldment has two plate fillets");
-      singles.sort((a, b) -> Reflect.compare(a.y, b.y));
+      singles.sort((a, b) -> std.Comparison.compare(a.y, b.y));
       mission.steps = [singles[0].step];
     }, ApplicationSimulation.MUJOCO);
     var simulation = cell.simulation, mission = cell.mission;

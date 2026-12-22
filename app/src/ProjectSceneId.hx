@@ -9,8 +9,8 @@ class ProjectSceneId {
 
   /** The project occurrence a scene id names, or null for an id outside the project's namespace. */
   public static function occurrence(sceneId:String):Null<String>
-    return StringTools.startsWith(sceneId, PREFIX) ? sceneId.substr(PREFIX.length) : null;
+    return sceneId.startsWith(PREFIX) ? sceneId.substr(PREFIX.length) : null;
 
   /** Whether a scene id names a project occurrence. */
-  public static function isProject(sceneId:String):Bool return StringTools.startsWith(sceneId, PREFIX);
+  public static function isProject(sceneId:String):Bool return sceneId.startsWith(PREFIX);
 }

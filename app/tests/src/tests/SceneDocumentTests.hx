@@ -20,7 +20,7 @@ class SceneDocumentTests {
   }
 
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
-    for (candidate in properties) if (StringTools.endsWith(candidate.id, ":" + key)) return candidate;
+    for (candidate in properties) if (candidate.id.endsWith(":" + key)) return candidate;
     throw "Missing property: " + key;
   }
   static function check(value:Bool, message:String):Void {

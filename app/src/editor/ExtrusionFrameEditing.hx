@@ -57,7 +57,7 @@ import materia.project.SceneArtifact;
       members.set("project:" + entry.id, cast entry.component);
     for (item in session.scene.items()) {
       var mate = session.scene.extrusionPlacement.mate(item.id);
-      if (mate == null || !StringTools.startsWith(mate.parent, "project:")) continue;
+      if (mate == null || !mate.parent.startsWith("project:")) continue;
       var parent = members.get(mate.parent), child = session.scene.extrusionPlacement.model(item.id);
       if (parent == null || session.scene.object(mate.parent) == null) {
         result.push(item.label + ": mounting profile is missing");

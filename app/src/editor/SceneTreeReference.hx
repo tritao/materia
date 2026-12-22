@@ -27,8 +27,8 @@ class SceneTreeReference {
     if (file != null) {
       file = materia.project.LaunchPaths.normalize(file);
       var root = materia.project.LaunchPaths.normalize(Sys.getCwd());
-      if (!StringTools.endsWith(root, "/")) root += "/";
-      if (StringTools.startsWith(file, root)) file = file.substr(root.length);
+      if (!root.endsWith("/")) root += "/";
+      if (file.startsWith(root)) file = file.substr(root.length);
     }
     return new SceneTreeReference(tree.itemName(key), key, tree.itemName(tree.assemblyKey()),
       [for (ancestor in tree.objectPath(key)) tree.itemName(ancestor)], file, variant);
@@ -50,5 +50,5 @@ class SceneTreeReference {
   ];
 
   static function singleLine(value:String):String
-    return StringTools.replace(StringTools.replace(value, "\r", "\\r"), "\n", "\\n");
+    return value.replace("\r", "\\r").replace("\n", "\\n");
 }

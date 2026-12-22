@@ -20,7 +20,7 @@ class SetupScriptRegistry {
   }
   public static function references():Array<String> {
     var result = [for (key in providers.keys()) key];
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
   public static function provider(reference:String):Void->SetupScript {
@@ -36,9 +36,9 @@ class SetupScriptRegistry {
   /** Register or replace an explicitly allowed compiled Haxe setup provider. */
   public static function register(reference:String,
       factory:Void->SetupScript, packageIdentity:ScriptPackageIdentity):Void {
-    if (reference == null || StringTools.trim(reference).length == 0
-      || factory == null || packageIdentity == null || StringTools.trim(packageIdentity.packageId).length == 0
-      || StringTools.trim(packageIdentity.packageVersion).length == 0
+    if (reference == null || reference.trim().length == 0
+      || factory == null || packageIdentity == null || packageIdentity.packageId.trim().length == 0
+      || packageIdentity.packageVersion.trim().length == 0
       || !Sha256Digest.isHex(packageIdentity.sourceSha256)) throw "Invalid setup script registration";
     providers.set(reference, factory);
     identities.set(reference,

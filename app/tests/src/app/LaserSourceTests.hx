@@ -286,7 +286,7 @@ class LaserSourceTests {
             var shift = AssemblyRobot.rotate([rot.x, rot.y, rot.z, rot.w],
               measuredBeads.beadOf(firstWeld).beads[0].normalB);
             var moved = 0, plant:robotkit.simulation.Simulation = cast simulation.simulation;
-            for (record in simulation.simulatedObjects) if (StringTools.startsWith(record.id, prefix)) {
+            for (record in simulation.simulatedObjects) if (record.id.startsWith(prefix)) {
               var p = plant.objectPose(record.object);
               record.object.setPoseForNextTick(new Transform3(p.x + 0.001 * shift[0],
                 p.y + 0.001 * shift[1],

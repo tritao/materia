@@ -489,8 +489,7 @@ import haxeon.ui.core.NodeId;
         var track = thumb.parent, trackBounds = track.globalBounds();
         var eye = findNode(root, node -> {
           var semantics = node.semantics;
-          if (semantics == null || semantics.label == null || !StringTools.startsWith(semantics.label,
-            "Hide Object ")) return false;
+          if (semantics == null || semantics.label == null || !semantics.label.startsWith("Hide Object ")) return false;
           var bounds = node.globalBounds();
           return bounds.y > 5 && bounds.y + bounds.height < 175;
         });

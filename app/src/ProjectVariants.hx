@@ -58,7 +58,7 @@ class ProjectVariants {
     var raw:Dynamic = value == null ? null : Reflect.field(value, name);
     if (!Std.isOfType(raw, String)) throw 'Project variant field "$name" must be text';
     var result:String = raw;
-    if (StringTools.trim(result).length == 0
+    if (result.trim().length == 0
       || result.length > 500 || SceneCodec.containsNul(result)) throw 'Invalid project variant field "$name"';
     return result;
   }

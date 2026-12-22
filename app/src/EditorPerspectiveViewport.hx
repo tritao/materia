@@ -163,7 +163,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   public function beginPresentationOffsetEdit(id:Null<String>, save:ExplodeOffset->Void):Bool {
     cancelPresentationOffsetEdit();
     var controller = presentation;
-    if (!editingEnabled() || controller == null || id == null || !StringTools.startsWith(id, "project:")) return false;
+    if (!editingEnabled() || controller == null || id == null || !id.startsWith("project:")) return false;
     var item = scene.object(id);
     if (item == null) return false;
     var occurrence = id.substr(8);
@@ -426,7 +426,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   public function presentationFrame():Null<PresentationFrame> {
     return presentationResult;
   }
-  function occurrenceId(id:String):String return StringTools.startsWith(id, "project:") ? id.substr(8) : id;
+  function occurrenceId(id:String):String return id.startsWith("project:") ? id.substr(8) : id;
   /** Owner-thread update phase, before any reactive UI build or retained patch. */
   public function preparePresentationFrame():Void {
     updatePresentation();

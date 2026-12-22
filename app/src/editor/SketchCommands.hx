@@ -45,7 +45,7 @@ import haxeon.ui.core.UiKey;
 
   /** The command a keymap action ("tool:line", "undo") runs. */
   static function commandFor(action:String):Null<String> {
-    if (StringTools.startsWith(action, "tool:")) return "sketch.tool." + action.substr(5);
+    if (action.startsWith("tool:")) return "sketch.tool." + action.substr(5);
     return switch action {
       case "construction", "delete", "undo", "redo", "copy", "paste": "sketch." + action;
       default: null;

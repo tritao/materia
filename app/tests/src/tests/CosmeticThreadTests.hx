@@ -171,7 +171,7 @@ import nativekit.scene.Transform;
       check(Threads.ofShape(envelope.shape).length == 0, "collision envelope has no cosmetic thread");
       envelope.close();
       var threads = Threads.ofShape(part.shape);
-      check(threads.length == 1 && StringTools.endsWith(threads[0].attribute.faceName, ":e.race)"),
+      check(threads.length == 1 && threads[0].attribute.faceName.endsWith(":e.race)"),
         "only central race is threaded");
       near(threads[0].frame.origin.z, 50, "race starts after input journal");
       near(threads[0].length, length - 75, "race ends before output journal");

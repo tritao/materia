@@ -87,7 +87,7 @@ class SensorConfiguration implements Observable {
     return true;
   }
   public function selectRobot(id:String):Bool {
-    if (id == null || StringTools.trim(id).length == 0 || (id == robotId && !empty)) return false;
+    if (id == null || id.trim().length == 0 || (id == robotId && !empty)) return false;
     if (readOnlyRobots.exists(id) && !configurations.exists(id) && !liveModels.exists(id)) return false;
     if (empty) {
       var previousId = robotId;
@@ -137,7 +137,7 @@ class SensorConfiguration implements Observable {
     captureCurrent();
     var result = [for (id in configurations.keys()) id];
     for (id in liveModels.keys()) if (result.indexOf(id) < 0) result.push(id);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
   static function withoutNames(value:Dynamic):Dynamic {
@@ -390,7 +390,7 @@ class SensorConfiguration implements Observable {
   static function requiredString(value:Dynamic, name:String):String {
     var field = Reflect.field(value, name);
     if (!Std.isOfType(field,
-      String) || StringTools.trim(field).length == 0) throw 'Invalid sensor document field $name';
+      String) || field.trim().length == 0) throw 'Invalid sensor document field $name';
     return cast field;
   }
   static function vector(value:Dynamic, name:String, count:Int):Array<Float> {
@@ -654,7 +654,7 @@ class SensorConfiguration implements Observable {
     var options = settings("Identity", null, null, null, 1);
     options.validator = (_, value) -> switch value {
       case Text(next):
-        StringTools.trim(next).length == 0 ? "Name cannot be empty" : null;
+        next.trim().length == 0 ? "Name cannot be empty" : null;
       default:
         "Text required";
     };

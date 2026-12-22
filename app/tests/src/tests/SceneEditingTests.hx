@@ -56,7 +56,7 @@ import materia.project.MaterialLibrary;
 @:access(app.EditorScene) @:access(app.EditorPerspectiveViewport) @:access(app.ApplicationSimulation) @:access(app.Main
   .ReferenceEditorApp) @:access(haxeon.ui.core.RenderNode) class SceneEditingTests {
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
-    for (candidate in properties) if (StringTools.endsWith(candidate.id, ":" + key)) return candidate;
+    for (candidate in properties) if (candidate.id.endsWith(":" + key)) return candidate;
     throw "Missing property: " + key;
   }
   static function finishLibrarySelection():Void {
@@ -66,8 +66,8 @@ import materia.project.MaterialLibrary;
       var finish:Null<haxeon.ui.properties.PropertyDescriptor> = null;
       var metallic:Null<haxeon.ui.properties.PropertyDescriptor> = null;
       for (property in scene.properties()) {
-        if (StringTools.endsWith(property.id, "finish")) finish = property;
-        if (StringTools.endsWith(property.id, "metallic")) metallic = property;
+        if (property.id.endsWith("finish")) finish = property;
+        if (property.id.endsWith("metallic")) metallic = property;
       }
       check(finish != null && metallic != null, "finish properties are identified by id");
       var finishProperty:haxeon.ui.properties.PropertyDescriptor = cast finish;
@@ -98,8 +98,8 @@ import materia.project.MaterialLibrary;
     var name:Null<haxeon.ui.properties.PropertyDescriptor> = null;
     var rate:Null<haxeon.ui.properties.PropertyDescriptor> = null;
     for (property in sensors.properties()) {
-      if (StringTools.endsWith(property.id, ":name")) name = property;
-      if (StringTools.endsWith(property.id, ":rate")) rate = property;
+      if (property.id.endsWith(":name")) name = property;
+      if (property.id.endsWith(":rate")) rate = property;
     }
     check(name != null && rate != null, "sensor properties are identified by id");
     var before = sensors.document.revision;
@@ -955,7 +955,7 @@ import materia.project.MaterialLibrary;
       "creating a robot configuration creates one shared history entry");
     sensors.selectRobot("materia/robot");
     var properties = sensors.properties();
-    var raysProperty = [for (property in properties) if (StringTools.endsWith(property.id, ":rays")) property][0];
+    var raysProperty = [for (property in properties) if (property.id.endsWith(":rays")) property][0];
     var rays = new PropertyBinding(raysProperty, sensors.context());
     check(switch rays.apply(PropertyValue.Int(361)) {
       case PropertyEditResult.Rejected(_):
@@ -1053,8 +1053,8 @@ import materia.project.MaterialLibrary;
     var recordingPath = directory + "/robot.mcap";
     var session = new ProjectDocumentSession();
     var rate = new PropertyBinding(property(session.sensors.properties(), "rate"), session.sensors.context());
-    var mountXProperty = [for (property in session.sensors.properties()) if (StringTools.endsWith(property.id,
-      ":position-x")) property][0];
+    var mountXProperty =
+      [for (property in session.sensors.properties()) if (property.id.endsWith(":position-x")) property][0];
     var mountX = new PropertyBinding(mountXProperty, session.sensors.context());
     check((rate.apply(PropertyValue.Float(20.0))).isApplied(),
       "sensor workflow edits acquisition rate");

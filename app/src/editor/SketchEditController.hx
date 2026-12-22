@@ -111,9 +111,9 @@ import std.Observable;
 
   function sketchHasPrefix(sketch:ConstrainedSketch, prefix:String):Bool {
     var start = prefix + ".";
-    for (point in sketch.points()) if (StringTools.startsWith(point.id, start)) return true;
-    for (entity in sketch.entities()) if (StringTools.startsWith(entity.id, start)) return true;
-    for (constraint in sketch.constraints()) if (StringTools.startsWith(constraint.id, start)) return true;
+    for (point in sketch.points()) if (point.id.startsWith(start)) return true;
+    for (entity in sketch.entities()) if (entity.id.startsWith(start)) return true;
+    for (constraint in sketch.constraints()) if (constraint.id.startsWith(start)) return true;
     return false;
   }
 

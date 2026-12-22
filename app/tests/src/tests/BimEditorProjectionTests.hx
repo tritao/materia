@@ -30,7 +30,7 @@ class BimEditorProjectionTests {
   }
 
   static function descriptor(descriptors:Array<PropertyDescriptor>, suffix:String):PropertyDescriptor {
-    for (value in descriptors) if (StringTools.endsWith(value.id, suffix)) return value;
+    for (value in descriptors) if (value.id.endsWith(suffix)) return value;
     throw "missing property inspector descriptor " + suffix;
   }
 

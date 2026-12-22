@@ -46,7 +46,7 @@ class SceneTreeHoverTests {
     var frame = new LayoutFrame(420, 420);
     var submit = () -> ui.submit(tree, frame);
     var editor:Null<app.Main.ReferenceEditorApp> = null;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg, "--artifact=")) {
+    for (arg in Sys.args()) if (arg.startsWith("--artifact=")) {
       var path = arg.substr(11);
       var host = new app.Main.ReferenceEditorApp(fonts, "/tmp/materia-hover-workspace-" + Std.random(1000000) + ".json",
         null, null, null, null, path);

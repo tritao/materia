@@ -460,8 +460,7 @@ class MachineTendingProjectTests {
         == "arm/tool/gripper/jaw-left-slide") jawIndex = index;
       if (jawIndex < 0) throw "Physical-gripper mission has no driven jaw joint";
       var armJointIndices = [for (index in 0...mission.robot.model.joints.length)
-        if (StringTools.startsWith(mission.robot.model.joints[index].id,
-        "arm/j")) index];
+        if (mission.robot.model.joints[index].id.startsWith("arm/j")) index];
       if (armJointIndices.length != 6) throw "Physical-gripper fixture needs all six arm joints";
       check(blank.motion == nativekit.sim.MotionType.Dynamic,
         "the workpiece remains a dynamic body throughout physical handling");
@@ -715,8 +714,7 @@ class MachineTendingProjectTests {
     var cellAssembly = cell.assemblyDefinition, cellAssemblyState = cell.assemblyState;
     if (cellAssembly == null || cellAssemblyState == null) throw "Tending CNC preview has no assembly state";
     var loadCell = new AssemblyState(cellAssembly, cellAssemblyState);
-    var infeedBlanks = [for (item in cellAssembly.occurrences) if (StringTools.startsWith(item.id,
-      "infeed/blank-")) item];
+    var infeedBlanks = [for (item in cellAssembly.occurrences) if (item.id.startsWith("infeed/blank-")) item];
     if (infeedBlanks.length != 6) throw "Tending cell has no six free infeed blank occurrences";
     for (index in 0...3) {
       var axis = ["x", "y", "z"][index];
@@ -945,7 +943,7 @@ class MachineTendingProjectTests {
             var lines = (@:privateAccess player.source).split("\n");
             var line = player.currentLine > 0
               && player.currentLine <= lines.length
-              ? StringTools.trim(lines[player.currentLine - 1]) : "<between lines>";
+              ? lines[player.currentLine - 1].trim() : "<between lines>";
             var progress = (@:privateAccess player.motion).progress();
             var playerRobot = @:privateAccess player.robot;
             var playerChannels = @:privateAccess player.channels;
@@ -1297,7 +1295,7 @@ class MachineTendingProjectTests {
       var grasp = mission.handling.findGrasp(pickAt, channel);
       var carrierRotation = mission.handling.placementRotation(at);
       var trays = TendingReachLayout.decode(TendingReachCertificate.JSON).result.trays;
-      for (tray in trays) if (StringTools.startsWith(at.occurrence, tray.id + "/")) {
+      for (tray in trays) if (at.occurrence.startsWith(tray.id + "/")) {
         var measured = [for (earlier in steps.slice(0, index)) if (earlier.kind == "look" && earlier.look != null
           && earlier.look.purpose == "measure" && earlier.look.sites != null)
           for (site in earlier.look.sites) if (site.at.occurrence == at.occurrence
@@ -1479,9 +1477,9 @@ class MachineTendingProjectTests {
 
       // C5g: a part already sits in the outfeed pocket the first finished blank is going to.
       var outfeed = stepWhere(step -> step.kind == "look" && step.look != null && step.look.purpose == "measure"
-        && StringTools.startsWith(step.look.target, "outfeedTray/"));
+        && step.look.target.startsWith("outfeedTray/"));
       var outfeedPlace = stepWhere(step -> step.kind == "place" && step.at != null
-        && StringTools.startsWith(step.at.occurrence, "outfeedTray/"));
+        && step.at.occurrence.startsWith("outfeedTray/"));
       runUntil("the first delivery", () -> mission.stepIndex >= outfeed - 1, 300);
       var stray = object("infeed/blank-1-2"), strayPose = mission.simulation.objectPose(stray);
       var outfeedTarget = mission.mission.steps[outfeedPlace].at;
@@ -2506,8 +2504,7 @@ class MachineTendingProjectTests {
         + 'ticks=$doorApproachTicks/$routeTickBudget, runner=${mission.runner.status()})');
       var cncRobotIndex = -1;
       var robotIds = simulation.simulatedRobotIds();
-      for (index in 0...robotIds.length) if (StringTools.endsWith(robotIds[index],
-        ":mill/cncController")) cncRobotIndex = index;
+      for (index in 0...robotIds.length) if (robotIds[index].endsWith(":mill/cncController")) cncRobotIndex = index;
       var doorJoint = cnc.robot.robot.description().joints.indexOf("mill/door");
       if (cncRobotIndex < 0
         || doorJoint < 0) throw "Tending cell has no CNC door joint to hold against the open request";
@@ -2702,7 +2699,7 @@ class MachineTendingProjectTests {
       var outfeedVolumes:Array<{pose:spatialkit.Transform3, half:Array<Float>}> = [];
       for (step in mission.mission.steps) {
         var at = step.at;
-        if (step.kind != "place" || at == null || !StringTools.startsWith(at.occurrence, "outfeedTray/")) continue;
+        if (step.kind != "place" || at == null || !at.occurrence.startsWith("outfeedTray/")) continue;
         var connector = mission.handling.connectorFrame(at), scale = mission.handling.metres;
         var seat = AssemblyFrames.compose(mission.handling.designFrame(at.occurrence), {
           x: connector.x * scale,
@@ -2846,8 +2843,8 @@ class MachineTendingProjectTests {
             && next.signal.name == RobotInterfaceChannels.CYCLE_START && next.signal.value) checkSeatedAtCycleStart();
         }
         var machine:Null<Robot> = null;
-        for (id in simulation.simulatedRobotIds()) if (StringTools.endsWith(id,
-          ":mill/cncController")) machine = simulation.world.robot(id);
+        for (id in simulation.simulatedRobotIds()) if (id.endsWith(":mill/cncController")) machine =
+          simulation.world.robot(id);
         if (machine == null) throw "Playable tending cell lost its CNC controller runtime";
         var spindle = machine.description().joints.indexOf("mill/mill/spindle-turn");
         if (spindle < 0) throw "Playable tending cell has no spindle encoder";

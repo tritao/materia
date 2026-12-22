@@ -75,8 +75,8 @@ class MachineGroupTreeTests {
         for (index in 0...tree.childCount(parent)) {
           var child = tree.childKeyAt(parent, index);
           if (!tree.isGroup(child)) continue;
-          evidence.push(StringTools.lpad("", " ",
-            depth * 2) + tree.visibilityLabel(child) + " (" + tree.visibilityMembers(child).length + ")");
+          evidence.push("".padStart(depth * 2,
+            " ") + tree.visibilityLabel(child) + " (" + tree.visibilityMembers(child).length + ")");
           list(child, depth + 1);
         }
       }

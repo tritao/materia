@@ -102,7 +102,7 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
   static function export(path:String, content:Bytes):Void {
     var uri = links.get(path);
     if (uri == null) return;
-    if (StringTools.startsWith(uri, "nativekit-download://")) links.remove(path);
+    if (uri.startsWith("nativekit-download://")) links.remove(path);
     var resource = new Resource(uri, null, null, ResourceFlags.Writable).nativeValue();
     var opened = NativeKit.nk_resource_open(resource,
       ResourceOpenFlags.Write | ResourceOpenFlags.Create | ResourceOpenFlags.Truncate);

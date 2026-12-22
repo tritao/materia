@@ -23,6 +23,7 @@ import nativekit.scene.SpatialIndex;
 import nativekit.scene.Transform;
 import robotkit.model.CollisionApproximation;
 import std.json.Json;
+import std.memory.Collector;
 
 private class ActionCensusCalibrationMarker {
   public var stamp:Int;
@@ -100,8 +101,8 @@ private typedef InputProbe = {
     actionCensusSeen++;
     if (actionCensusSeen == 1) actionCensusMarker = new ActionCensusCalibrationMarker();
     if (actionCensusSeen == 2) {
-      hl.Gc.censusReset();
-      hl.Gc.censusStart(1);
+      Collector.resetCensus();
+      Collector.startCensus(1);
       actionCensusMarker = new ActionCensusCalibrationMarker();
       actionCensusRecording = true;
     }
@@ -109,10 +110,10 @@ private typedef InputProbe = {
   static function endActionCensus(name:String):Void {
     if (name == actionCensusFilter && actionCensusRecording) {
       drainCensusWorkspaces();
-      hl.Gc.censusStop();
+      Collector.stopCensus();
       actionCensusRecording = false;
       var outputPath = actionCensusOutput;
-      if (outputPath != null) hl.Gc.censusDump(outputPath);
+      if (outputPath != null) Collector.writeCensus(outputPath);
       actionCensusCaptured = true;
     }
   }
@@ -125,8 +126,8 @@ private typedef InputProbe = {
     if (actionCensusOutput == null
       || actionCensusOutput.length == 0) throw "MATERIA_ACTION_CENSUS_OUT is required for an action census";
     drainCensusWorkspaces();
-    hl.Gc.censusReset();
-    hl.Gc.censusStart(1);
+    Collector.resetCensus();
+    Collector.startCensus(1);
     actionCensusMarker = new ActionCensusCalibrationMarker();
     actionCensusRecording = true;
   }
@@ -136,7 +137,7 @@ private typedef InputProbe = {
       actionCensusSeen++;
       if (actionCensusSeen == 1) actionCensusMarker = new ActionCensusCalibrationMarker();
     } else if (actionCensusRecording) {
-      hl.Gc.censusStop();
+      Collector.stopCensus();
       actionCensusRecording = false;
     }
   }
@@ -213,7 +214,7 @@ private typedef InputProbe = {
       var censusText = Sys.getEnv("MATERIA_ALLOC_CENSUS");
       var censusInterval = censusText == null ? 0 : Std.parseInt(censusText);
       if (censusInterval == null) censusInterval = 0;
-      if (censusInterval > 0) hl.Gc.censusStart(censusInterval);
+      if (censusInterval > 0) Collector.startCensus(censusInterval);
       if (scenario == "dock-drag") {
         runDockDragScenario(editor, frame, frames, actions);
       } else if (scenario == "inspector-flows") {
@@ -250,7 +251,7 @@ private typedef InputProbe = {
           }
           if ((cycle + 1) % 20 == 0) retained.push(retainedCounts(editor, cycle + 1));
           // The first cycle builds cold caches; the census reports the steady state that follows.
-          if (cycle == 0 && censusInterval > 0) hl.Gc.censusReset();
+          if (cycle == 0 && censusInterval > 0) Collector.resetCensus();
         }
       } else if (scenario == "architecture") {
         runArchitectureScenario(editor, frame, output, cycles, frames, actions);
@@ -296,20 +297,20 @@ private typedef InputProbe = {
           forcedCollections: frameGc.forcedCollections,
           idleSeconds: idleSeconds,
           idleMarkMicros: idleMarkMicros,
-          totalCollections: hl.Gc.collections(),
-          totalMarkMicros: hl.Gc.markMicros(),
-          maxPauseMicros: hl.Gc.maxPauseMicros()
+          totalCollections: Collector.collections().toFloat(),
+          totalMarkMicros: Collector.markingSeconds() * 1e6,
+          maxPauseMicros: Collector.longestPauseSeconds() * 1e6
         }))).unwrap();
       if (censusInterval > 0) {
-        hl.Gc.censusStop();
-        hl.Gc.censusDump(output + "/census.json");
+        Collector.stopCensus();
+        Collector.writeCensus(output + "/census.json");
       }
       if (heapDumpPath != null) {
         frames.truncate(0);
         actions.truncate(0);
         retained.truncate(0);
-        hl.Gc.major();
-        hl.Gc.dumpMemory(heapDumpPath);
+        Collector.collectFully();
+        Collector.writeHeapDump(heapDumpPath);
       }
     } catch (error:Dynamic) {
       unregisterCensusEditor(editor);
@@ -373,7 +374,7 @@ private typedef InputProbe = {
     var root = editor.ui.root, found:Null<String> = null;
     if (root != null) root.walk(node -> {
       if (found == null && node.text != ""
-        && StringTools.startsWith(node.text, prefix)) found = node.text;
+        && node.text.startsWith(prefix)) found = node.text;
     });
     return found;
   }
@@ -901,7 +902,7 @@ private typedef InputProbe = {
       var filter = only;
       if (filter != null && filter.length > 0 && filter.split(",").indexOf(name) < 0) return;
       beginActionCensus(name);
-      var before = hl.Gc.totalAllocated();
+      var before = Collector.allocatedBytes().toFloat();
       input();
       var dirty = editor.ui.isDirty();
       submit(editor, frame, frames, name);
@@ -1144,14 +1145,14 @@ private typedef InputProbe = {
     var undo1000Seconds = Sys.time() - started;
 
     // Repeated add/remove edits expose the retained payload cost of structural history.
-    var structuralAllocatedBefore = hl.Gc.totalAllocated();
+    var structuralAllocatedBefore = Collector.allocatedBytes().toFloat();
     started = Sys.time();
     for (_ in 0...20) {
       if (!candidate.deleteSelected()) throw "Structural history could not delete an object";
       if (!candidate.createRectangle()) throw "Structural history could not recreate an object";
     }
     var structuralHistorySeconds = Sys.time() - started;
-    var structuralAllocatedBytes = hl.Gc.totalAllocated() - structuralAllocatedBefore;
+    var structuralAllocatedBytes = Collector.allocatedBytes().toFloat() - structuralAllocatedBefore;
     var structuralHistoryOperations = candidate.document.history.undoCount;
     if (structuralHistoryOperations
       != 40) throw 'Expected 40 structural history entries, found $structuralHistoryOperations';
@@ -1326,17 +1327,17 @@ private typedef InputProbe = {
     };
     if (profileSpans && input != null) std.profile.ProfileSpan.begin("tab/" + actionName + "/frame");
     // Scalar counters bracket every frame, including pilot frames without an input probe.
-    var frameCollectionsBefore = hl.Gc.collections();
-    var framePauseBefore = hl.Gc.markMicros();
+    var frameCollectionsBefore = Collector.collections().toFloat();
+    var framePauseBefore = Collector.markingSeconds() * 1e6;
     var started = Sys.time();
     frameGc.beginFrame();
     editor.submit(frame);
     if (renderHost != null) renderHost.render(editor.ui, frame);
     frameGc.endFrame();
-    lastFrameAllocatedAt = hl.Gc.totalAllocated();
+    lastFrameAllocatedAt = Collector.allocatedBytes().toFloat();
     endActionCensus(actionName);
-    var frameCollectionsAfter = hl.Gc.collections();
-    var framePauseAfter = hl.Gc.markMicros();
+    var frameCollectionsAfter = Collector.collections().toFloat();
+    var framePauseAfter = Collector.markingSeconds() * 1e6;
     editor.ui.buildContext.buildProbe = null;
     var elapsed = Sys.time() - started;
     if (profileSpans && input != null) std.profile.ProfileSpan.end("tab/" + actionName + "/frame");
@@ -1352,9 +1353,9 @@ private typedef InputProbe = {
     var submitGcCollections:Null<Float> = null;
     var submitGcMarkMicros:Null<Float> = null;
     if (input != null) {
-      var allocatedAfter = hl.Gc.totalAllocated();
-      var collectionsAfter = hl.Gc.collections();
-      var markAfter = hl.Gc.markMicros();
+      var allocatedAfter = Collector.allocatedBytes().toFloat();
+      var collectionsAfter = Collector.collections().toFloat();
+      var markAfter = Collector.markingSeconds() * 1e6;
       allocatedBytes = allocatedAfter - input.allocatedBefore;
       gcCollections = collectionsAfter - input.collectionsBefore;
       gcMarkMicros = markAfter - input.markBefore;
@@ -1401,18 +1402,18 @@ private typedef InputProbe = {
     // The interaction is over; a real host would now be idle.
     if (input != null) {
       var idleStarted = Sys.time();
-      var idleMarkBefore = hl.Gc.markMicros();
+      var idleMarkBefore = Collector.markingSeconds() * 1e6;
       frameGc.idle();
       idleSeconds += Sys.time() - idleStarted;
-      idleMarkMicros += hl.Gc.markMicros() - idleMarkBefore;
+      idleMarkMicros += Collector.markingSeconds() * 1e6 - idleMarkBefore;
     }
   }
 
   static function measuredClick(editor:ReferenceEditorApp, target:Target, actionName:String):InputProbe {
     beginActionCensus(actionName);
-    var allocatedBefore = hl.Gc.totalAllocated();
-    var collectionsBefore = hl.Gc.collections();
-    var markBefore = hl.Gc.markMicros();
+    var allocatedBefore = Collector.allocatedBytes().toFloat();
+    var collectionsBefore = Collector.collections().toFloat();
+    var markBefore = Collector.markingSeconds() * 1e6;
     if (profileSpans) std.profile.ProfileSpan.begin("tab/" + actionName + "/input");
     var started = Sys.time();
     var phases = click(editor, target);
@@ -1422,11 +1423,11 @@ private typedef InputProbe = {
       seconds: seconds,
       phases: phases,
       allocatedBefore: allocatedBefore,
-      allocatedAfter: hl.Gc.totalAllocated(),
+      allocatedAfter: Collector.allocatedBytes().toFloat(),
       collectionsBefore: collectionsBefore,
-      collectionsAfter: hl.Gc.collections(),
+      collectionsAfter: Collector.collections().toFloat(),
       markBefore: markBefore,
-      markAfter: hl.Gc.markMicros()
+      markAfter: Collector.markingSeconds() * 1e6
     };
   }
 
@@ -1512,7 +1513,7 @@ class Target {
       var semantics = node.semantics;
       var label = semantics == null ? null : semantics.label;
       return semantics != null && semantics.role == AccessibilityRole.Tab && label != null
-        && (label == title || StringTools.startsWith(label, title + ", "));
+        && (label == title || label.startsWith(title + ", "));
     });
   }
 

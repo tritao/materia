@@ -28,7 +28,7 @@ import materia.project.SceneArtifact;
         (perPart.exists(feature.occurrence) ? perPart.get(feature.occurrence) : 0) + 1);
       for (occurrence in perPart.keys()) {
         var rows = 0, key = "project:" + occurrence;
-        for (index in 0...tree.childCount(key)) if (StringTools.startsWith(tree.childKeyAt(key, index), "source:"))
+        for (index in 0...tree.childCount(key)) if (tree.childKeyAt(key, index).startsWith("source:"))
           rows++;
         check(rows == perPart.get(occurrence),
           occurrence + ": " + rows + " step rows for " + perPart.get(occurrence) + " steps");

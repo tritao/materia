@@ -72,14 +72,14 @@ class BimSpatialTree implements TreeViewModel {
   }
 
   public function elementIdForKey(nodeKey:String):Null<ElementId> {
-    if (nodeKey == null || !StringTools.startsWith(nodeKey, ElementPrefix)) return null;
+    if (nodeKey == null || !nodeKey.startsWith(ElementPrefix)) return null;
     return new ElementId(nodeKey.substr(ElementPrefix.length));
   }
 
   private function projects():Array<Element> {
     var result:Array<Element> = [];
     for (element in model.cad.allElements()) if (bimClass(element) == BimSchema.Project) result.push(element);
-    result.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
+    result.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
     return result;
   }
 

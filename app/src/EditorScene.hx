@@ -467,8 +467,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   function previewGeometry(snapshot:String):GeometryData {
     var generated = generatedGeometry.get(snapshot);
     if (generated != null) return generated;
-    if (StringTools.startsWith(snapshot,
-      "materia.artifact-part/1:")) throw "Generated preview geometry is missing from its project source";
+    if (snapshot.startsWith("materia.artifact-part/1:"))
+      throw "Generated preview geometry is missing from its project source";
     throw "This scene stores CAD preview geometry in a format that is no longer supported";
   }
 
@@ -1295,7 +1295,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       var ordinal:Int = seen == null ? 1 : seen + 1;
       counts.set(type, ordinal);
       var shown = feature.name != "" && feature.label != "" ? feature.label : type + " " + ordinal;
-      text = StringTools.replace(text, cadkit.parametric.Document.tagOf(feature) + " \u203A ", shown + " \u203A ");
+      text = text.replace(cadkit.parametric.Document.tagOf(feature) + " \u203A ", shown + " \u203A ");
     }
     return text;
   }
@@ -2125,7 +2125,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     kinematicOccurrences.clear();
     if (occurrenceIds != null) for (id in occurrenceIds) {
       if (id == null || id.length == 0) throw "Assembly occurrence IDs must be non-empty";
-      var sceneId = StringTools.startsWith(id, "project:") ? id : "project:" + id;
+      var sceneId = id.startsWith("project:") ? id : "project:" + id;
       kinematicOccurrences.set(sceneId, true);
     }
     assemblyPropertyProvider = propertyProvider;
@@ -3024,7 +3024,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   public function setFinish(id:String, finish:Appearance):Void {
-    if (finish == null || finish.finish == null || StringTools.trim(finish.finish).length == 0
+    if (finish == null || finish.finish == null || finish.finish.trim().length == 0
       || !validColour(finish.metallic) || !validColour(finish.roughness)) throw "Invalid surface finish";
     var item = requiredObject(id);
     setObjectAppearance(item, item.red, item.green, item.blue, finish);
@@ -3862,10 +3862,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     && value - value == 0.0 && value >= 0.0 && value <= 1.0;
 
   static function encodeColour(red:Float, green:Float,
-      blue:Float):String return "#" + StringTools.hex(Math.round(red * 255),
-    2) + StringTools.hex(Math.round(green * 255),
-    2) + StringTools.hex(Math.round(blue * 255),
-    2);
+      blue:Float):String return ("#" + std.text.Format.hex(Math.round(red * 255),
+    2) + std.text.Format.hex(Math.round(green * 255),
+    2) + std.text.Format.hex(Math.round(blue * 255),
+    2)).toUpperCase();
 
   static function decodeColour(value:String):Null<Array<Float>> {
     if (value == null || value.length != 7 || value.charAt(0) != "#") return null;

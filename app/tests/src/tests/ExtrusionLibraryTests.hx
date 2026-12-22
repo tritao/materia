@@ -338,7 +338,7 @@ import std.fs.Files;
       check(entry.id == "motedis:" + entry.sku && !identities.exists(entry.id),
         "Catalog identities are supplier SKUs and unique");
       identities.set(entry.id, true);
-      check(entry.name != "" && StringTools.startsWith(entry.productUrl, "https://www.motedis.com/en/")
+      check(entry.name != "" && entry.productUrl.startsWith("https://www.motedis.com/en/")
         && entry.downloads.length > 0, "Real product retains official source and technical downloads");
     }
     var product = machinekit.catalog.MotedisCatalog.product("1076");
@@ -432,9 +432,9 @@ import std.fs.Files;
     check(schedule.cutList().length == 3 && schedule.bom.lines().length == 7,
       "Equal profiles and hardware aggregate");
     check(schedule.cutCsv().indexOf('"I5-1x1",300,4,1200\r\n') >= 0
-      && StringTools.endsWith(schedule.cutCsv(), "TOTAL,,12,3680\r\n"),
+      && schedule.cutCsv().endsWith("TOTAL,,12,3680\r\n"),
       "Cut CSV contains lengths, quantities and totals");
-    check(StringTools.endsWith(schedule.bomCsv(), "TOTAL,,100,,,,,\r\n"),
+    check(schedule.bomCsv().endsWith("TOTAL,,100,,,,,\r\n"),
       "BOM CSV includes the total physical part count");
     var quoted = new machinekit.extrusion.ExtrusionSchedule();
     quoted.add(new QuotedTestComponent('A,"B', 'Quoted "part", two\nlines', "steel"));
@@ -943,7 +943,7 @@ import std.fs.Files;
       var product1076 = UiQuery.first(editor.submit(frame), node -> {
         var semantics = node.semantics;
         return semantics != null && semantics.role == AccessibilityRole.Button
-          && StringTools.startsWith(semantics.label, "1076 · ");
+          && semantics.label.startsWith("1076 · ");
       });
       check(product1076 != null, "Motedis SKU 1076 result button exists");
       if (product1076 == null) throw "Missing Motedis 1076 button";

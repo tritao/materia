@@ -63,7 +63,7 @@ class ProjectSourceSuite {
     var selected:Array<ProjectSourceCase> = [];
     if (nonEmpty(only)) {
       for (name in only.split(",")) {
-        var entry = byName.get(StringTools.trim(name));
+        var entry = byName.get(name.trim());
         if (entry == null) throw 'Unknown project-source case "$name"; cases: ' + [for (c in cases) c.name].join(", ");
         if (entry.run != null) selected.push(entry);
         else for (member in entry.members) selected.push(byName.get(member));
@@ -85,8 +85,8 @@ class ProjectSourceSuite {
     check(root);
     var seconds = Sys.time() - started;
     #if hl
-    hl.Gc.major();
-    var heap = Math.round(hl.Gc.heapBytes() / 1048576);
+    std.memory.Collector.collectFully();
+    var heap = Math.round(std.memory.Collector.heapBytes().toFloat() / 1048576);
     #else
     var heap = -1;
     #end

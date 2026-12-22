@@ -291,7 +291,7 @@ class SceneCollision {
         overlapping));
     }
     var result = [for (pair in closest) pair];
-    result.sort((x, y) -> x.distance < y.distance ? -1 : x.distance > y.distance ? 1 : Reflect.compare(x.a + x.b,
+    result.sort((x, y) -> x.distance < y.distance ? -1 : x.distance > y.distance ? 1 : std.Comparison.compare(x.a + x.b,
       y.a + y.b));
     return result;
   }
