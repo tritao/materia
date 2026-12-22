@@ -19,8 +19,10 @@ class CabinetClosureCell {
     // The purchased shell keeps its supports/bosses. The populated plate is
     // assembled separately on the original fixture, then must be carried in.
     state.setRootPose("work/enclosure", AssemblyFrames.translation(-350, -150, CabinetPlacementCell.TABLE_Z - 12));
-    var plate = AssemblyFrames.compose(layout.origin(), product.member("backplate").target);
-    plate.z += CabinetBackplateLayout.CONTACT_GAP_MM;
+    var plate = AssemblyFrames.translated(AssemblyFrames.compose(layout.origin(), product.member("backplate").target),
+      0,
+      0,
+      CabinetBackplateLayout.CONTACT_GAP_MM);
     state.setRootPose("work/backplate", plate);
     for (id in product.modules) if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
     state.setRootPose("work/cover", AssemblyFrames.translation(450, 350, CabinetPlacementCell.TABLE_Z));

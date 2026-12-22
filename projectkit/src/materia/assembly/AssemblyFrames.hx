@@ -170,13 +170,46 @@ class AssemblyFrames {
     };
   }
 
+  /** Return a copy of `frame` translated by `(dx, dy, dz)` in the same parent frame. */
+  public static function translated(frame:AssemblyFrame, dx:Float, dy:Float, dz:Float):AssemblyFrame return {
+    x: frame.x + dx,
+    y: frame.y + dy,
+    z: frame.z + dz,
+    qx: frame.qx,
+    qy: frame.qy,
+    qz: frame.qz,
+    qw: frame.qw
+  };
+
+  /** Return a copy of `frame` with its translation replaced by `(x, y, z)`. */
+  public static function withTranslation(frame:AssemblyFrame, x:Float, y:Float, z:Float):AssemblyFrame return {
+    x: x,
+    y: y,
+    z: z,
+    qx: frame.qx,
+    qy: frame.qy,
+    qz: frame.qz,
+    qw: frame.qw
+  };
+
   public static function inverse(frame:AssemblyFrame):AssemblyFrame {
-    var result:AssemblyFrame = {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: frame.qw};
-    inverseInto(frame, result);
-    return result;
+    var x = -frame.x, y = -frame.y, z = -frame.z;
+    var qx = -frame.qx, qy = -frame.qy, qz = -frame.qz, qw = frame.qw;
+    var tx = 2 * (qy * z - qz * y);
+    var ty = 2 * (qz * x - qx * z);
+    var tz = 2 * (qx * y - qy * x);
+    return {
+      x: x + qw * tx + qy * tz - qz * ty,
+      y: y + qw * ty + qz * tx - qx * tz,
+      z: z + qw * tz + qx * ty - qy * tx,
+      qx: qx,
+      qy: qy,
+      qz: qz,
+      qw: qw
+    };
   }
 
-  /** Writes the rigid inverse into caller-owned storage. */
+  /** Writes the rigid inverse into caller-owned storage (retained for app callers). */
   public static function inverseInto(frame:AssemblyFrame, target:AssemblyFrame):Void {
     var x = -frame.x, y = -frame.y, z = -frame.z;
     target.qx = -frame.qx;

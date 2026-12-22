@@ -1012,13 +1012,13 @@ class TendingReach {
       - frontReserve;
     for (index in fixtureStart...environment.length) {
       var part = environment[index];
-      part.frame.y += trayY / 1000 / part.scale;
+      part.frame = AssemblyFrames.translated(part.frame, 0, trayY / 1000 / part.scale, 0);
     }
     for (tray in trayLayouts) {
-      tray.frame.y += trayY;
-      for (slot in tray.slots) slot.frame.y += trayY;
+      tray.frame = AssemblyFrames.translated(tray.frame, 0, trayY, 0);
+      for (slot in tray.slots) slot.frame = AssemblyFrames.translated(slot.frame, 0, trayY, 0);
     }
-    tableFrame.y = trayY;
+    tableFrame = AssemblyFrames.withTranslation(tableFrame, tableFrame.x, trayY, tableFrame.z);
     checkFixtureDoorSweep(doorSweeps, environment.slice(fixtureStart));
     memory("fixture hulls and door sweep");
     // `study` certifies the design inputs' actual gripper and every assembled cell pose;

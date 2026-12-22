@@ -75,8 +75,10 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       var layout = new CabinetBackplateLayout(product), kit = new MachineAssembly(), hasKit = false;
       for (id in chosen) if (id != "controller") {
         var spec = [for (entry in product.moduleSpecs) if (entry.id == id) entry][0];
-        var at = layout.presentation(id);
-        at.z -= PartTray.SEAT_Z + CabinetBackplateLayout.CONTACT_GAP_MM;
+        var at = AssemblyFrames.translated(layout.presentation(id),
+          0,
+          0,
+          -(PartTray.SEAT_Z + CabinetBackplateLayout.CONTACT_GAP_MM));
         kit.include(id, new PartTray(1, 1, spec.width, spec.depth, spec.width + 28, spec.depth + 20, -1, "seat-" + id),
           at);
         hasKit = true;
@@ -144,9 +146,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     for (i in 0...6) state.setJoint('arm/j${i+1}', ready[i]);
     var pickup = AssemblyFrames.compose(state.worldPose("presenter/screw"), cell.screw.driveFrame());
     var direction = AssemblyFrames.transformVector(pickup, 0, 0, 1);
-    pickup.x -= direction.x * 40;
-    pickup.y -= direction.y * 40;
-    pickup.z -= direction.z * 40;
+    pickup = AssemblyFrames.translated(pickup, -direction.x * 40, -direction.y * 40, -direction.z * 40);
     var joints = [for (i in 1...7) 'arm/j$i'];
     var limits:Array<{lower:Float, upper:Float}> = [];
     for (id in joints) {

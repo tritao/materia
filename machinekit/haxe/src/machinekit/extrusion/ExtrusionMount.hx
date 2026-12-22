@@ -39,8 +39,7 @@ class ExtrusionMount {
     var result = profile.slotFrame(face, slot, distance);
     if (units == 2) {
       var delta = AssemblyFrames.transformVector(result, profile.series.grid / 2, 0, 0);
-      result.x += delta.x;
-      result.y += delta.y;
+      return AssemblyFrames.translated(result, delta.x, delta.y, 0);
     }
     return result;
   }

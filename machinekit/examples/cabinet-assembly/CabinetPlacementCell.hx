@@ -46,9 +46,15 @@ class CabinetPlacementCell extends MachineAssembly {
       addMate(entry.id + "-seat", "fixed", "backplate", entry.connector, entry.id, "mount");
     }
     include("tray", tray, AssemblyFrames.translation(300, -500, TABLE_Z));
-    var pose = AssemblyFrames.translation(300 + dx, -500 + dy, TABLE_Z + PartTray.SEAT_Z);
-    pose.qz = Math.sin(yaw / 2);
-    pose.qw = Math.cos(yaw / 2);
+    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = {
+      x: 300 + dx,
+      y: -500 + dy,
+      z: TABLE_Z + PartTray.SEAT_Z,
+      qx: 0,
+      qy: 0,
+      qz: Math.sin(yaw / 2),
+      qw: Math.cos(yaw / 2)
+    };
     addComponent("controller", product.member("controller").component, pose);
   }
 

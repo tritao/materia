@@ -363,7 +363,7 @@ class LinearRackMount {
           var tubeTop = F.transformPoint(F.inverse(builder.zeroPose(tubeId)), topPoint.x, topPoint.y, topPoint.z);
           // Explicit RHS top/underside in its source coordinates.
           var localTop = F.compose(F.inverse(builder.zeroPose(tubeId)), top);
-          localTop.y = tube.profile.height / 2;
+          localTop = F.withTranslation(localTop, localTop.x, tube.profile.height / 2, localTop.z);
           tubeDrilling.push(hole(boltId + "-tube", 6.6, tube.profile.wall, localTop));
           if (pad != null) padDrilling.push(hole(boltId + "-pad",
             6.6,

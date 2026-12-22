@@ -742,7 +742,7 @@ private class MillCastingSizing {
     var holes = InsertHoles.records(InsertHoles.through(details.columnAnchorThread.clearanceDiameter, thickness));
     var fixture = InsertHoles.records(InsertHoles.tappedBlind(details.jointFixtureThread, thickness))[0];
     fixture.id = "fixture";
-    fixture.frame.y = -details.jointHolePitchMm;
+    fixture.frame = F.withTranslation(fixture.frame, fixture.frame.x, -details.jointHolePitchMm, fixture.frame.z);
     holes.push(fixture);
     var jack = InsertHoles.records(InsertHoles.tappedThrough(details.jointJackThread, thickness))[0];
     jack.id = "jack";

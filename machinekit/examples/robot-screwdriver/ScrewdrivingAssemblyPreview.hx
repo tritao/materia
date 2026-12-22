@@ -148,9 +148,10 @@ class ScrewdrivingAssemblyPreview {
         {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.2, stiffnessNmPerRad: 40, stripTorque: 22});
       var pickup = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(reserve + "/nest")),
         AssemblyFrames.compose(state.worldPose(reserve + "/screw"), cell.presenter.screw.driveFrame()));
-      pickup.x *= scene.metresPerUnit;
-      pickup.y *= scene.metresPerUnit;
-      pickup.z *= scene.metresPerUnit;
+      pickup = AssemblyFrames.withTranslation(pickup,
+        pickup.x * scene.metresPerUnit,
+        pickup.y * scene.metresPerUnit,
+        pickup.z * scene.metresPerUnit);
       var spare = 'replacement/screw${index+1}';
       job.recovery = {
         replacement: {
@@ -207,9 +208,7 @@ class ScrewdrivingAssemblyPreview {
       var metres = scene.metresPerUnit;
       var deposit = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose("presenter/nest")),
         state.worldPose("presenter/screw"));
-      deposit.x *= metres;
-      deposit.y *= metres;
-      deposit.z *= metres;
+      deposit = AssemblyFrames.withTranslation(deposit, deposit.x * metres, deposit.y * metres, deposit.z * metres);
       if (bowlFed) scene.missions[0].screwFeeders = [{
         id: "bowl",
         presenter: "presenter/nest",
@@ -247,10 +246,10 @@ class ScrewdrivingAssemblyPreview {
       if (flat == null) throw "Fed cell lost its independent supplies";
       var execution = new AssemblyState(flat, scene.assemblyState);
       for (i in 0...jobs.length) {
-        var stored = state.worldPose("presenter/screw");
-        stored.x = 180 + (i - 1.5) * (cell.presenter.screw.spec.headDiameter + 5);
-        stored.y = -650;
-        stored.z = RobotArm.TABLE_TOP + 15 + 4 + cell.presenter.screw.length;
+        var stored = AssemblyFrames.withTranslation(state.worldPose("presenter/screw"),
+          180 + (i - 1.5) * (cell.presenter.screw.spec.headDiameter + 5),
+          -650,
+          RobotArm.TABLE_TOP + 15 + 4 + cell.presenter.screw.length);
         execution.setRootPose(jobs[i].screw, stored);
       }
       scene.assemblyState = execution.record();

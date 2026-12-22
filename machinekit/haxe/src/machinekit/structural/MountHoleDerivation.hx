@@ -52,8 +52,8 @@ class MountHoleDerivation {
         > 1e-9) throw "Mounting connector is not outward normal to receiver steel: " + path + "/" + name;
       var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, stock.height, material))[0];
       hole.id = "mount-" + name;
-      hole.frame = F.compose(connector, drill);
-      hole.frame.z = stock.z + stock.height;
+      var holeFrame = F.compose(connector, drill);
+      hole.frame = F.withTranslation(holeFrame, holeFrame.x, holeFrame.y, stock.z + stock.height);
       materia.casting.InsertStages.validateServiceHole(hole, stock);
       var budget:HoleClearanceBudget = {
         boltDiameterMm: thread.majorDiameter,

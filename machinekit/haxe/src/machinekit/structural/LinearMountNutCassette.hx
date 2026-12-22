@@ -163,15 +163,13 @@ class LinearMountNutCassette extends MachineComponent {
         hole.limits.overrides.push({name: "minWall", value: 2});
       }
       hole.id = s.connector;
-      hole.frame.x = s.x;
-      hole.frame.y = s.y;
+      hole.frame = F.withTranslation(hole.frame, s.x, s.y, hole.frame.z);
       holes.push(hole);
     }
     for (h in coverThreads()) {
       var hole = InsertHoles.records(InsertHoles.through(3.4, 2))[0];
       hole.id = h.id;
-      hole.frame.x = h.frame.x;
-      hole.frame.y = h.frame.y;
+      hole.frame = F.withTranslation(hole.frame, h.frame.x, h.frame.y, hole.frame.z);
       holes.push(hole);
     }
     return new LinearMountSteel(new ComponentValues().setNumber("width", width).setNumber("length",
