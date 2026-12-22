@@ -1,5 +1,8 @@
 package processkit.screwdriving.openprotocol;
 
+import processkit.screwdriving.openprotocol.OpenProtocolError;
+import processkit.screwdriving.openprotocol.OpenProtocolError.OpenProtocolErrors;
+
 private class Command {
   public final frame:OpenProtocolFrame;
   public final complete:Void->Void;
@@ -26,6 +29,7 @@ class OpenProtocolClient {
   public var selectedProgram(default, null) = 0;
   public var enabled(default, null) = false;
   public var fault(default, null):Null<String> = null;
+  public var faultError(default, null):Null<OpenProtocolError> = null;
   var pending:Null<Command> = null;
   var lastResult:Null<OpenProtocolResult> = null;
   var deadline = 0.0;
@@ -52,31 +56,61 @@ class OpenProtocolClient {
       || value <= 0 || value >= 10) throw "Open Protocol needs a positive response timeout below ten seconds";
     return value;
   }
+  public static function tryConnect(host:String, port:Int,
+      timeout:Float = 0.5):Result<OpenProtocolClient, OpenProtocolError> {
+    if (!Math.isFinite(timeout) || timeout <= 0 || valueTooLarge(timeout))
+      return Err(InvalidConfig("Open Protocol needs a positive response timeout below ten seconds"));
+    try {
+      return Ok(new OpenProtocolClient(new OpenProtocolTcp(host, port), timeout));
+    } catch (error:Exception) {
+      return Err(Transport(error.message));
+    }
+  }
+  static function valueTooLarge(value:Float):Bool return value >= 10;
   public static function connect(host:String, port:Int, timeout:Float = 0.5):OpenProtocolClient {
     // Reject invalid configuration before constructing an owned socket.
     var responseTimeout = checkedTimeout(timeout);
     return new OpenProtocolClient(new OpenProtocolTcp(host, port), responseTimeout);
   }
-  function enqueue(mid:Int, data:String, complete:Void->Void):Void {
-    if (closed || fault != null) throw "Open Protocol client is disconnected";
-    if (queue.length >= 64) throw "Open Protocol command backlog exceeded";
+  function tryEnqueue(mid:Int, data:String, complete:Void->Void):Result<Bool, OpenProtocolError> {
+    if (closed || fault != null) return Err(Disconnected);
+    if (queue.length >= 64) return Err(BacklogFull);
     queue.push(new Command(new OpenProtocolFrame(mid, data), complete));
+    return Ok(true);
+  }
+  function enqueue(mid:Int, data:String, complete:Void->Void):Void {
+    switch tryEnqueue(mid, data, complete) {
+      case Ok(_):
+      case Err(error): throw OpenProtocolErrors.format(error);
+    }
   }
   public function idle():Bool return pending == null && queue.length == 0;
   public function ready():Bool return initialized
     && enabled && selectedProgram > 0 && idle() && fault == null && !closed;
-  public function selectProgram(slot:Int):Void {
-    if (!initialized
-      || !idle() || enabled) throw "Open Protocol selection requires an initialized, idle, disabled tool";
-    if (slot < 1 || slot > 999) throw "Open Protocol parameter set must be in 1..999";
+  public function trySelectProgram(slot:Int):Result<Bool, OpenProtocolError> {
+    if (!initialized || !idle() || enabled)
+      return Err(InvalidState("Open Protocol selection requires an initialized, idle, disabled tool"));
+    if (slot < 1 || slot > 999) return Err(InvalidConfig("Open Protocol parameter set must be in 1..999"));
     selectedProgram = 0;
-    enqueue(18, OpenProtocolFrame.digits(slot, 3), () -> selectedProgram = slot);
+    return tryEnqueue(18, OpenProtocolFrame.digits(slot, 3), () -> selectedProgram = slot);
+  }
+  public function selectProgram(slot:Int):Void {
+    switch trySelectProgram(slot) {
+      case Ok(_):
+      case Err(error): throw OpenProtocolErrors.format(error);
+    }
+  }
+  public function tryEnable():Result<Bool, OpenProtocolError> {
+    if (!initialized || !idle() || selectedProgram == 0)
+      return Err(InvalidState("Open Protocol enable requires an acknowledged parameter set"));
+    disabledAcknowledged = false;
+    return tryEnqueue(43, "", () -> enabled = true);
   }
   public function enable():Void {
-    if (!initialized
-      || !idle() || selectedProgram == 0) throw "Open Protocol enable requires an acknowledged parameter set";
-    disabledAcknowledged = false;
-    enqueue(43, "", () -> enabled = true);
+    switch tryEnable() {
+      case Ok(_):
+      case Err(error): throw OpenProtocolErrors.format(error);
+    }
   }
   /** Discard unsent work; acknowledge any in-flight command before disabling. */
   public function safe():Void {
@@ -106,35 +140,37 @@ class OpenProtocolClient {
     transport.send(frame.bytes);
     lastTraffic = now;
   }
-  function accept(frame:OpenProtocolFrame, now:Float):Void {
+  function accept(frame:OpenProtocolFrame, now:Float):Result<Bool, OpenProtocolError> {
     var bytes = frame.bytes;
     if (frame.mid == 61) {
-      if (!initialized) throw "Open Protocol result arrived before subscription acknowledgement";
+      if (!initialized) return Err(Protocol("Open Protocol result arrived before subscription acknowledgement"));
       var result = new OpenProtocolResult(frame);
       var previous = lastResult;
-      if (previous != null && result.id < previous.id) throw "Open Protocol tightening ID moved backwards";
+      if (previous != null && result.id < previous.id)
+        return Err(Protocol("Open Protocol tightening ID moved backwards"));
       if (previous != null && result.id == previous.id) {
-        if (result.fingerprint != previous.fingerprint) throw "Open Protocol repeated tightening ID changed its result";
+        if (result.fingerprint != previous.fingerprint)
+          return Err(Protocol("Open Protocol repeated tightening ID changed its result"));
       } else {
-        if (results.length >= 64) throw "Open Protocol result backlog exceeded";
+        if (results.length >= 64) return Err(BacklogFull);
         results.push(result);
         lastResult = result;
       }
       send(new OpenProtocolFrame(62), now);
-      return;
+      return Ok(true);
     }
     if (frame.mid == 9999) {
-      if (!heartbeatPending || bytes.length != 21) throw "Unexpected Open Protocol keep-alive";
+      if (!heartbeatPending || bytes.length != 21) return Err(Protocol("Unexpected Open Protocol keep-alive"));
       heartbeatPending = false;
-      return;
+      return Ok(true);
     }
     var command = pending;
-    if (command == null) throw 'Unexpected Open Protocol MID ${frame.mid}';
+    if (command == null) return Err(Protocol('Unexpected Open Protocol MID ${frame.mid}'));
     if (frame.mid == 4) {
-      if (bytes.length != 27 || OpenProtocolFrame.number(bytes,
-        20, 4) != command.frame.mid) throw "Open Protocol command error does not match its request";
+      if (bytes.length != 27 || OpenProtocolFrame.number(bytes, 20, 4) != command.frame.mid)
+        return Err(Protocol("Open Protocol command error does not match its request"));
       var code = OpenProtocolFrame.number(bytes, 24, 2);
-      throw 'Open Protocol rejected MID ${command.frame.mid}: error $code';
+      return Err(Rejected(command.frame.mid, code.toInt()));
     }
     if (command.frame.mid == 1) {
       if (frame.mid != 2 || bytes.length != 58 || OpenProtocolFrame.number(bytes,
@@ -142,19 +178,28 @@ class OpenProtocolClient {
         26,
         2) != 2 || OpenProtocolFrame.number(bytes,
         30,
-        2) != 3) throw "Open Protocol communication acknowledgement differs from revision 1";
-      var cell = OpenProtocolFrame.number(bytes, 22, 4);
+        2) != 3) return Err(Protocol("Open Protocol communication acknowledgement differs from revision 1"));
       var channel = OpenProtocolFrame.number(bytes, 28, 2);
-      if (channel > 20) throw "Open Protocol acknowledgement has invalid channel";
+      if (channel > 20) return Err(Protocol("Open Protocol acknowledgement has invalid channel"));
     } else if (frame.mid != 5 || bytes.length != 25 || OpenProtocolFrame.number(bytes,
-      20, 4) != command.frame.mid) throw "Open Protocol command acknowledgement does not match its request";
+      20, 4) != command.frame.mid)
+      return Err(Protocol("Open Protocol command acknowledgement does not match its request"));
     pending = null;
     command.complete();
+    return Ok(true);
   }
-  public function poll(now:Float):Void {
-    if (closed || fault != null) return;
+  function fail(error:OpenProtocolError):Result<Bool, OpenProtocolError> {
+    faultError = error;
+    fault = OpenProtocolErrors.format(error);
+    try close() catch (_:Exception) {}
+    return Err(error);
+  }
+  public function tryPoll(now:Float):Result<Bool, OpenProtocolError> {
+    var existing = faultError;
+    if (existing != null) return Err(existing);
+    if (closed) return Err(Disconnected);
     try {
-      if (!Math.isFinite(now) || now < 0 || now < lastNow) throw "Open Protocol owner clock moved backwards";
+      if (!Math.isFinite(now) || now < 0 || now < lastNow) return fail(ClockMovedBackwards);
       lastNow = now;
       var received = transport.receive();
       if (received.length > 0) stream.feed(received);
@@ -162,10 +207,13 @@ class OpenProtocolClient {
         var frame = stream.next();
         if (frame == null) break;
         lastTraffic = now;
-        accept(frame, now);
+        switch accept(frame, now) {
+          case Ok(_):
+          case Err(error): return fail(error);
+        }
       }
-      if (pending != null && now >= deadline) throw "Open Protocol command acknowledgement timed out";
-      if (heartbeatPending && now >= heartbeatDeadline) throw "Open Protocol keep-alive timed out";
+      if (pending != null && now >= deadline) return fail(Timeout("Open Protocol command acknowledgement timed out"));
+      if (heartbeatPending && now >= heartbeatDeadline) return fail(Timeout("Open Protocol keep-alive timed out"));
       if (pending == null && queue.length > 0) {
         var command = queue.shift();
         if (command != null) {
@@ -179,9 +227,15 @@ class OpenProtocolClient {
         heartbeatDeadline = now + timeout;
         send(new OpenProtocolFrame(9999), now);
       }
+      return Ok(true);
     } catch (error:Exception) {
-      fault = '$error';
-      try close() catch (_:Exception) {}
+      return fail(Protocol(error.message));
+    }
+  }
+  public function poll(now:Float):Void {
+    switch tryPoll(now) {
+      case Ok(_):
+      case Err(_):
     }
   }
 }

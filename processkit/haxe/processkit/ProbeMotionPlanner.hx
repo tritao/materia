@@ -8,6 +8,8 @@ import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
 import motionkit.robot.CompiledProgram;
 import motionkit.robot.ProgramCompiler;
+import processkit.ProbeMotionError;
+import processkit.ProbeMotionError.ProbeMotionErrors;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.JointRoute;
@@ -140,22 +142,51 @@ class ProbeMotionPlanner {
   function boundedGoal(q:Array<Float>):Array<Float> return boundedConfiguration(q, "IK goal");
 
   /** Bounded joint-space detours reach the requested prepared search pose on a proved IK branch. */
-  public function approach(target:Transform3, start:Array<Float>, proposals:Int = 1024):CheckedProbeMove {
-    if (target == null || start == null || start.length != arm.group.count()
-      || proposals < 1) throw "Probe approach needs a target, joint start and positive search budget";
-    return approachCandidates(goalsFor(target, start), start, proposals);
+  public function tryApproach(target:Transform3, start:Array<Float>,
+      proposals:Int = 1024):Result<CheckedProbeMove, ProbeMotionError> {
+    if (target == null || start == null || start.length != arm.group.count() || proposals < 1)
+      return Err(InvalidInput("Probe approach needs a target, joint start and positive search budget"));
+    try {
+      return Ok(approachCandidates(goalsFor(target, start), start, proposals));
+    } catch (error:Exception) {
+      return Err(classify(error.message));
+    }
   }
+
+  public function approach(target:Transform3, start:Array<Float>,
+      proposals:Int = 1024):CheckedProbeMove return switch tryApproach(target, start, proposals) {
+        case Ok(move): move;
+        case Err(error): throw ProbeMotionErrors.format(error);
+      };
 
   /** Prove continuation from observed joints before requesting any globally discovered branch. */
-  public function observedApproach(target:Transform3, start:Array<Float>):CheckedProbeMove {
-    if (start == null
-      || start.length != arm.group.count()) throw "Observed probe approach needs a target and matching joint start";
+  public function tryObservedApproach(target:Transform3,
+      start:Array<Float>):Result<CheckedProbeMove, ProbeMotionError> {
+    if (start == null || start.length != arm.group.count())
+      return Err(InvalidInput("Observed probe approach needs a target and matching joint start"));
     var goal = inverse.solvePose(target, start, compiler.ikTolerance);
-    if (goal == null) throw "Probe approach has no checked observed IK configuration";
-    return observedApproachJoints(goal, start);
+    if (goal == null) return Err(NoIkSolution("Probe approach has no checked observed IK configuration"));
+    return tryObservedApproachJoints(goal, start);
   }
 
+  public function observedApproach(target:Transform3,
+      start:Array<Float>):CheckedProbeMove return switch tryObservedApproach(target, start) {
+        case Ok(move): move;
+        case Err(error): throw ProbeMotionErrors.format(error);
+      };
+
   /** Prove an observed-branch solution without repeating IK or discovering a detour. */
+  public function tryObservedApproachJoints(goal:Array<Float>,
+      start:Array<Float>):Result<CheckedProbeMove, ProbeMotionError> {
+    if (goal == null || start == null || goal.length != arm.group.count() || start.length != goal.length)
+      return Err(InvalidInput("Observed probe joint approach needs matching configurations"));
+    try {
+      return Ok(observedApproachJoints(goal, start));
+    } catch (error:Exception) {
+      return Err(classify(error.message));
+    }
+  }
+
   public function observedApproachJoints(goal:Array<Float>, start:Array<Float>):CheckedProbeMove {
     if (goal == null || start == null || goal.length != arm.group.count()
       || start.length != goal.length) throw "Observed probe joint approach needs matching configurations";
@@ -187,12 +218,31 @@ class ProbeMotionPlanner {
     return goals;
   }
 
-  /** Preserve the configuration whose bounded sensing corridor was checked during preparation. */
-  public function approachJoints(goal:Array<Float>, start:Array<Float>, proposals:Int = 1024):CheckedProbeMove {
-    if (goal == null || start == null || goal.length != arm.group.count() || start.length != goal.length
-      || proposals < 1) throw "Probe joint approach needs matching configurations and a positive search budget";
-    return approachCandidates([goal.copy()], start, proposals);
+  static function classify(message:String):ProbeMotionError {
+    if (message.indexOf("collision") >= 0 || message.indexOf("blocked") >= 0 || message.indexOf("clearance") >= 0)
+      return Collision(message);
+    if (message.indexOf("IK") >= 0) return NoIkSolution(message);
+    return PlanningFailed(message);
   }
+
+  /** Preserve the configuration whose bounded sensing corridor was checked during preparation. */
+  public function tryApproachJoints(goal:Array<Float>, start:Array<Float>,
+      proposals:Int = 1024):Result<CheckedProbeMove, ProbeMotionError> {
+    if (goal == null || start == null || goal.length != arm.group.count() || start.length != goal.length
+      || proposals < 1)
+      return Err(InvalidInput("Probe joint approach needs matching configurations and a positive search budget"));
+    try {
+      return Ok(approachCandidates([goal.copy()], start, proposals));
+    } catch (error:Exception) {
+      return Err(classify(error.message));
+    }
+  }
+
+  public function approachJoints(goal:Array<Float>, start:Array<Float>,
+      proposals:Int = 1024):CheckedProbeMove return switch tryApproachJoints(goal, start, proposals) {
+        case Ok(move): move;
+        case Err(error): throw ProbeMotionErrors.format(error);
+      };
 
   function approachCandidates(goals:Array<Array<Float>>, start:Array<Float>, proposals:Int):CheckedProbeMove {
     var lower = [for (i in 0...arm.group.count()) arm.group.limitsOf(i).lower];
@@ -463,6 +513,17 @@ class ProbeMotionPlanner {
   }
 
   /** Withdraw without rotating near contact, then restore the original proved air configuration. */
+  public function tryRetreat(target:Transform3, start:Array<Float>, speed:Float,
+      goal:Array<Float>):Result<CheckedProbeMove, ProbeMotionError> {
+    if (target == null || goal == null || goal.length != arm.group.count())
+      return Err(InvalidInput("Probe retreat needs its checked air goal"));
+    try {
+      return Ok(retreat(target, start, speed, goal));
+    } catch (error:Exception) {
+      return Err(classify(error.message));
+    }
+  }
+
   public function retreat(target:Transform3, start:Array<Float>, speed:Float, goal:Array<Float>):CheckedProbeMove {
     if (target == null
       || goal == null || goal.length != arm.group.count()) throw "Probe retreat needs its checked air goal";
@@ -504,10 +565,21 @@ class ProbeMotionPlanner {
   }
 
   /** Straight air motion leaves/refines an already measured contact, with the tool contact margin when requested. */
-  public function line(target:Transform3, start:Array<Float>, speed:Float, contact:Bool = false):CheckedProbeMove {
-    if (start == null || start.length != arm.group.count() || !Math.isFinite(speed)
-      || !(speed > 0)) throw "Probe line needs a target, joint start and positive finite speed";
-    var program = new MotionProgram([MotionOp.MoveL(target, compiler.frameId, speed, Blend.ExactStop)]);
-    return new CheckedProbeMove(program, inspect(program, start, contact));
+  public function tryLine(target:Transform3, start:Array<Float>, speed:Float,
+      contact:Bool = false):Result<CheckedProbeMove, ProbeMotionError> {
+    if (start == null || start.length != arm.group.count() || !Math.isFinite(speed) || !(speed > 0))
+      return Err(InvalidInput("Probe line needs a target, joint start and positive finite speed"));
+    try {
+      var program = new MotionProgram([MotionOp.MoveL(target, compiler.frameId, speed, Blend.ExactStop)]);
+      return Ok(new CheckedProbeMove(program, inspect(program, start, contact)));
+    } catch (error:Exception) {
+      return Err(classify(error.message));
+    }
   }
+
+  public function line(target:Transform3, start:Array<Float>, speed:Float,
+      contact:Bool = false):CheckedProbeMove return switch tryLine(target, start, speed, contact) {
+        case Ok(move): move;
+        case Err(error): throw ProbeMotionErrors.format(error);
+      };
 }

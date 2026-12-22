@@ -135,6 +135,25 @@ class KinematicsTests {
     check(!result.converged, "IK reports non-convergence for an unreachable target instead of throwing");
     check(result.iterations == 25, "IK non-convergence result reports the iteration budget it used");
     check(result.q.length == 6, "IK non-convergence result still returns a full joint vector");
+    switch fixture.arm.trySolveIK(unreachable, seed, new IkOptions(1e-4, 1e-3, 25, 0.02).flange()) {
+      case Err(NotConverged(res)):
+        check(!res.converged && res.iterations == 25, "trySolveIK reports NotConverged on unreachable target");
+      case other:
+        throw 'expected NotConverged from trySolveIK, got $other';
+    }
+    switch fixture.arm.trySolveIK(unreachable, [0.0], new IkOptions(1e-4, 1e-3, 25, 0.02).flange()) {
+      case Err(InvalidInput(_)):
+        check(true, "trySolveIK reports InvalidInput on wrong seed length");
+      case other:
+        throw 'expected InvalidInput from trySolveIK, got $other';
+    }
+    var reachable = fixture.arm.forwardKinematics(seed);
+    switch fixture.arm.trySolveIK(reachable, seed, new IkOptions(1e-4, 1e-3, 100, 0.02).flange()) {
+      case Ok(res):
+        check(res.converged, "trySolveIK returns Ok on reachable target");
+      case Err(err):
+        throw 'unexpected trySolveIK error on reachable target: $err';
+    }
   }
 
   static function testToJointTargetsThroughSimulatedRobot():Void {

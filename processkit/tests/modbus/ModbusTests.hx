@@ -114,6 +114,12 @@ class ModbusTests {
     check(!processkit.tool.WeldSensor.valid([0, 0, 0, 0, 5, 0]));
     check(processkit.tool.WeldSensor.valid([0, 0, 0, 0, 2, 0]));
     check(processkit.tool.WeldSensor.faultMessage(2) == "weld: the arc was lost");
+    switch processkit.modbus.ModbusTcpClient.tryConnect("127.0.0.1", 502, 0) {
+      case Err(InvalidConfig(_)):
+        count++;
+      case other:
+        throw 'expected InvalidConfig from ModbusTcpClient.tryConnect, got $other';
+    }
     trace('Modbus tests passed ($count assertions)');
     WelderBindingTests.run();
     ModbusTcpTests.run();

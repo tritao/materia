@@ -30,6 +30,22 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.thread.ThreadLocal;
 
+/** Typed inverse-kinematics outcomes returned by `KinematicGroup.trySolveIK`. */
+enum IkError {
+  InvalidInput(message:String);
+  SolverFailure(message:String);
+  NotConverged(result:IKResult);
+}
+
+/** Human-readable formatting helpers for `IkError`. */
+class IkErrors {
+  public static function format(error:IkError):String return switch error {
+    case InvalidInput(message): message;
+    case SolverFailure(message): message;
+    case NotConverged(result): 'Inverse kinematics did not converge (${result.status})';
+  };
+}
+
 /**
  * The joints that move a tool, solved together: those from `rootLink` to
  * the link carrying the `flangeFrame` (a rail under an arm, then the arm),
@@ -363,29 +379,44 @@ class KinematicGroup {
    * group's limits (`lower >= upper` means unlimited). Non-convergence is
    * reported, never thrown, also where a swivel is undefined along the way.
    */
-  public function solve(target:Transform3, seed:Array<Float>, ?options:IkOptions, ?data:KinematicGroupData):IKResult {
-    if (target == null) throw "Inverse kinematics requires a target";
+  /**
+   * Non-throwing inverse kinematics seam returning `Ok(result)` on convergence
+   * or a typed `IkError` on invalid inputs, solver exceptions, or non-convergence.
+   */
+  public function trySolveIK(target:Transform3, seed:Array<Float>, ?options:IkOptions,
+      ?data:KinematicGroupData):Result<IKResult, IkError> {
+    if (target == null) return Err(InvalidInput("Inverse kinematics requires a target"));
     var o = options == null ? new IkOptions() : options;
     var n = dofs.length;
     var start = seed == null ? [for (_ in 0...n) 0.0] : seed;
-    if (start.length != n) throw 'Kinematic group requires $n values, got ${start.length}';
-    if (o.swivel != null && swivel == null) throw "Solving at a swivel angle needs an arm swivel";
-    if (o.swivel != null && !Math.isFinite(o.swivel)) throw "Swivel angle must be finite";
+    if (start.length != n) return Err(InvalidInput('Kinematic group requires $n values, got ${start.length}'));
+    if (o.swivel != null && swivel == null) return Err(InvalidInput("Solving at a swivel angle needs an arm swivel"));
+    if (o.swivel != null && !Math.isFinite(o.swivel)) return Err(InvalidInput("Swivel angle must be finite"));
     var d = dataFor(data);
     d.numericSolves++;
-    if (o.rootPose != null) return solveWithBase(target, start, o, d);
+    if (o.rootPose != null) {
+      if (!(o.baseCost >= 0.0)) return Err(InvalidInput("Base cost must be non-negative"));
+      return try {
+        var result = solveWithBase(target, start, o, d);
+        result.converged ? Ok(result) : Err(NotConverged(result));
+      } catch (error:Exception) {
+        Err(SolverFailure(error.message));
+      };
+    }
     var state = d.state;
     for (i in 0...n) state.q[dofs[i]] = start[i];
     // Held DOFs sit at their values and leave the solve.
     var excluded = [for (_ in 0...n) false];
-    if (o.held != null) {
-      var held:Array<Int> = o.held, values = o.heldValues;
-      if (values == null || values.length != held.length) throw "Held DOFs must be group DOFs with finite values";
-      for (k in 0...held.length) {
-        if (held[k] < 0
-          || held[k] >= n || !Math.isFinite(values[k])) throw "Held DOFs must be group DOFs with finite values";
-        excluded[held[k]] = true;
-        state.q[dofs[held[k]]] = values[k];
+    var heldIndices = o.held;
+    if (heldIndices != null) {
+      var values = o.heldValues;
+      if (values == null || values.length != heldIndices.length)
+        return Err(InvalidInput("Held DOFs must be group DOFs with finite values"));
+      for (k in 0...heldIndices.length) {
+        if (heldIndices[k] < 0 || heldIndices[k] >= n || !Math.isFinite(values[k]))
+          return Err(InvalidInput("Held DOFs must be group DOFs with finite values"));
+        excluded[heldIndices[k]] = true;
+        state.q[dofs[heldIndices[k]]] = values[k];
       }
     }
     d.snapshot.evaluate(state);
@@ -398,9 +429,9 @@ class KinematicGroup {
       problem.add(orientationPreferenceTask(target, o, d));
       method = IkMethod.Prioritized;
     }
-    if (o.posture != null) {
-      var posture:Array<Float> = o.posture;
-      if (posture.length != n) throw 'Preferred posture needs $n values';
+    var posture = o.posture;
+    if (posture != null) {
+      if (posture.length != n) return Err(InvalidInput('Preferred posture needs $n values'));
       // The arm is drawn towards its posture; the external axes take up the rest.
       var targets = [for (_ in 0...model.dofCount()) 0.0], weights = [for (_ in 0...model.dofCount()) 0.0];
       for (i in 0...n) if (!external[i]) {
@@ -410,24 +441,32 @@ class KinematicGroup {
       problem.add(new PostureTask(model, targets, o.postureWeight, weights));
       method = IkMethod.Prioritized;
     }
-    try {
+    return try {
       var solution = run(problem, state, o, method, d.workspace);
       var tip = solution.tasks[0];
-      return new IKResult(solution.status == KinematicStatus.Converged,
+      var result = new IKResult(solution.status == KinematicStatus.Converged,
         [for (dof in dofs) solution.state.q[dof]],
         tip.positionError,
         tip.orientationError,
         solution.iterations,
         solution.status);
+      result.converged ? Ok(result) : Err(NotConverged(result));
     } catch (error:Exception) {
-      _ = std.io.Stdio.stderr().writeText('KinematicGroup.solve: IK solver threw: ${error.message}\n');
-      return new IKResult(false,
-        start.copy(),
-        Math.POSITIVE_INFINITY,
-        Math.POSITIVE_INFINITY,
-        0,
-        KinematicStatus.NumericalFailure);
-    }
+      Err(SolverFailure(error.message));
+    };
+  }
+
+  public function solve(target:Transform3, seed:Array<Float>, ?options:IkOptions, ?data:KinematicGroupData):IKResult {
+    return switch trySolveIK(target, seed, options, data) {
+      case Ok(result): result;
+      case Err(NotConverged(result)): result;
+      case Err(InvalidInput(message)): throw message;
+      case Err(SolverFailure(message)):
+        _ = std.io.Stdio.stderr().writeText('KinematicGroup.solve: IK solver threw: $message\n');
+        var fallback = seed == null ? [for (_ in 0...dofs.length) 0.0] : seed.copy();
+        new IKResult(false, fallback, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, 0,
+          KinematicStatus.NumericalFailure);
+    };
   }
 
   /**

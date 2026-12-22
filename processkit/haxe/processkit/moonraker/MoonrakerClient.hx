@@ -16,6 +16,8 @@ import haxeon.http.HttpRequest;
 import nativekit.ffi.NativeKitNetTypes;
 import std.async.Outcome;
 import processkit.moonraker.HttpResponse;
+import processkit.moonraker.MoonrakerError;
+import processkit.moonraker.MoonrakerError.MoonrakerErrors;
 
 private class Pending {
   public final request:{method:String, target:String, headers:Map<String, String>, body:Bytes};
@@ -39,11 +41,12 @@ class MoonrakerClient {
   final secure:Bool;
   var exchange:Null<HttpExchange> = null;
   var completed:Null<HttpResponse> = null;
-  var networkError:Null<String> = null;
+  var networkError:Null<MoonrakerError> = null;
   public final host:String;
   public final port:Int;
   public final timeout:Float;
   public var fault(default, null):Null<String> = null;
+  public var faultError(default, null):Null<MoonrakerError> = null;
   final queue:Array<Pending> = [];
   var pending:Null<Pending> = null;
   var deadline = 0.0;
@@ -51,19 +54,43 @@ class MoonrakerClient {
   /** Application body bytes submitted (wire headers are owned by the HTTP backend). */
   public var sentBytes(default, null) = 0;
 
-  public function new(host:String, port:Int, events:EventPump, timeout:Float = 2.0, secure:Bool = false) {
+  public static function tryCreate(host:String, port:Int, events:EventPump, timeout:Float = 2.0,
+      secure:Bool = false):std.Result<MoonrakerClient, MoonrakerError> {
+    if (!Math.isFinite(timeout) || timeout <= 0.0) return Err(InvalidConfig("Invalid Moonraker timeout"));
+    if (events == null || events.isDisposed())
+      return Err(InvalidConfig("Moonraker requires the owner's NativeKit event pump"));
+    if (host == null || host.length == 0 || port <= 0 || port > 65535)
+      return Err(InvalidConfig("Invalid Moonraker endpoint"));
+    return switch HttpClient.create(events, !secure) {
+      case Ok(created): Ok(fromHttpClient(host, port, created, timeout, secure));
+      case Err(error): Err(Transport('Moonraker HTTP client creation failed: ${error.describe()}'));
+    };
+  }
+
+  static function fromHttpClient(host:String, port:Int, created:HttpClient, timeout:Float,
+      secure:Bool):MoonrakerClient {
+    var instance = new MoonrakerClient(host, port, null, timeout, secure, created);
+    return instance;
+  }
+
+  public function new(host:String, port:Int, events:Null<EventPump>, timeout:Float = 2.0, secure:Bool = false,
+      ?existingClient:HttpClient) {
     if (!Math.isFinite(timeout) || timeout <= 0.0) throw "Invalid Moonraker timeout";
+    if (host == null || host.length == 0 || port <= 0 || port > 65535) throw "Invalid Moonraker endpoint";
     this.host = host;
     this.port = port;
     this.timeout = timeout;
-    if (events == null || events.isDisposed()) throw "Moonraker requires the owner's NativeKit event pump";
-    if (host == null || host.length == 0 || port <= 0 || port > 65535) throw "Invalid Moonraker endpoint";
     this.secure = secure;
-    // Moonraker's own endpoint is plain HTTP, which a client has to opt in to.
-    client = switch HttpClient.create(events, !secure) {
-      case Ok(created): created;
-      case Err(error): throw 'Moonraker HTTP client creation failed: ${error.describe()}';
-    };
+    if (existingClient != null) {
+      client = existingClient;
+    } else {
+      if (events == null || events.isDisposed()) throw "Moonraker requires the owner's NativeKit event pump";
+      // Moonraker's own endpoint is plain HTTP, which a client has to opt in to.
+      client = switch HttpClient.create(events, !secure) {
+        case Ok(created): created;
+        case Err(error): throw 'Moonraker HTTP client creation failed: ${error.describe()}';
+      };
+    }
   }
 
   /** Nothing is in flight or waiting. */
@@ -76,15 +103,14 @@ class MoonrakerClient {
     null,
     complete);
 
-  /** Sends a request with a body of `contentType` (none when null) when the ones before it have been answered. */
-  public function sendBody(method:String,
+  public function trySendBody(method:String,
       target:String,
       contentType:Null<String>,
       body:Null<Bytes>,
       complete:HttpResponse->Void,
-      accept:String = "application/json"):Void {
-    if (closed || fault != null) throw "Moonraker client is disconnected";
-    if (queue.length >= 64) throw "Moonraker request queue exceeded";
+      accept:String = "application/json"):std.Result<Bool, MoonrakerError> {
+    if (closed || fault != null) return Err(Disconnected);
+    if (queue.length >= 64) return Err(QueueFull);
     var headers = new Map<String, String>();
     headers.set("Accept", accept);
     if (contentType != null) headers.set("Content-Type", contentType);
@@ -95,17 +121,36 @@ class MoonrakerClient {
       body: body == null ? Bytes.alloc(0) : body
     },
       complete));
+    return Ok(true);
+  }
+
+  /** Sends a request with a body of `contentType` (none when null) when the ones before it have been answered. */
+  public function sendBody(method:String,
+      target:String,
+      contentType:Null<String>,
+      body:Null<Bytes>,
+      complete:HttpResponse->Void,
+      accept:String = "application/json"):Void {
+    switch trySendBody(method, target, contentType, body, complete, accept) {
+      case Ok(_):
+      case Err(error): throw MoonrakerErrors.format(error);
+    }
+  }
+
+  /** The reply's JSON as a typed `Result`. */
+  public static function tryJson(reply:HttpResponse):std.Result<JsonValue, MoonrakerError> {
+    if (reply.status < 200 || reply.status >= 300) return Err(HttpError(reply.status, reply.reason, reply.text()));
+    return switch Json.parse(reply.text()) {
+      case Ok(value): Ok(value);
+      case Err(error): Err(InvalidJson('$error'));
+    };
   }
 
   /** The reply's JSON, or a thrown description of why it is not one (an error status, a body that is not JSON). */
-  static function json(reply:HttpResponse):JsonValue {
-    if (reply.status < 200
-      || reply.status >= 300) throw 'Moonraker answered ${reply.status} ${reply.reason}: ${reply.text()}';
-    return switch Json.parse(reply.text()) {
-      case Ok(value): value;
-      case Err(error): throw 'Invalid Moonraker JSON: $error';
-    };
-  }
+  static function json(reply:HttpResponse):JsonValue return switch tryJson(reply) {
+    case Ok(value): value;
+    case Err(error): throw MoonrakerErrors.format(error);
+  };
 
   /** The latest status read, whose values an absent field of the next reply keeps. */
   var lastStatus:Null<MoonrakerStatus> = null;
@@ -243,21 +288,31 @@ class MoonrakerClient {
     client.dispose();
   }
 
-  /** Moves the conversation on: reads what has arrived, answers the request in flight and sends the next. */
-  public function poll(now:Float):Void {
-    if (closed || fault != null) return;
+  function fail(error:MoonrakerError):std.Result<Bool, MoonrakerError> {
+    faultError = error;
+    fault = MoonrakerErrors.format(error);
+    try close() catch (_:Exception) {}
+    return Err(error);
+  }
+
+  /** Moves the conversation on and returns `Err` when the client faults. */
+  public function tryPoll(now:Float):std.Result<Bool, MoonrakerError> {
+    var existing = faultError;
+    if (existing != null) return Err(existing);
+    if (closed) return Err(Disconnected);
     try {
-      if (networkError != null) throw networkError;
+      var netError = networkError;
+      if (netError != null) return fail(netError);
       var reply = completed;
       if (reply != null) {
         completed = null;
         var request = pending;
-        if (request == null) throw "Unexpected Moonraker reply";
+        if (request == null) return fail(Protocol("Unexpected Moonraker reply"));
         pending = null;
         request.complete(reply);
-        if (closed) return;
+        if (closed) return Ok(true);
       }
-      if (pending != null && now >= deadline) throw "Moonraker reply timed out";
+      if (pending != null && now >= deadline) return fail(Timeout);
       if (pending == null && queue.length > 0) {
         var next = queue.shift();
         if (next != null) {
@@ -273,7 +328,7 @@ class MoonrakerClient {
             case "OPTIONS": HttpMethod.Options;
             case "TRACE": HttpMethod.Trace;
             case "CONNECT": HttpMethod.Connect;
-            case _: throw "Unsupported Moonraker HTTP method";
+            case _: return fail(Protocol("Unsupported Moonraker HTTP method"));
           };
           var authority = (host.indexOf(":") >= 0 ? "[" + host + "]" : host) + ":" + port;
           var request = new HttpRequest(method, (secure ? "https://" : "http://") + authority + next.request.target);
@@ -292,19 +347,27 @@ class MoonrakerClient {
                 for (header in response.headers) headers.set(header.name, header.value);
                 completed = new HttpResponse(response.statusCode, "", headers, response.body);
               case Success(Err(Network(TimedOut))):
-                networkError = "Moonraker reply timed out";
+                networkError = Timeout;
               case Success(Err(error)):
-                networkError = 'Moonraker HTTP transport failed: ${error.describe()}';
+                networkError = Transport('Moonraker HTTP transport failed: ${error.describe()}');
               case Cancelled | Stopped:
-                networkError = "Moonraker request was cancelled";
+                networkError = Transport("Moonraker request was cancelled");
             }
           });
           sentBytes += next.request.body.length;
         }
       }
+      return Ok(true);
     } catch (error:Exception) {
-      fault = '$error';
-      try close() catch (_:Exception) {}
+      return fail(Protocol(error.message));
+    }
+  }
+
+  /** Moves the conversation on: reads what has arrived, answers the request in flight and sends the next. */
+  public function poll(now:Float):Void {
+    switch tryPoll(now) {
+      case Ok(_):
+      case Err(_):
     }
   }
 }

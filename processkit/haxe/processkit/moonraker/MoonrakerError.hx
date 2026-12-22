@@ -1,0 +1,27 @@
+package processkit.moonraker;
+
+/** Typed transport, HTTP, and protocol failures for `MoonrakerClient`. */
+enum MoonrakerError {
+  InvalidConfig(message:String);
+  Disconnected;
+  QueueFull;
+  HttpError(status:Int, reason:String, body:String);
+  InvalidJson(message:String);
+  Timeout;
+  Transport(message:String);
+  Protocol(message:String);
+}
+
+/** Human-readable formatting helpers for `MoonrakerError`. */
+class MoonrakerErrors {
+  public static function format(error:MoonrakerError):String return switch error {
+    case InvalidConfig(message): message;
+    case Disconnected: "Moonraker client is disconnected";
+    case QueueFull: "Moonraker request queue exceeded";
+    case HttpError(status, reason, body): 'Moonraker answered $status $reason: $body';
+    case InvalidJson(message): 'Invalid Moonraker JSON: $message';
+    case Timeout: "Moonraker reply timed out";
+    case Transport(message): message;
+    case Protocol(message): message;
+  };
+}

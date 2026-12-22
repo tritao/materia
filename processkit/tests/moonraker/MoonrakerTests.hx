@@ -533,6 +533,26 @@ class MoonrakerTests {
       runtime.events.wait(0.001);
     }
     check(!calledAfterClose, "closed HTTP owners do not receive late callbacks");
+    switch MoonrakerClient.tryCreate("127.0.0.1", 0, runtime.events) {
+      case Err(InvalidConfig(_)):
+        assertions++;
+      case other:
+        throw 'expected InvalidConfig from MoonrakerClient.tryCreate, got $other';
+    }
+    switch MoonrakerClient.tryJson(new processkit.moonraker.HttpResponse(500, "Error", new Map(),
+      Bytes.ofString("boom"))) {
+      case Err(HttpError(500, _, _)):
+        assertions++;
+      case other:
+        throw 'expected HttpError from MoonrakerClient.tryJson, got $other';
+    }
+    switch MoonrakerClient.tryJson(new processkit.moonraker.HttpResponse(200, "OK", new Map(),
+      Bytes.ofString("{bad"))) {
+      case Err(InvalidJson(_)):
+        assertions++;
+      case other:
+        throw 'expected InvalidJson from MoonrakerClient.tryJson, got $other';
+    }
     var late = new MoonrakerSocket("127.0.0.1", 1, runtime.events, 0.3);
     limit = std.time.Clock.unixTime() + 3.0;
     while (late.fault == null && std.time.Clock.unixTime() < limit) {

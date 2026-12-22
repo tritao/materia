@@ -51,6 +51,14 @@ class KinematicMotionTests {
     try calibrated.move(Transform3.from(new Vec3(1, 0, 0), Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.001)), true)
     catch (_:Exception) rotated = true;
     check(rotated, "Measured IK attitude tolerance must not admit an intentional orientation change");
+    switch processkit.screwdriving.openprotocol.OpenProtocolClient.tryConnect("127.0.0.1", 4545, 0) {
+      case Err(InvalidConfig(_)):
+      case other: throw 'expected InvalidConfig from OpenProtocolClient.tryConnect, got $other';
+    }
+    switch processkit.modbus.ModbusTcpClient.tryConnect("127.0.0.1", 502, 0) {
+      case Err(InvalidConfig(_)):
+      case other: throw 'expected InvalidConfig from ModbusTcpClient.tryConnect, got $other';
+    }
     println("Kinematic screwdriving motion: move qualification, attitude guard and fault latching passed.");
   }
 }

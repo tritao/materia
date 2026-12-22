@@ -2,6 +2,8 @@ package processkit.modbus;
 
 import haxeon.platform.interop.TransportInterop;
 import nativekit.ffi.NativeKitTypes;
+import processkit.modbus.ModbusError;
+import processkit.modbus.ModbusError.ModbusErrors;
 import std.bytes.Bytes;
 
 private class Request {
@@ -19,6 +21,7 @@ class ModbusTcpClient {
   public final unit:Int;
   public final timeout:Float;
   public var fault(default, null):Null<String> = null;
+  public var faultError(default, null):Null<ModbusError> = null;
   final stream = new ModbusFrameStream();
   final queue:Array<Request> = [];
   public var sentBytes(default, null) = 0;
@@ -27,6 +30,17 @@ class ModbusTcpClient {
   var deadline = 0.0;
   var lastNow = -1.0;
   var closed = false;
+
+  public static function tryConnect(host:String, port:Int, unit:Int,
+      timeout:Float = 0.5):std.Result<ModbusTcpClient, ModbusError> {
+    if (unit < 1 || unit > 247 || !Math.isFinite(timeout) || timeout <= 0.0)
+      return Err(InvalidConfig("Invalid Modbus TCP configuration"));
+    try {
+      return Ok(new ModbusTcpClient(host, port, unit, timeout));
+    } catch (error:Exception) {
+      return Err(Transport(error.message));
+    }
+  }
 
   public function new(host:String, port:Int, unit:Int, timeout:Float = 0.5) {
     if (unit < 1 || unit > 247 || !Math.isFinite(timeout) || timeout <= 0.0) throw "Invalid Modbus TCP configuration";
@@ -73,10 +87,19 @@ class ModbusTcpClient {
     pending = null;
     transport.close();
   }
-  public function poll(now:Float):Void {
-    if (closed || fault != null) return;
+  function fail(error:ModbusError):std.Result<Bool, ModbusError> {
+    faultError = error;
+    fault = ModbusErrors.format(error);
+    try close() catch (_:Exception) {}
+    return Err(error);
+  }
+
+  public function tryPoll(now:Float):std.Result<Bool, ModbusError> {
+    var existing = faultError;
+    if (existing != null) return Err(existing);
+    if (closed) return Err(Disconnected);
     try {
-      if (!Math.isFinite(now) || now < lastNow) throw "Modbus owner clock moved backwards";
+      if (!Math.isFinite(now) || now < lastNow) return fail(ClockMovedBackwards);
       lastNow = now;
       var bytes = TransportInterop.receive(transport.borrow(), 2048);
       if (bytes.length > 0) stream.feed(bytes);
@@ -84,14 +107,16 @@ class ModbusTcpClient {
         var frame = stream.next();
         if (frame == null) break;
         var request = pending;
-        if (request == null
-          || frame.transaction != transaction || frame.unit != unit) throw "Unexpected Modbus transaction";
-        if (frame.pdu.get(0) == (request.pdu.get(0) | 128)) throw "Modbus server exception";
-        if (frame.pdu.get(0) != request.pdu.get(0)) throw "Unexpected Modbus function";
+        if (request == null || frame.transaction != transaction || frame.unit != unit)
+          return fail(UnexpectedTransaction("Unexpected Modbus transaction"));
+        if (frame.pdu.get(0) == (request.pdu.get(0) | 128))
+          return fail(ServerException(frame.pdu.length >= 2 ? frame.pdu.get(1) : -1));
+        if (frame.pdu.get(0) != request.pdu.get(0))
+          return fail(UnexpectedTransaction("Unexpected Modbus function"));
         pending = null;
         request.complete(frame.pdu);
       }
-      if (pending != null && now >= deadline) throw "Modbus response timed out";
+      if (pending != null && now >= deadline) return fail(Timeout);
       if (pending == null && queue.length > 0) {
         var request = queue.shift();
         if (request != null) {
@@ -100,13 +125,20 @@ class ModbusTcpClient {
           deadline = now + timeout;
           var encoded = new ModbusFrame(transaction, unit, request.pdu).encode();
           var status = TransportInterop.sendStatus(transport.borrow(), encoded);
-          if (status != Result.Ok) throw 'Modbus transport send failed: $status';
+          if (status != Result.Ok) return fail(Transport('Modbus transport send failed: $status'));
           sentBytes += encoded.length;
         }
       }
+      return Ok(true);
     } catch (error:Exception) {
-      fault = '$error';
-      try close() catch (_:Exception) {}
+      return fail(MalformedResponse(error.message));
+    }
+  }
+
+  public function poll(now:Float):Void {
+    switch tryPoll(now) {
+      case Ok(_):
+      case Err(_):
     }
   }
 }
