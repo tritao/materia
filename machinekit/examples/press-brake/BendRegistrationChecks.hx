@@ -1,6 +1,6 @@
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
@@ -30,14 +30,10 @@ class BendRegistrationChecks {
     throw "Expected " + code;
   }
   static function shaped(stock:SheetMaterial, outline:WallOutline):Sheet {
-    var sheet = new Sheet(stock);
-    var base = sheet.addWall(WallOutline.rectangle(60, 120));
-    var child = sheet.addWall(outline);
-    var bend = sheet.addBend(base.id,
-      new WallEdge(1),
-      child.id,
-      new WallEdge(3),
-      Math.PI / 2,
+    var part = new SheetBuilder(stock), sheet = part.sheet;
+    var base = part.wall(WallOutline.rectangle(60, 120));
+    var child = part.wall(outline);
+    var bend = part.bend(base.id, new WallEdge(1), child.id, new WallEdge(3), Math.PI / 2,
       stock.defaultRadius(Math.PI / 2));
     return sheet;
   }
@@ -47,7 +43,8 @@ class BendRegistrationChecks {
     var tooling = station.processTooling(), rule = new ProcessBendRule(tooling);
     var stock = new SheetMaterial("registration-steel",
       1.5,
-      BendRule.Process(rule),
+      SheetDemoParts.kFactorsA(),
+      rule,
       {uts: 400, yield: 250, youngs: 205000});
     var sheet = SheetDemoParts.p2(stock), bends = sheet.bends();
     var first = bends[0], second = bends[1];
@@ -62,7 +59,7 @@ class BendRegistrationChecks {
       forward);
     var edge = new GaugeEdge(first.wallB, new WallEdge(1));
     var registered = BendRegistration.plan(sheet, initial, edge, forward, geometry);
-    var expected = 40 - first.radius - stock.thickness + firstProcess.bendAllowance / 2;
+    var expected = 40 - first.radius - stock.thickness + sheet.bendAllowance(first) / 2;
     near(registered.x, expected, "First bend equals mould-line flange distance");
     near(registered.r, 0, "Flat stock rests at the finger datum");
     var contacts = registered.contacts();
@@ -138,7 +135,7 @@ class BendRegistrationChecks {
       forward,
       geometry);
     near(arc.x,
-      roundedProcess.bendAllowance / 2 + 40 + Math.sqrt(60 * 60 - 30 * 30),
+      rounded.bendAllowance(roundedBend) / 2 + 40 + Math.sqrt(60 * 60 - 30 * 30),
       "Arc contacts use exact circle intersections");
     near(arc.r, 0, "Arc boundary remains in the stock plane");
     trace("Press backgauge registration checks passed");

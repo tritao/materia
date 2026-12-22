@@ -9,6 +9,8 @@ import robotkit.model.ActuatorDrive.ServoDrive;
 import robotkit.model.ActuatorDrive.StepperDrive;
 import robotkit.model.CollisionShape;
 import robotkit.model.CollisionShape.ContactSurface;
+import robotkit.model.CylinderDriveRecord;
+import robotkit.model.CylinderDriveRecord.CylinderControlRecord;
 import robotkit.model.ProcessVelocityDrive;
 import robotkit.model.Transmission;
 import std.bytes.Bytes;
@@ -935,42 +937,31 @@ class RobotModelCodec {
           new JsonField("encoderCounts", JsonValue.Number(servo.encoderCounts)),
           new JsonField("curve", floatsJson(servo.curve.flatten()))
         ])));
-      } else if (pneumatic != null) {
-        var pneumaticFields:Array<JsonField> = [
-          new JsonField("kind", JsonValue.Text("pneumatic")),
-          new JsonField("bore", JsonValue.Number(pneumatic.bore)),
-          new JsonField("rod", JsonValue.Number(pneumatic.rod)),
-          new JsonField("stroke", JsonValue.Number(pneumatic.stroke)),
-          new JsonField("ratedSpeed", JsonValue.Number(pneumatic.ratedSpeed)),
-          new JsonField("pressurePa", JsonValue.Number(pneumatic.pressurePa)),
-          new JsonField("supply", JsonValue.Text(pneumatic.supply)),
-          new JsonField("channelA", JsonValue.Text(pneumatic.channelA)),
-          new JsonField("channelB", nullableTextJson(pneumatic.channelB)),
-          new JsonField("normallyToA", JsonValue.Bool(pneumatic.normallyToA)),
-          new JsonField("extendSign", JsonValue.Number(pneumatic.extendSign)),
-          new JsonField("loadHolding", JsonValue.Bool(pneumatic.loadHolding))
-        ];
-        fields.push(new JsonField("drive", jsonObj(pneumaticFields)));
-      } else if (hydraulic != null) {
-        var channelB = hydraulic.channelB;
-        if (channelB == null) throw 'Hydraulic actuator ${value.id} has no return coil';
-        var saved:HydraulicDriveRecord = {
-          bore: hydraulic.bore,
-          rod: hydraulic.rod,
-          stroke: hydraulic.stroke,
-          pressurePa: hydraulic.pressurePa,
-          approachSpeed: hydraulic.approachSpeed,
-          workingSpeed: hydraulic.workingSpeed,
-          returnSpeed: hydraulic.returnSpeed,
-          changePoint: hydraulic.changePoint,
-          channelA: hydraulic.channelA,
-          channelB: channelB,
-          extendSign: hydraulic.extendSign,
-          retractedPosition: hydraulic.retractedPosition,
-          supply: hydraulic.supply
+      } else if (pneumatic != null || hydraulic != null) {
+        var cylinder = drive.cylinder();
+        if (cylinder == null) throw 'Actuator ${value.id} has a fluid drive without cylinder dimensions';
+        var control:CylinderControlRecord;
+        if (pneumatic != null) control = Pneumatic(pneumatic.ratedSpeed, pneumatic.normallyToA,
+          pneumatic.loadHolding ? true : null);
+        else if (hydraulic != null) control = Hydraulic(hydraulic.approachSpeed,
+          hydraulic.workingSpeed,
+          hydraulic.returnSpeed,
+          hydraulic.changePoint,
+          hydraulic.retractedPosition);
+        else throw 'Actuator ${value.id} has an unknown fluid drive';
+        var saved:CylinderDriveRecord = {
+          bore: cylinder.bore,
+          rod: cylinder.rod,
+          stroke: cylinder.stroke,
+          pressurePa: cylinder.pressurePa,
+          channelA: cylinder.channelA,
+          channelB: cylinder.channelB,
+          extendSign: cylinder.extendSign,
+          control: control,
+          supply: cylinder.supply
         };
         fields.push(new JsonField("drive", jsonObj([
-          new JsonField("kind", JsonValue.Text("hydraulic")),
+          new JsonField("kind", JsonValue.Text("cylinder")),
           new JsonField("parameters", Json.parse(JsonWire.encode(saved)).unwrap())
         ])));
       } else throw 'Actuator ${value.id} has an unsupported drive';
@@ -979,37 +970,44 @@ class RobotModelCodec {
   }
 
   static function readActuatorDrive(record:JsonObject):ActuatorDrive {
-    if (text(record, "kind") == "hydraulic") {
-      var saved:HydraulicDriveRecord =
-        switch JsonWire.decode<HydraulicDriveRecord>(Json.print(required(record, "parameters"))) {
+    if (text(record, "kind") == "cylinder") {
+      var saved:CylinderDriveRecord =
+        switch JsonWire.decode<CylinderDriveRecord>(Json.print(required(record, "parameters"))) {
           case Ok(value): value;
           case Err(error): throw new WireFailure(error);
         };
-      return new HydraulicDrive(saved.bore,
-        saved.rod,
-        saved.stroke,
-        saved.pressurePa,
-        saved.supply != null ? saved.supply : "supply",
-        saved.approachSpeed,
-        saved.workingSpeed,
-        saved.returnSpeed,
-        saved.changePoint,
-        saved.channelA,
-        saved.channelB,
-        saved.extendSign,
-        saved.retractedPosition);
+      var supply = saved.supply != null ? saved.supply : "supply";
+      return switch saved.control {
+        case Pneumatic(ratedSpeed, normallyToA, loadHolding):
+          new PneumaticDrive(saved.bore,
+            saved.rod,
+            saved.stroke,
+            ratedSpeed,
+            saved.pressurePa,
+            supply,
+            saved.channelA,
+            saved.channelB,
+            normallyToA,
+            saved.extendSign,
+            loadHolding == true);
+        case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint, retractedPosition):
+          var channelB = saved.channelB;
+          if (channelB == null) throw "Invalid RobotModel hydraulic drive without a return coil";
+          new HydraulicDrive(saved.bore,
+            saved.rod,
+            saved.stroke,
+            saved.pressurePa,
+            supply,
+            approachSpeed,
+            workingSpeed,
+            returnSpeed,
+            changePoint,
+            saved.channelA,
+            channelB,
+            saved.extendSign,
+            retractedPosition);
+      };
     }
-    if (text(record, "kind") == "pneumatic") return new PneumaticDrive(number(record, "bore"),
-      number(record, "rod"),
-      number(record, "stroke"),
-      number(record, "ratedSpeed"),
-      number(record, "pressurePa"),
-      record.has("supply") ? text(record, "supply") : "supply",
-      text(record, "channelA"),
-      optionalText(record, "channelB"),
-      bool(record, "normallyToA"),
-      number(record, "extendSign"),
-      record.has("loadHolding") && bool(record, "loadHolding"));
     var curveValues = required(record, "curve").asList();
     if (curveValues == null) throw "Invalid RobotModel field curve";
     var curve = TorqueSpeedCurve.unflatten([for (entry in curveValues) {

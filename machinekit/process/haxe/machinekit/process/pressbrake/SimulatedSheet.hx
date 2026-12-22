@@ -2,10 +2,9 @@ package machinekit.process.pressbrake;
 
 import NativeKitSim;
 import cadkit.modeling.Location;
-import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetAngles;
 import cadkit.sheetmetal.SheetDiagnosis;
+import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessTooling;
 import machinekit.pressbrake.planning.BendOrientation;
@@ -35,14 +34,14 @@ class SimulatedSheet {
   final bodies:Array<SheetBody> = [];
   final joints:Array<SimFixedJoint> = [];
   final reference:Transform3;
-  var actual:ManufacturedSheetState;
+  var actual:SheetState;
   var stroke:Null<SheetStroke> = null;
   var disposed:Bool = false;
 
   /** Prepare stock at first tool contact using the canonical CAD-to-physics placement. */
   public static function atContact(session:SimSession,
       sheet:Sheet,
-      initial:ManufacturedSheetState,
+      initial:SheetState,
       bend:Int,
       tooling:ProcessTooling,
       station:PressStationGeometry,
@@ -64,7 +63,7 @@ class SimulatedSheet {
   /** Density is explicit kg/m³. The optional actual lot changes recovery, never the authored blank. */
   public function new(session:SimSession,
       sheet:Sheet,
-      initial:SheetAngles,
+      initial:SheetState,
       placement:Transform3,
       density:Float,
       maximumError:Float = 0.05,
@@ -83,8 +82,8 @@ class SimulatedSheet {
       || selected.youngs <= selected.yield) throw new SheetDiagnosis("sheet.invalid-mechanical-data",
       "Actual stock needs positive yield, tensile strength above yield and modulus above yield");
     mechanical = {uts: selected.uts, yield: selected.yield, youngs: selected.youngs};
-    actual = new ManufacturedSheetState(initial);
-    var evaluation = this.sheet.evaluateManufactured(actual);
+    actual = initial.copy();
+    var evaluation = this.sheet.evaluate(actual);
     var total = 0.0;
     // Body frames and collision error use the same physical resolution on every rebuild.
     var geometry = SheetBodyGeometry.of(this.sheet, Math.PI, maximumError);
@@ -103,7 +102,7 @@ class SimulatedSheet {
     connect();
   }
 
-  public function state():ManufacturedSheetState return new ManufacturedSheetState(actual);
+  public function state():SheetState return actual.copy();
   public function wallObject(id:Int):SimObject {
     for (body in bodies) if (body.geometry.wall == id) return body.object;
     throw new SheetDiagnosis("sheet.missing-wall", "Physical sheet has no wall body", ["wall:" + id]);
@@ -190,8 +189,8 @@ class SimulatedSheet {
         released = (angle > 0 ? 1 : -1) * length / (finalRadius + offset);
       }
     }
-    var next = new ManufacturedSheetState(actual).set(bend.id, released);
-    var evaluation = sheet.evaluateManufactured(next);
+    var next = actual.copy().set(bend.id, released);
+    var evaluation = sheet.evaluate(next);
     var rootFrame = transform(bodies[0].geometry.frame(evaluation));
     session.stop();
     editTopology(() -> {

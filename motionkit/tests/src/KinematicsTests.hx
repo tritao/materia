@@ -3915,9 +3915,12 @@ class KinematicsTests extends MotionKitTestSupport {
     throws(() -> new motionkit.robot.ServoPlan(new motionkit.robot.ServoPlan.ServoPlanOptions(Int64.ofInt(1),
       Int64.ofInt(1), 0.02, null, [0.5]), fixture.arm, 6), "servo planning caps reject another group's count");
     for (virtual in [false, true]) servoPlanTrial(virtual);
+    // A coarse rest threshold must not turn the last braking remainder into
+    // an acceleration jump rejected by the native execution-plan validator.
+    for (threshold in [0.001, 0.05]) servoPlanTrial(false, threshold);
   }
 
-  function servoPlanTrial(virtual:Bool):Void {
+  function servoPlanTrial(virtual:Bool, restVelocity:Float = 1e-4):Void {
     var label = virtual ? "virtual device" : "plan runtime";
     var fixture = buildContractArmFixture();
     for (joint in fixture.model.joints) {
@@ -3976,7 +3979,8 @@ class KinematicsTests extends MotionKitTestSupport {
     for (j in 0...6) near(positions()[j], start[j], '$label: the arm reaches its start (joint $j)', 2.0 * quantumStart);
 
     var lead = 0.04;
-    var session = new ServoSession(robot, arm, 0.01, 1e-3, 1e-4, new ServoPlanOptions(model, calibration, lead));
+    var session = new ServoSession(robot, arm, 0.01, 1e-3, restVelocity,
+      new ServoPlanOptions(model, calibration, lead));
     var ms = Int64.ofInt(1000000);
     var accel = 4.0, dt = 0.01;
     // Joint motion is judged from the measured positions: second differences bound the acceleration.

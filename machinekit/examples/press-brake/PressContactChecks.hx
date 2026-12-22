@@ -1,9 +1,8 @@
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallOutline;
@@ -141,12 +140,12 @@ class PressContactChecks {
     var materialQuery = new PressMaterialQuery(new CoalPrismQuery());
     var stock = new SheetMaterial("exact-contact-steel",
       1.5,
-      BendRule.Process(new ProcessBendRule(tooling)),
+      SheetDemoParts.kFactorsA(),
+      new ProcessBendRule(tooling),
       {uts: 400, yield: 250, youngs: 205000});
     for (sign in [1.0, -1.0]) {
-      var sheet = new Sheet(stock), root = sheet.addWall(WallOutline.rectangle(60, 100));
-      var child = SheetDemoParts.flange(sheet,
-        root, 1, 40, sign * Math.PI / 2, stock.defaultRadius(sign * Math.PI / 2));
+      var part = new SheetBuilder(stock), sheet = part.sheet, root = part.wall(WallOutline.rectangle(60, 100));
+      var child = part.flange(root, 1, 40, sign * Math.PI / 2, stock.defaultRadius(sign * Math.PI / 2));
       var bend = sheet.bends()[0], prediction = new AirBending().predict(stock, tooling, bend.angle, 100);
       var endpoint:Null<PressSheetPose> = null;
       for (i in 0...37) {

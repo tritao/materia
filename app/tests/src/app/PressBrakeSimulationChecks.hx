@@ -2,8 +2,6 @@ package app;
 import PressBrake;
 import RobotKitRuntime;
 import cadkit.modeling.AssemblyState;
-import cadkit.sheetmetal.BendRule;
-import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.ProcessBendRule;
@@ -147,12 +145,13 @@ class PressBrakeSimulationChecks {
       var referenceStock = SheetDemoParts.materialA();
       var stockMaterial = new SheetMaterial(referenceStock.id,
         referenceStock.thickness,
-        BendRule.Process(new ProcessBendRule(tooling)),
+        SheetDemoParts.kFactorsA(),
+        new ProcessBendRule(tooling),
         referenceStock.mechanical);
       var blank = SheetDemoParts.p1(stockMaterial), bend = blank.bends()[0];
       var part = withSheet ? SimulatedSheet.atContact(clock,
         blank,
-        new ManufacturedSheetState(blank.flat()),
+        blank.flat(),
         bend.id,
         tooling,
         installed,

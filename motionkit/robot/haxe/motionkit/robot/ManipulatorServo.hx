@@ -50,7 +50,10 @@ class ServoStep {
  * kinematicskit's `DifferentialIk` on the group's tool `FrameVelocityTask`,
  * natively on ProxQP:
  *
- *   minimize ½‖J·Δ − twist·dt‖² + ½λ²‖Δ‖²   subject to `StepLimits`
+ *   minimize ½‖W·(J·Δ − twist·dt)‖² + ½λ²‖Δ‖²   subject to `StepLimits`
+ *
+ * `angularLength` gives angular error its metre-per-radian scale in W;
+ * the default preserves the unit-weight metric.
  *
  * with the group's position limits, its velocity limits (`velocityLimits`
  * overrides them) and, given `previousVelocity`, its acceleration limits
@@ -79,13 +82,14 @@ class ManipulatorServo {
   /** The speed avoidance rows let a pair close at, far from its safety margin. */
   public var avoidanceSpeed:Float = 0.1;
 
-  public function new(manipulator:KinematicGroup, ?damping:Float = 1e-3) {
+  public function new(manipulator:KinematicGroup, ?damping:Float = 1e-3, ?angularLength:Float = 1.0) {
     if (manipulator == null) throw "Servo requires a manipulator";
     if (!Math.isFinite(damping) || damping < 0.0) throw "Servo damping must be finite and non-negative";
     this.manipulator = manipulator;
     this.damping = damping;
-    qp = new NativeQpStep(manipulator.dofCount());
     task = manipulator.toolVelocityTask();
+    task.setAngularLength(angularLength);
+    qp = new NativeQpStep(manipulator.dofCount());
     problem = manipulator.problem().add(task);
   }
 

@@ -211,6 +211,20 @@ import std.Int64;
     return new Trajectory(created.out_trajectory);
   }
 
+  /** Whole-interval position enclosure; null when finite bounds cannot be represented. */
+  public function positionBounds(startNs:Int64, endNs:Int64):Null<{lower:Array<Float>, upper:Array<Float>}> {
+    ensureLive();
+    var bounds = new mk_position_bounds();
+    bounds.set_struct_size(mk_position_bounds.byteSize());
+    var status = TrajectoryCore.mk_trajectory_position_bounds(owner.borrow(), startNs, endNs, bounds);
+    if (status == TrajectoryCoreConstants.MK_ERROR_UNSUPPORTED) return null;
+    check(status, "trajectory.positionBounds");
+    return {
+      lower: [for (joint in 0...bounds.get_joint_count()) bounds.get_lower(joint)],
+      upper: [for (joint in 0...bounds.get_joint_count()) bounds.get_upper(joint)]
+    };
+  }
+
   /** Native piece count without copying coefficient arrays. */
   public function segmentCount():Int {
     ensureLive();
@@ -395,11 +409,15 @@ import std.Int64;
   }
 
   public function evaluate(timeSeconds:Float):TrajectoryState {
+    return evaluateNanoseconds(nanoseconds(timeSeconds));
+  }
+
+  /** Evaluate on the executor clock without losing nanoseconds through a floating timestamp. */
+  public function evaluateNanoseconds(timeNs:Int64):TrajectoryState {
     ensureLive();
     var state = TrajectoryStateBuffer.acquire();
     try {
-      check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), nanoseconds(timeSeconds), state),
-        "trajectory.evaluate");
+      check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), timeNs, state), "trajectory.evaluate");
       var result = TrajectoryStateBuffer.copyOut();
       TrajectoryStateBuffer.release();
       return result;

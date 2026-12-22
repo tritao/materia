@@ -56,17 +56,221 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     testNarrowPassage();
     testLargeEdgeBatch();
     testExactQueryCache();
+    testRouteCacheLifetime();
     testSavedRoutes();
     testTimingCache();
+    testTrajectoryClockBounds();
+    testRigidMotionCertificates();
+    testRelativeMotionCertificates();
     testScratchRoots();
     testEndpointsInCollision();
     testEndpointRounding();
     testDeterministicFromSeed();
     testPlannedMoveThroughValidation();
     testFlyByThroughGap();
+    testCompiledMotionCertificate();
     var bench = std.process.Environment.variable("PLANNER_BENCH_DIR");
     if (bench != null && bench != "") benchmark(bench);
     println('Planner tests passed ($assertions assertions)');
+  }
+
+  static function rigidMotionScene(movable:Bool = false, obstacle:Bool = false,
+      follower:Bool = false):{
+        space:CollisionPlannerSpace,
+        world:NativeCollisionWorld,
+        second:Int
+      } {
+    var builder = new KinematicModelBuilder();
+    var root = builder.addBody("root"), link = builder.addBody("link"), tool = builder.addBody("tool");
+    builder.addJoint("turn", JointKind.Revolute, root, link, Transform3.identity(), Transform3.identity(),
+      new Vec3(0, 0, 1), -Math.PI, Math.PI);
+    builder.addJoint("tool", movable ? JointKind.Prismatic : JointKind.Fixed, link, tool,
+      Transform3.fromTranslation(0.205, 0, 0), Transform3.identity(), new Vec3(1, 0, 0),
+      movable ? -0.02 : 0, movable ? 0.02 : 0);
+    var model = builder.build(), description = new CollisionDescription();
+    var bodies = ModelBodies.describe(description, model, "rigid", 0, new KinematicState(model), "reference", true);
+    var first = description.addObject("first", bodies.bodies[link], Transform3.identity(),
+      CollisionGeometry.Sphere(0.1));
+    var carried = follower ? bodies.follow(tool, "carried", 0) : bodies.bodies[tool];
+    var second = description.addObject("second", carried, Transform3.identity(), CollisionGeometry.Sphere(0.1));
+    // Held workpieces deliberately restore checks even against rigid tool members.
+    description.setObjectRule(first, second, collisionkit.CollisionPairRule.Check,
+      collisionkit.CollisionPairStatus.Checked);
+    if (obstacle) description.addFixed("obstacle", Transform3.fromTranslation(0.205, 0, 0),
+      CollisionGeometry.Sphere(0.01), 1);
+    var world = new NativeCollisionWorld(), build = description.build(world);
+    return {
+      space: new CollisionPlannerSpace(description, build, bodies,
+        new CollisionMargins(description.groupCount(), 0.004)),
+      world: world,
+      second: build.objects[second]
+    };
+  }
+
+  static function testRigidMotionCertificates():Void {
+    var scene = rigidMotionScene(), space = scene.space;
+    space.depthLimit = 0;
+    space.certifyRigidMotion = false;
+    check(!space.edgesClear([-1.0, 1.0], 1)[0],
+      "independent swept bounds cannot prove the small rigid tool gap without subdivision");
+    space.certifyRigidMotion = true;
+    check(space.edgesClear([-1.0, 1.0], 1)[0] && space.boxesClear([0.0], [1.0], 1)[0],
+      "fixed-joint motion preserves its checked separation across a whole joint interval");
+    for (i in 0...33) check(space.invalid([-1.0 + 2.0 * i / 32]) == null,
+      "independent point checks retain the rigid pair's margin");
+    scene.world.setInflation(scene.second, 0.002);
+    check(!space.edgesClear([-1.0, 1.0], 1)[0],
+      "rigid interval certification still rejects geometric uncertainty inside the margin");
+    scene.world.dispose();
+    var follower = rigidMotionScene(false, false, true);
+    follower.space.depthLimit = 0;
+    check(follower.space.edgesClear([-1.0, 1.0], 1)[0] && follower.space.boxesClear([0.0], [1.0], 1)[0],
+      "a carried follower inherits only its model carrier's rigid co-motion certificate");
+    follower.world.dispose();
+    var variable = rigidMotionScene(true);
+    check(!variable.space.boxesClear([0.0, 0.0], [0.1, 0.01], 1)[0],
+      "a movable joint cannot inherit its parent's rigid motion group");
+    variable.world.dispose();
+    var outside = rigidMotionScene(false, true);
+    check(outside.space.invalid([-1.0]) == null && outside.space.invalid([1.0]) == null,
+      "foreign obstacle leaves the route's endpoints clear");
+    check(!outside.space.edgesClear([-1.0, 1.0], 1)[0],
+      "rigid tool certification preserves collisions with a foreign obstacle between endpoints");
+    outside.world.dispose();
+  }
+
+  static function testRelativeMotionCertificates():Void {
+    var scene = rigidMotionScene(true), space = scene.space;
+    check(space.boxesClear([0.0, 0.0], [1.0, 0.0002], 1)[0],
+      "a movable pair certifies its small relative motion despite a large shared ancestor rotation");
+    space.certifyRelativeMotion = false;
+    check(!space.boxesClear([0.0, 0.0], [1.0, 0.0002], 1)[0],
+      "the independent-bound diagnostic retains its conservative common-motion inflation");
+    space.certifyRelativeMotion = true;
+    for (i in 0...41) for (j in 0...5) check(space.invalid([i / 20 - 1, 0.0002 * (j / 2 - 1)]) == null,
+      "dense actual FK checks agree with the common-frame interval certificate");
+    check(!space.boxesClear([0.0, 0.0], [1.0, 0.002], 1)[0],
+      "the relative certificate refuses descendant travel which can cross the required margin");
+    var edge = [-1.0, -0.0002, 1.0, 0.0002], before = space.queries;
+    check(space.edgesClear(edge, 1)[0], "the full common-motion edge is conservatively clear");
+    var relativeQueries = space.queries - before;
+    space.certifyRelativeMotion = false;
+    before = space.queries;
+    check(space.edgesClear(edge, 1)[0], "the independent certificate agrees on the complete clear edge");
+    var independentQueries = space.queries - before;
+    check(relativeQueries * 8 < independentQueries,
+      "common-frame bounds eliminate repeated halving while preserving the edge result");
+    println('Relative motion certificate: $relativeQueries queries versus $independentQueries independent queries');
+    scene.world.dispose();
+    var foreign = rigidMotionScene(true, true);
+    check(!foreign.space.boxesClear([0.0, 0.0], [1.0, 0.0002], 1)[0],
+      "a foreign obstacle remains checked independently of the shared ancestor");
+    foreign.world.dispose();
+    // CAD bindings may omit a root without geometry; described-body order is not model-body order.
+    var source = rigidMotionScene(true), model = source.space.bodies.model;
+    var description = new CollisionDescription();
+    var link = description.addBody("link", 0, false), tool = description.addBody("tool", 0, false);
+    var first = description.addObject("bound-link", link, Transform3.identity(), CollisionGeometry.Sphere(0.1));
+    var second = description.addObject("bound-tool", tool, Transform3.identity(), CollisionGeometry.Sphere(0.1));
+    var bodies = ModelBodies.bind(description, model, new KinematicState(model));
+    description.setObjectRule(first, second, collisionkit.CollisionPairRule.Check,
+      collisionkit.CollisionPairStatus.Checked);
+    bodies.declare();
+    var world = new NativeCollisionWorld(), build = description.build(world);
+    var sparse = new CollisionPlannerSpace(description, build, bodies, new CollisionMargins(1, 0.004));
+    check(sparse.boxesClear([0.0, 0.0], [1.0, 0.0002], 1)[0],
+      "a geometry-only CAD binding maps common-frame coefficients to the actual model bodies");
+    check(!sparse.boxesClear([0.0, 0.0], [1.0, 0.002], 1)[0] && sparse.invalid([0.0, -0.01]) != null,
+      "omitting a shapeless model root cannot hide a descendant slide or actual penetration");
+    world.dispose();
+    source.world.dispose();
+  }
+
+  static function waypointsKey(waypoints:Null<Array<Array<Float>>>):String {
+    if (waypoints == null) return "null";
+    return [for (point in waypoints)[for (v in point) '$v'].join(",")].join(";");
+  }
+
+  static function testRouteCacheLifetime():Void {
+    var raw = new CountingSpace(), planner = new RrtConnect(raw);
+    planner.maxIterations = 0;
+    check(planner.plan([0.0], [0.5]).found(), "first route uses the current clear scene");
+    raw.blocked = true;
+    check(!planner.plan([0.0], [0.5]).found(), "the next route cannot inherit clearance after the scene changes");
+    raw.blocked = false;
+    check(planner.plan([0.0], [0.5]).found(), "a previously blocked route is rechecked in the restored scene");
+    var scene = maze(), from = [-0.8, 0.6], to = [0.8, 0.5];
+    var baseline = new RrtConnect(scene.space, 17);
+    baseline.cacheQueries = false;
+    var cached = new RrtConnect(scene.space, 17);
+    var expected = baseline.plan(from, to), actual = cached.plan(from, to);
+    check(expected.found() && actual.found() && waypointsKey(expected.waypoints) == waypointsKey(actual.waypoints),
+      "exact query reuse preserves the seeded checked route");
+    scene.world.dispose();
+  }
+
+  static function testTrajectoryClockBounds():Void {
+    var epoch = Int64.parseString("9000000000000000000"), at = epoch + Int64.ofInt(123456789);
+    var motion = motionkit.trajectory.Trajectory.fromSegments([{
+      timeFromStartNs: epoch,
+      durationNs: Int64.ofInt(1000000000),
+      coefficients: [[0.0, 1.0]]
+    }]);
+    var first = motion.evaluateNanoseconds(at).positions[0];
+    var second = motion.evaluateNanoseconds(at + Int64.ofInt(1)).positions[0];
+    check(Math.abs(first - 0.123456789) < 1e-16 && second > first,
+      "executor evaluation preserves adjacent nanoseconds at a long epoch");
+    var bounds = motion.positionBounds(at, at + Int64.ofInt(1));
+    check(bounds != null && bounds.lower[0] <= first && bounds.upper[0] >= second,
+      "closed polynomial enclosure contains both adjacent executor ticks");
+    check(bounds != null && bounds.upper[0] - bounds.lower[0] < 1.01e-9,
+      "a small motion interval stays tightly bounded independently of its epoch");
+    motion.dispose();
+  }
+
+  /** A compiled handling route must certify its interior, even when both endpoint poses clear. */
+  static function testCompiledMotionCertificate():Void {
+    var scene = maze();
+    var start = [-0.8, 0.6], goal = [0.8, 0.5];
+    var speed = [0.5, 0.5];
+    var timing = new motionkit.robot.JointPathTiming([for (v in speed) {
+      velocity: v, acceleration: 2.0, jerk: 20.0
+    }]);
+    check(scene.space.invalid(start) == null && scene.space.invalid(goal) == null,
+      "handling certificate fixture has clear endpoints");
+    var blocked = timing.trajectory([start, goal]);
+    var reason = "";
+    check(!motionkit.robot.JointPathTiming.certified(scene.space, blocked, speed, 16, value -> reason = value),
+      "compiled motion rejects a fixture between clear pickup endpoints");
+    check(reason.indexOf("wall-high") >= 0 && reason.indexOf("ns:") >= 0,
+      "motion certificate identifies the obstructing member and its time interval");
+    var badDimension = false, badSpeed = false;
+    try motionkit.robot.JointPathTiming.certified(scene.space, blocked, [0.5],
+      16) catch (_:Dynamic) badDimension = true;
+    try motionkit.robot.JointPathTiming.certified(scene.space, blocked, [Math.NaN, 0.5],
+      16) catch (_:Dynamic) badSpeed = true;
+    check(badDimension, "motion certificate refuses mismatched joint bounds");
+    check(badSpeed, "motion certificate refuses nonfinite joint bounds");
+    blocked.dispose();
+    var routed = timing.trajectory([start, [-0.1, 0.0], [0.1, 0.0], goal]);
+    check(motionkit.robot.JointPathTiming.certified(scene.space, routed, speed, 16),
+      "compiled motion accepts the complete route around the fixture through its gap");
+    var limits = new motionkit.trajectory.ValidationLimits(2, Int64.ofInt(1), Int64.ofInt(1));
+    for (joint in 0...2) {
+      limits.position(joint, -2.0, 2.0);
+      limits.velocity(joint, speed[joint]);
+      limits.acceleration(joint, 2.0);
+      limits.jerk(joint, 20.0);
+    }
+    var plan = motionkit.trajectory.ExecutionPlan.create(routed, limits, Int64.ofInt(97), start, [0.0, 0.0], [0.0, 0.0],
+      [0.00001, 0.00001], [0.00001, 0.00001], [0.00001, 0.00001]);
+    var copied = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
+    check(motionkit.robot.JointPathTiming.certified(scene.space, copied, speed, 16),
+      "immutable compiled-plan coefficients retain the complete clearance certificate");
+    copied.dispose();
+    plan.dispose();
+    routed.dispose();
+    scene.world.dispose();
   }
 
   static function testExactQueryCache():Void {

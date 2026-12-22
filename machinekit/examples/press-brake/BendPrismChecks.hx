@@ -1,10 +1,9 @@
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.BendZone;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDemoParts;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.process.AirBending;
@@ -25,10 +24,11 @@ class BendPrismChecks {
   static function sheet(angle:Float, radius:Float):Sheet {
     var stock = new SheetMaterial("bend-collision-steel",
       1.5,
-      BendRule.KFactor(new KFactorTable([0], [0.5])),
+      new KFactorTable([0], [0.5]),
+      null,
       {uts: 400, yield: 250, youngs: 205000});
-    var result = new Sheet(stock), root = result.addWall(WallOutline.rectangle(50, 100));
-    var child = SheetDemoParts.flange(result, root, 1, 40, angle, radius);
+    var part = new SheetBuilder(stock), result = part.sheet, root = part.wall(WallOutline.rectangle(50, 100));
+    var child = part.flange(root, 1, 40, angle, radius);
     return result;
   }
   static function volume(profile:BendPrismProfile):Float {
@@ -78,8 +78,8 @@ class BendPrismChecks {
       var tooling = new ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5);
       var prediction = new AirBending().predict(graph.material, tooling, bend.angle, 100);
       var loadedBend = graph.updateBend(bend.id, bend.angle, prediction.innerRadius);
-      var loadedZone = graph.evaluateStroke(graph.flat().set(bend.id,
-        prediction.loadedAngle), bend.id, prediction).bend(bend.id);
+      graph.checkStroke(bend.id, prediction);
+      var loadedZone = graph.evaluate(graph.flat().set(bend.id, prediction.loadedAngle)).bend(bend.id);
       uncut(BendPrismProfile.of(loadedBend, loadedZone), loadedZone);
       var allowance = graph.bendAllowance(loadedBend);
       var hole = WallOutline.polygon([

@@ -5,7 +5,8 @@ import machinekit.milling.MillPanel;
 import machinekit.pressbrake.HydraulicCylinder;
 import machinekit.pressbrake.HydraulicSupply;
 import machinekit.pressbrake.HydraulicValve;
-import materia.assembly.AssemblyDefinition.AssemblyHydraulicDrive;
+import materia.assembly.AssemblyDefinition.AssemblyCylinderControl;
+import materia.assembly.AssemblyDefinition.AssemblyCylinderDrive;
 import materia.assembly.AssemblyFrames;
 
 /** Hydraulic service, guide alignment and actual hose routing rebuild the saved drive. */
@@ -19,10 +20,15 @@ class HydraulicPartTests {
       close(drive.bore, 160, "installed cylinder bore");
       close(drive.rod, 100, "installed rod diameter");
       close(drive.stroke, 100, "installed guide travel");
-      close(drive.approachSpeed, 80, "approach phase");
-      close(drive.workingSpeed, 8, "working phase");
-      close(drive.returnSpeed, 70, "return phase");
-      close(drive.changePoint, 68.5, "explicit speed-change travel");
+      switch drive.control {
+        case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
+          close(approachSpeed, 80, "approach phase");
+          close(workingSpeed, 8, "working phase");
+          close(returnSpeed, 70, "return phase");
+          close(changePoint, 68.5, "explicit speed-change travel");
+        case _:
+          throw "Expected hydraulic control";
+      }
       if (drive.channelA != (reversed ? "valve/coilB" : "valve/coilA")
         || drive.channelB != (reversed ? "valve/coilA" : "valve/coilB")
         || drive.extendSign != 1) throw "Hydraulic hose routing did not map full-bore and annular coils";
@@ -30,7 +36,7 @@ class HydraulicPartTests {
         reversed ? "reversed hydraulic hoses" : "hydraulic service",
         false);
       var rebuilt = MachineAssembly.decode(assembly.encode());
-      close(compiled(rebuilt).changePoint, 68.5, "phase profile reconstructed from current schema");
+      close(hydraulic(compiled(rebuilt)).changePoint, 68.5, "phase profile reconstructed from current schema");
     }
     close(compiled(fixture(false, 0)).pressurePa, 0, "unpressurized service remains explicit");
     var original = fixture(false, 10000000, true);
@@ -41,16 +47,16 @@ class HydraulicPartTests {
     if (phases == null) throw "Saved hydraulic fixture lost its authored flow setup";
     phases.working = 4;
     phases.changePoint = 60;
-    var edited = compiled(MachineAssembly.fromDescription(saved));
+    var edited = hydraulic(compiled(MachineAssembly.fromDescription(saved)));
     close(edited.workingSpeed, 4, "edited flow setup rebuilt");
     close(edited.changePoint, 60, "edited change point rebuilt");
-    close(compiled(original).workingSpeed, 8, "description owns its copied flow setup");
+    close(hydraulic(compiled(original)).workingSpeed, 8, "description owns its copied flow setup");
     var outer = new MachineAssembly();
     outer.include("press", original);
     var nested = compiled(outer);
     if (nested.channelA != "press/valve/coilA"
       || nested.channelB != "press/valve/coilB") throw "Nested hydraulic bindings did not scope valve channels";
-    close(nested.changePoint, 68.5, "nested flow setup retained");
+    close(hydraulic(nested).changePoint, 68.5, "nested flow setup retained");
     MachineAssemblyDescriptionTests.roundTrip(outer, "nested hydraulic service", false);
     var missingPhases = unbound(false, 10000000);
     refuses(() -> missingPhases.addCylinder("ram-drive", "ram", "cylinder", "valve"),
@@ -132,16 +138,29 @@ class HydraulicPartTests {
     }
     return result;
   }
-  static function compiled(assembly:MachineAssembly):AssemblyHydraulicDrive {
+  static function hydraulic(drive:AssemblyCylinderDrive):{
+    approachSpeed:Float,
+    workingSpeed:Float,
+    returnSpeed:Float,
+    changePoint:Float
+  } {
+    return switch drive.control {
+      case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
+        {approachSpeed: approachSpeed, workingSpeed: workingSpeed, returnSpeed: returnSpeed, changePoint: changePoint};
+      case _:
+        throw "Expected hydraulic control";
+    };
+  }
+  static function compiled(assembly:MachineAssembly):AssemblyCylinderDrive {
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
     var definition = model.definition("hydraulic-fixture");
     if (definition.actuators == null
       || definition.actuators.length != 1) throw "Hydraulic fixture lost its cylinder binding";
     var actuator = definition.actuators[0];
-    var drive = actuator.hydraulic;
-    if (actuator.drive != "hydraulic"
-      || drive == null || actuator.pneumatic != null) throw "Cylinder binding did not compile a typed hydraulic drive";
+    var drive = actuator.cylinder;
+    if (actuator.drive != "cylinder"
+      || drive == null) throw "Cylinder binding did not compile a typed hydraulic drive";
     close(actuator.maxEffort, drive.pressurePa * 0.020106192982974676, "derived installed full-bore effort");
     close(actuator.maxRate, 80, "maximum phase rate");
     return drive;

@@ -1,4 +1,3 @@
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
@@ -32,7 +31,8 @@ class BendSequenceChecks {
     var tooling = press.toolLayout.stations()[0].processTooling();
     var stock = new SheetMaterial("sequence-steel",
       1.5,
-      BendRule.Process(new ProcessBendRule(tooling)),
+      SheetDemoParts.kFactorsA(),
+      new ProcessBendRule(tooling),
       {uts: 400, yield: 250, youngs: 205000});
     var grips = new GeometricGripCheck(geometry, new GripperBox(10, 10, 15), prisms);
     var timing = new BendTimeModel(press.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);

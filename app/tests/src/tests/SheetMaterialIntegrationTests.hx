@@ -36,7 +36,7 @@ class SheetMaterialIntegrationTests {
     diagnosis("sheet.not-sheet-material", () -> {
       var invalid = SheetMaterial.fromDefinition(MaterialLibrary.require("painted"), 1.5);
     });
-    near(stock.defaultRadius(), 1.5, "library radius scales with stock thickness");
+    near(stock.defaultRadius(Math.PI / 2), 1.5, "library radius scales with stock thickness");
     near(BendDimensions.allowance(stock, 1.5, Math.PI / 2), Math.PI / 2 * 2.07, "library K table drives development");
     var mechanical = stock.mechanical;
     if (mechanical == null) throw "missing stock properties";
@@ -80,7 +80,7 @@ class SheetMaterialIntegrationTests {
       var restoredMechanical = restoredStock.mechanical;
       if (restoredMechanical == null) throw "missing persisted properties";
       near(restoredMechanical.youngs, 205000, "scene preserves mechanical data");
-      near(restoredStock.defaultRadius(), 1.5, "scene preserves sheet defaults");
+      near(restoredStock.defaultRadius(Math.PI / 2), 1.5, "scene preserves sheet defaults");
       near(BendDimensions.allowance(restoredStock, 1.5, 1), 2.07, "scene preserves K rows");
       custom.sheet = null;
       form.kFactor = "0.35";

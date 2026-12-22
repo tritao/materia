@@ -44,6 +44,7 @@ class PressBrakePreview {
       ],
       // Registration fixture stays behind the tool line; deforming stock belongs to SM12.
       steps: [{
+        station: installed.id,
         gaugeXmm: 150,
         gaugeRmm: 0,
         clampTravelMm: gap - stock.thickness,

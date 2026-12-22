@@ -1004,7 +1004,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var source = selectedSheetFeature();
     var face = selectedCadFace;
     if (source == null || face == null) return false;
-    var feature = new SheetEdgeFlangeFeature(source, [face], length.value, angle.value, radius.value);
+    var edge = cadkit.sheetmetal.SheetEdgeReference.fromFace(source.sheet(), face);
+    var feature = new SheetEdgeFlangeFeature(source, [edge], length.value, angle.value, radius.value);
     if (!addCadFeature(selectedId, "Create sheet flange", feature)) return false;
     selectCadFeature(selectedId, feature);
     clearSelectedCadFace();

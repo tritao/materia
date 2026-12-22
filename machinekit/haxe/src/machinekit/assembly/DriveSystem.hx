@@ -730,7 +730,7 @@ class DriveSystem {
               joint: record.joint,
               maxEffort: cylinder.extendForce(pressure),
               maxRate: speed,
-              drive: "pneumatic",
+              drive: "cylinder",
               assumed: ["cylinder envelope", "flow-limited cylinder speed",
               "installed pneumatic fittings"].concat(switch valve.controlSpec() {
                 case PressureHeld(_, _): [
@@ -739,21 +739,20 @@ class DriveSystem {
                 ];
                 default: [];
               }),
-                pneumatic: {bore: cylinder.boreMm(),
+                cylinder: {bore: cylinder.boreMm(),
                 rod: cylinder.rodMm(),
                 stroke: cylinder.strokeMm(),
-                ratedSpeed: speed,
                 pressurePa: pressure,
-                supply: source.supply,
                 channelA: record.valve + (doubleSolenoid && reversed ? "/coilB" : "/coilA"),
                 channelB: doubleSolenoid ? record.valve + (reversed ? "/coilA" : "/coilB") : null,
-                normallyToA: reversed ? !normallyToA : normallyToA,
                 extendSign: extendSign,
-                loadHolding: switch valve.controlSpec() {
+                control: materia.assembly.AssemblyDefinition.AssemblyCylinderControl.Pneumatic(speed,
+                reversed ? !normallyToA : normallyToA,
+                switch valve.controlSpec() {
               case PressureHeld(_, _): true;
-              default: false;
-            }
-            }};
+              default: null;
+            }),
+              supply: source.supply}};
         }
       case CylinderControlSpec.FlowLimited:
         switch valve.controlSpec() {
@@ -772,25 +771,25 @@ class DriveSystem {
                 joint:record.joint,
                 maxEffort:cylinder.extendForce(pressure),
                 maxRate:phases.maximumSpeed(),
-                drive:"hydraulic",
+                drive:"cylinder",
                 assumed:[
                   "cylinder envelope",
                   "hydraulic phase speeds",
                   "installed hydraulic fittings"
                 ],
-                hydraulic:{
+                cylinder:{
                   bore:cylinder.boreMm(),
                   rod:cylinder.rodMm(),
                   stroke:cylinder.strokeMm(),
                   pressurePa:pressure,
-                  supply:source.supply,
-                  approachSpeed:phases.approach,
-                  workingSpeed:phases.working,
-                  returnSpeed:phases.returning,
-                  changePoint:phases.changePoint,
                   channelA:record.valve + (reversed ? "/coilB" : "/coilA"),
                   channelB:record.valve + (reversed ? "/coilA" : "/coilB"),
-                  extendSign:extendSign
+                  extendSign:extendSign,
+                  control:materia.assembly.AssemblyDefinition.AssemblyCylinderControl.Hydraulic(phases.approach,
+                    phases.working,
+                    phases.returning,
+                    phases.changePoint),
+                  supply:source.supply
                 }
             };
         }

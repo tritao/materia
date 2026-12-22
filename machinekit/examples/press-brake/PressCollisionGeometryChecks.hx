@@ -1,5 +1,4 @@
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
@@ -213,7 +212,8 @@ class PressCollisionGeometryChecks {
     });
     var stock = new SheetMaterial("collision-steel",
       1.5,
-      BendRule.Process(new ProcessBendRule(installed.processTooling())),
+      SheetDemoParts.kFactorsA(),
+      new ProcessBendRule(installed.processTooling()),
       {uts: 400, yield: 250, youngs: 205000});
     var sheet = SheetDemoParts.p2(stock), root = sheet.walls()[0], bend = sheet.bends()[0];
     var hole = WallOutline.polygon([new Vec2(20, 50), new Vec2(30, 50), new Vec2(30, 70), new Vec2(20, 70)]);

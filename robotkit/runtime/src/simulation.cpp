@@ -2293,10 +2293,18 @@ rk_result Simulation::get_robot_contacts(rk_robot_runtime runtime,
                     result = static_cast<int32_t>(owner.parent_link_index); break;
                 }
             if (result >= 0) break;
-            for (const auto &owner : object_carriers_)
-                if (owner.robot_index == robot_index && owner.body == body) {
+            // A press or fixture may take ownership through the shared session. A
+            // previous robot binding is only a hint: it must not hide direct contacts
+            // or keep attributing fixture-owned payload loads to this robot link.
+            for (const auto &owner : object_carriers_) {
+                if (owner.robot_index != robot_index || owner.body != body ||
+                    owner.link_index >= binding->bodies_.size()) continue;
+                nksim_body carrier = 0;
+                if (nksim_session_get_object_carrier(session_, owner.object, &carrier) == NKSIM_OK &&
+                    carrier == binding->bodies_[owner.link_index]) {
                     result = static_cast<int32_t>(owner.link_index); break;
                 }
+            }
             if (result >= 0) break;
             nksim_object object = 0;
             nksim_body parent = 0;

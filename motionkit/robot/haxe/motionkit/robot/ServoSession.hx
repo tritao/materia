@@ -104,7 +104,8 @@ class ServoSession {
       ?controlPeriod:Float = 0.01,
       ?damping:Float = 1e-3,
       ?restVelocity:Float = 1e-4,
-      ?plans:ServoPlanOptions) {
+      ?plans:ServoPlanOptions,
+      ?angularLength:Float = 1.0) {
     if (robot == null || manipulator == null) throw "Servo session requires a robot and a manipulator";
     if (!(controlPeriod > 0.0) || !Math.isFinite(controlPeriod)) throw "Servo control period must be positive";
     this.controlPeriod = controlPeriod;
@@ -112,7 +113,7 @@ class ServoSession {
     this.manipulator = manipulator;
     planCheck = new PlanCheck(manipulator.robot, [for (joint in manipulator.robot.joints) joint.id]);
     this.restVelocity = restVelocity;
-    servo = new ManipulatorServo(manipulator, damping);
+    servo = new ManipulatorServo(manipulator, damping, angularLength);
     indices = manipulator.jointIndices();
     commanded = [for (_ in indices) 0.0];
     if (plans != null && !robot.capabilities().execution.plans) throw "Servo plans need a robot that executes plans";
@@ -275,9 +276,15 @@ class ServoSession {
         armV,
         plan.accelerationLimits,
         true);
-      var velocity = step.velocity.copy();
-      if (!live) for (i in 0...velocity.length) if (Math.abs(velocity[i]) <= restVelocity) velocity[i] = 0.0;
-      var submission = plan.chunk(velocity, periodNs, !live && isAtRest(velocity), pendingEvents);
+      var velocity = step.velocity.copy(), endsAtRest = !live;
+      if (!live) for (i in 0...velocity.length) {
+        // The rest threshold does not permit a larger acceleration jump. Keep
+        // a tiny remainder for another chunk when zero is not yet reachable.
+        if (Math.abs(velocity[i]) <= restVelocity
+          && Math.abs(armV[i]) <= plan.accelerationLimits[i] * controlPeriod) velocity[i] = 0.0;
+        if (velocity[i] != 0.0) endsAtRest = false;
+      }
+      var submission = plan.chunk(velocity, periodNs, endsAtRest, pendingEvents);
       var clear = clearance;
       if (clear != null) ServoChunkClearance.check(clear, submission, indices, controlPeriod, clearanceContact,
         plan.accelerationLimits, clearanceContactAt);
@@ -304,6 +311,9 @@ class ServoSession {
     }
     return new ServoTick(commanded.copy(), !live, false, step);
   }
+
+  /** Measured rest uses this session's declared per-joint speed threshold. */
+  public function isMeasuredAtRest():Bool return measuredAtRest(robot.snapshot());
 
   public function dispose():Void servo.dispose();
 

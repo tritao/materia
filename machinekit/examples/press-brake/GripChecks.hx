@@ -1,9 +1,8 @@
 import cadkit.modeling.Axis;
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
@@ -86,10 +85,11 @@ class GripChecks {
       station = press.toolLayout.stations()[0];
     var stock = new SheetMaterial("grip-steel",
       1.5,
-      BendRule.Process(new ProcessBendRule(station.processTooling())),
+      SheetDemoParts.kFactorsA(),
+      new ProcessBendRule(station.processTooling()),
       {uts: 400, yield: 250, youngs: 205000});
-    var sheet = new Sheet(stock), root = sheet.addWall(WallOutline.rectangle(60, 100));
-    var child = SheetDemoParts.flange(sheet, root, 1, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
+    var part = new SheetBuilder(stock), sheet = part.sheet, root = part.wall(WallOutline.rectangle(60, 100));
+    var child = part.flange(root, 1, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
     var planner = new BendSetup(geometry),
       bend = sheet.bends()[0],
       setup = planner.plan(sheet,

@@ -351,11 +351,15 @@ class EndEffectorComponentTests {
     if (compiledActuators.length
       != 1) throw "Arm gripper must compile its actual cylinder force through the routed valve circuit";
     var physicalDrive = compiledActuators[0];
-    var pneumatic = physicalDrive.pneumatic;
+    var pneumatic = physicalDrive.cylinder;
     var force = physicalDrive.maxEffort;
     if (pneumatic == null || force == null || Math.abs(force - gripper.spec.ratedGripForce)
       > 1e-6) throw "Arm gripper must compile its actual cylinder force through the routed valve circuit";
-    if (pneumatic.channelA != "tool/valve/coilA" || pneumatic.channelB != "tool/valve/coilB" || pneumatic.normallyToA
+    var normallyToA = switch pneumatic.control {
+      case Pneumatic(_, value, _): value;
+      case _: throw "Expected pneumatic cylinder control";
+    };
+    if (pneumatic.channelA != "tool/valve/coilA" || pneumatic.channelB != "tool/valve/coilB" || normallyToA
       || pneumatic.extendSign != 1 || pneumatic.stroke != gripper.spec.jawTravel() || pneumatic.pressurePa
       != 600000) throw "Gripper close must extend the cylinder, with the double valve resting at its open outlet";
     var switches = gripperDefinition.sensors == null ? [] : gripperDefinition.sensors;

@@ -3,7 +3,6 @@ package machinekit.pressbrake.planning;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEvaluation;
@@ -39,8 +38,9 @@ class PressSheetPose {
     if ((target > 0) != orientation.faceAUp) throw new SheetDiagnosis("press.bend-face",
       "The bend's concave face must face the punch",
       ["bend:" + bend]);
+    sheet.checkStroke(bend, process);
     return fromEvaluation(sheet,
-      sheet.evaluateStroke(state, bend, process),
+      sheet.evaluate(state),
       bend,
       tooling,
       station,
@@ -51,7 +51,7 @@ class PressSheetPose {
 
   /** Actual stock contact geometry is independent of a planner's learned depth correction. */
   public static function manufactured(sheet:Sheet,
-      state:ManufacturedSheetState,
+      state:SheetState,
       bend:Int,
       tooling:ProcessTooling,
       station:PressStationGeometry,
@@ -59,7 +59,7 @@ class PressSheetPose {
     if ((sheet.bend(bend).angle > 0) != orientation.faceAUp) throw new SheetDiagnosis("press.bend-face",
       "The bend's concave face must face the punch",
       ["bend:" + bend]);
-    return fromEvaluation(sheet, sheet.evaluateManufactured(state), bend, tooling, station, orientation, 0, 1);
+    return fromEvaluation(sheet, sheet.evaluate(state), bend, tooling, station, orientation, 0, 1);
   }
 
   static function fromEvaluation(sheet:Sheet,

@@ -28,7 +28,14 @@ class ControllerWiring {
     var controllers:Array<SceneArtifactCellController> = [];
     for (id in ids) {
       var cabinet = cabinets.get(id);
-      var entry:SceneArtifactCellController = {id: id, kind: cabinet.kind, joints: [], sensors: [], channels: []};
+      var entry:SceneArtifactCellController = {
+        id: id,
+        kind: cabinet.kind,
+        joints: [],
+        sensors: [],
+        channels: [],
+        analogChannels: []
+      };
       controllers.push(entry);
       byId.set(id, entry);
     }
@@ -150,7 +157,8 @@ class ControllerWiring {
       signals.push({
         name: wire.id,
         from: {controller: wire.fromInstance, port: wire.fromPort},
-        to: {controller: wire.toInstance, port: wire.toPort}
+        to: {controller: wire.toInstance, port: wire.toPort},
+        analog: false
       });
     }
     for (entry in controllers) {

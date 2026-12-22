@@ -1323,6 +1323,7 @@ class ProgramCompiler {
       == null) throw 'Motion program op $index asks for a planned move, but the compiler has no motion planner';
     if (motorSpace != null) throw 'Motion program op $index: planned moves in motor space are not supported';
     var plan = planner.plan(from, to);
+    profileJointRoute(index, plan);
     var path = plan.waypoints;
     if (path == null) throw 'Motion program op $index has no planned path: ${plan.failure}';
     var scale = publishedJointScale(velocity, acceleration, jerk, pathActiveJoints(path));
@@ -1383,6 +1384,7 @@ class ProgramCompiler {
           jerk[joint] = Math.min(jerk[joint], j[joint]);
         }
         var plan = planner.plan(at, goal);
+        profileJointRoute(index, plan);
         var waypoints = plan.waypoints;
         if (waypoints == null) throw 'Motion program op $index has no planned path: ${plan.failure}';
         for (waypoint in 1...waypoints.length) path.push(waypoints[waypoint]);
@@ -1395,7 +1397,34 @@ class ProgramCompiler {
       velocity: velocity[joint] * scale,
       acceleration: (acceleration[joint] * scale) * scale, jerk: ((jerk[joint] * scale) * scale) * scale
     }]);
-    return new PendingMotion(first, start, at, timing.blended(path, space), [], null, null);
+    var began = std.time.Clock.unixTime();
+    var trajectory = timing.blended(path, space);
+    if (std.process.Environment.variable("PROCESS_PATH_PROFILE") == "1")
+      println("JOINT_MOTION_FLY_BY " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(first))),
+        new std.json.JsonField("lastOp", std.json.JsonValue.Integer(Int64.ofInt(last))),
+        new std.json.JsonField("waypoints", std.json.JsonValue.Integer(Int64.ofInt(path.length))),
+        new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
+        new std.json.JsonField("durationSeconds", std.json.JsonValue.Number(trajectory.durationSeconds()))
+      ]))));
+    return new PendingMotion(first, start, at, trajectory, [], null, null);
+  }
+
+  /** Opt-in route diagnostics use the same profiling switch as Cartesian compilation. */
+  function profileJointRoute(index:Int, plan:motionkit.planner.MotionPlan):Void {
+    if (std.process.Environment.variable("PROCESS_PATH_PROFILE") != "1") return;
+    println("JOINT_MOTION_ROUTE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(index))),
+      new std.json.JsonField("found", std.json.JsonValue.Bool(plan.found())),
+      new std.json.JsonField("failure", std.json.JsonValue.Text(plan.failure)),
+      new std.json.JsonField("iterations", std.json.JsonValue.Integer(Int64.ofInt(plan.iterations))),
+      new std.json.JsonField("nodes", std.json.JsonValue.Integer(Int64.ofInt(plan.nodes))),
+      new std.json.JsonField("edges", std.json.JsonValue.Integer(Int64.ofInt(plan.edgeChecks))),
+      new std.json.JsonField("collisionSeconds", std.json.JsonValue.Number(plan.checkSeconds)),
+      new std.json.JsonField("seconds", std.json.JsonValue.Number(plan.totalSeconds)),
+      new std.json.JsonField("waypoints",
+        std.json.JsonValue.Integer(Int64.ofInt(plan.waypoints == null ? 0 : plan.waypoints.length)))
+    ]))));
   }
 
   function resetClearanceScene():Void {

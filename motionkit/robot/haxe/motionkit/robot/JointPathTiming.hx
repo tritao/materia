@@ -160,23 +160,46 @@ class JointPathTiming {
 
   /**
 	 * Whether `space` proves every configuration `motion` passes clear: each time interval's box
-	 * spans its midpoint ± each joint's speed limit times half the interval. Intervals that are
+	 * encloses its actual polynomials, falling back to the speed bound if unrepresentable. Intervals that are
 	 * not proven are halved to `depthLimit`; one whose midpoint itself collides fails at once.
 	 */
-  static function certified(space:motionkit.planner.BoxClearanceSpace,
+  public static function certified(space:motionkit.planner.BoxClearanceSpace,
       motion:Trajectory,
       speed:Array<Float>,
-      depthLimit:Int):Bool {
+      depthLimit:Int,
+      ?onFailure:String->Void):Bool {
+    if (space == null || motion == null || speed == null || depthLimit < 0
+      || speed.length != space.dimension() || motion.jointCount() != speed.length)
+      throw "Motion certification requires matching space, trajectory and speed dimensions and a nonnegative depth";
+    for (value in speed) if (!Math.isFinite(value) || value < 0)
+      throw "Motion certification requires finite nonnegative joint speed bounds";
     var count = speed.length, lower = space.lower(), upper = space.upper();
-    var pending:Array<{start:Float, end:Float, depth:Int}> = [{start: 0.0, end: motion.durationSeconds(), depth: 0}];
+    var durationNs = motion.durationNanoseconds();
+    var two = Int64.ofInt(2);
+    var pending:Array<{start:Int64, end:Int64, depth:Int}> = [{start: Int64.ofInt(0), end: durationNs, depth: 0}];
     while (pending.length > 0) {
       var centres:Array<Float> = [], widths:Array<Float> = [], middles:Array<Array<Float>> = [];
       for (interval in pending) {
-        var middle = motion.evaluate(0.5 * (interval.start + interval.end)).positions.copy();
+        var span = interval.end - interval.start, half = span / two;
+        var middle = motion.evaluateNanoseconds(interval.start + half).positions.copy();
         middles.push(middle);
+        // Integer windows partition the executor clock without gaps,
+        // including at long epochs where Float cannot represent every ns.
+        var bounds = motion.positionBounds(interval.start, interval.end);
         for (joint in 0...count) {
-          centres.push(middle[joint]);
-          widths.push(speed[joint] * 0.5 * (interval.end - interval.start));
+          var centre = middle[joint],
+            width = speed[joint] * Int64.toFloat(span - half) * 1e-9 * (1 + 1e-12) + 1e-15;
+          if (bounds != null) {
+            var low = bounds.lower[joint], high = bounds.upper[joint];
+            var boundedCentre = low * 0.5 + high * 0.5;
+            var boundedWidth = Math.max(boundedCentre - low, high - boundedCentre) * (1 + 1e-12) + 1e-15;
+            if (Math.isFinite(boundedCentre) && Math.isFinite(boundedWidth)) {
+              centre = boundedCentre;
+              width = boundedWidth;
+            }
+          }
+          centres.push(centre);
+          widths.push(width);
         }
       }
       var clear = space.boxesClear(centres, widths, pending.length);
@@ -184,13 +207,19 @@ class JointPathTiming {
       for (index in 0...pending.length) for (joint in 0...count) if (centres[index
         * count + joint] - widths[index * count + joint] < lower[joint]
         || centres[index * count + joint] + widths[index * count + joint] > upper[joint]) clear[index] = false;
-      var next:Array<{start:Float, end:Float, depth:Int}> = [];
+      var next:Array<{start:Int64, end:Int64, depth:Int}> = [];
       for (index in 0...pending.length) if (!clear[index]) {
         var interval = pending[index], middle = middles[index];
         var outside = false;
         for (joint in 0...count) if (middle[joint] < lower[joint] || middle[joint] > upper[joint]) outside = true;
-        if (interval.depth >= depthLimit || outside || space.invalid(middle) != null) return false;
-        var half = 0.5 * (interval.start + interval.end);
+        var violation = outside ? "joint limit" : space.invalid(middle);
+        if (interval.depth >= depthLimit || Int64.compare(interval.end - interval.start, Int64.ofInt(1)) <= 0
+          || violation != null) {
+          if (onFailure != null) onFailure('interval ${interval.start}..${interval.end} ns: '
+            + (violation == null ? "clearance bound remains open" : violation));
+          return false;
+        }
+        var half = interval.start + (interval.end - interval.start) / two;
         next.push({start: interval.start, end: half, depth: interval.depth + 1});
         next.push({start: half, end: interval.end, depth: interval.depth + 1});
       }

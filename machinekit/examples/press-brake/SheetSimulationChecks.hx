@@ -1,6 +1,4 @@
 import NativeKitSim;
-import cadkit.sheetmetal.BendRule;
-import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.ProcessBendRule;
@@ -45,12 +43,12 @@ class SheetSimulationChecks {
     for (bend in bends) for (reverse in [false, true]) {
       var other = bends[0].id == bend.id ? bends[1] : bends[0];
       var prior = other.angle * 1.01;
-      var initial = new ManufacturedSheetState(sheet.flat()).set(other.id, prior);
+      var initial = sheet.flat().set(other.id, prior);
       var orientation = new BendOrientation(bend.angle > 0, reverse, 20);
       var motion = new ManufacturedSheetMotion(sheet, initial, bend.id, tooling, station, orientation);
       for (fraction in [0.0, 0.2, 0.6, 1.0]) {
         var angle = bend.angle * fraction;
-        var actual = new ManufacturedSheetState(initial).set(bend.id, angle);
+        var actual = initial.copy().set(bend.id, angle);
         var contact = PressSheetPose.manufactured(sheet, actual, bend.id, tooling, station, orientation);
         var observed = motion.atDepth(contact.depth);
         near(observed.evaluation.bend(bend.id).angle,
@@ -72,7 +70,8 @@ class SheetSimulationChecks {
       die.groove.includedAngle,
       die.groove.shoulderRadius);
     var rule = new ProcessBendRule(tooling);
-    var stock = new SheetMaterial(id, thickness, BendRule.Process(rule), {uts: uts, yield: yield, youngs: youngs});
+    var stock = new SheetMaterial(id, thickness, SheetDemoParts.kFactorsA(), rule,
+      {uts: uts, yield: yield, youngs: youngs});
     var sheet = SheetDemoParts.p1(stock), bend = sheet.bends()[0];
     var process = rule.predict(stock, bend.angle, bend.edgeA.span.length());
     var scene = Scene.create(), world = MujocoSimWorld.create(scene, {timestep: 0.001, physicsSubsteps: 5});
@@ -114,7 +113,7 @@ class SheetSimulationChecks {
       found.out_body);
     for (i in 0...101) {
       var angle = process.loadedAngle * i / 100;
-      var actual = new ManufacturedSheetState(sheet.flat()).set(bend.id, angle);
+      var actual = sheet.flat().set(bend.id, angle);
       var pose = machinekit.pressbrake.planning.PressSheetPose.manufactured(sheet,
         actual,
         bend.id,

@@ -109,7 +109,9 @@ class SimulatedToolsSessionProvider implements SessionProvider {
         toolIndex,
         carrier.linkIndex,
         tool.channel,
-        [for (entry in build.objects) entry.object],
+        [for (entry in build.objects)
+        new robotkit.simulation.SimulatedSuctionPayload.RigidSuctionPayload(entry.object)],
+        80.0,
         tool.sensor)));
     }
     build.put(DRIVERS, driverByChannel);

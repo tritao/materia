@@ -127,8 +127,13 @@ class PneumaticPartTests {
     if (definition.schemaVersion != materia.assembly.AssemblyDefinitionCodec.VERSION || definition.actuators == null
       || definition.actuators.length != 1) throw "Process actuator did not produce the process-format drive";
     var drive = definition.actuators[0];
-    if (drive.drive != "pneumatic" || drive.pneumatic == null || drive.pneumatic.channelA != "valve/coilA"
-      || drive.pneumatic.channelB != null || drive.pneumatic.normallyToA || drive.pneumatic.extendSign
+    var cyl = drive.cylinder;
+    var normallyToA = cyl == null ? true : switch cyl.control {
+      case Pneumatic(_, value, _): value;
+      case _: throw "Expected pneumatic control";
+    };
+    if (drive.drive != "cylinder" || cyl == null || cyl.channelA != "valve/coilA"
+      || cyl.channelB != null || normallyToA || cyl.extendSign
       != 1) throw "Derived cylinder process binding has wrong valve channels or direction";
     close(drive.maxEffort, door.extendForce(600000), "bound cylinder effort");
     close(drive.maxRate, 300, "bound cylinder speed");
@@ -168,9 +173,13 @@ class PneumaticPartTests {
     crossed.addCylinder("drive", "guide", "cylinder", "valve");
     var crossedModel = new AssemblyModel("mm");
     crossed.addTo(crossedModel, "");
-    var crossedDrive = crossedModel.definition("crossed").actuators[0].pneumatic;
+    var crossedDrive = crossedModel.definition("crossed").actuators[0].cylinder;
+    var crossedNormallyToA = crossedDrive == null ? false : switch crossedDrive.control {
+      case Pneumatic(_, value, _): value;
+      case _: false;
+    };
     if (crossedDrive == null || crossedDrive.channelA != "valve/coilB" || crossedDrive.channelB != "valve/coilA"
-      || !crossedDrive.normallyToA) throw "Crossed double-solenoid hoses must swap the extension and retraction coils";
+      || !crossedNormallyToA) throw "Crossed double-solenoid hoses must swap the extension and retraction coils";
 
     var failed = false;
     try new PneumaticCylinder("ISO6432", 32, 100, 300) catch (_:Dynamic) failed = true;

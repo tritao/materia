@@ -171,7 +171,7 @@ class BendSequencer {
       && a.orientation.reverse == b.orientation.reverse && a.orientation.bedCenter == b.orientation.bedCenter
       && a.registration.x == b.registration.x && a.registration.r == b.registration.r && a.ramTravel == b.ramTravel
       && pa.targetAngle == pb.targetAngle && pa.loadedAngle == pb.loadedAngle && pa.innerRadius == pb.innerRadius
-      && pa.loadedRadius == pb.loadedRadius && pa.bendAllowance == pb.bendAllowance && pa.overbend == pb.overbend
+      && pa.loadedRadius == pb.loadedRadius && pa.overbend == pb.overbend
       && pa.depth == pb.depth && pa.analyticDepth == pb.analyticDepth && pa.depthOffset == pb.depthOffset
       && pa.force == pb.force && pa.minimumFlange == pb.minimumFlange && pa.calibrated == pb.calibrated
       && pa.radiusBend == pb.radiusBend && pa.recommendedOpening == pb.recommendedOpening;

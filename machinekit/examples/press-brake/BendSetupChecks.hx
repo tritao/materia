@@ -1,4 +1,3 @@
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
@@ -20,7 +19,8 @@ class BendSetupChecks {
     var rule = new ProcessBendRule(tooling);
     var stock = new SheetMaterial("placement-steel",
       1.5,
-      BendRule.Process(rule),
+      SheetDemoParts.kFactorsA(),
+      rule,
       {uts: 400, yield: 250, youngs: 205000});
     var sheet = SheetDemoParts.p3(stock);
     var station = new PressStationGeometry("v12", 800, 7, 880);

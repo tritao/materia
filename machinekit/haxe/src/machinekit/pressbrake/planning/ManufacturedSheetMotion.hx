@@ -1,8 +1,8 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
+import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.process.ProcessTooling;
 
 /** Physical contact motion of a fixed blank; prior manufacturing errors and tool limits remain explicit. */
@@ -11,19 +11,19 @@ class ManufacturedSheetMotion {
   public final contactDepth:Float;
   public final limitDepth:Float;
   final sheet:Sheet;
-  final initial:ManufacturedSheetState;
+  final initial:SheetState;
   final tooling:ProcessTooling;
   final station:PressStationGeometry;
   final orientation:BendOrientation;
   final inverse:PressDepthInversion;
   public function new(sheet:Sheet,
-      initial:ManufacturedSheetState,
+      initial:SheetState,
       bend:Int,
       tooling:ProcessTooling,
       station:PressStationGeometry,
       orientation:BendOrientation) {
     var sheetCopy = sheet.copy();
-    var initialCopy = new ManufacturedSheetState(initial);
+    var initialCopy = initial.copy();
     this.sheet = sheetCopy;
     this.initial = initialCopy;
     this.bend = bend;
@@ -43,13 +43,13 @@ class ManufacturedSheetMotion {
   }
   public function atDepth(depth:Float):PressSheetPose return inverse.atDepth(depth);
   static function poseAt(sheet:Sheet,
-      initial:ManufacturedSheetState,
+      initial:SheetState,
       bend:Int,
       tooling:ProcessTooling,
       station:PressStationGeometry,
       orientation:BendOrientation,
       angle:Float):PressSheetPose {
-    var actual = new ManufacturedSheetState(initial).set(bend, angle);
+    var actual = initial.copy().set(bend, angle);
     return PressSheetPose.manufactured(sheet, actual, bend, tooling, station, orientation);
   }
 }
