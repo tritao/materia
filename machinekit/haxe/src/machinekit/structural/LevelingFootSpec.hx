@@ -2,6 +2,8 @@ package machinekit.structural;
 
 import cadkit.threads.ThreadSpec;
 import machinekit.standard.FastenerThreads;
+import std.json.Json;
+import std.json.JsonObject;
 
 /** Nominal right-hand metric foot hardware. These dimensions do not qualify a load rating. */
 enum FootStemEnvelope {
@@ -81,36 +83,37 @@ class LevelingFootCodec {
         };
       case Nut(profile, height, thread):
         positive([height]);
-        var p:Dynamic = switch profile {
+        var nutSize:Float;
+        var nutKind:String;
+        switch profile {
           case Round(d):
             positive([d]);
-            {
-              kind:"round", size:d
-            };
+            nutKind = "round";
+            nutSize = d;
           case Hexagon(af):
             positive([af]);
-            {
-              kind:"hexagon", size:af
-            };
-        };
-        if (p.size <= thread.majorDiameter) throw "Foot nut must leave material around its thread";
+            nutKind = "hexagon";
+            nutSize = af;
+        }
+        if (nutSize <= thread.majorDiameter) throw "Foot nut must leave material around its thread";
         {
-          kind:"nut", profile:p, height:height, thread:threadRecord(thread)
+          kind:"nut", profile:{kind:nutKind, size:nutSize}, height:height, thread:threadRecord(thread)
         };
     };
     return materia.project.CanonicalJson.write({version: VERSION, part: record});
   }
 
   public static function decode(text:String):LevelingFootSpec {
-    var root:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
+    var root = Json.parse(text).unwrap().asObject();
+    if (root == null) throw "Foot record must be an object";
     fields(root, ["version", "part"]);
     if (number(root, "version") != VERSION) throw "Unsupported leveling-foot schema version";
-    var p:Dynamic = root.part;
+    var p = requireObject(root, "part");
     var spec:LevelingFootSpec = switch token(p, "kind") {
       case "foot":
         fields(p,
           ["kind", "diameter", "height", "thread", "stemBottom", "stemTop", "mountHeight", "envelope", "collar"]);
-        var c = p.collar;
+        var c = requireObject(p, "collar");
         var collar:FootCollar = switch token(c, "kind") {
           case "none":
             fields(c, ["kind"]);
@@ -123,7 +126,7 @@ class LevelingFootCodec {
         };
         Foot(number(p, "diameter"),
           number(p, "height"),
-          readThread(p.thread),
+          readThread(requireObject(p, "thread")),
           number(p, "stemBottom"),
           number(p, "stemTop"),
           number(p, "mountHeight"),
@@ -134,22 +137,23 @@ class LevelingFootCodec {
         Pad(number(p, "diameter"), number(p, "height"));
       case "screw":
         fields(p, ["kind", "thread", "length", "envelope"]);
-        Screw(readThread(p.thread), number(p, "length"), readEnvelope(p));
+        Screw(readThread(requireObject(p, "thread")), number(p, "length"), readEnvelope(p));
       case "plate":
         fields(p, ["kind", "width", "depth", "thickness", "clearanceDiameter"]);
         Plate(number(p, "width"), number(p, "depth"), number(p, "thickness"), number(p, "clearanceDiameter"));
       case "nut":
         fields(p, ["kind", "profile", "height", "thread"]);
-        fields(p.profile, ["kind", "size"]);
-        var profile:FootNutProfile = switch token(p.profile, "kind") {
+        var profileObj = requireObject(p, "profile");
+        fields(profileObj, ["kind", "size"]);
+        var profile:FootNutProfile = switch token(profileObj, "kind") {
           case "round":
-            Round(number(p.profile, "size"));
+            Round(number(profileObj, "size"));
           case "hexagon":
-            Hexagon(number(p.profile, "size"));
+            Hexagon(number(profileObj, "size"));
           default:
             throw "Unknown foot nut profile";
         };
-        Nut(profile, number(p, "height"), readThread(p.thread));
+        Nut(profile, number(p, "height"), readThread(requireObject(p, "thread")));
       default:
         throw "Unknown leveling-foot part";
     };
@@ -163,7 +167,7 @@ class LevelingFootCodec {
     if (t.externalMinorDiameter() <= 0) throw "Foot thread must have a positive root diameter";
     return {diameter: t.majorDiameter, pitch: t.pitch};
   }
-  static function readThread(p:Dynamic):ThreadSpec {
+  static function readThread(p:JsonObject):ThreadSpec {
     fields(p, ["diameter", "pitch"]);
     return FastenerThreads.metric(number(p, "diameter"), number(p, "pitch"));
   }
@@ -173,7 +177,7 @@ class LevelingFootCodec {
     case ThreadRoot:
       "thread-root";
   };
-  static function readEnvelope(p:Dynamic):FootStemEnvelope return switch token(p, "envelope") {
+  static function readEnvelope(p:JsonObject):FootStemEnvelope return switch token(p, "envelope") {
     case "nominal":
       Nominal;
     case "thread-root":
@@ -184,21 +188,22 @@ class LevelingFootCodec {
   static function positive(values:Array<Float>):Void {
     for (v in values) if (!Math.isFinite(v) || v <= 0) throw "Foot dimensions must be finite and positive";
   }
-  static function fields(p:Dynamic, names:Array<String>):Void {
-    var obj = materia.casting.CastingRecordCodec.asObject(p);
+  static function requireObject(p:JsonObject, key:String):JsonObject {
+    var obj = p.object(key);
     if (obj == null) throw "Foot record must be an object";
+    return obj;
+  }
+  static function fields(obj:JsonObject, names:Array<String>):Void {
     if (obj.length != names.length) throw "Unexpected leveling-foot fields";
     for (n in names) if (!obj.has(n)) throw 'Missing leveling-foot field $n';
   }
-  static function token(p:Dynamic, key:String):String {
-    var obj = materia.casting.CastingRecordCodec.asObject(p);
-    var value = obj == null ? null : obj.string(key);
+  static function token(obj:JsonObject, key:String):String {
+    var value = obj.string(key);
     if (value == null) throw 'Foot $key must be a token';
     return value;
   }
-  static function number(p:Dynamic, key:String):Float {
-    var obj = materia.casting.CastingRecordCodec.asObject(p);
-    var value = obj == null ? null : obj.number(key);
+  static function number(obj:JsonObject, key:String):Float {
+    var value = obj.number(key);
     if (value == null || !Math.isFinite(value)) throw 'Foot $key must be a finite number';
     return value;
   }

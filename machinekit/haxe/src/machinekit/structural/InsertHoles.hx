@@ -109,11 +109,12 @@ class InsertHoles {
   });
 
   public static function records(text:String):Array<InsertHole> {
-    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    materia.casting.CastingFeatureCodec.fields(raw, ["version", "holes"]);
-    if (raw.version != 5 || !(raw.holes is Array)) throw "Unsupported insert hole recipe";
-    var holes:Array<Dynamic> = cast raw.holes;
-    return InsertHoleCodec.snapshot(cast holes);
+    var raw = std.json.Json.parse(text).unwrap().asObject();
+    if (raw == null || raw.length != 2 || !raw.has("version") || !raw.has("holes"))
+      throw "Unsupported insert hole recipe";
+    var holes = raw.array("holes");
+    if (raw.int("version") != 5 || holes == null) throw "Unsupported insert hole recipe";
+    return InsertHoleCodec.snapshot(raw.field("holes"));
   }
 
   public static function facet(holes:Array<InsertHole>, width:Float, depth:Float, height:Float):DesignInterfaces {

@@ -3,11 +3,13 @@ package machinekit.component;
 /** Read the version-one BOM envelope; consumers validate the fields they use. */
 class BomJson {
   public static function parse(json:String):machinekit.bomschema.BomV1.Document {
-    var document:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
-    if (document == null || document.schema != "machinekit.bom" || document.version != 1)
+    var parsed = std.json.Json.parse(json).unwrap();
+    var obj = parsed.asObject();
+    if (obj == null || obj.string("schema") != "machinekit.bom" || obj.int("version") != 1)
       throw "Unsupported BOM schema or version";
-    if (document.assembly == null || document.procurement == null)
+    if (!obj.has("assembly") || obj.field("assembly") == Null || !obj.has("procurement")
+      || obj.field("procurement") == Null)
       throw "Incomplete BOM document";
-    return cast document;
+    return cast cadkit.parametric.DocumentCodec.fromJson(parsed);
   }
 }

@@ -38,21 +38,26 @@ class BomReleases {
   }
 
   public static function parse(json:String):BomReleases {
-    var document:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
-    if (document == null || document.version != 1 || document.releases == null)
+    var document = std.json.Json.parse(json).unwrap().asObject();
+    if (document == null || document.int("version") != 1)
       throw "Unsupported BOM release schema";
-    if (!(document.releases is Array)) throw "Unsupported BOM release schema";
-    var raw:Array<Dynamic> = cast document.releases;
+    var raw = document.array("releases");
+    if (raw == null) throw "Unsupported BOM release schema";
     var records:Array<BomRelease> = [];
-    for (row in raw) {
+    for (entry in raw) {
+      var row = entry.asObject();
       if (row == null) throw "Invalid BOM release record";
-      if (!(row.partNumber is String) || !(row.revision is String) || !(row.fingerprint is String)
-        || !(row.date is String)) throw "Invalid BOM release record";
+      var partNumber = row.string("partNumber");
+      var revision = row.string("revision");
+      var fingerprint = row.string("fingerprint");
+      var date = row.string("date");
+      if (partNumber == null || revision == null || fingerprint == null
+        || date == null) throw "Invalid BOM release record";
       records.push({
-        partNumber: cast row.partNumber,
-        revision: cast row.revision,
-        fingerprint: cast row.fingerprint,
-        date: cast row.date
+        partNumber: partNumber,
+        revision: revision,
+        fingerprint: fingerprint,
+        date: date
       });
     }
     return new BomReleases(records);

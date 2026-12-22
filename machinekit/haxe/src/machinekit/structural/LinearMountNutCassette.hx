@@ -47,10 +47,15 @@ class LinearMountNutCassette extends MachineComponent {
       .toHex()).setToken("stations",
       '[{"connector":"metadata-example","x":0,"y":0}]'))
       .numbered(v -> 'NUT-CASSETTE-${v.token("size")}-${v.token("layout").toUpperCase()}').purchaseKeyed(v -> {
-        var parsed:Dynamic = cadkit.parametric.DocumentCodec.parseJson(v.token("stations"));
-        if (!(parsed is Array)) throw "Nut cassette needs actual element connectors";
-        var rows:Array<Dynamic> = cast parsed;
-        var coordinates = [for (row in rows) ComponentNumberKey.encode(row.x) + "," + ComponentNumberKey.encode(row.y)];
+        var rows = std.json.Json.parse(v.token("stations")).unwrap().asList();
+        if (rows == null) throw "Nut cassette needs actual element connectors";
+        var coordinates = [for (entry in rows) {
+          var row = entry.asObject();
+          var rx = row == null ? null : row.number("x");
+          var ry = row == null ? null : row.number("y");
+          if (rx == null || ry == null) throw "Missing nut cassette coordinates";
+          ComponentNumberKey.encode(rx) + "," + ComponentNumberKey.encode(ry);
+        }];
         return [
           ComponentNumberKey.encode(v.number("length")),
           ComponentNumberKey.encode(v.number("width")),
@@ -74,18 +79,18 @@ class LinearMountNutCassette extends MachineComponent {
     if (!Math.isFinite(length) || !Math.isFinite(width)
       || length <= 0 || width < washer.outerDiameter + 4) throw "Nut cassette stock does not enclose its hardware";
     stations = [];
-    var parsed:Dynamic = cadkit.parametric.DocumentCodec.parseJson(v.token("stations")),
+    var raw = std.json.Json.parse(v.token("stations")).unwrap().asList(),
       seen:Map<String, Bool> = [];
-    if (!(parsed is Array)) throw "Nut cassette needs actual element connectors";
-    var raw:Array<Dynamic> = cast parsed;
-    if (raw.length == 0) throw "Nut cassette needs actual element connectors";
-    for (row in raw) {
-      if (!(row.connector is String)) throw "Invalid nut cassette connector identity";
-      var id:String = cast row.connector;
-      if (id.trim() == "" || seen.exists(id)) throw "Invalid nut cassette connector identity";
+    if (raw == null || raw.length == 0) throw "Nut cassette needs actual element connectors";
+    for (entry in raw) {
+      var row = entry.asObject();
+      var id = row == null ? null : row.string("connector");
+      if (id == null || id.trim() == "" || seen.exists(id)) throw "Invalid nut cassette connector identity";
       seen.set(id, true);
-      if (row.x == null || row.y == null) throw "Missing nut cassette coordinates";
-      var x:Float = row.x, y:Float = row.y, r = washer.outerDiameter / 2 + 0.25;
+      var x = row == null ? null : row.number("x");
+      var y = row == null ? null : row.number("y");
+      if (x == null || y == null) throw "Missing nut cassette coordinates";
+      var r = washer.outerDiameter / 2 + 0.25;
       if (!Math.isFinite(x) || !Math.isFinite(y) || Math.abs(x) + r + 2 > width / 2 || Math.abs(y) + r + (compact
         ? 2 : 14) > length / 2) throw "Nut cassette pocket breaks its stock/end fastener allowance: " + id;
       for (previous in stations) if (Math.sqrt(Math.pow(x - previous.x,

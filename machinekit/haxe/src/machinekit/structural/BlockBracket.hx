@@ -55,15 +55,16 @@ class BlockBracket extends MachineComponent {
   }
 
   static function readBlocks(text:String):Array<BracketBlock> {
-    var parsed:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    if (!(parsed is Array)) throw "Expected bracket blocks array";
-    var raw:Array<Dynamic> = cast parsed;
-    return [for (item in raw) {
-      if (!(item.min is Array) || !(item.max is Array)) throw "Bracket block requires min and max arrays";
-      var low:Array<Dynamic> = cast item.min, high:Array<Dynamic> = cast item.max;
+    var raw = std.json.Json.parse(text).unwrap().asList();
+    if (raw == null) throw "Expected bracket blocks array";
+    return [for (entry in raw) {
+      var item = entry.asObject();
+      var low = item == null ? null : item.array("min");
+      var high = item == null ? null : item.array("max");
+      if (low == null || high == null) throw "Bracket block requires min and max arrays";
       {
-        min:[for (v in low) Float.parse('$v'.trim()).unwrapOr(Float.NaN)],
-          max:[for (v in high) Float.parse('$v'.trim()).unwrapOr(Float.NaN)]
+        min:[for (v in low) v.asNumber() ?? Float.NaN],
+          max:[for (v in high) v.asNumber() ?? Float.NaN]
       };
     }];
   }

@@ -8,6 +8,9 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.text.StringBuilder;
 
 typedef ZeroErrAsset = {
@@ -77,24 +80,28 @@ class ZeroErrReferenceArm extends MachineAssembly {
         .isOk()) throw "Prepare native CAD first: run prepare-reference.py --repair after building";
       {
         var records =
-          requireArray(cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(preparedPath).unwrap()),
+          requireArray(std.json.Json.parse(std.fs.Files.readText(preparedPath).unwrap()).unwrap(),
           "Expected repairs array");
-        for (r in records) {
-          var asset = '${r.asset}', index = (cast r.solid:Float).toInt(), key = asset + '-solid$index';
+        for (raw in records) {
+          var r = requireObject(raw, "Expected repair record object");
+          var asset = requireString(r, "asset", "Expected repair asset");
+          var index = requireInt(r, "solid", "Expected repair solid index"), key = asset + '-solid$index';
           var original = [for (a in layout.assets) if (a.id == asset) a];
-          if (original.length != 1 || original[0].sha256 != '${r.sourceSha256}'
+          if (original.length != 1 || original[0].sha256 != r.string("sourceSha256")
             || index < 0 || index >= original[0].solidCount || shapes.exists(key)
-            || r.boundsDeltaMm > 0.02 || r.volumeChangeFraction > 0.001) throw "Unreviewed supplier CAD repair";
+            || requireNumber(r, "boundsDeltaMm", "Expected boundsDeltaMm") > 0.02
+            || requireNumber(r, "volumeChangeFraction", "Expected volumeChangeFraction") > 0.001)
+            throw "Unreviewed supplier CAD repair";
           var path = vendorDirectory + "/" + key + ".STEP";
-          if (fileDigest(path) != '${r.sha256}') throw "Derived supplier CAD changed";
+          if (fileDigest(path) != r.string("sha256")) throw "Derived supplier CAD changed";
           var shape:Shape;
           if (original[0].partitionOutputSpigot) {
-            if (index != original[0].partitionSolid || r.partitionZ != 0
-              || r.partitionDifferenceSolids != 0) throw "Missing or changed output-spigot datum partition";
+            if (index != original[0].partitionSolid || r.number("partitionZ") != 0
+              || r.number("partitionDifferenceSolids") != 0) throw "Missing or changed output-spigot datum partition";
             var statorPath = vendorDirectory + "/" + key + "-stator.STEP";
             var rotorPath = vendorDirectory + "/" + key + "-rotor.STEP";
-            if (fileDigest(statorPath) != '${r.statorSha256}'
-              || fileDigest(rotorPath) != '${r.rotorSha256}') throw "Derived output-spigot partition changed";
+            if (fileDigest(statorPath) != r.string("statorSha256")
+              || fileDigest(rotorPath) != r.string("rotorSha256")) throw "Derived output-spigot partition changed";
             shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(statorPath));
             shapes.set(asset + "-spigot", machinekit.cache.Parallel.serialized(() -> Shape.importStep(rotorPath)));
           } else shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
@@ -105,17 +112,20 @@ class ZeroErrReferenceArm extends MachineAssembly {
       var derivedPath = vendorDirectory + "/derived-links.json";
       if (std.fs.Files.metadata(derivedPath).isOk()) {
         var records =
-          requireArray(cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(derivedPath).unwrap()),
+          requireArray(std.json.Json.parse(std.fs.Files.readText(derivedPath).unwrap()).unwrap(),
           "Expected derived links array");
-        for (record in records) {
-          var asset = '${record.asset}';
+        for (raw in records) {
+          var record = requireObject(raw, "Expected derived link object");
+          var asset = requireString(record, "asset", "Expected derived link asset");
           var originals = [for (a in layout.assets) if (a.id == asset) a];
           if (originals.length != 1 || originals[0].shortenMm != 189
-            || originals[0].sha256 != record.sourceSha256 || record.removedMm != 189 || record.nearCutY != -130
-            || record.farCutY != -359 || record.validConnectedSolid != true || record.transitionLengthMm != 40
-            || record.method != "preserve-ends-and-hollow-loft") throw "Unreviewed derived link";
+            || originals[0].sha256 != record.string("sourceSha256") || record.number("removedMm") != 189
+            || record.number("nearCutY") != -130
+            || record.number("farCutY") != -359 || record.bool("validConnectedSolid") != true
+            || record.number("transitionLengthMm") != 40
+            || record.string("method") != "preserve-ends-and-hollow-loft") throw "Unreviewed derived link";
           var path = vendorDirectory + "/" + asset + "-shortened.STEP";
-          if (fileDigest(path) != record.sha256) throw "Derived link changed";
+          if (fileDigest(path) != record.string("sha256")) throw "Derived link changed";
           shapes.set(asset + "-solid0", machinekit.cache.Parallel.serialized(() -> Shape.importStep(path)));
         }
       }
@@ -197,50 +207,114 @@ class ZeroErrReferenceArm extends MachineAssembly {
     return hex.toString();
   }
 
-  static function requireArray(raw:Dynamic, message:String):Array<Dynamic> {
-    if (!(raw is Array)) throw message;
-    return cast raw;
+  static function requireArray(raw:JsonValue, message:String):Array<JsonValue> {
+    var items = raw.asList();
+    if (items == null) throw message;
+    return items;
+  }
+
+  static function requireObject(raw:JsonValue, message:String):JsonObject {
+    var obj = raw.asObject();
+    if (obj == null) throw message;
+    return obj;
+  }
+
+  static function requireString(obj:JsonObject, key:String, message:String):String {
+    var value = obj.string(key);
+    if (value == null) throw message;
+    return value;
+  }
+
+  static function requireNumber(obj:JsonObject, key:String, message:String):Float {
+    var value = obj.number(key);
+    if (value == null) throw message;
+    return value;
+  }
+
+  static function requireInt(obj:JsonObject, key:String, message:String):Int {
+    var value = obj.int(key);
+    if (value == null) throw message;
+    return value;
   }
 
   static function decode(text:String):ZeroErrLayout {
-    var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
+    var value = requireObject(Json.parse(text).unwrap(), "Expected ZeroErr layout object");
     var assets:Array<ZeroErrAsset> = [];
-    var rawAssets = requireArray(value.assets, "Expected ZeroErr assets array");
-    for (a in rawAssets) assets.push({
-      id: '${a.id}',
-      sha256: '${a.sha256}',
-      solidCount: (cast a.solidCount: Float).toInt(),
-      shortenMm: a.shortenMm == null ? 0 : a.shortenMm,
-      partitionSolid: a.partitionSolid == null ? 0 : (cast a.partitionSolid: Float).toInt(),
-      partitionOutputSpigot: a.partitionOutputSpigot == true
-    });
+    var rawAssets = value.array("assets");
+    if (rawAssets == null) throw "Expected ZeroErr assets array";
+    for (rawA in rawAssets) {
+      var a = requireObject(rawA, "Expected ZeroErr asset object");
+      assets.push({
+        id: requireString(a, "id", "Expected asset id"),
+        sha256: requireString(a, "sha256", "Expected asset sha256"),
+        solidCount: requireInt(a, "solidCount", "Expected asset solidCount"),
+        shortenMm: a.number("shortenMm") ?? 0,
+        partitionSolid: a.int("partitionSolid") ?? 0,
+        partitionOutputSpigot: a.bool("partitionOutputSpigot") == true
+      });
+    }
     var occurrences:Array<ZeroErrOccurrence> = [];
-    var rawOccurrences = requireArray(value.occurrences, "Expected ZeroErr occurrences array");
-    for (o in rawOccurrences) {
-      var matrix:Array<Float> = [], rawMatrix = requireArray(o.matrix, "Expected occurrence matrix array");
-      for (v in rawMatrix) matrix.push(v);
-      var row:ZeroErrOccurrence = {id: '${o.id}', asset: '${o.asset}', matrix: matrix};
-      if (o.statorSolid != null) {
-        row.statorSolid = (cast o.statorSolid:Float).toInt();
-        row.rotorSolid = (cast o.rotorSolid:Float).toInt();
-        var details:Array<Int> = [], rawDetails = requireArray(o.rotorDetails, "Expected rotor details array");
-        for (v in rawDetails) details.push((cast v:Float).toInt());
+    var rawOccurrences = value.array("occurrences");
+    if (rawOccurrences == null) throw "Expected ZeroErr occurrences array";
+    for (rawO in rawOccurrences) {
+      var o = requireObject(rawO, "Expected ZeroErr occurrence object");
+      var matrix:Array<Float> = [];
+      var rawMatrix = o.array("matrix");
+      if (rawMatrix == null) throw "Expected occurrence matrix array";
+      for (v in rawMatrix) {
+        var n = v.asNumber();
+        if (n == null) throw "Expected numeric occurrence matrix entry";
+        matrix.push(n);
+      }
+      var row:ZeroErrOccurrence = {
+        id: requireString(o, "id", "Expected occurrence id"),
+        asset: requireString(o, "asset", "Expected occurrence asset"),
+        matrix: matrix
+      };
+      var statorSolid = o.int("statorSolid");
+      if (statorSolid != null) {
+        row.statorSolid = statorSolid;
+        row.rotorSolid = requireInt(o, "rotorSolid", "Expected occurrence rotorSolid");
+        var details:Array<Int> = [];
+        var rawDetails = o.array("rotorDetails");
+        if (rawDetails == null) throw "Expected rotor details array";
+        for (v in rawDetails) {
+          var n = switch v {
+            case Integer(i) if (i >= -2147483648 && i <= 2147483647): i.toInt();
+            case Number(f) if (f >= -2147483648.0 && f <= 2147483647.0 && f.truncate() == f): f.toInt();
+            case _: null;
+          };
+          if (n == null) throw "Expected integer rotor detail entry";
+          details.push(n);
+        }
         row.rotorDetails = details;
-      } else row.parent = '${o.parent}';
+      } else row.parent = requireString(o, "parent", "Expected occurrence parent");
       occurrences.push(row);
     }
-    var joints:Array<ZeroErrJoint> = [], rawJoints = requireArray(value.joints, "Expected ZeroErr joints array");
-    for (j in rawJoints) joints.push({
-      id: '${j.id}',
-      parent: '${j.parent}',
-      child: '${j.child}',
-      module: '${j.module}'
-    });
-    var mounts:Array<{parent:String, child:String}> = [],
-      rawMounts = requireArray(value.fixedModuleMounts, "Expected fixed module mounts array");
-    for (m in rawMounts) mounts.push({parent: '${m.parent}', child: '${m.child}'});
+    var joints:Array<ZeroErrJoint> = [];
+    var rawJoints = value.array("joints");
+    if (rawJoints == null) throw "Expected ZeroErr joints array";
+    for (rawJ in rawJoints) {
+      var j = requireObject(rawJ, "Expected ZeroErr joint object");
+      joints.push({
+        id: requireString(j, "id", "Expected joint id"),
+        parent: requireString(j, "parent", "Expected joint parent"),
+        child: requireString(j, "child", "Expected joint child"),
+        module: requireString(j, "module", "Expected joint module")
+      });
+    }
+    var mounts:Array<{parent:String, child:String}> = [];
+    var rawMounts = value.array("fixedModuleMounts");
+    if (rawMounts == null) throw "Expected fixed module mounts array";
+    for (rawM in rawMounts) {
+      var m = requireObject(rawM, "Expected fixed module mount object");
+      mounts.push({
+        parent: requireString(m, "parent", "Expected mount parent"),
+        child: requireString(m, "child", "Expected mount child")
+      });
+    }
     return {
-      schema: (cast value.schema: Float).toInt(),
+      schema: requireInt(value, "schema", "Expected ZeroErr schema"),
       assets: assets,
       occurrences: occurrences,
       joints: joints,
