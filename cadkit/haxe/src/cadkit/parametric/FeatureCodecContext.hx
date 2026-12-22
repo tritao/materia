@@ -163,7 +163,8 @@ class FeatureCodecContext {
       position: selection.position,
       axis: encodeVector(selection.axis),
       expectedCount: selection.expectedCount,
-      tolerance: selection.tolerance
+      tolerance: selection.tolerance,
+      elementName: selection.elementName
     };
   }
 
@@ -173,6 +174,6 @@ class FeatureCodecContext {
     return new SelectionRecipe(string(record, "kind"), string(record, "geometry"),
       parallel == null ? null : decodeVector(parallel),
       string(record, "position"), decodeVector(field(record, "axis")), integer(record, "expectedCount"),
-      number(record, "tolerance"));
+      number(record, "tolerance"), optionalString(record, "elementName"));
   }
 }

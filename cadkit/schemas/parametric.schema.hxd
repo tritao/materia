@@ -79,6 +79,7 @@ schema "part" {
     field "support" { type = "String" required = false }
     field "face_axis" { type = "List<Float>" required = false }
     field "face_position" { type = "String" default = "max" }
+    field "face_name" { type = "String" required = false }
     field "plane" { type = "String" default = "XY" }
     field "x" { type = "quantity:length" default = 0mm }
     field "y" { type = "quantity:length" default = 0mm }
@@ -337,6 +338,7 @@ schema "part" {
     field "included_angle" { type = "quantity:angle" default = 90deg }
     field "face_axis" { type = "List<Float>" default = [0, 0, 1] }
     field "face_position" { type = "String" default = "max" }
+    field "face_name" { type = "String" required = false }
     field "cut" { type = "Bool" default = true }
     field "active" { type = "Bool" default = true }
   }

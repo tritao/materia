@@ -1,0 +1,9 @@
+part "Stepped plate" #aa06 {
+  output = "b5"
+
+  block "Plate" #b1 { x = 60mm y = 40mm z = 10mm }
+  cylinder "Boss" #b2 { origin_x = 15mm radius = 6mm from = 9mm to = 18mm }
+  boolean "Raised plate" #b3 { operation = "fuse" first = "b1" second = "b2" }
+  cylinder "Recess tool" #b4 { origin_x = -15mm radius = 7mm from = 6mm to = 11mm }
+  boolean "Stepped plate" #b5 { operation = "cut" first = "b3" second = "b4" }
+}

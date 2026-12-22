@@ -83,13 +83,14 @@ class SolidFeatureTypes {
       position: selection.position,
       axis: toVector(selection.axis),
       expectedCount: selection.expectedCount,
-      tolerance: selection.tolerance
+      tolerance: selection.tolerance,
+      elementName: selection.elementName
     };
 
   public static function fromSelection(record:Null<SolidSelectionRecord>):Null<SelectionRecipe>
     return record == null ? null : new SelectionRecipe(record.kind, record.geometry,
       record.parallel == null ? null : fromVector(record.parallel), record.position, fromVector(record.axis),
-      record.expectedCount, record.tolerance);
+      record.expectedCount, record.tolerance, record.elementName);
 
   public static function encodeEdges(references:Array<TopologyReference>):Null<Array<SolidFingerprintRecord>> {
     if (references.length == 0) return null;

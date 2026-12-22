@@ -191,8 +191,9 @@ class ConstrainedSketchFeature extends Feature {
       var selection = supportSelection;
       if (selection == null)
         throw new ParametricError("attached sketch has no selected support face");
-      return FaceWorkplane.resolve(supportShape, selection, xDir,
-        supportOffset, supportFlipped);
+      final owner = supportFeature.document;
+      return FaceWorkplane.resolve(supportShape, selection, xDir, supportOffset, supportFlipped,
+        selection.elementName == null || owner == null ? null : new EvaluationContext(owner));
     }
     var face = faceRef.resolveFor(supportShape);
     defer face.close();
@@ -612,7 +613,7 @@ class ConstrainedSketchFeature extends Feature {
         plane = FaceWorkplane.fromFace(selectedFace, xDir, supportOffset, supportFlipped);
       } else if (selection != null) {
         plane = FaceWorkplane.resolve(context.shape(supportFeature), selection, xDir,
-          supportOffset, supportFlipped);
+          supportOffset, supportFlipped, context);
       } else {
         throw new ParametricError("attached sketch has no selected support face");
       }

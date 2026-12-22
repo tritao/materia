@@ -812,6 +812,7 @@ class DocumentHxd {
       requireRadians(evaluator, prefix + ".included_angle"),
       prev.face_axis,
       prev.face_position,
+      prev.face_name,
       prev.cut,
       prev.active);
   }
@@ -1016,7 +1017,7 @@ class DocumentHxd {
             if (data == null) throw new ParametricError('Missing bound constrained sketch at $path');
             final support = data.support;
             final axis = data.face_axis;
-            if (support == null && (axis != null || node.field("face_position") != null))
+            if (support == null && (axis != null || data.face_name != null || node.field("face_position") != null))
               throw new ParametricError("A face selector requires a sketch support");
             if (support != null && (axis == null || node.field("plane") != null || node.field("x") != null
                 || node.field("y") != null || node.field("z") != null))
@@ -1024,7 +1025,7 @@ class DocumentHxd {
             final attachment = if (support != null && axis != null) {
               final normal = resolveVector(axis, 'constrained "$path" face_axis');
               final source = compileByRef(support, 'constrained "$path" support');
-              final recipe = new SelectionRecipe("face", "plane", normal, data.face_position, normal);
+              final recipe = HxdFaceSupport.recipe(normal, data.face_name, data.face_position, node.field("face_position") != null);
               {source:source, recipe:recipe, x:cadkit.sketch.FaceWorkplane.xForNormal(normal)};
             } else null;
             final projections = [for (p in data.projectEdge) {
@@ -1038,7 +1039,7 @@ class DocumentHxd {
             final plane = attachment == null
               ? resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
               : cadkit.sketch.FaceWorkplane.resolve(attachment.source.currentShape()
-                  ?? throw new ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x);
+                  ?? throw new ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x, 0, false, new EvaluationContext(cadDoc));
             final feat = cadDoc.add(HxdSketch.build(data, plane, part.length_unit, projections, attachment));
             if (projections.length > 0) projectedSketches.push(feat);
             {
@@ -1140,7 +1141,7 @@ class DocumentHxd {
             final target = compileByRef(data.target, 'hole "${labelOf(data.header)}" target');
             final faceAxis = resolveVector(data.face_axis, 'hole "${labelOf(data.header)}" face_axis');
             final xDir = holeXDirection(faceAxis);
-            final faceSel = new SelectionRecipe("face", "plane", faceAxis, data.face_position, faceAxis, 1);
+            final faceSel = HxdFaceSupport.recipe(faceAxis, data.face_name, data.face_position, node.field("face_position") != null);
             final holeTool = cadDoc.add(new HoleFeature(target,
               faceSel,
               xDir,
@@ -1219,6 +1220,12 @@ class DocumentHxd {
         final isActive = built.isActive;
         final isSolid = built.isSolid;
         final label = labelOf(header);
+        // Use the authored ID even when dependency order or the display label changes.
+        final stableId = header.id;
+        if (stableId != null) {
+          cadDoc.nameFeature(outputFeature, "hxd-" + stableId);
+          if (editableFeature != outputFeature) cadDoc.nameFeature(editableFeature, "hxd-" + stableId + "-tool");
+        }
         outputFeature.label = label;
         if (bodyName != null) outputFeature.group = bodyName;
         if (!isActive) {

@@ -16,6 +16,13 @@ class TopologyResolver {
   /** A relative name match must beat the next by this much overlap to win without the geometry. */
   private static inline var RelativeMargin:Float = 0.05;
 
+  /** A persistent pick may follow one strong name or alias. It must never choose a nearby replacement. */
+  public static function resolveName(shape:Shape, kind:CadKit.ShapeKind, name:String):TopologyResolution {
+    if (name == "" || !ElementNames.isStrong(name)) return new TopologyResolution(-1, ReferenceState.Unresolved);
+    return byName(name, shape.elementNames(kind), null, shape.elementAliases(kind))
+      ?? new TopologyResolution(-1, ReferenceState.Unresolved);
+  }
+
   public static function resolve(shape:Shape,
       fingerprint:TopologyFingerprint, kind:CadKit.ShapeKind, ?identity:Shape):TopologyResolution {
     if (fingerprint.kind != kind) return new TopologyResolution(-1, ReferenceState.Unresolved);
@@ -66,7 +73,7 @@ class TopologyResolver {
 		confirm falls back; named candidates the geometry cannot separate are ambiguous.
 	*/
   static function byName(reference:String,
-      names:Array<String>, geometry:Int->Float, ?aliases:Array<Array<String>>):Null<TopologyResolution> {
+      names:Array<String>, geometry:Null<Int->Float>, ?aliases:Array<Array<String>>):Null<TopologyResolution> {
     var matches = ElementNames.match(reference, names);
     var exact:Array<Int> = [], weak:Array<Int> = [], relative:Array<Int> = [];
     for (index in 0...matches.length) {
@@ -74,6 +81,15 @@ class TopologyResolver {
       if (grade == ElementNames.EXACT) exact.push(index);
       else if (grade == ElementNames.WEAK) weak.push(index);
       else if (grade == ElementNames.RELATIVE) relative.push(index);
+    }
+    if (geometry == null) {
+      final candidates = exact.copy();
+      if (aliases != null) for (index in 0...aliases.length)
+        if (aliases[index].contains(reference) && !candidates.contains(index)) candidates.push(index);
+      if (candidates.length == 1) return new TopologyResolution(candidates[0], ReferenceState.Resolved, ResolutionMethod.Name);
+      if (candidates.length > 1) return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound, candidates);
+      if (relative.length > 1) return new TopologyResolution(-1, ReferenceState.Ambiguous, ResolutionMethod.NotFound, relative);
+      return null;
     }
     if (exact.length == 1) return new TopologyResolution(exact[0], ReferenceState.Resolved, ResolutionMethod.Name);
     if (exact.length > 1) return named(rank(exact, geometry), ResolutionMethod.Name, exact);

@@ -22,6 +22,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
   @:id(5) var axis:AssemblyVector;
   @:id(6) var expectedCount:Int;
   @:id(7) var tolerance:Float;
+  @:id(8) var elementName:Null<String>;
 }
 
 @:wire typedef SolidFingerprintRecord = {

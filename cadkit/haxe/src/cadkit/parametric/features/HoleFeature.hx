@@ -216,7 +216,7 @@ class HoleFeature extends Feature {
         >= depth.value) throw new ParametricError("counterbore recess depth must be less than the blind hole depth");
     }
     var targetShape = context.shape(target);
-    var plane = FaceWorkplane.resolve(targetShape, selection, xDirection, offset, flipped);
+    var plane = FaceWorkplane.resolve(targetShape, selection, xDirection, offset, flipped, context);
     var span = projectedSpan(targetShape, plane.normal);
     var margin = Math.max(1e-7 * Math.max(1, span), 1e-7);
     var boreLength = mode == "blind" ? depth.value + margin : span + 2 * margin;
