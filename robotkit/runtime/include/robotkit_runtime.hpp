@@ -431,6 +431,7 @@ private:
         bool stop_ramp_hits_limit = false;
         /** Preserve the interrupted homing bounds after its queue is cleared. */
         bool stop_ramp_homing = false;
+        void reset() noexcept;
     };
 
     struct QueuedCommand {
@@ -517,6 +518,7 @@ private:
     rk_robot_state owner_state_{};
     rk_robot_state owner_target_state_{};
     rk_robot_command owner_output_{};
+    rk_robot_command owner_scratch_command_{};
     ControlState control_{};
     std::deque<rk_event_record> event_records_;
     bool event_records_overflow_ = false;

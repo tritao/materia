@@ -18,6 +18,10 @@ public:
     struct Term { unsigned master{}; double ratio{}, latency{}, quantum{}; bool predict{}; };
     struct Relation { bool active{}, staging{}; unsigned count{}; uint64_t time{}; double loop_hz{}; std::array<Term, max_terms> terms{}; };
     std::array<Relation, RK_MAX_SERVO_JOINTS> relations{}, staged{};
+    void reset() noexcept {
+        for (auto &rel : relations) rel = {};
+        for (auto &rel : staged) rel = {};
+    }
     static int follower(const char *channel) {
         unsigned index; int end = 0;
         if (std::sscanf(channel, "motion.gear/%u%n", &index, &end) != 1 || !end || channel[end]) return -1;

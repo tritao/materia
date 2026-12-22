@@ -360,14 +360,17 @@ class PathPlanner {
       var length = primitive.length();
       for (sampleIndex in 0...65) {
         var point = primitive.pointAt(length * sampleIndex / 64.0);
-        var coordinates = [point.x, point.y, point.z];
-        for (i in 0...3) {
-          var roundoff = 1e-12 * Math.max(1.0, directAxes[i].upperLimit - directAxes[i].lowerLimit);
-          if (coordinates[i] < directAxes[i].lowerLimit - roundoff || coordinates[i] > directAxes[i].upperLimit
-            + roundoff) throw 'Axis "${["x", "y", "z"][i]}" path point ${coordinates[i]} is outside its limits';
-        }
+        checkAxisLimit(directAxes[0], "x", point.x);
+        checkAxisLimit(directAxes[1], "y", point.y);
+        checkAxisLimit(directAxes[2], "z", point.z);
       }
     }
+  }
+
+  static inline function checkAxisLimit(axis:MotionAxis, name:String, value:Float):Void {
+    var roundoff = 1e-12 * Math.max(1.0, axis.upperLimit - axis.lowerLimit);
+    if (value < axis.lowerLimit - roundoff || value > axis.upperLimit + roundoff)
+      throw 'Axis "$name" path point $value is outside its limits';
   }
 
   function requireAxis(id:String):MotionAxis {

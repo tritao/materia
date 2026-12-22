@@ -860,10 +860,7 @@ class RobotRuntime implements std.Disposable {
     externalVersion++;
     var limitJoint = limits.joint(sensorId);
     if (limitJoint != null) {
-      var active = limits.active(limitJoint, id -> {
-        var signal = externalFrames.get(id);
-        signal != null && signal.values.get(0) == 1.0;
-      }, joint -> references.isReferenced(joint));
+      var active = limits.activeForFrames(limitJoint, externalFrames, references.isReferenced(limitJoint));
       // Serialize frame changes and native aggregation so concurrent publishers
       // cannot release one input over another's active update.
       try check(endpoint.limitInput(limitJoint, active), "runtime.limitInput") catch (error:Exception) {

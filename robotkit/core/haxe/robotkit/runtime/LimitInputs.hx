@@ -1,5 +1,6 @@
 package robotkit.runtime;
 
+import robotkit.core.SensorFrame;
 import robotkit.model.JointSwitch;
 
 /**
@@ -39,6 +40,20 @@ class LimitInputs {
     for (id in joints.keys()) if (joints.get(id) == joint) {
       var isActive = tripped(id);
       var ready = referenced(joint);
+      if (releasing.exists(id)) {
+        if (!ready || !isActive) releasing.remove(id);
+        else continue;
+      }
+      if ((!shared.exists(id) || ready) && isActive) return true;
+    }
+    return false;
+  }
+
+  /** Allocation-free equivalent of `active` for hot sensor-frame publication paths. */
+  public function activeForFrames(joint:Int, frames:Map<String, SensorFrame>, ready:Bool):Bool {
+    for (id in joints.keys()) if (joints.get(id) == joint) {
+      var signal = frames.get(id);
+      var isActive = signal != null && signal.values.get(0) == 1.0;
       if (releasing.exists(id)) {
         if (!ready || !isActive) releasing.remove(id);
         else continue;
