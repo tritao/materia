@@ -15,8 +15,12 @@ class HxdSketch {
     return header.id ?? throw new ParametricError('Missing persistent ID on sketch item ${header.kind}');
   }
 
-  public static function build(data:HxdPartConstrained, plane:Plane, mmPerUnit:Float):ConstrainedSketchFeature {
-    final sketch = new ConstrainedSketch(plane);
+  public static function build(data:HxdPartConstrained, plane:Plane, units:String):ConstrainedSketchFeature {
+    final mmPerUnit = spatialkit.LengthUnit.millimetresPerUnit(units);
+    // SketchProfile scales its local coordinates to mm. DocumentHxd already
+    // normalizes all geometry (including the plane and extrusion) to model
+    // coordinates, so the profile must have a scale of one here.
+    final sketch = new ConstrainedSketch(plane, "mm");
     for (p in data.point)
       sketch.addPoint(new SketchPoint(id(p.header), p.x.value / mmPerUnit, p.y.value / mmPerUnit));
     for (l in data.line)

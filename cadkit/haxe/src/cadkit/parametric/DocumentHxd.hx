@@ -756,7 +756,7 @@ class DocumentHxd {
             if (data == null) throw new ParametricError('Missing bound constrained sketch at $path');
             final plane = resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit,
               data.z.value / mmPerUnit);
-            final feat = cadDoc.add(HxdSketch.build(data, plane, mmPerUnit));
+            final feat = cadDoc.add(HxdSketch.build(data, plane, part.length_unit));
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:false
             };
