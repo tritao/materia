@@ -44,7 +44,19 @@ DeviceClockCertificate6 certify_device_clock6(std::span<const DeviceSegment6> se
     std::vector<double> first_constant(count);
     std::vector<bool> constant_source(count,true);
     bool first_piece=true;
-    std::array<Bounds,RK_MAX_JOINTS> joint{};
+    auto joint_ptr = std::make_unique<std::vector<Bounds>>(blueprint.joint_count);
+    auto &joint = *joint_ptr;
+    struct Scratch {
+        std::vector<std::array<double,6>> coefficients;
+        std::vector<std::array<double,6>> errors;
+        std::array<double,RK_MAX_JOINTS> values{};
+        std::array<long double,RK_MAX_JOINTS> magnitude{};
+        std::vector<double> column;
+    };
+    auto scratch = std::make_unique<Scratch>();
+    scratch->coefficients.resize(blueprint.joint_count);
+    scratch->errors.resize(blueprint.joint_count);
+    scratch->column.resize(count);
     const auto infinity=std::numeric_limits<long double>::infinity();
     const auto up=[&](long double x) {return x==0?0:std::nextafter(x,infinity);};
     // Covers the projection's sums/products, including intermediate cancellation.
@@ -65,18 +77,25 @@ DeviceClockCertificate6 certify_device_clock6(std::span<const DeviceSegment6> se
         const auto duration=static_cast<long double>(std::nextafter(
             static_cast<double>(header.duration_ticks)/static_cast<double>(tick_hz),
             std::numeric_limits<double>::infinity()));
-        std::array<std::array<double,6>,RK_MAX_JOINTS> coefficients{},errors{};
-        std::vector<double> column(count);
+        auto &coefficients = scratch->coefficients;
+        auto &errors = scratch->errors;
+        auto &column = scratch->column;
+        auto &values = scratch->values;
+        auto &magnitude = scratch->magnitude;
+        for(std::uint32_t j=0;j<blueprint.joint_count;++j) {
+            coefficients[j].fill(0.0);
+            errors[j].fill(0.0);
+        }
         for(std::uint32_t order=0;order<=header.degree;++order) {
             for(std::size_t a=0;a<count;++a) {
                 const auto &c=segment.coefficients[a];
-                const double values[]{c.c0,c.c1,c.c2,c.c3,c.c4,c.c5};
-                if(c.actuator!=a || !std::isfinite(values[order]))
+                const double coeffs[]{c.c0,c.c1,c.c2,c.c3,c.c4,c.c5};
+                if(c.actuator!=a || !std::isfinite(coeffs[order]))
                     return reject(DeviceCompileFailure6::InvalidInput,"invalid converted coefficient");
-                column[a]=order?values[order]:0; // Offsets do not enter derivatives.
+                column[a]=order?coeffs[order]:0; // Offsets do not enter derivatives.
             }
-            std::array<double,RK_MAX_JOINTS> values{};
-            std::array<long double,RK_MAX_JOINTS> magnitude{};
+            values.fill(0.0);
+            magnitude.fill(0.0L);
             if(!projection.derivative_row(column,values,magnitude))
                 return reject(DeviceCompileFailure6::Coupling,"converted joint projection failed");
             for(std::uint32_t j=0;j<blueprint.joint_count;++j) {
@@ -175,7 +194,14 @@ DeviceClockCertificate6 certify_device_clock6(std::span<const DeviceSegment6> se
     // neither the transmitted law nor its physical V/A/J ratings change.
     result.certified_final_rest=segments.back().header.ends_at_rest!=0;
     const auto &last=segments.back();
-    auto rest_report=result.certified_final_rest?std::make_unique<mk_validation_report>():nullptr;
+    struct RestScratch {
+        mk_validation_report report{};
+        mk_segment terminal{};
+        mk_segment held{};
+        mk_trajectory_state endpoint{};
+        mk_limits limits{};
+    };
+    auto rest_scratch=result.certified_final_rest?std::make_unique<RestScratch>():nullptr;
     for(std::uint32_t a=0;result.certified_final_rest && a<count;++a) {
         if(!moving(motor[a]))continue; // Proven stationary over the whole source.
         if(last.header.duration_ticks>=static_cast<std::uint64_t>(INT64_MAX)) {
@@ -185,18 +211,21 @@ DeviceClockCertificate6 certify_device_clock6(std::span<const DeviceSegment6> se
         const auto &rating=blueprint.joints[mapping.joint];
         const auto &row=last.coefficients[a];
         const double values[]{row.c0,row.c1,row.c2,row.c3,row.c4,row.c5};
-        mk_segment terminal{};terminal.struct_size=sizeof(terminal);terminal.joint_count=1;
+        auto &terminal=rest_scratch->terminal;terminal={};
+        terminal.struct_size=sizeof(terminal);terminal.joint_count=1;
         terminal.degree=last.header.degree;terminal.duration_ns=last.header.duration_ticks;
         long double factor=1;
         for(std::uint32_t k=0;k<=terminal.degree;++k) {
             terminal.coefficients[0].value[k]=static_cast<double>(values[k]*factor);
             factor*=1e9L/tick_hz;
         }
-        mk_trajectory_state endpoint{};
+        auto &endpoint=rest_scratch->endpoint;endpoint={};
         motionkit::evaluate_segment(terminal,static_cast<double>(terminal.duration_ns)*1e-9,endpoint);
-        mk_segment held{};held.struct_size=sizeof(held);held.joint_count=1;held.duration_ns=1;
+        auto &held=rest_scratch->held;held={};
+        held.struct_size=sizeof(held);held.joint_count=1;held.duration_ns=1;
         held.t0_ns=terminal.duration_ns;held.coefficients[0].value[0]=endpoint.position[0];
-        mk_limits limits{};limits.struct_size=sizeof(limits);limits.joint_count=1;
+        auto &limits=rest_scratch->limits;limits={};
+        limits.struct_size=sizeof(limits);limits.joint_count=1;
         limits.executor_time_resolution_ns=1;
         limits.derivative_claimed[0]=4;
         const long double physical_unit=1e9L/controls.maximum_tick_rate_hz;
@@ -210,11 +239,12 @@ DeviceClockCertificate6 certify_device_clock6(std::span<const DeviceSegment6> se
         if(mk_trajectory_create(1,&trajectory)!=MK_OK) {
             result.certified_final_rest=false;break;
         }
-        rest_report->struct_size=sizeof(*rest_report);
+        auto &rest_report=rest_scratch->report;
+        rest_report.struct_size=sizeof(rest_report);
         const bool checked=mk_trajectory_append_segment(trajectory,&terminal)==MK_OK &&
-            mk_trajectory_append_segment(trajectory,&held)==MK_OK && mk_validate(trajectory,&limits,rest_report.get())==MK_OK;
+            mk_trajectory_append_segment(trajectory,&held)==MK_OK && mk_validate(trajectory,&limits,&rest_report)==MK_OK;
         mk_trajectory_destroy(trajectory);
-        if(!checked || rest_report->checks[MK_CHECK_JERK].status==MK_CHECK_FAILED)
+        if(!checked || rest_report.checks[MK_CHECK_JERK].status==MK_CHECK_FAILED)
             result.certified_final_rest=false;
     }
     result.ok=true;result.failure=DeviceCompileFailure6::None;

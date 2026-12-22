@@ -5,6 +5,7 @@
 #include "coupling_terms.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <memory>
 
 namespace robotkit {
@@ -334,9 +335,18 @@ std::vector<nksim_joint_target> SimulationRobot::take_pending_targets() {
 }
 
 std::optional<ProcessChannelFault> SimulationRobot::apply_cylinder_valves(const RobotRuntime &runtime,
-                                        std::vector<nksim_joint_target> &targets, bool deenergized) {
-    const ProcessChannelReader reader([&runtime](const char *channel, rk_event_value &value) {
-        return runtime.channel_value(channel, value);
+                                        std::vector<nksim_joint_target> &targets, bool deenergized,
+                                        const RobotRuntime::ProcessSnapshot *snapshot) {
+    if (cylinder_drives_.empty()) return std::nullopt;
+    const auto &blueprint = runtime.blueprint();
+    const ProcessChannelReader reader([&](const char *channel, rk_event_value &value) {
+        if (!snapshot) return runtime.channel_value(channel, value);
+        for (uint32_t i = 0; i < snapshot->count; ++i) {
+            if (std::strncmp(blueprint.channels[i].id, channel, sizeof(blueprint.channels[i].id)) != 0) continue;
+            value = snapshot->values[i];
+            return RK_OK;
+        }
+        return RK_ERROR_INVALID_ARGUMENT;
     });
     // Resolve every coil before committing any valve latch state.
     std::vector<bool> spool_states;
@@ -447,13 +457,27 @@ std::optional<ProcessChannelFault> SimulationRobot::apply_cylinder_valves(const 
 }
 
 std::optional<ProcessChannelFault> SimulationRobot::apply_velocity_drives(const RobotRuntime &runtime,
-                                        std::vector<nksim_joint_target> &targets, bool deenergized) {
+                                        std::vector<nksim_joint_target> &targets, bool deenergized,
+                                        const RobotRuntime::ProcessSnapshot *snapshot) {
     if (velocity_drives_.empty()) return std::nullopt;
-    rk_robot_state state{};
-    runtime.snapshot(state);
-    deenergized = deenergized || state.safety == RK_SAFETY_EMERGENCY_STOP || state.safety == RK_SAFETY_FAULT;
-    const ProcessChannelReader reader([&runtime](const char *channel, rk_event_value &value) {
-        return runtime.channel_value(channel, value);
+    rk_safety_state safety = RK_SAFETY_READY;
+    if (snapshot) {
+        safety = snapshot->safety;
+    } else {
+        rk_robot_state state{};
+        runtime.snapshot(state);
+        safety = state.safety;
+    }
+    deenergized = deenergized || safety == RK_SAFETY_EMERGENCY_STOP || safety == RK_SAFETY_FAULT;
+    const auto &blueprint = runtime.blueprint();
+    const ProcessChannelReader reader([&](const char *channel, rk_event_value &value) {
+        if (!snapshot) return runtime.channel_value(channel, value);
+        for (uint32_t i = 0; i < snapshot->count; ++i) {
+            if (std::strncmp(blueprint.channels[i].id, channel, sizeof(blueprint.channels[i].id)) != 0) continue;
+            value = snapshot->values[i];
+            return RK_OK;
+        }
+        return RK_ERROR_INVALID_ARGUMENT;
     });
     for (const auto &drive : velocity_drives_) {
         const auto speed = deenergized ? ProcessChannelReading<double>{} : reader.analog(drive.speed_channel);
@@ -482,9 +506,18 @@ std::optional<ProcessChannelFault> SimulationRobot::apply_velocity_drives(const 
 }
 
 rk_result SimulationRobot::apply_brake_coils(const RobotRuntime &runtime,
-    std::optional<ProcessChannelFault> &fault, bool deenergized) {
-    const ProcessChannelReader reader([&runtime](const char *channel, rk_event_value &value) {
-        return runtime.channel_value(channel, value);
+    std::optional<ProcessChannelFault> &fault, bool deenergized,
+    const RobotRuntime::ProcessSnapshot *snapshot) {
+    if (brakes_.empty()) return RK_OK;
+    const auto &blueprint = runtime.blueprint();
+    const ProcessChannelReader reader([&](const char *channel, rk_event_value &value) {
+        if (!snapshot) return runtime.channel_value(channel, value);
+        for (uint32_t i = 0; i < snapshot->count; ++i) {
+            if (std::strncmp(blueprint.channels[i].id, channel, sizeof(blueprint.channels[i].id)) != 0) continue;
+            value = snapshot->values[i];
+            return RK_OK;
+        }
+        return RK_ERROR_INVALID_ARGUMENT;
     });
     nksim_brake_output outputs[RK_MAX_JOINTS]{};
     for (std::size_t i = 0; i < brakes_.size(); ++i) {
@@ -545,18 +578,20 @@ rk_result SimulationRobot::sample(uint64_t timestamp_ns, rk_robot_state &state) 
         }
         motor_feedback_.reconstruct(state);
     }
+    state.sensor_count = static_cast<uint32_t>(sensors_.size());
+    if (sensors_.empty()) return RK_OK;
     // Body measurements use that same immutable physics snapshot.
     uint64_t body_count = 0;
     if (nksim_snapshot_get_body_count(snapshot, &body_count) != NKSIM_OK)
         return RK_ERROR_BACKEND;
-    std::vector<nksim_body_state> bodies(body_count);
+    auto &bodies = body_scratch_;
+    bodies.resize(body_count);
     for (uint64_t index = 0; index < body_count; ++index) {
         bodies[index].struct_size = sizeof(nksim_body_state);
         if (nksim_snapshot_get_body(snapshot, index, &bodies[index]) != NKSIM_OK)
             return RK_ERROR_BACKEND;
     }
     const double now = status.simulation_time;
-    state.sensor_count = static_cast<uint32_t>(sensors_.size());
     uint32_t value_cursor = 0;
     for (uint32_t slot = 0; slot < sensors_.size(); ++slot) {
         auto &sensor = sensors_[slot];

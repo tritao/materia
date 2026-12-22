@@ -7,8 +7,17 @@ class ImmutableSensorArray {
   final values:Array<SensorFrame>;
   public var length(get, never):Int;
 
-  public function new(source:Null<Array<SensorFrame>>) {
-    values = source == null ? [] : source.copy();
+  /** Shared empty immutable sensor frame sequence. */
+  @:allow(robotkit.runtime.RobotSnapshot) static final EMPTY:ImmutableSensorArray = new ImmutableSensorArray([],
+    false);
+
+  public function new(source:Null<Array<SensorFrame>>, copy:Bool = true) {
+    values = source == null ? [] : (copy ? source.copy() : source);
+  }
+
+  /** Internal zero-copy wrapper for freshly allocated arrays that are never mutated again. */
+  @:allow(robotkit.runtime.RobotSnapshot) static function wrapOwned(owned:Array<SensorFrame>):ImmutableSensorArray {
+    return new ImmutableSensorArray(owned, false);
   }
 
   public function get(index:Int):SensorFrame return values[index];

@@ -5,6 +5,8 @@ import robotkit.streams.CameraImage;
 import std.Int64;
 /** One immutable sensor observation shared by simulated and remote robots. */
 class SensorFrame {
+  static final DEFAULT_MOUNT_POSITION:ImmutableFloatArray = ImmutableFloatArray.wrapOwned([0.0, 0.0, 0.0]);
+  static final DEFAULT_MOUNT_ROTATION:ImmutableFloatArray = ImmutableFloatArray.wrapOwned([0.0, 0.0, 0.0, 1.0]);
   public final sensorId:String;
   public final kind:String;
   public final frameId:String;
@@ -33,7 +35,10 @@ class SensorFrame {
       ?sourceClockId:String = "unspecified",
       ?receivedClockId:String = "robotkit.monotonic",
       ?image:CameraImage,
-      ?sharedMount:SensorMount) {
+      ?sharedMount:SensorMount,
+      ?valuesOwned:ImmutableFloatArray,
+      ?mountPositionOwned:ImmutableFloatArray,
+      ?mountRotationOwned:ImmutableFloatArray) {
     this.sensorId = sensorId;
     this.kind = kind;
     this.frameId = frameId;
@@ -42,12 +47,14 @@ class SensorFrame {
     this.receivedTimestampNs = receivedTimestampNs == null ? Int64.ofInt(0) : receivedTimestampNs;
     this.sourceClockId = sourceClockId;
     this.receivedClockId = receivedClockId;
-    this.values = new ImmutableFloatArray(values);
+    this.values = valuesOwned != null ? valuesOwned : new ImmutableFloatArray(values);
     this.linkId = linkId;
-    this.mountPosition = sharedMount == null ? new ImmutableFloatArray(mountPosition == null ? [0.0,
-      0.0, 0.0] : mountPosition) : sharedMount.position;
-    this.mountRotation = sharedMount == null ? new ImmutableFloatArray(mountRotation == null ? [0.0,
-      0.0, 0.0, 1.0] : mountRotation) : sharedMount.rotation;
+    this.mountPosition = mountPositionOwned != null ? mountPositionOwned
+      : (sharedMount == null ? (mountPosition == null ? DEFAULT_MOUNT_POSITION : new ImmutableFloatArray(mountPosition))
+      : sharedMount.position);
+    this.mountRotation = mountRotationOwned != null ? mountRotationOwned
+      : (sharedMount == null ? (mountRotation == null ? DEFAULT_MOUNT_ROTATION : new ImmutableFloatArray(mountRotation))
+      : sharedMount.rotation);
     this.image = image;
   }
 

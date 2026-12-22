@@ -2686,7 +2686,8 @@ void Simulation::discard() noexcept {
 rk_result Simulation::submit(const nksim_tick &tick) {
     const auto simulation_ns = tick.step_index * static_cast<std::uint64_t>(period_.count());
     std::size_t binding_index = 0;
-    virtual_samples_.assign(runtimes_.size(), rk_robot_state{});
+    if (virtual_samples_.size() != runtimes_.size())
+        virtual_samples_.resize(runtimes_.size());
     virtual_sample_results_.assign(runtimes_.size(), RK_OK);
     for (auto it = bindings_.begin(); it != bindings_.end();) {
         const auto binding = it->lock();
@@ -2699,10 +2700,17 @@ rk_result Simulation::submit(const nksim_tick &tick) {
         auto targets = binding->take_pending_targets();
         if (binding_index >= runtimes_.size()) return RK_ERROR_BACKEND;
         auto &runtime = *runtimes_[binding_index];
-        auto process_fault = binding->apply_cylinder_valves(runtime, targets);
-        if (!process_fault) process_fault = binding->apply_velocity_drives(runtime, targets);
+        const bool needs_process = !binding->cylinder_drives_.empty() ||
+            !binding->velocity_drives_.empty() || !binding->brakes_.empty();
+        const RobotRuntime::ProcessSnapshot *process_snapshot = nullptr;
+        if (needs_process) {
+            runtime.read_process_snapshot(binding->process_scratch_);
+            process_snapshot = &binding->process_scratch_;
+        }
+        auto process_fault = binding->apply_cylinder_valves(runtime, targets, false, process_snapshot);
+        if (!process_fault) process_fault = binding->apply_velocity_drives(runtime, targets, false, process_snapshot);
         rk_result brake_result = RK_OK;
-        if (!process_fault) brake_result = binding->apply_brake_coils(runtime, process_fault);
+        if (!process_fault) brake_result = binding->apply_brake_coils(runtime, process_fault, false, process_snapshot);
         if (process_fault || brake_result != RK_OK) {
             // Reject this robot's staged motion, keep the shared world advancing, and
             // apply physical de-energized behavior (latched valves retain supply air).
@@ -2714,10 +2722,10 @@ rk_result Simulation::submit(const nksim_tick &tick) {
             if (binding->apply_brake_coils(runtime, safe_brake_fault, true) != RK_OK) return RK_ERROR_BACKEND;
         }
         if (virtual_devices_[binding_index]) {
-            rk_robot_state state{};
+            rk_robot_state &state = virtual_samples_[binding_index];
+            state = {};
             const auto result = virtual_devices_[binding_index]->sample(simulation_ns, state);
             if (result != RK_OK && result != RK_ERROR_STALE_STATE) return result;
-            virtual_samples_[binding_index] = state;
             virtual_sample_results_[binding_index] = result;
             const auto positions = virtual_devices_[binding_index]->joint_positions();
             if (positions.size() != binding->joints_.size()) return RK_ERROR_BACKEND;

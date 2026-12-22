@@ -16,6 +16,8 @@ class SimSession implements std.Disposable {
   public final modelLayers:SimulationModelLayers;
   final owner:Ownednksim_session;
   final world:nksim_world;
+  final statusScratch:nksim_session_status = new nksim_session_status();
+  final clockScratch:nksim_clock = new nksim_clock();
   final stepObservers:Array<{id:Int, callback:Void->Void}> = [];
   final resetObservers:Array<{id:Int, callback:Void->Void}> = [];
   var nextStepObserverId:Int = 1;
@@ -30,7 +32,7 @@ class SimSession implements std.Disposable {
     var result = NativeKitSim.nksim_session_create(desc);
     SimWorld.check(result.status, "session.create");
     owner = result.out_session;
-    var profile = new nksim_session_status();
+    var profile = statusScratch;
     profile.set_struct_size(nksim_session_status.byteSize());
     var statusResult = NativeKitSim.nksim_session_get_status(owner.borrow(), profile);
     if (statusResult.status != NativeKitSimConstants.NKSIM_OK) {
@@ -64,17 +66,19 @@ class SimSession implements std.Disposable {
   /** Advances exactly one fixed tick and returns the new simulation time. */
   public function step(?ownerTimeNs:Int64):Float {
     ensureLive();
-    var clock = new nksim_clock();
+    var clock = clockScratch;
     clock.set_struct_size(nksim_clock.byteSize());
     var result = NativeKitSim.nksim_session_step(owner.borrow(),
       ownerTimeNs == null ? std.Int64.ofInt(0) : ownerTimeNs,
       clock);
     SimWorld.check(result.status, "session.step");
+    var time = clock.get_time();
     notifyStepObservers();
-    return clock.get_time();
+    return time;
   }
 
   function notifyStepObservers():Void {
+    if (stepObservers.length == 0) return;
     for (entry in stepObservers.copy()) {
       var registered = false;
       for (current in stepObservers) if (current.id == entry.id) registered = true;
@@ -98,12 +102,13 @@ class SimSession implements std.Disposable {
   /** Like `step`, but participants see a realtime tick on the native monotonic clock. */
   public function stepPaced():Float {
     ensureLive();
-    var clock = new nksim_clock();
+    var clock = clockScratch;
     clock.set_struct_size(nksim_clock.byteSize());
     var result = NativeKitSim.nksim_session_step_paced(owner.borrow(), clock);
     SimWorld.check(result.status, "session.stepPaced");
+    var time = clock.get_time();
     notifyStepObservers();
-    return clock.get_time();
+    return time;
   }
 
   /** Runs after each successful explicit step, once the shared contacts are available. */
@@ -135,6 +140,7 @@ class SimSession implements std.Disposable {
   public function reset():Void {
     ensureLive();
     SimWorld.check(NativeKitSim.nksim_session_reset(owner.borrow()), "session.reset");
+    if (resetObservers.length == 0) return;
     for (entry in resetObservers.copy()) {
       var registered = false;
       for (current in resetObservers) if (current.id == entry.id) registered = true;
@@ -547,7 +553,7 @@ class SimSession implements std.Disposable {
 
   function status():nksim_session_status {
     ensureLive();
-    var value = new nksim_session_status();
+    var value = statusScratch;
     value.set_struct_size(nksim_session_status.byteSize());
     SimWorld.check(NativeKitSim.nksim_session_get_status(owner.borrow(), value).status, "session.status");
     return value;

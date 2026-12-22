@@ -153,6 +153,15 @@ rk_result RobotRuntime::channel_value(const char *channel, rk_event_value &out_v
     return RK_ERROR_INVALID_ARGUMENT;
 }
 
+void RobotRuntime::read_process_snapshot(ProcessSnapshot &out) const {
+    std::lock_guard owner_lock(owner_mutex_);
+    const uint32_t count = std::min<uint32_t>(blueprint_.channel_count, RK_MAX_PROCESS_CHANNELS);
+    out.count = count;
+    out.safety = state_.safety;
+    if (count > 0)
+        std::copy_n(channel_outputs_, count, out.values);
+}
+
 rk_result RobotRuntime::write_output(const char *channel, const rk_event_value &value) {
     if (!channel || channel[0] == '\0') return RK_ERROR_INVALID_ARGUMENT;
     std::lock_guard owner_lock(owner_mutex_);
@@ -788,6 +797,7 @@ rk_result RobotRuntime::submit(const rk_robot_command &command) {
         QueuedCommand queued;
         queued.command = command;
         commands_.push_back(std::move(queued));
+        commands_pending_.store(true, std::memory_order_release);
         queue_condition_.notify_all();
         return RK_OK;
     } catch (const std::bad_alloc &) {
@@ -828,6 +838,7 @@ rk_result RobotRuntime::submit_segments(const rk_robot_command &command, Segment
         queued.command = command;
         queued.segments = std::move(payload);
         commands_.push_back(std::move(queued));
+        commands_pending_.store(true, std::memory_order_release);
         queue_condition_.notify_all();
         return RK_OK;
     } catch (const std::bad_alloc &) {
@@ -991,6 +1002,7 @@ rk_result RobotRuntime::limit_input(uint32_t joint, bool active) {
     limit_inputs_[joint] = active;
     if (active) {
         commands_.clear();
+        commands_pending_.store(false, std::memory_order_release);
         latch_fault(true, RK_FAULT_LIMIT_SWITCH);
     }
     return RK_OK;
@@ -1499,10 +1511,9 @@ rk_result RobotRuntime::snapshot(rk_robot_state &out_state) const {
 }
 
 rk_result RobotRuntime::snapshot_full(rk_robot_snapshot &out_snapshot, bool endpoint_coordinates) const {
-    // The diagnostic lives with owner-controlled execution state. Serialize
-    // with the owner before reading it alongside the published sample.
+    // The diagnostic lives with owner-controlled execution state. Every writer
+    // to state_ holds owner_mutex_, so owner_lock alone yields a consistent view.
     std::lock_guard owner_lock(owner_mutex_);
-    std::lock_guard lock(state_mutex_);
     out_snapshot = {};
     out_snapshot.struct_size = sizeof(out_snapshot);
     out_snapshot.revision = blueprint_.revision;
@@ -1514,10 +1525,12 @@ rk_result RobotRuntime::snapshot_full(rk_robot_snapshot &out_snapshot, bool endp
     out_snapshot.endpoint = state_.safety == RK_SAFETY_FAULT
         ? RK_ENDPOINT_FAULT : RK_ENDPOINT_CONNECTED;
     out_snapshot.joint_count = state_.joint_count;
-    for (uint32_t index = 0; index < state_.joint_count; ++index) {
-        out_snapshot.position[index] = state_.position[index];
-        out_snapshot.velocity[index] = state_.velocity[index];
-        out_snapshot.effort[index] = state_.effort[index];
+    if (state_.joint_count > 0 && state_.joint_count <= RK_MAX_JOINTS) {
+        std::memcpy(out_snapshot.position, state_.position, state_.joint_count * sizeof(double));
+        std::memcpy(out_snapshot.velocity, state_.velocity, state_.joint_count * sizeof(double));
+        std::memcpy(out_snapshot.effort, state_.effort, state_.joint_count * sizeof(double));
+        std::memcpy(out_snapshot.setpoint_position, commanded_position_,
+                    state_.joint_count * sizeof(double));
     }
     out_snapshot.fault_code = state_.safety == RK_SAFETY_FAULT ? latched_fault_code_ :
         control_.diagnostic_code;
@@ -1533,9 +1546,24 @@ rk_result RobotRuntime::snapshot_full(rk_robot_snapshot &out_snapshot, bool endp
     out_snapshot.committed_until_ns = state_.committed_until_ns;
     out_snapshot.queue_end_time_ns = state_.queue_end_time_ns;
     out_snapshot.sensor_count = state_.sensor_count;
-    std::copy_n(state_.sensors, state_.sensor_count, out_snapshot.sensors);
-    std::copy_n(state_.sensor_values, RK_SENSOR_VALUE_POOL, out_snapshot.sensor_values);
-    std::copy_n(commanded_position_, state_.joint_count, out_snapshot.setpoint_position);
+    if (state_.sensor_count > 0 && state_.sensor_count <= RK_MAX_SENSORS) {
+        std::memcpy(out_snapshot.sensors, state_.sensors,
+                    state_.sensor_count * sizeof(rk_sensor_sample));
+        uint32_t value_end = 0;
+        for (uint32_t i = 0; i < state_.sensor_count; ++i) {
+            const uint32_t off = state_.sensors[i].value_offset;
+            const uint32_t cnt = state_.sensors[i].value_count;
+            if (off <= RK_SENSOR_VALUE_POOL && cnt <= RK_SENSOR_VALUE_POOL - off)
+                value_end = std::max(value_end, off + cnt);
+            else {
+                value_end = RK_SENSOR_VALUE_POOL;
+                break;
+            }
+        }
+        if (value_end > 0)
+            std::memcpy(out_snapshot.sensor_values, state_.sensor_values,
+                        value_end * sizeof(double));
+    }
     if (endpoint_coordinates)
         for (uint32_t joint = 0; joint < state_.joint_count; ++joint) {
             out_snapshot.position[joint] = endpoint_->physical_observation(joint,
@@ -1608,38 +1636,28 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
     // A braked axis cannot establish a hold pose until its first real sample.
     // Keep normal commands queued while the owner publishes that sample;
     // emergency stop must still reach the endpoint immediately.
-    if (blueprint_.brake_count) {
-        bool sampled;
-        {
-            std::lock_guard state_lock(state_mutex_);
-            sampled = state_.sequence != 0;
-        }
-        if (!sampled) {
-            std::lock_guard queue_lock(queue_mutex_);
-            const bool emergency = std::any_of(commands_.begin(), commands_.end(),
-                [](const QueuedCommand &queued) {
-                    return queued.command.kind == RK_COMMAND_EMERGENCY_STOP;
-                });
-            if (!emergency) return RK_OK;
-        }
+    // Every writer to state_ holds owner_mutex_, so reading state_ here needs no state_mutex_.
+    if (blueprint_.brake_count && state_.sequence == 0) {
+        if (!commands_pending_.load(std::memory_order_acquire)) return RK_OK;
+        std::lock_guard queue_lock(queue_mutex_);
+        const bool emergency = std::any_of(commands_.begin(), commands_.end(),
+            [](const QueuedCommand &queued) {
+                return queued.command.kind == RK_COMMAND_EMERGENCY_STOP;
+            });
+        if (!emergency) return RK_OK;
     }
     std::deque<QueuedCommand> commands;
-    {
+    if (commands_pending_.load(std::memory_order_acquire)) {
         std::lock_guard queue_lock(queue_mutex_);
         commands.swap(commands_);
+        commands_pending_.store(false, std::memory_order_release);
     }
-    bool device_running = false;
-    uint64_t device_path_time_ns = 0;
-    rk_safety_state safety = RK_SAFETY_READY;
-    {
-        std::lock_guard state_lock(state_mutex_);
-        copy_robot_state_active(state_backup_, state_);
-        state_backup_valid_ = true;
-        // A device that executes the queue reports its own path clock.
-        device_running = endpoint_->executes_trajectory_queue() && device_queue_active_;
-        device_path_time_ns = state_.trajectory_time_ns;
-        safety = state_.safety;
-    }
+    copy_robot_state_active(state_backup_, state_);
+    state_backup_valid_ = true;
+    // A device that executes the queue reports its own path clock.
+    const bool device_running = endpoint_->executes_trajectory_queue() && device_queue_active_;
+    const uint64_t device_path_time_ns = state_.trajectory_time_ns;
+    rk_safety_state safety = state_.safety;
     control_backup_.copy_active_from(control_, blueprint_.joint_count, blueprint_.channel_count);
     path_clock_tick_backup_.reset();
     if(control_.path_clock)path_clock_tick_backup_=control_.path_clock->checkpoint();
@@ -1661,8 +1679,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
     const bool has_command = !commands.empty();
     rk_command_kind final_kind = RK_COMMAND_NONE;
     uint64_t final_timestamp_ns = 0;
-    rk_robot_state &current = owner_state_;
-    copy_robot_state_active(current, state_backup_);
+    const rk_robot_state &current = state_backup_;
     if (owner_time_ns == UINT64_MAX)
         owner_time_ns = current.source_timestamp_ns +
             static_cast<uint64_t>(std::max<int64_t>(0, period_.count()));
@@ -2214,7 +2231,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                     // Keep Held restart ownership separate: HOLD retains its
                     // exact continuous source reference instead.
                     if(!pending_device_stop_source_) {
-                        std::lock_guard state_lock(state_mutex_);
+                        std::lock_guard queue_lock(queue_mutex_);
                         pending_device_stop_source_=state_.source_timestamp_ns;
                     }
                 }
@@ -2233,7 +2250,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                     // ramp is never sent to a queue-executing endpoint.
                     reset_control();
                     if (!pending_device_stop_source_) {
-                        std::lock_guard state_lock(state_mutex_);
+                        std::lock_guard queue_lock(queue_mutex_);
                         pending_device_stop_source_ = state_.source_timestamp_ns;
                     }
                     controlled_stop = false;
@@ -2823,11 +2840,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
         output.kind = RK_COMMAND_JOINT_TARGETS;
         const auto period_seconds = std::chrono::duration<double>(period_).count();
         uint32_t active_count = 0;
-        rk_robot_state &current = owner_target_state_;
-        {
-            std::lock_guard state_lock(state_mutex_);
-            copy_robot_state_active(current, state_);
-        }
+        const rk_robot_state &current = state_backup_;
         for (uint32_t joint = 0; joint < blueprint_.joint_count; ++joint) {
             if (!control_.active[joint]) {
                 // A process master keeps turning across program barriers and drained chunks.
@@ -3160,27 +3173,31 @@ rk_result RobotRuntime::publish_sample_impl(uint64_t timestamp_ns,
                                             rk_result sample_result) {
     std::lock_guard owner_lock(owner_mutex_);
     last_owner_timestamp_ns_ = timestamp_ns;
+    // Every writer to state_ holds owner_mutex_, so reading state_ needs no state_mutex_.
+    const auto runtime_mode = state_.mode;
+    const auto runtime_safety = state_.safety;
+    const auto trajectory_queue_depth = state_.trajectory_queue_depth;
+    const auto trajectory_active = state_.trajectory_active;
+    const auto trajectory_time_ns = state_.trajectory_time_ns;
+    const auto trajectory_duration_ns = state_.trajectory_duration_ns;
+    const auto trajectory_tag = state_.trajectory_tag;
+    const auto trajectory_tag_time_ns = state_.trajectory_tag_time_ns;
+    const auto session_state = state_.session_state;
+    const auto active_plan_id = state_.active_plan_id;
+    const auto committed_until_ns = state_.committed_until_ns;
+    const auto queue_end_time_ns = state_.queue_end_time_ns;
     rk_robot_state &next = owner_sample_state_;
-    {
-        std::lock_guard state_lock(state_mutex_);
+    rk_result result;
+    if (sample) {
+        copy_robot_state_active(next, *sample);
+        result = sample_result;
+    } else {
         copy_robot_state_active(next, state_);
+        next.source_timestamp_ns = 0;
+        next.received_timestamp_ns = 0;
+        next.sensor_count = 0;
+        result = endpoint_->sample(timestamp_ns, next);
     }
-    const auto runtime_mode = next.mode;
-    const auto runtime_safety = next.safety;
-    const auto trajectory_queue_depth = next.trajectory_queue_depth;
-    const auto trajectory_active = next.trajectory_active;
-    const auto trajectory_time_ns = next.trajectory_time_ns;
-    const auto trajectory_duration_ns = next.trajectory_duration_ns;
-    const auto trajectory_tag = next.trajectory_tag;
-    const auto trajectory_tag_time_ns = next.trajectory_tag_time_ns;
-    const auto session_state = next.session_state;
-    const auto active_plan_id = next.active_plan_id;
-    const auto committed_until_ns = next.committed_until_ns;
-    const auto queue_end_time_ns = next.queue_end_time_ns;
-    next.source_timestamp_ns = 0;
-    next.received_timestamp_ns = 0;
-    next.sensor_count = 0;
-    const auto result = sample ? (copy_robot_state_active(next, *sample), sample_result) : endpoint_->sample(timestamp_ns, next);
     if (result == RK_OK && next.joint_count == blueprint_.joint_count)
         for (uint32_t joint = 0; joint < next.joint_count; ++joint)
             next.position[joint] += coordinate_offsets_[joint];
@@ -3239,7 +3256,17 @@ rk_result RobotRuntime::publish_sample_impl(uint64_t timestamp_ns,
         }
     }
     {
-        std::lock_guard queue_lock(queue_mutex_);
+        const bool had_device_stop = pending_device_stop_source_.has_value();
+        const bool clear_device_stop = had_device_stop &&
+            next.source_timestamp_ns > *pending_device_stop_source_ &&
+            next.trajectory_active == 0 && next.trajectory_queue_depth == 0 &&
+            next.safety != RK_SAFETY_FAULT && next.safety != RK_SAFETY_EMERGENCY_STOP &&
+            std::all_of(next.velocity, next.velocity + blueprint_.joint_count,
+                [](double velocity) { return std::abs(velocity) <= 1e-6; });
+        if (clear_device_stop) {
+            std::lock_guard queue_lock(queue_mutex_);
+            pending_device_stop_source_.reset();
+        }
         std::lock_guard state_lock(state_mutex_);
         // The first accepted observation establishes the held origin for untouched joints.
         // Explicit commands and plans already own their anchors, even before that observation.
@@ -3271,17 +3298,11 @@ rk_result RobotRuntime::publish_sample_impl(uint64_t timestamp_ns,
             }
         }
         next.struct_size = sizeof(next);
-        if (pending_device_stop_source_ &&
-            next.source_timestamp_ns > *pending_device_stop_source_ &&
-            next.trajectory_active == 0 && next.trajectory_queue_depth == 0 &&
-            next.safety != RK_SAFETY_FAULT && next.safety != RK_SAFETY_EMERGENCY_STOP &&
-            std::all_of(next.velocity, next.velocity + blueprint_.joint_count,
-                [](double velocity) { return std::abs(velocity) <= 1e-6; })) {
+        if (clear_device_stop) {
             std::copy_n(next.position, blueprint_.joint_count, commanded_position_);
             project_commanded_couplings(blueprint_, commanded_position_);
-            pending_device_stop_source_.reset();
         }
-        if (pending_device_stop_source_ && next.safety != RK_SAFETY_FAULT &&
+        if (had_device_stop && !clear_device_stop && next.safety != RK_SAFETY_FAULT &&
             next.safety != RK_SAFETY_EMERGENCY_STOP) {
             next.mode = RK_ROBOT_MODE_STOPPING;
             next.session_state = RK_SESSION_STOPPING;
@@ -3573,6 +3594,7 @@ void RobotRuntime::reset_state() noexcept {
     {
         std::lock_guard queue_lock(queue_mutex_);
         commands_.clear();
+        commands_pending_.store(false, std::memory_order_release);
         last_command_sequence_ = 0;
     }
     std::lock_guard state_lock(state_mutex_);
@@ -3627,7 +3649,9 @@ rk_result RobotRuntime::device_homing_control(const rk_device_homing_control &co
         const auto result = endpoint_ ? endpoint_->device_homing_control(control) : RK_ERROR_BACKEND;
         std::lock_guard state_lock(state_mutex_);
         safe_channels(current_owner_time_ns_, RK_EVENT_STOP_SAFE);
-        commands_.clear(); reset_control(); pending_homing_stop_.reset();
+        commands_.clear();
+        commands_pending_.store(false, std::memory_order_release);
+        reset_control(); pending_homing_stop_.reset();
         state_.mode = RK_ROBOT_MODE_FAULT; state_.safety = RK_SAFETY_EMERGENCY_STOP;
         state_backup_valid_ = false;
         // A counter batch may already have applied: retain uncertain calibration.
@@ -3648,6 +3672,7 @@ rk_result RobotRuntime::device_homing_status(uint64_t sequence) {
             std::lock_guard state_lock(state_mutex_);
             safe_channels(current_owner_time_ns_, RK_EVENT_STOP_SAFE, false, true);
             commands_.clear();
+            commands_pending_.store(false, std::memory_order_release);
             reset_control();
             device_queue_active_ = false;
             state_.trajectory_active = 0; state_.trajectory_queue_depth = 0;

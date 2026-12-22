@@ -2790,7 +2790,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:Null<Array<SensorFrame>>)"
+       "signature": "(source:Null<Array<SensorFrame>>, copy:Bool = true)"
       },
       {
        "name": "get",
@@ -3610,7 +3610,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sensorId:String, kind:String, frameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, values:Array<Float>, ?receivedTimestampNs:std.Int64, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", ?image:CameraImage, ?sharedMount:SensorMount)"
+       "signature": "(sensorId:String, kind:String, frameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, values:Array<Float>, ?receivedTimestampNs:std.Int64, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", ?image:CameraImage, ?sharedMount:SensorMount, ?valuesOwned:ImmutableFloatArray, ?mountPositionOwned:ImmutableFloatArray, ?mountRotationOwned:ImmutableFloatArray)"
       },
       {
        "name": "copy",
@@ -23076,7 +23076,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:std.Int64, sequence:std.Int64, sourceTimestampNs:std.Int64, mode:Int, safety:Int, endpoint:Int, faultCode:Int, q:Array<Float>, dq:Array<Float>, effort:Array<Float>, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, ?trajectoryQueueDepth:Int, ?trajectoryActive:Bool, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, ?sessionState:Int, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpoint:Array<Float>, ?qOwned:ImmutableFloatArray, ?dqOwned:ImmutableFloatArray, ?effortOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray)"
+       "signature": "(robotId:std.Int64, sequence:std.Int64, sourceTimestampNs:std.Int64, mode:Int, safety:Int, endpoint:Int, faultCode:Int, q:Array<Float>, dq:Array<Float>, effort:Array<Float>, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, ?trajectoryQueueDepth:Int, ?trajectoryActive:Bool, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, ?sessionState:Int, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpoint:Array<Float>, ?qOwned:ImmutableFloatArray, ?dqOwned:ImmutableFloatArray, ?effortOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray, ?sensorsOwned:ImmutableSensorArray)"
       },
       {
        "name": "withRobotId",
