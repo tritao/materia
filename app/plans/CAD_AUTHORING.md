@@ -1,0 +1,63 @@
+# CAD authoring roadmap
+
+The first end-to-end target is a mounting bracket. Draw and constrain its profile,
+extrude it, drill mounting holes and finish the edges. Change the profile width,
+rebuild the bracket and reopen the saved file. The holes and edge treatments
+must still refer to the intended geometry.
+
+## Ownership
+
+- HXD is the editable source for a part. Store stable block IDs, units, formulas
+  and geometric queries. Keep transient picks, rollback and previews in memory.
+- CadKit evaluates the feature graph, solves sketches and resolves topology.
+  Use the [shared sketch editor](SKETCH_UNIFICATION.md) for all sketch owners.
+- Materia translates gestures into commands. A timeline action, a viewport
+  action and an inspector action should reach the same edit session.
+- MachineKit supplies component definitions and domain knowledge. Exercise
+  common operations with its [feature parts](../../machinekit/FEATURE_PARTS_PLAN.md).
+
+## 1. Edit a part in context
+
+- [x] Timeline rollback, suppression, dependency-checked reorder and face selection.
+- [x] Edit sketches and extrusion depths with a cancellable preview and diagnostics.
+- [x] Open the selected face's editable operation by double-clicking in the viewport.
+- [ ] Offer context actions for rename, dependency inspection and safe deletion.
+- [ ] Drive the same depth preview from a viewport handle and the numeric field.
+- [ ] Edit named parameters and formulas while protecting dependent expressions.
+
+## 2. Model the bracket
+
+- [x] Project geometry, sketch on a face, pad and pocket.
+- [x] Create and resize a fillet or chamfer on one uniquely identifiable line or circle.
+- [ ] Add a hole command with through, blind, counterbore and countersink options.
+  Reuse the existing HXD hole contract. Verify both position and diameter after a width edit.
+- [ ] Extend edge operations to explicit sets with a preview of every resolved edge.
+- [ ] Expose revolve and boolean operations with visible source and tool selection.
+- [ ] Add feature patterns and mirror, then shell, draft, sweep and loft.
+
+## 3. Regeneration and repair
+
+Apply [topological naming](../../cadkit/plans/TOPOLOGICAL_NAMING.md) as each new
+operation lands. Test upstream edits that split, remove or move a referenced face.
+Surface ambiguous references with a repair pick and a preview of affected features.
+Profile larger histories before changing incremental evaluation or mesh caching.
+
+## 4. Assemble components
+
+Reference reusable parts from an assembly. Allow independent instance placement
+and variant overrides. Validate joints, motion and BOM quantities against a
+MachineKit mechanism. Keep shared definition changes distinct from instance edits.
+
+## 5. Document and manufacture
+
+Derive dimensioned views and sections from the same evaluated part. Carry the
+bracket through [sheet metal](../../cadkit/plans/SHEET_METAL.md) or a machined
+toolpath as appropriate. Verify that changing a driving dimension invalidates
+dependent outputs.
+
+## Acceptance checks for each command
+
+Preview without changing committed source. Reject invalid input without losing
+the last valid shape. Cancel must restore the original model. Apply must make
+one undoable edit and preserve unrelated HXD text. Save and reopen, compare
+geometry and references, then test the command in the desktop viewport.

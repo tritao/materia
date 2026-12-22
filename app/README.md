@@ -172,6 +172,8 @@ implicit outputs. The editor checks every feature crossed and regenerates the
 part on drop. These edits require persistent feature IDs. Each accepted move
 is one undo step and persists with **Save**.
 
+See the [CAD authoring roadmap](plans/CAD_AUTHORING.md) for the modelling milestones.
+
 ### Finding a feature from a face
 
 Click a face in the viewport to select its operation in the timeline and
@@ -188,8 +190,9 @@ hierarchy to highlight the whole object.
 
 ### Editing a feature in context
 
-At **End**, double-click a constrained sketch, extrusion, pad or pocket in
-the strip, or select it and choose **Edit feature**. The viewport shows the
+At **End**, double-click a face to edit its extrusion, pad, pocket, fillet or
+chamfer. You can also double-click these operations or a constrained sketch
+in the strip, or select a step and choose **Edit feature**. The viewport shows the
 operation at that point in the model. A face sketch shows its supporting
 solid. Edit sketches with the usual sketch tools.
 
@@ -203,6 +206,14 @@ preview stays visible. The error icon identifies the failing feature and
 triangles mark affected operations. Correct the input and choose **Apply**
 to commit one undo step, or **Cancel** to restore the finished part. Finish
 the draft before saving or moving the history marker.
+
+### Finishing an edge
+
+At **End**, click a straight or circular edge. Choose **Fillet** or **Chamfer**
+in the hierarchy, then enter a radius or distance. The preview starts at 1 mm.
+Choose **Apply** for one undoable edit or **Cancel** to discard it. HXD stores
+a geometric query with an expected count of one. If the editor cannot identify
+a unique edge, choose another edge. The supporting solid needs a persistent ID.
 
 ### Drawing on a constrained sketch
 
