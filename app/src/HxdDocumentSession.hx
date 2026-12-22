@@ -4,6 +4,8 @@ import bimkit.BimHxdDocument;
 import bimkit.BimHxdSchema.HxdFacility;
 import cadkit.parametric.DocumentHxd;
 import cadkit.parametric.DocumentHxdSchema.HxdPart;
+import cadkit.parametric.ParameterKind;
+import cadkit.sketch.edit.DimensionInput;
 import materia.hxd.AssemblyHxd;
 import materia.hxd.AssemblyHxdSchema.HxdAssembly;
 import std.document.Document;
@@ -478,6 +480,25 @@ class HxdDocumentSession {
       case Assembly(s, _): s.cancelDrag();
       case Facility(s, _): s.cancelDrag();
     };
+  }
+
+  /** Interpret sketch input in the part's display units. Only the HXD session publishes the solve and history. */
+  public function editSketchDimension(sketchId:String, constraintId:String, text:String,
+      expectedRevision:Int):Result<Void, String> {
+    final part = partDocument;
+    if (part == null) return Err("A live HXD part is required");
+    if (revision != expectedRevision || isDragging) return Err("Sketch changed while editing the dimension");
+    final sketch = sceneNode(sketchId);
+    final target = sceneNode(constraintId);
+    if (sketch == null || sketch.kind != "constrained" || target == null || target.parentId != sketchId
+      || (target.kind != "distance" && target.kind != "radius")) return Err("Unknown sketch dimension");
+    final row = inspectorRow(constraintId, "length");
+    if (row == null || !row.isEditableLiteral) return Err("Edit the driving expression instead");
+    final input = DimensionInput.parse(text, ParameterKind.Length, part.part.length_unit);
+    if (input.error != null) return Err(input.error);
+    if (input.name != null || input.expression != null) return Err("Use HXD to author named dimensions");
+    if (input.canonical <= 0) return Err("A driving length must be positive");
+    return editField(constraintId, "length", std.expression.Units.lengthMm(input.canonical));
   }
 
   /** Losslessly edit a literal field via `Binding.edit`, preserving comments, formatting, and formulas. */

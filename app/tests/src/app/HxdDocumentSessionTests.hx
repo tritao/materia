@@ -508,9 +508,31 @@ part "Mini Block" #c001 {
     check(session.redo().unwrap() && session.source == source.replace("60mm", "75mm"), "redo reach");
   }
 
+  static function testSketchInput(root:String):Void {
+    final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap()
+      .replace("#aa03 {", '#aa03 { length_unit = "cm"');
+    final session = HxdDocumentSession.openPart(source).unwrap();
+    defer session.dispose();
+    final initial = session.revision;
+    check(session.editSketchDimension("b1", "41", "7", initial).isErr(), "reject foreign dimension");
+    check(session.editSketchDimension("a1", "41", "x = 7", initial).isErr(), "never discard an assignment");
+    session.editSketchDimension("a1", "41", "7.5", initial).unwrap();
+    check(session.source == source.replace("60mm", "75mm"), "bare input uses part units");
+    check(session.editSketchDimension("a1", "42", "9 mm", initial).isErr(), "reject stale draft");
+    session.editSketchDimension("a1", "42", "9 mm", session.revision).unwrap();
+    check(session.source == source.replace("60mm", "75mm").replace("8mm", "9mm"), "explicit units override display");
+    check(session.undoCount == 2 && session.undo().unwrap() && session.undo().unwrap()
+      && session.source == source, "one history entry per accepted dimension");
+    final formula = HxdDocumentSession.openPart(source.replace("60mm", "30mm + 30mm")).unwrap();
+    defer formula.dispose();
+    check(formula.editSketchDimension("a1", "41", "8", formula.revision).isErr()
+      && !formula.dirty && !formula.canUndo, "dimension input preserves formulas");
+  }
+
   public static function run():Void {
     final root = repoRoot();
     testLug(root);
+    testSketchInput(root);
     testMountingPlatePartSession(root);
     testBracketAssemblySession(root);
     testStudioFacilitySession(root);
