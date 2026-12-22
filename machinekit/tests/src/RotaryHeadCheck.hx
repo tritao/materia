@@ -108,7 +108,7 @@ class RotaryHeadCheck {
       var definition = model.definition();
       if (definition.actuators == null || definition.actuators.length
         != 4 + head.rotaryJoints.length) throw "The rotary head and every translational motor need a cabinet drive";
-      for (actuator in definition.actuators) if (StringTools.startsWith(actuator.joint, "head/") && (!(actuator.maxRate
+      for (actuator in definition.actuators) if (actuator.joint.startsWith("head/") && (!(actuator.maxRate
         > 0) || !(actuator.maxEffort > 0))) throw "Integrated head limits come from its drive ratings";
       var state = new AssemblyState(definition);
       var zero = state.worldConnector("head/outputFlange", "face");
@@ -149,7 +149,7 @@ class RotaryHeadCheck {
       "xCarriage",
       "zCarriage"
     ];
-    var moving = [for (member in gantry.components()) if (StringTools.startsWith(member.id, "head/")) member];
+    var moving = [for (member in gantry.components()) if (member.id.startsWith("head/")) member];
     try {
       for (x in [0.0, 300.0]) for (y in [0.0, 300.0]) for (z in [0.0, 150.0]) {
         state.setJoint("x", x);

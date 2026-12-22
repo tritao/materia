@@ -83,18 +83,16 @@ class SerialDeployment {
         if (!std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(hash))
           throw 'robotd: camera $sensorId requires lowercase SHA-256';
         var calibrationName = requiredString(entry, "calibration");
-        var normalizedName = StringTools.replace(calibrationName, "\\", "/");
-        if (StringTools.startsWith(normalizedName,
-          "/") || std.regex.Regex.compile("^[A-Za-z]:").unwrap().isMatch(normalizedName)
+        var normalizedName = calibrationName.replace("\\", "/");
+        if (normalizedName.startsWith("/") || std.regex.Regex.compile("^[A-Za-z]:").unwrap().isMatch(normalizedName)
           || normalizedName.split("/").indexOf("..")
           >= 0) throw 'robotd: camera $sensorId calibration must stay within the deployment directory';
         var calibrationPath = std.fs.Path.of(directory).join(calibrationName).toString();
         var deploymentDirectory = std.fs.Files.canonical(directory).unwrap().toString();
         var resolvedCalibration = std.fs.Files.canonical(calibrationPath).unwrap().toString();
-        var directoryPrefix = StringTools.endsWith(deploymentDirectory,
-          "/") ? deploymentDirectory : deploymentDirectory + "/";
-        if (!StringTools.startsWith(resolvedCalibration,
-          directoryPrefix)) throw 'robotd: camera $sensorId calibration resolves outside the deployment directory';
+        var directoryPrefix = deploymentDirectory.endsWith("/") ? deploymentDirectory : deploymentDirectory + "/";
+        if (!resolvedCalibration.startsWith(directoryPrefix))
+          throw 'robotd: camera $sensorId calibration resolves outside the deployment directory';
         var bytes:std.bytes.Bytes;
         try bytes = std.fs.Files
           .read(calibrationPath).unwrap() catch (_:Dynamic)
@@ -257,14 +255,14 @@ class SerialDeployment {
 
   static function requiredString(value:JsonObject, field:String):String {
     var result = value.string(field);
-    if (result == null || StringTools.trim(result).length == 0) throw 'robotd: deployment requires $field';
+    if (result == null || result.trim().length == 0) throw 'robotd: deployment requires $field';
     return result;
   }
 
   static function sha256Hex(bytes:std.bytes.Bytes):String {
     var digest = Sha256.digest(bytes);
     var result = new StringBuilder();
-    for (i in 0...digest.length) result.append(StringTools.hex(digest.get(i), 2).toLowerCase());
+    for (i in 0...digest.length) result.append(std.text.Format.hex(digest.get(i), 2));
     return result.toString();
   }
 

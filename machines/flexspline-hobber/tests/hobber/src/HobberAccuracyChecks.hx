@@ -85,10 +85,10 @@ class HobberAccuracyChecks {
     i.mandrelBandVariationUm = machine.mandrel.parameterNumber("bandExpansionVariation") * 1000;
     for (e in PrecisionErrors.inAssembly(machine)) {
       var part = e.part, q = e.error.quantity;
-      if (StringTools.startsWith(part, "swivel")) {
+      if (part.startsWith("swivel")) {
         if (q == "outputAbsoluteAccuracy") i.aAbsoluteArcsec = e.error.bound;
         if (q == "outputRepeatability") i.aRepeatArcsec = e.error.bound;
-      } else if ((part == "hob" || StringTools.startsWith(part, "spindle") || part == "outboard")
+      } else if ((part == "hob" || part.startsWith("spindle") || part == "outboard")
         && (q == "radialRunout" || q == "axialRunout" || q == "profileError")) {
         var u = new AccuracyRunout();
         u.part = part;

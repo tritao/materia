@@ -41,7 +41,7 @@ class ComparisonProject {
       var record:Dynamic =
         cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(stem + ".provenance.json").unwrap());
       var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
-      for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+      for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
       if (Std.string(record.artifactSha256) != hex.toString() || Std.string(record.layoutSha256)
         != std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory + "/reference-layout.json").unwrap())).toHex()
@@ -62,7 +62,7 @@ class ComparisonProject {
       var preparation:Dynamic =
         cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(Std.string(current.preparationPath)).unwrap());
       var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
-      for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+      for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
       if (Std.string(record.artifactSha256) != hex.toString() || Std.string(record.layoutSha256)
         != std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(Std.string(current.layoutPath)).unwrap())).toHex()
@@ -346,7 +346,7 @@ class ComparisonProject {
     for (id in ids) {
       var q = taskSamples(id)[0];
       var merged:AssemblyDefinition = target.assemblyDefinition;
-      var moving = [for (j in merged.joints) if (StringTools.startsWith(j.id, id + "/") && j.type != "fixed") j];
+      var moving = [for (j in merged.joints) if (j.id.startsWith(id + "/") && j.type != "fixed") j];
       for (i in 0...moving.length) state.setJoint(moving[i].id, q[i]);
     }
     target.assemblyState = state.record();

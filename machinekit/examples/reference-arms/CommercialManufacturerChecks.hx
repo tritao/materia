@@ -17,7 +17,7 @@ class CommercialManufacturerChecks {
       var source = new ReferenceRobot(ReferenceAssetLocation.DIRECTORY + "/" + model.id);
       var converted = AssemblySimulationBridge.toRobotModel(source.scene.assemblyDefinition,
         AssemblyPhysicalPartView.fromSceneArtifact(source.scene));
-      var frames = [for (f in converted.model.frames) if (StringTools.endsWith(f.name, " robot flange")) f];
+      var frames = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f];
       if (frames.length != 1) throw "Manufacturer oracle needs physical flange";
       var arm = new Manipulator(converted.model,
         converted.model.links[0].id,
@@ -38,7 +38,7 @@ class CommercialManufacturerChecks {
     var bytes = std.fs.Files.read(Sys.programPath()).unwrap(),
       hash = std.crypto.Sha256.digest(bytes),
       hex = new StringBuilder();
-    for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     std.fs.Files.writeText(root + "/native.json",
       materia.project.CanonicalJson.write({
         models: output,

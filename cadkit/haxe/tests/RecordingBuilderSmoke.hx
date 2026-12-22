@@ -94,7 +94,7 @@ class RecordingBuilderSmoke {
       builder.unsupported("variable-radius fillet");
     } catch (error:Dynamic) {
       var failure:ParametricError = cast error;
-      rejected = StringTools.contains(failure.message, "cannot be recorded");
+      rejected = failure.message.contains("cannot be recorded");
     }
     check(rejected, "unsupported operation rejection");
     builder.close();

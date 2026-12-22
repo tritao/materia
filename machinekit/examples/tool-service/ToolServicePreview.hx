@@ -51,7 +51,7 @@ class ToolServicePreview {
     var anchor = AssemblyFrames.inverse(state.worldPose("toolFlange"));
     var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
     for (o in definition.occurrences) {
-      if (!StringTools.startsWith(o.id, "toolService")
+      if (!o.id.startsWith("toolService")
         && o.id != "link6" && o.id != "toolFlange" && o.id != "joint6" && o.id != "wristRotor6") continue;
       for (p in scene.parts) if (p.id == o.definition) {
         var socket = o.id == "toolServiceSocket";
@@ -91,8 +91,8 @@ class ToolServicePreview {
     while (true) {
       var candidate = current + "/machinekit/examples/tool-service";
       if (std.fs.Files.metadata(candidate + "/haxeon.json").isOk()) return candidate + "/build";
-      if (StringTools.endsWith(current,
-        "/tool-service") && std.fs.Files.metadata(current + "/haxeon.json").isOk()) return current + "/build";
+      if (current.endsWith("/tool-service") && std.fs.Files.metadata(current + "/haxeon.json").isOk()) return current
+        + "/build";
       var parent = ({var _p = std.fs.Path.of(current).parent();
       _p == null ? "" : _p.toString();
       });
@@ -206,7 +206,7 @@ class ToolServicePreview {
       arm.addTo(model, "");
       var state = model.initialState("service-check");
       var all:Array<{id:String, part:Part}> = [], mass = 0.0;
-      for (entry in arm.components()) if (StringTools.startsWith(entry.id, "toolService")) {
+      for (entry in arm.components()) if (entry.id.startsWith("toolService")) {
         var local = entry.component.geometry();
         assert(local.valid() && local.solidCount() == 1, 'Invalid service CAD ${entry.id}');
         var world = posed(local, state.worldPose(entry.id));

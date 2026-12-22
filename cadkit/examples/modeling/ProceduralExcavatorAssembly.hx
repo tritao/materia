@@ -17,7 +17,7 @@ class ProceduralExcavatorAssembly {
     // authored pose to choose the same linkage branch, then let the closure solver restore pin
     // coincidence and cylinder lengths.
     for (joint in state.dependentJoints()) state.setJoint(joint,
-      state.joint(joint) + (StringTools.endsWith(joint, "-slide") ? 0.1 : 0.002));
+      state.joint(joint) + (joint.endsWith("-slide") ? 0.1 : 0.002));
     var result = state.solveClosures();
     if (!result.converged) throw 'Excavator closure solve failed: ${result.message} (${result.closureIds.join(", ")})';
     return state.record();

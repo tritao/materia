@@ -192,8 +192,7 @@ class LinearRailSystem {
   /** Profile-rail carriages and their rails: HIWIN MGN miniature guides and the HG family. */
   public static function catalog():Catalog<LinearRailProfileSpec> {
     return table.get(() -> new Catalog("linear rail profile",
-      spec -> spec.designation, rows(), spec -> StringTools.startsWith(spec.designation,
-      "MGN") ? ({
+      spec -> spec.designation, rows(), spec -> spec.designation.startsWith("MGN") ? ({
         source: "HIWIN MGN/MGW catalogue: " + HIWIN_MG,
         standard: null,
         standardEdition: null,

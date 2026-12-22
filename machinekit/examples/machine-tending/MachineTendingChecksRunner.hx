@@ -4,7 +4,7 @@ import std.test.Shards;
 class MachineTendingChecksRunner {
   public static function main():Void {
     var args = Sys.args();
-    if (args.length > 0 && !StringTools.startsWith(args[0], "--")) {
+    if (args.length > 0 && !args[0].startsWith("--")) {
       switch args[0] {
         case "electric-runtime-checks":
           TendingElectricRuntimeChecksMain.run(args.slice(1));

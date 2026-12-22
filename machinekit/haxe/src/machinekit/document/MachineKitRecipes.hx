@@ -118,7 +118,7 @@ class MachineKitRecipes {
   public static function forget(document:cadkit.parametric.Document):Void {
     if (document == null) return;
     var prefix = Std.string(document.runtimeIdentity()) + ":";
-    var forgotten = [for (identity in components.keys()) if (StringTools.startsWith(identity, prefix)) identity];
+    var forgotten = [for (identity in components.keys()) if (identity.startsWith(prefix)) identity];
     for (identity in forgotten) components.remove(identity);
   }
 
@@ -344,7 +344,7 @@ class MachineKitRecipes {
     document.onClose(() -> {
       var prefix = identity + ":";
       var stale:Array<String> = [];
-      for (key in components.keys()) if (StringTools.startsWith(key, prefix)) stale.push(key);
+      for (key in components.keys()) if (key.startsWith(prefix)) stale.push(key);
       for (key in stale) components.remove(key);
       watchedDocuments.remove(identity);
     });

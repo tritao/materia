@@ -396,8 +396,8 @@ class AssemblyIntegrityTests {
     check(Math.abs(turn - 1) < 1e-9, 'the pinion turns +1 rad about +Y for 10 mm along +X, got $turn');
     var posed = pinionAngle(40) - pinionAngle(30);
     check(Math.abs(posed - 1) < 1e-9, 'the pinion\'s pose turns with its joint: +1 rad about +Y for 10 mm, got $posed');
-    var drives = [for (item in AssemblyIntegrity.check(derived).errors()) if (StringTools.startsWith(item.code,
-      "integrity.drive")) item];
+    var drives =
+      [for (item in AssemblyIntegrity.check(derived).errors()) if (item.code.startsWith("integrity.drive")) item];
     check(drives.length == 0, 'the derived rack drive rolls, found: ${[for (item in drives) item.message].join("; ")}');
     var reversed = [for (item in AssemblyIntegrity.check(axis(true)).errors()) item.code];
     check(reversed.indexOf("integrity.drive.slip") >= 0, 'a hand-reversed rack sense is a slip, found $reversed');
@@ -441,8 +441,8 @@ class AssemblyIntegrityTests {
         ratio * spec.initial);
       return builder;
     }
-    var derived = [for (item in AssemblyIntegrity.check(axis(false)).errors()) if (StringTools.startsWith(item.code,
-      "integrity.drive")) item];
+    var derived =
+      [for (item in AssemblyIntegrity.check(axis(false)).errors()) if (item.code.startsWith("integrity.drive")) item];
     check(derived.length == 0,
       'the derived screw sense follows the thread, found: ${[for (item in derived) item.message].join("; ")}');
     var reversed = [for (item in AssemblyIntegrity.check(axis(true)).errors()) item.code];

@@ -97,8 +97,8 @@ class SensorWireVectorCheck {
   static function readVectors(path:String):Map<String, Bytes> {
     var result:Map<String, Bytes> = [];
     for (line in std.fs.Files.readText(path).unwrap().split("\n")) {
-      var text = StringTools.trim(line);
-      if (text == "" || StringTools.startsWith(text, "#")) continue;
+      var text = line.trim();
+      if (text == "" || text.startsWith("#")) continue;
       var pair = text.split("\t");
       result.set(pair[0], bytesFromHex(pair[1]));
     }

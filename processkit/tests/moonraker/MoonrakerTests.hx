@@ -420,7 +420,7 @@ class MoonrakerTests {
       }
       var colon = line.indexOf(":");
       var own = section;
-      if (own != null) own.set(line.substr(0, colon), StringTools.trim(line.substr(colon + 1)));
+      if (own != null) own.set(line.substr(0, colon), line.substr(colon + 1).trim());
     }
     function install(what:String):ConfigInstaller {
       var made = new ConfigInstaller(client, "printer.cfg", text, expected, 0.01, 3.0);

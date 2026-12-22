@@ -60,8 +60,8 @@ class MillCapacityStudy {
     tooling: ["tool"]
   };
 
-  static function zMoving(id:String):Bool return StringTools.startsWith(id, "spindle/") || (StringTools.startsWith(id,
-    "zAxis/") && MillZAxis.isTranslating(id.substr(6)));
+  static function zMoving(id:String):Bool return id.startsWith("spindle/")
+    || (id.startsWith("zAxis/") && MillZAxis.isTranslating(id.substr(6)));
   /** Members the saddle carries: its mate subtree from the first Y block (set by `verify`). */
   static var yCarried:Map<String, Bool> = [];
   static function xyMoving(id:String, work:CapacityWork):Bool return work.carried(id) || yCarried.exists(id);
@@ -267,7 +267,7 @@ class MillCapacityStudy {
     for (row in rows) boxes.set(row.id, sweep(cache.box(row.component, state.worldPose(row.id)), row.id, l, work));
     var audited = 0;
     function clear(first:String, second:String):Void {
-      if (StringTools.startsWith(first, "spindle/")
+      if (first.startsWith("spindle/")
         && work.tooling.indexOf(first.substr(8)) >= 0 && work.carried(second)) return;
       if (work.exact != null) for (pair in work.exact) if ((pair.moving == first && pair.on == second)
         || (pair.moving == second && pair.on == first)) return;
@@ -280,11 +280,10 @@ class MillCapacityStudy {
       q.close();
       check(v < 1e-5, 'Continuous swept envelopes collide: $first ${extent(b1)} / $second ${extent(b2)} ($v mm3)');
     }
-    for (row in rows) if (xyMoving(row.id, work) || StringTools.startsWith(row.id,
-      "spindle/")) for (other in rows) if (!xyMoving(other.id, work) && !zMoving(other.id)) {
-      if (StringTools.startsWith(row.id,
-        "xyStage/blockY") && StringTools.startsWith(other.id, "xyStage/railY")) continue;
-      if (StringTools.startsWith(row.id, "blockZ") && StringTools.startsWith(other.id, "railZ")) continue;
+    for (row in rows) if (xyMoving(row.id, work)
+      || row.id.startsWith("spindle/")) for (other in rows) if (!xyMoving(other.id, work) && !zMoving(other.id)) {
+      if (row.id.startsWith("xyStage/blockY") && other.id.startsWith("xyStage/railY")) continue;
+      if (row.id.startsWith("blockZ") && other.id.startsWith("railZ")) continue;
       clear(row.id, other.id);
     }
     for (row in rows) if (zMoving(row.id)) for (other in rows) if (xyMoving(other.id, work)) clear(row.id, other.id);
@@ -310,7 +309,7 @@ class MillCapacityStudy {
     // entering the counterbore and no installed receiving bolt in the tool volume.
     var axisPoses:Map<String, AssemblyFrame> = zAxis.solvedPoses();
     var headPart = cache.posed(zAxis.head, axisPoses.get("head"));
-    for (row in zAxis.components()) if (StringTools.startsWith(row.id, "headBolt")) {
+    for (row in zAxis.components()) if (row.id.startsWith("headBolt")) {
       var p:AssemblyFrame = axisPoses.get(row.id);
       var tool = Part.cylinderAlongY(5.5,
         zLayout.headBack - zAxis.head.parameterNumber("reach") - 20,

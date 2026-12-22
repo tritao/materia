@@ -143,7 +143,7 @@ class ConstrainedSketch {
   }
 
   private function requireUnique(id:String):Void {
-    if (id == null || StringTools.trim(id) == "") throw "sketch IDs must be nonempty";
+    if (id == null || id.trim() == "") throw "sketch IDs must be nonempty";
     if (usedIds.exists(id)) throw "duplicate sketch ID: " + id;
   }
 

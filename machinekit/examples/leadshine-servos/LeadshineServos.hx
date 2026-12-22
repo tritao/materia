@@ -32,7 +32,7 @@ class LeadshineServos {
     ];
     for (brake in [false, true]) for (i in 0...largeNames.length) {
       var name = largeNames[i];
-      if (brake) name = StringTools.replace(StringTools.replace(name, "FT-H", "ET-H"), "F-H", "E-H");
+      if (brake) name = name.replace("FT-H", "ET-H").replace("F-H", "E-H");
       var motor = LeadshineServo.model(name), id = 'large${i}${brake ? "E" : "F"}';
       var pose = AssemblyFrames.identity();
       pose.x = i * 250;

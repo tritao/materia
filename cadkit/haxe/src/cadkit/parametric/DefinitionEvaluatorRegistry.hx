@@ -11,7 +11,7 @@ class DefinitionEvaluatorRegistry {
       evaluator:DefinitionEvaluator,
       ?connectors:DefinitionConnectorEvaluator):Void {
     if (recipe == null
-      || StringTools.trim(recipe) == "") throw new ParametricError("definition recipe name must not be empty");
+      || recipe.trim() == "") throw new ParametricError("definition recipe name must not be empty");
     if (evaluator == null) throw new ParametricError("definition evaluator must not be null");
     var existing = evaluators.get(recipe);
     if (existing == evaluator) {

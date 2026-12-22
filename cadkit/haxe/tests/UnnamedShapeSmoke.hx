@@ -67,7 +67,7 @@ class UnnamedShapeSmoke {
     var unstamped = new cadkit.modeling.Part(bare.cloneShape()), stamped = unstamped.named("body");
     unstamped.close();
     for (name in stamped.shape.elementNames(CadKit.ShapeKind.Face))
-      check(StringTools.startsWith(name, "body:"), 'a stamped face is named under its tag: $name');
+      check(name.startsWith("body:"), 'a stamped face is named under its tag: $name');
     check(stamped.shape.toBytes().length > bare.toBytes().length, "a stamped shape's bytes hold its names");
 
     var bytes = bare.toBytes(), restored = Shape.fromBytes(bytes);

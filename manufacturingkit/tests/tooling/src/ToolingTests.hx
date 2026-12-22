@@ -1101,9 +1101,8 @@ class ToolingTests {
     }, "Unknown recipe field");
     rejects(() -> ToolingCodec.decode("[]"), "Expected tooling object");
     rejects(() -> ToolingCodec.decode("{"), "");
-    rejects(() -> ToolingCodec.decode(StringTools.lpad("",
-      "x", ToolingCodec.MAX_TEXT_BYTES + 1)), "exceeds size limit");
-    rejects(() -> ToolingCodec.decode(StringTools.lpad("", "é", Std.int(ToolingCodec.MAX_TEXT_BYTES / 2) + 1)),
+    rejects(() -> ToolingCodec.decode("".padStart(ToolingCodec.MAX_TEXT_BYTES + 1, "x")), "exceeds size limit");
+    rejects(() -> ToolingCodec.decode("".padStart(Std.int(ToolingCodec.MAX_TEXT_BYTES / 2) + 1, "é")),
       "exceeds size limit");
     var invalid = fixture();
     invalid.input.envelope[0].height = Math.NaN;

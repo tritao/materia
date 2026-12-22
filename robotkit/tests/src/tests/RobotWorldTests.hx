@@ -17,7 +17,7 @@ class RobotWorldTests {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
       })) regenerateFixtures(path);
-      else if (StringTools.endsWith(name, ".json")) {
+      else if (name.endsWith(".json")) {
         var value = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
         if (value == null) continue;
         if (value.int("schemaVersion") == RobotModel.CURRENT_VERSION && value.has("links")) {

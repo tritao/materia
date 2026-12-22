@@ -256,7 +256,7 @@ class InsertManufacturingCodec {
     return rows;
   }
   static function validText(value:String):Void {
-    if (value == null || StringTools.trim(value).length == 0
+    if (value == null || value.trim().length == 0
       || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid insert manufacturing text";
   }
   static function text(raw:Dynamic, field:String):String {

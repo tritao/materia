@@ -227,7 +227,7 @@ class MotorMount extends MachineComponent {
 
   /** RBK brackets publish their interfaces and CAD, not body dimensions: the nominal body follows the NEMA face. */
   static function rbkRow(model:String, revision:String):MotorMountSpec {
-    var e = rbkData(model, revision), face = StringTools.endsWith(model, "-86") ? 86.0 : 57.0;
+    var e = rbkData(model, revision), face = model.endsWith("-86") ? 86.0 : 57.0;
     var holes:Array<Dynamic> = e.base_holes,
       aux:Array<Dynamic> = e.auxiliary_holes,
       bolts:Array<Array<Float>> = e.motor_bolts_xy;

@@ -40,7 +40,7 @@ class ToolingPackageManifest {
 
   static function digest(bytes:std.bytes.Bytes):String {
     var value = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
-    for (i in 0...value.length) hex.append(StringTools.hex(value.get(i), 2).toLowerCase());
+    for (i in 0...value.length) hex.append(std.text.Format.hex(value.get(i), 2));
     return hex.toString();
   }
 
@@ -61,7 +61,7 @@ class ToolingPackageManifest {
           case Err(_): false;
         })) visit(path);
         else {
-          if (StringTools.endsWith(path, ".step")) reproducibleStep(dir + "/" + path);
+          if (path.endsWith(".step")) reproducibleStep(dir + "/" + path);
           var bytes = std.fs.Files.read(dir + "/" + path).unwrap();
           records.push({path: path, bytes: bytes.length, sha256: digest(bytes)});
         }
@@ -127,9 +127,9 @@ class ToolingPackageManifest {
         var ownerId = owner, ruleSuffix = suffix;
         return check.status == Pending
           && (ownerId == null || check.affectedIds.indexOf(ownerId) >= 0)
-          && (ruleSuffix == null || StringTools.endsWith(check.rule, ruleSuffix))
-          && prefixes.filter(prefix -> check.rule == prefix || (StringTools.endsWith(prefix,
-          ".") && StringTools.startsWith(check.rule, prefix))).length > 0;
+          && (ruleSuffix == null || check.rule.endsWith(ruleSuffix))
+          && prefixes.filter(prefix -> check.rule == prefix
+          || (prefix.endsWith(".") && check.rule.startsWith(prefix))).length > 0;
       });
       if (blocked.length == 0) return;
       var group = groups.get(reason);
@@ -308,7 +308,7 @@ class ToolingPackageManifest {
   }
 
   static function markdown(text:String):String {
-    return StringTools.replace(StringTools.replace(StringTools.replace(text, "\r", " "), "\n", " "), "`", "'");
+    return text.replace("\r", " ").replace("\n", " ").replace("`", "'");
   }
 
   /** A display selector names the exact shared rule segments. Instance records
@@ -355,9 +355,8 @@ class ToolingPackageManifest {
     for (input in missing) {
       output.append("- **" + markdown(input.reason) + "**\n");
       output.append("  Blocks checks: " + selectors(input.checks).join(", ") + ".\n");
-      var artifacts = files.filter(file -> input.artifacts.filter(prefix -> StringTools.startsWith(file,
-        prefix) || StringTools.endsWith(file,
-        prefix)).length > 0);
+      var artifacts = files.filter(file -> input.artifacts.filter(prefix -> file.startsWith(prefix)
+        || file.endsWith(prefix)).length > 0);
       artifacts.sort(Reflect.compare);
       var links = artifacts.length <= 4 ? [for (file in artifacts) "[" + file + "](" + file + ")"].join(", ")
         : artifacts.length + " files in [the inventory](manifest.json), selected by "

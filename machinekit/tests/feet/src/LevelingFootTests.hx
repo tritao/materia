@@ -77,7 +77,7 @@ class LevelingFootTests {
     var frame = BenchMillFrame.create(layout);
     frame.validate();
     var poses = frame.solvedPoses();
-    var feet = frame.components().filter(row -> StringTools.startsWith(row.id, "levelingFoot"));
+    var feet = frame.components().filter(row -> row.id.startsWith("levelingFoot"));
     check(feet.length == 4, "mill installs four shared feet");
     for (row in feet) {
       var pose:materia.assembly.AssemblyRecord.AssemblyFrame = poses.get(row.id);

@@ -85,7 +85,7 @@ class TendingReleasedStockReturnCheck {
     var tool = bodies.carry(flange, "observed-tool", 2), maxMismatch = 0.0;
     for (piece in scene.blueprint.linkCollisionShapes) {
       var id = identity.linkId(piece.link), actual = physical(sim, piece.link), vertices = piece.shape.convexVertices();
-      var isTool = StringTools.startsWith(id, "electric/"), offset = AssemblyFrames.identity();
+      var isTool = id.startsWith("electric/"), offset = AssemblyFrames.identity();
       var owner = bodies.bodies[kinematic.bodyIndex(id)], predicted = frame(snapshot.bodyPose(kinematic.bodyIndex(id)));
       if (isTool) {
         owner = tool;
@@ -182,8 +182,8 @@ class TendingReleasedStockReturnCheck {
     var edges:Array<Dynamic> = [{from: q, to: next}], positive = run(scene, sim, stock, [], edges);
     var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
     var selected =
-      [for (piece in scene.blueprint.linkCollisionShapes) if (StringTools.startsWith(identity.linkId(piece.link),
-      "electric/")) piece];
+      [for (piece in scene.blueprint.linkCollisionShapes) if (identity.linkId(piece.link).startsWith("electric/"))
+      piece];
     if (selected.length == 0) throw "Return query control needs a moving tool hull";
     function centre(points:Array<Float>):Array<Float> {
       var result = [0.0, 0, 0], count = Std.int(points.length / 3);

@@ -85,7 +85,7 @@ class PanelToolingPreview {
   }
   public static function main():Void {
     var t = 18.0;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg, "--thickness=")) t = Std.parseFloat(arg.substr(12));
+    for (arg in Sys.args()) if (arg.startsWith("--thickness=")) t = Std.parseFloat(arg.substr(12));
     var stock = PanelJoints.stock(t), cwd = Sys.getCwd();
     var dir = std.fs.Files.metadata(cwd + "/machinekit").isOk()
       ? cwd + "/machinekit/examples/panel-tooling/build/review" : cwd + "/build/review";

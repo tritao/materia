@@ -34,7 +34,7 @@ class MillMachiningChecks {
         {part: "spindle/motor", motor: "ELM2L-1500LA100FT-H MS1AE"}
       ]) {
         var selected = data.parts.filter(p -> p.id == selection.part);
-        check(selected.length == 1 && StringTools.startsWith(selected[0].name, selection.motor),
+        check(selected.length == 1 && selected[0].name.startsWith(selection.motor),
           id + " shows the selected Leadshine model: " + selection.part);
       }
       check(job != null && job.mission != null && job.mission.id == "bearing-block" && job.loop == false,

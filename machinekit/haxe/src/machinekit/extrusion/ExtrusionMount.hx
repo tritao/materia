@@ -144,7 +144,7 @@ class ExtrusionMount {
 
   static function validate(spec:ExtrusionSlotMate):Void {
     if (spec.end != null && spec.end != 0 && spec.end != 1) throw "Invalid profile end";
-    if (spec.parent == null || StringTools.trim(spec.parent) == "" || spec.face < 0 || spec.face > 3 || spec.slot < 0
+    if (spec.parent == null || spec.parent.trim() == "" || spec.face < 0 || spec.face > 3 || spec.slot < 0
       || !Math.isFinite(spec.distance) || spec.distance < 0) throw "Invalid extrusion slot mate";
   }
 }

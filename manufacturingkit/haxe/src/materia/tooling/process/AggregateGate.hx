@@ -113,8 +113,7 @@ class AggregateGate {
 
   public static function withFill(sourceId:String,
       report:AggregateReport, fill:Null<FillAnalysis.FillReport>):AggregateReport {
-    var coverage = report.validation.filter(row -> StringTools.startsWith(row.rule,
-      "process.castability.aggregate-coverage."));
+    var coverage = report.validation.filter(row -> row.rule.startsWith("process.castability.aggregate-coverage."));
     var result = evaluate(sourceId, report.sourceFingerprint, report.limits, report.gaps, fill, coverage);
     return result;
   }

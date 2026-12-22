@@ -32,8 +32,8 @@ class ScrewdrivingChecks {
       member: "presenter/screw",
       connector: "head"
     });
-    var moving = [for (member in cell.components()) if (StringTools.startsWith(member.id, "arm/tool/")) member.id];
-    var fixed = [for (member in cell.components()) if (!StringTools.startsWith(member.id, "arm/")) member.id];
+    var moving = [for (member in cell.components()) if (member.id.startsWith("arm/tool/")) member.id];
+    var fixed = [for (member in cell.components()) if (!member.id.startsWith("arm/")) member.id];
     PosedParts.scope(parts -> {
       for (target in targets) {
         var head = state.worldConnector(target.member, target.connector);

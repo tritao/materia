@@ -523,7 +523,7 @@ class CncProgramPlayer extends ToolpathPlayer {
       var made = new ManipulatorMotion(robot.robot,
         currentBinding.compiler, channel -> {
           if (channel == channels.spindleAtSpeed) return spindleAtSpeed();
-          if (!StringTools.startsWith(channel, channels.toolChangePrefix)) {
+          if (!channel.startsWith(channels.toolChangePrefix)) {
             var reader = readCellInput;
             return reader == null ? null : reader(channel);
           }

@@ -92,7 +92,7 @@ class MillScrewDrivePlacementChecks {
         pose: AssemblyFrames.compose(pose, face.pose)
       })),
         {flangeCutouts: true});
-      var mount = [for (item in cut.errors()) if (StringTools.startsWith(item.code, "integrity.mount")) item.message];
+      var mount = [for (item in cut.errors()) if (item.code.startsWith("integrity.mount")) item.message];
       if (mount.length > 0) throw '$kind on a slab cut for it: ' + mount.join("; ");
     }
   }

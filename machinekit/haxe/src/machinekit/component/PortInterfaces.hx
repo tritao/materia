@@ -16,8 +16,8 @@ class PortInterfaces {
       case [PushIn(_), PushIn(_)]:
         (first == second);
       case [Thread(a), Thread(b)]:
-        var aMale = StringTools.endsWith(a, "-M"), aFemale = StringTools.endsWith(a, "-F");
-        var bMale = StringTools.endsWith(b, "-M"), bFemale = StringTools.endsWith(b, "-F");
+        var aMale = a.endsWith("-M"), aFemale = a.endsWith("-F");
+        var bMale = b.endsWith("-M"), bFemale = b.endsWith("-F");
         if ((aMale || aFemale) && (bMale || bFemale)) a.substr(0,
           a.length - 2) == b.substr(0, b.length - 2) && ((aMale && bFemale) || (aFemale && bMale));
         else (first == second);

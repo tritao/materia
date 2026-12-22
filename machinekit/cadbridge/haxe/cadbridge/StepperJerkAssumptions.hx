@@ -18,7 +18,7 @@ class StepperJerkAssumptions {
       provenance:String):Void {
     if (axes.length == 0 || !(volts > 0)
       || !Math.isFinite(volts) || !(voltageFraction > 0 && voltageFraction <= 1) || !Math.isFinite(metresPerUnit)
-      || metresPerUnit <= 0 || provenance == null || StringTools.trim(provenance).length
+      || metresPerUnit <= 0 || provenance == null || provenance.trim().length
       == 0) throw "Stepper jerk commissioning assumptions need axes, voltage/headroom, units and provenance";
     var loads = DriveLoads.of(model, null, axes);
     if (loads.length != axes.length) throw "Stepper jerk assumptions need every stated physical axis load";

@@ -119,7 +119,7 @@ class TendingJawStrokeAudit {
       if (moving.indexOf(o.id) >= 0) continue;
       var part = [for (p in tool.parts) if (p.id == o.definition) p][0];
       var vertices = [for (i in 0...part.vertexCount * 3) part.vertices.getDouble(i * 8)];
-      var geometry:CollisionGeometry = StringTools.endsWith(o.id, "blank-60") ? Convex(vertices) : Mesh(vertices,
+      var geometry:CollisionGeometry = o.id.endsWith("blank-60") ? Convex(vertices) : Mesh(vertices,
         [for (i in 0...part.indexCount) part.indices.getInt32(i * 4)]);
       var f = AssemblyFrames.compose(wrist, closed.worldPose(o.id)), id = world.add(fixed, pose(f), geometry);
       names.set(id, "tool/" + o.id);
@@ -140,7 +140,7 @@ class TendingJawStrokeAudit {
       if (Math.abs(delta.qx) + Math.abs(delta.qy) + Math.abs(delta.qz) > 1e-9) throw "Jaw stroke must be a translation";
       var pieces:Array<Array<Float>> = [];
       if (member.indexOf("finger-") >= 0) {
-        var boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(StringTools.endsWith(member, "left"));
+        var boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(member.endsWith("left"));
         for (b in boxes) for (a in 0...3) {
           b[a * 2] += offset[a];
           b[a * 2 + 1] += offset[a];
@@ -206,14 +206,14 @@ class TendingJawStrokeAudit {
             });
             continue;
           }
-          var margin = o.kind == "tool" || (o.kind == "fixture" && StringTools.startsWith(o.id, prefix)) ? 0.5 : 5.0;
+          var margin = o.kind == "tool" || (o.kind == "fixture" && o.id.startsWith(prefix)) ? 0.5 : 5.0;
           world.setObjectMargins(id, o.object, margin, margin);
         }
       }
     }
     for (i in 0...sweeps.length) for (j in i + 1...sweeps.length) {
       var a = sweeps[i], b = sweeps[j];
-      if (StringTools.endsWith(a.id, "left") == StringTools.endsWith(b.id, "left")) world.setObjectRule(a.object,
+      if (a.id.endsWith("left") == b.id.endsWith("left")) world.setObjectRule(a.object,
         b.object,
         Allow,
         Rigid);

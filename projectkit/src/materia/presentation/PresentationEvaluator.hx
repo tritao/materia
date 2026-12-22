@@ -130,11 +130,10 @@ class PresentationEvaluator {
         var id = prefix + member.id;
         var initial = AssemblyFrames.compose(authored, member.initialPose);
         if (!scopePoses.exists(id)) {
-          for (leaf in flat.occurrences) if (StringTools.startsWith(leaf.id, id + "/")) {
+          for (leaf in flat.occurrences) if (leaf.id.startsWith(id + "/")) {
             var internalChild = false;
             for (joint in flat.joints) if (joint.role == "tree" && joint.child == leaf.id
-              && StringTools.startsWith(joint.parent,
-              id + "/")) internalChild = true;
+              && joint.parent.startsWith(id + "/")) internalChild = true;
             if (internalChild) continue;
             var pose = solved.get(leaf.id);
             if (pose != null) {

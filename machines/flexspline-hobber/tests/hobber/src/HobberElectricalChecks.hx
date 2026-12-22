@@ -13,8 +13,7 @@ class HobberElectricalChecks {
       if (Math.abs(rackBox.minZ) > 1e-6) throw "Electrical stand is not on the machine floor datum";
       var panel = HobberSkeleton.reference().electricalPanelPose(), count = 0;
       var devices = [for (m in members) if (m.id == "powerSupply"
-        || m.id == "supply48" || m.id == "bissMaster" || StringTools.endsWith(m.id,
-        "-driver")) m];
+        || m.id == "supply48" || m.id == "bissMaster" || m.id.endsWith("-driver")) m];
       for (m in devices) {
         // The rack stands free in the machine frame (`HobberSkeleton.electricalPanelPose`), so its devices are compared there too.
         var pose = poses.get(m.id), b = cache.box(m.component, pose);

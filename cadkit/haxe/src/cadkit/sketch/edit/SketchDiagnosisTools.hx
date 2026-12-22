@@ -123,7 +123,7 @@ class SketchDiagnosisTools {
     var needle = text.toLowerCase();
     var result:Array<String> = [];
     for (constraint in sketch.viewConstraints())
-      if (!StringTools.startsWith(constraint.id, "ext.") && (kind == "" || constraint.kind == kind)
+      if (!constraint.id.startsWith("ext.") && (kind == "" || constraint.kind == kind)
         && (needle == "" || constraint.id.toLowerCase().indexOf(needle) >= 0))
         result.push(constraint.id);
     return result;

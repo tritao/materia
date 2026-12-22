@@ -97,7 +97,7 @@ class RobotProfileCodec {
         var wheels:Array<String> = [];
         for (item in (cast raw:Array<Dynamic>)) {
           if (!Std.isOfType(item,
-            String) || StringTools.trim(item).length == 0 || wheels.contains(item)) throw "Invalid RobotProfile wheels";
+            String) || item.trim().length == 0 || wheels.contains(item)) throw "Invalid RobotProfile wheels";
           wheels.push(item);
         }
         if (wheels.length != 3) throw "Invalid RobotProfile wheels";
@@ -136,7 +136,7 @@ class RobotProfileCodec {
   }
   static function text(value:Dynamic, name:String):String {
     var result:Dynamic = required(value, name);
-    if (!Std.isOfType(result, String) || StringTools.trim(result).length == 0) throw "Invalid RobotProfile field";
+    if (!Std.isOfType(result, String) || result.trim().length == 0) throw "Invalid RobotProfile field";
     return result;
   }
   static function optionalText(value:Dynamic,
@@ -216,7 +216,7 @@ class RobotProfileCodec {
         var wheels:Array<String> = [];
         for (item in raw) {
           var id = item.asText();
-          if (id == null || StringTools.trim(id).length == 0
+          if (id == null || id.trim().length == 0
             || wheels.contains(id)) throw "Invalid RobotProfile wheels";
           wheels.push(id);
         }
@@ -264,7 +264,7 @@ class RobotProfileCodec {
 
   static function textJson(object:JsonObject, name:String):String {
     var result = requiredJson(object, name).asText();
-    if (result == null || StringTools.trim(result).length == 0) throw "Invalid RobotProfile field";
+    if (result == null || result.trim().length == 0) throw "Invalid RobotProfile field";
     return result;
   }
 

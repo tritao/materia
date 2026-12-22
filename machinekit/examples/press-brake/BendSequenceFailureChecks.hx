@@ -49,8 +49,7 @@ class BendSequenceFailureChecks {
           trace(failure.completed().join(",") + ": " + failure.diagnosis.toString());
           var completed = failure.completed();
           if (completed.length == 1 && failure.diagnosis.code
-            == "press.collision") for (element in failure.diagnosis.elements) if (StringTools.startsWith(element,
-            "punch:")) {
+            == "press.collision") for (element in failure.diagnosis.elements) if (element.startsWith("punch:")) {
             if (completed[0] == 1) firstOrder = true;
             if (completed[0] == 2) secondOrder = true;
           }

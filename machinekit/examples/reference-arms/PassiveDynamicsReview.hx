@@ -11,7 +11,7 @@ import std.text.StringBuilder;
 class PassiveDynamicsReview {
   static function digest(path:String):String {
     var hash = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), out = new StringBuilder();
-    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
 

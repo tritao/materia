@@ -163,7 +163,7 @@ class SceneScrewTests {
     bad(s -> s.simulation.prevailingTorque = -1, "prevailing torque");
     for (value in [1.5, 2147483648.0]) {
       var encoded = std.wire.JsonWire.encode(job());
-      var malformed = StringTools.replace(encoded, '["14:slot",1]', '["14:slot",' + Std.string(value) + ']');
+      var malformed = encoded.replace('["14:slot",1]', '["14:slot",' + Std.string(value) + ']');
       if (malformed == encoded) throw "Wire slot mutation did not find its explicit field ID";
       var refused = false;
       try {
@@ -272,13 +272,13 @@ class SceneScrewTests {
   static function runWireNumbers(qualified:SceneScrew):Void {
     checks = 0;
     var encoded = std.wire.JsonWire.encode(qualified);
-    var malformed = StringTools.replace(encoded, '["14:slot",1]', '["14:slot","1"]');
+    var malformed = encoded.replace('["14:slot",1]', '["14:slot","1"]');
     var failed = false;
     try {
       var ignored = SceneScrewDefinition.decode(malformed);
     } catch (_:Dynamic) failed = true;
     check(malformed != encoded && failed, "Numeric strings cannot stand in for a qualified integer slot");
-    var badId = StringTools.replace(encoded, '"1:runDownSpeed"', '"4294967297:runDownSpeed"');
+    var badId = encoded.replace('"1:runDownSpeed"', '"4294967297:runDownSpeed"');
     failed = false;
     try {
       var ignored = SceneScrewDefinition.decode(badId);

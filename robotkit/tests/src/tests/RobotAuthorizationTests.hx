@@ -27,7 +27,7 @@ class RobotAuthorizationTests {
     check(refused(() -> auth.deploymentPath(controller, "bench")));
     check(refused(() -> auth.deploymentPath(observer, "bench")));
     check(refused(() -> auth.deploymentPath(deployer, "../escape")));
-    check(StringTools.endsWith(auth.deploymentPath(deployer, "bench"), "device-deployment/deployment.json"));
+    check(auth.deploymentPath(deployer, "bench").endsWith("device-deployment/deployment.json"));
     check(refused(() -> new RobotAuthorization("")));
     return assertions;
   }

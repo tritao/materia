@@ -69,7 +69,7 @@ class LinearRail extends MachineComponent {
     holePositions = [];
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     if (spec.ratings.length > 0 && spec.ratings[0].source != null
-      && StringTools.trim(spec.ratings[0].source).length > 0)
+      && spec.ratings[0].source.trim().length > 0)
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", spec.ratings[0].source)));

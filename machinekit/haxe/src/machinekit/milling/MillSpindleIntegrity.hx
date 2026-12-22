@@ -52,7 +52,7 @@ class MillSpindleIntegrity {
     try {
       for (member in assembly.components()) {
         var id = member.id;
-        if (StringTools.startsWith(id, "spindle/") && removedMember(id.substr(8), removed)) continue;
+        if (id.startsWith("spindle/") && removedMember(id.substr(8), removed)) continue;
         var pose = poses.get(id);
         if (pose == null) throw 'Missing solved pose for "$id"';
         var part = cache.posed(member.component, pose);
@@ -84,7 +84,7 @@ class MillSpindleIntegrity {
       xyEnvelope = {
         xHalfTravel: xyLayout.xHalfTravel,
         yHalfTravel: xyLayout.yHalfTravel,
-        member: id -> StringTools.startsWith(id, "xyStage/"),
+        member: id -> id.startsWith("xyStage/"),
         table: id -> MillXYStageIntegrity.tableMember(id.substr(8)),
         fixed: id -> MillXYStageIntegrity.yFixed(id.substr(8)),
         tooling: [],
@@ -104,10 +104,10 @@ class MillSpindleIntegrity {
       var id = member.id;
       var pose = poses.get(id);
       if (pose == null) throw 'Missing solved pose for "$id"';
-      if (StringTools.startsWith(id, "spindle/")) payload.push(keep(id.substr(8),
+      if (id.startsWith("spindle/")) payload.push(keep(id.substr(8),
         cache.posed(member.component, pose)));
-      else if (StringTools.startsWith(id, "frame/")) fixed.push(keep(id, cache.posed(member.component, pose)));
-      else if (StringTools.startsWith(id, "zAxis/")) {
+      else if (id.startsWith("frame/")) fixed.push(keep(id, cache.posed(member.component, pose)));
+      else if (id.startsWith("zAxis/")) {
         var row = keep(id, cache.posed(member.component, pose));
         if (MillZAxis.isTranslating(id.substr(6))) head.push(row);
         else fixed.push(row);
@@ -128,8 +128,8 @@ class MillSpindleIntegrity {
     }
     for (member in payload) {
       for (other in head) {
-        if ((StringTools.startsWith(member.id,
-          "carrierBolt") || StringTools.startsWith(member.id, "collarBolt")) && other.id == "zAxis/head") continue;
+        if ((member.id.startsWith("carrierBolt") || member.id.startsWith("collarBolt"))
+          && other.id == "zAxis/head") continue;
         noOverlap(out, member, other, 'head attachment ${member.id}/${other.id}');
       }
       // The extruded bounding box contains this part throughout its Z stroke.
@@ -159,19 +159,17 @@ class MillSpindleIntegrity {
   }
 
   static function removedMember(id:String, removed:Array<String>):Bool {
-    for (entry in removed) if (StringTools.endsWith(entry, "*")
-      ? StringTools.startsWith(id, entry.substr(0, entry.length - 1)) : id == entry) return true;
+    for (entry in removed) if (entry.endsWith("*")
+      ? id.startsWith(entry.substr(0, entry.length - 1)) : id == entry) return true;
     return false;
   }
 
   static function engagement(a:String,
-      b:String):Bool return (a == "belt" && (b == "spindlePulley" || b == "motorPulley")) || (StringTools.startsWith(a,
-    "motorBolt") && b == "motor") || (a == "tensionScrew" && b == "motorCarrier") || (StringTools.startsWith(a,
-    "guardBolt") && b == "motorCarrier") || (StringTools.startsWith(a,
-    "reactionBolt") && b == "spindle") || (StringTools.startsWith(a,
-    "cylinderBolt") && b == "cylinder") || (StringTools.startsWith(a,
-    "adapterBolt") && b == "spindle") || (StringTools.startsWith(a,
-    "motorBolt") && b == "adapter");
+      b:String):Bool return (a == "belt" && (b == "spindlePulley" || b == "motorPulley"))
+    || (a.startsWith("motorBolt") && b == "motor") || (a == "tensionScrew" && b == "motorCarrier")
+    || (a.startsWith("guardBolt") && b == "motorCarrier") || (a.startsWith("reactionBolt") && b == "spindle")
+    || (a.startsWith("cylinderBolt") && b == "cylinder") || (a.startsWith("adapterBolt") && b == "spindle")
+    || (a.startsWith("motorBolt") && b == "adapter");
 
   static function noOverlap(out:Diagnostics, a:SpindleAuditSolid, b:SpindleAuditSolid, label:String):Void {
     var x = a.bounds, y = b.bounds;

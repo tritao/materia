@@ -20,10 +20,8 @@ class RackBuilderIntegrationChecks {
     // against those bodies too, including the flange and their real hosts.
     var conflicts:Array<String> = [];
     PosedParts.scope(cache -> {
-      for (id in [for (m in gantry.components()) if (StringTools.startsWith(m.id,
-        "rackSupport") || StringTools.startsWith(m.id,
-        "switchY") || StringTools.startsWith(m.id,
-        "switchTriggerY") || m.id == "motorZSupport") m.id]) {
+      for (id in [for (m in gantry.components()) if (m.id.startsWith("rackSupport") || m.id.startsWith("switchY")
+        || m.id.startsWith("switchTriggerY") || m.id == "motorZSupport") m.id]) {
         var part = gantry.component(id);
         for (member in gantry.components()) if (member.id != id) {
           var volume = cache.overlap(part, gantry.zeroPose(id), member.component, gantry.zeroPose(member.id));

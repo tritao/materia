@@ -366,7 +366,7 @@ class AssemblyPreview {
       materialId:String, deflection:Null<Float>, mass:Null<MassProperties>, maxFaces:Int):String {
     var digest = std.crypto.Sha256.digest(part.shape.toBytes());
     var hex = new StringBuilder();
-    for (index in 0...digest.length) hex.append(StringTools.hex(digest.get(index), 2));
+    for (index in 0...digest.length) hex.append(std.text.Format.hex(digest.get(index), 2).toUpperCase());
     var massText = massKey(mass);
     return hex.toString() + "|" + materialId + "|" + (deflection
       == null ? "relative" : ComponentNumberKey.encode(deflection)) + "|" + massText + "|" + maxFaces;
@@ -407,8 +407,8 @@ class AssemblyPreview {
       mass:MassProperties,
       maxGeometricFaces:Int):SceneArtifactPart {
     var geometry = component.geometryKey(ComponentDetail.Preview);
-    var key:Null<String> = StringTools.startsWith(geometry,
-      "instance|") ? null : geometry + "|" + massKey(mass) + "|" + maxGeometricFaces;
+    var key:Null<String> = geometry.startsWith("instance|")
+      ? null : geometry + "|" + massKey(mass) + "|" + maxGeometricFaces;
     var result = componentParts.get(key,
       () -> part("part",
       "part",

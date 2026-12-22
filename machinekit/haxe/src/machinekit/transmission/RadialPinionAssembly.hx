@@ -143,7 +143,7 @@ class RadialPinionAssembly {
     var host:GantryPlate = cast builder.component(hostId), drilling:Array<InsertHole> = [];
     if (Std.isOfType(host, MountDrilledPlate)) drilling = cast(host, MountDrilledPlate).holes();
     var washer = FlatWasher.metric("M8");
-    for (bore in anchor.bores) if (StringTools.startsWith(bore.id, "host-")) {
+    for (bore in anchor.bores) if (bore.id.startsWith("host-")) {
       var direction = F.transformVector(bore.frame, 0, 0, 1);
       var hostEntry = F.compose(bore.frame, F.translation(0, 0, bore.depth));
       var worldEntry = at(hostEntry), local = F.compose(F.inverse(builder.zeroPose(hostId)), worldEntry);

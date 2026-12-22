@@ -21,7 +21,7 @@ class SupplierCadVerification {
       var path = 'build/extrusion-supplier-research/$id.stp';
       var bytes = Files.read(path).unwrap();
       var digest = Sha256.digest(bytes), hex = new StringBuilder();
-      for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
+      for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
       if (hex.toString() != info.sha256) throw 'STEP checksum mismatch for $id';
       var imported = new Part(Shape.importStep(path));
       var bounds = imported.shape.bounds(), min = bounds.get_min(), max = bounds.get_max();

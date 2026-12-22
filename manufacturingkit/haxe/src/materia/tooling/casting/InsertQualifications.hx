@@ -38,7 +38,7 @@ class InsertQualifications {
       validation:Array<ToolingValidation>):Void {
     var expected:Array<ToolingValidation> = [];
     for (insert in inserts) expected = expected.concat(InsertAnchorageChecks.check(insert));
-    var actual = validation.filter(check -> StringTools.startsWith(check.rule, "tooling.insert.anchorage."));
+    var actual = validation.filter(check -> check.rule.startsWith("tooling.insert.anchorage."));
     expected.sort((a, b) -> Reflect.compare(a.rule, b.rule));
     actual.sort((a, b) -> Reflect.compare(a.rule, b.rule));
     if (materia.tooling.ToolingCodec.canonical(expected)

@@ -284,7 +284,7 @@ class HobberXAssembly {
       state.forwardKinematics();
       var poses = machine.solvedPoses(state);
       for (joint in derived.joints) if (joint.clampedFace == "pad"
-        && StringTools.startsWith(joint.clampedMember, front ? "XcoverFront" : "XcoverRear")) {
+        && joint.clampedMember.startsWith(front ? "XcoverFront" : "XcoverRear")) {
         var host = members.filter(m -> m.id == joint.receivingMember)[0], hp = poses.get(host.id);
         if (hp == null) throw "Missing guard receiver pose";
         var face = host.component.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
@@ -347,7 +347,7 @@ class HobberXAssembly {
       height: thickness,
       z: bottom + thickness / 2
     }];
-    var ribs = [for (p in machine.components()) if (StringTools.startsWith(p.id, "Xrib-")) p];
+    var ribs = [for (p in machine.components()) if (p.id.startsWith("Xrib-")) p];
     for (entry in ribs) {
       var rib:HobberCarriageRib = cast entry.component, band = rib.band();
       sections.push({width: band.high - band.low, height: bottom - band.bottom, z: (bottom + band.bottom) / 2});
@@ -396,7 +396,7 @@ class HobberXAssembly {
   public static function check(machine:FlexsplineHobber):Int {
     var parts = [for (p in machine.components()) p.id], declarations = steps(), count = 0;
     for (step in declarations) {
-      if (step.tools.length == 0 || StringTools.trim(step.measurement) == "")
+      if (step.tools.length == 0 || step.measurement.trim() == "")
         throw "Assembly step needs tools and measurement: " + step.id;
       for (part in step.parts) if (!parts.contains(part)) throw 'Assembly step ${step.id} names missing $part';
       for (rule in step.joints) if (!METHODS.contains(rule.method))

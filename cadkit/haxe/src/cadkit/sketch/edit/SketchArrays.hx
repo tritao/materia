@@ -65,12 +65,12 @@ class SketchArrays {
       return SketchActionResult.failure("the step must be more than nothing");
     var found = false;
     for (constraint in editor.sketch().viewConstraints())
-      found = found || (constraint.kind == "rotated" && StringTools.startsWith(constraint.id, group + "."));
+      found = found || (constraint.kind == "rotated" && constraint.id.startsWith(group + "."));
     if (!found)
       return SketchActionResult.failure("no polar array named " + group);
     return editor.apply("Array step", function(d:ConstrainedSketch):Void {
       for (constraint in d.constraints())
-        if (constraint.kind == "rotated" && StringTools.startsWith(constraint.id, group + "."))
+        if (constraint.kind == "rotated" && constraint.id.startsWith(group + "."))
           d.replaceConstraint(constraint.withValue(step));
     }, true);
   }
@@ -79,7 +79,7 @@ class SketchArrays {
   public static function arrays(sketch:ConstrainedSketch):Array<String> {
     var result:Array<String> = [];
     for (constraint in sketch.viewConstraints())
-      if (StringTools.startsWith(constraint.id, "arr")) {
+      if (constraint.id.startsWith("arr")) {
         var dot = constraint.id.indexOf(".");
         var group = dot < 0 ? constraint.id : constraint.id.substr(0, dot);
         if (result.indexOf(group) < 0)

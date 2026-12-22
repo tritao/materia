@@ -117,7 +117,7 @@ class LinearRackMount {
     // finished receiver stock stops 1 mm short at each end.
     var receiverLength = length - 2;
     if (rackId == null
-      || StringTools.trim(rackId) == "") throw "Rack support requires the installed rack occurrence identity";
+      || rackId.trim() == "") throw "Rack support requires the installed rack occurrence identity";
     if (length != 500) throw "This five-cleat layout requires 500 mm source sections";
     var washer = FlatWasher.metric("M6"),
       members:Array<String> = [],
@@ -152,8 +152,7 @@ class LinearRackMount {
       var frame = F.compose(sectionPose, F.inverse(localRack));
       frames.push(frame);
       var localRun = F.compose(F.inverse(frame), placed);
-      var sectionConnectors = source.connectors.filter(c -> StringTools.startsWith(c.name,
-        'section${sectionIndex+1}-'));
+      var sectionConnectors = source.connectors.filter(c -> c.name.startsWith('section${sectionIndex+1}-'));
       // Section translation is along the receiver's Y axis. Use the first
       // section frame for the common transverse height, avoiding cancellation
       // from a large along-axis translation in later sections.

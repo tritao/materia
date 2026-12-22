@@ -127,8 +127,8 @@ class FlexsplineHobberErrors {
     var members = machine.components();
     return [for (source in sources) {
       var basis = source.basis;
-      if (StringTools.startsWith(source.id, "table-") || StringTools.startsWith(source.part,
-        "table/")) basis += "; installed rotary-axis field provenance: "
+      if (source.id.startsWith("table-")
+        || source.part.startsWith("table/")) basis += "; installed rotary-axis field provenance: "
         + materia.project.CanonicalJson.write(table.report());
       for (member in members) if (member.id == source.part) {
         var part = machinekit.component.EngineeringMetadata.of(member.component);

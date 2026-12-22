@@ -123,7 +123,7 @@ class TendingElectricSimCell {
     }
     if (initialDoorOpen) fixtureState.setJoint("mill/door", doorStroke);
     for (o in fixtureState.definition.occurrences) {
-      if (StringTools.startsWith(o.id, "outfeed/blank-")) continue;
+      if (o.id.startsWith("outfeed/blank-")) continue;
       var d = [for (d in definition.definitions) if (d.id == o.definition) d][0];
       var part = [for (p in physical.parts) if (p.id == o.definition) p][0];
       var pieces = materia.assembly.AssemblyPhysical.collisionPieces(o.id, d, part);
@@ -134,7 +134,7 @@ class TendingElectricSimCell {
       }
       if (pieces.length == 0) continue;
       var shape = SimShape.compoundConvex([for (piece in pieces)[for (v in piece) v * 0.001]]);
-      var blank = StringTools.startsWith(o.id, "infeed/blank-"), pose = pose(fixtureState.worldPose(o.id));
+      var blank = o.id.startsWith("infeed/blank-"), pose = pose(fixtureState.worldPose(o.id));
       var surface = SimulatedContactSurfaces.environmentPart();
       var properties = blank ? AssemblyPhysicalPartView.massProperties(part, physical.metresPerUnit) : null;
       var inertial:Null<SimInertialProperties> = null;
@@ -473,7 +473,7 @@ class TendingElectricSimCell {
       relative = AssemblyFrames.compose(AssemblyFrames.inverse(wristFrame()),
         observedObjectFrame(object));
     var top = -1e100;
-    for (id in fixtures.keys()) if (StringTools.startsWith(id, "mill/mill/vise/")) {
+    for (id in fixtures.keys()) if (id.startsWith("mill/mill/vise/")) {
       var fixture:SimObject = cast fixtures.get(id),
         frame = observedObjectFrame(fixture),
         vertices = fixture.shape.convexVertices();

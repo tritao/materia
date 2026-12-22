@@ -1,6 +1,5 @@
 package materia.automation.fleet;
 
-import StringTools;
 import materia.automation.facility.Facility;
 import materia.automation.facility.FacilityRoute;
 import materia.automation.facility.FacilityRouteLeg;
@@ -268,17 +267,17 @@ class TrafficManager {
   }
 
   function ownerFor(resource:String):Null<String> {
-    if (StringTools.startsWith(resource, "lane:")) return ownerByLane.get(resource.substr(5));
+    if (resource.startsWith("lane:")) return ownerByLane.get(resource.substr(5));
     return ownerByIntersection.get(resource.substr(13));
   }
 
   function setOwner(resource:String, robotId:String):Void {
-    if (StringTools.startsWith(resource, "lane:")) ownerByLane.set(resource.substr(5), robotId);
+    if (resource.startsWith("lane:")) ownerByLane.set(resource.substr(5), robotId);
     else ownerByIntersection.set(resource.substr(13), robotId);
   }
 
   function clearOwner(resource:String, robotId:String):Void {
-    if (StringTools.startsWith(resource, "lane:")) {
+    if (resource.startsWith("lane:")) {
       var id = resource.substr(5);
       if (ownerByLane.get(id) == robotId) ownerByLane.remove(id);
     } else {

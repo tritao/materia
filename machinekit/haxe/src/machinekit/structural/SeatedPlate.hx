@@ -84,10 +84,10 @@ class SeatedPlate extends MachineComponent {
     var hash = 0x811c9dc5;
     var source = text.toString();
     for (index in 0...source.length) {
-      hash = hash ^ (StringTools.fastCodeAt(source, index) & 0xff);
+      hash = hash ^ (source.charCodeAt(index) & 0xff);
       hash = hash * 0x01000193;
     }
-    return "-S" + StringTools.hex(hash, 8);
+    return "-S" + std.text.Format.hex(hash, 8).toUpperCase();
   }
 
   /** Seat frame on the top face at (x, y), facing up. */

@@ -92,7 +92,7 @@ class DxfImportChecks {
     near(arc.arcCenter().x, 254, "block base X");
     near(arc.arcCenter().y, 558.8, "block base, rotation and translation");
     near(d.curves[1].segment.arcCenter().y, 685.8, "rotated array spacing independent of scale");
-    var ellipse = Dxf.read(document(StringTools.replace(insert, '42\n2\n', '42\n1\n'), '', block), {tolerance: 0.002});
+    var ellipse = Dxf.read(document(insert.replace('42\n2\n', '42\n1\n'), '', block), {tolerance: 0.002});
     check(ellipse.curves.length > 20 && ellipse.curves[0].segment.isLine(),
       "nonuniform insert yields tolerance-bounded ellipse chords");
     var nested = block + '0\nBLOCK\n2\nnested\n0\nINSERT\n2\nunit\n10\n3\n20\n4\n0\nENDBLK\n';

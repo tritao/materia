@@ -52,7 +52,7 @@ class DimensionInput {
       return parseCount(text, resolve);
     if (kind != ParameterKind.Length && kind != ParameterKind.Angle)
       return failure("a dimension is a length or an angle");
-    var source = text == null ? "" : StringTools.trim(text);
+    var source = text == null ? "" : text.trim();
     if (source == "")
       return failure("type a value");
     var name:Null<String> = null;
@@ -60,7 +60,7 @@ class DimensionInput {
     if (assignment != null) {
       name = assignment.group(1);
       var rhs = assignment.group(2);
-      source = rhs == null ? "" : StringTools.trim(rhs);
+      source = rhs == null ? "" : rhs.trim();
       if (source == "")
         return failure("type a value after " + name + " =");
     }
@@ -100,7 +100,7 @@ class DimensionInput {
 
   /** A whole number of things (the sides of a polygon): `6`, or an expression that comes to a whole number. */
   private static function parseCount(text:String, resolve:Null<String->Null<ExpressionValue>>):DimensionInput {
-    var source = text == null ? "" : StringTools.trim(text);
+    var source = text == null ? "" : text.trim();
     if (source == "")
       return failure("type a value");
     try {

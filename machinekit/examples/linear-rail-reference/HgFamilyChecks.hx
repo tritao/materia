@@ -68,7 +68,7 @@ class HgFamilyChecks {
         check(overlap < 0.01, "Matching running section " + name + ": " + overlap);
         common.close();
         posed.close();
-        for (c in block.connectors()) if (StringTools.startsWith(c.name, "mount")) {
+        for (c in block.connectors()) if (c.name.startsWith("mount")) {
           var top = block.spec.blockHeight - block.spec.railHeight;
           // Probe the centre of each tapped hole, with positive material control alongside it.
           var bore = Part.cylinderAlongY(0.8, top - 2, top + 1, c.frame.x, c.frame.z), hit = body.intersect(bore);

@@ -121,7 +121,7 @@ class ReferenceWristInterfaces {
   }
   public static function digest(bytes:Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
-    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
   public static function load(directory:String, expected:String, model:String):Array<WristProfile> {
@@ -243,7 +243,7 @@ class ReferenceWristInterfaces {
     if (rating.maxCapacitanceUf != null
       && use.capacitanceUf > number(rating.maxCapacitanceUf)) throw "Wrist capacitive load exceeded";
     var rs485 = false;
-    for (p in signal.pins) for (f in p.functions) if (StringTools.startsWith(f, "RS485")) rs485 = true;
+    for (p in signal.pins) for (f in p.functions) if (f.startsWith("RS485")) rs485 = true;
     if (use.signalMode == "rs485" && !rs485) throw "RS485 is not on the selected connector";
     if (use.signalMode != "rs485" && use.signalMode != "io") throw "Unknown wrist signal mode";
     for (f in use.requestedSignals) {
@@ -254,8 +254,7 @@ class ReferenceWristInterfaces {
         || f == "TO1") && power.id == signal.id) throw "Dual-pin power consumes both tool digital outputs";
       if (use.signalMode == "rs485"
         && (f == "AI2" || f == "AI3")) throw "Tool analog inputs are multiplexed with RS485";
-      if (use.signalMode == "io" && StringTools.startsWith(f,
-        "RS485")) throw "RS485 function requires communication mode";
+      if (use.signalMode == "io" && f.startsWith("RS485")) throw "RS485 function requires communication mode";
     }
   }
   /** Missing supplier facts must not turn into default connector/cable dimensions. */

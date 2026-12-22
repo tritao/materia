@@ -96,7 +96,7 @@ class ArmBlock extends MachineComponent {
 
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
-    item.partNumber = "WORK-" + StringTools.replace(description.toUpperCase(), " ", "-") + "-"
+    item.partNumber = "WORK-" + description.toUpperCase().replace(" ", "-") + "-"
       + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height);
     return item;
   }

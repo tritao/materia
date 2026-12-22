@@ -1343,7 +1343,7 @@ class RobotModelCodec {
   }
 
   static function requireText(value:String, name:String):Void {
-    if (value == null || StringTools.trim(value).length == 0) throw 'RobotModel field $name must not be empty';
+    if (value == null || value.trim().length == 0) throw 'RobotModel field $name must not be empty';
   }
 
 }

@@ -75,8 +75,8 @@ class ZppComponent extends MachineComponent {
   };
   function isLink():Bool return role == "stud-link" || role == "stud-link96";
   function model():String return role == "plate96" ? "TS96-155" : role == "stud96"
-    ? "ps20f" : StringTools.startsWith(role,
-    "ar-") ? "AR155_I" : role == "plate" ? "TS52-108" : role == "stud" ? "ps16f" : "CV15075";
+    ? "ps20f" : role.startsWith("ar-") ? "AR155_I" : role == "plate" ? "TS52-108" : role == "stud"
+    ? "ps16f" : "CV15075";
   static function source(model:String):Shape return sources.get(model, () -> {
     var path = directory() + "/" + model + ".stp";
     if (!std.fs.Files.metadata(path).isOk()) throw "Missing ZPP CAD; run python3 tools/suppliers/zppcnc.py --prepare";
@@ -93,8 +93,7 @@ class ZppComponent extends MachineComponent {
     var pose = (role == "stud" || role == "stud96") ? F.fromRotationMatrix(0,
       0,
       role == "stud" ? -24.638 : -29.083,
-      [0, 0, 1, 0, -1, 0, 1, 0, 0]) : StringTools.startsWith(role,
-      "ar-") ? F.fromRotationMatrix(0,
+      [0, 0, 1, 0, -1, 0, 1, 0, 0]) : role.startsWith("ar-") ? F.fromRotationMatrix(0,
       0,
       0,
       [1, 0, 0, 0, 0, -1, 0, 1, 0]) : F.fromRotationMatrix(0,
@@ -141,8 +140,8 @@ class ZppComponent extends MachineComponent {
       default:
         throw "Unknown ZPP member";
     };
-    var expected = StringTools.startsWith(role,
-      "ar-") ? 7 : (role == "plate96" || role == "stud96" || role == "stud") ? 1 : role == "plate" ? 5 : 99;
+    var expected = role.startsWith("ar-") ? 7 : (role == "plate96" || role == "stud96" || role == "stud") ? 1 : role
+      == "plate" ? 5 : 99;
     var pieces:Array<Shape> = [];
     try {
       if (raw.subshapeCount(CadKit.ShapeKind.Solid) != expected) throw "ZPP solid layout changed";
@@ -168,7 +167,7 @@ class ZppComponent extends MachineComponent {
         var member = v.token("role");
         var product = member == "plate96" ? "TS96-155" : member == "stud96" ? "PS20F"
           : member == "stud-link96" ? "TS96-M10-LINK" : member == "stud-link" ? "TS52-M8-LINK"
-          : StringTools.startsWith(member, "ar-") ? "AR155-I" : member == "plate" ? "TS52-108"
+          : member.startsWith("ar-") ? "AR155-I" : member == "plate" ? "TS52-108"
           : member == "stud" ? "PS16F" : "CV15075";
         return 'ZPP-$product-${member.toUpperCase()}';
       }).procured(_ -> Buy(null, null, null)));

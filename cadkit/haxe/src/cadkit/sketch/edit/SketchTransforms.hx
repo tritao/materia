@@ -214,7 +214,7 @@ class SketchTransforms {
     var entities = [for (entity in set.entities) SketchEntityCopy.needsEqualRadius(entity)
       ? entity.withRadius(solved.radius(entity.id)) : entity];
     var constraints = [for (constraint in draft.viewConstraints()) if (constraint.kind != "fixed"
-      && !StringTools.startsWith(constraint.id, "ext.") && inside(set, constraint)) constraint];
+      && !constraint.id.startsWith("ext.") && inside(set, constraint)) constraint];
     return new SketchClip(points, entities, constraints);
   }
 

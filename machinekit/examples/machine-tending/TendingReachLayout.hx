@@ -65,7 +65,7 @@ class TendingReachLayout {
     for (request in production.transferRequests()) text(requestKey(request));
     text('margin=${CollisionClearance.MARGIN} ' + TendingReach.studyConstants());
     var digest = Sha256.digest(buffer.getBytes()), hex = new StringBuilder();
-    for (index in 0...digest.length) hex.append(StringTools.hex(digest.get(index), 2).toLowerCase());
+    for (index in 0...digest.length) hex.append(std.text.Format.hex(digest.get(index), 2));
     return hex.toString();
   }
 

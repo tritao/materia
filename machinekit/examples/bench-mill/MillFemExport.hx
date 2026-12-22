@@ -79,7 +79,7 @@ class MillFemExport {
     return result;
   }
 
-  static function exportSolid(id:String):Bool return StringTools.startsWith(id, "frame/") || [
+  static function exportSolid(id:String):Bool return id.startsWith("frame/") || [
     "xyStage/saddle",
     "xyStage/table",
     "zAxis/head",
@@ -213,7 +213,7 @@ class MillFemExport {
     materials.sort((a, b) -> Reflect.compare(a.id, b.id));
     var identity:Dynamic = capturedProvenance;
     if (identity == null) identity = {
-      revision: StringTools.trim(command(repository, ["rev-parse", "HEAD"])),
+      revision: command(repository, ["rev-parse", "HEAD"]).trim(),
       trackedDiffSha256: Sha256.digest(std.bytes.Bytes.ofString(command(repository,
         ["diff", "--binary", "HEAD", "--", "machinekit", "cadkit", "projectkit", "haxeon"]))).toHex(),
       exporterSha256: Sha256.digest(std.bytes.Bytes
@@ -299,7 +299,7 @@ class MillFemExport {
     var part = exported.parts.filter(part -> part.id == "casting")[0];
     var packet = {
       source: part,
-      sourceRevision: StringTools.trim(command(root(), ["rev-parse", "HEAD"])),
+      sourceRevision: command(root(), ["rev-parse", "HEAD"]).trim(),
       plate: {
         widthMm: layout.columnWidth,
         thicknessMm: 6.0,
@@ -367,7 +367,7 @@ class MillFemExport {
       var packet = {
         source: source,
         pads: exported.parts.filter(part -> padIds.indexOf(part.id) >= 0),
-        sourceRevision: StringTools.trim(command(root(), ["rev-parse", "HEAD"])),
+        sourceRevision: command(root(), ["rev-parse", "HEAD"]).trim(),
         radiusMm: radius,
         sourcePoseMm: source.poseMm,
         stemHalfWidthMm: layout.columnWidth / 2,

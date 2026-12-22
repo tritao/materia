@@ -251,8 +251,8 @@ class InsertFixtureCad {
     var poses = assembly.solvedPoses(), rootPose = poses.get(root);
     if (rootPose == null) throw 'Missing solved pose for "$root"';
     for (row in assembly.components()) {
-      if (!StringTools.startsWith(row.id,
-        "fixture-clamp-") && plan.sites.filter(site -> row.id == site.id || row.id == ToolingIds.derive("",
+      if (!row.id.startsWith("fixture-clamp-")
+        && plan.sites.filter(site -> row.id == site.id || row.id == ToolingIds.derive("",
         site.id,
         "-washer")).length == 0) continue;
       var rowPose = poses.get(row.id);

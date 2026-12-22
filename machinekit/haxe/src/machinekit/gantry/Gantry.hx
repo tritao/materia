@@ -547,7 +547,7 @@ class Gantry extends AxisBuilder {
       point[2] = bounds.min[2] + 66;
       dimensions[2] = 6;
     }
-    if (StringTools.startsWith(suffix, "Y")) {
+    if (suffix.startsWith("Y")) {
       point[outboardAxis] = (sign < 0 ? bounds.min[outboardAxis] : bounds.max[outboardAxis]) + sign * 7;
       dimensions[outboardAxis] = 20;
       point[2] = bounds.min[2] + 2;
@@ -617,8 +617,8 @@ class Gantry extends AxisBuilder {
       // Give home its own side-facing approach. The two independent
       // sensors remain at their specified Y trip positions; their bored
       // holders no longer occupy the same 10 mm interval.
-      if ((spec.catalogueRackMount || rackMounts.exists(fixed)) && StringTools.startsWith(suffix,
-        "Y") && (kind == "home" || !spec.catalogueRackMount)) normal = [
+      if ((spec.catalogueRackMount || rackMounts.exists(fixed)) && suffix.startsWith("Y")
+        && (kind == "home" || !spec.catalogueRackMount)) normal = [
           suffix == "YLeft" ? -1.0 : 1.0,
           0,
           0
@@ -688,11 +688,11 @@ class Gantry extends AxisBuilder {
         [origin[0], origin[1], overhead],
         origin
       ];
-    } else if ((spec.catalogueRackMount || rackMounts.exists(fixed)) && StringTools.startsWith(suffix, "Y")) {
+    } else if ((spec.catalogueRackMount || rackMounts.exists(fixed)) && suffix.startsWith("Y")) {
       var inboard = suffix == "YLeft" ? 1.0 : -1.0;
       var anchorX = (inboard > 0 ? host.max[0] : host.min[0]) + inboard * half;
       var baseZ = host.max[2] - 2 * half;
-      if (StringTools.endsWith(id, "homeMount")) {
+      if (id.endsWith("homeMount")) {
         // Move inboard before returning along Y, away from the
         // neighbouring negative-limit holder and its root.
         // Short example axes have about 30 mm between home and the negative
@@ -700,7 +700,7 @@ class Gantry extends AxisBuilder {
         // Retain the approved catalogue router's separate return station.
         var anchorY = origin[1] + (spec.catalogueRackMount ? -30 : 30);
         path = [[anchorX, anchorY, baseZ], [origin[0], anchorY, baseZ], [origin[0], anchorY, origin[2]], origin];
-      } else if (StringTools.endsWith(id, "positiveLimitMount")) {
+      } else if (id.endsWith("positiveLimitMount")) {
         // Rise clear of the rear cross-member at a separate anchor
         // station, then cross above it. No low arm through frameBack.
         var anchorY = spec.catalogueRackMount ? origin[1] - 140 : mountBounds(component("frameBack"),
@@ -786,7 +786,7 @@ class Gantry extends AxisBuilder {
       }
       if (!carried || !member.component.hasGeometry()) continue;
       var box:GantryBox;
-      if (head != null && StringTools.startsWith(member.id, "head/")) {
+      if (head != null && member.id.startsWith("head/")) {
         var origin:AssemblyFrame = cast headMountZero;
         box = {
           min: [origin.x - head.radialEnvelopeMm, origin.y - head.radialEnvelopeMm, origin.z - head.axialEnvelopeMm],
@@ -856,8 +856,7 @@ class Gantry extends AxisBuilder {
   }
 
   function mountMotor(id:String, parent:String, face:AssemblyFrame, ?clearanceDiameter:Float):MachineComponent {
-    var motor = spec.motorPart(StringTools.endsWith(id,
-      "Z") ? "z" : StringTools.startsWith(id, "motorY") ? "y" : "x"),
+    var motor = spec.motorPart(id.endsWith("Z") ? "z" : id.startsWith("motorY") ? "y" : "x"),
       mount = AxisMotor.of(motor);
     var plateSize = Math.max(mount.face + 12, clearanceDiameter == null ? 0 : clearanceDiameter + 10);
     var plate = new GantryPlate(drawing(id + "Plate"),
@@ -1175,7 +1174,7 @@ class Gantry extends AxisBuilder {
         // A ball screw is a rolled SFU screw with its maker's standard ends: the coupling grips the turned coupling
         // end and the fixed BK support sits on the fixed journal, whose bore it matches.
         var model =
-          'SFU${Math.round(thread.screwDiameter)}${StringTools.lpad(Std.string(Math.round(thread.lead)), "0", 2)}';
+          'SFU${Math.round(thread.screwDiameter)}${Std.string(Math.round(thread.lead)).padStart(2, "0")}';
         if (ball && machinekit.motion.SfuDrawingScrew.models().indexOf(model)
           < 0) throw 'Ball screw $model has no published standard ends';
         var ends = ball ? machinekit.motion.SfuFamilyData.ends(model) : null;

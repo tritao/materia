@@ -112,7 +112,7 @@ class MillXYStage extends MillGuidedXYStage {
    */
   function declareServices():Void {
     var l = layout, ids = [for (m in components()) m.id];
-    function named(prefix:String):Array<String> return [for (id in ids) if (StringTools.startsWith(id, prefix)) id];
+    function named(prefix:String):Array<String> return [for (id in ids) if (id.startsWith(prefix)) id];
     // Y motor: out of the back.
     var shaft = (l.supplierY ? l.yMotor.rating : l.motor.rating).shaftLength;
     var withdrawal = l.yServiceRear - l.yMotorFace + shaft + l.clearance;

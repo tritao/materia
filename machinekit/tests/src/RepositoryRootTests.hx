@@ -73,8 +73,8 @@ class RepositoryRootTests {
       Sys.putEnv("MATERIA_HZMOTION_ROOT", "");
       Sys.putEnv("MATERIA_ZPP_ROOT", "");
       same(machinekit.milling.ZppComponent.directory().indexOf("/build/suppliers/zppcnc") > 0
-        && StringTools.startsWith(machinekit.milling.ZppComponent.directory(),
-        fake) ? "ok" : machinekit.milling.ZppComponent.directory(),
+        && machinekit.milling.ZppComponent.directory().startsWith(fake)
+        ? "ok" : machinekit.milling.ZppComponent.directory(),
         "ok",
         "zpp library inside the found root");
       Sys.putEnv("MATERIA_HG_REFERENCE", "");

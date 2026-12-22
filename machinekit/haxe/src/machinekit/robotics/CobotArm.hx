@@ -147,14 +147,10 @@ class CobotArm extends MachineAssembly {
     var mass = baseFlange.massProperties().mass + toolFlange.massProperties().mass;
     for (module in modules) mass += module.massProperties().mass + module.gearbox.massProperties().mass;
     for (link in links) mass += link.massProperties().mass;
-    for (entry in components()) if (StringTools.startsWith(entry.id, "toolService") || StringTools.startsWith(entry.id,
-      "wristBolt") || StringTools.startsWith(entry.id,
-      "wristRotor") || StringTools.startsWith(entry.id,
-      "armRotor") || StringTools.startsWith(entry.id,
-      "armBolt") || StringTools.startsWith(entry.id,
-      "shoulder") || StringTools.startsWith(entry.id,
-      "linkCover") || StringTools.startsWith(entry.id,
-      "linkGasket")) mass += entry.component.massProperties().mass;
+    for (entry in components()) if (entry.id.startsWith("toolService") || entry.id.startsWith("wristBolt")
+      || entry.id.startsWith("wristRotor") || entry.id.startsWith("armRotor") || entry.id.startsWith("armBolt")
+      || entry.id.startsWith("shoulder") || entry.id.startsWith("linkCover")
+      || entry.id.startsWith("linkGasket")) mass += entry.component.massProperties().mass;
     return mass;
   }
 

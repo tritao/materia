@@ -127,7 +127,7 @@ class InsertOriginCodec {
 
   static function text(raw:Dynamic, name:String):String {
     var value = CastingRecordCodec.string(raw, name);
-    if (StringTools.trim(value).length == 0
+    if (value.trim().length == 0
       || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid insert origin text: " + name;
     return value;
   }

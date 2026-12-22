@@ -528,7 +528,7 @@ class JointFastenerTests {
     function codes(builder:AxisBuilder,
         ?fittedBefore:Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder>):Array<String> {
       var report = machinekit.assembly.AssemblyIntegrity.check(builder, {fasteners: true, fittedBefore: fittedBefore});
-      return [for (item in report.diagnostics.items) if (StringTools.startsWith(item.code, "fasteners.")) item.code];
+      return [for (item in report.diagnostics.items) if (item.code.startsWith("fasteners.")) item.code];
     }
     check(codes(fitting(0)).length == 0, "bolted down with its holes cut, a clear cover fits: " + codes(fitting(0)));
     // The M5 head stands 5 mm proud of a 6 mm cover (z 6..11): a lid 8 mm above the cover (z 8) sits on it.
@@ -674,13 +674,13 @@ class JointFastenerTests {
       && joint.engagement >= joint.minEngagement - 1e-9, 'support joint ${joint.id}: ${joint.size} x${joint.length}');
     // The six covers add twelve flange joints: 72 screws and 72 head washers, measured before making them standard.
     var flangeJoints =
-      [for (joint in derivation.joints) if (StringTools.startsWith(joint.clampedMember, "cover")) joint];
+      [for (joint in derivation.joints) if (joint.clampedMember.startsWith("cover")) joint];
     var flangeScrews = 0;
     for (joint in flangeJoints) flangeScrews += joint.count;
     check(flangeJoints.length == 12 && flangeScrews == 72,
       'cover flange joints: ${flangeJoints.length}, screws: $flangeScrews');
-    var mounts = [for (joint in derivation.joints) if (StringTools.startsWith(joint.clampedMember, "wall")
-      || StringTools.startsWith(joint.clampedMember, "carrier")) joint];
+    var mounts = [for (joint in derivation.joints) if (joint.clampedMember.startsWith("wall")
+      || joint.clampedMember.startsWith("carrier")) joint];
     var mountScrews = 0;
     for (joint in mounts) mountScrews += joint.count;
     check(mounts.length == 9 && mountScrews == 16 && derivation.dowels.length == 8 && derivation.dowelCount() == 16,
@@ -734,8 +734,8 @@ class JointFastenerTests {
     for (entry in machine.components()) {
       var cuts = entry.component.machinedCuts();
       if (cuts.length > 0) check(Std.isOfType(entry.component, machinekit.milling.MillCasting)
-        || StringTools.startsWith(entry.id, "screwXNearBridge") || StringTools.startsWith(entry.id, "screwXFarBridge")
-        || StringTools.startsWith(entry.id, "screwYStand") || StringTools.startsWith(entry.id, "screwZStand")
+        || entry.id.startsWith("screwXNearBridge") || entry.id.startsWith("screwXFarBridge")
+        || entry.id.startsWith("screwYStand") || entry.id.startsWith("screwZStand")
         || Std.isOfType(entry.component, machinekit.cover.WayCoverMount) || Std.isOfType(entry.component,
         machinekit.cover.WayCoverSection), entry.id + " is machined but is not a casting, support stand or cover part");
       for (hole in cuts) cut += hole.recess == null ? 1 : 2;

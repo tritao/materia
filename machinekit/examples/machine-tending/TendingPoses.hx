@@ -156,7 +156,7 @@ class TendingPoses {
     for (guide in GUIDES) if (guideName(guide) == name) return Guide(guide);
     for (tray in [InfeedTray, OutfeedTray]) {
       var prefix = trayName(tray) + " look-";
-      if (StringTools.startsWith(name, prefix)) {
+      if (name.startsWith(prefix)) {
         var view = Std.parseInt(name.substr(prefix.length));
         if (view == null || view < 0 || view > CALIBRATION_VIEWS || '$prefix$view' != name)
           throw 'Unknown tending pose "$name"';
@@ -164,7 +164,7 @@ class TendingPoses {
       }
     }
     for (suffix in [{text: "-approach", stance: Approach}, {text: "-clearance", stance: Clearance}])
-      if (StringTools.endsWith(name, suffix.text))
+      if (name.endsWith(suffix.text))
         return At(parseSite(name.substr(0, name.length - suffix.text.length)), suffix.stance);
     return At(parseSite(name), Contact);
   }
@@ -173,7 +173,7 @@ class TendingPoses {
   public static function parseSite(name:String):TendingSite {
     if (name == "vise") return Vise;
     if (name == "vise-load") return ViseLoad;
-    for (prefix in ["infeed-", "outfeed-"]) if (StringTools.startsWith(name, prefix)) {
+    for (prefix in ["infeed-", "outfeed-"]) if (name.startsWith(prefix)) {
       var parts = name.substr(prefix.length).split("-");
       var row = parts.length == 2 ? Std.parseInt(parts[0]) : null,
         column = parts.length == 2 ? Std.parseInt(parts[1]) : null;

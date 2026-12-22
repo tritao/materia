@@ -70,7 +70,7 @@ class TendingElectricAccess {
   static final EXACT_QUERY_RESERVE = 0.35;
   static function digest(bytes:Bytes):String {
     var value = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
-    for (i in 0...value.length) out.append(StringTools.hex(value.get(i), 2).toLowerCase());
+    for (i in 0...value.length) out.append(std.text.Format.hex(value.get(i), 2));
     return out.toString();
   }
   static function cp(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy,
@@ -121,7 +121,7 @@ class TendingElectricAccess {
     var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
     return Math.sqrt(dx * dx + dy * dy + dz * dz) <= 20 + MARGIN;
   }
-  static function mechanical(id:String):Bool return id != "powerSupply" && !StringTools.startsWith(id, "driver");
+  static function mechanical(id:String):Bool return id != "powerSupply" && !id.startsWith("driver");
   static function mesh(p:SceneArtifactPart):CollisionGeometry {
     var vertices:Array<Float> = [], indices:Array<Int> = [];
     for (i in 0...p.vertexCount * 3) vertices.push(p.vertices.getDouble(i * 8));
@@ -284,11 +284,11 @@ class TendingElectricAccess {
     if (Sys.args().indexOf("--audit-process") >= 0 && Sys.args().indexOf("--plan-saved")
       < 0) throw "--audit-process requires --plan-saved and a saved proposal report";
     var setback = 0.0;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg,
-      "--tray-setback=")) setback = Std.parseFloat(arg.substr("--tray-setback=".length));
+    for (arg in Sys.args()) if (arg.startsWith("--tray-setback=")) setback =
+      Std.parseFloat(arg.substr("--tray-setback=".length));
     if (!Math.isFinite(setback) || setback < 0 || setback > 80) throw "Tray setback study range is 0 to 80 mm";
     var selectedCase:Null<String> = null;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg, "--case=")) selectedCase = arg.substr("--case=".length);
+    for (arg in Sys.args()) if (arg.startsWith("--case=")) selectedCase = arg.substr("--case=".length);
     var sides = ["a", "b"];
     if (selectedCase != null) {
       var split = selectedCase.split("/");
@@ -304,8 +304,8 @@ class TendingElectricAccess {
     if (selectedCase != null) directory += "-case-" + selectedCase.split("/").join("-");
     std.fs.Files.createDirectory(directory).unwrap();
     var proposalFile = (clearanceFirst ? baseDirectory : directory) + "/report.json";
-    for (arg in Sys.args()) if (StringTools.startsWith(arg,
-      "--proposal-report=")) proposalFile = arg.substr("--proposal-report=".length);
+    for (arg in Sys.args()) if (arg.startsWith("--proposal-report=")) proposalFile =
+      arg.substr("--proposal-report=".length);
     var priorRows:Array<Dynamic> = [];
     if (Sys.args().indexOf("--reuse-endpoints") >= 0) for (folder in [
       "electric-expert-vise",
@@ -462,7 +462,7 @@ class TendingElectricAccess {
         var rendered = find(tool, o.definition);
         // Stock is a solid cuboid: convex/convex signed penetration is reliable.
         // A mesh surface's zero distance cannot distinguish contact from overlap.
-        var geometry = StringTools.endsWith(o.id, "blank-60")
+        var geometry = o.id.endsWith("blank-60")
           ? Convex(cadkit.ConvexHullVertices.fromMesh(rendered.vertices,
           rendered.vertexCount)) : mesh(rendered);
         var object = world.add(toolBody, cp(ts.worldPose(o.id)), geometry);
@@ -570,16 +570,14 @@ class TendingElectricAccess {
           var other = a == active ? b : b == active ? a : "";
           var intentional = contact && other != ""
             && (station.vise ? [for (member in vise.stockContacts()) "cell/mill/mill/vise/" + member].indexOf(other)
-            >= 0 : StringTools.startsWith(other,
-            "cell/" + station.id.substr(0, station.id.lastIndexOf("-", station.id.lastIndexOf("-") - 1)) + "/seat-"));
+            >= 0 : other.startsWith("cell/" + station.id.substr(0,
+            station.id.lastIndexOf("-", station.id.lastIndexOf("-") - 1)) + "/seat-"));
           if (intentional && distance.distance >= -0.02) continue;
-          var member = StringTools.startsWith(a,
-            "tool/" + side + "-") ? a.substr(("tool/" + side + "-").length) : StringTools.startsWith(b,
-            "tool/" + side + "-") ? b.substr(("tool/" + side + "-").length) : "";
-          var fixture = StringTools.startsWith(a, "cell/") ? a : StringTools.startsWith(b, "cell/") ? b : "";
-          var selectedFixture = station.vise ? StringTools.startsWith(fixture,
-            "cell/mill/mill/vise/") : StringTools.startsWith(fixture,
-            "cell/" + station.id.split("-")[0] + "/");
+          var member = a.startsWith("tool/" + side + "-") ? a.substr(("tool/" + side + "-").length)
+            : b.startsWith("tool/" + side + "-") ? b.substr(("tool/" + side + "-").length) : "";
+          var fixture = a.startsWith("cell/") ? a : b.startsWith("cell/") ? b : "";
+          var selectedFixture = station.vise
+            ? fixture.startsWith("cell/mill/mill/vise/") : fixture.startsWith("cell/" + station.id.split("-")[0] + "/");
           var closeMember = ["pgc-140-50",
             "jaw-left", "jaw-right", "finger-left", "finger-right", "blank-60"].indexOf(member) >= 0;
           // Reuse the tending planner's scoped working clearance. Unused tools,
@@ -719,8 +717,7 @@ class TendingElectricAccess {
           var states:Array<TendingElectricPlanner> = [], workingStates:Array<TendingElectricPlanner> = [];
           var prefix = station.vise ? "mill/mill/vise/" : station.id.split("-")[0] + "/";
           var contacts = station.vise ? [for (member in vise.stockContacts()) "mill/mill/vise/" + member]
-            : [for (o in fs.definition.occurrences) if (StringTools.startsWith(o.id,
-            prefix + "seat-")) o.id];
+            : [for (o in fs.definition.occurrences) if (o.id.startsWith(prefix + "seat-")) o.id];
           var work = new TendingElectricApproach(station.id,
             row.side,
             row.wrist,
@@ -800,7 +797,7 @@ class TendingElectricAccess {
           }
           var approachSeconds = Sys.time() - started;
           // A blocked mandatory approach makes free-space search unnecessary.
-          var guarded = reason != null && StringTools.startsWith(reason, "intended stock/fixture contact");
+          var guarded = reason != null && reason.startsWith("intended stock/fixture contact");
           var key = station.vise ? "door-open" : "door-closed", transport = transportWorlds.get(key);
           if (transport == null) {
             var envelopeState = new AssemblyState(ts.definition, ts.record());
@@ -825,8 +822,7 @@ class TendingElectricAccess {
           }
           var proposals:Array<Array<Array<Float>>> = [], savedRoutes = transportRoutes.get(key);
           for (saved in savedRoutes) proposals.push(saved.concat([row.routeQ[0].copy()]));
-          for (pose in layout.poses) if (pose.name == "outside staging" || StringTools.endsWith(pose.name,
-            "-clearance")) {
+          for (pose in layout.poses) if (pose.name == "outside staging" || pose.name.endsWith("-clearance")) {
             var q = pose.position.copy();
             for (j in [0, 5]) for (offset in [-2 * Math.PI, 2 * Math.PI]) {
               var limits = manipulator.group.limitsOf(j), value = q[j] + offset;
@@ -970,8 +966,7 @@ class TendingElectricAccess {
               if (!space.edge(row.routeQ[i], row.routeQ[i - 1])) {
                 var failure = space.lastEdgeReason;
                 if (failure == null) failure = space.invalid(row.routeQ[i - 1]);
-                if (failure != null && StringTools.startsWith(failure,
-                  "intended stock/fixture contact")) guardedEdges.push(i);
+                if (failure != null && failure.startsWith("intended stock/fixture contact")) guardedEdges.push(i);
                 else {
                   exitFailure = failure == null ? "continuous withdrawal edge could not be proven clear" : failure;
                   exitFailed = i;

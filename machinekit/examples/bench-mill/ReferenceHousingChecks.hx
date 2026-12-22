@@ -38,7 +38,7 @@ class ReferenceHousingChecks {
   /** 0 when the cut has no wall requirement (faces, contours, supplier features). */
   static function minimumWall(feature:HousingFeature):Float {
     if (feature.section.length == 0) return 0;
-    if (StringTools.startsWith(feature.kind, "form-tap")) return MIN_LIGAMENT;
+    if (feature.kind.startsWith("form-tap")) return MIN_LIGAMENT;
     return switch (feature.kind) {
       case "precision-bore" | "bore" | "pocket" | "hole":
         MIN_WALL;
@@ -68,8 +68,8 @@ class ReferenceHousingChecks {
     near(ReferenceHousing.FRONT - ReferenceHousing.REAR, 85, 1e-9, "drum length between output and rear cover faces");
     near(-ReferenceHousing.SOCKET_FLOOR, 39, 1e-9, "socket floor 39 ± 0.05 from the drum axis (drawing)");
     near(2 * ReferenceHousing.SOCKET_RADIUS, 58, 1e-9, "link socket Ø58 G7 (drawing)");
-    var cbores = [for (f in housing.features) if (StringTools.startsWith(f.id, "link-cbore")) f];
-    var csks = [for (f in housing.features) if (StringTools.startsWith(f.id, "link-csk")) f];
+    var cbores = [for (f in housing.features) if (f.id.startsWith("link-cbore")) f];
+    var csks = [for (f in housing.features) if (f.id.startsWith("link-csk")) f];
     check(cbores.length == 11 && csks.length == 3, "ZeroErr link pattern: 11 counterbored + 3 countersunk M3");
 
     var volume = part.volume();

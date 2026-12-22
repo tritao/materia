@@ -193,7 +193,7 @@ class DiskStore {
 
   function entries():Array<String> {
     return switch std.fs.Files.list(directory) {
-      case Ok(list): [for (entry in list) if (StringTools.endsWith(entry.name, ".memo")) entry.name];
+      case Ok(list): [for (entry in list) if (entry.name.endsWith(".memo")) entry.name];
       case Err(_): [];
     };
   }

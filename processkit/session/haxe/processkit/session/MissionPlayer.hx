@@ -838,7 +838,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       // forces only the plate's future carrier. Preserve each descendant's own measured geometry.
       for (_ in 0...(objects.length + 1)) {
         if (current == null) return null;
-        var name = StringTools.startsWith(current.id, "project:") ? current.id.substr(8) : current.id;
+        var name = current.id.startsWith("project:") ? current.id.substr(8) : current.id;
         var forcedMap = forcedCarriers;
         var forced = forcedMap == null ? null : forcedMap.get(name);
         if (forced != null) return forced;
@@ -892,7 +892,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         }
       }
     }
-    for (entry in objects) if (StringTools.startsWith(entry.id, "project:")) {
+    for (entry in objects) if (entry.id.startsWith("project:")) {
       if (captured.includes(entry.id.substr(8))) continue;
       var part = assemblyParts.get(entry.id);
       if (part == null || part.pieces.length == 0) continue;
@@ -904,7 +904,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         entry.object.motion == nativekit.sim.MotionType.Static ? CollisionOwner.Fixture : CollisionOwner.Loose);
     }
     for (entry in objects) {
-      var name = StringTools.startsWith(entry.id, "project:") ? entry.id.substr(8) : entry.id;
+      var name = entry.id.startsWith("project:") ? entry.id.substr(8) : entry.id;
       if (captured.includes(name) || ignored.indexOf(name) >= 0) continue;
       var vertices = entry.object.shape.convexVertices();
       if (vertices.length == 0) {

@@ -158,10 +158,9 @@ import tests.RobotWorldTestSupport.throws;
     var v3 = loads(legacy);
     check(v3.indexOf("Unsupported robot deployment schema version") >= 0,
       "old deployments have one schema rejection: " + v3);
-    var v4 = loads(StringTools.replace(legacy, "\"schemaVersion\": 3", "\"schemaVersion\": 4"));
+    var v4 = loads(legacy.replace("\"schemaVersion\": 3", "\"schemaVersion\": 4"));
     check(v4.indexOf("Unsupported robot deployment schema version") >= 0, "v4 uses the same schema rejection");
-    var withFingerprint = loads(StringTools.replace(std.fs.Files.readText(fixture + "deployment.json").unwrap(),
-      "\"controller\"",
+    var withFingerprint = loads(std.fs.Files.readText(fixture + "deployment.json").unwrap().replace("\"controller\"",
       "\"fingerprint\""));
     check(withFingerprint.indexOf("fingerprint is gone") >= 0, "a v5 file with a fingerprint is rejected");
     var unwired = jsonObject(std.fs.Files.readText(fixture + "deployment.json").unwrap());

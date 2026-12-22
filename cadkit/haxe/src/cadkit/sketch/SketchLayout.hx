@@ -48,7 +48,7 @@ class SketchLayout {
     // Constraints whose ids start with "ext." hold model geometry in place (see `ExternalGeometry`): they count in the solve and
     // are never reported, like an arc's own rows.
     for (constraint in constraintList)
-      if (StringTools.startsWith(constraint.id, "ext."))
+      if (constraint.id.startsWith("ext."))
         internalIds.set(constraint.id, true);
     solveTolerance = sketch.settings.tolerance;
     var count = 0;
@@ -119,7 +119,7 @@ class SketchLayout {
 
   /** Checks settings, points, entities and constraint values (references are checked by evaluating once). */
   public function validate():Void {
-    if (sketch.units == null || StringTools.trim(sketch.units) == "")
+    if (sketch.units == null || sketch.units.trim() == "")
       throw invalid("sketch units must be nonempty", []);
     if (!Math.isFinite(sketch.settings.tolerance) || sketch.settings.tolerance <= 0
       || !Math.isFinite(sketch.settings.rankTolerance) || sketch.settings.rankTolerance <= 0

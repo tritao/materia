@@ -50,8 +50,7 @@ class HobberEnclosureFit {
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
   public static function external(id:String):Bool return id == "electricalPanel"
-    || id == "powerSupply" || StringTools.endsWith(id,
-    "-driver");
+    || id == "powerSupply" || id.endsWith("-driver");
   public static function fit(machine:FlexsplineHobber):{
     layout:EnclosureLayout,
     samples:Int,

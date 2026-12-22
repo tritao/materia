@@ -43,8 +43,8 @@ import materia.assembly.AssemblyFrames as F;
       }
       if (kind == "column") {
         check(cuts.length == 3
-          && cuts.filter(feature -> feature.kind == ServiceOpening && StringTools.startsWith(feature.id,
-          "head-recess-")).length == 3,
+          && cuts.filter(feature -> feature.kind == ServiceOpening && feature.id.startsWith("head-recess-")).length
+          == 3,
           "The column is solid apart from its declared head recess");
       } else {
         var drive = cuts.filter(feature -> feature.id == "pocket-driveRibRear-leftWebInside-floor")[0];
@@ -92,7 +92,7 @@ import materia.assembly.AssemblyFrames as F;
         check(Math.abs(point.x - expectedX) + Math.abs(point.y - expectedY) < 1e-7,
           "Original lifting service X/Y centre does not move: " + point.id);
       }
-      var additional = points.filter(point -> StringTools.startsWith(point.id, "liftAdditional"));
+      var additional = points.filter(point -> point.id.startsWith("liftAdditional"));
       check(additional.length == 2, "The source retains exactly two additional lifting points");
       check(kind == Plinth ? Math.abs(additional[0].x - additional[1].x) < 1e-7
         && Math.abs(additional[0].y + additional[1].y) < 1e-7 : Math.abs(additional[0].x + additional[1].x) < 1e-7

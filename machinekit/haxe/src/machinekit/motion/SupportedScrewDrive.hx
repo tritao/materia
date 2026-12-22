@@ -85,7 +85,7 @@ class SupportedScrewDrive {
     if (!Math.isFinite(couplingSeat)
       || couplingSeat <= 0) throw "Screw-drive coupling seat must be finite and positive";
     var profile = fixed.spec.endProfile;
-    if (profile == null || !StringTools.startsWith(profile, "C-")) throw "Screw drive needs a C-profile fixed mount";
+    if (profile == null || !profile.startsWith("C-")) throw "Screw drive needs a C-profile fixed mount";
     endProfile = profile.substr(2);
     if (fixed.spec.oppositeSupport
       != floating.spec.model) throw "Floating support must be the fixed mount's opposite support";
@@ -98,7 +98,7 @@ class SupportedScrewDrive {
       couplingLength,
       couplingClamps);
     var bearing = floating.bearing;
-    if (!StringTools.endsWith(bearing, "ZZ")) throw "Floating support needs a shielded deep-groove bearing";
+    if (!bearing.endsWith("ZZ")) throw "Floating support needs a shielded deep-groove bearing";
     floatingEnd = HzMotionDrawingScrew.floatingEndFor(endProfile) - DeepGrooveBearing.catalog().get(bearing.substr(0,
       bearing.length - 2)).width / 2;
     var holes = floating.footHoles();

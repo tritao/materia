@@ -64,10 +64,8 @@ class DrawingSvgExporter {
   }
 
   static function xml(value:String):String {
-    var escaped = StringTools.replace(StringTools.replace(StringTools.replace(value, "&", "&amp;"), "<", "&lt;"),
-      ">",
-      "&gt;");
-    return StringTools.replace(escaped, '"', "&quot;");
+    var escaped = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    return escaped.replace('"', "&quot;");
   }
   static function fmt(value:Float):String return Std.string(Math.round(value * 1000) / 1000);
 }

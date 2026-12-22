@@ -25,7 +25,7 @@ class StepperOnlineMotorChecks {
     if (root == null) throw "Set MATERIA_ROOT";
     var path = root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step";
     var bytes = std.fs.Files.read(path).unwrap(), sha = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
-    for (i in 0...sha.length) hex.append(StringTools.hex(sha.get(i), 2).toLowerCase());
+    for (i in 0...sha.length) hex.append(std.text.Format.hex(sha.get(i), 2));
     check(hex.toString() == StepperOnline23Geometry.REFERENCE_SHA256, "Only the pinned reference can qualify geometry");
     var s = Shape.importStep(root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step");
     var b = s.bounds(), lo = b.get_min(), hi = b.get_max();

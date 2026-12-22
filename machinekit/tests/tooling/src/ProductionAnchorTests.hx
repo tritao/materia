@@ -254,8 +254,8 @@ class ProductionAnchorTests {
           if (xy == null) throw "Hatch source position needs the mill XY layout";
           check(Math.abs(Math.abs(service.x) - 75) < 1e-8 && Math.abs(service.y
             - (xy.yServiceRear + 2 - frame.layout.columnCentreY)) < 1e-8
-            && Math.abs(service.z - ((StringTools.endsWith(row.id,
-            "Lower") ? xy.yHatchLowerZ : xy.yHatchUpperZ) - frame.layout.railPlane)) < 1e-8,
+            && Math.abs(service.z
+            - ((row.id.endsWith("Lower") ? xy.yHatchLowerZ : xy.yHatchUpperZ) - frame.layout.railPlane)) < 1e-8,
             "enlarging the source hatch insert retains its existing service-face hole position: " + row.id);
         }
         check(switch row.part.insertSpec().anchorage {

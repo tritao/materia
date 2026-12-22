@@ -252,7 +252,7 @@ class DocumentModelingSmoke {
     // Serialized rules and dependencies must reject malformed input.
     failed = false;
     try {
-      var bad = DocumentCodec.decode(StringTools.replace(serialized, '"position":"max"', '"position":"unknown"'));
+      var bad = DocumentCodec.decode(serialized.replace('"position":"max"', '"position":"unknown"'));
       bad.close();
     } catch (error:Dynamic) {
       failed = true;
@@ -260,9 +260,7 @@ class DocumentModelingSmoke {
     check(failed, "invalid serialized selector");
     failed = false;
     try {
-      var bad = DocumentCodec.decode(StringTools.replace(serialized,
-        '"sections":[2,3]',
-        '"sections":[2,999]'));
+      var bad = DocumentCodec.decode(serialized.replace('"sections":[2,3]', '"sections":[2,999]'));
       bad.close();
     } catch (error:Dynamic) {
       failed = true;

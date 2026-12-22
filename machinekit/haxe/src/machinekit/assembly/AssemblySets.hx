@@ -55,7 +55,7 @@ class AssemblySets {
       for (token in tokens) if (identity.indexOf(token) >= 0) return true;
       return false;
     }
-    var standardFastener = StringTools.startsWith(identity, "machinekit.standard.") && has([
+    var standardFastener = identity.startsWith("machinekit.standard.") && has([
       "screw",
       "nut",
       "washer",

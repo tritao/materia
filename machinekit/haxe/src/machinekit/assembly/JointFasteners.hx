@@ -1114,7 +1114,7 @@ class JointFasteners {
    * cylinder's faces are named strongly under it (`HoleSpec.name`).
    */
   public static function cutName(joint:String, hole:Int, role:String):String {
-    var id = StringTools.replace(StringTools.replace(StringTools.replace(joint, " -> ", ".."), " ~ ", ".."), "#", ".");
+    var id = joint.replace(" -> ", "..").replace(" ~ ", "..").replace("#", ".");
     var out = new StringBuilder();
     for (i in 0...id.length) {
       var c = id.charCodeAt(i);

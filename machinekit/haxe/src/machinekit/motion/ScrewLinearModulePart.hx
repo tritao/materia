@@ -75,9 +75,9 @@ class ScrewLinearModulePart extends MachineComponent {
       >= padBounds(spec, role == "fixedPad" ? "fixed" : "floating").maxY * 2)[0], 3) : role == "scaleHeadCarrier"
       ? GroundStock.bar(headCarrierStockWidth(spec),
       GroundStock.atLeast("flat bar", spec.carriageBottom() - headCarrierBottom(spec)))
-      : StringTools.startsWith(role, "wall") ? GroundStock.bar(Math.max(spec.wallWidth, spec.wallHeight),
+      : role.startsWith("wall") ? GroundStock.bar(Math.max(spec.wallWidth, spec.wallHeight),
       Math.min(spec.wallWidth, spec.wallHeight))
-      : StringTools.startsWith(role, "stop") ? GroundStock.bar(60, 20)
+      : role.startsWith("stop") ? GroundStock.bar(60, 20)
       : role == "nutCarrier" ? GroundStock.bar(spec.carrierWidth, spec.carrierThickness)
       : GroundStock.plate(GroundStock.STEEL, role == "carriage" ? spec.carriageThickness : spec.baseThickness);
     return ManufacturingRoute.groundStock(stock, [{
@@ -104,7 +104,7 @@ class ScrewLinearModulePart extends MachineComponent {
   });
   function isScaleSpacer():Bool return role == "scaleSpacer";
   function isPad():Bool return role == "fixedPad" || role == "floatingPad";
-  function side():Int return StringTools.endsWith(role, "Left") ? -1 : 1;
+  function side():Int return role.endsWith("Left") ? -1 : 1;
   public function carrierFace(into:Float):AssemblyFrame return BoltedFace.frameOf({
     x: spec.centre + spec.carrierThickness / 2,
     y: 0.0,
@@ -121,7 +121,7 @@ class ScrewLinearModulePart extends MachineComponent {
   public static function carrierPins():Array<BoltHole> return [{x: 0.0, y: -20.0}, {x: 0.0, y: 20.0}];
   public static function carrierBolts():Array<BoltHole> return [{x: 0.0, y: -33.0}, {x: 0.0, y: 33.0}];
   public function stopCentre():{x:Float, y:Float} {
-    var front = StringTools.startsWith(role, "stopFront"), half = spec.stroke / 2 + spec.overtravel;
+    var front = role.startsWith("stopFront"), half = spec.stroke / 2 + spec.overtravel;
     return {x: spec.centre + (front ? -1 : 1) * (half + spec.carrierThickness / 2 + 20), y: 42.0};
   }
   override public function fasteningFaces():Array<BoltedFace> {
@@ -143,14 +143,14 @@ class ScrewLinearModulePart extends MachineComponent {
       for (side in [-1, 1]) faces.push(BoltedFace.drilledToSuit("wall" + side,
         plane(s.carriageCentre, s.wallY(side), s.baseThickness, -1), s.baseMax - s.baseMin, s.wallWidth, 12,
         s.baseThickness, BoltedFace.ThreadMaterial.Steel, "M6", true));
-      for (r in ROLES) if (StringTools.startsWith(r, "stop")) {
+      for (r in ROLES) if (r.startsWith("stop")) {
         var temporary = new ScrewLinearModulePart(s.values().setToken("role", r)), p = temporary.stopCentre();
         faces.push(BoltedFace.drilledToSuit(r, plane(p.x, p.y, s.baseThickness, -1), 40, 20, 12, s.baseThickness,
           BoltedFace.ThreadMaterial.Steel, "M6", true));
       }
       faces.push(BoltedFace.drilledToSuit("host", plane((s.baseMin + s.baseMax) / 2, 0, 0, 1), s.baseMax - s.baseMin,
         s.baseWidth, 12, s.baseThickness, BoltedFace.ThreadMaterial.Steel, "M8"));
-    } else if (StringTools.startsWith(role, "wall")) {
+    } else if (role.startsWith("wall")) {
       var y = s.wallY(side()), screw = machinekit.standard.SocketHeadCapScrew.catalog().get("M6");
       faces.push(BoltedFace.clamped("stock-base", plane(s.carriageCentre, y, s.baseThickness, 1),
         [for (x in s.wallBolts()) {
@@ -255,12 +255,12 @@ class ScrewLinearModulePart extends MachineComponent {
           x: x - s.carriageCentre,
           y: 0.0
         }], 4, 6));
-    } else if (StringTools.startsWith(role, "wall")) faces.push(new PinnedFace("base",
+    } else if (role.startsWith("wall")) faces.push(new PinnedFace("base",
       plane(s.carriageCentre, s.wallY(side()), s.baseThickness, 1), [for (x in s.wallPins()) {
         x: x - s.carriageCentre,
         y: 0.0
       }], 4, 6));
-    else if (StringTools.startsWith(role, "stop")) {
+    else if (role.startsWith("stop")) {
       var p = stopCentre();
       faces.push(new PinnedFace("base", plane(p.x, p.y, s.baseThickness, 1), [{x: 0.0, y: -4.0}, {x: 0.0, y: 4.0}], 4,
         6));
@@ -342,7 +342,7 @@ class ScrewLinearModulePart extends MachineComponent {
       return b.label(b.holes(b.boxBetween(p.minX, p.maxX, p.minY, p.maxY, s.baseThickness,
         s.baseThickness + s.supportLift), holes), "Support pad");
     }
-    if (StringTools.startsWith(role, "wall")) return b.label(b.boxBetween(s.baseMin, s.baseMax,
+    if (role.startsWith("wall")) return b.label(b.boxBetween(s.baseMin, s.baseMax,
       s.wallY(side()) - s.wallWidth / 2, s.wallY(side()) + s.wallWidth / 2,
       s.baseThickness, s.baseThickness + s.wallHeight), "Wall");
     if (role == "carriage") return b.label(b.boxBetween(s.carriageCentre - s.carriageLength / 2,

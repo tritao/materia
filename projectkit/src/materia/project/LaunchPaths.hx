@@ -20,7 +20,7 @@ class LaunchPaths {
   /** Lexically normalizes `path`, collapsing `.` and `..` segments without touching the filesystem. */
   public static function normalize(path:String):String {
     var normalized = Path.of(path).toString();
-    var absolute = StringTools.startsWith(normalized, "/");
+    var absolute = normalized.startsWith("/");
     var stack:Array<String> = [];
     for (part in normalized.split("/")) {
       if (part == "" || part == ".") continue;
@@ -38,7 +38,7 @@ class LaunchPaths {
     if (path == null || path == "") return "";
     var absolute = Path.of(path).isAbsolute() ? path : Path.of(invokedFrom()).join(path).toString();
     var result = normalize(absolute);
-    while (result.length > 1 && StringTools.endsWith(result, "/")) result = result.substr(0, result.length - 1);
+    while (result.length > 1 && result.endsWith("/")) result = result.substr(0, result.length - 1);
     return result;
   }
 

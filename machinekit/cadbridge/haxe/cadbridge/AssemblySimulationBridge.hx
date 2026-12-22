@@ -246,7 +246,7 @@ class AssemblySimulationBridge {
   static function selectRobot(definition:AssemblyDefinition, root:String):AssemblyDefinition {
     var prefix = root + "/";
     var inside = new Map<String, Bool>();
-    for (occurrence in definition.occurrences) if (StringTools.startsWith(occurrence.id, prefix))
+    for (occurrence in definition.occurrences) if (occurrence.id.startsWith(prefix))
       inside.set(occurrence.id,
       true);
     if ([for (id in inside.keys()) id].length == 0) throw 'Mobile robot "$root" has no occurrences';

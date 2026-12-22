@@ -103,7 +103,7 @@ class ConfigurableAxisChecks {
     Sys.println("Second supplier axis passed all travel states");
     var state = new AssemblyState(loaded.definition());
     for (h in axis.hardware) {
-      var clamp = StringTools.startsWith(h.interfacePair, "coupling/");
+      var clamp = h.interfacePair.startsWith("coupling/");
       check(clamp ? h.engagement > 0
         && h.engagement < 1 : h.engagement >= h.minimumEngagement && h.engagement <= h.availableDepth,
         "Second configuration screw engagement " + h.id);

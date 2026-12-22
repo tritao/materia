@@ -66,8 +66,8 @@ class TendingElectricRuntimeProfile {
     var placing:Dynamic = null;
     if (Reflect.hasField(row.guardLimits, "beforeRelease") && row.guardLimits.beforeRelease != null) {
       var policy:Dynamic = row.guardLimits.beforeRelease, t:Float = policy.entryFraction;
-      if (!StringTools.startsWith(Std.string(row.station),
-        "outfeedTray-") || !Math.isFinite(t) || t < 0 || t >= 1 || policy.returnCorridorClear
+      if (!Std.string(row.station).startsWith("outfeedTray-") || !Math.isFinite(t) || t < 0 || t >= 1
+        || policy.returnCorridorClear
         != true) throw "Support placement requires a reviewed final-segment subset and return";
       var last:Dynamic = incoming[incoming.length - 1], a:Array<Float> = cast last.from, b:Array<Float> = cast last.to;
       var entry = [for (j in 0...6) a[j] + t * (b[j] - a[j])], prefix = incoming.slice(0, incoming.length - 1);
@@ -92,7 +92,7 @@ class TendingElectricRuntimeProfile {
       placing: placing,
       registration: Reflect.hasField(row.guardLimits, "beforePickup") ? row.guardLimits.beforePickup : null,
       clamping: row.station == "vise-load" ? row.guardLimits.afterClamp : null,
-      doorPolicy: StringTools.startsWith(Std.string(row.station), "vise-") ? "confirmed open" : "confirmed closed",
+      doorPolicy: Std.string(row.station).startsWith("vise-") ? "confirmed open" : "confirmed closed",
       park: transfer[0].copy(),
       simulationOnly: true,
       ordinaryMissionCompatible: false,

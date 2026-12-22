@@ -173,7 +173,7 @@ class TwinRailScrewAxis extends MachineAssembly {
       4);
     bolt("clampA", "M4", 10, "coupling", F.alongY(0, 12.5, 6, 0, 1, 0), 9.825, 10, "coupling/motor shaft contact");
     bolt("clampB", "M4", 8, "coupling", F.alongY(0, 12.5, 34, 0, 1, 0), 7.5, 8, "coupling/screw shaft contact");
-    for (h in hardware) if (!StringTools.startsWith(h.interfacePair, "coupling/") && (h.engagement < h.minimumEngagement
+    for (h in hardware) if (!h.interfacePair.startsWith("coupling/") && (h.engagement < h.minimumEngagement
       || h.engagement > h.availableDepth)) throw "Incompatible axis screw engagement: " + h.id;
   }
   function attach(id:String, part:MachineComponent, parent:String, pose:AssemblyFrame):Void {

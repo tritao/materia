@@ -25,7 +25,7 @@ class Definition implements Observable {
       inputs:Array<DefinitionInput>,
       outputs:Array<DefinitionOutput>,
       ?subgraph:DefinitionSubgraph) {
-    if (name == null || StringTools.trim(name) == "") throw new ParametricError("definition name must not be empty");
+    if (name == null || name.trim() == "") throw new ParametricError("definition name must not be empty");
     this.document = document;
     this.id = id;
     this.name = name;

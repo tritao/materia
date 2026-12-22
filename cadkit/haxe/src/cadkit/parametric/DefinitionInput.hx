@@ -19,7 +19,7 @@ class DefinitionInput implements Observable {
       ?allowedValues:Array<String>,
       editedByUser:Bool = false) {
     if (name == null
-      || StringTools.trim(name) == "") throw new ParametricError("definition input name must not be empty");
+      || name.trim() == "") throw new ParametricError("definition input name must not be empty");
     this.name = name;
     this.kind = switch kind {
       case TypedProperty.TypeBoolean, TypedProperty.TypeInteger, TypedProperty.TypeText, TypedProperty.TypeToken:

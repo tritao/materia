@@ -731,7 +731,7 @@ class AssemblyIntegrity {
     ]) {
       if (rule.faces != null && rule.faces.indexOf(joint.clampedFace) < 0
         && rule.faces.indexOf(joint.receivingFace) < 0) continue;
-      var matches = StringTools.endsWith(rule.member, "/") ? StringTools.startsWith(member, rule.member) : member
+      var matches = rule.member.endsWith("/") ? member.startsWith(rule.member) : member
         == rule.member;
       if (matches && (rule.fastened.indexOf(joint.clampedMember) >= 0
         || rule.fastened.indexOf(joint.receivingMember) >= 0)) diagnostics.error("fasteners.order",
@@ -784,7 +784,7 @@ class AssemblyIntegrity {
     for (rule in fittedBefore) {
       if (rule.faces != null && rule.faces.indexOf(joint.clampedFace) < 0
         && rule.faces.indexOf(joint.receivingFace) < 0) continue;
-      var matches = StringTools.endsWith(rule.member, "/") ? StringTools.startsWith(id, rule.member) : id
+      var matches = rule.member.endsWith("/") ? id.startsWith(rule.member) : id
         == rule.member;
       if (matches && (rule.fastened.indexOf(joint.clampedMember) >= 0
         || rule.fastened.indexOf(joint.receivingMember) >= 0)) return true;

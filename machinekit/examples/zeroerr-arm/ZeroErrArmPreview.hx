@@ -135,8 +135,8 @@ class ZeroErrArmPreview {
       "joint5-stator",
       "joint5-rotor"
     ];
-    for (entry in arm.components()) if (StringTools.endsWith(entry.id,
-      "-outputSpigot") && probes.indexOf(entry.id) < 0) probes.push(entry.id);
+    for (entry in arm.components()) if (entry.id.endsWith("-outputSpigot")
+      && probes.indexOf(entry.id) < 0) probes.push(entry.id);
     if (straight()) for (id in ["forearm-proximal",
       "forearm-distal", "forearm-proximal-cover", "forearm-distal-cover"]) probes.push(id);
     for (q in poses) {
@@ -188,8 +188,8 @@ class ZeroErrArmPreview {
       "joint6-rotor",
       "toolFlange"
     ];
-    for (entry in arm.components()) if (StringTools.endsWith(entry.id,
-      "-outputSpigot") && ids.indexOf(entry.id) < 0) ids.push(entry.id);
+    for (entry in arm.components()) if (entry.id.endsWith("-outputSpigot")
+      && ids.indexOf(entry.id) < 0) ids.push(entry.id);
     if (straight()) for (id in ["forearm-proximal",
       "forearm-distal", "forearm-proximal-cover", "forearm-distal-cover"]) ids.push(id);
     var entries = [for (id in ids)[for (e in arm.components()) if (e.id == id) e][0]];
@@ -251,13 +251,13 @@ class ZeroErrArmPreview {
     }
     var shard = 0, shards = 1;
     for (arg in Sys.args()) {
-      if (StringTools.startsWith(arg, "--shard=")) shard = Std.parseInt(arg.substr(8));
-      if (StringTools.startsWith(arg, "--shards=")) shards = Std.parseInt(arg.substr(9));
+      if (arg.startsWith("--shard=")) shard = Std.parseInt(arg.substr(8));
+      if (arg.startsWith("--shards=")) shards = Std.parseInt(arg.substr(9));
     }
     if (shards < 1 || shard < 0 || shard >= shards) throw "Invalid motion screen shard";
     samples = [for (i in 0...samples.length) if (i % shards == shard) samples[i]];
     var custom = false, poseFile:Null<String> = null;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg, "--pose-file=")) {
+    for (arg in Sys.args()) if (arg.startsWith("--pose-file=")) {
       poseFile = arg.substr(12);
       var rows:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(poseFile).unwrap());
       custom = true;
@@ -324,8 +324,7 @@ class ZeroErrArmPreview {
         var placed:Array<Null<Part>> = [for (_ in entries) null];
         try {
           for (i in 0...entries.length) for (j in i + 1...entries.length) {
-            if (coversOnly && !StringTools.endsWith(entries[i].id, "-cover") && !StringTools.endsWith(entries[j].id,
-              "-cover")) continue;
+            if (coversOnly && !entries[i].id.endsWith("-cover") && !entries[j].id.endsWith("-cover")) continue;
             var key = entries[i].id + "/" + entries[j].id;
             var fixedPair = roots.get(entries[i].id) == roots.get(entries[j].id);
             if (fixedPair && fixedVolumes.exists(key)) {
@@ -457,7 +456,7 @@ class ZeroErrArmPreview {
     std.fs.Files.write(stem + ".scene", artifact).unwrap();
     std.fs.Files.write(stem + ".mtrg", artifact).unwrap();
     var hash = std.crypto.Sha256.digest(artifact), hex = new StringBuilder();
-    for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     std.fs.Files.writeText(stem + ".provenance.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         artifactSha256: hex.toString(),
@@ -501,7 +500,7 @@ class ZeroErrArmPreview {
     var record:Dynamic = cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(directory + "-geometry.provenance.json").unwrap());
     var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
-    for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     var layout = StraightArmPreparation.paths().layoutPath;
     if (Std.string(record.artifactSha256) != hex.toString()
       || Std.string(record.layoutSha256)
@@ -520,7 +519,7 @@ class ZeroErrArmPreview {
     bytes = SceneArtifact.encode(scene);
     hash = std.crypto.Sha256.digest(bytes);
     hex = new StringBuilder();
-    for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     std.fs.Files.write(directory + ".mtrg", bytes).unwrap();
     std.fs.Files.write(directory + ".scene", bytes).unwrap();
     std.fs.Files.writeText(directory + ".provenance.json",

@@ -139,7 +139,7 @@ class MillWayCoverChecks {
     check(screwFindings.length == 0,
       "the cover flange screws fit: " + [for (item in screwFindings) item.message].join("; "));
     var flangeJoints =
-      [for (joint in derived.joints) if (StringTools.startsWith(joint.clampedMember, "cover")) joint].length;
+      [for (joint in derived.joints) if (joint.clampedMember.startsWith("cover")) joint].length;
     check(flangeJoints == 2 * covers.length,
       'each cover has a fixed and a moving flange bolted on, found $flangeJoints flange joints');
     var mounts =
@@ -168,12 +168,12 @@ class MillWayCoverChecks {
     check(declared == 1, "one guarded channel is declared");
     // The BOM: a cover is one line (the whole cover is one purchase) and the wipers another.
     var lines = mill.billOfMaterials().lines();
-    var coverLines = [for (line in lines) if (StringTools.startsWith(line.partNumber, "WAYCOVER-")
-      && !StringTools.endsWith(line.partNumber, "-M")) line];
+    var coverLines = [for (line in lines) if (line.partNumber.startsWith("WAYCOVER-")
+      && !line.partNumber.endsWith("-M")) line];
     var coverQuantity = 0;
     for (line in coverLines) coverQuantity += line.quantity;
     check(coverQuantity == covers.length, 'six covers are bought, the BOM has $coverQuantity');
-    var wipers = [for (line in lines) if (StringTools.startsWith(line.partNumber, "WIPER-")) line];
+    var wipers = [for (line in lines) if (line.partNumber.startsWith("WIPER-")) line];
     check(wipers.length == 1 && wipers[0].quantity == 24, "24 block end wipers on the twelve guide blocks");
     Sys.println("mill way covers: six covers fit, reach, sweep clear, bolt on and drain; BOM has the covers and 24 wipers");
   }

@@ -24,7 +24,7 @@ class TendingElectricApproach {
     this.station = station;
     this.side = side;
     this.targetWrist = targetWrist;
-    var pick = !isTransport && (station == "vise-seat" || StringTools.startsWith(station, "infeedTray-"));
+    var pick = !isTransport && (station == "vise-seat" || station.startsWith("infeedTray-"));
     var fixedStock = isWithdrawal ? !pick : pick;
     stockOwner = fixedStock ? Fixture : Held("electric-arm", flangeLink);
     jawOpeningMm = fixedStock ? 25 : 17;

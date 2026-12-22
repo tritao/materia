@@ -64,7 +64,7 @@ class ReferenceArmsPreview {
       StraightBoundaryReview.run();
       return;
     }
-    var models = [for (arg in Sys.args()) if (!StringTools.startsWith(arg, "--")) arg];
+    var models = [for (arg in Sys.args()) if (!arg.startsWith("--")) arg];
     if (models.length == 0) models = ["ur5e", "fairino5_v6"];
     for (id in models) {
       check(std.regex.Regex.compile("^[a-zA-Z0-9_]+$").unwrap().isMatch(id), "Invalid model ID");

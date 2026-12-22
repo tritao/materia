@@ -131,7 +131,7 @@ class AssemblyDragSmoke {
     var state = new AssemblyState(planarArm());
     var drag = new AssemblyDrag(state, "tip-link", "tool", null, false);
     var far = drag.drag(at(2000, 0, 0));
-    check(far.status == OutOfReach && StringTools.startsWith(far.message, "Out of reach"),
+    check(far.status == OutOfReach && far.message.startsWith("Out of reach"),
       'a target beyond 900 mm is out of reach (${far.message})');
     check(far.positionError > 1000 && far.positionError < 1200,
       'the reported miss is the real distance (${far.positionError})');

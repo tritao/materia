@@ -83,16 +83,15 @@ class MillZAxisChecks {
     near(pose(poses, "motor").y, l.screwY, "coaxial motor");
     check(l.motor.designation == "ELM2H-0750LA80E", "Z installs the braked Leadshine catalog motor");
     var mountCache = new PosedParts();
-    for (member in axis.components()) if (member.id == "motorMount" || StringTools.startsWith(member.id,
-      "motorBolt") || StringTools.startsWith(member.id,
-      "motorNut")) {
+    for (member in axis.components()) if (member.id == "motorMount" || member.id.startsWith("motorBolt")
+      || member.id.startsWith("motorNut")) {
       near(mountCache.overlap(l.motor, poses.get("motor"), member.component, poses.get(member.id)),
         0,
         "Catalog Z pilot, flange and fasteners clear: " + member.id);
     }
     for (member in axis.components()) if (member.id == "coupling" || member.id == "screw"
-      || StringTools.startsWith(member.id,
-      "brake-")) near(mountCache.overlap(member.component, poses.get(member.id), l.fixed, poses.get("motorMount")),
+      || member.id.startsWith("brake-")) near(mountCache.overlap(member.component, poses.get(member.id), l.fixed,
+      poses.get("motorMount")),
       0,
       "Z drive internals clear purchased housing: " + member.id);
     near(mountCache.overlap(l.screw, poses.get("screw"), l.floating, poses.get("floatingBearing")),
@@ -104,7 +103,7 @@ class MillZAxisChecks {
     check(axis.head.parameterNumber("rootExtension") > 0, "head has a deep braced root");
     var headLocal = axis.head.geometry(), headWorld = PosedParts.moved(headLocal, pose(poses, "head"));
     headLocal.close();
-    for (member in axis.components()) if (StringTools.startsWith(member.id, "headBolt")) {
+    for (member in axis.components()) if (member.id.startsWith("headBolt")) {
       var boltPose = pose(poses, member.id),
         local = member.component.geometry(),
         bolt = PosedParts.moved(local,

@@ -7,11 +7,7 @@ import std.text.StringBuilder;
 /** Millimetre SVG drawing with the same manufacturing layers and exact circular curves as DXF. */
 class Svg {
   static function escape(value:String):String {
-    return StringTools.replace(StringTools.replace(StringTools.replace(StringTools.replace(StringTools.replace(value,
-      "&", "&amp;"), "<", "&lt;"), ">", "&gt;"),
-      "\"",
-      "&quot;"),
-      "'",
+    return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'",
       "&apos;");
   }
   static function curve(segment:Segment):String {

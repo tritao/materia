@@ -58,7 +58,7 @@ class SupplierFasteners {
           roundtrip.close();
           var bytes = std.crypto.Sha256.digest(std.fs.Files.read(directory + "/" + filename).unwrap());
           var hex = new StringBuilder();
-          for (j in 0...bytes.length) hex.append(StringTools.hex(bytes.get(j), 2).toLowerCase());
+          for (j in 0...bytes.length) hex.append(std.text.Format.hex(bytes.get(j), 2));
           digest = hex.toString();
         }
       } catch (error:Dynamic) {

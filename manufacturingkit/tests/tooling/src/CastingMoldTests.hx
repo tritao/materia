@@ -720,8 +720,7 @@ class CastingMoldTests {
       }]
     }];
     var jigPlan = CastingMoldPlanner.plan(d, jigOptions);
-    jigPlan.validation = jigPlan.validation.filter(check -> !StringTools.startsWith(check.rule,
-      "tooling.replication."));
+    jigPlan.validation = jigPlan.validation.filter(check -> !check.rule.startsWith("tooling.replication."));
     jigPlan.fabrication = materia.tooling.ToolingValidation.ToolingReadiness.evaluate(jigPlan.validation);
     rejects(() -> CastingMoldPlanner.validate(jigPlan),
       "Replication jig validation differs from source and authored jig inventory");

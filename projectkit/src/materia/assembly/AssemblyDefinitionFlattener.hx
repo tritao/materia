@@ -48,7 +48,7 @@ class AssemblyDefinitionFlattener {
       }
       var prefix = root.occurrence + "/", count = 0;
       var inverse = AssemblyFrames.inverse(authored);
-      for (member in flat.occurrences) if (StringTools.startsWith(member.id, prefix) && !incoming.exists(member.id)) {
+      for (member in flat.occurrences) if (member.id.startsWith(prefix) && !incoming.exists(member.id)) {
         roots.push({
           occurrence: member.id,
           pose: AssemblyFrames.compose(root.pose, AssemblyFrames.compose(inverse, member.initialPose))
@@ -342,7 +342,7 @@ class AssemblyDefinitionFlattener {
       var connectorNames = new Map<String, Bool>();
       for (connector in definition.connectors) {
         if (connector == null
-          || connector.name == null || StringTools.trim(connector.name).length == 0
+          || connector.name == null || connector.name.trim().length == 0
           || connectorNames.exists(connector.name))
           throw 'Nested component "${definition.id}" has an invalid or duplicate connector';
         connectorNames.set(connector.name, true);
@@ -611,5 +611,5 @@ class AssemblyDefinitionFlattener {
 
   /** Public connector labels may be paths; only occurrence and definition IDs are local segments. */
   static function validExposedName(name:String):Bool return name != null
-    && StringTools.trim(name).length > 0 && !AssemblyCodec.containsNul(name);
+    && name.trim().length > 0 && !AssemblyCodec.containsNul(name);
 }

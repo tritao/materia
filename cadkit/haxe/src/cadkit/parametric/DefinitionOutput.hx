@@ -8,7 +8,7 @@ class DefinitionOutput {
 
   public function new(name:String, purpose:String) {
     if (name == null
-      || StringTools.trim(name) == "") throw new ParametricError("definition output name must not be empty");
+      || name.trim() == "") throw new ParametricError("definition output name must not be empty");
     switch purpose {
       case "geometry", "tool":
       default:

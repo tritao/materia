@@ -79,7 +79,7 @@ class PendantMachine {
       var parts = joint.id.split("/");
       var label = parts[parts.length - 1].toUpperCase();
       result.push({
-        axis: StringTools.replace(joint.id, "/", "."),
+        axis: joint.id.replace("/", "."),
         joint: joint.id,
         label: label.length > OperatorAxis.MAX_LABEL ? label.substr(0, OperatorAxis.MAX_LABEL) : label
       });

@@ -111,8 +111,7 @@ class BoxMoldTests {
       original.close();
       actual.close();
       check(report.symmetricDifferenceMm3 < 1e-5, "casting symmetric difference");
-      check(report.validation.filter(row -> StringTools.startsWith(row.rule,
-        "tooling.cad.") && row.status == "pass").length == 4,
+      check(report.validation.filter(row -> row.rule.startsWith("tooling.cad.") && row.status == "pass").length == 4,
         "single-pocket case reports the same four actual CAD checks through the common API");
       check(p.panels.members.length == 5 && p.cores.length == 1 && p.fixtures.length == 1, "complete box kit");
       check(Math.abs(MoldCores.singleBox(p.cores[0].cavity, p.cores[0].id).height - 60) < 1e-6,

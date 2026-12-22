@@ -149,13 +149,13 @@ class DrillTapErrorBudget {
       Sys.println('${b.target}: RSS ${Math.round(r * 10) / 10} µm, worst ${Math.round(w * 10) / 10} µm vs ${b.limit} µm — $verdict');
     }
     function row(prefix:String):Dynamic {
-      for (r in rows) if (StringTools.startsWith(r.target, prefix)) return r;
+      for (r in rows) if (r.target.startsWith(prefix)) return r;
       throw 'No budget $prefix';
     }
     // Acceptance: the bore targets are met; where a target is not, the budget names the limit.
     for (prefix in ["bore coaxiality", "socket floor", "socket squareness", "repeatability"])
       check(row(prefix).rssMicrons <= row(prefix).limitMicrons, '$prefix meets its target');
-    for (r in rows) check(r.rssMicrons <= r.limitMicrons || StringTools.startsWith(r.verdict, "limited by"),
+    for (r in rows) check(r.rssMicrons <= r.limitMicrons || r.verdict.startsWith("limited by"),
       '${r.target} names its limit');
     // The DT0 setup sheet gives the shoulder at 62.5 mm from the stock face, which sits above the faced front.
     var stockTop = ReferenceHousing.BAR_CENTRE.z + ReferenceHousing.BAR / 2;

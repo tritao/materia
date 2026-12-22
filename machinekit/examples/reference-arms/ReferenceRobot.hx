@@ -98,7 +98,7 @@ class ReferenceRobot {
 
   static function digest(bytes:Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), result = new StringBuilder();
-    for (i in 0...hash.length) result.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) result.append(std.text.Format.hex(hash.get(i), 2));
     return result.toString();
   }
 

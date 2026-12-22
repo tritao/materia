@@ -6,7 +6,7 @@ import materia.sheet.SheetPartRequirement;
 class SheetBlank {
   public static function requirement(flat:FlatPattern, order:SheetBlankOrder):SheetPartRequirement {
     if (order.id == null
-      || StringTools.trim(order.id).length == 0 || order.partId == null || StringTools.trim(order.partId).length == 0
+      || order.id.trim().length == 0 || order.partId == null || order.partId.trim().length == 0
       || order.revision < 1 || order.partRevision < 1
       || order.quantity < 1) throw new SheetDiagnosis("sheet.blank-order",
       "A blank needs explicit requirement/part identities, positive revisions and quantity");

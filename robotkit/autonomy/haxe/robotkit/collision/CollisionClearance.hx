@@ -249,9 +249,8 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     var result:Array<Int> = [];
     for (i in 0...data.objects.length) {
       var object = data.objects[i];
-      if (object.name == name || object.member == name || StringTools.startsWith(object.name,
-        name + "#") || (object.member != null && StringTools.startsWith(object.member,
-        name + "#"))) result.push(i);
+      if (object.name == name || object.member == name || object.name.startsWith(name + "#")
+        || (object.member != null && object.member.startsWith(name + "#"))) result.push(i);
     }
     if (result.length == 0) throw 'Clearance world has no body "$name"';
     return result;

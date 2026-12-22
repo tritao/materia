@@ -20,10 +20,10 @@ class MotorDriverTests {
       // The eRob's integrated amplifier and Leadshine EL7 rows come from vendor data; every other row is an assumed generic driver class.
       var metadata = MotorDriver.catalog().metadata(name);
       var vendor = name == machinekit.motion.ErobActuatorData.INTEGRATED_AMPLIFIER
-        || StringTools.startsWith(name, "LEADSHINE-");
+        || name.startsWith("LEADSHINE-");
       var expected:machinekit.catalog.CatalogMetadata.Conformance = vendor ? NominalEnvelope : GenericApproximation;
       check(metadata.conformance == expected
-        && (!StringTools.startsWith(name, "LEADSHINE-") || metadata.source == MotorDriver.LEADSHINE_EL7),
+        && (!name.startsWith("LEADSHINE-") || metadata.source == MotorDriver.LEADSHINE_EL7),
         '$name declares ${expected} catalogue provenance');
       var driver = new MotorDriver(name, new machinekit.power.PhaseRmsCurrent(1.68), 1);
       var rebuilt:MotorDriver = cast driver.componentType().create(driver.values());

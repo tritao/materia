@@ -142,14 +142,10 @@ class SheetPlanExporter {
   static function csvValue(value:Dynamic):String {
     var text = value == null ? "" : Std.string(value);
     if (text.indexOf(",") >= 0 || text.indexOf("\"") >= 0 || text.indexOf("\n") >= 0) return '"'
-      + StringTools.replace(text,
-      '"',
-      '""') + '"';
+      + text.replace('"', '""') + '"';
     return text;
   }
-  static function xml(value:String):String return StringTools.replace(StringTools.replace(StringTools.replace(value,
-    "&", "&amp;"), "<", "&lt;"),
-    "\"",
+  static function xml(value:String):String return value.replace("&", "&amp;").replace("<", "&lt;").replace("\"",
     "&quot;");
   static function fmt(value:Float):String return Std.string(Math.round(value * 1000) / 1000);
   static function ensureValid(validation:SheetPlanValidation):Void {

@@ -32,7 +32,7 @@ class HobberServiceAccess {
   /** Clearance added to every service path past the length that frees the part, mm. */
   public static final SERVICE_CLEARANCE = 5.0;
 
-  function startsWith(id:String, prefix:String):Bool return StringTools.startsWith(id, prefix);
+  function startsWith(id:String, prefix:String):Bool return id.startsWith(prefix);
 
   /** The members of the B cartridge: the housing with the shaft, bearings, encoder, pulley and arbor, and the hob on it (not the servo, its pulley or the belt). */
   function cartridgeMembers():Array<String> {
@@ -61,7 +61,7 @@ class HobberServiceAccess {
     }
     var nutGroup = below("Ymodule/nutCarrier").concat(["Ymodule/nutCarrier"]);
     var carriageBundle = below("Ymodule/carriage").concat(["Ymodule/carriage"]).filter(id -> !nutGroup.contains(id)
-      && !StringTools.startsWith(id, "Ymodule/block") && id != "Ymodule/scaleHead");
+      && !id.startsWith("Ymodule/block") && id != "Ymodule/scaleHead");
     out.push(ServiceRemoval("yCarriageWithdrawal", carriageBundle, [{
       direction: [0.0, -1, 0],
       distance: machine.skeleton.moduleSpec().carriageThickness + 40

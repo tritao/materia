@@ -31,7 +31,7 @@ class RegisteredCellPreview {
       joints: []
     };
     var used:Map<String, Bool> = [];
-    for (o in flat.occurrences) if (!toolOnly || StringTools.startsWith(o.id, "tool/")) {
+    for (o in flat.occurrences) if (!toolOnly || o.id.startsWith("tool/")) {
       o.initialPose = state.worldPose(o.id);
       o.grounded = !toolOnly;
       definition.occurrences.push(o);

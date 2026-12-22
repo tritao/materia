@@ -57,7 +57,7 @@ class ScrewLinearModule extends AxisBuilder {
     exposePort("position-feedback", "scaleHead", "biss");
     exposePort("scale-air", "scaleHousing", "air");
     group("Stops");
-    for (role in ScrewLinearModulePart.ROLES) if (StringTools.startsWith(role, "stop")) attach(role, made(role),
+    for (role in ScrewLinearModulePart.ROLES) if (role.startsWith("stop")) attach(role, made(role),
       F.identity(), "base");
     exposeConnector("mount", "base", "mount");
     exposeConnector("carriage", "carriage", "interface");
@@ -94,11 +94,11 @@ class ScrewLinearModule extends AxisBuilder {
       else if (member == "motorMount" || member == "floatingBearing"
         || member == "nut") method = "indicate then match-pin";
       else if (member == "wallLeft" || member == "wallRight"
-        || StringTools.startsWith(member, "stop")) method = "drawing dowels";
+        || member.startsWith("stop")) method = "drawing dowels";
       else if (member == "scaleHousing" || member == "scaleHead" || member == "carriage"
         && face == "scale-head-carrier") method = "shim or adjust";
       else if (member == "carriage" && face == "nut-carrier") method = "indicate then match-pin";
-      else if (member == "carriage" && StringTools.startsWith(face, "block")) method = "shim or adjust";
+      else if (member == "carriage" && face.startsWith("block")) method = "shim or adjust";
       else throw 'Module precision joint ${joint.id} needs an alignment declaration';
       methods.set(joint.id, method);
     }
@@ -199,7 +199,7 @@ class ScrewLinearModule extends AxisBuilder {
       ["carriage", "scaleHeadCarrier"]
     ])
       out.push({label: "Scale " + connection[0], between: connection, shear: {peak: 20.0, momentary: 40.0}}); // ASSUMED includes 4 N scale drag and moving cable.
-    for (role in ScrewLinearModulePart.ROLES) if (StringTools.startsWith(role, "stop")) out.push({
+    for (role in ScrewLinearModulePart.ROLES) if (role.startsWith("stop")) out.push({
       label: "End stop " + role,
       between: [role, "base"],
       shear: {peak: rated, momentary: peak}

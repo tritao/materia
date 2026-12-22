@@ -633,7 +633,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
   /** The workpiece, its clamps and the vise: the operator takes them off the table to reach the carriage screws. */
   public function workholdingMembers():Array<String> return [for (entry in components()) if (entry.id == "stock"
     || entry.id == "clampLeft"
-    || entry.id == "clampRight" || StringTools.startsWith(entry.id, "vise/")) entry.id];
+    || entry.id == "clampRight" || entry.id.startsWith("vise/")) entry.id];
 
   /** Conservative routing allowance until the actual cable paths are designed. */
   function cableCut(motor:AssemblyFrame, driver:AssemblyFrame, extra:Float):BomCut {

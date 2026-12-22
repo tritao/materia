@@ -27,7 +27,7 @@ class MotionAxisBlueprint {
       ?homePosition:Float,
       ?jointScales:Array<Float>,
       ?jointOffsets:Array<Float>) {
-    if (id == null || StringTools.trim(id).length == 0) throw "Motion axis needs a non-empty ID";
+    if (id == null || id.trim().length == 0) throw "Motion axis needs a non-empty ID";
     if (jointIds == null || jointIds.length == 0) throw 'Motion axis "$id" needs at least one joint';
     if (!Math.isFinite(lowerLimit)
       || !Math.isFinite(upperLimit) || lowerLimit > upperLimit) throw 'Motion axis "$id" has invalid logical limits';

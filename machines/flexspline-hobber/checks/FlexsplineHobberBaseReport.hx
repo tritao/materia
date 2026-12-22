@@ -70,8 +70,8 @@ class FlexsplineHobberBaseReport {
     for (m in machine.components()) {
       var mass = m.component.massProperties().mass;
       total += mass;
-      if (StringTools.startsWith(m.id, "bed/")) baseKg += mass;
-      if (StringTools.startsWith(m.id, "column/")) columnKg += mass;
+      if (m.id.startsWith("bed/")) baseKg += mass;
+      if (m.id.startsWith("column/")) columnKg += mass;
     }
     var def = machine.definition();
     function group(axis:String):Map<String, Bool> {

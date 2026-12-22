@@ -573,8 +573,8 @@ class MachineKitSmoke {
       "non-default screw class has its own designation and BOM identity");
     var customBearing = DeepGrooveBearing.custom({designation: "608", bore: 8, outside: 22, width: 7, chamfer: 0.3},
       false);
-    check(customBearing.componentType() == null && StringTools.startsWith(customBearing.designation,
-      "CUSTOM-BEARING-608-") && customBearing.bom.partNumber == customBearing.designation
+    check(customBearing.componentType() == null && customBearing.designation.startsWith("CUSTOM-BEARING-608-")
+      && customBearing.bom.partNumber == customBearing.designation
       && customBearing.bom.typeId == null,
       "custom catalog dimensions produce a code-only, prefixed component");
     var customBearingVariant = DeepGrooveBearing.custom({
@@ -600,7 +600,7 @@ class MachineKitSmoke {
         tappedMount: true,
         mountHoleDepth: 4.5
       });
-    check(customMotor.componentType() == null && StringTools.startsWith(customMotor.designation, "CUSTOM-STEPPER-"),
+    check(customMotor.componentType() == null && customMotor.designation.startsWith("CUSTOM-STEPPER-"),
       "custom NEMA variants are code-only and prefixed");
     customCodeOnly(HexBolt.custom(HexBolt.catalog().get("M5"), 20), "hex bolt");
     customCodeOnly(HexNut.custom(HexNut.catalog().get("M5"), machinekit.standard.FastenerThreads.coarse(5).mating()),
@@ -639,7 +639,7 @@ class MachineKitSmoke {
   }
 
   static function customCodeOnly(component:MachineComponent, label:String):Void {
-    check(component.componentType() == null && StringTools.startsWith(component.designation, "CUSTOM-"),
+    check(component.componentType() == null && component.designation.startsWith("CUSTOM-"),
       '$label custom spec is code-only and prefixed');
     check(component.bom.partNumber == component.designation && component.bom.typeId == null,
       '$label custom spec has a code-only BOM line');
@@ -1094,7 +1094,7 @@ class MachineKitSmoke {
       {name: "bearingB", z: 43}
     ],
       [], [{name: "ring", z0: 50, width: 1.2, diameter: 7.6}]);
-    check(StringTools.startsWith(shaft.designation, "SHAFT-STEPPED-")
+    check(shaft.designation.startsWith("SHAFT-STEPPED-")
       && shaft.designation.length <= machinekit.component.PartNumberLint.MAX_LENGTH
       && shaft.designation != plain.designation,
       "shaft designation identifies its faces, keyway and groove: " + shaft.designation);
@@ -1124,7 +1124,7 @@ class MachineKitSmoke {
       });
     // Chamfers, shoulders and threads are part of the shaft's capped geometry identity.
     var undetailedShaft = new SteppedShaft([{diameter: 12, length: 20}, {diameter: 8, length: 20}]);
-    check(StringTools.startsWith(detailedShaft.designation, "SHAFT-STEPPED-")
+    check(detailedShaft.designation.startsWith("SHAFT-STEPPED-")
       && detailedShaft.designation.length <= machinekit.component.PartNumberLint.MAX_LENGTH
       && detailedShaft.designation != undetailedShaft.designation,
       "detailed shaft designation identifies chamfers, shoulders and threads: " + detailedShaft.designation);

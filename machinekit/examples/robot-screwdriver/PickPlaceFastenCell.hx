@@ -121,7 +121,7 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
   }
 
   override public function configureSupplies():Void {
-    var names = [for (entry in components()) if (StringTools.endsWith(entry.id, "/escapement")) entry.id.substr(0,
+    var names = [for (entry in components()) if (entry.id.endsWith("/escapement")) entry.id.substr(0,
       entry.id.length - "/escapement".length)];
     names.sort(Reflect.compare);
     for (name in names) if (!wiredPresenters.exists(name)) {

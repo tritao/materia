@@ -16,7 +16,7 @@ class ParameterExpression {
 
   public function new(source:String) {
     if (source == null
-      || StringTools.trim(source) == "") throw new ParametricError("parameter expression must not be empty");
+      || source.trim() == "") throw new ParametricError("parameter expression must not be empty");
     this.source = source;
     dependencies = [];
     index = 0;
@@ -184,7 +184,11 @@ class ParameterExpression {
   }
 
   private function skipSpace():Void {
-    while (index < source.length && StringTools.isSpace(source, index)) index++;
+    while (index < source.length) {
+      var c = source.charCodeAt(index);
+      if (c == 32 || (c >= 9 && c <= 13)) index++;
+      else break;
+    }
   }
 
   private function take(token:String):Bool {

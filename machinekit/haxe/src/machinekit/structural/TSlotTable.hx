@@ -213,19 +213,18 @@ class TSlotTable extends MachineAssembly {
       "foot-locknut-",
       "foot-",
       "leg-"
-    ]) if (StringTools.startsWith(id,
-      prefix)) {
+    ]) if (id.startsWith(prefix)) {
       var corner = std.regex.Regex.compile("^(-?1)-(-?1)(.*)$").unwrap().find(id.substr(prefix.length));
       if (corner != null) return prefix + (corner.group(1)
         == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear") + corner.group(3);
     }
     for (prefix in ["base-side-",
-      "upper-side-", "lower-side-", "base-joint-"]) if (StringTools.startsWith(id, prefix)) {
-      if (StringTools.endsWith(id, "--1")) return id.substr(0, id.length - 3) + "-left";
-      if (StringTools.endsWith(id, "-1")) return id.substr(0, id.length - 2) + "-right";
+      "upper-side-", "lower-side-", "base-joint-"]) if (id.startsWith(prefix)) {
+      if (id.endsWith("--1")) return id.substr(0, id.length - 3) + "-left";
+      if (id.endsWith("-1")) return id.substr(0, id.length - 2) + "-right";
     }
-    for (prefix in ["upper-cross-", "lower-cross-"]) if (StringTools.startsWith(id,
-      prefix)) return prefix + (id.substr(prefix.length) == "-1" ? "front" : "rear");
+    for (prefix in ["upper-cross-", "lower-cross-"]) if (id.startsWith(prefix)) return prefix
+      + (id.substr(prefix.length) == "-1" ? "front" : "rear");
     return id;
   }
 
@@ -233,21 +232,20 @@ class TSlotTable extends MachineAssembly {
     .split("/")) partName(segment)].join("/");
 
   function logicalGroupPath(id:String):String {
-    if (StringTools.startsWith(id, "foot-")) {
+    if (id.startsWith("foot-")) {
       var corner = std.regex.Regex.compile("^foot-(?:plate-|locknut-)?(-?1)-(-?1)(?:-.*)?$").unwrap().find(id);
       if (corner != null) return "feet/" + (corner.group(1)
         == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear");
     }
-    if (id == "top" || StringTools.startsWith(id, "top-mount-")) return "worktop";
-    if (StringTools.startsWith(id, "rear-brace")) return "bracing";
-    var group = StringTools.startsWith(id,
-      "base-") || StringTools.startsWith(id, "post-base-") ? "base" : StringTools.startsWith(id,
-      "lower-") ? "lower-frame" : "upper-frame";
+    if (id == "top" || id.startsWith("top-mount-")) return "worktop";
+    if (id.startsWith("rear-brace")) return "bracing";
+    var group = id.startsWith("base-")
+      || id.startsWith("post-base-") ? "base" : id.startsWith("lower-") ? "lower-frame" : "upper-frame";
     var connection = std.regex.Regex.compile("^(.*(?:bracket-.*|joint-.*|post-base-.*?))-(?:leg|rail)-(?:screw|nut)$")
       .unwrap().find(id);
     if (connection != null) return group + "/connections/" + connection.group(1);
-    if (id.indexOf("bracket-") >= 0 || id.indexOf("joint-") >= 0 || StringTools.startsWith(id,
-      "post-base-")) return group + "/connections/" + id;
+    if (id.indexOf("bracket-") >= 0 || id.indexOf("joint-") >= 0 || id.startsWith("post-base-")) return group
+      + "/connections/" + id;
     return group;
   }
 
@@ -454,7 +452,7 @@ class TSlotTable extends MachineAssembly {
     }];
 
   function collisionPath(id:String):String {
-    for (suffix in ["-horizontal", "-vertical"]) if (StringTools.endsWith(id, suffix)) return partPath(id.substr(0,
+    for (suffix in ["-horizontal", "-vertical"]) if (id.endsWith(suffix)) return partPath(id.substr(0,
       id.length - suffix.length)) + suffix;
     return partPath(id);
   }

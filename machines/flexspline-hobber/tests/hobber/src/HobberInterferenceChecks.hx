@@ -22,9 +22,9 @@ class HobberInterferenceChecks {
     // The cutting zone: the hob, its arbor and outboard support, and the work (cup, mandrel, sleeve, table). `AssemblyIntegrity`
     // (strict, FrameChecks) covers every other pair at rest and over the joint sweep; this check keeps the hob and the work against
     // every part at the CAM pass endpoints and the inspection pose, with the real tooth geometry.
-    function inCuttingZone(id:String):Bool return id == "hob" || StringTools.startsWith(id, "outboard")
-      || StringTools.startsWith(id, "spindle/arbor") || id == "blank" || id == "mandrel" || id == "mandrelSleeve"
-      || StringTools.startsWith(id, "table/");
+    function inCuttingZone(id:String):Bool return id == "hob" || id.startsWith("outboard")
+      || id.startsWith("spindle/arbor") || id == "blank" || id == "mandrel" || id == "mandrelSleeve"
+      || id.startsWith("table/");
     var groups:Map<String, String> = [], rigidVolumes:Map<String, Float> = [];
     for (m in members) groups.set(m.id, m.id);
     for (j in definition.joints) if (j.type == materia.assembly.AssemblyDefinition.AssemblyJointType.Fixed) {

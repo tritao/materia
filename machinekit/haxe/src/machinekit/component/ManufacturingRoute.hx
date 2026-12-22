@@ -105,7 +105,7 @@ class ManufacturingRoute implements ComponentFacet {
     this.stock = stock;
     this.sheet = sheet;
     if (bar != null && (!(bar.width > 0) || !(bar.thickness > 0) || !(bar.length > 0)
-      || !Math.isFinite(bar.width + bar.thickness + bar.length) || StringTools.trim(bar.source) == ""))
+      || !Math.isFinite(bar.width + bar.thickness + bar.length) || bar.source.trim() == ""))
       throw "Bar blank requires positive dimensions and provenance";
     this.bar = bar;
     faces = [for (face in machined) {name: face.name, tolerance: face.tolerance, roughnessRa: face.roughnessRa}];

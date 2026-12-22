@@ -18,7 +18,7 @@ class Relationship implements Observable {
       source:ElementReference,
       target:ElementReference) {
     if (typeName == null
-      || StringTools.trim(typeName) == "") throw new ParametricError("relationship type name must not be empty");
+      || typeName.trim() == "") throw new ParametricError("relationship type name must not be empty");
     if (source == null || target == null) throw new ParametricError("relationship endpoints must not be null");
     this.document = document;
     this.id = id;

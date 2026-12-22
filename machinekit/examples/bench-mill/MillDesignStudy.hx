@@ -162,7 +162,7 @@ class MillDesignStudy {
     try for (id in ids) {
       var m = assembly.components().filter(row -> row.id == id)[0];
       var local = cache.local(m.component), box = PosedParts.boxOf(local);
-      local.shape.exportStep(folder + "/" + StringTools.replace(id, "/", "-") + ".step");
+      local.shape.exportStep(folder + "/" + id.replace("/", "-") + ".step");
       bounds.push({member: id, localBoundsMm: box});
     } catch (e:Dynamic) {
       cache.close();

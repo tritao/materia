@@ -20,7 +20,7 @@ class ScrewFeederIoProfile {
       clockId:String,
       maximumAge:Float,
       deliveryTimeout:Float) {
-    if (clockId == null || StringTools.trim(clockId).length == 0
+    if (clockId == null || clockId.trim().length == 0
       || !Math.isFinite(maximumAge) || maximumAge <= 0 || !Math.isFinite(deliveryTimeout) || deliveryTimeout
       <= maximumAge) throw "Screw feeder needs a source clock, feedback age and longer delivery timeout";
     distinct([enablePin, requestPin]);

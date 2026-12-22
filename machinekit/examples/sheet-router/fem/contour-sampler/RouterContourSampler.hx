@@ -81,8 +81,8 @@ class RouterContourSampler {
     return value;
   }
   static function peakRssKiB():Int {
-    for (line in Files.readText("/proc/self/status").unwrap().split("\n")) if (StringTools.startsWith(line, "VmHWM:")) {
-      var value = Std.parseInt(StringTools.trim(line.substr(6).split("kB")[0]));
+    for (line in Files.readText("/proc/self/status").unwrap().split("\n")) if (line.startsWith("VmHWM:")) {
+      var value = Std.parseInt(line.substr(6).split("kB")[0].trim());
       if (value != null && value > 0) return value;
     }
     throw "Linux compilation peak RSS is unavailable";
@@ -125,8 +125,8 @@ class RouterContourSampler {
     if (config.shaping.kind != "none" && config.backend != "affine") throw "Distance shaping requires affine timing";
     if (!Math.isFinite(config.dt) || config.dt <= 0 || config.dt > 0.001) throw "Use a positive timestep at most 1 ms";
     if (config.jerkSource == null
-      || StringTools.trim(config.jerkSource).length == 0) throw "Explicit jerk provenance required";
-    if (config.clockAdmission.accelerationStepMPerS2 <= 0 || StringTools.trim(config.clockAdmission.source).length
+      || config.jerkSource.trim().length == 0) throw "Explicit jerk provenance required";
+    if (config.clockAdmission.accelerationStepMPerS2 <= 0 || config.clockAdmission.source.trim().length
       == 0) throw "Positive clock acceleration allocation and provenance required";
     var jerks = [config.jerkX, config.jerkY, config.jerkZ];
     var ablation = Sys.getEnv("MOTIONKIT_ROUTER_RESERVE_ABLATION");

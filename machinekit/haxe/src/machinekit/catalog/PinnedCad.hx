@@ -7,7 +7,7 @@ class PinnedCad {
   /** Lower-case hex SHA-256 of the file at `path`. */
   public static function sha256(path:String):String {
     var digest = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
-    for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
+    for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     return hex.toString();
   }
 

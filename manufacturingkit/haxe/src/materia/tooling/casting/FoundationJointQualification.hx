@@ -81,7 +81,7 @@ class FoundationJointQualification {
     var expected = analyze(input, processes), missing = missingSource(input);
     if (missing != null) expected.push(missing);
     expected.sort((a, b) -> Reflect.compare(a.rule, b.rule));
-    var stored = actual.filter(check -> StringTools.startsWith(check.rule, "tooling.foundation-joint."));
+    var stored = actual.filter(check -> check.rule.startsWith("tooling.foundation-joint."));
     stored.sort((a, b) -> Reflect.compare(a.rule, b.rule));
     if (materia.tooling.ToolingCodec.canonical(expected) != materia.tooling
       .ToolingCodec.canonical(stored)) throw "Foundation joint validation differs from source and process choices";

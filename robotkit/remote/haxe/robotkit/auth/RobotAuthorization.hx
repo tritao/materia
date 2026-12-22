@@ -53,8 +53,8 @@ class RobotAuthorization {
     var actual = tokenDigest(token);
     var different = 0;
     // Compare all digest bytes even for an unknown identity.
-    var reference = expected == null ? StringTools.lpad("", "0", 64) : expected;
-    for (index in 0...64) different |= StringTools.fastCodeAt(reference, index) ^ StringTools.fastCodeAt(actual, index);
+    var reference = expected == null ? "".padStart(64, "0") : expected;
+    for (index in 0...64) different |= reference.charCodeAt(index) ^ actual.charCodeAt(index);
     var principal = principals.get(identity);
     if (expected == null || different != 0 || principal == null) throw "Authentication failed";
     return principal;
@@ -68,12 +68,12 @@ class RobotAuthorization {
   public static function tokenDigest(token:String):String {
     var digest = Sha256.digest(std.bytes.Bytes.ofString(token));
     var result = new StringBuilder();
-    for (i in 0...digest.length) result.append(StringTools.hex(digest.get(i), 2).toLowerCase());
+    for (i in 0...digest.length) result.append(std.text.Format.hex(digest.get(i), 2));
     return result.toString();
   }
   static function text(value:JsonObject, key:String):String {
     var result = value.string(key);
-    if (result == null || StringTools.trim(result).length == 0) throw "Authorization text field is required";
+    if (result == null || result.trim().length == 0) throw "Authorization text field is required";
     return result;
   }
   static function keys(value:JsonObject, allowed:Array<String>):Void {

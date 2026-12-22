@@ -239,10 +239,8 @@ class RobotHost {
       if (serverRuntime != null) serverRuntime.dispose();
       if (serverSimulation != null) serverSimulation.dispose();
       if (requestedDeployment != null) {
-        var restartArgs = [for (arg in args) if (!StringTools.startsWith(arg,
-          "--deployment=") && arg != "--multi-joint" && arg != "--in-memory" && !StringTools.startsWith(arg,
-          "--camera-fixture") && !StringTools.startsWith(arg,
-          "--perception-fixture")) arg];
+        var restartArgs = [for (arg in args) if (!arg.startsWith("--deployment=") && arg != "--multi-joint" && arg
+          != "--in-memory" && !arg.startsWith("--camera-fixture") && !arg.startsWith("--perception-fixture")) arg];
         restartArgs.push("--deployment=" + requestedDeployment);
         return restartArgs;
       }
@@ -338,7 +336,7 @@ class RobotHost {
   }
 
   function optionValue(prefix:String):Null<String> {
-    for (arg in args) if (arg.indexOf(prefix) == 0) return StringTools.trim(arg.substr(prefix.length));
+    for (arg in args) if (arg.indexOf(prefix) == 0) return arg.substr(prefix.length).trim();
     return null;
   }
 

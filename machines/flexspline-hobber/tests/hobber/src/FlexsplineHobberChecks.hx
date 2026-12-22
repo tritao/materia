@@ -82,15 +82,15 @@ class FlexsplineHobberChecks {
       var anchorCount = 0;
       for (insert in foundation.insertLocations()) {
         // Anchors stay under their insert purpose; large patterns may use physical-side subfolders.
-        var anchored = [for (member in foundation.components()) if (StringTools.startsWith(member.id,
-          insert.id + "-bolt")) member].length > 0;
+        var anchored =
+          [for (member in foundation.components()) if (member.id.startsWith(insert.id + "-bolt")) member].length > 0;
         var expected = machinekit.structural.MineralFoundation.purposeGroup(insert.purpose)
           + (anchored ? "/" + insert.id : "");
         check(groups.get(insert.id) == expected, "insert belongs to its declared purpose " + insert.id);
-        for (member in foundation.components()) if (StringTools.startsWith(member.id, insert.id + "-bolt")) {
+        for (member in foundation.components()) if (member.id.startsWith(insert.id + "-bolt")) {
           anchorCount++;
           var actual = groups.get(member.id);
-          check(actual == expected || (actual != null && StringTools.startsWith(actual, expected + "/")),
+          check(actual == expected || (actual != null && actual.startsWith(expected + "/")),
             "anchor shares insert purpose " + member.id);
         }
       }
@@ -119,7 +119,7 @@ class FlexsplineHobberChecks {
       "XscaleHead",
       "Xskirt"
     ])
-      check(StringTools.startsWith(ownership.get(id), "X axis"), "X function includes fixed and moving " + id);
+      check(ownership.get(id).startsWith("X axis"), "X function includes fixed and moving " + id);
     var selections = machine.sets();
     var movesX = selections.filter(s -> s.id == "moves:X")[0].members;
     check(movesX.indexOf("Xbridge") >= 0 && movesX.indexOf("column/casting") >= 0

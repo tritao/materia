@@ -16,7 +16,7 @@ class AssemblyFemExport {
     var timestamp = std.regex.Regex.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}").unwrap();
     var normalized = timestamp.replace(text.substr(0, end), "1970-01-01T00:00:00") + text.substr(end);
     var product = std.regex.Regex.compile("PRODUCT\\('Product [0-9]+','Product [0-9]+'").unwrap();
-    var label = StringTools.replace(memberId, "'", "''");
+    var label = memberId.replace("'", "''");
     return product.replace(normalized, "PRODUCT('" + label + "','" + label + "'");
   }
 
@@ -115,7 +115,7 @@ class AssemblyFemExport {
               inertiaSource = "assumed CAD mass distribution scaled to declared component mass";
             }
             if (solid) {
-              file = StringTools.replace(id, "/", "__") + ".step";
+              file = id.replace("/", "__") + ".step";
               part.shape.exportStep(folder + "/" + file);
               var text = stepText(std.fs.Files.readText(folder + "/" + file).unwrap(), id);
               std.fs.Files.writeText(folder + "/" + file, text).unwrap();

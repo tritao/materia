@@ -57,7 +57,7 @@ class DrillTapServices {
     var found = false;
     for (row in assembly.components()) {
       var match = false;
-      for (p in prefixes) if (StringTools.startsWith(row.id, p)) match = true;
+      for (p in prefixes) if (row.id.startsWith(p)) match = true;
       if (!match) continue;
       found = true;
       var part = row.component.geometry(), local = PosedParts.boxOf(part), pose:AssemblyFrame = state.worldPose(row.id);
@@ -137,7 +137,7 @@ class DrillTapServices {
       if (steel != null) {
         check(steel.covers(gap.range[0]) && steel.covers(gap.range[1]), '${gap.id} steel cover spans its gap');
         // Steel covers on the Y base pass under the table's overhang.
-        if (StringTools.startsWith(gap.id, "y-")) check(steel.stackHeight() < overBase,
+        if (gap.id.startsWith("y-")) check(steel.stackHeight() < overBase,
           '${gap.id} nests under the table: $overBase mm');
         Sys.println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, steel, ${steel.sections} sections of '
           + '${round(steel.sectionLength)} mm (${round(steel.compressed())}-${round(steel.extended())}), ${round(steel.width)} wide, '

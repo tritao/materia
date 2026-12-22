@@ -356,7 +356,7 @@ class PanelCodec {
     var v:Dynamic = Reflect.field(r, k);
     if (!Std.isOfType(v, String)) throw 'Expected panel text $k';
     var value:String = cast v;
-    if (StringTools.trim(value).length == 0
+    if (value.trim().length == 0
       || value.length > 2048 || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid panel text";
     return value;
   }

@@ -211,7 +211,7 @@ class TendingControllerChecks {
     }
     var infeedStockIds = [
       for (item in materia.assembly.AssemblyDefinitionFlattener.flatten(sceneDefinition).occurrences)
-        if (StringTools.startsWith(item.id, "infeed/blank-")) item.id
+        if (item.id.startsWith("infeed/blank-")) item.id
     ];
     var tendingJob = scene.machining;
     var fixedViseStock = [
@@ -232,11 +232,11 @@ class TendingControllerChecks {
       "arm/tool/valveB/coilA",
       "arm/tool/valveB/coilB"
     ]) if (robot.channels.indexOf(channel) < 0) throw 'Robot cabinet must own gripper coil "$channel"';
-    if (robot.joints.filter(joint -> StringTools.endsWith(joint, "gripperA/jaw-left-slide")).length != 1
-      || robot.joints.filter(joint -> StringTools.endsWith(joint, "gripperB/jaw-left-slide")).length != 1)
+    if (robot.joints.filter(joint -> joint.endsWith("gripperA/jaw-left-slide")).length != 1
+      || robot.joints.filter(joint -> joint.endsWith("gripperB/jaw-left-slide")).length != 1)
       throw "Robot cabinet must own both gripper cylinder joints";
     PartTrayChecks.run();
-    if (sceneDefinition.occurrences.filter(item -> StringTools.startsWith(item.id, "infeed/blank-")).length != 6)
+    if (sceneDefinition.occurrences.filter(item -> item.id.startsWith("infeed/blank-")).length != 6)
       throw "Tending cell needs six free infeed blank identities";
     var cameras = scene.robotSensors == null ? []
       : [for (sensor in scene.robotSensors) if (sensor.kind == "camera") sensor];
@@ -278,7 +278,7 @@ class TendingControllerChecks {
     if (cellDefinition == null) throw "Tending cell layout preview has no assembly definition";
     if (cell.cellTable.bankWidth != layout.tableWidth || cell.cellTable.depth != layout.tableDepth
       || cell.cellTable.topHeight != layout.tableTop
-      || cellDefinition.occurrences.filter(item -> StringTools.startsWith(item.id, "cellTable/")).length != 378)
+      || cellDefinition.occurrences.filter(item -> item.id.startsWith("cellTable/")).length != 378)
       throw "Both tray banks need complete extrusion tables with tops, rails, brackets and feet";
     var state = new AssemblyState(cellDefinition, cellScene.assemblyState);
     var baseFloor = state.worldConnector("arm/baseFlange", "floor");

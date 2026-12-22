@@ -132,7 +132,7 @@ class MoonrakerClient {
 
   /** Puts `content` in one of Moonraker's file roots (`gcodes`, `config`) as `filename`. Calls back with the stored path. */
   public function uploadTo(root:String, filename:String, content:String, print:Bool, complete:String->Void):Void {
-    var boundary = "----materia" + StringTools.hex(Std.random(0x7fffffff), 8);
+    var boundary = "----materia" + std.text.Format.hex(Std.random(0x7fffffff), 8).toUpperCase();
     var body = new BytesBuffer();
     function field(name:String,
         value:String):Void body.addString('--$boundary\r\nContent-Disposition: form-data; name="$name"\r\n\r\n$value\r\n');
@@ -159,7 +159,7 @@ class MoonrakerClient {
       var plain = (code >= 48 && code <= 57) || (code >= 65
         && code <= 90) || (code >= 97 && code <= 122) || code == 45 || code == 46 || code == 95 || code == 126;
       if (plain) out.appendChar(code);
-      else out.append("%" + StringTools.hex(code, 2));
+      else out.append("%" + std.text.Format.hex(code, 2).toUpperCase());
     }
     return out.toString();
   }

@@ -286,8 +286,7 @@ class CadBridgeTests {
   static function testSchmalzEndEffector():Void {
     var effector = SchmalzEndEffectorExample.build();
     check(effector.validate().length == 0
-      && effector.billOfMaterials().lines().filter(line -> StringTools.startsWith(line.partNumber,
-      "10.07.09.00001-L")).length == 1,
+      && effector.billOfMaterials().lines().filter(line -> line.partNumber.startsWith("10.07.09.00001-L")).length == 1,
       "catalog EOAT validates with its hose and matching fitting");
     var grip = SuctionCapacityBridge.toGrip(effector, "cup", 60, 0.5, 2);
     check(approx(grip.normalCapacityN(), 69, 1e-9), "Schmalz theoretical force yields the documented area at 60 kPa");

@@ -92,14 +92,14 @@ class InsertAnchorTests {
         throw "Expected bolted source";
     };
     sourceRules.minimumCoverMm = 50;
-    check(machinekit.tooling.InsertAnchorGeometry.review(input).filter(record -> StringTools.endsWith(record.rule,
-      ".cover") && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail
+    check(machinekit.tooling.InsertAnchorGeometry.review(input).filter(record -> record.rule.endsWith(".cover")
+      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail
       && record.affectedIds[0] == "seat").length == 2,
       "casting cover is checked against native boundary faces and reports the insert owner");
     sourceRules.minimumCoverMm = 8;
     sourceRules.minimumBearingAreaMm2 = 1000;
-    check(machinekit.tooling.InsertAnchorGeometry.review(input).filter(record -> StringTools.endsWith(record.rule,
-      ".bearing-area") && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 2,
+    check(machinekit.tooling.InsertAnchorGeometry.review(input).filter(record -> record.rule.endsWith(".bearing-area")
+      && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 2,
       "bearing area cannot be supplied by nominal flange diameter alone");
     sourceRules.minimumBearingAreaMm2 = 20;
     var badInput = materia.tooling.ToolingCodec.copyInput(input);
@@ -179,7 +179,7 @@ class InsertAnchorTests {
     var process = materia.tooling.process.CastingProcessAnalysis.analyze(cast assessment.plan, processSpec, 9.80665);
     check(process.fill == null && process.sections == null && process.pour == null && !process.fabrication.ready,
       "non-box source keeps unavailable process reports explicit without a box substitute or aborting the kit");
-    check(process.validation.filter(record -> StringTools.startsWith(record.rule, "process.sections.geometry")
+    check(process.validation.filter(record -> record.rule.startsWith("process.sections.geometry")
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
       "non-box sections remain explicitly unsupported");
     var nativeProcess = materia.tooling.process.CastingProcessAnalysis.analyze(cast assessment.plan,
@@ -191,8 +191,8 @@ class InsertAnchorTests {
       "native fill enters the shared process and pour pipeline while orthogonal sections remain unsupported");
     var anchorFill:materia.tooling.process.FillAnalysis.FillReport = cast nativeProcess.fill;
     check(anchorFill.trappedPockets.length == 0, "continuous flanges and external hexes create no washer/socket trap");
-    check(nativeProcess.castability.proposals.filter(proposal -> StringTools.startsWith(proposal.rule,
-      "process.fill.trap.")).length == 0,
+    check(nativeProcess.castability.proposals.filter(proposal -> proposal.rule.startsWith("process.fill.trap.")).length
+      == 0,
       "a genuinely trap-free anchor layout needs no vent or pre-pour seal workaround");
     check(machinekit.tooling.CastingMoldCad.anchorComponents(cast assessment.plan, "seat").length == anchors.length,
       "every source anchor maps to one real flange bolt in the mold");
@@ -200,7 +200,7 @@ class InsertAnchorTests {
     check(nativeProcess.validation.filter(record -> record.rule == "process.fill.geometry"
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
       "native source geometry replaces the unavailable fill projection");
-    check(nativeProcess.validation.filter(record -> StringTools.startsWith(record.rule, "process.sections.geometry")
+    check(nativeProcess.validation.filter(record -> record.rule.startsWith("process.sections.geometry")
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
       "exact fill does not qualify unsupported geometric section measurements");
     var processDirectory = Sys.getCwd() + "/build/tooling/anchor-process-" + nativeProcess.sourceFingerprint.substr(0,

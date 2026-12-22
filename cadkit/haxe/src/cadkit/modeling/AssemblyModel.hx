@@ -432,7 +432,7 @@ class AssemblyModel {
   static function validateLimits(limits:Null<AssemblyJointLimits>, value:Float):Void {
     if (limits == null) return;
     if (limits.jerk != null && (!Math.isFinite(limits.jerk.maximum)
-      || limits.jerk.maximum < 0 || limits.jerk.source == null || StringTools.trim(limits.jerk.source).length
+      || limits.jerk.maximum < 0 || limits.jerk.source == null || limits.jerk.source.trim().length
       == 0)) throw "Assembly joint jerk needs a finite nonnegative ceiling and nonempty source";
     if ((limits.lower != null && !Math.isFinite(limits.lower)) || (limits.upper != null && !Math.isFinite(limits.upper))
       || (limits.velocity != null && (!Math.isFinite(limits.velocity) || limits.velocity < 0)) || (limits.effort != null

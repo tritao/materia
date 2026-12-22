@@ -157,7 +157,7 @@ class MotionProgram {
     };
   }
 
-  static function hasId(value:String):Bool return value != null && StringTools.trim(value).length > 0;
+  static function hasId(value:String):Bool return value != null && value.trim().length > 0;
 
   static function validPositive(value:Float):Bool return Math.isFinite(value) && value > 0.0;
 

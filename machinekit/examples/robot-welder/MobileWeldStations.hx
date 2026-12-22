@@ -381,7 +381,7 @@ class MobileWeldStations {
         > 0.005) throw 'CAD registration return misses ready joint $joint';
       Sys.println('Mobile station ${station.id} proves 3-2-1 contact registration and checked return');
     } catch (error:Dynamic) {
-      var summary = StringTools.trim(Std.string(error));
+      var summary = Std.string(error).trim();
       var end = summary.indexOf(";");
       if (end >= 0) summary = summary.substr(0, end);
       if (summary.length > 180) summary = summary.substr(0, 177) + "...";

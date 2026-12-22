@@ -17,7 +17,7 @@ class HobberFootChecks {
     }
     var machine = new FlexsplineHobber(), members = machine.components(), feet = HobberSkeleton.reference().feet();
     check(feet.length == 3, "three primary support points");
-    check(machine.bed.insertLocations().filter(p -> StringTools.startsWith(p.id, "foot")).length == 0,
+    check(machine.bed.insertLocations().filter(p -> p.id.startsWith("foot")).length == 0,
       "no permanently embedded foot anchors");
     var features = machine.bed.body.castingFeatures();
     check(features.filter(feature -> feature.id.indexOf("plate-register") >= 0

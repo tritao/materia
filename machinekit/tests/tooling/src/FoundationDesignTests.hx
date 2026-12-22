@@ -385,7 +385,7 @@ class FoundationDesignTests {
       }
       return;
     }
-    var columnBolts = frame.components().filter(row -> StringTools.startsWith(row.id, "columnBolt"));
+    var columnBolts = frame.components().filter(row -> row.id.startsWith("columnBolt"));
     assertions++;
     if (columnBolts.length != 4) throw "Mill needs its four column service screws";
     for (row in columnBolts) {
@@ -430,8 +430,8 @@ class FoundationDesignTests {
         .output().unwrap();
       if (!result.succeeded()) throw "Cannot decode frozen migration CAD fixture";
       var text = result.stdoutText();
-      var records:Array<Dynamic> = cast(StringTools.startsWith(row.id,
-        "mill-") ? reference.approvedSimplification.files : reference.approvedHobberSimplification.files);
+      var records:Array<Dynamic> = cast(row.id.startsWith("mill-")
+        ? reference.approvedSimplification.files : reference.approvedHobberSimplification.files);
       var matches = records.filter(record -> record.id == row.id);
       assertions++;
       if (matches.length != 1
@@ -463,7 +463,7 @@ class FoundationDesignTests {
       });
       previous.close();
       actual.close();
-      if (StringTools.startsWith(row.id, "hobber-")) {
+      if (row.id.startsWith("hobber-")) {
         var kind = row.id.substr(7), frozen = frozenRows.filter(before -> before.id == kind)[0];
         var boxes:Array<Dynamic> = cast frozen.cells;
         var previousCells:Array<materia.casting.Box3> = [for (box in boxes) {
@@ -523,8 +523,8 @@ class FoundationDesignTests {
         if (kind == "bed") {
           assertions++;
           if (features.filter(feature -> feature.kind == InterfaceRecess
-            && feature.owner != null && StringTools.startsWith(feature.owner,
-            "footSeat")).length != 0) throw "Compression feet must not leave cast plate registers";
+            && feature.owner != null && feature.owner.startsWith("footSeat")).length != 0)
+            throw "Compression feet must not leave cast plate registers";
         }
         assertions++;
         if (row.part.insertLocations().filter(insert -> insert.id == "driveSeat")[0].part.parameterToken("role")

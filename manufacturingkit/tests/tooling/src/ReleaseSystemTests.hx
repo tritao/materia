@@ -75,8 +75,7 @@ class ReleaseSystemTests {
     raw.agent.coats = 0;
     rejects(() -> ReleaseSystems.snapshot(raw), "Invalid release coat count");
     raw = materia.casting.CastingRecordCodec
-      .parseJson(StringTools.replace(materia.project.CanonicalJson.write(ReleaseSystems.record(source)),
-      '"coats":5',
+      .parseJson(materia.project.CanonicalJson.write(ReleaseSystems.record(source)).replace('"coats":5',
       '"coats":1.5'));
     rejects(() -> ReleaseSystems.snapshot(raw), "Invalid release coat count");
     raw = ReleaseSystems.record(source);

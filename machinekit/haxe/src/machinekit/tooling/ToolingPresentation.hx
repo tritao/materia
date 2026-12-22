@@ -134,7 +134,7 @@ class ToolingPresentation {
     var result = Procedures.reverse(procedure, id, label, []);
     for (step in result.steps) switch step.action {
       case Note:
-        if (StringTools.startsWith(step.id, "release-")) {
+        if (step.id.startsWith("release-")) {
           step.title = "Secure tooling and protection";
           step.instruction =
             "Secure the declared fixings, bonds and threaded protection to the approved process before pouring.";

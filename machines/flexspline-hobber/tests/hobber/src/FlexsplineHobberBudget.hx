@@ -231,7 +231,7 @@ class FlexsplineHobberBudget {
       for (part in a.stocks.concat(b.stocks)) part.dispose();
       return;
     }
-    if (mode == "lead-ends" || StringTools.startsWith(mode, "lead-")) {
+    if (mode == "lead-ends" || mode.startsWith("lead-")) {
       // Only the two radius samples needed by lead/pitch metrology. Complete
       // stroke and source physics remain unchanged; profile is intentionally absent.
       var blank = RingStock.fromGearBlank(s, wall.wall, radialStep, axialStep);

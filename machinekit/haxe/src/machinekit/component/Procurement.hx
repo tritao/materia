@@ -110,11 +110,11 @@ class ProcurementCodec {
   }
 
   static function required(value:String, label:String):String {
-    if (value == null || StringTools.trim(value).length == 0) throw '$label is required';
+    if (value == null || value.trim().length == 0) throw '$label is required';
     return value;
   }
   static function optional(value:Null<String>, label:String):Null<String> {
-    if (value != null && StringTools.trim(value).length == 0) throw '$label cannot be blank';
+    if (value != null && value.trim().length == 0) throw '$label cannot be blank';
     return value;
   }
 }

@@ -121,8 +121,8 @@ class HobberPurchasedTableChecks {
         hobber.HobberSkeleton.reference().workFrame());
     raw.close();
     try {
-      for (member in m.components()) if (StringTools.startsWith(member.id,
-        "table/") || member.id == "bed/casting" || member.id == "bed/tablePlate" || member.id == "mandrel") {
+      for (member in m.components()) if (member.id.startsWith("table/") || member.id == "bed/casting"
+        || member.id == "bed/tablePlate" || member.id == "mandrel") {
         var shape = cache.posed(member.component,
           poses.get(member.id)),
           v = machinekit.assembly.PosedParts.sharedVolume(shape,

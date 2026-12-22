@@ -166,10 +166,8 @@ class CastingPackageExport {
     // Identical steel (same body, holes, origin and stock) shares one STEP file.
     function keyOf(part:CastInsert):String return part.parameterToken("body") + "|" + part.parameterToken("holes") + "|"
       + part.parameterToken("origin") + "|" + part.parameterToken("stockMaterial");
-    function slug(text:String):String return StringTools.replace(StringTools.replace(StringTools.replace(text.toLowerCase(),
-      " ", "-"),
-      "hobber-",
-      ""), kind + "-", "");
+    function slug(text:String):String return text.toLowerCase().replace(" ", "-").replace("hobber-",
+      "").replace(kind + "-", "");
     var counts:Map<String, Array<Int>> = [];
     for (row in foundation.insertLocations()) {
       var k = keyOf(row.part);

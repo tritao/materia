@@ -113,16 +113,16 @@ class RealRackMountTests {
     var changedDatum = built.mount.datum, originalZ = changedDatum.z;
     changedDatum.z += 100;
     check(built.mount.datum.z == originalZ, "mount datum is immutable through its public view");
-    for (id in built.members) if (StringTools.endsWith(id, "Receiver")) {
+    for (id in built.members) if (id.endsWith("Receiver")) {
       var receiver:LinearMountSteel = cast b.component(id);
       check(receiver.length == 498, "receiver joints retain a 2 mm clearance on the 500 mm rack pitch");
       for (requirement in receiver.mountingRequirements()) {
         check(requirement.componentPath == "rack", "lineage names the installed rack occurrence");
-        check(StringTools.startsWith(requirement.connectorId, "section1-"), "lineage names the run connector");
+        check(requirement.connectorId.startsWith("section1-"), "lineage names the run connector");
         one.connector(requirement.connectorId);
       }
     }
-    var cassettes = [for (id in built.members) if (StringTools.endsWith(id, "NutCassette")) id];
+    var cassettes = [for (id in built.members) if (id.endsWith("NutCassette")) id];
     check(cassettes.length == 5, "each cleat has a real captive-nut cassette");
     for (id in cassettes) {
       var cassette:LinearMountNutCassette = cast b.component(id);

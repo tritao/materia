@@ -149,7 +149,7 @@ class OperatorProfileCodec {
   static function text(value:Dynamic, name:String):String {
     var result:Dynamic = required(value, name);
     if (!Std.isOfType(result,
-      String) || StringTools.trim(result).length == 0) throw 'Invalid OperatorProfile field $name';
+      String) || result.trim().length == 0) throw 'Invalid OperatorProfile field $name';
     return result;
   }
   /** Like `text` but allows the empty string, which an unused key's label is. */

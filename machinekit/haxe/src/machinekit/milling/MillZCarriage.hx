@@ -36,7 +36,7 @@ class MillZCarriage extends MachineComponent {
   }
   public static function selectedNut(model:String):machinekit.motion.LeadScrewNut return model
     == "SFU2005" ? new machinekit.motion.SfuNut(model,
-    16) : StringTools.startsWith(model, "BSC-AAM-SFSR") ? new machinekit.motion.SfsNut(model) : new BallNut();
+    16) : model.startsWith("BSC-AAM-SFSR") ? new machinekit.motion.SfsNut(model) : new BallNut();
   /** The `nutModel` input for an installed nut. */
   public static function nutModel(nut:machinekit.motion.LeadScrewNut):String {
     if (Std.isOfType(nut, machinekit.motion.SfuNut)) return cast(nut, machinekit.motion.SfuNut).spec.model;

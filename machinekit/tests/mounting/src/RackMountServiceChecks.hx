@@ -117,12 +117,12 @@ class RackMountServiceChecks {
         }
         for (m in members) if (Std.isOfType(m.component, RectTubeMember)) {
           var tube:RectTubeMember = cast m.component;
-          for (h in tube.drilling) if (StringTools.endsWith(h.id, "-cassette-entry")) {
+          for (h in tube.drilling) if (h.id.endsWith("-cassette-entry")) {
             var raw = Part.cylinderSpan(11.82, -100, 0.2);
             try rows = rows.concat(tool(h.id,
               raw,
               F.compose(machine.zeroPose(m.id), h.frame),
-              StringTools.startsWith(h.id, "rackMountX") ? "x" : "y")) catch (e:Dynamic) {
+              h.id.startsWith("rackMountX") ? "x" : "y")) catch (e:Dynamic) {
                 raw.close();
                 throw e;
               }
@@ -130,7 +130,7 @@ class RackMountServiceChecks {
           }
         }
         for (m in members) {
-          if (!StringTools.startsWith(m.id, "rackMount") && !StringTools.startsWith(m.id, "pinion")) continue;
+          if (!m.id.startsWith("rackMount") && !m.id.startsWith("pinion")) continue;
           var af:Float, driveTop:Float, maximum:Float;
           if (Std.isOfType(m.component, SocketHeadCapScrew)) {
             var screw:SocketHeadCapScrew = cast m.component;
@@ -144,8 +144,8 @@ class RackMountServiceChecks {
             driveTop = 0;
             maximum = -screw.socketDepth + (af <= 2 ? 10 : 12);
           } else continue;
-          var axis = StringTools.startsWith(m.id, "rackMountX") || StringTools.startsWith(m.id, "pinionX") ? "x" : "y";
-          var moving = StringTools.startsWith(m.id, "pinion") ? m.id : null;
+          var axis = m.id.startsWith("rackMountX") || m.id.startsWith("pinionX") ? "x" : "y";
+          var moving = m.id.startsWith("pinion") ? m.id : null;
           var radius = af / Math.sqrt(3) + 0.1,
             bend = Math.max(af, radius + 1),
             first = key(radius,
@@ -187,9 +187,8 @@ class RackMountServiceChecks {
             rows = rows.concat(negative);
           }
         }
-        for (m in members) if (StringTools.endsWith(m.id, "SpringAdjuster") || StringTools.endsWith(m.id,
-          "SpringAdjusterNut")) {
-          var adjuster = StringTools.endsWith(m.id, "SpringAdjuster");
+        for (m in members) if (m.id.endsWith("SpringAdjuster") || m.id.endsWith("SpringAdjusterNut")) {
+          var adjuster = m.id.endsWith("SpringAdjuster");
           var af = adjuster
             ? machinekit.transmission.PinionPreloadHardware.PinionPreloadAdjuster.WRENCH_AF : cast(m.component,
             HexNut).spec.acrossFlats;
@@ -198,8 +197,7 @@ class RackMountServiceChecks {
             HexNut).spec.height;
           var thickness = adjuster ? 3.0 : 5.0,
             z = (height - thickness) / 2,
-            axis = StringTools.startsWith(m.id,
-              "pinionX") ? "x" : "y";
+            axis = m.id.startsWith("pinionX") ? "x" : "y";
           var raw = spanner(af, thickness, z), all:Array<Dynamic> = [], passed = false;
           for (turn in 0...4) {
             var angle = turn * Math.PI / 2, c = Math.cos(angle), v = Math.sin(angle);

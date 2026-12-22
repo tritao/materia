@@ -198,8 +198,7 @@ class CastingMoldCad {
     CastingMoldPlanner.validate(p);
     var diagnostics = ToolingDiagnostics.fromValidation(p.validation);
     if (p.features.filter(f -> f.kind == UnsupportedFeature).length > 0
-      || p.validation.filter(v -> StringTools.startsWith(v.rule,
-      "tooling.fixture.hole-protection.")
+      || p.validation.filter(v -> v.rule.startsWith("tooling.fixture.hole-protection.")
       && v.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length > 0) return {
         diagnostics: diagnostics,
         geometry: null

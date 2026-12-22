@@ -21,7 +21,7 @@ class ToolCollectionFeature extends Feature {
     this.labels = labels.copy();
     var seen = new Map<String, Bool>();
     for (label in labels) {
-      if (label == null || StringTools.trim(label) == ""
+      if (label == null || label.trim() == ""
         || seen.exists(label)) throw new ParametricError("tool collection labels must be unique and nonempty");
       seen.set(label, true);
     }

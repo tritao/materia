@@ -14,7 +14,7 @@ class MillServiceChecks {
   }
 
   static function ids(mill:MachineAssembly,
-      prefix:String):Array<String> return [for (m in mill.components()) if (StringTools.startsWith(m.id, prefix)) m.id];
+      prefix:String):Array<String> return [for (m in mill.components()) if (m.id.startsWith(prefix)) m.id];
 
   static function removal(mill:MachineAssembly, id:String, movers:Array<String>, direction:Array<Float>, distance:Float,
       off:Array<String>):Void

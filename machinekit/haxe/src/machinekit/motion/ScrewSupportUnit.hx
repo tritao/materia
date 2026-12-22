@@ -73,7 +73,7 @@ class ScrewSupportUnit extends MachineComponent {
   function new(model:String, drawing:String) {
     var s = ScrewSupportCatalog.get(model);
     if (drawings(model).indexOf(drawing) < 0) throw 'No "$drawing" drawing of screw support $model';
-    fixed = StringTools.startsWith(model, "BK") || StringTools.startsWith(model, "FK");
+    fixed = model.startsWith("BK") || model.startsWith("FK");
     super(model,
       '${fixed ? "Fixed" : "Floating"} screw support $model, ${machinekit.component.Dimension.format(s.bore)} mm journal, ${s.bearing}',
       "steel");

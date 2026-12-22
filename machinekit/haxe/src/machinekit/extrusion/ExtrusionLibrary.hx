@@ -73,12 +73,12 @@ class ExtrusionLibrary {
   }
 
   static function splitWords(query:String):Array<String> {
-    var trimmed = StringTools.trim(query).toLowerCase();
+    var trimmed = query.trim().toLowerCase();
     if (trimmed.length == 0) return [];
     var result:Array<String> = [];
     var start = -1;
     for (i in 0...trimmed.length) {
-      var code = StringTools.fastCodeAt(trimmed, i);
+      var code = trimmed.charCodeAt(i);
       var space = code == 32 || code == 9 || code == 10 || code == 13;
       if (space) {
         if (start >= 0) {

@@ -295,7 +295,7 @@ class InsertAnchorageCodec {
   }
   static function text(raw:Dynamic, name:String):String {
     var s = CastingRecordCodec.string(raw, name);
-    if (StringTools.trim(s).length == 0
+    if (s.trim().length == 0
       || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid anchor reference: " + name;
     return s;
   }
@@ -455,7 +455,7 @@ class InsertAnchorageChecks {
       case Known(strength):
         if (!Math.isFinite(strength) || strength <= 0) throw "Mix anchor strengths must be positive";
       case Unresolved(reason):
-        if (StringTools.trim(reason).length == 0) throw "Missing unresolved mix strength reason";
+        if (reason.trim().length == 0) throw "Missing unresolved mix strength reason";
     }
     var result:Array<ToolingValidation> = [];
     switch insert.anchorage {
@@ -725,7 +725,7 @@ class InsertAnchorSelection {
 
   public static function validateRule(rule:InsertAnchorPatternRule):Void {
     if (rule == null || rule.minimumCount < 2 || rule.maximumCount < rule.minimumCount
-      || rule.maximumCount > 256 || rule.id == null || StringTools.trim(rule.id).length == 0 || rule.demandFactor < 1
+      || rule.maximumCount > 256 || rule.id == null || rule.id.trim().length == 0 || rule.demandFactor < 1
       || rule.liftingLoadPaths < 1 || rule.gravityMps2 <= 0 || !Math.isFinite(rule.demandFactor + rule.gravityMps2)
       || rule.maximumPitchInShortWidths <= 0 || rule.embedmentDiameters <= 0
       || rule.coverDiameters <= 0 || rule.spacingDiameters <= 0 || !Math.isFinite(rule.maximumPitchInShortWidths

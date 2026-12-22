@@ -518,8 +518,7 @@ class HumanKitTests {
       var capsule = proxy.capsules[index];
       var lowest = Math.min(capsuleEnd(capsule, placements[index], -1.0)[2],
         capsuleEnd(capsule, placements[index], 1.0)[2]) - capsule.radius;
-      if (StringTools.startsWith(name,
-        "foot") && lowest > 0.06 || lowest < -0.03) throw '$name sits at $lowest, not on the floor';
+      if (name.startsWith("foot") && lowest > 0.06 || lowest < -0.03) throw '$name sits at $lowest, not on the floor';
     }
 
     // Placing through a root: turned a quarter about +Z and moved 5 m along +X.

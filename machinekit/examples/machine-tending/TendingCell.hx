@@ -150,7 +150,7 @@ class TendingMissionChecks {
       throw "Each tending cycle needs door, clamp, unclamp and CNC start outputs";
     for (step in mission.steps) {
       var waitFor = step.waitFor;
-      if (step.kind == "waitFor" && waitFor != null && StringTools.startsWith(waitFor.name, "cnc.")
+      if (step.kind == "waitFor" && waitFor != null && waitFor.name.startsWith("cnc.")
         && waitFor.name != RobotInterfaceChannels.CYCLE_COMPLETE
         && waitFor.timeout <= RobotInterface.DEFAULT_REQUEST_TIMEOUT_SECONDS)
         throw 'Mission wait for ${waitFor.name} must leave a signal round trip after the PLC timeout';
@@ -206,7 +206,7 @@ class TendingMissionChecks {
         var cycle = selectedSlots.indexOf(at.occurrence.substr("infeed/blank-".length));
         var assignments = plannedPicks.get(at.occurrence), handledBefore = handled.get(at.occurrence);
         var pickNumber = handledBefore == null ? 0 : handledBefore;
-        if (!StringTools.startsWith(at.occurrence, "infeed/blank-") || cycle < 0 || at.connector != "grasp"
+        if (!at.occurrence.startsWith("infeed/blank-") || cycle < 0 || at.connector != "grasp"
           || inventory.exists(tool) || assignments == null || pickNumber >= assignments.length
           || tool != assignments[pickNumber])
           throw 'Pick $index has the wrong part, occupied gripper or TCP';
@@ -282,7 +282,7 @@ class TendingMissionChecks {
     for (index in 0...mission.steps.length) {
       var step = mission.steps[index], destination = step.at;
       if (step.kind != "place" || destination == null
-        || !StringTools.startsWith(destination.occurrence, "outfeedTray/")) continue;
+        || !destination.occurrence.startsWith("outfeedTray/")) continue;
       var pocket = destination.occurrence, checked = -1;
       for (before in 0...index) {
         var observed = mission.steps[before], view = observed.look;

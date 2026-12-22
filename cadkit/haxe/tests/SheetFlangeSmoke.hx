@@ -1,5 +1,4 @@
 import CadKit;
-import StringTools;
 import cadkit.Shape;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
@@ -165,7 +164,7 @@ class SheetFlangeSmoke {
       check(CadKit.shapeValidChecked(output.currentShape().borrowHandle()) != 0, "document P1–P5 solid valid");
       var encoded = DocumentCodec.encode(document);
       if (part == 0) {
-        var malformed = StringTools.replace(encoded, '"8:gap1",0', '"8:gap1","not-a-length"');
+        var malformed = encoded.replace('"8:gap1",0', '"8:gap1","not-a-length"');
         check(malformed != encoded, "crafted invalid typed length reaches the flange payload");
         var rejected = false;
         try {
@@ -175,8 +174,7 @@ class SheetFlangeSmoke {
           rejected = true;
         }
         check(rejected, "typed wire validation refuses a string in a numeric flange field");
-        var previous = StringTools.replace(encoded,
-          '"version":' + DocumentCodec.VERSION,
+        var previous = encoded.replace('"version":' + DocumentCodec.VERSION,
           '"version":' + (DocumentCodec.VERSION - 1));
         var oldRejected = false;
         try {

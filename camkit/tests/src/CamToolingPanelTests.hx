@@ -171,16 +171,16 @@ class CamToolingPanelTests {
     }
     check(code.indexOf("G21") >= 0 && code.indexOf("G54") >= 0, "LinuxCNC uses mm and explicit setup");
     var lines = code.split("\n");
-    var firstRapid = lines.filter(line -> StringTools.startsWith(line, "G0 "))[0];
+    var firstRapid = lines.filter(line -> line.startsWith("G0 "))[0];
     check(firstRapid == "G0 Z10", "first physical move is Z-only to safe height");
     var changes = 0;
     for (index in 0...lines.length) {
-      if (StringTools.endsWith(lines[index], " M6")) {
+      if (lines[index].endsWith(" M6")) {
         changes++;
-        check(StringTools.startsWith(lines[index + 2], "G43 H"),
+        check(lines[index + 2].startsWith("G43 H"),
           "every measured tool change immediately applies H offset");
       }
-      if (StringTools.endsWith(lines[index], " M3")) check(lines[index + 1] == "G4 P2",
+      if (lines[index].endsWith(" M3")) check(lines[index + 1] == "G4 P2",
         "spindle starts have declared spin-up dwell");
     }
     check(changes == 3, "tool grouping preserves access and outside-last with three necessary tool loads");
@@ -431,8 +431,8 @@ class CamToolingPanelTests {
       check(found, "cutter-sized circle uses its verified point centreline for " + kind);
     }
     var long = panel();
-    long.id = StringTools.lpad("panel", "p", 128);
-    for (op in long.operations) op.setupId = StringTools.lpad(op.side == PositiveZ ? "front" : "back", "s", 128);
+    long.id = "panel".padStart(128, "p");
+    for (op in long.operations) op.setupId = (op.side == PositiveZ ? "front" : "back").padStart(128, "s");
     var bounded = CamToolingPanels.build(long, s);
     check(bounded[0].id.length <= 128 && bounded[1].id.length <= 128 && bounded[0].id != bounded[1].id,
       "derived CAM IDs stay bounded and unique");

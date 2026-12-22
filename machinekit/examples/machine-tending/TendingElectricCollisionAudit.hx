@@ -107,9 +107,9 @@ class TendingElectricCollisionAudit {
       var hits:Array<Dynamic> = cast Reflect.field(row, "hits");
       for (hit in hits) {
         var first = Std.string(Reflect.field(hit, "first")), second = Std.string(Reflect.field(hit, "second"));
-        var tool = StringTools.startsWith(first, "tool/") ? first : second;
-        var arm = StringTools.startsWith(first, "arm/") ? first : second;
-        if (tool.indexOf("electrical-cable") < 0 || !StringTools.startsWith(arm, "arm/link")) continue;
+        var tool = first.startsWith("tool/") ? first : second;
+        var arm = first.startsWith("arm/") ? first : second;
+        if (tool.indexOf("electrical-cable") < 0 || !arm.startsWith("arm/link")) continue;
         chosen = row;
         toolName = tool;
         armName = arm;
@@ -144,8 +144,7 @@ class TendingElectricCollisionAudit {
     ];
     var armSolids:Array<{id:String, shape:Shape}> = [];
     for (entry in source.components()) {
-      if (!StringTools.startsWith(entry.id,
-        "link") && !StringTools.startsWith(entry.id, "joint") && entry.id != "toolFlange") continue;
+      if (!entry.id.startsWith("link") && !entry.id.startsWith("joint") && entry.id != "toolFlange") continue;
       var component = entry.component.geometry();
       armSolids.push({
         id: entry.id,
@@ -154,8 +153,7 @@ class TendingElectricCollisionAudit {
       component.close();
     }
     for (id in serviceFiles) {
-      var file = StringTools.endsWith(id,
-        "electrical-cable") ? "/build/electrical-cable-local.step" : "/build/dual/" + id + ".step";
+      var file = id.endsWith("electrical-cable") ? "/build/electrical-cable-local.step" : "/build/dual/" + id + ".step";
       var local = Shape.importStep(DhGripperPreview.directory() + file);
       var service = place(local, AssemblyFrames.compose(wrist, ts.worldPose(id)));
       local.close();

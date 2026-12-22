@@ -76,7 +76,7 @@ class CamSafeTravelFixture {
     machine.toolLibrary.set(drillTool);
     check(CamTestLowering.lower(program, machine).diagnostics.length == 0, "mixed tool job lowers through MotionKit");
     var source = machine.export(program, CamTestSetup.standard());
-    check(source.split("\n").filter(line -> StringTools.startsWith(line, "G0 "))[0] == "G0 Z5",
+    check(source.split("\n").filter(line -> line.startsWith("G0 "))[0] == "G0 Z5",
       "nonzero initial XY is retained by a Z-only first retract");
     var imported = machine.compileDetailed(source, new Vec3(0.002, 0.002, -0.001));
     check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,

@@ -55,8 +55,8 @@ class HobberChipCover extends MachineComponent {
     addConnector("mount", Mount, F.axial(0, 0, 0));
   }
   static function routeFor(role:String):ManufacturingRoute {
-    var bends = StringTools.startsWith(role, "Xleft")
-      || StringTools.startsWith(role, "Xright") ? 3 : role == "Xfront" ? 1 : role == "Xskirt" ? 16 : 3;
+    var bends = role.startsWith("Xleft")
+      || role.startsWith("Xright") ? 3 : role == "Xfront" ? 1 : role == "Xskirt" ? 16 : 3;
     return role == "Xrear" ? ManufacturingRoute.cutPlate() : ManufacturingRoute.foldedSheet(2, bends, 2);
   }
   override public function componentType():Null<ComponentType> return recipeType();
@@ -156,9 +156,9 @@ class HobberChipCover extends MachineComponent {
     return faces;
   }
   override public function fasteningFaces():Array<BoltedFace> {
-    var zero:Array<BoltHole>= [{x: 0.0, y: 0.0}], side = StringTools.startsWith(role, "Xleft") ? -1 : 1;
-    if (StringTools.startsWith(role, "Xleft") || StringTools.startsWith(role, "Xright")) {
-      var front = StringTools.endsWith(role, "Front");
+    var zero:Array<BoltHole>= [{x: 0.0, y: 0.0}], side = role.startsWith("Xleft") ? -1 : 1;
+    if (role.startsWith("Xleft") || role.startsWith("Xright")) {
+      var front = role.endsWith("Front");
       return [
         BoltedFace.clamped("pad", plane(footX(skeleton, front), side * footY(skeleton), footZ(skeleton), 1),
           zero, 4.0, 2, "M3", null, false, true),

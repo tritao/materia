@@ -77,7 +77,7 @@ class LinearMountNutCassette extends MachineComponent {
     if (raw == null || raw.length == 0) throw "Nut cassette needs actual element connectors";
     for (row in raw) {
       var id:String = row.connector;
-      if (id == null || StringTools.trim(id) == "" || seen.exists(id)) throw "Invalid nut cassette connector identity";
+      if (id == null || id.trim() == "" || seen.exists(id)) throw "Invalid nut cassette connector identity";
       seen.set(id, true);
       if (row.x == null || row.y == null) throw "Missing nut cassette coordinates";
       var x:Float = row.x, y:Float = row.y, r = washer.outerDiameter / 2 + 0.25;

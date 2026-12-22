@@ -132,7 +132,7 @@ class RouterPlate extends MachineComponent {
 
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
-    if (drawingNumber == null) item.partNumber = "STOCK-" + StringTools.replace(description.toUpperCase(), " ", "-")
+    if (drawingNumber == null) item.partNumber = "STOCK-" + description.toUpperCase().replace(" ", "-")
       + "-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height);
     return item;
   }

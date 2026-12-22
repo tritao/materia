@@ -195,13 +195,9 @@ class SheetRouterServiceChecks {
       var raw = machine.component(id).geometry(), placed = PosedParts.moved(raw, machine.zeroPose(id));
       raw.close();
       // Hoses intentionally enter their own pump/header ports; test other routes.
-      var selected = [for (p in probes) if (!(id == "vacuumBlower" && StringTools.startsWith(p.id,
-        "pumpFeed/")) && !(id == "vacuumHeader" && (StringTools.startsWith(p.id,
-        "feed") || StringTools.startsWith(p.id,
-        "leftTrunk/") || StringTools.startsWith(p.id,
-        "pumpFeed/"))) && !(id == "leftVacuumHeader" && (StringTools.startsWith(p.id,
-        "feed") || StringTools.startsWith(p.id,
-        "leftTrunk/")))) p];
+      var selected = [for (p in probes) if (!(id == "vacuumBlower" && p.id.startsWith("pumpFeed/")) && !(id
+        == "vacuumHeader" && (p.id.startsWith("feed") || p.id.startsWith("leftTrunk/") || p.id.startsWith("pumpFeed/")))
+        && !(id == "leftVacuumHeader" && (p.id.startsWith("feed") || p.id.startsWith("leftTrunk/")))) p];
       clear(id, placed, selected);
       clear(id, placed, removal);
       placed.close();

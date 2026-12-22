@@ -13,7 +13,7 @@ class PrintMaterialSpec {
   public final meltLag:Float;
 
   public function new(name:String, filamentDiameter:Float, minExtrusionTemperature:Float, meltLag:Float) {
-    if (name == null || StringTools.trim(name).length == 0) throw "Print material needs a name";
+    if (name == null || name.trim().length == 0) throw "Print material needs a name";
     if (!Math.isFinite(filamentDiameter)
       || filamentDiameter <= 0) throw "Material filament diameter must be finite and positive";
     for (value in [minExtrusionTemperature, meltLag]) if (!Math.isFinite(value)

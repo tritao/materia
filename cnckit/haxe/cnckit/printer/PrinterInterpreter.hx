@@ -374,30 +374,30 @@ class PrinterInterpreter {
     var text = comment.text;
     var upper = text.toUpperCase();
     if (upper == "LAYER_CHANGE") pending.push(PendingLayer(layerCounter++, comment.span));
-    else if (StringTools.startsWith(upper, "Z:")) {
-      var height = Std.parseFloat(StringTools.trim(text.substr(2)));
+    else if (upper.startsWith("Z:")) {
+      var height = Std.parseFloat(text.substr(2).trim());
       if (Math.isFinite(height)) flushMarkers(height * 0.001);
-    } else if (StringTools.startsWith(upper, "HEIGHT:")) {
-      var height = Std.parseFloat(StringTools.trim(text.substr(7)));
+    } else if (upper.startsWith("HEIGHT:")) {
+      var height = Std.parseFloat(text.substr(7).trim());
       if (Math.isFinite(height) && height > 0.0) layerHeight = height * 0.001;
-    } else if (StringTools.startsWith(upper, "LAYER:")) {
-      var index = Std.parseInt(StringTools.trim(text.substr(6)));
+    } else if (upper.startsWith("LAYER:")) {
+      var index = Std.parseInt(text.substr(6).trim());
       if (index != null && index >= 0) {
         pending.push(PendingLayer(index, comment.span));
         layerCounter = index + 1;
       }
-    } else if (StringTools.startsWith(upper, "TYPE:")) pending.push(PendingFeature(feature(text.substr(5)),
+    } else if (upper.startsWith("TYPE:")) pending.push(PendingFeature(feature(text.substr(5)),
       comment.span));
-    else if (StringTools.startsWith(upper, "FEATURE:")) pending.push(PendingFeature(feature(text.substr(8)),
+    else if (upper.startsWith("FEATURE:")) pending.push(PendingFeature(feature(text.substr(8)),
       comment.span));
-    else if (StringTools.startsWith(upper, "MESH:")) {
-      var name = StringTools.trim(text.substr(5));
+    else if (upper.startsWith("MESH:")) {
+      var name = text.substr(5).trim();
       if (name.length > 0 && name != "NONMESH") startObject(name, comment.span);
-    } else if (StringTools.startsWith(text, "printing object ")) {
+    } else if (text.startsWith("printing object ")) {
       var name = text.substr("printing object ".length);
       var marker = name.indexOf(" id:");
       startObject(marker < 0 ? name : name.substr(0, marker), comment.span);
-    } else if (StringTools.startsWith(text, "stop printing object ")) {
+    } else if (text.startsWith("stop printing object ")) {
       var name = text.substr("stop printing object ".length);
       var marker = name.indexOf(" id:");
       endObject(marker < 0 ? name : name.substr(0, marker), comment.span);
@@ -406,7 +406,7 @@ class PrinterInterpreter {
 
   /** The label slicers give a feature, as the shared vocabulary. */
   public static function feature(label:String):PrintFeature {
-    var text = StringTools.trim(label), lower = text.toLowerCase();
+    var text = label.trim(), lower = text.toLowerCase();
     function has(part:String):Bool return lower.indexOf(part) >= 0;
     if (has("external perimeter")
       || has("outer wall") || has("wall-outer") || has("outer perimeter")) return ExternalPerimeter;
@@ -534,8 +534,7 @@ class PrinterInterpreter {
 
   static function heaterName(klipper:String):String {
     if (klipper == "extruder") return "hotend";
-    if (StringTools.startsWith(klipper,
-      "extruder") && Std.parseInt(klipper.substr(8)) != null) return "hotend" + klipper.substr(8);
+    if (klipper.startsWith("extruder") && Std.parseInt(klipper.substr(8)) != null) return "hotend" + klipper.substr(8);
     if (klipper == "heater_bed") return "bed";
     return klipper;
   }

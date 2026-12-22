@@ -62,7 +62,7 @@ class StrokeText {
       var strokes:Array<Array<Float>> = [];
       for (stroke in text.split("/")) {
         var numbers:Array<Float> = [];
-        for (point in StringTools.trim(stroke).split(" ")) {
+        for (point in stroke.trim().split(" ")) {
           var pair = point.split(",");
           numbers.push(Std.parseFloat(pair[0]));
           numbers.push(Std.parseFloat(pair[1]));

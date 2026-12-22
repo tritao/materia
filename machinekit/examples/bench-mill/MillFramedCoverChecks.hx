@@ -52,7 +52,7 @@ class MillFramedCoverChecks {
       byId = new Map<String, machinekit.component.MachineComponent>();
     for (row in restored.components()) byId.set(row.id, row.component);
     var checked = 0;
-    for (row in mill.components()) if (StringTools.startsWith(row.id, "xyStage/cover")
+    for (row in mill.components()) if (row.id.startsWith("xyStage/cover")
       && (Std.isOfType(row.component, machinekit.cover.WayCoverMount)
       || Std.isOfType(row.component, machinekit.milling.MillCoverOutrigger))) {
       var other = byId.get(row.id);
@@ -84,7 +84,7 @@ class MillFramedCoverChecks {
     check(repeated.derivedFasteners() != null, "the same stage builds another independently fastened concept");
     for (requirement in stage.designRequirements()) switch requirement {
       case ServiceRemoval(_, _, _, off, _):
-        for (member in off) check(!StringTools.startsWith(member, "cover"),
+        for (member in off) check(!member.startsWith("cover"),
           "cover preparation stays in the owned stage snapshot");
       case _:
     }
@@ -94,18 +94,16 @@ class MillFramedCoverChecks {
     roundTrip(mill);
     // Check new procurement independently; the complete framed BOM has existing source-seat metadata conflicts.
     var purchased = new machinekit.component.Bom();
-    for (entry in mill.components()) if (StringTools.startsWith(entry.id, "xyStage/cover")
-      || StringTools.startsWith(entry.id,
-      "frame/base/coverFront")) purchased.addComponent(entry.component);
+    for (entry in mill.components()) if (entry.id.startsWith("xyStage/cover")
+      || entry.id.startsWith("frame/base/coverFront")) purchased.addComponent(entry.component);
     for (line in d.lines()) purchased.add(line.item, line.quantity);
     var cuts = 0;
     for (member => holes in d.machining) cuts += holes.length;
     check(cuts == 48, "the joints cut every new clearance and tapped seat");
     var bom = purchased.lines(), coverCount = 0;
-    for (line in bom) if (StringTools.startsWith(line.partNumber, "WAYCOVER-")) coverCount += line.quantity;
+    for (line in bom) if (line.partNumber.startsWith("WAYCOVER-")) coverCount += line.quantity;
     var saved = mill.describe();
-    var wipers = [for (extra in saved.machine.bomExtras) if (StringTools.startsWith(extra.item.partNumber,
-      "WIPER-")) extra];
+    var wipers = [for (extra in saved.machine.bomExtras) if (extra.item.partNumber.startsWith("WIPER-")) extra];
     check(coverCount == 2, "two complete covers are purchased");
     check(wipers.length == 1 && wipers[0].quantity * wipers[0].item.quantity == 24,
       "two end wipers on each of twelve guide blocks");
@@ -117,19 +115,17 @@ class MillFramedCoverChecks {
     Sys.println('FRAMED FASTENER FINDINGS ${fit.errors().length}');
     mountMaterial(mill);
     var entries = mill.components(),
-      added = entries.filter(m -> StringTools.startsWith(m.id, "xyStage/cover")),
+      added = entries.filter(m -> m.id.startsWith("xyStage/cover")),
       cache = new PosedParts();
     var model = new cadkit.modeling.AssemblyModel("mm");
     mill.addTo(model, "");
     var state = new cadkit.modeling.AssemblyState(model.definition("framed-cover-fit")), seen = new Map<String, Bool>();
-    for (entry in entries) if (StringTools.startsWith(entry.id, "xyStage/cover") && StringTools.endsWith(entry.id,
-      "-fixed")) {
+    for (entry in entries) if (entry.id.startsWith("xyStage/cover") && entry.id.endsWith("-fixed")) {
       var section:machinekit.cover.WayCoverSection = cast entry.component;
       var plan = section.plan, id = entry.id.substr(0, entry.id.length - 6), yAxis = id.indexOf("YFront") >= 0;
       var axis = yAxis ? "xyStage/y" : "xyStage/x",
         half = yAxis ? 80.0 : 125.0,
-        near = StringTools.endsWith(id,
-          "Right") ? -half : half;
+        near = id.endsWith("Right") ? -half : half;
       check(plan.compressed <= plan.space, "folded cover fits its allocated space");
       for (at in [{value: near, length: plan.space}, {value: -near, length: plan.extended}]) {
         state.setJoint(axis, at.value);
@@ -152,8 +148,7 @@ class MillFramedCoverChecks {
       state.setJoint("xyStage/y", y);
       state.setJoint("zAxis/z", z);
       state.forwardKinematics();
-      for (a in added) for (b in entries) if (a.id != b.id && !(StringTools.startsWith(b.id,
-        "xyStage/cover") && a.id > b.id)) {
+      for (a in added) for (b in entries) if (a.id != b.id && !(b.id.startsWith("xyStage/cover") && a.id > b.id)) {
         var volume = cache.overlap(a.component, state.worldPose(a.id), b.component, state.worldPose(b.id));
         pairs++;
         var key = a.id + "|" + b.id;

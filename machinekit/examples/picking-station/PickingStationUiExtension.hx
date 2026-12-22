@@ -28,9 +28,9 @@ class PickingStationUiExtension {
           requestedSelection = result.accepted ? "scene" : null;
         case "select":
           requestedSelection = null;
-          if (id != null && StringTools.startsWith(id, "project:")) {
+          if (id != null && id.startsWith("project:")) {
             var positionId = id.substr("project:".length);
-            if (StringTools.endsWith(positionId, "/indicator")) positionId = positionId.substr(0,
+            if (positionId.endsWith("/indicator")) positionId = positionId.substr(0,
               positionId.length - "/indicator".length);
             for (position in scenario.station.storagePositions()) if (position.id == positionId) {
               scenario.selectBin(positionId);
@@ -105,9 +105,9 @@ class PickingStationUiExtension {
 
   static function shortFeedback(status:PickingScenarioStatus, feedback:String):String {
     if (status == Shortage || status == Complete || status == Idle) return feedback;
-    if (StringTools.startsWith(feedback, "Wrong bin")) return "Wrong bin. Quantities unchanged.";
-    if (StringTools.startsWith(feedback, "Correct bin")) return "Correct bin. Press Confirm pick.";
-    if (StringTools.startsWith(feedback, "Select")) return feedback;
+    if (feedback.startsWith("Wrong bin")) return "Wrong bin. Quantities unchanged.";
+    if (feedback.startsWith("Correct bin")) return "Correct bin. Press Confirm pick.";
+    if (feedback.startsWith("Select")) return feedback;
     return "Select highlighted bin, then confirm.";
   }
 }

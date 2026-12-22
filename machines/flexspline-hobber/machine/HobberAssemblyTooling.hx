@@ -123,7 +123,7 @@ class HobberAssemblyTooling {
     }
     for (s in steps(machine)) {
       if (s.tools.length == 0
-        || StringTools.trim(s.measurement) == "") throw "Assembly step lacks tools/measurement: " + s.id;
+        || s.measurement.trim() == "") throw "Assembly step lacks tools/measurement: " + s.id;
       for (id in s.parts) if (!members.contains(id)) throw "Unknown assembly step part: " + s.id + " / " + id;
       for (id in s.tools) {
         if (!catalog.exists(id)) throw "Assembly step names undeclared tooling: " + s.id + " / " + id;

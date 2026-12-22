@@ -30,9 +30,9 @@ class VisionKitSmokeTests {
     try CameraCalibration.fromJson('{"version":2,"cameraModel":{}}') catch (_:Dynamic) rejected = true;
     if (!rejected) throw "unsupported calibration version accepted";
     for (bad in [
-      StringTools.replace(calibration.toJson(), '"width":64', '"width":"64"'),
-      StringTools.replace(calibration.toJson(), '"fx":40', '"fx":"40"'),
-      StringTools.replace(calibration.toJson(), '"source":"test fixture"', '"source":5')
+      calibration.toJson().replace('"width":64', '"width":"64"'),
+      calibration.toJson().replace('"fx":40', '"fx":"40"'),
+      calibration.toJson().replace('"source":"test fixture"', '"source":5')
     ]) {
       rejected = false;
       try CameraCalibration.fromJson(bad) catch (_:Dynamic) rejected = true;

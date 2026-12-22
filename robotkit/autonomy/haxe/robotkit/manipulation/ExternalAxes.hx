@@ -30,7 +30,7 @@ class ExternalAxes {
     for (joint in path) {
       var scope = joint.includePath;
       if (scope == null) throw 'Assembly joint "${joint.id}" has no include ownership';
-      if (owner != "" && scope != owner && !StringTools.startsWith(scope, owner + "/")) result.push(joint.id);
+      if (owner != "" && scope != owner && !scope.startsWith(owner + "/")) result.push(joint.id);
     }
     return result;
   }

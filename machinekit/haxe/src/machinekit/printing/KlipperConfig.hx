@@ -92,7 +92,7 @@ class KlipperConfig {
     var magnitude = Math.abs(value) * 1e6 + 0.5;
     var rounded = (value < 0.0 ? -1.0 : 1.0) * (magnitude - magnitude % 1.0) / 1e6;
     var text = Std.string(rounded == 0.0 ? 0.0 : rounded);
-    return StringTools.endsWith(text, ".0") ? text.substr(0, text.length - 2) : text;
+    return text.endsWith(".0") ? text.substr(0, text.length - 2) : text;
   }
 
   /** The controller's gain as Klipper writes it. */
@@ -244,7 +244,7 @@ class KlipperConfig {
     var result = new Map<String, Map<String, String>>();
     var current:Null<Map<String, String>> = null;
     for (raw in text.split("\n")) {
-      var line = StringTools.trim(raw);
+      var line = raw.trim();
       if (line.length == 0 || line.charAt(0) == "#" || line.charAt(0) == ";") continue;
       if (line.charAt(0) == "[") {
         if (line.charAt(line.length - 1) != "]") throw 'Config section header "$line" is not closed';
@@ -260,7 +260,7 @@ class KlipperConfig {
       var colon = line.indexOf(":"), equals = line.indexOf("=");
       var at = colon < 0 ? equals : (equals < 0 ? colon : Std.int(Math.min(colon, equals)));
       if (at <= 0) throw 'Config line "$line" has no key';
-      section.set(StringTools.trim(line.substr(0, at)), StringTools.trim(line.substr(at + 1)));
+      section.set(line.substr(0, at).trim(), line.substr(at + 1).trim());
     }
     return result;
   }

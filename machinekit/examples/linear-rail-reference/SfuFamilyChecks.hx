@@ -47,7 +47,7 @@ class SfuFamilyChecks {
       for (i in 0...points.length) check(Math.abs(-points[i].y - other[i].x) + Math.abs(points[i].x - other[i].y)
         < 1e-6,
         "Rotated SFU/DSG bolt axes " + model);
-      for (c in housing.connectors()) if (StringTools.startsWith(c.name, "baseBolt")) {
+      for (c in housing.connectors()) if (c.name.startsWith("baseBolt")) {
         var probe = Part.cylinderAlongY(1, 0.1, 9.9, c.frame.x, c.frame.z), hit = holder.intersect(probe);
         check(hit.volume() < 0.001, "DSG base thread direction");
         hit.close();
@@ -95,10 +95,10 @@ class SfuFamilyChecks {
       holder.close();
     }
     for (model in SfuDrawingScrew.models()) {
-      var large = StringTools.startsWith(model, "SFU25"),
+      var large = model.startsWith("SFU25"),
         screw = new SfuDrawingScrew(model,
           500,
-          large ? 21 : StringTools.startsWith(model, "SFU16") ? 13 : 16),
+          large ? 21 : model.startsWith("SFU16") ? 13 : 16),
         p = screw.geometry();
       check(p.valid() && p.solidCount() == 1, "Drawing screw solid " + model);
       check(screw.axialComplianceBetween(0, 500) > 0

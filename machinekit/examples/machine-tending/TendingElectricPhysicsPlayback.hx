@@ -8,7 +8,7 @@ import std.text.StringBuilder;
 class TendingElectricPhysicsPlayback {
   static function digest(bytes:std.bytes.Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
-    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
   static function fileDigest(path:String):String {
@@ -22,7 +22,7 @@ class TendingElectricPhysicsPlayback {
     var repo = Sys.getCwd();
     while (!std.fs.Files.metadata(repo + "/machinekit/examples/machine-tending").isOk()) {
       var parent =
-        ({var _p = std.fs.Path.of(StringTools.endsWith(repo, "/") ? repo.substr(0, repo.length - 1) : repo).parent();
+        ({var _p = std.fs.Path.of(repo.endsWith("/") ? repo.substr(0, repo.length - 1) : repo).parent();
       _p == null ? "" : _p.toString();
       });
       if (parent == repo || parent.length == 0) throw "Run playback within the Materia checkout";
@@ -83,18 +83,18 @@ class TendingElectricPhysicsPlayback {
     var settlingCheck = Sys.args().indexOf("--seat-settling-check") >= 0 || yawClampCheck;
     var locatingOffsetCheck = Sys.args().indexOf("--locating-offset-check") >= 0;
     var pickupSide:Null<String> = null;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg,
-      "--vise-pickup-smoke=")) pickupSide = arg.substr("--vise-pickup-smoke=".length);
+    for (arg in Sys.args()) if (arg.startsWith("--vise-pickup-smoke=")) pickupSide =
+      arg.substr("--vise-pickup-smoke=".length);
     if (pickupSide != null && (!clearanceFirst || ["a",
       "b"].indexOf(pickupSide) < 0)) throw "Vise pickup check requires a clearance-first gripper side";
     var traySide:Null<String> = null;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg,
-      "--tray-placement-smoke=")) traySide = arg.substr("--tray-placement-smoke=".length);
+    for (arg in Sys.args()) if (arg.startsWith("--tray-placement-smoke=")) traySide =
+      arg.substr("--tray-placement-smoke=".length);
     if (traySide != null && (!clearanceFirst || ["a",
       "b"].indexOf(traySide) < 0)) throw "Tray placement check requires a clearance-first gripper side";
     var locatingSide:Null<String> = null;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg,
-      "--locating-smoke=")) locatingSide = arg.substr("--locating-smoke=".length);
+    for (arg in Sys.args()) if (arg.startsWith("--locating-smoke=")) locatingSide =
+      arg.substr("--locating-smoke=".length);
     if (locatingOffsetCheck
       && locatingSide == null) throw "The measured-grasp regression requires a locating gripper side";
     if (locatingSide != null && (!clearanceFirst || ["a",
@@ -124,7 +124,7 @@ class TendingElectricPhysicsPlayback {
       mode = "seeded-locating-grasp-error/" + locatingSide;
       reportFile = "electric-physics-locating-offset-" + locatingSide + ".json";
     }
-    if (clearanceFirst) reportFile = StringTools.replace(reportFile, ".json", "-clearance-first.json");
+    if (clearanceFirst) reportFile = reportFile.replace(".json", "-clearance-first.json");
     var seed:Array<Float> = cast review.park;
     if (smoke) {
       var selected = [for (profile in profileRows) if (profile.caseReference == "infeedTray-0-0/a") profile];
@@ -163,7 +163,7 @@ class TendingElectricPhysicsPlayback {
     if (smoke) cell.progressPath = root + "electric-physics-withdrawal-progress.json";
     if (placementSmoke) cell.progressPath = root + "electric-physics-placement-progress.json";
     var progressOverride = Sys.getEnv("MATERIA_TENDING_PROGRESS_PATH");
-    if (clearanceFirst) cell.progressPath = StringTools.replace(cell.progressPath, ".json", "-clearance-first.json");
+    if (clearanceFirst) cell.progressPath = cell.progressPath.replace(".json", "-clearance-first.json");
     if (progressOverride != null) cell.progressPath = progressOverride;
     var events:Array<Dynamic> = [], passed = false, failure:Null<String> = null, cuts = 0, delivered = 0;
     var profiles:Map<String, Dynamic> = [];

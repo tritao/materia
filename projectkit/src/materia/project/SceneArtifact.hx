@@ -1370,7 +1370,7 @@ class SceneArtifact {
     var variantValue = obj.field("variant");
     if (variantValue != null && variantValue != JsonValue.Null) {
       variant = variantValue.asText();
-      if (variant == null || StringTools.trim(variant).length == 0
+      if (variant == null || variant.trim().length == 0
         || variant.length > 500) throw "Invalid artifact project variant";
       for (i in 0...variant.length) if (variant.charCodeAt(i) == 0) throw "Invalid artifact project variant";
     }
@@ -1438,7 +1438,7 @@ class SceneArtifact {
     var parts:Dynamic = Reflect.field(raw, "dynamicParts"), motions:Dynamic = Reflect.field(raw, "motions");
     var variant:Dynamic = Reflect.field(raw, "variant");
     if (variant != null && (!Std.isOfType(variant, String)
-      || StringTools.trim(variant).length == 0 || variant.length > 500)) throw "Invalid artifact project variant";
+      || variant.trim().length == 0 || variant.length > 500)) throw "Invalid artifact project variant";
     if (variant != null) {
       var variantText:String = variant;
       for (i in 0...variantText.length) if (variantText.charCodeAt(i) == 0) throw "Invalid artifact project variant";
@@ -1824,7 +1824,7 @@ class SceneArtifact {
       > 1e-12) throw "Scene artifact length unit and scale disagree";
     var ids = new Map<String, Bool>();
     for (part in data.parts) {
-      if (part.id == null || StringTools.trim(part.id).length == 0
+      if (part.id == null || part.id.trim().length == 0
         || ids.exists(part.id)) throw "Scene artifact has a duplicate or empty part ID";
       ids.set(part.id, true);
     }
@@ -2957,8 +2957,8 @@ class SceneArtifact {
           if (robotTool.kind == "screwdriver") changerHasScrewdriverTool = true;
           if (robotTool.contact == null) fail('tool changer tool "${tool.id}" has no robot working contact');
           else if (tool.occurrence != null
-            && robotTool.contact.occurrence != tool.occurrence && !StringTools.startsWith(robotTool.contact.occurrence,
-            tool.occurrence + "/"))
+            && robotTool.contact.occurrence != tool.occurrence
+            && !robotTool.contact.occurrence.startsWith(tool.occurrence + "/"))
             fail('tool changer tool "${tool.id}" CAD occurrence does not contain its declared working contact');
         }
       }
@@ -4032,14 +4032,14 @@ class SceneArtifact {
     }
     var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var prefix = base.robot == null ? "" : base.robot + "/";
-    if (base.robot != null && [for (item in flat.occurrences) if (StringTools.startsWith(item.id,
-      prefix)) item].length == 0) fail('robot "${base.robot}" has no occurrences');
+    if (base.robot != null && [for (item in flat.occurrences) if (item.id.startsWith(prefix)) item].length == 0)
+      fail('robot "${base.robot}" has no occurrences');
     for (wheel in [base.leftWheel, base.rightWheel]) {
       var joint = [for (joint in flat.joints) if (joint.id == wheel) joint];
       if (joint.length != 1) fail('wheel "$wheel" is not a joint');
       var type = Std.string(joint[0].type);
       if (type != "continuous" && type != "revolute") fail('wheel "$wheel" is a $type joint, not a rotary one');
-      if (!StringTools.startsWith(joint[0].child, prefix)) fail('wheel "$wheel" is not part of the robot');
+      if (!joint[0].child.startsWith(prefix)) fail('wheel "$wheel" is not part of the robot');
     }
     if (base.origin != null && !finiteFloorPose(base.origin)) fail("needs a finite origin");
     if (base.leftWheel == base.rightWheel) fail("needs two different wheels");
@@ -4176,7 +4176,7 @@ class SceneArtifact {
     if (machining.mission != null) {
       for (text in [machining.mission.id, machining.mission.label]) {
         if (text == null
-          || StringTools.trim(text).length == 0 || text.length > 500) fail("has an invalid mission identity");
+          || text.trim().length == 0 || text.length > 500) fail("has an invalid mission identity");
         for (i in 0...text.length) if (text.charCodeAt(i) == 0) fail("has an invalid mission identity");
       }
       if (machining.loop == true) fail("mission must finish rather than loop automatically");
@@ -4185,7 +4185,7 @@ class SceneArtifact {
     validatePowerUpSideOffsets(machining.powerUpSideOffsets, definition);
     SceneArtifactProgram.validate(machining);
     if (machining.channelScope == null) fail("has no process-channel scope");
-    if (machining.channelScope.length > 0) for (part in machining.channelScope.split("/")) if (StringTools.trim(part)
+    if (machining.channelScope.length > 0) for (part in machining.channelScope.split("/")) if (part.trim()
       != part || part.length == 0 || part == "." || part == "..") fail("has an invalid process-channel scope");
     if (definition == null) throw "Scene artifact machining job needs the machine's assembly definition";
     var occurrences = new Map<String, Bool>(), joints = new Map<String, Bool>();
@@ -4247,7 +4247,7 @@ class SceneArtifact {
     if (machining.targets != null) {
       if (machining.target != null) fail("cannot combine legacy target and per-part targets");
       for (entry in machining.targets) {
-        if (entry.id == null || StringTools.trim(entry.id).length == 0 || targetIds.exists(entry.id)
+        if (entry.id == null || entry.id.trim().length == 0 || targetIds.exists(entry.id)
           || !parts.exists(entry.part) || !stockIds.exists(entry.stock) || entry.position == null
           || entry.position.length != 3 || !finite(entry.angle)) fail("has an invalid per-part target");
         for (value in entry.position) if (!finite(value)) fail("has a non-finite target position");
@@ -4405,7 +4405,7 @@ class SceneArtifact {
   }
 
   static function validatePart(part:SceneArtifactPart, requireEdgeIds:Bool = false):Void {
-    if (part.name == null || StringTools.trim(part.name).length == 0
+    if (part.name == null || part.name.trim().length == 0
       || part.vertexCount <= 0 || part.vertexCount > MAX_VERTICES || part.indexCount <= 0 || part.indexCount % 3 != 0
       || part.indexCount / 3 > MAX_TRIANGLES || part.faceRanges == null || part.faceRanges.length > MAX_FACE_RANGES
       || part.vertices == null || part.vertices.length != part.vertexCount * 24
@@ -4428,12 +4428,12 @@ class SceneArtifact {
     if (materialId != null && MaterialLibrary.get(materialId) == null && (materialDensity == null
       || materialSpec == null)) throw 'Scene artifact part "${part.id}" needs resolved custom material properties';
     if (materialId != null
-      && (StringTools.trim(materialId).length == 0 || Bytes.ofString(materialId).length
+      && (materialId.trim().length == 0 || Bytes.ofString(materialId).length
       > 4096)) throw 'Scene artifact part "${part.id}" has an invalid material ID';
     if (materialDensity != null && (!finite(materialDensity)
       || materialDensity <= 0)) throw 'Scene artifact part "${part.id}" has an invalid density';
     if (materialSpec != null
-      && (StringTools.trim(materialSpec).length == 0 || Bytes.ofString(materialSpec).length
+      && (materialSpec.trim().length == 0 || Bytes.ofString(materialSpec).length
       > 4096)) throw 'Scene artifact part "${part.id}" has an invalid material specification';
     var volume = part.volume, physicalMassKg = part.physicalMassKg;
     if (volume != null && (!finite(volume) || volume <= 0) || part.centerOfMass != null
@@ -4446,7 +4446,7 @@ class SceneArtifact {
       throw 'Scene artifact part "${part.id}" has invalid inertia';
     if (part.physicalInertiaKgM2 != null) for (component in part.physicalInertiaKgM2) if (!finite(component))
       throw 'Scene artifact part "${part.id}" has invalid physical inertia';
-    if (appearance != null && (appearance.finish == null || StringTools.trim(appearance.finish).length == 0
+    if (appearance != null && (appearance.finish == null || appearance.finish.trim().length == 0
       || Bytes.ofString(appearance.finish).length > 4096 || !finite(appearance.metallic)
       || appearance.metallic < 0 || appearance.metallic > 1 || !finite(appearance.roughness) || appearance.roughness < 0
       || appearance.roughness > 1)) throw 'Scene artifact part "${part.id}" has an invalid appearance';
@@ -4724,7 +4724,7 @@ private class SceneArtifactReader {
     var length = readInt();
     if (length <= 0 || length > 4096) throw "Scene artifact has an invalid part ID or name";
     var value = readString(length);
-    if (StringTools.trim(value).length == 0) throw "Scene artifact has an empty part ID or name";
+    if (value.trim().length == 0) throw "Scene artifact has an empty part ID or name";
     return value;
   }
 

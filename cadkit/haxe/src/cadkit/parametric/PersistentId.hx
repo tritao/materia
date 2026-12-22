@@ -9,13 +9,12 @@ class PersistentId {
   public static function create(prefix:String):String {
     sequence++;
     var time = Std.int((Sys.time() * 1000) % 0x3fffffff);
-    return prefix + "-" + StringTools.hex(time,
-      8).toLowerCase() + StringTools.hex(Std.random(0x3fffffff), 8).toLowerCase() + StringTools.hex(sequence,
-      8).toLowerCase();
+    return prefix + "-" + std.text.Format.hex(time, 8) + std.text.Format.hex(Std.random(0x3fffffff),
+      8) + std.text.Format.hex(sequence, 8);
   }
 
   public static function validate(value:String, label:String):String {
-    if (value == null || StringTools.trim(value) == "") throw new ParametricError(label + " must not be empty");
+    if (value == null || value.trim() == "") throw new ParametricError(label + " must not be empty");
     return value;
   }
 }

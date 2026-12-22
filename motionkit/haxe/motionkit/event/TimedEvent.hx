@@ -10,7 +10,7 @@ class TimedEvent {
 
   public function new(timeNs:Int64, channel:String, value:EventValue, ?holdPolicy:HoldPolicy) {
     if (Int64.compare(timeNs, Int64.ofInt(0)) < 0) throw "Timed-event path time must be non-negative";
-    if (channel == null || StringTools.trim(channel).length == 0) throw "Timed event needs a non-empty channel ID";
+    if (channel == null || channel.trim().length == 0) throw "Timed event needs a non-empty channel ID";
     EventValueTools.validate(value, "Timed-event value");
     this.timeNs = timeNs;
     this.channel = channel;

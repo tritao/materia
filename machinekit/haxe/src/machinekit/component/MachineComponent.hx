@@ -243,7 +243,7 @@ class MachineComponent {
 
   /** A made part declares its drawing identity once, independently of geometry. */
   function declareDrawingNumber(number:String):Void {
-    if (number == null || StringTools.trim(number) == "" || drawingNumber != null)
+    if (number == null || number.trim() == "" || drawingNumber != null)
       throw "A drawing number must be declared once and cannot be empty";
     drawingNumber = number;
     cachedBom = null;

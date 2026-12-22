@@ -16,7 +16,7 @@ class PendantPresentation {
     var result = Presentations.assembled(definition, -1.1, 0.35, "pendant");
     // Only the pendant comes apart; a machine it is attached to stays as it is.
     var ids = [for (part in AssemblyDefinitionFlattener.flattenView(definition).occurrences)
-      if (StringTools.startsWith(part.id, prefix)) part.id];
+      if (part.id.startsWith(prefix)) part.id];
     var all:Array<PartSelector> = [for (id in ids) {
       occurrence: id, subtree: false
     }];
@@ -43,11 +43,11 @@ class PendantPresentation {
   }
 
   static function lift(id:String):Null<{distance:Float, stage:Int, up:Bool}> {
-    if (StringTools.startsWith(id, "fasteners/screw-")) return {distance: 70.0, stage: 1, up: true};
+    if (id.startsWith("fasteners/screw-")) return {distance: 70.0, stage: 1, up: true};
     // The board hangs from the plate, so once the plate is off its screws drop out of the standoffs and it lifts out of the shell.
-    if (StringTools.startsWith(id, "fasteners/board-screw-")) return {distance: 15.0, stage: 3, up: false};
+    if (id.startsWith("fasteners/board-screw-")) return {distance: 15.0, stage: 3, up: false};
     if (id == "case/board") return {distance: 30.0, stage: 4, up: true};
-    if (StringTools.startsWith(id, "fasteners/insert-")) return {distance: 14.0, stage: 5, up: true};
+    if (id.startsWith("fasteners/insert-")) return {distance: 14.0, stage: 5, up: true};
     if (id == "case/shell") return null;
     // The plate and everything on it (the controls, the bosses' inserts and the standoffs, the display's frame) leave together.
     return {distance: 40.0, stage: 2, up: true};

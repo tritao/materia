@@ -191,7 +191,7 @@ class ZeroErrReferenceArm extends MachineAssembly {
 
   static function fileDigest(path:String):String {
     var digest = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
-    for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
+    for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     return hex.toString();
   }
 

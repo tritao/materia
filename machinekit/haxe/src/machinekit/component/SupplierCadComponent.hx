@@ -37,7 +37,7 @@ class SupplierCadComponent extends MachineComponent {
 
   static function importChecked(path:String, expectedSha256:String):Shape {
     var bytes = std.fs.Files.read(path).unwrap(), digest = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
-    for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
+    for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     if (hex.toString() != expectedSha256) throw "Supplier STEP hash differs from pinned asset";
     var shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0) {

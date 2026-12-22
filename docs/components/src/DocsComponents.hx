@@ -85,8 +85,8 @@ class DocsComponents {
       if (!std.fs.Files.metadata("data").isOk()) std.fs.Files.createDirectory("data").unwrap();
       std.fs.Files.writeText(DATA, text).unwrap();
       if (std.fs.Files.metadata(MODELS).isOk()) {
-        for (name in [for (_e in std.fs.Files.list(MODELS).unwrap()) _e.name]) if (StringTools.endsWith(name,
-          ".glb") && !models.exists(name)) std.fs.Files.delete('$MODELS/$name').unwrap();
+        for (name in [for (_e in std.fs.Files.list(MODELS).unwrap()) _e.name]) if (name.endsWith(".glb")
+          && !models.exists(name)) std.fs.Files.delete('$MODELS/$name').unwrap();
       } else {
         std.fs.Files.createDirectory(MODELS).unwrap();
       }

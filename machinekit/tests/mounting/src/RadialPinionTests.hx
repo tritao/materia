@@ -41,7 +41,7 @@ class RadialPinionTests {
         var guideOffset = 56 * (1 - Math.cos(maximum)) + 13 * Math.sin(maximum) + 3 * Math.tan(maximum);
         check(guideOffset < 0.25 - 0.05, "whole-stroke cup guide bound retains 0.05 mm fit allowance");
         PosedParts.scope(cache -> {
-          for (member in machine.components()) if (StringTools.startsWith(member.id, id)) {
+          for (member in machine.components()) if (member.id.startsWith(id)) {
             var solid:cadkit.modeling.Part;
             try solid = cache.local(member.component) catch (e:Dynamic) {
               throw "Pivot part " + member.id + ": " + Std.string(e);

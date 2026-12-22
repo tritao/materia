@@ -196,7 +196,7 @@ class SceneSourceMaps {
     return [];
   }
   public static function text(value:String):Void {
-    if (value == null || StringTools.trim(value) == "" || value.length > 4096) throw "Invalid scene source text";
+    if (value == null || value.trim() == "" || value.length > 4096) throw "Invalid scene source text";
     for (index in 0...value.length) if (value.charCodeAt(index) == 0) throw "Invalid scene source text";
   }
 }

@@ -64,7 +64,7 @@ class FeaturePartEquivalence {
   }
 
   static function token(s:Null<String>):String return s == null
-    ? "-" : StringTools.replace(StringTools.replace(s, "\t", " "), " ", "_");
+    ? "-" : s.replace("\t", " ").replace(" ", "_");
 
   public static function snapshot(machine:FlexsplineHobber):Array<String> {
     var lines:Array<String> = [];
@@ -236,7 +236,7 @@ class FeaturePartEquivalence {
     var actual = snapshot(machine);
     checkRecorded(machine);
     var done = Sys.time();
-    var parts = actual.filter(l -> StringTools.startsWith(l, "part\t")).length;
+    var parts = actual.filter(l -> l.startsWith("part\t")).length;
     Sys.println('Snapshot: ${actual.length} records, $parts designed parts; build ${Math.round((built - started) * 10) / 10} s, '
       + 'snapshot ${Math.round((done - built) * 10) / 10} s');
     if (write >= 0) {

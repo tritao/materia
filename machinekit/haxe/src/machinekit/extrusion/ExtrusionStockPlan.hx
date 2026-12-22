@@ -192,5 +192,5 @@ class ExtrusionStockPlan {
     if (value <= 0 || value > 100000) throw "Quantities must be between 1 and 100000";
   }
 
-  static function cell(value:String):String return '"' + StringTools.replace(value, '"', '""') + '"';
+  static function cell(value:String):String return '"' + value.replace('"', '""') + '"';
 }

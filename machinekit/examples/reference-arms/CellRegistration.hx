@@ -76,7 +76,7 @@ class CellRegistration {
   }
   static function digest(bytes:Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
-    for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     return hex.toString();
   }
   static function scaled(f:AssemblyFrame, s:Float):AssemblyFrame return {
@@ -134,7 +134,7 @@ class CellRegistration {
       var physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
       var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
       var definition = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition), rows:Array<Dynamic> = [];
-      for (o in definition.occurrences) if (StringTools.startsWith(o.id, "tool/")) {
+      for (o in definition.occurrences) if (o.id.startsWith("tool/")) {
         var part = [for (p in physical.parts) if (p.id == o.definition) p][0];
         var scale = scene.metresPerUnit, baseMass = part.volume * part.density * Math.pow(scale, 3);
         var mass:Float = part.physicalMassKg == null ? baseMass : part.physicalMassKg;
@@ -196,7 +196,7 @@ class CellRegistration {
       var candidate = candidates[0], poses:Array<Dynamic> = candidate.poses;
       var stage = [for (p in poses) if (Std.string(p.name) == "outside staging"
         && Std.string(p.channel) == "A" && p.q != null) p];
-      var q:Array<Float> = stage.length > 0 ? stage[0].q : StringTools.startsWith(id, "zeroerr") ? [
+      var q:Array<Float> = stage.length > 0 ? stage[0].q : id.startsWith("zeroerr") ? [
         0.2,
         -0.8,
         1.0,
@@ -223,8 +223,8 @@ class CellRegistration {
   static function channel(value:String):String {
     if (value.indexOf("gripperA/") >= 0) return "A";
     if (value.indexOf("gripperB/") >= 0) return "B";
-    if (StringTools.endsWith(value, "A") || StringTools.endsWith(value, "a")) return "A";
-    if (StringTools.endsWith(value, "B") || StringTools.endsWith(value, "b")) return "B";
+    if (value.endsWith("A") || value.endsWith("a")) return "A";
+    if (value.endsWith("B") || value.endsWith("b")) return "B";
     throw "Unknown tending tool channel " + value;
   }
   public static function curveReview(worlds:Array<robotkit.collision.CollisionClearance>, path:Array<Array<Float>>):{
@@ -272,7 +272,7 @@ class CellRegistration {
     var unrestricted = Sys.args().indexOf("--unrestricted-modified-reference") >= 0;
     var numericOnly = Sys.args().indexOf("--numeric-only") >= 0;
     var candidateIndex:Null<Int> = null;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg, "--plan-candidate-index=")) {
+    for (arg in Sys.args()) if (arg.startsWith("--plan-candidate-index=")) {
       candidateIndex = Std.parseInt(arg.substr(23));
       if (candidateIndex == null
         || candidateIndex < 0 || candidateIndex > 8 || !original) throw "Original candidate index must be 0..8";
@@ -294,13 +294,13 @@ class CellRegistration {
     if (candidateIndex != null
       && (!planning || numericOnly)) throw "Candidate workers require ordinary original transfer planning";
     var candidateCount = 1;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg, "--plan-candidate-count=")) {
+    for (arg in Sys.args()) if (arg.startsWith("--plan-candidate-count=")) {
       var parsed = Std.parseInt(arg.substr(23));
       if (parsed == null || parsed < 1 || parsed > 9) throw "Planning candidate count must be 1..9";
       candidateCount = parsed;
     }
     var selected:Null<String> = null, reused:Dynamic = null;
-    for (arg in Sys.args()) if (StringTools.startsWith(arg, "--registration-model=")) selected = arg.substr(21);
+    for (arg in Sys.args()) if (arg.startsWith("--registration-model=")) selected = arg.substr(21);
     if (selected != null) {
       if (original || unrestricted) throw "Reference studies use isolated reports; omit --registration-model";
       if (["zeroerr", "ur5e", "fairino5_v6"].indexOf(selected) < 0) throw "Unknown registration model";
@@ -324,8 +324,8 @@ class CellRegistration {
     var toolStates:Array<Dynamic> = data.toolStates;
     var tools:Map<String, Array<RegisteredPiece>> = [];
     for (entry in toolStates) tools.set(Std.string(entry.holding),
-      [for (p in pieces(readScene(Std.string(entry.file), Std.string(entry.sha256)))) if (StringTools.startsWith(p.name,
-      "tool/")) p]);
+      [for (p in pieces(readScene(Std.string(entry.file), Std.string(entry.sha256)))) if (p.name.startsWith("tool/"))
+      p]);
     var mount = readFrame(data.frames.toolMountZ);
     var inverseMount = AssemblyFrames.inverse(scaled(mount, 0.001));
     var frameA = readFrame(data.frames.toolA), frameB = readFrame(data.frames.toolB);
@@ -392,7 +392,7 @@ class CellRegistration {
       }
       var converted = AssemblySimulationBridge.toRobotModel(source.assemblyDefinition,
         AssemblyPhysicalPartView.fromSceneArtifact(source));
-      var flange = [for (f in converted.model.frames) if (StringTools.endsWith(f.name, " robot flange")) f][0];
+      var flange = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f][0];
       for (joint in converted.model.joints) if (joint.limits.lower < -1e8 || joint.limits.upper > 1e8) {
         joint.limits.lower = -Math.PI;
         joint.limits.upper = Math.PI;
@@ -450,7 +450,7 @@ class CellRegistration {
           qw: Math.cos(yaw / 2)
         };
         var baseInverse = AssemblyFrames.inverse(base);
-        var reference = StringTools.startsWith(id, "zeroerr") ? [0.2, -0.8, 1.0, 0.1, -0.6, 0.2] : [
+        var reference = id.startsWith("zeroerr") ? [0.2, -0.8, 1.0, 0.1, -0.6, 0.2] : [
           0.0,
           -1.0,
           1.3,
@@ -498,8 +498,8 @@ class CellRegistration {
               transform(local),
               false,
               "held/" + c);
-            var fingers = [for (object in builder.description.objects) if (StringTools.startsWith(object.name,
-              "dual/tool/gripper" + c + "/finger")) object.name];
+            var fingers = [for (object in builder.description.objects)
+              if (object.name.startsWith("dual/tool/gripper" + c + "/finger")) object.name];
             builder.payload("held/" + c,
               fingers,
               collisionkit.CollisionPairRule.Touch,
@@ -614,16 +614,15 @@ class CellRegistration {
               var q = solver.solvePose(wanted, seed, tolerance);
               if (q != null) options.push(q);
             }
-            var freeTransfer = StringTools.endsWith(target.name, "-approach") || StringTools.endsWith(target.name,
-              "-clearance") || target.name == "outside staging";
+            var freeTransfer = target.name.endsWith("-approach") || target.name.endsWith("-clearance")
+              || target.name == "outside staging";
             for (q in options) {
               var actual = solver.forward(q);
               if (PoseMath.distance(actual,
                 wanted) > 1e-6 || PoseMath.angle(actual, wanted) > 1e-6) throw "Registered IK residual";
               var clear = true;
               for (holding in (freeTransfer ? ["empty", "A", "B", "AB"] : ["empty"])) {
-                var found = world(StringTools.startsWith(target.name,
-                  "vise") ? "Open" : "Closed", holding).violation(q);
+                var found = world(target.name.startsWith("vise") ? "Open" : "Closed", holding).violation(q);
                 if (found != null) {
                   clear = false;
                   reason = "collision";
@@ -687,8 +686,8 @@ class CellRegistration {
             Sys.stdout().flush();
           }
           for (p in solved) if (p.q != null
-            && (StringTools.endsWith(p.name, "-approach") || StringTools.endsWith(p.name,
-            "-clearance") || p.name == "outside staging")) waypointPool.push(p.q);
+            && (p.name.endsWith("-approach") || p.name.endsWith("-clearance") || p.name == "outside staging"))
+            waypointPool.push(p.q);
           var goals:Map<String, Array<Float>> = [];
           for (p in solved) if (p.name == "vise-approach" && p.q != null) goals.set(p.channel, p.q);
           portal = OriginalPortalWaypoints.generate(solvers,
@@ -846,7 +845,7 @@ class CellRegistration {
         modelReports = [modelReports[0]];
         var best = modelReports[0], poses:Array<RegisteredPose> = cast best.poses;
         var stage = [for (p in poses) if (p.name == "outside staging" && p.channel == "A" && p.q != null) p];
-        var visible = stage.length > 0 ? stage[0].q : StringTools.startsWith(id, "zeroerr") ? [
+        var visible = stage.length > 0 ? stage[0].q : id.startsWith("zeroerr") ? [
           0.2,
           -0.8,
           1.0,

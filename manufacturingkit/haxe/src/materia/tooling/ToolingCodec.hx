@@ -691,7 +691,7 @@ class ToolingCodec {
     var value:Dynamic = Reflect.field(raw, key);
     if (!Std.isOfType(value, String)) throw 'Expected tooling text: $key';
     var result:String = cast value;
-    if (StringTools.trim(result).length == 0
+    if (result.trim().length == 0
       || result.length > 2048 || AssemblyCodec.containsNul(result)) throw 'Invalid tooling text: $key';
     if (key == "id" || key == "featureId" || key == "insertId") ToolingIds.validate(result);
     return result;

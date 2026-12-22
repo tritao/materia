@@ -22,8 +22,7 @@ class DhGripperPresentation {
     ]);
     var detailVisibility = [for (part in definition.occurrences) if (part.id == "blank-60"
       || part.id == "electrical-cable" || part.id == "cable-end-connector"
-      || part.id == "jaw-right" || part.id == "finger-right" || StringTools.startsWith(part.id,
-      "finger-right-screw-")) {
+      || part.id == "jaw-right" || part.id == "finger-right" || part.id.startsWith("finger-right-screw-")) {
         select: {
           occurrence: part.id,
           subtree: false

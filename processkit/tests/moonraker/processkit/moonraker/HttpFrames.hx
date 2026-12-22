@@ -116,7 +116,7 @@ class HttpFrameStream {
       if (line.length == 0) continue;
       var colon = line.indexOf(":");
       if (colon <= 0) throw 'HTTP header line "$line" has no name';
-      headers.set(StringTools.trim(line.substr(0, colon)), StringTools.trim(line.substr(colon + 1)));
+      headers.set(line.substr(0, colon).trim(), line.substr(colon + 1).trim());
     }
     return headers;
   }
@@ -161,8 +161,7 @@ class HttpFrameStream {
     var message = next();
     if (message == null) return null;
     var parts = message.start.split(" ");
-    if (parts.length < 2 || !StringTools.startsWith(parts[0],
-      "HTTP/")) throw 'HTTP status line "${message.start}" is malformed';
+    if (parts.length < 2 || !parts[0].startsWith("HTTP/")) throw 'HTTP status line "${message.start}" is malformed';
     var status = Std.parseInt(parts[1]);
     if (status == null) throw 'HTTP status "${parts[1]}" is not a number';
     return new FakeHttpResponse(status, parts.slice(2).join(" "), message.headers, message.body);
@@ -173,8 +172,7 @@ class HttpFrameStream {
     var message = next();
     if (message == null) return null;
     var parts = message.start.split(" ");
-    if (parts.length != 3 || !StringTools.startsWith(parts[2],
-      "HTTP/")) throw 'HTTP request line "${message.start}" is malformed';
+    if (parts.length != 3 || !parts[2].startsWith("HTTP/")) throw 'HTTP request line "${message.start}" is malformed';
     return new HttpRequest(parts[0], parts[1], message.headers, message.body);
   }
 }

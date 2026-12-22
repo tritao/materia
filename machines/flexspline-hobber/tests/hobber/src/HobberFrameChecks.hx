@@ -161,7 +161,7 @@ class HobberFrameChecks {
     var poses = machine.solvedPoses(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame());
     var widest = "", rigidMax = 0.0, routing = "", routingMax = 0.0;
     PosedParts.scope(cache -> {
-      for (member in machine.components()) if (StringTools.startsWith(member.id, "Ymodule/")
+      for (member in machine.components()) if (member.id.startsWith("Ymodule/")
         || member.id == "outboardCarrier") {
         var at = poses.get(member.id);
         if (at == null) throw "Missing v2 member pose";
@@ -298,9 +298,9 @@ class HobberFrameChecks {
       count = 0;
     state.setJoint("X", HobberSkeleton.reference().xRetract);
     PosedParts.scope(cache -> {
-      for (joint in derived.joints) if (StringTools.startsWith(joint.clampedMember, "Zbellows")
-        && (StringTools.endsWith(joint.clampedMember, "-fixed")
-        || StringTools.endsWith(joint.clampedMember, "-moving"))) {
+      for (joint in derived.joints) if (joint.clampedMember.startsWith("Zbellows")
+        && (joint.clampedMember.endsWith("-fixed")
+        || joint.clampedMember.endsWith("-moving"))) {
         var q = joint.clampedMember.indexOf("Upper") >= 0
           ? HobberSkeleton.reference().zTravelMin : HobberSkeleton.reference().zTravelMax;
         state.setJoint("Z", q);
@@ -1132,7 +1132,7 @@ class HobberFrameChecks {
     Sys.println('machine built: ${machine.components().length} members in ${Math.round(Sys.time() - began)} s (${Math.round(Sys.cpuTime())} s CPU)');
     if (args.indexOf("ymodule") >= 0) {
       Sys.println("Y full-length walls: " + yModuleSeats(machine) + " checks passed");
-      for (entry in machine.components()) if (StringTools.startsWith(entry.id, "Ymodule/"))
+      for (entry in machine.components()) if (entry.id.startsWith("Ymodule/"))
         Sys.println(entry.id + " " + entry.component.massProperties().mass + " kg");
     }
     if (args.indexOf("memos") >= 0) for (line in machinekit.cache.Memos.report()) Sys.println(line);

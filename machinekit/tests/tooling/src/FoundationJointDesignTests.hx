@@ -176,7 +176,7 @@ class FoundationJointDesignTests {
     var rows:Array<Dynamic> =
       cast cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(directory + "/" + manifest.validation).unwrap());
-    check(rows.filter(row -> StringTools.startsWith(Std.string(row.rule), "tooling.foundation-joint.")).length == 18,
+    check(rows.filter(row -> Std.string(row.rule).startsWith("tooling.foundation-joint.")).length == 18,
       "generation retains every source joint check in the detailed report");
     var synthetic = [
       materia.tooling.ToolingValidation.ToolingReadiness.pending("tooling.insert.anchorage.a.capacity.bearing",

@@ -16,12 +16,10 @@ import std.text.StringBuilder;
 /** Installed-envelope study. Preserves DH exit constraints; Expert flexible lead dimensions are estimates. */
 class DhExpertToolPreview {
   static function remove(id:String):Bool return id.indexOf("electrical-cable") >= 0
-    || id.indexOf("cable-end-connector") >= 0 || StringTools.startsWith(id,
-    "support-") || StringTools.startsWith(id,
-    "return-");
+    || id.indexOf("cable-end-connector") >= 0 || id.startsWith("support-") || id.startsWith("return-");
   static function digest(bytes:Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
-    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
   static function box(x:Float, y:Float, z:Float, w:Float, d:Float, h:Float):Part {
@@ -85,8 +83,8 @@ class DhExpertToolPreview {
     var directory = DhGripperPreview.directory() + "/build/expert";
     std.fs.Files.createDirectory(directory).unwrap();
     // Remove superseded generated service STEP files so audits cannot pick up retired brackets.
-    for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (StringTools.endsWith(file,
-      ".step")) std.fs.Files.delete(directory + "/" + file).unwrap();
+    for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (file.endsWith(".step"))
+      std.fs.Files.delete(directory + "/" + file).unwrap();
     var model = new AssemblyModel("mm"),
       parts:Array<SceneArtifactPart> = [],
       solids:Array<{id:String, shape:Shape}> = [];

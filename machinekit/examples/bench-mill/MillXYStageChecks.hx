@@ -259,18 +259,16 @@ class MillXYStageChecks {
     near(nutPose.x, 0, "Y nut remains centered between guide rails");
     near(nutPose.z, l.yScrewZ, "Y nut stays coaxial with the screw");
     var mountPose:AssemblyFrame = poses.get("nutBracketY");
-    for (member in axis.components()) if (StringTools.startsWith(member.id,
-      "nutBracketYBolt") || StringTools.startsWith(member.id,
-      "nutYBolt")) {
+    for (member in axis.components()) if (member.id.startsWith("nutBracketYBolt") || member.id.startsWith("nutYBolt")) {
       var bolt = cache.posed(member.component, poses.get(member.id));
-      var parent = StringTools.startsWith(member.id, "nutYBolt") ? nutBody : adapter;
+      var parent = member.id.startsWith("nutYBolt") ? nutBody : adapter;
       near(bolt.distance(parent), 0, "Y nut fastener has a physical bearing seat");
       var common = bolt.intersect(parent);
       near(common.volume(), 0, "Y nut fastener clears its clamped part");
       common.close();
       bolt.close();
       check(!MillXYStageIntegrity.yFixed(member.id), "Y nut fasteners belong to moving saddle");
-      if (StringTools.startsWith(member.id, "nutYBolt")) {
+      if (member.id.startsWith("nutYBolt")) {
         var screw:machinekit.standard.SocketHeadCapScrew = cast member.component;
         near(screw.length - l.nut.flangeThickness, 6, "nut flange screw engages six millimetres of steel");
         check(screw.length - l.nut.flangeThickness < MillYNutMount.NUT_THREAD_DEPTH,

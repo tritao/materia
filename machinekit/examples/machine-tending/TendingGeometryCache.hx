@@ -20,8 +20,7 @@ class TendingGeometryCache {
     if (Sys.systemName() != "Linux" || Sys.args().indexOf("--no-geometry-cache") >= 0) return null;
     try {
       var program = Sys.programPath();
-      if (!StringTools.endsWith(program,
-        ".hl") || !std.fs.Files.metadata(program).isOk()) throw 'No stable bytecode file: $program';
+      if (!program.endsWith(".hl") || !std.fs.Files.metadata(program).isOk()) throw 'No stable bytecode file: $program';
       var paths = [
         std.fs.Files.canonical(program).unwrap().toString(),
         std.fs.Files.canonical(Sys.executablePath()).unwrap().toString()

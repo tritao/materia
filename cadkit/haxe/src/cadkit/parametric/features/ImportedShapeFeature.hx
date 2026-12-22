@@ -13,7 +13,7 @@ class ImportedShapeFeature extends Feature {
   public function new(stepText:String) {
     super();
     if (stepText == null
-      || StringTools.trim(stepText) == "") throw new ParametricError("imported STEP text must not be empty");
+      || stepText.trim() == "") throw new ParametricError("imported STEP text must not be empty");
     this.stepText = stepText;
   }
 

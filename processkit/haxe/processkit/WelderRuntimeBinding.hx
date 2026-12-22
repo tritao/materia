@@ -16,7 +16,7 @@ class WelderRuntimeBinding {
 
   public function new(runtime:RobotRuntime, binding:WelderChannelBinding, sensorId:String, sourceClockId:String) {
     if (runtime == null || binding == null || sensorId == null
-      || StringTools.trim(sensorId).length == 0 || sourceClockId == null || StringTools.trim(sourceClockId).length
+      || sensorId.trim().length == 0 || sourceClockId == null || sourceClockId.trim().length
       == 0) throw "Welder runtime binding needs a runtime, supply, authored sensor and source clock";
     this.runtime = runtime;
     this.binding = binding;

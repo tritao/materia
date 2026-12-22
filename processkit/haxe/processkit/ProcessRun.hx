@@ -35,7 +35,7 @@ class ProcessRun {
       channel:String,
       motionState:ProcessMotionState) {
     if (recipe == null || path == null
-      || path.length() <= 0.0 || device == null || channel == null || StringTools.trim(channel).length == 0
+      || path.length() <= 0.0 || device == null || channel == null || channel.trim().length == 0
       || motionState == null) throw "Process run needs a recipe, path, device, channel and motion state";
     this.recipe = recipe;
     this.path = path;

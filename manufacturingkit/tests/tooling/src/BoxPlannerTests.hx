@@ -419,7 +419,7 @@ class BoxPlannerTests {
     oversized.recipe.hardware.locatingPinDiameter = 4;
     rejects(() -> CastingMoldPlanner.planSinglePocket(oversized), "support obround must fit the selected router");
     var padPlan = CastingMoldPlanner.planSinglePocket(d);
-    var pad = padPlan.supportPanels.filter(x -> StringTools.endsWith(x.panel.id, "-north-pad"))[0];
+    var pad = padPlan.supportPanels.filter(x -> x.panel.id.endsWith("-north-pad"))[0];
     pad.pose.y = MoldCores.singleBox(padPlan.cores[0].foamEnvelope, padPlan.cores[0].id).y;
     rejects(() -> CastingMoldPlanner.validate(padPlan), "carrier pad overlap rejected by neutral planner");
     Sys.println('BoxPlannerTests: $assertions assertions passed');

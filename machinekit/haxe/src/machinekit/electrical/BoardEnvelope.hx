@@ -287,8 +287,7 @@ class BoardEnvelope {
   }
 
   static function isMounting(id:String, spec:BoardEnvelopeSpec):Bool {
-    for (m in spec.mounting) if (id == m || (StringTools.endsWith(m,
-      "/") && StringTools.startsWith(id, m))) return true;
+    for (m in spec.mounting) if (id == m || (m.endsWith("/") && id.startsWith(m))) return true;
     return false;
   }
 

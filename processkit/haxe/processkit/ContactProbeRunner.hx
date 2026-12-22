@@ -171,7 +171,7 @@ class ContactProbeRunner {
     var selectedSafe = safeOutputs == null ? [] : safeOutputs.copy();
     if (channels != null) {
       for (name in [channels.arc, channels.wireSpeed, channels.voltage]) if (name == null
-        || StringTools.trim(name).length == 0) throw "Contact probe needs three valid torch channels";
+        || name.trim().length == 0) throw "Contact probe needs three valid torch channels";
       if (channels.arc == channels.wireSpeed || channels.arc == channels.voltage
         || channels.wireSpeed == channels.voltage) throw "Contact probe torch channels must be distinct";
       if (selectedSafe.length == 0) selectedSafe = [
@@ -381,10 +381,9 @@ class ContactProbeRunner {
     var requested:ContactProbeRequest = cast request;
     var prefix = requested.contactToolPrefix, target = requested.contactTarget;
     if (prefix == null || target == null) return false;
-    function isTool(name:String):Bool return name == prefix || StringTools.startsWith(name, prefix + "/");
-    function isTarget(name:String):Bool return name == target || StringTools.startsWith(name,
-      target + "/") || StringTools.startsWith(name,
-      target + "#");
+    function isTool(name:String):Bool return name == prefix || name.startsWith(prefix + "/");
+    function isTarget(name:String):Bool return name == target || name.startsWith(target + "/")
+      || name.startsWith(target + "#");
     var tool = isTool(hit.a) ? hit.a : isTool(hit.b) ? hit.b : null;
     var work = isTarget(hit.a) ? hit.a : isTarget(hit.b) ? hit.b : null;
     if (tool == null || work == null) return false;

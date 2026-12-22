@@ -41,7 +41,7 @@ class ProfileRailShapes {
     var section = new Outline(-w, -h).to("base", w, -h).line(w, -chamfer).line(w - chamfer, 0).to("top", -w + chamfer,
       0)
       .line(-w, -chamfer).close().extruded(b, sectionAt(0), length);
-    var groove = h * 0.11, tracks = StringTools.startsWith(spec.rail, "MGN") ? [-h * 0.3] : [-h * 0.22, -h * 0.62];
+    var groove = h * 0.11, tracks = spec.rail.startsWith("MGN") ? [-h * 0.3] : [-h * 0.22, -h * 0.62];
     var body = b.label(b.cutAll(section,
       [for (side in [-w, w]) for (y in tracks) b.cylinderAlong(new Vector(side, y, 0), Vector.Z(), groove,
       -0.1, length + 0.1)]), "Rail and ball tracks");

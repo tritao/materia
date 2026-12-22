@@ -147,7 +147,7 @@ class RailReferenceChecks {
         part.close();
       }
       // All four tapped holes, independently of the connector coordinates.
-      for (c in block.connectors()) if (StringTools.startsWith(c.name, "mount")) {
+      for (c in block.connectors()) if (c.name.startsWith("mount")) {
         var tool = Part.cylinderSpan(size.tap, c.frame.y - 5, c.frame.y + 1);
         var hole = tool.placed(new Location(new Plane(new Vector(c.frame.x, 0, c.frame.z), Vector.X(), Vector.Y())));
         tool.close();

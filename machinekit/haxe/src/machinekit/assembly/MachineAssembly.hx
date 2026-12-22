@@ -120,7 +120,7 @@ typedef MachineAssemblyMassProperties = {
 
   static function checkedGroup(path:String):String {
     if (path == null || path.length == 0) throw "Group path must not be empty";
-    for (segment in path.split("/")) if (segment.length == 0 || StringTools.trim(segment) != segment
+    for (segment in path.split("/")) if (segment.length == 0 || segment.trim() != segment
       || segment == "." || segment == "..") throw 'Invalid group path "$path"';
     return path;
   }
@@ -382,8 +382,8 @@ typedef MachineAssemblyMassProperties = {
     if (id == null || id.length == 0
       || assembly == null || assembly == this) throw "Included assembly needs a distinct id and assembly";
     InstancePath.segment(id);
-    for (member in mechanical.members) if (StringTools.startsWith(member.id,
-      id + "/")) throw 'Included assembly "$id" would hide member "${member.id}"';
+    for (member in mechanical.members) if (member.id.startsWith(id + "/"))
+      throw 'Included assembly "$id" would hide member "${member.id}"';
     assembly.validateStructure();
     mechanical.addSubassembly({id: id, assembly: assembly.snapshot(), pose: pose == null ? null : copyFrame(pose)});
     memberGroups.set(id, activeGroup);
@@ -515,7 +515,7 @@ typedef MachineAssemblyMassProperties = {
 
   /** State a drive/commissioning jerk ceiling with its provenance in authored joint units/s³. */
   public function setJointJerkLimit(jointId:String, maximum:Float, source:String):Void {
-    if (!Math.isFinite(maximum) || maximum < 0 || source == null || StringTools.trim(source).length
+    if (!Math.isFinite(maximum) || maximum < 0 || source == null || source.trim().length
       == 0) throw "A stated joint jerk ceiling needs a finite nonnegative value and nonempty source";
     for (joint in mechanical.joints) if (joint.id == jointId) {
       if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
@@ -1155,7 +1155,7 @@ typedef MachineAssemblyMassProperties = {
 
   /** Names the part sensor `id` plays in a controller's interlock, such as a robot interface's door switch. */
   public function setSensorRole(id:String, role:String):Void {
-    if (role == null || StringTools.trim(role).length == 0) throw 'Sensor "$id" needs a non-empty role';
+    if (role == null || role.trim().length == 0) throw 'Sensor "$id" needs a non-empty role';
     for (sensor in drives.sensors) if (sensor.id == id) {
       sensor.role = role;
       changed();

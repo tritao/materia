@@ -22,11 +22,11 @@ class DrillTapAtcChecks {
 
   /** Head members that move with Z: the spindle package and the Z axis's translating members. */
   static function head(id:String):Bool
-    return StringTools.startsWith(id, "spindle/")
-      || (StringTools.startsWith(id, "zAxis/") && MillZAxis.isTranslating(id.substr(6)));
+    return id.startsWith("spindle/")
+      || (id.startsWith("zAxis/") && MillZAxis.isTranslating(id.substr(6)));
 
-  static function turretSide(id:String):Bool return StringTools.startsWith(id, "turret/")
-    || StringTools.startsWith(id, "turretTool");
+  static function turretSide(id:String):Bool return id.startsWith("turret/")
+    || id.startsWith("turretTool");
 
   /** Exact intersection volume of each pair, skipping pairs whose boxes are apart. */
   static function clashes(a:MachineAssembly, state:AssemblyState, cache:PosedParts, first:Array<String>,
@@ -94,7 +94,7 @@ class DrillTapAtcChecks {
     }
     // Tools: neighbours clear each other in the pockets, and the longest hangs clear of the 4th-axis stack.
     pose(exchange, 0, 0, false);
-    var tools = ids.filter(id -> StringTools.startsWith(id, "turretTool"));
+    var tools = ids.filter(id -> id.startsWith("turretTool"));
     for (i in 0...tools.length - 1) {
       var hits = clashes(a, state, cache, [tools[i]], [tools[i + 1]]);
       check(hits.length == 0, 'Parked tools clear their neighbours: ${hits.join(", ")}');

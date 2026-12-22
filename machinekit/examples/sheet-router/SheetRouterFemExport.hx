@@ -82,8 +82,7 @@ class SheetRouterFemExport {
     function blocks():Array<Dynamic> {
       var result:Array<Dynamic> = [];
       for (member in machine.components()) if (Std.isOfType(member.component, machinekit.motion.LinearRailBlock)) {
-        var axis = StringTools.startsWith(member.id,
-          "blockX") ? "x" : StringTools.startsWith(member.id, "blockY") ? "y" : "z";
+        var axis = member.id.startsWith("blockX") ? "x" : member.id.startsWith("blockY") ? "y" : "z";
         result.push({
           id: member.id,
           axis: axis,

@@ -547,7 +547,7 @@ class AssemblyDefinitionCodec {
     if (limits.overtravel != null && (!Math.isFinite(limits.overtravel) || limits.overtravel < 0)) return false;
     if (limits.acceleration != null && (!Math.isFinite(limits.acceleration) || limits.acceleration < 0)) return false;
     if (limits.jerk != null && (!Math.isFinite(limits.jerk.maximum) || limits.jerk.maximum < 0
-      || limits.jerk.source == null || StringTools.trim(limits.jerk.source).length == 0)) return false;
+      || limits.jerk.source == null || limits.jerk.source.trim().length == 0)) return false;
     if (!JointDetents.valid(limits.detents, limits.lower, limits.upper)) return false;
     if (limits.rest != null && (!Math.isFinite(limits.rest) || !withinLimits(limits, limits.rest))) return false;
     return withinLimits(limits, value);
@@ -630,5 +630,5 @@ class AssemblyDefinitionCodec {
   }
 
   static function validText(value:Null<String>):Bool return value != null && value.length > 0
-    && value.length <= 4096 && StringTools.trim(value).length > 0 && !AssemblyCodec.containsNul(value);
+    && value.length <= 4096 && value.trim().length > 0 && !AssemblyCodec.containsNul(value);
 }

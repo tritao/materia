@@ -145,9 +145,9 @@ class CastingFillAnalysis {
     } catch (error:Dynamic) {
       for (resource in resources) resource.close();
       var message = Std.string(error);
-      if (!StringTools.startsWith(message, "Unsupported fill critical-height curve:")
-        && !StringTools.startsWith(message,
-        "Unsupported exact fill ceiling point:") && message != "Unsupported removal boundary surface") throw error;
+      if (!message.startsWith("Unsupported fill critical-height curve:")
+        && !message.startsWith("Unsupported exact fill ceiling point:")
+        && message != "Unsupported removal boundary surface") throw error;
       var ids = [plan.document.input.id];
       for (feature in plan.document.input.features) ids.push(feature.id);
       for (insert in plan.document.input.inserts) ids.push(insert.id);
@@ -337,7 +337,7 @@ class CastingFillAnalysis {
             [settings.processFingerprint]));
         } catch (error:Dynamic) {
           var message = Std.string(error);
-          if (!StringTools.startsWith(message, "Unsupported fill ceiling surface:")) throw error;
+          if (!message.startsWith("Unsupported fill ceiling surface:")) throw error;
           checks.push(FillAnalysis.check("process.fill.air-escape-width", [sourceId], Unsupported, message, []));
         }
       }

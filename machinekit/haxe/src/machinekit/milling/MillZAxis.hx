@@ -84,16 +84,16 @@ class MillZAxis extends AxisBuilder {
     exposeConnector("head", "head", "mount");
     exposeConnector("spindle", "head", "spindle");
     // The motor lifts straight off the top of the column: its four screws off, then up until the shaft is out of the coupling and the body clear.
-    var motorBolts = [for (m in components()) if (StringTools.startsWith(m.id, "motorBolt")) m.id];
+    var motorBolts = [for (m in components()) if (m.id.startsWith("motorBolt")) m.id];
     addDesignRequirement(ServiceRemoval("zMotorWithdrawal", ["motor", "motorShaft"],
       [{direction: [0.0, 0.0, 1.0], distance: l.motor.rating.shaftLength + l.motor.rating.bodyLength}], motorBolts,
       []));
     // Support the head at its upper stop, disconnect the nut flange and adapter-to-column anchors,
     // and lift the complete upper drive. Keeping the adapter with the nut avoids cutting the M80E seat.
     if (Std.isOfType(l.drive, MillScrewDrive)) {
-      var driveBolts = [for (m in components()) if (StringTools.startsWith(m.id, "motorBolt")
-        || StringTools.startsWith(m.id, "mountBolt")) m.id];
-      var lowerBolts = [for (m in components()) if (StringTools.startsWith(m.id, "floatingBolt")) m.id];
+      var driveBolts = [for (m in components()) if (m.id.startsWith("motorBolt")
+        || m.id.startsWith("mountBolt")) m.id];
+      var lowerBolts = [for (m in components()) if (m.id.startsWith("floatingBolt")) m.id];
       var shaftBottom = l.screwTop - l.screw.totalLength;
       var withdrawal = f.columnMountPlane + f.columnHeight - shaftBottom + l.clearance;
       addDesignRequirement(ServiceRemoval("zDriveWithdrawal",
@@ -104,9 +104,8 @@ class MillZAxis extends AxisBuilder {
   }
 
   public static function isTranslating(id:String):Bool return id == "carriage"
-    || id == "head" || id == "nut" || StringTools.startsWith(id,
-    "block") || StringTools.startsWith(id,
-    "headBolt") || StringTools.startsWith(id, "counterbalanceRod");
+    || id == "head" || id == "nut" || id.startsWith("block") || id.startsWith("headBolt")
+    || id.startsWith("counterbalanceRod");
 
   /** Screw-axis frame pointing down the column, as the drives install their members. */
   public static function down(x:Float, y:Float, z:Float):AssemblyFrame return F.fromRotationMatrix(x,

@@ -23,10 +23,8 @@ private typedef TravelPart = {
  * Unresolved cells fail; samples alone never certify a pass. Same-motion fixed
  * interfaces and the bounded pivot's internal fits are qualified separately. */
 class RackMountTravelChecks {
-  static function focused(id:String):Bool return StringTools.startsWith(id, "rackMount") || StringTools.startsWith(id,
-    "pinion") || StringTools.startsWith(id,
-    "switchY") || StringTools.startsWith(id,
-    "switchTriggerY");
+  static function focused(id:String):Bool return id.startsWith("rackMount") || id.startsWith("pinion")
+    || id.startsWith("switchY") || id.startsWith("switchTriggerY");
   static function norm(v:Array<Float>):Float return Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
   static function boxDistance(a:PartBox, b:PartBox):Float {
     var x = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX));

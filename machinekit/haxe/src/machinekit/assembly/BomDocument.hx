@@ -111,7 +111,7 @@ class BomDocument {
     if (cutLength > perItem + 0.000000001) throw "BOM cuts exceed the ordered length";
     var requirements = machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements);
     if (item.procurement == null) throw 'BOM item "${item.partNumber}" requires procurement intent';
-    if (item.maturity == null || StringTools.trim(item.maturity) == "")
+    if (item.maturity == null || item.maturity.trim() == "")
       throw 'BOM item "${item.partNumber}" requires engineering maturity';
     // An assumed part that is bought or made states what to select; one not supplied on its own (inside another
     // purchase) is selected by its owner's requirements.

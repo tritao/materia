@@ -68,8 +68,8 @@ class SheetRouterAtcTiming {
     var output = result.stdoutText();
     var duration = Math.NaN;
     for (line in output.split("\n")) {
-      line = StringTools.trim(line);
-      if (StringTools.startsWith(line, "# duration ")) duration = Std.parseFloat(line.substr(11));
+      line = line.trim();
+      if (line.startsWith("# duration ")) duration = Std.parseFloat(line.substr(11));
       else {
         var values = [for (value in line.split(",")) Std.parseFloat(value)];
         if (values.length < 5 || !Math.isFinite(values[0])) continue;

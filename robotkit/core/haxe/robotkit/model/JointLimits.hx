@@ -65,7 +65,7 @@ class JointLimits {
 
   public function setJerk(value:Float, source:String):Void {
     if (!Math.isFinite(value) || value < 0.0) throw "Joint jerk limit must be finite and non-negative";
-    if (source == null || StringTools.trim(source).length == 0) throw "Joint jerk limit needs provenance";
+    if (source == null || source.trim().length == 0) throw "Joint jerk limit needs provenance";
     maxJerk = value;
     jerkSource = source;
   }

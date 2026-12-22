@@ -29,8 +29,8 @@ class RackMount {
       attachment:String,
       contacts:Array<RackContactLink>,
       phaseOffsetMm:Float = 0) {
-    if (host == null || StringTools.trim(host) == ""
-      || host == "$rack" || attachment == null || StringTools.trim(attachment) == "" || attachment == "$rack"
+    if (host == null || host.trim() == ""
+      || host == "$rack" || attachment == null || attachment.trim() == "" || attachment == "$rack"
       || contacts == null || contacts.length == 0) throw "Rack mount requires a host and physical contact load path";
     machinekit.design.DesignGeometry.validateFrame(datum);
     if (!Math.isFinite(phaseOffsetMm)) throw "Rack phase offset must be finite";

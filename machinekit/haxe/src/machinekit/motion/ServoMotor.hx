@@ -117,7 +117,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
       // Distinct saved designations preserve the selected winding on reconstruction.
       var baseRows = rows.copy();
       for (row in baseRows) rows.push({
-        designation: StringTools.replace(row.designation, "GENERIC-SERVO-", "GENERIC-LV-SERVO-"),
+        designation: row.designation.replace("GENERIC-SERVO-", "GENERIC-LV-SERVO-"),
         ratedTorque: row.ratedTorque,
         peakTorque: row.peakTorque,
         ratedSpeed: row.ratedSpeed,
@@ -131,7 +131,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
         electrical: lowVoltageWinding(row.ratedTorque, row.ratedSpeed, row.maxSpeed)
       });
       for (row in baseRows) rows.push({
-        designation: StringTools.replace(row.designation, "GENERIC-SERVO-", "GENERIC-HV-SERVO-"),
+        designation: row.designation.replace("GENERIC-SERVO-", "GENERIC-HV-SERVO-"),
         ratedTorque: row.ratedTorque,
         peakTorque: row.peakTorque,
         ratedSpeed: row.ratedSpeed,
@@ -194,7 +194,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   /** The same assumed motor has one identity across its housing representations. */
   public static function partNumberFor(v:machinekit.component.ComponentValues):String {
     var model = v.token("designation");
-    return StringTools.startsWith(model, "GENERIC-") ? "SERVO-ASSUMED-" + model.substr("GENERIC-".length) : model;
+    return model.startsWith("GENERIC-") ? "SERVO-ASSUMED-" + model.substr("GENERIC-".length) : model;
   }
 
   /** Named generic or Leadshine servo. Vendor rows retain their catalog provenance. */
@@ -358,25 +358,24 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   /** Explicit, unverified flange rows for the generic motor families. */
   public static function assumedMounting(designation:String):MotorFlange {
     var face = 0.0, pilot = 0.0, pitch = 0.0, hole = 0.0;
-    if (StringTools.endsWith(designation, "50W") && !StringTools.endsWith(designation, "750W")
-      || StringTools.endsWith(designation,
-      "100W")) {
+    if (designation.endsWith("50W") && !designation.endsWith("750W")
+      || designation.endsWith("100W")) {
       face = 40;
       pilot = 30;
       pitch = 31;
       hole = 3.5;
-    } else if (StringTools.endsWith(designation, "200W") || StringTools.endsWith(designation, "400W")) {
+    } else if (designation.endsWith("200W") || designation.endsWith("400W")) {
       face = 60;
       pilot = 50;
       pitch = 50;
       hole = 5.5;
-    } else if (StringTools.endsWith(designation, "1000W")) {
+    } else if (designation.endsWith("1000W")) {
       // Common 80-frame pattern: four holes on a 90 mm PCD (63.64 mm square pitch), as Leadshine ELM2H-1000.
       face = 80;
       pilot = 70;
       pitch = 90 / Math.sqrt(2);
       hole = 6.6;
-    } else if (StringTools.endsWith(designation, "750W")) {
+    } else if (designation.endsWith("750W")) {
       face = 80;
       pilot = 70;
       pitch = 70;

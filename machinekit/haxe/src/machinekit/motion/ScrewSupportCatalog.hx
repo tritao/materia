@@ -122,8 +122,7 @@ class ScrewSupportCatalog {
       };
     }
     var v = VallderSupportData.get(model),
-      fixed = StringTools.startsWith(model, "BK") || StringTools.startsWith(model,
-        "FK");
+      fixed = model.startsWith("BK") || model.startsWith("FK");
     var sources:Array<ScrewSupportSource> = [{
       maker: "Vallder",
       reference: "https://vallder.com/",

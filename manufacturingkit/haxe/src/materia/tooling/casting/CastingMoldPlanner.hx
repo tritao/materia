@@ -127,7 +127,7 @@ class CastingMoldPlanner {
     var checks = sourceSupport(d.input);
     // Hardware qualifications affect readiness, not whether the source cavity
     // can be panelled. Exact hardware is realized and checked by the CAD bridge.
-    var unsupported = checks.filter(check -> StringTools.startsWith(check.rule, "tooling.feature.box-geometry")
+    var unsupported = checks.filter(check -> check.rule.startsWith("tooling.feature.box-geometry")
       && check.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported);
     var regionTooling = unsupported.length > 0 && canPlanRegions(d);
     if (regionTooling) {
@@ -326,7 +326,7 @@ class CastingMoldPlanner {
       "draft-" + former.volume.id,
       ReleaseAlternative,
       [former.volume.id],
-      (StringTools.startsWith(former.volume.id, "envelope-former-")
+      (former.volume.id.startsWith("envelope-former-")
       ? "Envelope-shaping zero-draft rigid former needs release qualification or a supported source/setup alternative."
       : "Bed-backing zero-draft rigid former needs a source/setup or supported sacrificial-tooling change; draft on a different feature does not qualify this part."),
       "tooling.former.draft." + former.volume.id);
@@ -1578,7 +1578,7 @@ class CastingMoldPlanner {
         var carrier = plan.supportPanels.filter(m -> m.panel.id == materia.tooling.ToolingIds.derive("",
           c.id,
           "-carrier"))[0];
-        for (pad in plan.supportPanels) if (StringTools.endsWith(pad.panel.id, "-pad")) {
+        for (pad in plan.supportPanels) if (pad.panel.id.endsWith("-pad")) {
           var a =
             materia.casting.CastingProfileGeometry.bounds(materia.tooling.panel.PanelContours.outside(carrier.panel));
           var b = materia.casting.CastingProfileGeometry.bounds(materia.tooling.panel.PanelContours.outside(pad.panel));
@@ -1634,7 +1634,7 @@ class CastingMoldPlanner {
       if (p.kind == CoreSealed && (p.coreId == null || plan.cores.filter(c -> c.id == p.coreId
         && c.support.socketOperationId == p.operationId).length != 1)) throw "Unknown sealing core";
       if (!Math.isFinite(p.sealMargin)
-        || p.sealMargin < 0 || StringTools.trim(p.sealMaterial).length == 0) throw "Invalid penetration seal";
+        || p.sealMargin < 0 || p.sealMaterial.trim().length == 0) throw "Invalid penetration seal";
     }
     for (m in plan.panels.members) for (id in m.panel.contactOpenings) if (!seen.exists(m.panel.id
       + "/" + id)) throw "Unclassified contact opening " + m.panel.id + "/" + id;

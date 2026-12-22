@@ -53,7 +53,7 @@ class TendingElectricSimScene {
     for (d in definition.definitions) {
       var part = [for (p in physical.parts) if (p.id == d.id) p][0];
       if (d.id.indexOf("finger-") >= 0) {
-        var boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(StringTools.endsWith(d.id, "left"));
+        var boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(d.id.endsWith("left"));
         var rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
         for (i in 0...rendered.vertexCount) {
           var covered = false;
@@ -107,7 +107,7 @@ class TendingElectricSimScene {
       physical, null, null, id -> {
         var occurrence = [for (o in definition.occurrences) if (o.id == id) o][0];
         var part = [for (p in physical.parts) if (p.id == occurrence.definition) p][0];
-        if (StringTools.endsWith(id, "pgc-140-50")) return 1.0;
+        if (id.endsWith("pgc-140-50")) return 1.0;
         // Explicit simulation mass estimates; imported reference visuals declare zero mass.
         return part.volume * (id.indexOf("finger") >= 0
           || id == "adapter" ? 2700 : id.indexOf("jaw-") >= 0 ? 7800 : 1100) * 1e-9;

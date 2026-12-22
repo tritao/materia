@@ -91,7 +91,7 @@ class ProcessSpecs {
     var evidence = limits.evidence.copy();
     if (evidence.length > 512) throw "Casting process array exceeds limit";
     for (value in evidence) {
-      if (value == null || StringTools.trim(value).length == 0 || value.length > 2048
+      if (value == null || value.trim().length == 0 || value.length > 2048
         || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid casting process evidence";
     }
     return {

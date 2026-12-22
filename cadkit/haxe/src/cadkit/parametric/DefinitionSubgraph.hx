@@ -7,7 +7,7 @@ class DefinitionSubgraph {
   private final outputFeatureIds:Map<String, Int>;
 
   public function new(graph:String, inputBindings:Map<String, String>, outputFeatureIds:Map<String, Int>) {
-    if (graph == null || StringTools.trim(graph)
+    if (graph == null || graph.trim()
       == "") throw new ParametricError("definition subgraph must contain an encoded document");
     this.graph = graph;
     this.inputBindings = new Map();

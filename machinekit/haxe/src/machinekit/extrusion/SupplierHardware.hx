@@ -91,7 +91,7 @@ class SupplierHardware extends ExtrusionAccessory {
   static function sha256Text(text:String):String {
     var digest = Sha256.digest(Bytes.ofString(text));
     var hex = new StringBuilder();
-    for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
+    for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     return hex.toString();
   }
 

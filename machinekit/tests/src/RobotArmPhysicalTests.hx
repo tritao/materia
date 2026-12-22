@@ -97,7 +97,7 @@ class RobotArmPhysicalTests {
     }
     // Verify travel to each stop as well as its endpoint; joint combinations
     // still use the planner's clearance checks for their actual route.
-    for (endpoint in poses.copy()) if (StringTools.startsWith(endpoint.name, "j")) {
+    for (endpoint in poses.copy()) if (endpoint.name.startsWith("j")) {
       var angle = 0.0;
       for (value in endpoint.q) angle = Math.max(angle, Math.abs(value));
       var steps = Std.int(Math.ceil(angle / 0.05));

@@ -60,7 +60,7 @@ class SketchCommandsSmoke {
     expect(solved(editor).diagnostic.converged, "and it solves");
     expect(!SketchConstrainer.apply(editor, "parallel").ok, "not twice");
     var conflict = SketchConstrainer.apply(editor, "perpendicular");
-    expect(!conflict.ok && StringTools.startsWith(conflict.message, "that conflicts with"),
+    expect(!conflict.ok && conflict.message.startsWith("that conflicts with"),
       "parallel and perpendicular cannot both hold: " + conflict.message);
     expect(count(editor, "perpendicular") == 0 && count(editor, "parallel") == 1, "and the refused one was taken back");
     expect(SketchConstrainer.apply(editor, "equal").ok && count(editor, "equal") == 1, "equal lengths");

@@ -200,7 +200,7 @@ class MotorDriver extends MachineComponent {
         standardEdition: null,
         dimensionKind: Nominal,
         conformance: NominalEnvelope
-      }) : StringTools.startsWith(row.designation, "LEADSHINE-") ? ({
+      }) : row.designation.startsWith("LEADSHINE-") ? ({
         source: LEADSHINE_EL7,
         standard: null,
         standardEdition: null,
@@ -273,7 +273,7 @@ class MotorDriver extends MachineComponent {
       false,
       ["current", "microsteps", "wiredSupply", "voltage"]).numbered(v -> {
         var model = v.token("designation");
-        return StringTools.startsWith(model, "GENERIC-")
+        return model.startsWith("GENERIC-")
           ? "DRIVER-ASSUMED-" + model.substr("GENERIC-".length) : model;
       }).procured(_ -> Buy(null, null, null)).requiring(v -> {
       var row = catalog().get(v.token("designation"));

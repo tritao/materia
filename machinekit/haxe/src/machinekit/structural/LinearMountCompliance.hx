@@ -76,7 +76,7 @@ class LinearMountCompliance implements ComponentFacet {
   }
   public function snapshot():MountComplianceRecord return copy(data);
   static function member(id:String):Void {
-    if (id == null || StringTools.trim(id) == "" || id.indexOf("/") >= 0
+    if (id == null || id.trim() == "" || id.indexOf("/") >= 0
       || id == "." || id == "..") throw "Mount compliance needs a sibling member identity: " + id;
   }
   function validate():Void {
@@ -88,10 +88,10 @@ class LinearMountCompliance implements ComponentFacet {
     if (data.terms == null || data.terms.length == 0) throw "Mount compliance needs explicit load-path terms";
     var seen:Map<String, Bool> = [];
     for (term in data.terms) {
-      if (term.name == null || StringTools.trim(term.name) == ""
+      if (term.name == null || term.name.trim() == ""
         || seen.exists(term.name)) throw "Invalid or duplicate mount compliance term";
       seen.set(term.name, true);
-      if (term.reference == null || StringTools.trim(term.reference) == "" || term.members == null
+      if (term.reference == null || term.reference.trim() == "" || term.members == null
         || term.members.length == 0) throw "Mount compliance needs provenance and actual carrying members";
       var ids:Map<String, Bool> = [];
       for (id in term.members) {

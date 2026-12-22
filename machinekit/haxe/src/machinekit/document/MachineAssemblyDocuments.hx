@@ -359,8 +359,7 @@ class MachineAssemblyDocuments {
       }
       if (target == null) throw 'Port connection names unknown level "$level"';
       var prefix = level.length == 0 ? "" : level + "/";
-      if (!StringTools.startsWith(from,
-        prefix) || !StringTools.startsWith(to, prefix)) throw 'Port connection leaves its level "$level"';
+      if (!from.startsWith(prefix) || !to.startsWith(prefix)) throw 'Port connection leaves its level "$level"';
       target.portConnections.push({
         id: read(relationship, "id"),
         fromInstance: from.substr(prefix.length),

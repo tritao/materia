@@ -190,8 +190,8 @@ class CncWriter {
       fraction = 0;
     }
     if (fraction == 0) return sign + Std.string(whole);
-    var digits = StringTools.lpad(Std.string(fraction), "0", 6);
-    while (StringTools.endsWith(digits, "0")) digits = digits.substr(0, digits.length - 1);
+    var digits = Std.string(fraction).padStart(6, "0");
+    while (digits.endsWith("0")) digits = digits.substr(0, digits.length - 1);
     return sign + Std.string(whole) + "." + digits;
   }
 }

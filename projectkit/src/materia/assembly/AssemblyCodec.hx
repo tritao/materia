@@ -17,7 +17,7 @@ class AssemblyCodec {
 		constant (and compiled to the text "x00" before haxeon decoded `\x` escapes).
 	*/
   public static function containsNul(value:String):Bool {
-    for (i in 0...value.length) if (StringTools.fastCodeAt(value, i) == 0) return true;
+    for (i in 0...value.length) if (value.charCodeAt(i) == 0) return true;
     return false;
   }
 }

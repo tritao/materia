@@ -16,21 +16,21 @@ class KlipperResonance {
     var header:Array<String> = [], rows:Array<Array<Float>> = [];
     var number = std.regex.Regex.compile("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$").unwrap();
     for (line in text.split("\n")) {
-      var clean = StringTools.trim(line);
+      var clean = line.trim();
       if (clean.length == 0) continue;
       if (header.length == 0) {
-        if (StringTools.startsWith(clean, "#")) clean = StringTools.trim(clean.substr(1));
-        var names = [for (part in clean.split(",")) StringTools.trim(part)];
+        if (clean.startsWith("#")) clean = clean.substr(1).trim();
+        var names = [for (part in clean.split(",")) part.trim()];
         if (names[0] != "time" && names[0] != "freq") continue;
         header = names;
         continue;
       }
-      if (StringTools.startsWith(clean, "#")) continue;
+      if (clean.startsWith("#")) continue;
       var columns = clean.split(",");
       if (columns.length != header.length) throw "Klipper CSV row does not match its header";
       var row:Array<Float> = [];
       for (column in columns) {
-        var token = StringTools.trim(column);
+        var token = column.trim();
         if (!number.isMatch(token)) throw "Invalid numeric Klipper CSV cell";
         var value = Std.parseFloat(token);
         if (!Math.isFinite(value)) throw "Non-finite Klipper CSV value";

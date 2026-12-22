@@ -4,7 +4,7 @@ import std.test.Shards;
 class SheetRouterChecksRunner {
   public static function main():Void {
     var args = Sys.args();
-    if (args.length > 0 && !StringTools.startsWith(args[0], "--")) {
+    if (args.length > 0 && !args[0].startsWith("--")) {
       switch args[0] {
         case "contour-sampler":
           RouterContourSampler.run(args.slice(1));

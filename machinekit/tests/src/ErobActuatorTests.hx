@@ -102,8 +102,8 @@ class ErobActuatorTests {
   static function boltPatterns():Void {
     var housing = new ErobActuatorPart(),
       out = new ErobActuatorPart(new ComponentValues().setToken("variant", ErobActuatorPart.OUTPUT));
-    var fixed = [for (c in housing.connectors()) if (StringTools.startsWith(c.name, "fixedBolt")) c];
-    var output = [for (c in out.connectors()) if (StringTools.startsWith(c.name, "outputBolt")) c];
+    var fixed = [for (c in housing.connectors()) if (c.name.startsWith("fixedBolt")) c];
+    var output = [for (c in out.connectors()) if (c.name.startsWith("outputBolt")) c];
     check(fixed.length == 16 && output.length == 12, "16 fixed and 12 output bolts");
     for (i in 0...16) {
       var p = ErobActuatorPart.fixedBolt(i);

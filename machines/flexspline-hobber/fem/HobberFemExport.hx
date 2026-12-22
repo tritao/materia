@@ -41,7 +41,7 @@ class HobberFemExport {
             point: point(p),
             radius: 1.5 * diameter
           });
-        if (StringTools.startsWith(joint.receivingMember, "Ymodule/block")) for (p in joint.worldHoles) blocks.push({
+        if (joint.receivingMember.startsWith("Ymodule/block")) for (p in joint.worldHoles) blocks.push({
           point: point(p),
           radius: 1.5 * diameter
         });
@@ -130,7 +130,7 @@ class HobberFemExport {
     // The solid FE must use these shapes rather than reconstructing an obsolete
     // integral rib carriage from nominal boxes.
     for (entry in machine.components()) {
-      if (!StringTools.startsWith(entry.id, "Xrib-")) continue;
+      if (!entry.id.startsWith("Xrib-")) continue;
       var component = entry.component;
       var shape = component.geometry();
       shape.shape.exportStep('$dir/${entry.id}.step');
@@ -250,7 +250,7 @@ class HobberFemExport {
     var xmin = Math.POSITIVE_INFINITY;
     var xmax = Math.NEGATIVE_INFINITY;
     var toDeck = F.inverse(poses.get("Xbridge"));
-    for (entry in machine.components()) if (StringTools.startsWith(entry.id, "column/")
+    for (entry in machine.components()) if (entry.id.startsWith("column/")
       && Std.isOfType(entry.component, machinekit.structural.CastInsert)
       && entry.component.parameterToken("role") == "column-mount") {
       var local = entry.component.geometry();

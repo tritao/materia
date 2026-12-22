@@ -67,7 +67,7 @@ class MillZAxisIntegrity {
       side * f.zRailSpacing / 2,
       (l.carriageBack + f.columnFront - l.block.spec.railHeight) / 2,
       l.headCentre + span - l.block.spec.blockLength / 2 + lower));
-    for (member in axis.components()) if (StringTools.startsWith(member.id, "headBolt")) {
+    for (member in axis.components()) if (member.id.startsWith("headBolt")) {
       var pose = poses.get(member.id);
       if (pose == null) throw 'Missing solved pose for "${member.id}"';
       var local = member.component.geometry();
@@ -99,7 +99,7 @@ class MillZAxisIntegrity {
         "Central nut shelf does not retain its specified casting clearance over full travel");
       fixed.close();
     }
-    var barrels = [for (m in axis.components()) if (StringTools.startsWith(m.id, "counterbalanceBarrel")) m.id];
+    var barrels = [for (m in axis.components()) if (m.id.startsWith("counterbalanceBarrel")) m.id];
     for (id in l.drive.stationary().concat(["railLeft", "railRight"]).concat(barrels)) {
       var pose = poses.get(id);
       if (pose == null) throw 'Missing solved pose for "$id"';

@@ -40,7 +40,7 @@ class DxfReader {
   static function numeric(raw:String, line:Int):Float {
     var n = Std.parseFloat(raw);
     if (!std.regex.Regex.compile("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$").unwrap()
-      .isMatch(StringTools.trim(raw))
+      .isMatch(raw.trim())
       || !Math.isFinite(n)) throw 'DXF invalid number at line $line';
     return n;
   }
@@ -245,13 +245,13 @@ class DxfReader {
   public static function read(source:String, ?options:DxfReadOptions):DxfDocument {
     if (source == null || source.length > 64000000) throw "DXF input exceeds 64 MB";
     var lines = source.split("\n"), pairs:Array<Pair> = [];
-    while (lines.length > 0 && StringTools.trim(lines[lines.length - 1]) == "") lines.pop();
+    while (lines.length > 0 && lines[lines.length - 1].trim() == "") lines.pop();
     if (lines.length % 2 != 0) throw "DXF must contain code/value pairs";
     for (i in 0...Std.int(lines.length / 2)) {
-      var codeText = StringTools.trim(lines[i * 2]), code = Std.parseInt(codeText);
+      var codeText = lines[i * 2].trim(), code = Std.parseInt(codeText);
       if (code == null
         || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(codeText)) throw 'Invalid DXF group at line ${i*2+1}';
-      pairs.push({code: code, value: StringTools.trim(lines[i * 2 + 1]), line: i * 2 + 1});
+      pairs.push({code: code, value: lines[i * 2 + 1].trim(), line: i * 2 + 1});
     }
     var cursor = 0;
     function record():Entity {
@@ -358,7 +358,7 @@ class DxfReader {
       tolerance: tolerance
     };
     expand(out, entities, blocks, {a: scale, b: 0, c: 0, d: scale, x: 0, y: 0}, "0", []);
-    if ([for (w in out.warnings) if (StringTools.startsWith(w, "Unsupported DXF")) w].length > 0
+    if ([for (w in out.warnings) if (w.startsWith("Unsupported DXF")) w].length > 0
       && (options == null || options.allowUnsupported != true)) throw out.warnings.join("; ");
     return out;
   }

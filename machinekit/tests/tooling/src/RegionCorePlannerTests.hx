@@ -208,8 +208,8 @@ class RegionCorePlannerTests {
       && row.status == Status.Unsupported).length == 1,
       "native fill does not turn unsupported section measurements into a pass");
     check(process.sections == null
-      && process.validation.filter(row -> row.status == Status.Unsupported && StringTools.startsWith(row.rule,
-      "process.sections.geometry")).length > 0,
+      && process.validation.filter(row -> row.status == Status.Unsupported
+      && row.rule.startsWith("process.sections.geometry")).length > 0,
       "non-box orthogonal sections stay explicitly Unsupported");
     var ring = materia.casting.CastingRegion.Difference(materia.casting.CastingRegion.Placed({
       solid: Cut(materia.casting.CastingSolid.Cylinder(40, 40)),

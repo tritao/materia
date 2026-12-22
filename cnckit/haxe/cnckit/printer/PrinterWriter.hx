@@ -189,8 +189,7 @@ class PrinterWriter {
     function hotend(tool:String):String return (wait
       ? "M109" : "M104") + (tool.length == 0 ? "" : ' T$tool') + ' S$target';
     if (heater == "hotend") return hotend("");
-    if (StringTools.startsWith(heater,
-      "hotend") && Std.parseInt(heater.substr(6)) != null) return hotend(heater.substr(6));
+    if (heater.startsWith("hotend") && Std.parseInt(heater.substr(6)) != null) return hotend(heater.substr(6));
     if (heater == "bed") return (wait ? "M190" : "M140") + ' S$target';
     if (heater == "chamber") return (wait ? "M191" : "M141") + ' S$target';
     if (flavour == Marlin) throw 'Marlin has no heater "$heater"';
@@ -201,7 +200,7 @@ class PrinterWriter {
   static function fanLine(fan:String, duty:Float, flavour:PrinterFlavour):String {
     var value = Std.int(Math.round(duty * 255.0));
     if (fan == "part") return duty <= 0.0 ? "M107" : 'M106 S$value';
-    if (StringTools.startsWith(fan, "fan") && Std.parseInt(fan.substr(3)) != null
+    if (fan.startsWith("fan") && Std.parseInt(fan.substr(3)) != null
       && flavour == Marlin) return duty <= 0.0 ? 'M107 P${fan.substr(3)}' : 'M106 P${fan.substr(3)} S$value';
     if (flavour == Marlin) throw 'Marlin has no fan "$fan"';
     return 'SET_FAN_SPEED FAN=$fan SPEED=${CncWriter.number(duty)}';

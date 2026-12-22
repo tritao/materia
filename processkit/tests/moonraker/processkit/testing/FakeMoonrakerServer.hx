@@ -461,7 +461,7 @@ class FakeMoonrakerServer {
         sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
         push();
       case _:
-        if (request.method == "GET" && StringTools.startsWith(path, "/server/files/")) {
+        if (request.method == "GET" && path.startsWith("/server/files/")) {
           var parts = path.substr(14).split("/"), root = parts.shift();
           var name = [for (part in parts) percentDecode(part)].join("/");
           var content = root == "config" ? configFiles.get(name) : root == "gcodes" ? files.get(name) : null;
@@ -526,7 +526,7 @@ class FakeMoonrakerServer {
     var section:Null<Map<String, JsonValue>> = null;
     var sectionName = "";
     for (raw in text.split("\n")) {
-      var line = StringTools.trim(raw);
+      var line = raw.trim();
       if (line.length == 0 || line.charAt(0) == "#" || line.charAt(0) == ";") continue;
       if (line.charAt(0) == "[") {
         sectionName = line.substr(1, line.length - 2);
@@ -543,14 +543,14 @@ class FakeMoonrakerServer {
       var at = colon < 0 ? equals : (equals < 0 ? colon : Std.int(Math.min(colon, equals)));
       var own = section;
       if (own == null || at <= 0) continue;
-      var key = StringTools.trim(line.substr(0, at)).toLowerCase();
-      var value = StringTools.trim(line.substr(at + 1));
+      var key = line.substr(0, at).trim().toLowerCase();
+      var value = line.substr(at + 1).trim();
       var deviation = deviations.get(sectionName + "/" + key);
       if (deviation != null) value = deviation;
       var parsed = number(value);
       var typedValue:JsonValue = Text(value);
       // Klipper parses a ratio list (`gear_ratio: 54:18`) into lists of numbers.
-      var ratios = [for (pair in value.split(","))[for (part in pair.split(":")) number(StringTools.trim(part))]];
+      var ratios = [for (pair in value.split(","))[for (part in pair.split(":")) number(part.trim())]];
       var isList = value.indexOf(":") >= 0
         && [for (pair in ratios) for (part in pair) if (part == null) part].length == 0;
       if (isList) typedValue = List([
@@ -607,7 +607,7 @@ class FakeMoonrakerServer {
       var split = part.indexOf("\r\n\r\n");
       if (split < 0) continue;
       var head = part.substr(0, split), value = part.substr(split + 4);
-      if (StringTools.endsWith(value, "\r\n")) value = value.substr(0, value.length - 2);
+      if (value.endsWith("\r\n")) value = value.substr(0, value.length - 2);
       var nameAt = head.indexOf('name="');
       if (nameAt < 0) continue;
       var field = head.substring(nameAt + 6, head.indexOf('"', nameAt + 6));

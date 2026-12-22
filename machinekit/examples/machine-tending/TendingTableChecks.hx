@@ -55,8 +55,8 @@ class TendingTableChecks {
 
   static function verify(table:TSlotTable):Void {
     var s = table.profile.size, h = table.hardware;
-    var baseCuts = table.memberCuts().filter(cut -> StringTools.startsWith(cut.name, "base-"));
-    var crossCuts = baseCuts.filter(cut -> StringTools.startsWith(cut.name, "base-cross-"));
+    var baseCuts = table.memberCuts().filter(cut -> cut.name.startsWith("base-"));
+    var crossCuts = baseCuts.filter(cut -> cut.name.startsWith("base-cross-"));
     var angleCount = 16 + (table.hasOutriggers ? 4 + 2 * crossCuts.length : 0);
     check(table.memberCuts().length == 12 + baseCuts.length, "Upper frame and independently sized base rails");
     near(table.cutList()[0].totalLength,
@@ -79,8 +79,8 @@ class TendingTableChecks {
     for (line in bom.lines()) total += line.quantity;
     check(total == components.length, "Every placed part is counted once in the BOM");
     for (entry in components) {
-      if (StringTools.endsWith(entry.id, "-screw")) bolts++;
-      if (StringTools.endsWith(entry.id, "-nut")) nuts++;
+      if (entry.id.endsWith("-screw")) bolts++;
+      if (entry.id.endsWith("-nut")) nuts++;
       if (Std.isOfType(entry.component, LevelingFoot)) {
         feet++;
         var foot:LevelingFoot = cast entry.component;
@@ -99,7 +99,7 @@ class TendingTableChecks {
       "Two fasteners per bracket, four top fasteners and optional brace pair");
     check(feet == 4 && angles == angleCount, "Four threaded feet and sixteen drilled angles");
     var state = new AssemblyState(table.definition());
-    for (entry in components) if (StringTools.endsWith(entry.id, "-screw")) {
+    for (entry in components) if (entry.id.endsWith("-screw")) {
       var nutId = entry.id.substr(0, entry.id.length - 6) + "-nut";
       var head = state.worldPose(entry.id), nut = state.worldPose(nutId);
       var local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(head), nut.x, nut.y, nut.z);

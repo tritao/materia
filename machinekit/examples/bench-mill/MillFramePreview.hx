@@ -141,7 +141,7 @@ class MillFramePreview {
    */
   static function declareSpindleServices(parts:MachineAssembly):Void {
     var ids = [for (m in parts.components()) m.id];
-    function named(prefix:String):Array<String> return [for (id in ids) if (StringTools.startsWith(id, prefix)) id];
+    function named(prefix:String):Array<String> return [for (id in ids) if (id.startsWith(prefix)) id];
     // The motor's shaft and body length; a spindle drive that is not a servo motor (a study part) is taken out the same 220 mm.
     var motor = Std.downcast(parts.components().filter(m -> m.id == "motor")[0].component,
       machinekit.motion.ServoMotor);
@@ -206,8 +206,8 @@ class MillFramePreview {
     var poses:Map<String, AssemblyFrame> = assembly.solvedPoses(), cache = new machinekit.assembly.PosedParts();
     var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
     try for (member in assembly.components()) if (member.id == "zAxis/head"
-      || member.id == "zAxis/carriage" || member.id == "frame/column/casting" || StringTools.startsWith(member.id,
-      "spindle/")) parts.push(AssemblyPreview.part(member.id,
+      || member.id == "zAxis/carriage" || member.id == "frame/column/casting"
+      || member.id.startsWith("spindle/")) parts.push(AssemblyPreview.part(member.id,
       member.component.description,
       cache.posed(member.component, poses.get(member.id)),
       member.component.materialId));

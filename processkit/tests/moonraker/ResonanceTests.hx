@@ -60,8 +60,7 @@ class ResonanceTests {
       var refused = false;
       try KlipperResonance.measure("x",
         spectrum(kind == 1 ? 100 : 57),
-        kind == 2 ? spectrum(57) : kind == 5 ? decay(57, -0.085) : kind == 6 ? StringTools.replace(decay(57, 0.085),
-        "9810",
+        kind == 2 ? spectrum(57) : kind == 5 ? decay(57, -0.085) : kind == 6 ? decay(57, 0.085).replace("9810",
         "nan") : decay(57,
         0.085,
         kind == 0),

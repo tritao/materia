@@ -59,13 +59,13 @@ class BrakedReferencePreview {
       var module:Dynamic = null;
       var members = [for (o in definition.occurrences) if (o.definition == part.id) o.id];
       if (members.length == 0) throw "Unplaced reference part";
-      for (row in occurrences) if (row.statorSolid != null && StringTools.startsWith(members[0],
-        Std.string(row.id) + "-")) module = row;
+      for (row in occurrences) if (row.statorSolid != null
+        && members[0].startsWith(Std.string(row.id) + "-")) module = row;
       if (module != null) {
         part.physicalMassKg = 0;
         part.physicalMassDeclared = true;
         part.physicalInertiaKgM2 = [for (_ in 0...9) 0.0];
-        if (StringTools.endsWith(members[0], "-stator")) {
+        if (members[0].endsWith("-stator")) {
           var family = module.asset == "asset2" ? "eRob110T" : "eRob70T";
           var lump:Dynamic = Reflect.field(baseline.wholeModuleLumps, family);
           var mass:Float = lump.massKg, cog:Array<Float> = lump.cogMm;

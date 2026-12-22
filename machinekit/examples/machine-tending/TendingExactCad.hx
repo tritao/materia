@@ -57,7 +57,7 @@ class TendingExactCad {
     for (o in ts.definition.occurrences) {
       var id = o.id, file = '/build/expert/' + id + '.step';
       if (id == 'adapter') file = '/build/dual/adapter.step';
-      if (StringTools.startsWith(id, 'a-') || StringTools.startsWith(id, 'b-')) {
+      if (id.startsWith('a-') || id.startsWith('b-')) {
         var member = id.substr(2);
         if (member == 'pgc-140-50') file = '/build/pgc-140-50-local.step';
         if (member == 'jaw-left' || member == 'jaw-right') file = '/build/' + member + '.step';
@@ -91,13 +91,13 @@ class TendingExactCad {
   }
   static function digest(bytes:std.bytes.Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
-    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
   public function toolPose(value:AssemblyFrame):Void wrist = value;
   function pose(id:String):AssemblyFrame {
-    return StringTools.startsWith(id,
-      'cell/') ? fs.worldPose(id.substr(5)) : StringTools.startsWith(id, 'arm/') ? AssemblyFrames.compose(placement,
+    return id.startsWith('cell/') ? fs.worldPose(id.substr(5)) : id.startsWith('arm/')
+      ? AssemblyFrames.compose(placement,
       armState.worldPose(id.substr(4))) : AssemblyFrames.compose(wrist,
       ts.worldPose(id.substr(5)));
   }

@@ -27,8 +27,8 @@ class MillWorkholdingChecks {
     for (row in vise.components()) {
       var geometry = cache.local(row.component);
       check(geometry.valid() && geometry.solidCount() == 1, "valid single solid: " + row.id);
-      if (row.id == "body" || row.id == "fixedPlate" || row.id == "movingPlate" || StringTools.startsWith(row.id,
-        "parallel") || row.id == "stop") {
+      if (row.id == "body" || row.id == "fixedPlate" || row.id == "movingPlate" || row.id.startsWith("parallel")
+        || row.id == "stop") {
         var posed = cache.posed(row.component, state.worldPose(row.id)), hit = posed.intersect(stock);
         check(hit.volume() < 1e-5, "seated stock has no fixture penetration: " + row.id);
         hit.close();

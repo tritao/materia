@@ -236,8 +236,8 @@ class MobileBaseChecks {
     var plate = state.worldPose("robot/basePlate");
     near(plate.x, MobileBaseCell.ORIGIN.x, "the robot stands at its origin, x", 1e-9);
     near(plate.y, MobileBaseCell.ORIGIN.y, "the robot stands at its origin, y", 1e-9);
-    var blocks = [for (entry in cell.components()) if (!StringTools.startsWith(entry.id, "robot/")) entry];
-    var robotIds = [for (entry in cell.components()) if (StringTools.startsWith(entry.id, "robot/")) entry.id];
+    var blocks = [for (entry in cell.components()) if (!entry.id.startsWith("robot/")) entry];
+    var robotIds = [for (entry in cell.components()) if (entry.id.startsWith("robot/")) entry.id];
     var robotSolids = [for (id in robotIds) posed(cell, state, id)];
     var robotBoxes = [for (solid in robotSolids) PosedParts.boxOf(solid)];
     for (block in blocks) {
@@ -296,8 +296,8 @@ class MobileBaseChecks {
       throw 'The arm should work ahead of the robot, its cup is at ${Math.round(cup.x)}, ${Math.round(cup.y)} mm';
     var floor = state.worldConnector("arm/pedestal", "floor");
     near(floor.z, MobileBase.DECK_Z + MobileBase.DECK_THICKNESS, "the arm stands on the deck", 1e-9);
-    var armIds = [for (entry in robot.components()) if (StringTools.startsWith(entry.id, "arm/")) entry.id];
-    var baseIds = [for (entry in robot.components()) if (!StringTools.startsWith(entry.id, "arm/")) entry.id];
+    var armIds = [for (entry in robot.components()) if (entry.id.startsWith("arm/")) entry.id];
+    var baseIds = [for (entry in robot.components()) if (!entry.id.startsWith("arm/")) entry.id];
     var armSolids = [for (id in armIds) posed(robot, state, id)],
       baseSolids = [for (id in baseIds) posed(robot,
         state,

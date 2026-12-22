@@ -54,7 +54,7 @@ class ArmDesignReview {
     var rows:Array<Dynamic> = input.models, targets:Array<Dynamic> = input.targets, tasks:Array<Dynamic> = input.paths;
     var moduleHash = std.crypto.Sha256.digest(std.fs.Files.read(Sys.programPath()).unwrap()),
       moduleHex = new StringBuilder();
-    for (i in 0...moduleHash.length) moduleHex.append(StringTools.hex(moduleHash.get(i), 2).toLowerCase());
+    for (i in 0...moduleHash.length) moduleHex.append(std.text.Format.hex(moduleHash.get(i), 2));
     var dependencies = [for (name in ["ComparisonProject.hx", "ReferenceRobot.hx", "ReferenceKinematics.hx"]) {
       name: name,
       sha256: std.crypto.Sha256.digest(std.bytes.Bytes
@@ -66,7 +66,7 @@ class ArmDesignReview {
       var scene = ComparisonProject.withTool(raw), definition:AssemblyDefinition = scene.assemblyDefinition;
       var converted = AssemblySimulationBridge.toRobotModel(definition,
         AssemblyPhysicalPartView.fromSceneArtifact(scene));
-      var frames = [for (f in converted.model.frames) if (StringTools.endsWith(f.name, " robot flange")) f];
+      var frames = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f];
       if (frames.length != 1) throw "Standalone arm needs one flange";
       var limits:Array<Array<Float>> = row.limits;
       var moving = [for (j in converted.model.joints) if (j.type != robotkit.model.JointType.Fixed) j];

@@ -89,7 +89,7 @@ class FoundationJointSourceCodec {
           throw "Unsupported foundation joint screw kind";
       };
       var partNumber = C.string(row, "partNumber");
-      if (StringTools.trim(partNumber).length == 0 || partNumber.length > 2048
+      if (partNumber.trim().length == 0 || partNumber.length > 2048
         || materia.assembly.AssemblyCodec.containsNul(partNumber)) throw "Invalid foundation joint screw part number";
       var screw:FoundationJointScrew = {
         member: member(row, seen),

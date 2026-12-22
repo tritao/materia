@@ -39,8 +39,8 @@ class CastingShopExport {
       result.id = id;
       return result;
     }
-    if (index + 1 >= args.length || StringTools.startsWith(args[index + 1],
-      "--") || args.lastIndexOf("--process-spec") != index) throw "Expected one --process-spec JSON path";
+    if (index + 1 >= args.length || args[index + 1].startsWith("--")
+      || args.lastIndexOf("--process-spec") != index) throw "Expected one --process-spec JSON path";
     var path = args[index + 1];
     var text = std.fs.Files.readText(path).unwrap();
     if (std.bytes.Bytes.ofString(text).length > 2097152) throw "Process shop record exceeds size limit";
@@ -80,8 +80,7 @@ class CastingShopExport {
     if (!recordsOnly) {
       var review = CastingMoldCad.review(p);
       geometricReview = review;
-      checks = checks.concat(review.validation.filter(record -> StringTools.startsWith(record.rule,
-        "tooling.cad.core-panel-fit.")));
+      checks = checks.concat(review.validation.filter(record -> record.rule.startsWith("tooling.cad.core-panel-fit.")));
       if (review.fingerprint != f.sourceFingerprint) throw "Stale geometric review";
       if (Sys.args().indexOf("--checks") >= 0 && extraChecks != null) extraChecks(p, review);
       CastingMoldExport.write(p, dir, review);

@@ -252,7 +252,7 @@ class TendingReach {
       sinceCollection: std.memory.Collector.allocatedBytesSinceCollection().toFloat(),
       triggerBytes: std.memory.Collector.triggerBytes().toFloat()
     }));
-    for (arg in Sys.args()) if (StringTools.startsWith(arg, "--profile-census=")) {
+    for (arg in Sys.args()) if (arg.startsWith("--profile-census=")) {
       std.memory.Collector.writeCensus(arg.substr("--profile-census=".length));
     }
     #end
@@ -443,7 +443,7 @@ class TendingReach {
     var result = study(inputs.cell, production, preferred, search ? null : previous, inputs, true);
     var source = TendingReachLayout.certificateSource(result, fingerprint);
     var path = certificatePath();
-    for (argument in Sys.args()) if (StringTools.startsWith(argument, "--certificate-output=")) {
+    for (argument in Sys.args()) if (argument.startsWith("--certificate-output=")) {
       path = argument.substr("--certificate-output=".length);
       if (path.length == 0) throw "--certificate-output needs a file path";
     }
@@ -920,7 +920,7 @@ class TendingReach {
     var tableWidth = trayWidth + 40;
     var tableDepth = trayDepth + 40;
     var edgeGap = TRAY_MACHINE_EDGE_GAP_MM;
-    for (argument in Sys.args()) if (StringTools.startsWith(argument, "--tray-gap-mm=")) {
+    for (argument in Sys.args()) if (argument.startsWith("--tray-gap-mm=")) {
       if (Sys.args().indexOf("--diagnose") < 0)
         throw "--tray-gap-mm is only available for a read-only --diagnose run";
       edgeGap = Std.parseFloat(argument.substr("--tray-gap-mm=".length));
@@ -1001,7 +1001,7 @@ class TendingReach {
     if (!Math.isFinite(doorFront + fixtureBack + fixtureLow
       + fixtureHigh)) throw "Tray placement needs finite fixture and overlapping door sweep bounds";
     var frontReserve = TRAY_HANDLING_RESERVE_MM;
-    for (argument in Sys.args()) if (StringTools.startsWith(argument, "--tray-front-reserve-mm=")) {
+    for (argument in Sys.args()) if (argument.startsWith("--tray-front-reserve-mm=")) {
       if (Sys.args().indexOf("--diagnose") < 0)
         throw "--tray-front-reserve-mm is only available for a read-only --diagnose run";
       frontReserve = Std.parseFloat(argument.substr("--tray-front-reserve-mm=".length));
@@ -1309,13 +1309,13 @@ class TendingReach {
     if (prioritizePlacement(candidates, preferredPlacement, source.reference.d[3], classBaseY, true))
       progress("trying the design candidate nearest the previous placement first; recertifying all poses and paths");
     var placementLimit = candidates.length;
-    for (argument in Sys.args()) if (StringTools.startsWith(argument, "--max-placements=")) {
+    for (argument in Sys.args()) if (argument.startsWith("--max-placements=")) {
       var limit = Std.parseInt(argument.substr("--max-placements=".length));
       if (limit == null || limit < 1) throw "--max-placements needs a positive count";
       placementLimit = Std.int(Math.min(placementLimit, limit));
     }
     var searchCandidates = candidates.slice(0, placementLimit);
-    for (argument in Sys.args()) if (StringTools.startsWith(argument, "--placement-index=")) {
+    for (argument in Sys.args()) if (argument.startsWith("--placement-index=")) {
       var index = Std.parseInt(argument.substr("--placement-index=".length));
       if (index == null || index < 1 || index > candidates.length)
         throw "--placement-index is outside the design grid";
@@ -2875,7 +2875,7 @@ private class ReachProfileComplete extends Exception {
 function main():Void {
   var args = Sys.args();
   #if (haxeon || hl)
-  for (arg in args) if (StringTools.startsWith(arg, "--profile-census=")) std.memory.Collector.startCensus(1048576);
+  for (arg in args) if (arg.startsWith("--profile-census=")) std.memory.Collector.startCensus(1048576);
   #end
   if (args.indexOf("--profile-search") >= 0) {
     TendingReach.profileSearch();

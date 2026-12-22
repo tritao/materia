@@ -80,7 +80,7 @@ class HzMotionChecks {
       near(bounds.get_min().get_y(), -s.shaftHeight, "Supplier base plane");
       near(bounds.get_min().get_z(), -s.length / 2, "Supplier front plane");
       near(bounds.get_max().get_z(), s.length / 2, "Supplier support length");
-      for (c in support.connectors()) if (StringTools.startsWith(c.name, "mount") && c.name != "mount") {
+      for (c in support.connectors()) if (c.name.startsWith("mount") && c.name != "mount") {
         var probe = Part.cylinderAlong(support.footHoles()[0].diameter / 2 - 0.1,
           new cadkit.modeling.Vector(c.frame.x, -s.shaftHeight - 1, c.frame.z),
           cadkit.modeling.Vector.Y(),

@@ -160,7 +160,7 @@ class ReplicationJigs {
       process:Array<CastingMoldPlan.PrecisionInterface>,
       actual:Array<ToolingValidation>):Void {
     var expected = analyze(input, jigs, process);
-    var stored = actual.filter(check -> StringTools.startsWith(check.rule, "tooling.replication."));
+    var stored = actual.filter(check -> check.rule.startsWith("tooling.replication."));
     stored.sort((a, b) -> Reflect.compare(a.rule, b.rule));
     if (materia.tooling.ToolingCodec.canonical(expected) != materia.tooling.ToolingCodec
       .canonical(stored)) throw "Replication jig validation differs from source and authored jig inventory";

@@ -22,10 +22,10 @@ class TypedProperty {
   public final value:Dynamic;
 
   public function new(name:String, type:String, value:Dynamic, ?unit:String, ?tokenDomain:String, ?metadata:Dynamic) {
-    if (name == null || StringTools.trim(name) == "") throw new ParametricError("property name must not be empty");
-    if (type == null || StringTools.trim(type) == "") throw new ParametricError("property type must not be empty");
+    if (name == null || name.trim() == "") throw new ParametricError("property name must not be empty");
+    if (type == null || type.trim() == "") throw new ParametricError("property type must not be empty");
     if (tokenDomain != null
-      && StringTools.trim(tokenDomain) == "") throw new ParametricError("property token domain must not be empty");
+      && tokenDomain.trim() == "") throw new ParametricError("property token domain must not be empty");
     this.name = name;
     this.type = type;
     this.unit = unit;

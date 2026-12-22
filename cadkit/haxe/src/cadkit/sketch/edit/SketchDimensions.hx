@@ -71,7 +71,7 @@ class SketchDimensions {
       ? constraint.asReference() : constraint);
     var result = editor.apply("Dimension", add(false));
     var reference = false;
-    if (!result.ok || StringTools.startsWith(result.message, "redundant")) {
+    if (!result.ok || result.message.startsWith("redundant")) {
       // It would repeat or fight what is held: keep it as a measurement instead.
       if (result.ok)
         editor.undo();

@@ -80,7 +80,7 @@ class HobSolid {
       var resident = "";
       try {
         for (line in std.fs.Files.readText("/proc/self/status").unwrap().split("\n"))
-          if (StringTools.startsWith(line, "VmRSS:")) resident = " rss=" + StringTools.trim(line.substr(6));
+          if (line.startsWith("VmRSS:")) resident = " rss=" + line.substr(6).trim();
       } catch (_:Dynamic) {}
       Sys.stderr().writeString("HOB_SOLID " + Sys.time() + " " + message + resident + "\n");
     }

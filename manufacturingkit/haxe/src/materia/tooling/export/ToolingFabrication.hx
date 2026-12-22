@@ -257,8 +257,7 @@ class ToolingFabrication {
   }
 
   public static function csv(rows:Array<Array<String>>):String {
-    return [for (row in rows)[for (value in row) '"' + StringTools.replace(value,
-      '"', '""') + '"'].join(",")].join("\n") + "\n";
+    return [for (row in rows)[for (value in row) '"' + value.replace('"', '""') + '"'].join(",")].join("\n") + "\n";
   }
   public static function effort(p:CastingMoldPlan, fabrication:FabricationSpec):MoldEffortMetrics {
     return effortFrom(p, ToolingFabrication.plan(p, fabrication));

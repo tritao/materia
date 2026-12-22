@@ -27,7 +27,7 @@ class PresentationGeometry {
       chunk(part.indices);
     }
     var digest = std.crypto.Sha256.digest(bytes.getBytes()), hex = new StringBuilder();
-    for (index in 0...digest.length) hex.append(StringTools.hex(digest.get(index), 2).toLowerCase());
+    for (index in 0...digest.length) hex.append(std.text.Format.hex(digest.get(index), 2));
     return hex.toString();
   }
 }

@@ -11,7 +11,7 @@ class PartNumbers {
     var available = PartNumberLint.MAX_LENGTH - prefix.length - 10;
     if (available < 1) throw "Part-number family leaves no room for a role";
     if (purpose.length > available) purpose = purpose.substr(0, available);
-    while (StringTools.endsWith(purpose, "-")) purpose = purpose.substr(0, purpose.length - 1);
+    while (purpose.endsWith("-")) purpose = purpose.substr(0, purpose.length - 1);
     if (purpose.length == 0) throw "Part-number role must not be empty";
     return prefix + "-" + purpose + "-"
       + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(definingKey)).toHex().substr(0, 8).toUpperCase();
@@ -24,7 +24,7 @@ class PartNumbers {
   public static function bounded(readable:String):String {
     if (readable.length <= PartNumberLint.MAX_LENGTH) return readable;
     var start = readable.substr(0, PartNumberLint.MAX_LENGTH - 9);
-    while (StringTools.endsWith(start, "-")) start = start.substr(0, start.length - 1);
+    while (start.endsWith("-")) start = start.substr(0, start.length - 1);
     return start + "-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(readable)).toHex().substr(0,
       8).toUpperCase();
   }
@@ -54,7 +54,7 @@ class PartNumbers {
     var separator = false;
     for (index in 0...text.length) {
       var c = text.charAt(index).toUpperCase();
-      var code = StringTools.fastCodeAt(c, 0);
+      var code = c.charCodeAt(0);
       if ((code >= 65 && code <= 90) || (code >= 48 && code <= 57)) {
         if (separator && result.length > 0) result.append("-");
         result.append(c);

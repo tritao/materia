@@ -29,13 +29,12 @@ class PresentationCodec {
       || select.occurrence == null || select.occurrence.length == 0) throw "Presentation selector needs an occurrence";
     var result = [];
     for (part in definition.occurrences) if (part.id == select.occurrence || select.subtree
-      && StringTools.startsWith(part.id,
-      select.occurrence + "/")) result.push(part.id);
+      && part.id.startsWith(select.occurrence + "/")) result.push(part.id);
     if (result.length == 0) throw 'Unknown presentation occurrence "${select.occurrence}"';
     return result;
   }
   static function text(value:String):Void {
-    if (value == null || StringTools.trim(value).length == 0) throw "Presentation text must not be empty";
+    if (value == null || value.trim().length == 0) throw "Presentation text must not be empty";
   }
   static function source(value:Null<PresentationSource>):Void {
     if (value != null) switch value {

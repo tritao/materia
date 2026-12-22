@@ -74,7 +74,7 @@ class BomDocumentTests {
         {
           partNumber: source.bom.partNumber,
           revision: "A",
-          fingerprint: StringTools.lpad("", "0", 64),
+          fingerprint: "".padStart(64, "0"),
           date: "2026-01-02"
         }
       ]
@@ -88,7 +88,7 @@ class BomDocumentTests {
         {
           partNumber: source.bom.partNumber,
           revision: "A",
-          fingerprint: StringTools.lpad("", "0", 64),
+          fingerprint: "".padStart(64, "0"),
           date: "2026-01-02"
         },
         {partNumber: source.bom.partNumber, revision: "B", fingerprint: fingerprint, date: "2026-01-03"}

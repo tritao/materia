@@ -70,8 +70,7 @@ class LimitSwitch extends MachineComponent implements SwitchPart {
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.motion.limit-switch",
       [ComponentRecipeSupport.catalog("designation", catalog(), "GENERIC-ROLLER-MICROSWITCH")],
-      v -> new LimitSwitch(v.token("designation"))).numbered(v -> StringTools.startsWith(v.token("designation"),
-      "GENERIC-")
+      v -> new LimitSwitch(v.token("designation"))).numbered(v -> v.token("designation").startsWith("GENERIC-")
       ? "SWITCH-ASSUMED-" + v.token("designation").substr("GENERIC-".length) : v.token("designation"))
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
         var row = catalog().get(v.token("designation"));

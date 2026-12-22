@@ -122,7 +122,7 @@ class WeldSeamChecks {
   /** Editing a size renames nothing and moves the seam with its edge. */
   static function checkEdits(cell:WeldingCell, seams:Array<WeldSeam>):Void {
     function names(list:Array<WeldSeam>):String {
-      var result = [for (seam in list) StringTools.replace(seam.name(), "work/", "")];
+      var result = [for (seam in list) seam.name().replace("work/", "")];
       result.sort(Reflect.compare);
       return result.join(",");
     }
@@ -132,7 +132,7 @@ class WeldSeamChecks {
     if (names(alone) != names(seams)) throw "The workpiece's seams should be the same on their own as in the cell";
     // The seams are in the workpiece's frame, so where the cell puts the workpiece does not change them.
     for (seam in seams) {
-      var same = [for (other in alone) if (other.name() == StringTools.replace(seam.name(), "work/", "")) other][0];
+      var same = [for (other in alone) if (other.name() == seam.name().replace("work/", "")) other][0];
       nearVector(same.start, seam.start.x, seam.start.y, seam.start.z, "seam start is the same in the cell");
       nearVector(same.stop, seam.stop.x, seam.stop.y, seam.stop.z, "seam stop is the same in the cell");
     }

@@ -47,7 +47,7 @@ class LinearMountReplication extends MachineComponent {
     length = v.number("length");
     thickness = v.number("thickness");
     for (n in [width, length, thickness]) if (!Math.isFinite(n) || n <= 0) throw "Invalid replication study geometry";
-    if (StringTools.trim(v.token("reference")) == "") throw "Replication assumptions need provenance";
+    if (v.token("reference").trim() == "") throw "Replication assumptions need provenance";
     holes = InsertHoles.records(v.token("holes"));
     for (hole in holes) {
       if (hole.thread != null || hole.extent != Through) throw "Replication is not a threaded clamp member";

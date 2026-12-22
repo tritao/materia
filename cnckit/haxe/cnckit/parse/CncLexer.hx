@@ -20,12 +20,12 @@ class CncLexer {
     var lines = source.split("\n");
     for (index in 0...lines.length) {
       var line = lines[index];
-      if (StringTools.trim(line) == "%") continue;
+      if (line.trim() == "%") continue;
       try {
         var block = printer ? lexPrinterLine(line, index + 1) : lexLine(line, index + 1);
         var slash = line.indexOf("/");
         if (slash >= 0
-          && StringTools.trim(line.substring(0, slash)).length == 0) diagnostics.push(new CncDiagnostic(Warning,
+          && line.substring(0, slash).trim().length == 0) diagnostics.push(new CncDiagnostic(Warning,
           "CNC_BLOCK_DELETE_IGNORED",
           new Provenance(index + 1, slash + 1, 1),
           "block-delete marker ignored; block executed"));
@@ -95,7 +95,7 @@ class CncLexer {
       var command = line.substring(index, end).toUpperCase();
       var semicolon = line.indexOf(";", end);
       var body = semicolon < 0 ? line.substring(end) : line.substring(end, semicolon);
-      if (semicolon >= 0) comments.push(new CncComment(StringTools.trim(line.substring(semicolon + 1)),
+      if (semicolon >= 0) comments.push(new CncComment(line.substring(semicolon + 1).trim(),
         new Provenance(lineNumber, semicolon + 1, line.length - semicolon)));
       var arguments = new Map<String, String>();
       for (token in splitArguments(body)) {
@@ -111,7 +111,7 @@ class CncLexer {
     while (index < line.length) {
       var ch = line.charAt(index);
       if (ch == ";") {
-        comments.push(new CncComment(StringTools.trim(line.substring(index + 1)),
+        comments.push(new CncComment(line.substring(index + 1).trim(),
           new Provenance(lineNumber, index + 1, line.length - index)));
         break;
       }
@@ -119,7 +119,7 @@ class CncLexer {
       if (ch == "(") {
         var close = line.indexOf(")", index + 1);
         if (close < 0) fail(lineNumber, index + 1, 1, "unclosed comment");
-        comments.push(new CncComment(StringTools.trim(line.substring(index + 1, close)),
+        comments.push(new CncComment(line.substring(index + 1, close).trim(),
           new Provenance(lineNumber, index + 1, close - index + 1)));
         index = close + 1;
         continue;
@@ -161,7 +161,7 @@ class CncLexer {
       words.push(word);
       // The rest of a display message is text, not words.
       if (letter == "M" && (number == 117 || number == 118)) {
-        var message = StringTools.trim(line.substring(index));
+        var message = line.substring(index).trim();
         if (message.length > 0) comments.push(new CncComment(message,
           new Provenance(lineNumber, index + 1, line.length - index)));
         break;

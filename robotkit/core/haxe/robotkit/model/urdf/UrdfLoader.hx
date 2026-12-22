@@ -161,10 +161,10 @@ private class UrdfXmlParser {
             case "quot": '"';
             case "apos": "'";
             case _:
-              if (StringTools.startsWith(entity, "#x") || StringTools.startsWith(entity, "#X")) {
+              if (entity.startsWith("#x") || entity.startsWith("#X")) {
                 var code = Std.parseInt("0x" + entity.substr(2));
                 code != null ? String.fromCharCode(code) : null;
-              } else if (StringTools.startsWith(entity, "#")) {
+              } else if (entity.startsWith("#")) {
                 var code = Std.parseInt(entity.substr(1));
                 code != null ? String.fromCharCode(code) : null;
               } else null;
@@ -483,15 +483,15 @@ class UrdfLoader {
   }
 
   static function vector(element:UrdfElement, attribute:String, length:Int):Array<Float> {
-    var parts = [for (part in StringTools.trim(required(element, attribute)).split(" ")) if (part != "") part];
+    var parts = [for (part in required(element, attribute).trim().split(" ")) if (part != "") part];
     if (parts.length != length) throw 'URDF attribute "$attribute" needs $length numbers';
     return [for (part in parts) parseNumber(part, attribute)];
   }
 
-  static function text(element:UrdfElement):String return StringTools.trim(element.texts.join(""));
+  static function text(element:UrdfElement):String return element.texts.join("").trim();
 
   static function parseNumber(text:String, what:String):Float {
-    var value = Std.parseFloat(StringTools.trim(text));
+    var value = Std.parseFloat(text.trim());
     if (!Math.isFinite(value)) throw 'URDF value "$text" for $what is not a number';
     return value;
   }

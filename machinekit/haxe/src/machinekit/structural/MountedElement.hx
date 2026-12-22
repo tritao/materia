@@ -27,7 +27,7 @@ class MountedElement {
       || !thread.internal) throw "Mounted element requires connectors and an internal receiving thread";
     if (!Math.isFinite(bore.diameter + bore.counterboreDiameter + bore.counterboreDepth)
       || bore.diameter <= thread.majorDiameter
-      || bore.counterboreDiameter <= bore.diameter || bore.counterboreDepth <= 0 || StringTools.trim(bore.reference)
+      || bore.counterboreDiameter <= bore.diameter || bore.counterboreDepth <= 0 || bore.reference.trim()
       == "") throw "Mounted element requires identified, finite counterbored drilling";
     var seen:Map<String, Bool> = [];
     for (c in connectors) {

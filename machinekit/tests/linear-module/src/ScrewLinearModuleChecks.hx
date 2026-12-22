@@ -153,7 +153,7 @@ class ScrewLinearModuleChecks {
         normalFactor = Math.min(normalFactor, slip.peakFactor);
         var momentary = slip.momentaryFactor;
         if (momentary != null) crashFactor = Math.min(crashFactor, momentary);
-        if (StringTools.startsWith(slip.label, "Scale ")) scaleFactor = Math.min(scaleFactor, slip.peakFactor);
+        if (slip.label.startsWith("Scale ")) scaleFactor = Math.min(scaleFactor, slip.peakFactor);
       }
       Sys.println('Joint slip minimum factors normal $normalFactor / momentary $crashFactor; scale-only normal $scaleFactor (20/40 N ASSUMED).');
       for (finding in fasteners.diagnostics.items) Sys.println(finding.code + " " + finding.message);
@@ -186,7 +186,7 @@ class ScrewLinearModuleChecks {
       Sys.println('Scale ML ${spec.scaleHousing.measuringLength}, housing ${spec.scaleHousing.overallLength()}, outside wall ${spec.wallWidth} x ${spec.wallHeight}, head normal stack ${fit.normalStack} / fit +/-${fit.normalFit}, gap stack ${fit.gapStack} / adjustment +/-${fit.gapAdjustment} mm; stack assumptions unqualified.');
       var cache = new PosedParts(), carriage = axis.component("nutCarrier");
       for (role in ["stopFront", "stopRear"]) {
-        var coordinate = (StringTools.startsWith(role, "stopFront") ? -1 : 1) * (size.stroke / 2 + spec.overtravel);
+        var coordinate = (role.startsWith("stopFront") ? -1 : 1) * (size.stroke / 2 + spec.overtravel);
         var moving = cache.posed(carriage, F.translation(coordinate, 0, 0)),
           fixed = cache.posed(axis.component(role), F.identity());
         check(moving.shape.distance(fixed.shape) < 0.001, "Hard stop contact at overtravel: " + role);
@@ -196,7 +196,7 @@ class ScrewLinearModuleChecks {
         moving.close();
         fixed.close();
       }
-      check(axis.components().filter(m -> StringTools.startsWith(m.id, "wall")).length == 2,
+      check(axis.components().filter(m -> m.id.startsWith("wall")).length == 2,
         "Two structural side walls");
       for (id in ["wallLeft", "wallRight"]) {
         var wall = axis.component(id).geometry(), bounds = PosedParts.boxOf(wall);
@@ -239,8 +239,8 @@ class ScrewLinearModuleChecks {
         pad.close();
         check(Math.abs(bounds.maxZ - bounds.minZ - 2) < 1e-6, "Matched 2 mm screw-support pad");
       }
-      for (member in axis.components()) check(!StringTools.startsWith(member.id, "riser")
-        && !StringTools.startsWith(member.id, "lip") && !StringTools.startsWith(member.id, "retainer"),
+      for (member in axis.components()) check(!member.id.startsWith("riser")
+        && !member.id.startsWith("lip") && !member.id.startsWith("retainer"),
         "No replaced v1 parts");
       cache.close();
       var rebuilt = MachineAssembly.decode(axis.encode());

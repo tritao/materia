@@ -85,7 +85,7 @@ class CanonicalJson {
         case 0x09:
           out.append("\\t");
         default:
-          if (c < 0x20) out.append("\\u" + StringTools.hex(c, 4)) else out.appendChar(c);
+          if (c < 0x20) out.append("\\u" + std.text.Format.hex(c, 4).toUpperCase()) else out.appendChar(c);
       }
     }
     out.append('"');

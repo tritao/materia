@@ -215,9 +215,9 @@ class AnchorCapacityTests {
     check(fail.filter(row -> row.status == Fail).length == 4, "insufficient supplied strengths fail both checks");
     for (hole in insert.holes) hole.frame.x = hole.frame.x < 0 ? -10 : 10;
     var overlap = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
-    check(overlap.filter(row -> StringTools.endsWith(row.rule, ".cone") && row.status == Fail).length == 2,
+    check(overlap.filter(row -> row.rule.endsWith(".cone") && row.status == Fail).length == 2,
       "simple projected cone overlap prevents counting the same mix area twice");
-    check(overlap.filter(row -> StringTools.endsWith(row.rule, ".bearing") && row.status == Pass).length == 2,
+    check(overlap.filter(row -> row.rule.endsWith(".bearing") && row.status == Pass).length == 2,
       "cone overlap does not invent a flange-bearing penalty");
     for (row in overlap) check(row.affectedIds.indexOf(insert.id) >= 0 && row.affectedIds.length == 2,
       "capacity finding names the source insert and anchor");

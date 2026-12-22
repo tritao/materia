@@ -52,9 +52,8 @@ class HobberTrayProposalPreview {
     var outer = [for (l in loops) if (area(l) > 0) l][0], inner = [for (l in loops) if (area(l) < 0) l][0];
     var parts:Array<SceneArtifactPart> = [];
     function add(id:String, name:String, body:Part, color:Array<Float>):Void {
-      var material = id == "tray-proposal" ? "compact-laminate" : StringTools.startsWith(id,
-        "anchor-") ? "stainless-sheet" : StringTools.startsWith(id,
-        "compression-") ? "machined-steel" : "rubber";
+      var material = id == "tray-proposal" ? "compact-laminate" : id.startsWith("anchor-")
+        ? "stainless-sheet" : id.startsWith("compression-") ? "machined-steel" : "rubber";
       var rendered = AssemblyPreview.part(id, name, body, material, null, null);
       rendered.red = color[0];
       rendered.green = color[1];

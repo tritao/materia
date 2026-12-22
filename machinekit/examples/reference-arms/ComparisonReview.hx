@@ -23,7 +23,7 @@ class ComparisonReview {
     ComparisonProject.withTool(scene);
     var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
-    var frames = [for (frame in converted.model.frames) if (StringTools.endsWith(frame.name, " robot flange")) frame];
+    var frames = [for (frame in converted.model.frames) if (frame.name.endsWith(" robot flange")) frame];
     check(frames.length == 1, "One flange per source arm");
     var windows:Array<String> = [];
     for (joint in converted.model.joints) if (joint.limits.lower < -1e8 || joint.limits.upper > 1e8) {

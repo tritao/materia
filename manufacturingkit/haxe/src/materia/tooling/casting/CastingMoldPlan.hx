@@ -583,7 +583,7 @@ class MoldOptions {
     for (v in arr(o, k)) {
       if (!Std.isOfType(v, String)) throw "Expected evidence reference";
       var s:String = cast v;
-      if (StringTools.trim(s).length == 0
+      if (s.trim().length == 0
         || s.length > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid evidence reference";
       out.push(s);
     }
@@ -594,7 +594,7 @@ class MoldOptions {
     var v:Dynamic = Reflect.field(o, k);
     if (!Std.isOfType(v, String)) throw "Expected mold process text";
     var s:String = cast v;
-    if (StringTools.trim(s).length == 0
+    if (s.trim().length == 0
       || s.length > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid mold process text";
     return s;
   }

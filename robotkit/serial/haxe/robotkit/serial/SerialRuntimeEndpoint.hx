@@ -22,7 +22,7 @@ class SerialRuntimeEndpoint {
       ?linkLossTimeoutNs:Int64,
       ?clockSyncBoundNs:Int64):RuntimeEndpoint {
     if (blueprint == null) throw "Serial runtime requires a compiled blueprint";
-    if (devicePath == null || StringTools.trim(devicePath).length == 0) throw "Serial runtime requires a device path";
+    if (devicePath == null || devicePath.trim().length == 0) throw "Serial runtime requires a device path";
     if (binding == null) throw "Serial runtime requires a device binding";
     if (controllerHex == null || !std.regex.Regex.compile("^[0-9a-fA-F]{32}$").unwrap().isMatch(controllerHex)
       || controllerHex.toLowerCase()
@@ -110,11 +110,11 @@ class SerialRuntimeEndpoint {
   /** Reads the unique id (32 lowercase hex digits) of the board on a serial port. */
   public static function identify(devicePath:String, baud:Int):String {
     if (devicePath == null
-      || StringTools.trim(devicePath).length == 0) throw "Identifying a serial device requires a device path";
+      || devicePath.trim().length == 0) throw "Identifying a serial device requires a device path";
     var result = RobotKitRuntime.rk_serial_device_identify(devicePath, baud);
     RobotRuntime.check(result.status, "serialEndpoint.identify");
     var text = "";
-    for (i in 0...16) text += StringTools.hex(result.out_controller.get_bytes(i), 2).toLowerCase();
+    for (i in 0...16) text += std.text.Format.hex(result.out_controller.get_bytes(i), 2);
     return text;
   }
 

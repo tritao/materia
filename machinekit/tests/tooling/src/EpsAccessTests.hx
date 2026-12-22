@@ -231,7 +231,7 @@ import materia.tooling.casting.MoldRegions;
     }];
     var plan = machinekit.tooling.CastingMoldCad.plan(document, process);
     check(Math.abs(plan.cavity.z - plan.envelope.z) < 1e-8, "Proud steel does not lower the mold bed");
-    check(plan.formers.filter(former -> StringTools.startsWith(former.volume.id, "bed-backing-")).length == 0,
+    check(plan.formers.filter(former -> former.volume.id.startsWith("bed-backing-")).length == 0,
       "The rebated bed needs no sliver backing formers");
     check(plan.seals.length == 1, "Routed clearance and corner relief have an explicit cured closure");
     var closure = machinekit.tooling.ToolingVolume.fromVolume(plan.seals[0].volume, plan.seals[0].materialSpec);

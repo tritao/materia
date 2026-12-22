@@ -228,8 +228,8 @@ class RobotWelderChecks {
       "CABLE-WORK-",
       "WELD-WORK-CLAMP-",
       "HOSEPACK-"
-    ]) if ([for (number in parts) if (StringTools.startsWith(number,
-      prefix)) number].length == 0) throw 'The bill of materials should list $prefix equipment, got $parts';
+    ]) if ([for (number in parts) if (number.startsWith(prefix)) number].length == 0)
+      throw 'The bill of materials should list $prefix equipment, got $parts';
     var mass = cell.massProperties().mass;
     Sys.println('robot welder: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
       + '${bom.length} BOM lines, ${Math.round(mass * 10) / 10} kg');
@@ -608,7 +608,7 @@ class RobotWelderChecks {
 	 * and the arm and feeder clear the table, equipment and weldment too.
 	 */
   static function checkClearance(cell:WeldingCell, state:AssemblyState, ready:ArmPose, seams:Array<SeamPose>):Void {
-    var moving = [for (entry in cell.components()) if (StringTools.startsWith(entry.id, "arm/")) entry.id];
+    var moving = [for (entry in cell.components()) if (entry.id.startsWith("arm/")) entry.id];
     moving.push("feeder");
     var fixed = ["table", "source", "cylinder", "clamp", "fixtureNear", "fixtureFar"].concat(cell.weldment().members);
     for (entry in [{label: "the ready pose", angles: ready}].concat(seams)) {
@@ -617,8 +617,7 @@ class RobotWelderChecks {
         for (id in moving) {
           // The tool's plate meets the flange it is bolted to, and the arm's own links meet at their joints.
           if (TORCH_PARTS.indexOf(id) < 0) for (other in fixed) checkApart(cell, state, id, other);
-          if (TORCH_PARTS.indexOf(id) < 0 && !StringTools.startsWith(id,
-            "arm/tool/")) for (part in TORCH_PARTS) checkApart(cell,
+          if (TORCH_PARTS.indexOf(id) < 0 && !id.startsWith("arm/tool/")) for (part in TORCH_PARTS) checkApart(cell,
             state,
             part,
             id);
@@ -692,7 +691,7 @@ class CellAccess implements WeldAccess {
     limits = [for (spec in cell.arm.specs) {
       lower: spec.lower, upper: spec.upper
     }];
-    moving = [for (entry in cell.components()) if (StringTools.startsWith(entry.id, "arm/")) entry.id];
+    moving = [for (entry in cell.components()) if (entry.id.startsWith("arm/")) entry.id];
     moving.push("feeder");
     fixed = ["table", "source", "cylinder", "clamp", "fixtureNear", "fixtureFar"].concat(cell.weldment().members);
     var arc = EndEffectorControls.derive(cell.arm.tool, RobotWelderPreview.TOOL_PREFIX).arcs[0];
@@ -732,7 +731,7 @@ class CellAccess implements WeldAccess {
         for (id in moving) {
           var tool = RobotWelderChecks.TORCH_PARTS.indexOf(id) >= 0;
           if (!tool) for (other in fixed) RobotWelderChecks.checkApart(cell, state, id, other);
-          if (!tool && !StringTools.startsWith(id, RobotWelderPreview.TOOL_PREFIX
+          if (!tool && !id.startsWith(RobotWelderPreview.TOOL_PREFIX
             + "/")) for (part in RobotWelderChecks.TORCH_PARTS) RobotWelderChecks.checkApart(cell,
             state,
             part,

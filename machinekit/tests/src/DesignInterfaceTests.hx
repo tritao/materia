@@ -176,9 +176,7 @@ class DesignInterfaceTests {
       registry) catch (error:Dynamic) rejected = Std.string(error).indexOf("Missing machine design requirements") >= 0;
     check(rejected, "current schema requires design requirements even when empty");
     var emptyText = old.encode();
-    var nullRequirements = StringTools.replace(emptyText,
-      '["14:designRequirements",[]]',
-      '["14:designRequirements",null]');
+    var nullRequirements = emptyText.replace('["14:designRequirements",[]]', '["14:designRequirements",null]');
     check(nullRequirements != emptyText, "negative wire fixture changes only the required array");
     var wireError = "";
     try MachineAssembly.decode(nullRequirements, registry) catch (error:Dynamic) wireError = Std.string(error);

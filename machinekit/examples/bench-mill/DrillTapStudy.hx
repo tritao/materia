@@ -27,7 +27,7 @@ class DrillTapStudy {
     if (!ok) throw label;
   }
 
-  static function carried(id:String):Bool return StringTools.startsWith(id, "fourthAxis/") || id == "workpiece";
+  static function carried(id:String):Bool return id.startsWith("fourthAxis/") || id == "workpiece";
 
   public static function work():MillCapacityStudy.CapacityWork
     return {
@@ -210,7 +210,7 @@ class DrillTapStudy {
       var member = rows.filter(row -> row.id == id)[0], b = posed.box(member.component, solved.get(id));
       var lift = Part.box(b.maxX - b.minX, b.maxY - b.minY,
         b.maxZ - b.minZ + 100).translated(new Vector((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, b.minZ));
-      for (other in rows) if (!StringTools.startsWith(other.id, "spindle/")) {
+      for (other in rows) if (!other.id.startsWith("spindle/")) {
         if (PosedParts.apart(PosedParts.boxOf(lift), posed.box(other.component, solved.get(other.id)))) continue;
         var obstacle = posed.posed(other.component, solved.get(other.id)),
           hit = lift.intersect(obstacle),
@@ -242,11 +242,11 @@ class DrillTapStudy {
       "Coupling grips shaft and screw, which do not touch");
     var frameCache = new PosedParts(),
       rowsById:Map<String, MachineComponent> = [for (row in a.components()) row.id => row.component];
-    for (id in [for (row in a.components()) if (StringTools.startsWith(row.id, "zAxis/")
+    for (id in [for (row in a.components()) if (row.id.startsWith("zAxis/")
       && !MillZAxis.isTranslating(row.id.substr(6))
       && row.id != "zAxis/screw" && row.id != "zAxis/coupling" && row.id != "zAxis/motorShaft"
-      && !StringTools.startsWith(row.id, "zAxis/rail")) row.id])
-      for (frameId in [for (row in a.components()) if (StringTools.startsWith(row.id, "frame/")) row.id]) {
+      && !row.id.startsWith("zAxis/rail")) row.id])
+      for (frameId in [for (row in a.components()) if (row.id.startsWith("frame/")) row.id]) {
         var pa = poses.get(id), pb = poses.get(frameId);
         if (PosedParts.apart(frameCache.box(rowsById.get(id), pa), frameCache.box(rowsById.get(frameId), pb), 0))
           continue;

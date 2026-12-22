@@ -149,7 +149,7 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
   public function attach(id:String, component:MachineComponent, pose:AssemblyFrame, parent:String):Void {
     if (Std.isOfType(component, machinekit.cover.WayCoverSection)) {
       group("Protection/" + id.substr(0,
-        id.lastIndexOf("-")) + "/" + (StringTools.endsWith(id, "-fixed") ? "Fixed end" : "Moving end"));
+        id.lastIndexOf("-")) + "/" + (id.endsWith("-fixed") ? "Fixed end" : "Moving end"));
       component = new HobberZBellowsPart(component.values());
     }
     if (parent == "Xbridge") externalPart(id, component, pose, "xAxis", "carriage");

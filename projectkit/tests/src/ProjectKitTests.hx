@@ -212,9 +212,8 @@ class ProjectKitTests {
       && changerDecoded.toolChanger.identityInputs[1] == "changer.id1"
       && changerDecoded.toolChanger.tools[1].identityCode == 2 && changerDecoded.steps[0].targetToolId == "screwdriver",
       "tool changer CAD interfaces, measured identity and change step round trip independently");
-    rejects(() -> @:privateAccess SceneArtifact.decodeMission(std.json.Json.parse(StringTools.replace(changerJson,
-      "\"identityCode\":2",
-      "\"identityCode\":2.5")).unwrap()),
+    rejects(() -> @:privateAccess SceneArtifact.decodeMission(std.json.Json
+      .parse(changerJson.replace("\"identityCode\":2", "\"identityCode\":2.5")).unwrap()),
       "tool changer decoder rejects fractional physical identity codes");
     var noThreadForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement =
       {mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread};

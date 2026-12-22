@@ -110,7 +110,7 @@ class HobberDesignChecks {
         if (cache.local(m.component).solidCount() != 1) throw 'disconnected designed weldment ${m.id}';
       }
       for (m in members) if (Std.isOfType(m.component, machinekit.motion.LinearRailBlock)) {
-        var axis = StringTools.startsWith(m.id, "Ymodule/") ? "Y" : m.id.substr(5, 1),
+        var axis = m.id.startsWith("Ymodule/") ? "Y" : m.id.substr(5, 1),
           railId = HobberDrives.railMember(axis, m.id.indexOf("Left") >= 0 ? "Left" : "Right");
         var rail:machinekit.motion.LinearRail = cast members.filter(p -> p.id == railId)[0].component;
         var block:machinekit.motion.LinearRailBlock = cast m.component;
@@ -233,9 +233,8 @@ class HobberDesignChecks {
       var tray = members.filter(m -> m.id == "chipTray")[0].component;
       for (lift in [0.0, 25, 50, 100, 200, 400]) {
         var trayPose = F.compose(F.translation(0, 0, lift), poses.get("chipTray"));
-        for (m in members) if (StringTools.startsWith(m.id,
-          "bed/") || StringTools.startsWith(m.id, "railX") || StringTools.startsWith(m.id,
-          "table/") || m.id == "XdriveFixedBar" || m.id == "XdriveFloatingBar" || m.id == "Xfixed"
+        for (m in members) if (m.id.startsWith("bed/") || m.id.startsWith("railX") || m.id.startsWith("table/")
+          || m.id == "XdriveFixedBar" || m.id == "XdriveFloatingBar" || m.id == "Xfixed"
           || m.id == "Xfloating" || m.id == "Xscrew") {
           var overlap = cache.overlap(tray, trayPose, m.component, poses.get(m.id));
           count++;

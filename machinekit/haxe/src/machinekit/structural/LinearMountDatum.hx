@@ -68,8 +68,8 @@ class LinearMountDatum {
       fixtureErrorMm: inputs.fixtureErrorMm,
       cureDistortionMm: inputs.cureDistortionMm
     };
-    if (StringTools.trim(sideBar) == ""
-      || StringTools.trim(receiver) == "" || StringTools.trim(layer) == "" || pushes.length == 0
+    if (sideBar.trim() == ""
+      || receiver.trim() == "" || layer.trim() == "" || pushes.length == 0
       || locks.length == 0) throw "Linear mount needs receiver steel, layer, side bar, push screws and locks";
     // Validate known inputs now; unknowns stay explicit.
     allowance(inputs);
@@ -77,7 +77,7 @@ class LinearMountDatum {
 
   public static function allowance(inputs:ReplicationLayerInputs):ReplicationAllowance {
     var missing:Array<String> = [];
-    if (StringTools.trim(inputs.compoundReference) == "") missing.push("compoundReference");
+    if (inputs.compoundReference.trim() == "") missing.push("compoundReference");
     for (name in ["minimumMm", "maximumMm", "fixtureErrorMm", "cureDistortionMm"]) {
       var value:Null<Float> = Reflect.field(inputs, name);
       if (value == null) missing.push(name);
@@ -114,11 +114,11 @@ class LinearMountDatum {
     var hostPart = require(hostMember());
     switch host {
       case RetainedInsert(_, reference):
-        if (!Std.isOfType(hostPart, CastInsert) || StringTools.trim(reference)
+        if (!Std.isOfType(hostPart, CastInsert) || reference.trim()
           == "") throw "Cast mount requires its retained source insert and anchorage reference";
       case RelievedWeldedPad(_, reference):
         if (Std.isOfType(hostPart, CastInsert)
-          || StringTools.trim(reference) == "") throw "Welded mount requires a real pad and relief operation reference";
+          || reference.trim() == "") throw "Welded mount requires a real pad and relief operation reference";
     }
     for (id in [hostMember(), sideBar, receiver]) {
       var c = require(id), material = materia.project.MaterialLibrary.require(c.materialId);
@@ -126,7 +126,7 @@ class LinearMountDatum {
         < 0) throw "Linear-mount clamp/load path must engage steel: " + id;
     }
     for (id in otherMembers) {
-      if (id == null || StringTools.trim(id) == "" || id == hostMember()) throw "Invalid mount-owned member: " + id;
+      if (id == null || id.trim() == "" || id == hostMember()) throw "Invalid mount-owned member: " + id;
       require(id);
     }
     require(layer);

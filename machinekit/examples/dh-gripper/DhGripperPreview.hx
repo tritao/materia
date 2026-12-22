@@ -142,7 +142,7 @@ class DhGripperPreview {
   static function build(custom:Bool, variant:String = "cnc-aluminium"):Bytes {
     var file = directory() + "/build/vendor/PGC-140-50.step";
     var digest = std.crypto.Sha256.digest(std.fs.Files.read(file).unwrap()), hex = new StringBuilder();
-    for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
+    for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     if (hex.toString() != HASH) throw "Supplier STEP revision changed";
     var source = Shape.importStep(file);
     var owned:Array<Shape> = [source];

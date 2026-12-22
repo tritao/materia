@@ -30,7 +30,7 @@ class ShapeKey {
   /** SHA-256 of `bytes` as hex text. */
   public static function bytesHash(bytes:std.bytes.Bytes):String {
     var digest = Sha256.digest(bytes), out = new StringBuilder();
-    for (index in 0...digest.length) out.append(StringTools.hex(digest.get(index), 2));
+    for (index in 0...digest.length) out.append(std.text.Format.hex(digest.get(index), 2).toUpperCase());
     return out.toString();
   }
 

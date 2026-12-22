@@ -86,7 +86,7 @@ class DrillTapEnclosure {
             + Math.pow(Math.max(Math.abs(box.minZ - axis.z), Math.abs(box.maxZ - axis.z)), 2));
           box = {minX: box.minX, maxX: box.maxX, minY: axis.y - r, maxY: axis.y + r, minZ: axis.z - r,
             maxZ: axis.z + r};
-        } else if (row.id == "turret/disc" || StringTools.startsWith(row.id, "turretTool")) {
+        } else if (row.id == "turret/disc" || row.id.startsWith("turretTool")) {
           var r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minX - disc.x), Math.abs(box.maxX - disc.x)), 2)
             + Math.pow(Math.max(Math.abs(box.minY - disc.y), Math.abs(box.maxY - disc.y)), 2));
           box = {minX: disc.x - r, maxX: disc.x + r, minY: disc.y - r, maxY: disc.y + r, minZ: box.minZ,
@@ -105,7 +105,7 @@ class DrillTapEnclosure {
     state.forwardKinematics();
     var load:Null<PartBox> = null;
     for (row in rows) if (row.id == "workpiece" || row.id == "fourthAxis/chuck"
-      || StringTools.startsWith(row.id, "fourthAxis/jaw"))
+      || row.id.startsWith("fourthAxis/jaw"))
       load = union(load, cache.box(row.component, state.worldPose(row.id)));
     cache.close();
     if (swept == null || plinth == null || load == null) throw "Missing machine, plinth or loading envelope";
@@ -170,7 +170,7 @@ class DrillTapEnclosure {
     for (m in shell.components()) if (Std.isOfType(m.component, machinekit.enclosure.EnclosurePanel)) {
       var panel:machinekit.enclosure.EnclosurePanel = cast m.component;
       var zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window, Impact, Splash]
-        : StringTools.startsWith(m.id, "tray") ? [Chute] : [Splash];
+        : m.id.startsWith("tray") ? [Chute] : [Splash];
       uses.push({panelId: m.id, construction: panel.construction, zones: zones, edgesSealed: false,
         seamsSealed: false});
     }

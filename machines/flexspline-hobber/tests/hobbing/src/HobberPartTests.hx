@@ -148,11 +148,11 @@ class HobberPartTests {
       check(insert.parameterToken("finish") == "as-supplied",
         "sole does not prescribe custom grinding before measurement " + pad.id);
       var spec = insert.insertSpec();
-      var service = spec.holes.filter(hole -> StringTools.startsWith(hole.id, "soleJoint"));
+      var service = spec.holes.filter(hole -> hole.id.startsWith("soleJoint"));
       check(service.length == 2, "sole joint drilling reserved before anchor selection " + pad.id);
       switch spec.anchorage {
         case Bolted(rules, _):
-          var demand = rules.demand.servicePreloads.filter(load -> StringTools.startsWith(load.holeId, "soleJoint"));
+          var demand = rules.demand.servicePreloads.filter(load -> load.holeId.startsWith("soleJoint"));
           check(demand.length == 2, "both sole service preloads size the cast anchors " + pad.id);
           check(demand[0].preloadN + demand[1].preloadN > 30000,
             "anchor demand includes structural sole preload " + pad.id);

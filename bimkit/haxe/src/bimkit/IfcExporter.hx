@@ -32,7 +32,7 @@ class IfcExporter {
       ?timestamp:String):String return new Ifc4Document(document).encode(timestamp);
 
   public static function save(document:Document, path:String, ?timestamp:String):Void {
-    if (path == null || StringTools.trim(path) == "") throw new BimError("IFC export path must not be empty");
+    if (path == null || path.trim() == "") throw new BimError("IFC export path must not be empty");
     std.fs.Files.writeText(path, encode(document, timestamp)).unwrap();
   }
 }
@@ -528,7 +528,7 @@ private class Ifc4Document {
       var usedNames = new Map<String, Bool>();
       for (property in values) {
         var propertyName = propertyOutputName(property);
-        if (usedNames.exists(propertyName)) propertyName = StringTools.replace(property.name, ".", "_");
+        if (usedNames.exists(propertyName)) propertyName = property.name.replace(".", "_");
         usedNames.set(propertyName, true);
         var nominal = propertyNominalValue(property);
         if (nominal == null) continue;
@@ -583,8 +583,11 @@ private class Ifc4Document {
 
   function propertySetFor(property:TypedProperty):String {
     var fromMetadata = property.metadata == null ? null : Reflect.field(property.metadata, "propertySet");
-    if (Std.isOfType(fromMetadata, String) && StringTools.trim(cast fromMetadata) != "") return cast fromMetadata;
-    if (StringTools.startsWith(property.name, "ifc.Pset_")) {
+    if (Std.isOfType(fromMetadata, String)) {
+      var name:String = cast fromMetadata;
+      if (name.trim() != "") return name;
+    }
+    if (property.name.startsWith("ifc.Pset_")) {
       var separator = property.name.indexOf(".", 4);
       if (separator >= 0) return property.name.substring(4, separator);
     }
@@ -595,7 +598,7 @@ private class Ifc4Document {
     var setName = propertySetFor(property);
     var metadataSet = property.metadata == null ? null : Reflect.field(property.metadata, "propertySet");
     if (metadataSet == setName) return afterLastDot(property.name);
-    if (StringTools.startsWith(property.name, "ifc." + setName + ".")) return afterLastDot(property.name);
+    if (property.name.startsWith("ifc." + setName + ".")) return afterLastDot(property.name);
     return property.name;
   }
 
@@ -899,7 +902,7 @@ private class Ifc4Document {
     if (!Math.isFinite(value)) throw new BimError("IFC numeric value must be finite");
     var result = Std.string(value);
     if (result.indexOf(".") < 0 && result.indexOf("e") < 0 && result.indexOf("E") < 0) result += ".";
-    return StringTools.replace(StringTools.replace(result, "e", "E"), "e+", "E+");
+    return result.replace("e", "E").replace("e+", "E+");
   }
 
   static function idSet(values:Array<Int>):String {
@@ -980,7 +983,7 @@ private class IfcStepWriter {
         flushUnicode();
         output.append(code == 9 ? "\\X09\\" : code == 10 ? "\\X0A\\" : "\\X0D\\");
       } else {
-        var hex = StringTools.hex(code, 4);
+        var hex = std.text.Format.hex(code, 4).toUpperCase();
         unicode.append(hex.toUpperCase());
       }
     }

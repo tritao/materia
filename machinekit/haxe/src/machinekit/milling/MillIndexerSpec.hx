@@ -22,7 +22,7 @@ class MillIndexerSpec {
       if (value != null) own.set(parameter.name, value);
     }
     data = P.resolve(parameters(), own);
-    for (row in all()) if (!Math.isFinite(row.value) || row.value <= 0 || StringTools.trim(row.reason) == "")
+    for (row in all()) if (!Math.isFinite(row.value) || row.value <= 0 || row.reason.trim() == "")
       throw 'Invalid indexer value ${row.name}';
     if (number("housingRadius") >= number("centreHeight") || number("faceDiameter") / 2 >= number("centreHeight")
       || number("chuckDiameter") / 2 >= number("centreHeight") || number("bore") >= number("faceDiameter"))

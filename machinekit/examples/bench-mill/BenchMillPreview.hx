@@ -569,8 +569,8 @@ class EnclosedMillChecks {
     var occurrences = state.definition.occurrences;
     var viseCylinder = [for (occurrence in occurrences) if (occurrence.id == "mill/vise/cylinder") occurrence];
     var viseRod = [for (occurrence in occurrences) if (occurrence.id == "mill/vise/clampRod") occurrence];
-    var duplicateViseCylinder = [for (occurrence in occurrences) if (StringTools.endsWith(occurrence.id,
-      "viseCylinder") || occurrence.id == "viseCylinder") occurrence];
+    var duplicateViseCylinder = [for (occurrence in occurrences) if (occurrence.id.endsWith("viseCylinder")
+      || occurrence.id == "viseCylinder") occurrence];
     if (viseCylinder.length != 1 || viseRod.length != 1
       || duplicateViseCylinder.length != 0) throw "The vise must own the only clamp cylinder body and rod";
     var connections = cell.describe().machine.portConnections;

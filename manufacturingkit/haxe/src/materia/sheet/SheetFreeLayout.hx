@@ -18,9 +18,9 @@ class SheetFreeLayout {
     return cast plan.remnants;
   }
   public static function checkData(plan:SheetCutPlan):Void {
-    if (plan.schemaVersion != 2 || plan.id == null || StringTools.trim(plan.id) == ""
+    if (plan.schemaVersion != 2 || plan.id == null || plan.id.trim() == ""
       || plan.revision < 1 || plan.layout != "freeform" || plan.lengthUnit != "mm" || plan.batchId == null
-      || StringTools.trim(plan.batchId) == "" || plan.sheetIndex == null || plan.sheetIndex < 0 || plan.nestGap == null
+      || plan.batchId.trim() == "" || plan.sheetIndex == null || plan.sheetIndex < 0 || plan.nestGap == null
       || !Math.isFinite(plan.nestGap) || plan.nestGap < 0 || plan.freePlacements == null || plan.freePlacements.length
       == 0 || plan.freePlacements.length > 10000 || plan.remnants == null || plan.placements == null
       || plan.placements.length != 0 || plan.cuts == null || plan.cuts.length != 0 || plan.retainedRegionIds == null
@@ -35,12 +35,10 @@ class SheetFreeLayout {
       || r.id.length == 0 || !Math.isFinite(r.x) || !Math.isFinite(r.y) || !Math.isFinite(r.width)
       || !Math.isFinite(r.height) || r.width <= 0 || r.height <= 0) throw "Invalid free-form rectangular remnant";
   }
-  static function xml(text:String):String return StringTools.replace(StringTools.replace(StringTools.replace(StringTools.replace(text,
-    "&", "&amp;"), "<", "&lt;"), ">", "&gt;"),
-    '"',
-    "&quot;");
+  static function xml(text:String):String return text.replace("&", "&amp;").replace("<", "&lt;").replace(">",
+    "&gt;").replace('"', "&quot;");
   public static function csv(plan:SheetCutPlan):String {
-    function quote(value:Dynamic):String return '"' + StringTools.replace(Std.string(value), '"', '""') + '"';
+    function quote(value:Dynamic):String return '"' + Std.string(value).replace('"', '""') + '"';
     function row(values:Array<Dynamic>):String return [for (v in values) quote(v)].join(",");
     function loopsJson(loops:materia.sheet.SheetPolygon.SheetShape):String return std.json.Json.print(std.json.JsonValue
       .List([for (loop in loops)

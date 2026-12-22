@@ -33,7 +33,7 @@ class CacheGateTests {
 
   static function hex(bytes:Bytes):String {
     var digest = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
-    for (i in 0...digest.length) out.append(StringTools.hex(digest.get(i), 2));
+    for (i in 0...digest.length) out.append(std.text.Format.hex(digest.get(i), 2).toUpperCase());
     return out.toString();
   }
 

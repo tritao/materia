@@ -13,7 +13,7 @@ class ToolpathChannels {
   public final fanPrefix:String;
 
   public function new(scope:String, spindleName:String = "spindle") {
-    if (scope == null || StringTools.endsWith(scope, "/")) throw "CNC channel scope must omit its trailing slash";
+    if (scope == null || scope.endsWith("/")) throw "CNC channel scope must omit its trailing slash";
     if (spindleName == null || spindleName.length == 0) throw "Spindle channels need a name";
     var prefix = scope.length == 0 ? "" : scope + "/";
     spindleDirection = prefix + spindleName + ".direction";

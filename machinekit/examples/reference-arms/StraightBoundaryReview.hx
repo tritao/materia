@@ -9,7 +9,7 @@ import std.text.StringBuilder;
 class StraightBoundaryReview {
   static function digest(bytes:std.bytes.Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
-    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    for (i in 0...hash.length) out.append(std.text.Format.hex(hash.get(i), 2));
     return out.toString();
   }
   public static function run():Void {
@@ -17,7 +17,7 @@ class StraightBoundaryReview {
     var configPath = directory + "/clearance-review-config.json";
     var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(configPath).unwrap());
     var label = "revised";
-    for (arg in Sys.args()) if (StringTools.startsWith(arg, "--review-label=")) label = arg.substr(15);
+    for (arg in Sys.args()) if (arg.startsWith("--review-label=")) label = arg.substr(15);
     if (["baseline", "revised"].indexOf(label) < 0) throw "Unknown boundary review label";
     var stem = directory + "/build/straight/" + (label == "baseline"
       ? "clearance-baseline/" : "") + "zeroerr5-straight80" + (label == "baseline" ? "" : "-geometry") + ".mtrg";

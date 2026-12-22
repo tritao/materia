@@ -98,7 +98,7 @@ class DeviceLayout {
       if (record == null) throw "robotd: device layout channel requires an integer index and an actuator ID";
       var index = record.int("index");
       var actuator = record.string("actuator");
-      if (index == null || actuator == null || StringTools.trim(actuator).length
+      if (index == null || actuator == null || actuator.trim().length
         == 0) throw "robotd: device layout channel requires an integer index and an actuator ID";
       if (record.has("joint") || record.has("microsteps"))
         throw "robotd: device layout channels contain wiring only; driver settings belong to actuators";
@@ -133,8 +133,8 @@ class DeviceLayout {
         var polarity = record.bool("active_high");
         var pinField = record.field("pin");
         var pin = pinField == null || pinField == JsonValue.Null ? "" : record.string("pin");
-        if (index == null || index != inputs.length || id == null || StringTools.trim(id).length == 0
-          || actuator == null || StringTools.trim(actuator).length == 0 || polarity == null || pin == null)
+        if (index == null || index != inputs.length || id == null || id.trim().length == 0
+          || actuator == null || actuator.trim().length == 0 || polarity == null || pin == null)
           throw "robotd: device input requires ordered index, switch ID, actuator ID and electrical polarity";
         if (switches.exists(id)) throw "robotd: duplicate switch input";
         if (pin != "" && pins.exists(pin)) throw "robotd: duplicate input pin";

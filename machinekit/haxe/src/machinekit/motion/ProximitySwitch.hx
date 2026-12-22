@@ -74,8 +74,7 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.motion.proximity-switch",
       [ComponentRecipeSupport.catalog("designation", catalog(), "GENERIC-INDUCTIVE-M8")],
-      v -> new ProximitySwitch(v.token("designation"))).numbered(v -> StringTools.startsWith(v.token("designation"),
-      "GENERIC-")
+      v -> new ProximitySwitch(v.token("designation"))).numbered(v -> v.token("designation").startsWith("GENERIC-")
       ? "SWITCH-ASSUMED-" + v.token("designation").substr("GENERIC-".length) : v.token("designation"))
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
         var row = catalog().get(v.token("designation"));

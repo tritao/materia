@@ -75,7 +75,7 @@ class MoldPlayback {
       if (group != null) {
         for (child in group) for (part in expand(child, path.concat([id]))) if (out.indexOf(part) < 0) out.push(part);
       } else if (hardware.indexOf(id) >= 0) {
-        for (part in ids) if (part == id || StringTools.startsWith(part, id + "-")) out.push(part);
+        for (part in ids) if (part == id || part.startsWith(id + "-")) out.push(part);
       } else if (ids.indexOf(id) >= 0) out.push(id);
       if (out.length == 0) throw "Unknown playback member: " + id;
       out.sort(Reflect.compare);
@@ -253,7 +253,7 @@ class MoldPlayback {
         }
         parts.push(part);
       }
-      var filename = (frame.phase:String) + "-" + StringTools.lpad(Std.string(++index), "0", 3) + ".mtrg";
+      var filename = (frame.phase:String) + "-" + Std.string(++index).padStart(3, "0") + ".mtrg";
       std.fs.Files.write(folder + "/" + filename,
         SceneArtifact.encode(scene(parts, "playback-" + index, frame, liftedEPS))).unwrap();
       records.push({file: "sequence/" + filename, frame: frame});

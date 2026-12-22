@@ -135,8 +135,7 @@ class SheetRouterRackMountExport {
     }
     for (member in machine.components()) {
       var part = member.component;
-      if (!StringTools.startsWith(member.id,
-        "rackMount") && !StringTools.startsWith(member.id, "pinion") && !Std.isOfType(part,
+      if (!member.id.startsWith("rackMount") && !member.id.startsWith("pinion") && !Std.isOfType(part,
         RectTubeMember) && !Std.isOfType(part,
         MountDrilledPlate) && !Std.isOfType(part,
         GearRackRun)) continue;

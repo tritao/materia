@@ -19,10 +19,8 @@ class SheetRouterAtcMass {
       for (member in machine.components()) {
         var id = member.id;
         if (id != "rackSupport" && id != "setterPad" && id != "setter"
-          && id != "chainYFixedBracket" && id != "toolRack" && id != "rackCover" && !StringTools.startsWith(id,
-          "fork") && !StringTools.startsWith(id,
-          "rackCoverLift") && !StringTools.startsWith(id,
-          "atc")) continue;
+          && id != "chainYFixedBracket" && id != "toolRack" && id != "rackCover" && !id.startsWith("fork")
+          && !id.startsWith("rackCoverLift") && !id.startsWith("atc")) continue;
         var component = member.component,
           pose = state.worldPose(id),
           mass = component.massProperties(),

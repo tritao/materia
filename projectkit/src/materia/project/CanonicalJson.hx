@@ -162,7 +162,7 @@ class CanonicalJson {
   static function compareKeys(a:String, b:String):Int {
     var length = a.length < b.length ? a.length : b.length;
     for (index in 0...length) {
-      var difference = StringTools.fastCodeAt(a, index) - StringTools.fastCodeAt(b, index);
+      var difference = a.charCodeAt(index) - b.charCodeAt(index);
       if (difference != 0) return difference;
     }
     return a.length - b.length;
@@ -172,7 +172,7 @@ class CanonicalJson {
     out.append('"');
     var start = 0;
     for (index in 0...text.length) {
-      var code = StringTools.fastCodeAt(text, index);
+      var code = text.charCodeAt(index);
       var escaped:Null<String> = switch code {
         case '"'.code: '\\"';
         case '\\'.code: '\\\\';
@@ -181,7 +181,7 @@ class CanonicalJson {
         case 10: '\\n';
         case 12: '\\f';
         case 13: '\\r';
-        default: code < 32 ? '\\u00' + StringTools.hex(code, 2).toLowerCase() : null;
+        default: code < 32 ? '\\u00' + std.text.Format.hex(code, 2) : null;
       };
       if (escaped == null) continue;
       out.appendSub(text, start, index - start);

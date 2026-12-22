@@ -27,7 +27,7 @@ class HobberJointLoads {
   public static function massOf(machine:FlexsplineHobber, ids:Array<String>):Float {
     var total = 0.0;
     for (entry in machine.components()) for (id in ids) if (entry.id == id
-      || StringTools.startsWith(entry.id, id + "/")) total += entry.component.massProperties().mass;
+      || entry.id.startsWith(id + "/")) total += entry.component.massProperties().mass;
     return total;
   }
 

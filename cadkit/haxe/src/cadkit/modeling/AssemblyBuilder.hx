@@ -24,12 +24,12 @@ class AssemblyBuilder {
   final byJoint:Map<String, Bool> = [];
 
   public function new(id:String) {
-    if (id == null || StringTools.trim(id).length == 0) throw "Assembly needs an ID";
+    if (id == null || id.trim().length == 0) throw "Assembly needs an ID";
     this.id = id;
   }
 
   public function component(id:String):Void {
-    if (id == null || StringTools.trim(id).length == 0
+    if (id == null || id.trim().length == 0
       || byDefinition.exists(id)) throw 'Duplicate or empty component definition "$id"';
     var definition:AssemblyComponentDefinition = {id: id, connectors: []};
     definitions.push(definition);
@@ -38,14 +38,14 @@ class AssemblyBuilder {
 
   public function connector(definition:String, name:String, frame:AssemblyFrame):Void {
     var component = requireDefinition(definition);
-    if (name == null || StringTools.trim(name).length == 0) throw "Assembly connector needs a name";
+    if (name == null || name.trim().length == 0) throw "Assembly connector needs a name";
     for (existing in component.connectors) if (existing.name == name) throw 'Duplicate connector "$definition/$name"';
     AssemblyCodec.validateFrame(frame);
     component.connectors.push({name: name, frame: frame});
   }
 
   public function instance(id:String, definition:String, ?initialPose:AssemblyFrame):Void {
-    if (id == null || StringTools.trim(id).length == 0
+    if (id == null || id.trim().length == 0
       || byOccurrence.exists(id)) throw 'Duplicate or empty assembly occurrence "$id"';
     requireDefinition(definition);
     var occurrence:AssemblyComponentOccurrence = {
@@ -113,7 +113,7 @@ class AssemblyBuilder {
       defaultValue:Float,
       limits:Null<AssemblyJointLimits>):Void {
     if (id == null
-      || StringTools.trim(id).length == 0 || byJoint.exists(id)) throw 'Duplicate or empty assembly joint "$id"';
+      || id.trim().length == 0 || byJoint.exists(id)) throw 'Duplicate or empty assembly joint "$id"';
     var parentOccurrence = requireOccurrence(parent), childOccurrence = requireOccurrence(child);
     if (!hasConnector(requireDefinition(parentOccurrence.definition), parentConnector)
       || !hasConnector(requireDefinition(childOccurrence.definition),

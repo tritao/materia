@@ -147,7 +147,7 @@ class PickerBlock extends MachineComponent {
   }
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
-    item.partNumber = "PICKER-" + StringTools.replace(description.toUpperCase(), " ", "-") + "-"
+    item.partNumber = "PICKER-" + description.toUpperCase().replace(" ", "-") + "-"
       + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height);
     return item;
   }

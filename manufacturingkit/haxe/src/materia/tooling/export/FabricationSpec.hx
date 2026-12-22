@@ -120,7 +120,7 @@ class FabricationSpecs {
     for (x in list(v)) {
       if (!Std.isOfType(x, String)) throw "Invalid fabrication text";
       var s:String = cast x;
-      if (StringTools.trim(s).length == 0
+      if (s.trim().length == 0
         || s.length > 1000 || hasNul(s) || seen.exists(s)) throw "Invalid/duplicate fabrication text";
       seen.set(s, true);
       if (ids) ToolingIds.validate(s);

@@ -426,8 +426,8 @@ class ToolingFabricationExport {
     var jigs = p.options.replicationJigs, context = p.document.input.interfaceContext;
     var report = replicationReport(p, f.sourceFingerprint);
     var reportChecks:Array<materia.tooling.ToolingValidation> = cast report.validation;
-    var cadChecks = reportChecks.filter(check -> StringTools.startsWith(check.rule, "tooling.replication.cad."));
-    var jigChecks = reportChecks.filter(check -> !StringTools.startsWith(check.rule, "tooling.replication.cad."));
+    var cadChecks = reportChecks.filter(check -> check.rule.startsWith("tooling.replication.cad."));
+    var jigChecks = reportChecks.filter(check -> !check.rule.startsWith("tooling.replication.cad."));
     data(dir, "replication-jigs.json", report);
     var inventory:Array<Array<String>> = [[
       "jig_id",

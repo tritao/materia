@@ -82,7 +82,7 @@ class GripperIntegrityTests {
     var poses = effector.solvedPoses();
     for (entry in effector.components()) if (Std.isOfType(entry.component, RoutedHose)) {
       var hose:RoutedHose = cast entry.component;
-      var dual = StringTools.startsWith(entry.id, "airHosevalve");
+      var dual = entry.id.startsWith("airHosevalve");
       var valve = dual ? (entry.id.indexOf("valveA") >= 0 ? "valveA" : "valveB") : "valve";
       var gripper = dual ? (valve == "valveA" ? "gripperA" : "gripperB") : "gripper";
       var outlet = entry.id.substr(entry.id.length - 1);

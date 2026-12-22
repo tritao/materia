@@ -15,9 +15,8 @@ class HobberEnclosureChecks {
     var allowed = [shell("Panels"), shell("Floor tray/"), shell("frame"), shell("door")];
     var counts:Map<String, Int> = [];
     for (id => path in groups) {
-      if (!StringTools.startsWith(path, HobberCell.ENCLOSURE_GROUP)) continue;
-      if (![for (a in allowed) StringTools.startsWith(path,
-        a)].contains(true)) throw 'Enclosure group: $id is in $path';
+      if (!path.startsWith(HobberCell.ENCLOSURE_GROUP)) continue;
+      if (![for (a in allowed) path.startsWith(a)].contains(true)) throw 'Enclosure group: $id is in $path';
       counts.set(path, (counts.exists(path) ? counts.get(path) : 0) + 1);
     }
     for (folder in [
@@ -32,14 +31,14 @@ class HobberEnclosureChecks {
     var table = poses.get("machine/bed/tablePlate");
     if (table == null) throw "Enclosure group: missing machine/bed/tablePlate";
     var clamps = 0, nearest = {end: "", distance: 1e18}, edges:Map<String, Bool> = [];
-    for (id => path in groups) if (StringTools.startsWith(id, "enclosureTrayClamp")) {
+    for (id => path in groups) if (id.startsWith("enclosureTrayClamp")) {
       clamps++;
-      if (!StringTools.startsWith(path,
-        shell("Floor tray/Clamps/"))) throw 'Enclosure group: $id is outside the tray clamps ($path)';
-      if (groups.get(StringTools.replace(id,
-        "Clamp", "Bolt")) != path) throw 'Enclosure group: $id and its bolt are in different groups';
+      if (!path.startsWith(shell("Floor tray/Clamps/")))
+        throw 'Enclosure group: $id is outside the tray clamps ($path)';
+      if (groups.get(id.replace("Clamp", "Bolt")) != path)
+        throw 'Enclosure group: $id and its bolt are in different groups';
       edges.set(path, true);
-      if (!StringTools.endsWith(path, " end")) continue;
+      if (!path.endsWith(" end")) continue;
       var p = poses.get(id);
       if (p == null) throw 'Enclosure group: missing pose for $id';
       var d = Math.sqrt(Math.pow(p.x - table.x, 2) + Math.pow(p.y - table.y, 2));
@@ -98,19 +97,17 @@ class HobberEnclosureChecks {
     assembly.addTo(model, "");
     var state = model.initialState();
     var parts = assembly.components(),
-      machine = [for (p in parts) if (StringTools.startsWith(p.id,
-        "machine/")) p],
-      panels = [for (p in parts) if (StringTools.startsWith(p.id,
-        "enclosure")) p];
+      machine = [for (p in parts) if (p.id.startsWith("machine/")) p],
+      panels = [for (p in parts) if (p.id.startsWith("enclosure")) p];
     var cache = new PosedParts(), checked = 0, samples = 0;
     var verifiedPairs:Map<String, Bool> = [];
     try {
       // All four outriggers must meet an underside extrusion, independently of the tray.
-      var mounts = [for (p in panels) if (StringTools.startsWith(p.id, "enclosureBaseMount")) p];
+      var mounts = [for (p in panels) if (p.id.startsWith("enclosureBaseMount")) p];
       if (mounts.length != 4) throw "Expected four independent casting-to-frame supports";
       for (m in mounts) {
         var box = cache.box(m.component, state.worldPose(m.id)), contact = false;
-        for (p in panels) if (StringTools.startsWith(p.id, "enclosure/frame/side0")) {
+        for (p in panels) if (p.id.startsWith("enclosure/frame/side0")) {
           var beam = cache.box(p.component, state.worldPose(p.id));
           if (Math.abs(box.maxZ - beam.minZ) < 0.001 && Math.min(box.maxX,
             beam.maxX) - Math.max(box.minX, beam.minX) > 1 && Math.min(box.maxY,
@@ -119,8 +116,8 @@ class HobberEnclosureChecks {
         }
         if (!contact) throw "Frame support does not meet lower extrusion: " + m.id + " "
           + materia.project.CanonicalJson.write(box) + " beams "
-          + materia.project.CanonicalJson.write([for (p in panels) if (StringTools.startsWith(p.id,
-          "enclosure/frame/side0")) cache.box(p.component,
+          + materia.project.CanonicalJson
+          .write([for (p in panels) if (p.id.startsWith("enclosure/frame/side0")) cache.box(p.component,
           state.worldPose(p.id))]);
         for (p in panels) if (p.id != m.id) {
           var pose = state.worldPose(p.id);
@@ -148,8 +145,7 @@ class HobberEnclosureChecks {
           - (shell.layout.input.floorZ + 11)) > 0.001) throw "Incorrect laminate tray stack: " + p.id;
       }
       var trayBox = cache.box(tray[0].component, state.worldPose(tray[0].id));
-      var supports = [for (p in panels) if (StringTools.startsWith(p.id, "enclosure/tray") && StringTools.endsWith(p.id,
-        "Support")) p];
+      var supports = [for (p in panels) if (p.id.startsWith("enclosure/tray") && p.id.endsWith("Support")) p];
       if (supports.length != 4) throw "Expected four separate tray support angles";
       for (p in supports) {
         var box = cache.box(p.component, state.worldPose(p.id));
@@ -163,7 +159,7 @@ class HobberEnclosureChecks {
             pose) > 0.001) throw 'Tray support ${p.id} interferes with ${other.id}';
         }
       }
-      var clamps = [for (p in panels) if (StringTools.startsWith(p.id, "enclosureTrayClamp")) p];
+      var clamps = [for (p in panels) if (p.id.startsWith("enclosureTrayClamp")) p];
       if (clamps.length != 10) throw "Expected ten tray clamps";
       for (p in clamps) {
         var contact = false;
@@ -177,9 +173,9 @@ class HobberEnclosureChecks {
         }
         if (!contact) throw "Clamp toe misses all tray pieces: " + p.id;
       }
-      for (p in panels) if (StringTools.startsWith(p.id, "enclosureTrayClamp")
-        || StringTools.startsWith(p.id, "enclosureTrayBolt")) {
-        var bolt = StringTools.startsWith(p.id, "enclosureTrayBolt");
+      for (p in panels) if (p.id.startsWith("enclosureTrayClamp")
+        || p.id.startsWith("enclosureTrayBolt")) {
+        var bolt = p.id.startsWith("enclosureTrayBolt");
         var suffix = p.id.substr(bolt ? "enclosureTrayBolt".length : "enclosureTrayClamp".length);
         var ownSeat = "machine/bed/trayClampSeat" + suffix;
         for (m in machine) {
@@ -191,8 +187,7 @@ class HobberEnclosureChecks {
         }
       }
       var trayParts =
-        [for (p in panels) if (StringTools.startsWith(p.id, "enclosure/tray") || StringTools.startsWith(p.id,
-        "enclosureTray")) p];
+        [for (p in panels) if (p.id.startsWith("enclosure/tray") || p.id.startsWith("enclosureTray")) p];
       for (i in 0...trayParts.length) for (j in i + 1...trayParts.length) {
         var p = trayParts[i], q = trayParts[j], pp = state.worldPose(p.id), qp = state.worldPose(q.id);
         if (!PosedParts.apart(cache.box(p.component, pp), cache.box(q.component, qp), 0) && cache.overlap(p.component,
@@ -204,8 +199,7 @@ class HobberEnclosureChecks {
       for (tile in tray) for (step in 1...6) {
         var pose = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.translation(0, 0, step * 5),
           state.worldPose(tile.id));
-        for (other in parts) if (other.id != tile.id && !StringTools.startsWith(other.id,
-          "enclosureTray")) {
+        for (other in parts) if (other.id != tile.id && !other.id.startsWith("enclosureTray")) {
           var otherPose = state.worldPose(other.id);
           if (!PosedParts.apart(cache.box(tile.component,
             pose), cache.box(other.component, otherPose), 0) && cache.overlap(tile.component,
@@ -265,7 +259,7 @@ class HobberEnclosureChecks {
             if (verifiedPairs.exists(key)) continue;
             checked++;
             var volume = cache.overlap(p.component, pp, m.component, mp);
-            var ownThread = StringTools.startsWith(p.id, "enclosureTrayBolt")
+            var ownThread = p.id.startsWith("enclosureTrayBolt")
               && m.id == "machine/bed/trayClampSeat" + p.id.substr("enclosureTrayBolt".length);
             if (volume > (ownThread ? 51.841 : 0.001))
               throw 'Enclosure collision ${p.id} / ${m.id}: $volume mm3 at X$x Y$y Z$z A$a door$door; machine bounds '
@@ -280,9 +274,8 @@ class HobberEnclosureChecks {
       var leaves = [for (p in panels) if (p.id == "enclosure/door/leaf" || p.id == "enclosure/door/leftLeaf") p],
         doorSweepPairs = 0;
       if (leaves.length != 2) throw "Expected two opposed door leaves";
-      var moving = [for (p in panels) if (StringTools.startsWith(p.id,
-        "enclosure/door/right") || StringTools.startsWith(p.id,
-        "enclosure/door/left") || p.id == "enclosure/door/leaf") p];
+      var moving = [for (p in panels) if (p.id.startsWith("enclosure/door/right")
+        || p.id.startsWith("enclosure/door/left") || p.id == "enclosure/door/leaf") p];
       var movingIds = [for (p in moving) p.id];
       for (step in 0...21) {
         state.setJoint("enclosure/door/slide", shell.layout.stroke * step / 20);
@@ -292,7 +285,7 @@ class HobberEnclosureChecks {
         for (prefix in ["right", "left"]) {
           var channel = [for (p in moving) if (p.id == "enclosure/door/" + prefix + "LowerChannel") p][0];
           var box = cache.box(channel.component, state.worldPose(channel.id)), engaged = false;
-          for (p in panels) if (StringTools.startsWith(p.id, "enclosure/door/guide")) {
+          for (p in panels) if (p.id.startsWith("enclosure/door/guide")) {
             var shoe = cache.box(p.component, state.worldPose(p.id)), centre = (shoe.minX + shoe.maxX) / 2;
             if (centre - 3 >= box.minX && centre + 3 <= box.maxX) engaged = true;
           }

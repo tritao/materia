@@ -60,8 +60,8 @@ class ScrewdrivingAccess implements ScrewAccess {
     limits = [for (spec in cell.arm.specs) {
       lower: spec.lower, upper: spec.upper
     }];
-    moving = [for (item in cell.components()) if (StringTools.startsWith(item.id, "arm/")) item.id];
-    fixed = [for (item in cell.components()) if (!StringTools.startsWith(item.id, "arm/")) item.id];
+    moving = [for (item in cell.components()) if (item.id.startsWith("arm/")) item.id];
+    fixed = [for (item in cell.components()) if (!item.id.startsWith("arm/")) item.id];
     var model = state.model.kinematics.model;
     bodyGroups = kinematicskit.KinematicBodyPairs.rigidGroups(model);
     var identified = [for (joint in state.definition.joints) if (joint.id == spindle) joint];
@@ -243,9 +243,7 @@ class ScrewdrivingAccess implements ScrewAccess {
             moving,
             obstacles,
             (a, b, volume) -> '$label: $a hits $b ($volume mm³)');
-          for (tool in moving) if (StringTools.startsWith(tool,
-            "arm/tool/")) for (arm in moving) if (!StringTools.startsWith(arm,
-            "arm/tool/")) {
+          for (tool in moving) if (tool.startsWith("arm/tool/")) for (arm in moving) if (!arm.startsWith("arm/tool/")) {
             var a = state.model.kinematics.model.bodyIndex(tool), b = state.model.kinematics.model.bodyIndex(arm);
             if (allowed.exists('$a:$b')) continue;
             var volume = parts.volume(cell, state, "Screwdriving access", tool, arm);

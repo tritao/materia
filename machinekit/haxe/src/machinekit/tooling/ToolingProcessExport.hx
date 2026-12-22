@@ -31,7 +31,7 @@ class ToolingProcessExport {
       gravityMps2,
       fabrication) || report.castability.sourceFingerprint != report.sourceFingerprint
       || report.castability.processFingerprint != report.processFingerprint) throw "Stale process export report";
-    var checks = report.validation.filter(v -> StringTools.startsWith(v.rule, "process."));
+    var checks = report.validation.filter(v -> v.rule.startsWith("process."));
     if (report.fill != null) checks = checks.concat(cadVolume(p,
       report.fill,
       report.sourceFingerprint,

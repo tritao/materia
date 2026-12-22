@@ -64,7 +64,7 @@ class PartNumberKeyTests {
     if (defaultCount == 0) throw "Default recipe naming gate checked no components";
     Sys.println('Recipe naming gate: $defaultCount defaults passed');
 
-    var atCap = StringTools.lpad("A", "A", PartNumberLint.MAX_LENGTH);
+    var atCap = "A".padStart(PartNumberLint.MAX_LENGTH, "A");
     var capPart = new machinekit.gantry.GantryParts.GantryPlate(atCap, "cap boundary", 10, 10, 2);
     if (capPart.designation != atCap) throw "A designation at the cap must remain unchanged";
     var capRejected = false;
@@ -76,17 +76,17 @@ class PartNumberKeyTests {
     if (!capRejected) throw "Component construction must enforce the designation cap";
     if (PartNumberLint.problems(atCap).length != 0 || PartNumberLint.problems(atCap + "A").length == 0)
       throw "Part-number lint must enforce the exact length boundary";
-    var longRole = StringTools.lpad("SEAT", "LONG-ROLE-", 100);
+    var longRole = "SEAT".padStart(100, "LONG-ROLE-");
     var compact = machinekit.component.PartNumbers.geometry("BRACKET", longRole, "exact-input-a");
     if (compact.length > PartNumberLint.MAX_LENGTH || PartNumberLint.problems(compact).length != 0
       || compact != machinekit.component.PartNumbers.geometry("BRACKET", longRole, "exact-input-a")
       || compact == machinekit.component.PartNumbers.geometry("BRACKET", longRole, "exact-input-b"))
       throw "Geometry numbers must be bounded, stable and distinguish defining inputs";
-    var readableA = "MOLD-" + StringTools.lpad("A", "CORE-", 60),
-      readableB = "MOLD-" + StringTools.lpad("B", "CORE-", 60);
+    var readableA = "MOLD-" + "A".padStart(60, "CORE-"),
+      readableB = "MOLD-" + "B".padStart(60, "CORE-");
     var boundedA = machinekit.component.PartNumbers.bounded(readableA);
     if (machinekit.component.PartNumbers.bounded(atCap) != atCap || boundedA.length > PartNumberLint.MAX_LENGTH
-      || !StringTools.startsWith(boundedA, "MOLD-CORE-")
+      || !boundedA.startsWith("MOLD-CORE-")
       || boundedA != machinekit.component.PartNumbers.bounded(readableA)
       || boundedA == machinekit.component.PartNumbers.bounded(readableB))
       throw "Bounded numbers keep what fits, keep their readable start and distinguish what differed";
@@ -220,7 +220,7 @@ class PartNumberKeyTests {
     var stepper = machinekit.motion.NemaStepper.frame(17, 48).bom.partNumber;
     var chain = machinekit.motion.CableChain.recipeType().create().bom.partNumber;
     var vfd = machinekit.power.Vfd.recipeType().create().bom.partNumber;
-    if (bushing != "BUSHING-8x12x10" || !StringTools.startsWith(screw, "ISO4026-M6")
+    if (bushing != "BUSHING-8x12x10" || !screw.startsWith("ISO4026-M6")
       || flange != "ISO4162-F-FULL-HEAD-M6x20-8.8" || stepper != "STEPPER-ASSUMED-NEMA17-L48"
       || chain != "CHAIN-ASSUMED-40x25-R75-L1635.619" || vfd != "VFD-ASSUMED-7500W-400V-18A-400HZ-STO")
       throw "Values-based standard and assumed identities must retain their requirements";

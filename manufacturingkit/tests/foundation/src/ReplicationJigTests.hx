@@ -91,8 +91,8 @@ class ReplicationJigTests {
     }]
   };
   static function status(checks:Array<materia.tooling.ToolingValidation>,
-      suffix:String, value:ToolingCheckStatus):Bool return checks.filter(check -> StringTools.endsWith(check.rule,
-    suffix) && check.status == value).length == 1;
+      suffix:String, value:ToolingCheckStatus):Bool return checks.filter(check -> check.rule.endsWith(suffix)
+    && check.status == value).length == 1;
   static function placement():Void {
     var source = input(), j = jig(), rawContext = source.interfaceContext;
     if (rawContext == null) throw "Expected source context";
@@ -255,16 +255,16 @@ class ReplicationJigTests {
       jigReference: "common-frame", masterFlatnessMm: null, releaseSpec: null, holeProtectionReference: null,
       evidence: []
     }];
-    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> StringTools.startsWith(c.rule,
-      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
+    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> c.rule
+      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
       "both inserts select their common jig frame");
     process[1].jigReference = "other-frame";
-    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> StringTools.startsWith(c.rule,
-      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
+    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> c.rule
+      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
       "unused complete inventory cannot hide inserts selecting different frames");
     process[1].jigReference = null;
-    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> StringTools.startsWith(c.rule,
-      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
+    check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> c.rule
+      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
       "unselected jig does not establish the relationship frame");
   }
 
@@ -302,13 +302,13 @@ class ReplicationJigTests {
       ".inspection",
       ToolingCheckStatus.Pending),
       "master geometry never proves rigidity or inspection evidence");
-    check(checks.filter(c -> StringTools.startsWith(c.rule,
-      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
+    check(checks.filter(c -> c.rule.startsWith("tooling.replication.relationship-frame.")
+      && c.status == ToolingCheckStatus.Pass).length == 1,
       "both source faces are assigned to one declared frame");
     check(!materia.tooling.ToolingValidation.ToolingReadiness.evaluate(checks).ready,
       "jig prerequisite checks have valid severity/status pairs and cannot fabricate readiness");
     ReplicationJigs.validate(source, [j], [], checks);
-    checks = checks.filter(c -> !StringTools.endsWith(c.rule, ".contact-geometry"));
+    checks = checks.filter(c -> !c.rule.endsWith(".contact-geometry"));
     rejects(() -> ReplicationJigs.validate(source, [j], [], checks), "Replication jig validation differs");
     j.masters[0].jacks[2].position = {x: 0, y: -5, z: 0};
     check(status(ReplicationJigs.analyze(source, [j], []), ".supports", ToolingCheckStatus.Fail),
@@ -334,8 +334,8 @@ class ReplicationJigTests {
     var other = jig();
     other.id = "independent-frame";
     other.masters[0].members = [ComponentInterface("casting", "b")];
-    check(ReplicationJigs.analyze(source, [j, other], []).filter(c -> StringTools.startsWith(c.rule,
-      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
+    check(ReplicationJigs.analyze(source, [j, other], []).filter(c -> c.rule
+      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
       "two unrelated frames do not establish a shared relationship");
     j = jig();
     j.masters[0].members.push(ComponentInterface("casting", "unknown"));
@@ -365,8 +365,8 @@ class ReplicationJigTests {
     axis.body = Cylinder(10, 80);
     axis.members = [MachineAxis("Z")];
     j.masters.push(axis);
-    check(ReplicationJigs.analyze(source, [j], []).filter(c -> StringTools.startsWith(c.rule,
-      "tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
+    check(ReplicationJigs.analyze(source, [j], []).filter(c -> c.rule
+      .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
       "axis master and replicated plane share the declared frame");
     axis.kind = ReplicationMasterKind.GroundBar;
     check(status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Fail),

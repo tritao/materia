@@ -944,7 +944,7 @@ class ConstrainedSketchFeature extends Feature {
         if (external.id == id || external.group == id)
           return true;
       for (point in sketch.viewPoints())
-        if (point.id == id || StringTools.startsWith(point.id, id + "."))
+        if (point.id == id || point.id.startsWith(id + "."))
           return true;
       for (entity in sketch.viewEntities())
         if (entity.id == id)

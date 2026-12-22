@@ -9,7 +9,7 @@ class EventValueTools {
       case Analog(number):
         if (!Math.isFinite(number)) throw '$label analog value must be finite';
       case Process(command, argument):
-        if (command == null || StringTools.trim(command).length == 0) throw '$label process command must be non-empty';
+        if (command == null || command.trim().length == 0) throw '$label process command must be non-empty';
         if (!Math.isFinite(argument)) throw '$label process argument must be finite';
     }
   }

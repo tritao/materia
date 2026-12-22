@@ -494,11 +494,11 @@ class MaterialLibrary {
     if (items == null || items.length > 1000) throw "Invalid custom material library";
     var seen = new Map<String, Bool>();
     for (item in items) {
-      if (item == null || item.id == null || StringTools.trim(item.id).length == 0 || get(item.id) != null
-        || seen.exists(item.id) || item.name == null || StringTools.trim(item.name).length == 0 || item.visual == null
+      if (item == null || item.id == null || item.id.trim().length == 0 || get(item.id) != null
+        || seen.exists(item.id) || item.name == null || item.name.trim().length == 0 || item.visual == null
         || item.visual.baseColor == null || item.visual.baseColor.length != 3 || item.physical == null
         || !Math.isFinite(item.physical.density) || item.physical.density <= 0 || item.physical.spec == null
-        || StringTools.trim(item.physical.spec).length == 0 || !Math.isFinite(item.visual.metallic)
+        || item.physical.spec.trim().length == 0 || !Math.isFinite(item.visual.metallic)
         || item.visual.metallic < 0 || item.visual.metallic > 1 || !Math.isFinite(item.visual.roughness)
         || item.visual.roughness < 0 || item.visual.roughness > 1) throw "Invalid custom material";
       for (channel in item.visual.baseColor) if (!Math.isFinite(channel)

@@ -81,7 +81,7 @@ class MachiningRun {
       switch program.ops[index] {
         case SetOutput(channel, value):
           states.set(channel, value);
-        case WaitInput(channel, _, _) if (StringTools.startsWith(channel, channels.toolChangePrefix)):
+        case WaitInput(channel, _, _) if (channel.startsWith(channels.toolChangePrefix)):
           toolChange = program.ops[index];
         case FollowPath(_, _, _, events):
           for (event in events) if (event.distance <= limit) states.set(event.channel, event.value);

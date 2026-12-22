@@ -27,14 +27,11 @@ class MillXYStageIntegrity {
     return out;
   }
 
-  public static function tableMember(id:String):Bool return id == "table" || StringTools.startsWith(id,
-    "riser") || StringTools.startsWith(id,
-    "blockX") || id == "nutX" || id == "nutBracketX";
+  public static function tableMember(id:String):Bool return id == "table" || id.startsWith("riser")
+    || id.startsWith("blockX") || id == "nutX" || id == "nutBracketX";
 
-  public static function yFixed(id:String):Bool return !tableMember(id) && id != "saddle" && !StringTools.startsWith(id,
-    "nutY") && !StringTools.startsWith(id,
-    "nutBracketY") && !StringTools.startsWith(id,
-    "blockY") && id.indexOf("X") < 0;
+  public static function yFixed(id:String):Bool return !tableMember(id) && id != "saddle" && !id.startsWith("nutY")
+    && !id.startsWith("nutBracketY") && !id.startsWith("blockY") && id.indexOf("X") < 0;
 
   static function sweep(axis:MillXYStage, id:String, dx:Float, dy:Float, owned:Array<Part>, cache:PosedParts):Part {
     var l = axis.layout;

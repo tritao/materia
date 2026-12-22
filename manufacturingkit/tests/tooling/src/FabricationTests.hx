@@ -96,8 +96,8 @@ class FabricationTests {
       "panel and fit/locator coupon blanks");
     check(f.validation.filter(c -> c.rule == "fabrication.loads.compaction" && c.status == "pending").length == 1,
       "undeclared compaction cannot pass");
-    check(f.validation.filter(c -> StringTools.startsWith(c.rule,
-      "fabrication.core-restraint.") && c.status == "pending").length == p.cores.length,
+    check(f.validation.filter(c -> c.rule.startsWith("fabrication.core-restraint.") && c.status == "pending").length
+      == p.cores.length,
       "missing restraint is per-core pending");
     check(ToolingCodec.canonical(f) == ToolingCodec.canonical(ToolingFabrication.plan(p, s)),
       "fabrication generation is deterministic");

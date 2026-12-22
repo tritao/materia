@@ -47,7 +47,7 @@ class GantryChecks {
       "HFS5-4040",
       "HFS5-4040",
       true));
-    for (member in table.components()) check(!StringTools.startsWith(member.id, "post"),
+    for (member in table.components()) check(!member.id.startsWith("post"),
       "table-mounted variant omits posts");
     check(table.check().hasErrors() == false, "single-Y table variant is mechanically and electrically valid");
   }

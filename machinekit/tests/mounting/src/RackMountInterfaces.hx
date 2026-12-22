@@ -82,12 +82,11 @@ class RackMountInterfaces {
     if (first != null && first == second) return true;
     for (suffix in ["X", "YLeft", "YRight"]) {
       var prefix = "pinion" + suffix;
-      var inA = StringTools.startsWith(a, prefix) || a == "motor" + suffix;
-      var inB = StringTools.startsWith(b, prefix) || b == "motor" + suffix;
+      var inA = a.startsWith(prefix) || a == "motor" + suffix;
+      var inB = b.startsWith(prefix) || b == "motor" + suffix;
       if (inA && inB) return true;
-      if ((a == "rack" + suffix && StringTools.startsWith(b,
-        "rackMount" + suffix + "Section")) || (b == "rack" + suffix && StringTools.startsWith(a,
-        "rackMount" + suffix + "Section"))) return true;
+      if ((a == "rack" + suffix && b.startsWith("rackMount" + suffix + "Section"))
+        || (b == "rack" + suffix && a.startsWith("rackMount" + suffix + "Section"))) return true;
     }
     return false;
   }

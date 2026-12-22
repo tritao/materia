@@ -38,10 +38,10 @@ class SheetRouterFramePreparation {
   static function point(v:Vector):Array<Float> return [v.x, v.y, v.z];
   static function rank(id:String):Int {
     if (id == "frameLeft" || id == "frameRight") return 0;
-    if (StringTools.startsWith(id, "lower")) return 1;
-    if (StringTools.startsWith(id, "tableSide")) return 2;
+    if (id.startsWith("lower")) return 1;
+    if (id.startsWith("tableSide")) return 2;
     if (id == "frameFront" || id == "frameBack") return 3;
-    if (StringTools.startsWith(id, "post")) return 4;
+    if (id.startsWith("post")) return 4;
     if (id.indexOf("Brace") < 0) return 5;
     return 6;
   }
@@ -86,10 +86,8 @@ class SheetRouterFramePreparation {
         // Crossmembers load the continuous table stringers. A small
         // cope clearance prevents a grazing post edge being treated as
         // an additional, fatigue-sensitive structural weld.
-        var relief = ((StringTools.startsWith(row.id,
-          "tableCross") || StringTools.startsWith(row.id, "planBrace")) && StringTools.startsWith(mate.id,
-          "post")) || (StringTools.startsWith(row.id,
-          "endBrace") && (mate.id == "frameLeft" || mate.id == "frameRight"));
+        var relief = ((row.id.startsWith("tableCross") || row.id.startsWith("planBrace")) && mate.id.startsWith("post"))
+          || (row.id.startsWith("endBrace") && (mate.id == "frameLeft" || mate.id == "frameRight"));
         var tool = mate.envelope;
         if (relief) {
           var d = mate.end.subtract(mate.start).normalized(), x = mate.reference.cross(d).normalized();

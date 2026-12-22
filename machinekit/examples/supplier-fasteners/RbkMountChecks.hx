@@ -46,7 +46,7 @@ class RbkMountChecks {
         check(shaftAxisMatches(normalized, meta), "Shaft datum matches the CAD bearing bore axis");
         normalized.close();
         assembly.addComponent("mount-" + model, mount, AssemblyFrames.translation(index * 180, 0, 0));
-        assembly.addComponent("motor-" + model, NemaStepper.frame(StringTools.endsWith(model, "57") ? 23 : 34));
+        assembly.addComponent("motor-" + model, NemaStepper.frame(model.endsWith("57") ? 23 : 34));
         assembly.addMate("motor-mate-" + model, "fixed", "mount-" + model, "motor", "motor-" + model, "mountFace");
         index++;
         continue;
@@ -119,7 +119,7 @@ class RbkMountChecks {
       var pilotVolume = overlap(shape, pilot);
       report.push({model: model, feature: "pilot", intersection_mm3: pilotVolume});
       if (pilotVolume > 0.0001) failures++;
-      var motor = NemaStepper.frame(StringTools.endsWith(model, "57") ? 23 : 34);
+      var motor = NemaStepper.frame(model.endsWith("57") ? 23 : 34);
       var rawMotor = motor.geometry(), placedMotor = rawMotor.translated(new Vector(0, mount.shaftHeight, 0));
       rawMotor.close();
       var motorVolume = overlap(shape, placedMotor);
@@ -156,7 +156,7 @@ class RbkMountChecks {
         && Math.abs(motorPose.y - mountPose.y - MotorMount.of(model).shaftHeight) < 0.000001,
         "Named motor connector solves at the face plane and correct shaft height");
     }
-    for (entry in loaded.components()) if (StringTools.startsWith(entry.id, "mount-"))
+    for (entry in loaded.components()) if (entry.id.startsWith("mount-"))
       check(entry.component.connectors().length == 13,
       "All mounting datums survive assembly reload");
     check(saved.indexOf(dir) < 0, "Saved RBK recipe has no absolute cache path");

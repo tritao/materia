@@ -216,8 +216,8 @@ class PrinterKlipperTests {
       var keys = config.get(name);
       for (key in keys.keys()) {
         var word = keys.get(key);
-        var pin = StringTools.startsWith(word, "!") ? word.substr(1) : word;
-        if (StringTools.startsWith(pin, "PIN_")) used.set(pin, true);
+        var pin = word.startsWith("!") ? word.substr(1) : word;
+        if (pin.startsWith("PIN_")) used.set(pin, true);
       }
     }
     var reported = new Map<String, Bool>();

@@ -39,7 +39,7 @@ class StepNamesSmoke {
     var first = plate(0), later = plate(3);
     check(first.top == "side(frame.side-plate.1:e.top)",
       "the swept face is named after its step's sketch: " + first.top);
-    check([for (name in first.names) if (StringTools.startsWith(name, "frame.side-plate:")) name].length
+    check([for (name in first.names) if (name.startsWith("frame.side-plate:")) name].length
       == first.names.length,
       "every face is tagged with the step's name: " + first.names);
     check(first.names.join(",") == later.names.join(","),

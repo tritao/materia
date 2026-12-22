@@ -778,7 +778,7 @@ class PrintingBenchmark {
     if (motion == null) throw "the tab lowers to nothing";
     var targets = 0, waits = 0, offsets = 0, driven = 0;
     for (op in motion.ops) switch op {
-      case SetOutput(channel, _) if (StringTools.startsWith(channel, "heater.")):
+      case SetOutput(channel, _) if (channel.startsWith("heater.")):
         targets++;
       case WaitInput(channel,
         _, _) if (channel == "heater.hotend.at_temperature" || channel == "heater.bed.at_temperature"):

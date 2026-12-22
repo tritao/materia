@@ -359,6 +359,6 @@ class MachineKitRobotCompiler {
   }
 
   static function requireId(id:String):Void {
-    if (id == null || StringTools.trim(id).length == 0) throw "MachineKit axis ID must be non-empty";
+    if (id == null || id.trim().length == 0) throw "MachineKit axis ID must be non-empty";
   }
 }

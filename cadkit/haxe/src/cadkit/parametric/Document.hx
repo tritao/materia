@@ -788,7 +788,7 @@ class Document implements Observable {
    */
   private function issue(kind:String, issued:Map<String, Bool>):String {
     var value = "";
-    do value = kind + "-" + StringTools.hex(++issuedIdCount) while (issued.exists(value));
+    do value = kind + "-" + std.text.Format.hex(++issuedIdCount).toUpperCase() while (issued.exists(value));
     return value;
   }
 
@@ -1069,7 +1069,7 @@ class Document implements Observable {
   private function validateProperty(property:TypedProperty):Void {
     if (property == null) throw new ParametricError("property must not be null");
     if (property.name == null
-      || StringTools.trim(property.name) == "") throw new ParametricError("property name must not be empty");
+      || property.name.trim() == "") throw new ParametricError("property name must not be empty");
   }
 
   private function validateOwnedDefinition(definition:Definition):Void {
@@ -1164,7 +1164,7 @@ class Document implements Observable {
   }
 
   private function validateElementName(name:String):Void {
-    if (name == null || StringTools.trim(name) == "") throw new ParametricError("element name must not be empty");
+    if (name == null || name.trim() == "") throw new ParametricError("element name must not be empty");
   }
 
   private function validateElementOutput(output:Feature):Void {
@@ -1298,7 +1298,7 @@ class Document implements Observable {
 
   public function defineTypedParameter(name:String, value:Float, kind:String, unit:String):NamedParameter {
     ensureOpen();
-    if (name == null || StringTools.trim(name) == ""
+    if (name == null || name.trim() == ""
       || !Math.isFinite(value)) throw new ParametricError("named parameter needs a nonempty name and finite value");
     for (existing in dimensions) if (existing.name
       == name) throw new ParametricError("duplicate named parameter: " + name);
@@ -1316,7 +1316,7 @@ class Document implements Observable {
   public function defineExpression(name:String, kind:String, unit:String, source:String):NamedParameter {
     ensureOpen();
     if (name == null
-      || StringTools.trim(name) == "") throw new ParametricError("named parameter needs a nonempty name");
+      || name.trim() == "") throw new ParametricError("named parameter needs a nonempty name");
     for (existing in dimensions) if (existing.name
       == name) throw new ParametricError("duplicate named parameter: " + name);
     var parsed = new ParameterExpression(source);

@@ -31,7 +31,7 @@ class HobberInspectionViews {
       "guard"
     ]) cutaway.push(prefix + id);
     function rules(families:Array<String>, mode:VisibilityMode):Array<VisibilityRule> {
-      return [for (part in flat.occurrences) if (families.filter(f -> StringTools.startsWith(part.id, f)).length
+      return [for (part in flat.occurrences) if (families.filter(f -> part.id.startsWith(f)).length
         > 0) {
           select: {
             occurrence: part.id,
@@ -86,8 +86,8 @@ class HobberInspectionViews {
       [],
       0,
       Generated("hobber")));
-    var external = [for (part in flat.occurrences) if (StringTools.startsWith(part.id,
-      prefix) && HobberEnclosureFit.external(part.id.substr(prefix.length))) {
+    var external = [for (part in flat.occurrences) if (part.id.startsWith(prefix)
+      && HobberEnclosureFit.external(part.id.substr(prefix.length))) {
         select: {
           occurrence: part.id,
           subtree: false

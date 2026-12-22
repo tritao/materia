@@ -426,7 +426,7 @@ class SheetPlanValidator {
 
   static function fail(result:SheetPlanValidation, message:String):SheetPlanValidation return finish(result, [message]);
 
-  static function validText(value:String):Bool return value != null && StringTools.trim(value).length > 0;
+  static function validText(value:String):Bool return value != null && value.trim().length > 0;
   static function positiveFinite(value:Float):Bool return Math.isFinite(value) && value > 0;
   static function positiveOrZeroFinite(value:Float):Bool return Math.isFinite(value) && value >= 0;
 }

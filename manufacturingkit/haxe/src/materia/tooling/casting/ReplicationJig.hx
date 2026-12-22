@@ -171,7 +171,7 @@ class ReplicationJigCodec {
   }
   static function reference(row:Dynamic, name:String):String {
     var result = C.string(row, name);
-    if (StringTools.trim(result).length == 0 || result.length > 2048
+    if (result.trim().length == 0 || result.length > 2048
       || materia.assembly.AssemblyCodec.containsNul(result)) throw "Invalid replication reference: " + name;
     return result;
   }

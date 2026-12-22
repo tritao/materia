@@ -182,7 +182,7 @@ class PendantTests {
     var detentCounts:Map<String, Int> = [];
     for (j in joints) {
       var detents = j.limits.detents;
-      if (detents != null && StringTools.endsWith(j.id, "/position")) {
+      if (detents != null && j.id.endsWith("/position")) {
         detentCounts.set(j.id, detents.length);
         var upper = j.limits.upper, lower = j.limits.lower;
         check(upper != null && lower != null && materia.assembly.JointDetents.valid(detents,
@@ -195,7 +195,7 @@ class PendantTests {
       "Twelve axis and three step positions: " + [for (k in detentCounts.keys()) k].join(", "));
     check(encoders.length == 1 && encoders[0].limits.detents == null, "The hand wheel's encoder stays free");
     // Each key's cap slides along its axis between released (0) and pressed (the end of its travel), clicking at both.
-    var presses = [for (j in joints) if (StringTools.endsWith(j.id, "/press") && j.id != "estop/press") j];
+    var presses = [for (j in joints) if (j.id.endsWith("/press") && j.id != "estop/press") j];
     check(presses.length == 7, "A press joint on each of the seven keys: " + presses.length);
     for (j in presses) {
       var list:Array<Float> = j.limits.detents == null ? [] : cast j.limits.detents;

@@ -56,7 +56,7 @@ class TendingElectricRuntimeChecksMain {
         var supports:Array<String> = cast seating.supportContacts;
         if (supports == null || supports.length == 0) throw "Placement needs named support contacts after release";
       }
-      if (StringTools.startsWith(Std.string(profile.caseReference), "vise-load/")) {
+      if (Std.string(profile.caseReference).startsWith("vise-load/")) {
         if (profile.seating.datum != "supported-load" || profile.seating.requireSupportLoad != true || profile.clamping
           == null || profile.clamping.datum != "seat") throw "Vise loading and clamped datums must remain distinct";
         if (Reflect.hasField(report,
@@ -72,8 +72,7 @@ class TendingElectricRuntimeChecksMain {
         }
       }
       if (report.placementStrategy == "clearance-first and guarded locating"
-        && StringTools.startsWith(Std.string(profile.caseReference),
-        "outfeedTray-")) {
+        && Std.string(profile.caseReference).startsWith("outfeedTray-")) {
         if (profile.placing == null || profile.seating.orientationConstraint
           != "full-pose") throw "Tray placement needs guarded support search and full final orientation";
         var samples:Array<Array<Float>> = cast profile.placing.samples,
@@ -93,8 +92,7 @@ class TendingElectricRuntimeChecksMain {
         supportProfiles++;
       }
       if (report.placementStrategy == "clearance-first and guarded locating"
-        && StringTools.startsWith(Std.string(profile.caseReference),
-        "vise-seat/")) {
+        && Std.string(profile.caseReference).startsWith("vise-seat/")) {
         if (profile.registration == null
           || profile.registration.maximumPointMotionMm != 0.12 || profile.registration.hardwareQualified != false
           || profile.registration.extraction == null || profile.registration.extraction.numericalPenetrationLimitMm

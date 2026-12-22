@@ -10,7 +10,7 @@ import std.text.StringBuilder;
 class StraightCurveReview {
   static function digest(bytes:std.bytes.Bytes):String {
     var hashed = std.crypto.Sha256.digest(bytes), result = new StringBuilder();
-    for (i in 0...hashed.length) result.append(StringTools.hex(hashed.get(i), 2).toLowerCase());
+    for (i in 0...hashed.length) result.append(std.text.Format.hex(hashed.get(i), 2));
     return result.toString();
   }
   public static function run():Void {

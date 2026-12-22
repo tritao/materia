@@ -34,7 +34,7 @@ class ElasticNetwork {
 
   public function validate(joints:Array<Joint>, motion:Array<JointCoupling>):Void {
     if (id == null
-      || StringTools.trim(id).length == 0 || spans.length == 0) throw "Elastic network needs an identity and spans";
+      || id.trim().length == 0 || spans.length == 0) throw "Elastic network needs an identity and spans";
     var owners:Array<String> = [];
     for (owner in couplings) {
       var found = false;

@@ -144,14 +144,14 @@ class MillSpindleChecks {
       common.close();
       tool.close();
     }
-    for (member in assembly.components()) if (StringTools.startsWith(member.id, "spindle/cylinderBolt")) {
+    for (member in assembly.components()) if (member.id.startsWith("spindle/cylinderBolt")) {
       var bolt = cache.posed(member.component, poses.get(member.id));
       check(bolt.distance(carrier) >= 3, "compact cylinder bolt clears motor carrier by at least 3 mm");
       bolt.close();
     }
     carrier.close();
     cache.close();
-    for (m in assembly.components()) if (StringTools.startsWith(m.id, "spindle/")) {
+    for (m in assembly.components()) if (m.id.startsWith("spindle/")) {
       var p = m.component.geometry();
       check(p.valid(), 'valid spindle solid ${m.id}');
       check(p.solidCount() == (m.id == "spindle/springs" ? 16 : 1), 'connected spindle part ${m.id}');

@@ -82,7 +82,7 @@ class MillMachiningSetup {
     var fixtures:Array<Fixture> = [];
     var inverse = F.inverse(F.translation(stock.x - block.width / 2,
       stock.y - block.depth / 2, stock.z + block.height));
-    for (row in assembly.components()) if (StringTools.startsWith(row.id, "workholding/")) {
+    for (row in assembly.components()) if (row.id.startsWith("workholding/")) {
       var id = row.id;
       var component = row.component;
       var geometry = component.geometry(), bounds = geometry.shape.bounds();

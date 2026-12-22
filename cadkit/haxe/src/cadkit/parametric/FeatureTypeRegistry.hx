@@ -27,7 +27,7 @@ class FeatureTypeRegistry {
   static function add(codec:FeatureCodec):Void {
     if (codec == null) throw new ParametricError("feature codec must not be null");
     var type = codec.type();
-    if (type == null || StringTools.trim(type) == "" || type != StringTools.trim(type))
+    if (type == null || type.trim() == "" || type != type.trim())
       throw new ParametricError("feature type name must be non-empty without surrounding spaces");
     var existing = codecs.get(type);
     if (existing == codec) return;

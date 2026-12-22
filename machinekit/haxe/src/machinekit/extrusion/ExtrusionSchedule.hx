@@ -94,5 +94,5 @@ class ExtrusionSchedule {
     return rows.join("\r\n") + "\r\n";
   }
 
-  static function cell(value:String):String return '"' + StringTools.replace(value, '"', '""') + '"';
+  static function cell(value:String):String return '"' + value.replace('"', '""') + '"';
 }

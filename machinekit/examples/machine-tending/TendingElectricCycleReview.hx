@@ -23,7 +23,7 @@ class TendingElectricCycleReview {
       withdrawal += distance(path[i - 1], path[i]);
     }
     var expected:Array<String> = [];
-    if (StringTools.startsWith(Std.string(row.station), "vise-")) for (member in [
+    if (Std.string(row.station).startsWith("vise-")) for (member in [
       "fixedJaw",
       "movingJaw",
       "parallel0",
@@ -35,13 +35,12 @@ class TendingElectricCycleReview {
       for (x in [-1, 1]) for (y in [-1,
         1]) expected.push(pieces[0] + "/seat-r" + pieces[1] + "-c" + pieces[2] + "-x" + x + "-y" + y);
     }
-    var supports = StringTools.startsWith(Std.string(row.station), "vise-") ? [
+    var supports = Std.string(row.station).startsWith("vise-") ? [
       "mill/mill/vise/parallel0",
       "mill/mill/vise/parallel1"
     ] : expected.copy();
     var supportSearch:Dynamic = null;
-    if (clearanceFirst && StringTools.startsWith(Std.string(row.station),
-      "outfeedTray-") && row.activeStockOwner == "tool") {
+    if (clearanceFirst && Std.string(row.station).startsWith("outfeedTray-") && row.activeStockOwner == "tool") {
       if (path.length < 2) throw "Support placement requires a final approach segment";
       var finalTravel = distance(path[path.length - 2], path[path.length - 1]);
       if (!Math.isFinite(finalTravel) || finalTravel <= 0) throw "Invalid final support approach distance";

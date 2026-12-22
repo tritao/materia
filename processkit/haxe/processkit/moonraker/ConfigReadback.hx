@@ -14,7 +14,7 @@ class ConfigReadback {
   public static inline var TOLERANCE:Float = 1e-6;
 
   static function number(text:String):Null<Float> {
-    var trimmed = StringTools.trim(text);
+    var trimmed = text.trim();
     if (trimmed.length == 0) return null;
     for (index in 0...trimmed.length) {
       var code = trimmed.charCodeAt(index);
@@ -67,7 +67,7 @@ class ConfigReadback {
       names.sort(Reflect.compare);
       for (key in names) {
         var rawWanted = keys.get(key);
-        var wanted = StringTools.trim(rawWanted == null ? "" : rawWanted);
+        var wanted = (rawWanted == null ? "" : rawWanted).trim();
         var actual = running.field(key.toLowerCase());
         if (actual == null || actual == JsonValue.Null) {
           problems.push('[$name] $key is not in the running configuration');
@@ -95,7 +95,7 @@ class ConfigReadback {
             var parsed = number(wanted);
             parsed != null && Math.abs(parsed - value) <= TOLERANCE * Math.max(1.0, Math.abs(parsed));
           case _:
-            StringTools.trim(describeValue(actual)).toLowerCase() == wanted.toLowerCase();
+            describeValue(actual).trim().toLowerCase() == wanted.toLowerCase();
         };
         if (!same) problems.push('[$name] $key is ${describeValue(actual)}, the file says $wanted');
       }

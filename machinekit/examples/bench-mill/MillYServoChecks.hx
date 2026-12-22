@@ -118,9 +118,8 @@ class MillYServoChecks {
       id: "coupling key " + station,
       part: Part.cylinderAlong(2.5, new Vector(0, l.yMotorFace - station, l.yScrewZ + 12.6), Vector.Z(), 30)
     });
-    for (m in stage.components()) if (StringTools.startsWith(m.id, "mountYBolt") || StringTools.startsWith(m.id,
-      "bearingBoltYfloating") || StringTools.startsWith(m.id,
-      "seatYAnchor")) {
+    for (m in stage.components()) if (m.id.startsWith("mountYBolt") || m.id.startsWith("bearingBoltYfloating")
+      || m.id.startsWith("seatYAnchor")) {
       var p:AssemblyFrame = poses.get(m.id);
       access.push({id: m.id, part: Part.cylinderSpan(3.0, p.z + 6.1, p.z + 36.1, p.x, p.y)});
     }

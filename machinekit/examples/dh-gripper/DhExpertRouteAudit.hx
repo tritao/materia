@@ -34,7 +34,7 @@ class DhExpertRouteAudit {
   }
   static function hashFile(path:String):String {
     var bytes = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), out = new StringBuilder();
-    for (i in 0...bytes.length) out.append(StringTools.hex(bytes.get(i), 2).toLowerCase());
+    for (i in 0...bytes.length) out.append(std.text.Format.hex(bytes.get(i), 2));
     return out.toString();
   }
   static function n(v:Dynamic):Float return Std.parseFloat(Std.string(v));
@@ -82,7 +82,7 @@ class DhExpertRouteAudit {
     var state = model.initialState("expert-service-audit"), placement = f(Reflect.field(report, "armPlacement"));
     var services:Array<{id:String, shape:Shape}> = [];
     var sourceHashes:Array<{id:String, sha256:String}> = [];
-    for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (StringTools.endsWith(file, ".step")) {
+    for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (file.endsWith(".step")) {
       services.push({id: file.substr(0, file.length - 5), shape: Shape.importStep(directory + "/" + file)});
       sourceHashes.push({id: file, sha256: hashFile(directory + "/" + file)});
     }
@@ -114,10 +114,9 @@ class DhExpertRouteAudit {
         ts.setJoint("b-" + DhGripperJaws.MASTER, opening);
         for (o in toolDefinition.occurrences) {
           if (opening > 0
-            && (o.id == "adapter" || StringTools.endsWith(o.id, "pgc-140-50") || StringTools.endsWith(o.id,
-            "blank-60"))) continue;
+            && (o.id == "adapter" || o.id.endsWith("pgc-140-50") || o.id.endsWith("blank-60"))) continue;
           var file = o.id == "adapter" ? "/build/dual/adapter.step" : "";
-          if (StringTools.startsWith(o.id, "a-") || StringTools.startsWith(o.id, "b-")) {
+          if (o.id.startsWith("a-") || o.id.startsWith("b-")) {
             var local = o.id.substr(2);
             if (local == "blank-60") file = "/build/blank-60-local.step";
             if (local == "pgc-140-50") file = "/build/pgc-140-50-local.step";
@@ -167,7 +166,7 @@ class DhExpertRouteAudit {
     var armParts:Array<{id:String, shape:Shape}> = [];
     var armHashes:Array<{id:String, sha256:String}> = [];
     std.fs.Files.createDirectory(directory + "/" + armDirectory).unwrap();
-    for (e in arm.components()) if (e.id != "powerSupply" && !StringTools.startsWith(e.id, "driver")) {
+    for (e in arm.components()) if (e.id != "powerSupply" && !e.id.startsWith("driver")) {
       var p = e.component.geometry();
       std.fs.Files
         .createDirectory(({var _p = std.fs.Path.of(directory + "/" + armDirectory + "/" + e.id + ".step").parent();

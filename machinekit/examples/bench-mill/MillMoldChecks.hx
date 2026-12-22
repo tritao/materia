@@ -200,7 +200,7 @@ class MillMoldChecks {
     var missingJoint = materia.tooling.casting.FoundationJointQualification.missingSource(withoutJoint);
     check(missingJoint != null && missingJoint.affectedIds.length == 4,
       "removing the source joint restores the four mounting-interface requests");
-    check(p.formers.filter(former -> StringTools.startsWith(former.volume.id, "bed-backing-")).length == 0,
+    check(p.formers.filter(former -> former.volume.id.startsWith("bed-backing-")).length == 0,
       "rebated steel receivers remove the backing sliver formers");
     check(p.changeRequests.filter(request -> request.kind
       == materia.tooling.casting.CastingMoldPlan.DesignChangeKind.InterfaceAllowance).length == 0,
@@ -241,7 +241,7 @@ class MillMoldChecks {
       == materia.tooling.casting.CastingStrategies.resolve(p.document).filter(f -> f.strategy
       == "reusable-former").length + p.formers.filter(f -> f.featureIds.length == 0).length,
       "every zero-draft rigid feature has a release decision");
-    check(p.validation.filter(v -> StringTools.startsWith(v.rule, "tooling.fixture.attachment.")).length
+    check(p.validation.filter(v -> v.rule.startsWith("tooling.fixture.attachment.")).length
       == p.fixtures.filter(fixture -> MoldFixtures.volumes(fixture).length > 0).length,
       "fixture attachments are tooling pending records");
     check(p.changeRequests.filter(c -> c.kind == "fixture-attachment").length == 0,
@@ -362,7 +362,7 @@ class MillMoldChecks {
     restored = CastingMoldPlanner.plan(p.document, p.options);
     MoldFixtures.datum(restored.fixtures[0]).pieces[0].z += 30;
     rejects(() -> CastingMoldCad.review(restored), "displaced insert datum fixture");
-    var core = p.cores.filter(c -> StringTools.startsWith(c.featureId, "foot-access-"))[0];
+    var core = p.cores.filter(c -> c.featureId.startsWith("foot-access-"))[0];
     var direction = MoldCores.withdrawal(core, p.panels.members.concat(p.supportPanels));
     var access = machinekit.structural.CastingRegionCad.part(core.cavity), castingPart = CastingMoldCad.source(p);
     rejects(() -> SweptRemoval.analyze([

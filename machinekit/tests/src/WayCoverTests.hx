@@ -206,7 +206,7 @@ class WayCoverTests {
       check(report.errors().length == 0,
         "box cover " + row + " should be sound on its bed, found: " + messages(report));
       var derived = sound.builder.deriveFasteners();
-      var flanges = [for (joint in derived.joints) if (StringTools.startsWith(joint.clampedMember, "box-")) joint];
+      var flanges = [for (joint in derived.joints) if (joint.clampedMember.startsWith("box-")) joint];
       check(flanges.length == 2, "two box flange joints for " + row + ", found " + flanges.length);
       for (joint in flanges) check(joint.count >= 4, "the box flange has screws round it: " + joint.count);
       // The rail is screwed down before the cover goes over it; without that order its screws are under the cover's skin.
@@ -272,14 +272,14 @@ class WayCoverTests {
   static function fasteners():Void {
     var parts = axis("BELLOWS-PU-6x8", 120, 300);
     var derived = parts.builder.deriveFasteners();
-    var flanges = [for (joint in derived.joints) if (StringTools.startsWith(joint.clampedMember, "cover-")) joint];
+    var flanges = [for (joint in derived.joints) if (joint.clampedMember.startsWith("cover-")) joint];
     check(flanges.length == 2, "two flange joints, found " + flanges.length);
     for (joint in flanges) check(joint.size == "M5" && joint.count >= 4,
       "M5 screws around the flange: " + joint.size + " x " + joint.count);
     var report = AssemblyIntegrity.fasteners(parts.builder);
     check(report.errors().length == 0, "the flange screws fit: " + messages(report));
-    var lines = [for (line in parts.builder.billOfMaterials().lines()) if (StringTools.startsWith(line.partNumber,
-      "WAYCOVER")) line];
+    var lines =
+      [for (line in parts.builder.billOfMaterials().lines()) if (line.partNumber.startsWith("WAYCOVER")) line];
     check(lines.length == 1 && lines[0].quantity == 1, "the whole cover is one purchase line, found " + lines.length);
     // Every member of the cover rebuilds from its recipe values (the saved form), to the same part.
     for (id in parts.cover.members()) {

@@ -41,7 +41,7 @@ class ShapeKeySmoke {
 
   static function hex(b:Bytes):String {
     var out = new StringBuilder();
-    for (i in 0...b.length) out.append(StringTools.hex(b.get(i), 2));
+    for (i in 0...b.length) out.append(std.text.Format.hex(b.get(i), 2).toUpperCase());
     return out.toString();
   }
 
@@ -289,7 +289,7 @@ class ShapeKeySmoke {
     check(hex(verified.toBytes()) == referenceBytes && OpCache.snapshot().verified >= 1,
       "verify mode recomputes an attributed hit and agrees");
     var files = [for (name in [for (_e in std.fs.Files.list(store.directory).unwrap()) _e.name])
-      if (StringTools.endsWith(name, ".memo")) name];
+      if (name.endsWith(".memo")) name];
     var planted = Shape.box(7, 7, 7).toBytes();
     for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
     var message = "";
@@ -323,7 +323,7 @@ class ShapeKeySmoke {
     // A hit returns what the store holds; verify mode refuses a planted wrong entry.
     DiskStore.useProcess(store);
     var files = [for (name in [for (_e in std.fs.Files.list(store.directory).unwrap()) _e.name])
-      if (StringTools.endsWith(name, ".memo")) name];
+      if (name.endsWith(".memo")) name];
     check(files.length == 3, "three entries now (block 11 added one cut; its fuse of the holes hit): " + files.length);
     var planted = Shape.box(7, 7, 7).toBytes();
     var victim = block(10);
@@ -539,8 +539,8 @@ class ShapeKeySmoke {
     try {
       check(loftKeptBytes(0.1) == bytes, "verify mode accepts an honest loft entry");
       var files =
-        [for (name in [for (_e in std.fs.Files.list(store.directory).unwrap()) _e.name]) if (StringTools.endsWith(name,
-        ".memo")) name];
+        [for (name in [for (_e in std.fs.Files.list(store.directory).unwrap()) _e.name]) if (name.endsWith(".memo"))
+        name];
       var planted = Shape.box(7, 7, 7).toBytes();
       for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
       var message = "";

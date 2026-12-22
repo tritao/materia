@@ -166,8 +166,8 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     for (o in ts.definition.occurrences) {
       var rendered = [for (p in tool.parts) if (p.id == o.definition) p][0];
       var vertices = [for (i in 0...rendered.vertexCount * 3) rendered.vertices.getDouble(i * 8) / 1000];
-      var geometry:CollisionGeometry = StringTools.endsWith(o.id,
-        "blank-60") ? Convex([for (v in cadkit.ConvexHullVertices.fromMesh(rendered.vertices,
+      var geometry:CollisionGeometry = o.id.endsWith("blank-60")
+        ? Convex([for (v in cadkit.ConvexHullVertices.fromMesh(rendered.vertices,
         rendered.vertexCount)) v / 1000]) : Mesh(vertices,
         [for (i in 0...rendered.indexCount) rendered.indices.getInt32(i * 4)]);
       var local = AssemblyFrames.compose(flange.offset,
@@ -187,10 +187,8 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
         name = "stock/" + work.station;
       }
       toolObjects.set(o.id, description.addObject(name, owner, offset, geometry, 0, "CAD tessellation", o.id, true));
-      if (openState != null && (StringTools.endsWith(o.id,
-        "jaw-left") || StringTools.endsWith(o.id, "jaw-right") || StringTools.endsWith(o.id,
-        "finger-left") || StringTools.endsWith(o.id,
-        "finger-right"))) {
+      if (openState != null && (o.id.endsWith("jaw-left") || o.id.endsWith("jaw-right") || o.id.endsWith("finger-left")
+        || o.id.endsWith("finger-right"))) {
         var at = openState.worldPose(o.id);
         var opened = AssemblyFrames.compose(flange.offset,
           {x: at.x / 1000, y: at.y / 1000, z: at.z / 1000, qx: at.qx, qy: at.qy, qz: at.qz, qw: at.qw});
@@ -213,8 +211,8 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     // The native backend inflates convex shapes, not mesh BVHs. Cover mesh
     // tessellation error with pair margins; whole-edge body inflation is a
     // separate conservative motion bound handled by CollisionPlannerSpace.
-    for (id in toolObjects.keys()) if (!StringTools.endsWith(id,
-      "blank-60")) for (other in 0...description.objects.length) if (description.objects[other].body
+    for (id in toolObjects.keys()) if (!id.endsWith("blank-60")) for (other in 0...description.objects.length)
+      if (description.objects[other].body
       != toolBody) description.setObjectMargins(toolObject(id),
       other,
       AIR + MESH_RESERVE,
@@ -229,11 +227,11 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       Allow,
       DeclaredContact);
     if (working) for (id in toolObjects.keys()) {
-      var member = StringTools.startsWith(id, side + "-") ? id.substr(2) : "";
+      var member = id.startsWith(side + "-") ? id.substr(2) : "";
       if (["pgc-140-50",
         "jaw-left", "jaw-right", "finger-left", "finger-right", "blank-60"].indexOf(member) < 0) continue;
       for (fixture in fixtureObjects.keys()) {
-        var selected = StringTools.startsWith(fixture, workingPrefix);
+        var selected = fixture.startsWith(workingPrefix);
         if (selected) for (other in fixtureObjects.get(fixture)) description.setObjectMargins(toolObject(id),
           other,
           WORKING + (member == "blank-60" ? 0 : MESH_RESERVE),
@@ -273,7 +271,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     for (id in toolObjects.keys()) {
       var first = toolObject(id);
       if (description.objects[first].body != toolBody) continue;
-      var a = box(first), required = AIR + (StringTools.endsWith(id, "blank-60") ? 0 : MESH_RESERVE);
+      var a = box(first), required = AIR + (id.endsWith("blank-60") ? 0 : MESH_RESERVE);
       for (second in carrierObjects) {
         var rule = description.objectRule(first, second);
         if (rule != null && rule.rule == Allow) continue;

@@ -36,10 +36,8 @@ class RackMountClearanceChecks {
       for (edge in mount.contacts) allow(edge.first == "$rack" ? racks[0] : edge.first,
         edge.second == "$rack" ? racks[0] : edge.second);
     }
-    var focused = [for (m in members) if (StringTools.startsWith(m.id, "rackMount") || StringTools.startsWith(m.id,
-      "pinion") || StringTools.startsWith(m.id,
-      "switchY") || StringTools.startsWith(m.id,
-      "switchTriggerY")) m.id];
+    var focused = [for (m in members) if (m.id.startsWith("rackMount") || m.id.startsWith("pinion")
+      || m.id.startsWith("switchY") || m.id.startsWith("switchTriggerY")) m.id];
     var chosen:Map<String, Bool> = [];
     for (id in focused) chosen.set(id, true);
     PosedParts.scope(cache -> {

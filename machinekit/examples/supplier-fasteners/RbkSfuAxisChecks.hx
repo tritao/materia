@@ -129,7 +129,7 @@ class RbkSfuAxisChecks {
     }
     var engagements:Array<Dynamic> = [];
     for (h in axis.hardware) {
-      var clamp = StringTools.startsWith(h.interfacePair, "coupling/");
+      var clamp = h.interfacePair.startsWith("coupling/");
       var valid = clamp ? h.engagement > 0
         && h.engagement < 1 : h.engagement >= h.minimumEngagement && h.engagement <= h.availableDepth;
       var status = valid ? "nominal_dimensions_pass" : "review_required";

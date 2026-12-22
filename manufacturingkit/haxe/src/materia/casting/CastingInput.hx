@@ -68,7 +68,7 @@ class CastingInputs {
   static function reason(raw:Dynamic):String {
     CastingFeatureCodec.fields(raw, ["kind", "reason"]);
     var value = CastingRecordCodec.string(raw, "reason");
-    if (StringTools.trim(value).length == 0) throw "Missing unresolved casting input reason";
+    if (value.trim().length == 0) throw "Missing unresolved casting input reason";
     for (index in 0...value.length) if (value.charCodeAt(index) == 0) throw "Invalid unresolved casting input reason";
     return value;
   }
@@ -90,7 +90,7 @@ class CastingInputs {
       case "known":
         CastingFeatureCodec.fields(raw, ["kind", "value"]);
         var value = CastingRecordCodec.string(raw, "value");
-        if (StringTools.trim(value).length == 0) throw "Empty known casting input";
+        if (value.trim().length == 0) throw "Empty known casting input";
         for (index in 0...value.length) if (value.charCodeAt(index) == 0) throw "Invalid known casting input text";
         CastingTextInput.Known(value);
       case "unresolved":

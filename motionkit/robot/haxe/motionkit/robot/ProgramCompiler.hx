@@ -318,7 +318,7 @@ class ProgramCompiler {
       ?controllerPeriodSeconds:Float = 0.01) {
     if (solver == null || limits == null || solver.jointCount()
       != limits.jointCount) throw "Program compiler needs matching kinematics and validation limits";
-    if (frameId == null || StringTools.trim(frameId).length == 0) throw "Program compiler needs a frame ID";
+    if (frameId == null || frameId.trim().length == 0) throw "Program compiler needs a frame ID";
     if (!Math.isFinite(controllerPeriodSeconds)
       || controllerPeriodSeconds <= 0.0) throw "Program compiler controller period must be finite and positive";
     this.controllerPeriodSeconds = controllerPeriodSeconds;
@@ -341,7 +341,7 @@ class ProgramCompiler {
     if (jerkProvenance == null
       || jerkProvenance.length != count) throw "Program compiler needs one stated jerk source per joint";
     for (source in jerkProvenance) if (source == null
-      || StringTools.trim(source).length == 0) throw "Program compiler jerk sources must be nonempty";
+      || source.trim().length == 0) throw "Program compiler jerk sources must be nonempty";
     this.maxJerk = maxJerk.copy();
     this.jerkProvenance = jerkProvenance.copy();
     this.startTolerances = new StartTolerances(startTolerances.position,
@@ -671,7 +671,7 @@ class ProgramCompiler {
       return true;
     } catch (error:Dynamic) {
       var message = Std.string(error);
-      if (StringTools.startsWith(message, "Motion program op ")) throw error;
+      if (message.startsWith("Motion program op ")) throw error;
       throw 'Motion program op ${c.currentIndex}: $message';
     }
   }

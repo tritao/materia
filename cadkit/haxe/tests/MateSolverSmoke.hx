@@ -163,7 +163,7 @@ class MateSolverSmoke {
     near(flange.y, -20, "it stays on the shaft (y)");
     near(flange.z, 100, "it stays on the face");
     var up = drag.drag(new spatialkit.Vec3(target.x, target.y, target.z + 50));
-    check(!up.following && StringTools.startsWith(up.message, "Held by its mates"),
+    check(!up.following && up.message.startsWith("Held by its mates"),
       'pulled off the face, it is held: ${up.message}');
     near(drag.previewPose("motor").z, 100, "and stays on the face");
     var committed = new AssemblyState(placed, drag.commit()).worldPose("motor");

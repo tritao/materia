@@ -100,7 +100,7 @@ class MillFrameCovers {
   }
 
   public static function finish(result:MachineAssembly):Void {
-    var clamped = [for (entry in result.components()) if (StringTools.startsWith(entry.id, "xyStage/cover")) entry.id];
+    var clamped = [for (entry in result.components()) if (entry.id.startsWith("xyStage/cover")) entry.id];
     result.deriveFasteners({clampedMembers: clamped});
     var wipers = 0;
     for (entry in result.components()) if (Std.isOfType(entry.component,

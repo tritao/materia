@@ -42,13 +42,13 @@ class PolicyRuntimeTests {
     var licence = spec.source.get("licence");
     if (licence == null || licence.indexOf("BSD-3-Clause") < 0) throw "the spec must name the policy's licence";
     var text = std.fs.Files.readText(specPath()).unwrap();
-    expectThrow(() -> PolicySpec.parse(StringTools.replace(text, "\"version\": 1", "\"version\": 2")),
+    expectThrow(() -> PolicySpec.parse(text.replace("\"version\": 1", "\"version\": 2")),
       "an unknown version");
-    expectThrow(() -> PolicySpec.parse(StringTools.replace(text, "\"jointVelocity\"", "\"jointJerk\"")),
+    expectThrow(() -> PolicySpec.parse(text.replace("\"jointVelocity\"", "\"jointJerk\"")),
       "an unknown term");
-    expectThrow(() -> PolicySpec.parse(StringTools.replace(text, "\"controlPeriod\": 0.02", "\"controlPeriod\": 0")),
+    expectThrow(() -> PolicySpec.parse(text.replace("\"controlPeriod\": 0.02", "\"controlPeriod\": 0")),
       "a zero period");
-    expectThrow(() -> PolicySpec.parse(StringTools.replace(text, "\"actionScale\"", "\"actionScaleX\"")),
+    expectThrow(() -> PolicySpec.parse(text.replace("\"actionScale\"", "\"actionScaleX\"")),
       "a missing field");
   }
 
@@ -104,7 +104,7 @@ class PolicyRuntimeTests {
 
   static function historyStacksOldestFirst():Void {
     var text = std.fs.Files.readText(specPath()).unwrap();
-    var spec = PolicySpec.parse(StringTools.replace(text, "\"historyLength\": 1", "\"historyLength\": 3"));
+    var spec = PolicySpec.parse(text.replace("\"historyLength\": 1", "\"historyLength\": 3"));
     var builder = new ObservationBuilder(spec);
     var frame = (gyro:Float) -> builder.build({
       q: spec.defaultPose,
@@ -225,13 +225,11 @@ class PolicyRuntimeTests {
     RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()); // the prepared model compiles
     // A spec naming a joint the model lacks, and a network that does not fit.
     var text = std.fs.Files.readText(specPath()).unwrap();
-    var wrongJoint = PolicySpec.parse(StringTools.replace(text, "joint/left_knee_joint", "joint/no_such_joint"));
+    var wrongJoint = PolicySpec.parse(text.replace("joint/left_knee_joint", "joint/no_such_joint"));
     expectThrow(() -> new PolicyController(wrongJoint, policy, model), "a spec joint the model lacks");
-    var wrongTensor = PolicySpec.parse(StringTools.replace(text,
-      "\"observation\": \"obs\"",
-      "\"observation\": \"observations\""));
+    var wrongTensor = PolicySpec.parse(text.replace("\"observation\": \"obs\"", "\"observation\": \"observations\""));
     expectThrow(() -> new PolicyController(wrongTensor, policy, model), "a spec tensor the network lacks");
-    var wrongHistory = PolicySpec.parse(StringTools.replace(text, "\"historyLength\": 1", "\"historyLength\": 2"));
+    var wrongHistory = PolicySpec.parse(text.replace("\"historyLength\": 1", "\"historyLength\": 2"));
     expectThrow(() -> new PolicyController(wrongHistory, policy, model), "a history the network was not trained with");
     policy.dispose();
   }

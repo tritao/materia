@@ -28,7 +28,7 @@ class MillFrameChecks {
     check(reference.checkGroups().items.length == 0, "legacy mill fully grouped");
     var referenceGroups = reference.functionalGroups();
     for (id in ["railXFront", "table", "screwX", "motorX", "motorXEncoder"])
-      check(StringTools.startsWith(referenceGroups.get(id), "X axis"), "legacy X function owns " + id);
+      check(referenceGroups.get(id).startsWith("X axis"), "legacy X function owns " + id);
     // Envelope regression: shorten the front without moving the spindle or column.
     near(layout.yRailStart, -270, "compact front rail datum");
     near(layout.yRailLength, 410, "rails sized from stroke and support envelopes");
@@ -175,7 +175,7 @@ class MillFrameChecks {
       }
     }
     var insertState = new cadkit.modeling.AssemblyState(frame.definition());
-    check(frame.column.insertLocations().filter(row -> StringTools.startsWith(row.id, "drive")).length == 0,
+    check(frame.column.insertLocations().filter(row -> row.id.startsWith("drive")).length == 0,
       "Z bearing regions are not extra physical inserts");
     for (side in ["Left", "Right"]) {
       var id = 'railZ$side', member = frame.column.insertLocations().filter(row -> row.id == id)[0].part;
@@ -191,7 +191,7 @@ class MillFrameChecks {
           "Bearing anchor height preserved");
       }
     }
-    check(frame.components().filter(m -> StringTools.startsWith(m.id, "levelingFoot")).length == 4,
+    check(frame.components().filter(m -> m.id.startsWith("levelingFoot")).length == 4,
       "four leveling feet installed");
     for (side in ["Left", "Right"]) for (end in ["Front", "Rear"]) {
       var id = side + end;
@@ -295,7 +295,7 @@ class MillFrameChecks {
     for (id in ownership.keys()) grouped++;
     check(grouped == study.components().length, "framed concept ownership is total and single-valued");
     check(ownership.get("zAxis/railLeft") == "Z axis/zAxis/Z axis", "Z fixed rail shares the axis function");
-    for (id in ownership.keys()) if (StringTools.startsWith(id, "rail-bolt-railZ"))
+    for (id in ownership.keys()) if (id.startsWith("rail-bolt-railZ"))
       check(ownership.get(id) == ownership.get("zAxis/railLeft"), "Z rail bolt shares its fixed guide function");
     var selections = study.sets();
     var moves = selections.filter(s -> s.id == "moves:xyStage/x")[0].members;

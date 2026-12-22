@@ -33,8 +33,8 @@ class MountHoleDerivation {
       reference:Null<String>,
       permitted:Array<InsertHoleRoute>,
       allocation:MountHoleErrorAllocation):DerivedMountHoles {
-    if (connectors.length == 0 || StringTools.trim(path) == ""
-      || StringTools.trim(fingerprint) == "") throw "Mount holes require placed-element identity and connectors";
+    if (connectors.length == 0 || path.trim() == ""
+      || fingerprint.trim() == "") throw "Mount holes require placed-element identity and connectors";
     for (value in [stock.x, stock.y, stock.z, stock.width,
       stock.depth, stock.height]) if (!Math.isFinite(value)) throw "Receiver steel must have finite dimensions";
     if (stock.width <= 0 || stock.depth <= 0 || stock.height <= 0) throw "Receiver steel must have positive dimensions";

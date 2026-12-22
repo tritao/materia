@@ -50,7 +50,7 @@ class CobotArmPreview {
   public static function export():Void {
     var directory = "machinekit/examples/cobot-arm/build";
     for (cls in [Reach500, Reach850, Reach900, Reach1300]) {
-      var selected = [for (arg in Sys.args()) if (StringTools.startsWith(arg, "--class=")) arg];
+      var selected = [for (arg in Sys.args()) if (arg.startsWith("--class=")) arg];
       if (selected.length > 0 && selected.indexOf("--class=" + Std.string(cls)) < 0) continue;
       var data:materia.project.SceneArtifact.SceneArtifactData = CobotArmPreview.scene(cls);
       var definition:materia.assembly.AssemblyDefinition = data.assemblyDefinition;
@@ -60,8 +60,7 @@ class CobotArmPreview {
       var meshes:Array<{id:String, material:Null<String>, vertices:Array<Float>, indices:Array<Int>}> = [];
       for (occurrence in definition.occurrences) {
         var id = occurrence.id;
-        if (id == "powerSupply" || StringTools.startsWith(id,
-          "driver") || StringTools.startsWith(id, "gearbox")) continue;
+        if (id == "powerSupply" || id.startsWith("driver") || id.startsWith("gearbox")) continue;
         var pose = state.worldPose(id);
         for (part in data.parts) if (part.id == occurrence.definition) {
           var vertices:Array<Float> = [];
@@ -96,7 +95,7 @@ class CobotArmChecks {
       tolerance:Float = 0.01):Void if (!(Math.abs(a - b) <= tolerance)) throw '$label: expected $b, got $a';
 
   public static function run():Void {
-    var selected = [for (arg in Sys.args()) if (StringTools.startsWith(arg, "--class=")) arg];
+    var selected = [for (arg in Sys.args()) if (arg.startsWith("--class=")) arg];
     var matched = false;
     for (cls in [Reach500,
       Reach850, Reach900, Reach1300]) if (selected.length == 0 || selected.indexOf("--class=" + Std.string(cls)) >= 0) {

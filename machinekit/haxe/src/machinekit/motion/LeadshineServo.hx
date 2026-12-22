@@ -71,7 +71,7 @@ class LeadshineServo extends ServoMotor {
         var frame = i < 2 ? 40 : i < 4 ? 60 : 80;
         var winding = series == "ELM1" ? "MA" : "LA";
         rows.push({
-          designation: '${series}H-${StringTools.lpad(Std.string(powers[i]), "0", 4)}${winding}${frame}${brake ? "E" : "F"}',
+          designation: '${series}H-${Std.string(powers[i]).padStart(4, "0")}${winding}${frame}${brake ? "E" : "F"}',
           series: series,
           brake: brake,
           watts: powers[i],

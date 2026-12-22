@@ -96,7 +96,7 @@ class BoltedFace {
     this.thicknessAt = thicknessAt;
     this.drawn = drawn;
     this.washer = washer;
-    if (id == null || StringTools.trim(id) == "") throw "A bolted face needs an id";
+    if (id == null || id.trim() == "") throw "A bolted face needs an id";
     this.id = id;
     this.frame = frame;
     this.role = role;
@@ -255,7 +255,7 @@ class PinnedFace {
   public function new(id:String, frame:AssemblyFrame, holes:Array<PinHole>, diameter:Float, depth:Float,
       through:Bool = false,
       drawn:Bool = false, fit:String = "H7") {
-    if (id == null || StringTools.trim(id) == "") throw "A pinned face needs an id";
+    if (id == null || id.trim() == "") throw "A pinned face needs an id";
     if (holes == null || holes.length == 0) throw 'Pinned face "$id" lists no holes';
     if (!(diameter > 0) || !(depth > 0)
       || !Math.isFinite(diameter + depth)) throw 'Pinned face "$id" needs a positive diameter and depth';

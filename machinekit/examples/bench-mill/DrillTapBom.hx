@@ -37,8 +37,8 @@ class DrillTapBom {
         "machinekit.milling.indexer-part", "machinekit.milling.power-drawbar-study-part",
         "machinekit.milling.flat-end-mill",
         "machinekit.structural.leveling-foot", "machinekit.milling.z-counterbalance": return CatalogueClass;
-      case "machinekit.milling.turret-part": return StringTools.endsWith(p, "-BRACKET") ? Made : CatalogueClass;
-      case "machinekit.milling.direct-spindle-part": return StringTools.endsWith(p, "-ADAPTER") ? Made : CatalogueClass;
+      case "machinekit.milling.turret-part": return p.endsWith("-BRACKET") ? Made : CatalogueClass;
+      case "machinekit.milling.direct-spindle-part": return p.endsWith("-ADAPTER") ? Made : CatalogueClass;
       case "machinekit.milling.cross-saddle", "machinekit.milling.cross-table", "machinekit.milling.z-bearing-plate",
         "machinekit.milling.z-carriage",
         "machinekit.milling.z-drive-adapter", "machinekit.milling.z-head", "machinekit.structural.cast-in-steel-insert",
@@ -57,9 +57,9 @@ class DrillTapBom {
         "machinekit.pneumatic.manifold": return CatalogueClass;
       default:
     }
-    if (StringTools.startsWith(type, "machinekit.motion.hzmotion")) return Pinned;
+    if (type.startsWith("machinekit.motion.hzmotion")) return Pinned;
     // Air hose is cut from the roll.
-    if (StringTools.startsWith(p, "REF-PNEU-HOSE")) return Stock;
+    if (p.startsWith("REF-PNEU-HOSE")) return Stock;
     for (prefix in [
       "ELM1",
       "ELM2",
@@ -76,7 +76,7 @@ class DrillTapBom {
       "TS96",
       "AR155"
     ])
-      if (StringTools.startsWith(p, prefix)) return Pinned;
+      if (p.startsWith(prefix)) return Pinned;
     for (prefix in [
       "INDEXER-",
       "ASSUMED-",
@@ -89,7 +89,7 @@ class DrillTapBom {
       "MILL-POWER-DRAWBAR",
       "DRAWBAR-",
       "SPINDLE-"
-    ]) if (StringTools.startsWith(p, prefix)) return CatalogueClass;
+    ]) if (p.startsWith(prefix)) return CatalogueClass;
     for (prefix in [
       "ISO",
       "DIN",
@@ -106,9 +106,9 @@ class DrillTapBom {
       "SLOT-NUT",
       "SLIDE-IN"
     ])
-      if (StringTools.startsWith(p, prefix)) return Hardware;
-    for (prefix in ["MILL-", "CUSTOM-", "REFERENCE-HOUSING", "CASTING", "INSERT-"]) if (StringTools.startsWith(p,
-      prefix)) return Made;
+      if (p.startsWith(prefix)) return Hardware;
+    for (prefix in ["MILL-", "CUSTOM-", "REFERENCE-HOUSING", "CASTING", "INSERT-"]) if (p.startsWith(prefix))
+      return Made;
     throw 'Unclassified parts-list line ${line.partNumber}: ${line.description}';
   }
 

@@ -29,12 +29,12 @@ package materia.project;
 /** One validation policy for CAD values and portable saved data. */
 class ThreadSpecDataValues {
   public static function validate(data:ThreadSpecData):Void {
-    if (data.designation == null || StringTools.trim(data.designation) == "") throw "Thread needs a designation";
+    if (data.designation == null || data.designation.trim() == "") throw "Thread needs a designation";
     if (!Math.isFinite(data.majorDiameter) || data.majorDiameter <= 0) throw "Thread needs a positive major diameter";
     if (!Math.isFinite(data.pitch) || data.pitch <= 0) throw "Thread needs a positive pitch";
     if (data.starts < 1
       || !Math.isFinite(data.pitch * data.starts)) throw "Thread needs a finite lead and at least one start";
     if (data.hand == null || data.profile == null || data.toleranceClass == null
-      || StringTools.trim(data.toleranceClass) == "") throw "Thread needs a hand, profile and tolerance class";
+      || data.toleranceClass.trim() == "") throw "Thread needs a hand, profile and tolerance class";
   }
 }

@@ -299,7 +299,7 @@ class PourPlanning {
   }
   static function text(raw:Dynamic, field:String):String {
     var value = CastingRecordCodec.string(raw, field);
-    if (StringTools.trim(value).length == 0
+    if (value.trim().length == 0
       || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid pour specification reference";
     return value;
   }

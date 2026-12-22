@@ -12,11 +12,11 @@ class PersistentReference {
 
   public function new(documentId:String, targetType:String, targetId:String) {
     if (documentId == null
-      || StringTools.trim(documentId) == "") throw new ParametricError("persistent reference needs a document ID");
+      || documentId.trim() == "") throw new ParametricError("persistent reference needs a document ID");
     if (targetType != ElementTarget && targetType != DefinitionTarget && targetType
       != FeatureTarget) throw new ParametricError("unsupported persistent reference target: " + targetType);
     if (targetId == null
-      || StringTools.trim(targetId) == "") throw new ParametricError("persistent reference needs a target ID");
+      || targetId.trim() == "") throw new ParametricError("persistent reference needs a target ID");
     if (targetType == FeatureTarget) {
       var featureId = Std.parseInt(targetId);
       if (featureId == null || featureId < 1 || Std.string(featureId)

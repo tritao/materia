@@ -103,7 +103,7 @@ class AssemblyBodies {
 
   static function isDigit(c:String):Bool {
     if (c.length != 1) return false;
-    var code = StringTools.fastCodeAt(c, 0);
+    var code = c.charCodeAt(0);
     return code >= 48 && code <= 57;
   }
 

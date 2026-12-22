@@ -248,7 +248,7 @@ class TendingGraspRegistration {
         actual = physical(sim, piece.link),
         vertices = piece.shape.convexVertices();
       var owner = bodies.bodies[body], offset = AssemblyFrames.identity(), carrier = body;
-      if (StringTools.startsWith(id, "electric/")) {
+      if (id.startsWith("electric/")) {
         owner = tool;
         offset = AssemblyFrames.compose(inverse, actual);
         carrier = flange;
@@ -338,8 +338,7 @@ class TendingGraspRegistration {
     if (syntheticOverlap) {
       var added = false;
       for (piece in scene.blueprint.linkCollisionShapes) if (!added
-        && StringTools.startsWith(identity.linkId(piece.link),
-        "electric/")) {
+        && identity.linkId(piece.link).startsWith("electric/")) {
         var vertices = piece.shape.convexVertices(), centre = [0.0, 0, 0], count = Std.int(vertices.length / 3);
         if (count < 4) throw "Collision control needs a solid physical hull";
         for (i in 0...count) for (j in 0...3) centre[j] += vertices[i * 3 + j] / count;

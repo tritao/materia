@@ -64,7 +64,7 @@ class MemoTests {
     check(nullable.get("none", () -> null) == null && nullable.contains("none"), "a null value is kept");
     values.clear();
     check(values.stats().size == 0 && values.stats().hits == 0, "clear empties the memo and its counters");
-    check(Memos.report().filter(line -> StringTools.startsWith(line, "test-values:")).length == 1,
+    check(Memos.report().filter(line -> line.startsWith("test-values:")).length == 1,
       "memos join the registry");
   }
 
