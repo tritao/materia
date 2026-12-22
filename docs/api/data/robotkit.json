@@ -4109,6 +4109,49 @@
      ]
     },
     {
+     "name": "DeviceBoardSpec",
+     "kind": "typedef",
+     "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxd.hx",
+     "fields": [
+      {
+       "name": "channelCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "channelStart",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "inputCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "inputStart",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stepTickHz",
+       "kind": "var",
+       "signature": ":Null<Int>"
+      },
+      {
+       "name": "transport",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "Board-level controller metadata compiled from a device layout HXD document."
+    },
+    {
      "name": "DeviceChannel",
      "kind": "class",
      "file": "robotkit/serial/haxe/robotkit/device/DeviceChannel.hx",
@@ -4152,6 +4195,49 @@
        "signature": "(index:Int, actuator:String, direction:Int = 1, directionSetupTicks:Int = 0, skewBound:Float = 0.0)"
       }
      ]
+    },
+    {
+     "name": "DeviceEncoderSpec",
+     "kind": "typedef",
+     "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxd.hx",
+     "fields": [
+      {
+       "name": "actuator",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "board",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "countsPerRev",
+       "kind": "var",
+       "signature": ":Null<Int>"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pinA",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "pinB",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "sampleRateHz",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      }
+     ],
+     "doc": "Encoder wiring metadata compiled from a device layout HXD document."
     },
     {
      "name": "DeviceHomingSides",
@@ -4321,10 +4407,230 @@
        "doc": "Pulse channels cover only steppers; servo limits remain in their motor/driver model."
       },
       {
+       "name": "load",
+       "kind": "method",
+       "signature": "(path:String):DeviceLayout",
+       "static": true,
+       "doc": "Load a device layout from disk, dispatching `.hxd` (Haxeon Document) and `.json`."
+      },
+      {
        "name": "decode",
        "kind": "method",
        "signature": "(bytes:Bytes):DeviceLayout",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "DeviceLayoutHxd",
+     "kind": "class",
+     "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxd.hx",
+     "doc": "Bound HXD device layout compiled to a validated DeviceLayout with lossless editing support.",
+     "fields": [
+      {
+       "name": "binding",
+       "kind": "var",
+       "signature": ":Binding<HxdDeviceLayout>",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "stepTickHz",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "layout",
+       "kind": "var",
+       "signature": ":DeviceLayout",
+       "final": true
+      },
+      {
+       "name": "boards",
+       "kind": "var",
+       "signature": ":Array<DeviceBoardSpec>",
+       "final": true
+      },
+      {
+       "name": "encoders",
+       "kind": "var",
+       "signature": ":Array<DeviceEncoderSpec>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "data",
+       "kind": "var",
+       "signature": "(get, never):HxdDeviceLayout"
+      },
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxd, String>",
+       "static": true,
+       "doc": "Parse an HXD device layout source string and compile it to a validated DeviceLayout."
+      },
+      {
+       "name": "loadFile",
+       "kind": "method",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxd, String>",
+       "static": true,
+       "doc": "Load an HXD device layout file from disk and compile it to a validated DeviceLayout."
+      },
+      {
+       "name": "blockById",
+       "kind": "method",
+       "signature": "(id:String):Null<Block>",
+       "doc": "Look up an authored HXD block by its `#id`."
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<DeviceLayoutHxd, String>",
+       "doc": "Apply lossless literal field edits via `Binding.edit` and recompile the DeviceLayout."
+      },
+      {
+       "name": "editField",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<DeviceLayoutHxd, String>",
+       "doc": "Losslessly edit a single literal field by block `#id` and field name."
+      },
+      {
+       "name": "setField",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<DeviceLayoutHxd, String>",
+       "doc": "Losslessly insert or replace a field expression via `Document.setField` and rebind."
+      },
+      {
+       "name": "restructure",
+       "kind": "method",
+       "signature": "(changes:Array<StructureEdit>):Result<DeviceLayoutHxd, String>",
+       "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the DeviceLayout."
+      },
+      {
+       "name": "renameBlock",
+       "kind": "method",
+       "signature": "(blockId:String, newLabel:String):Result<DeviceLayoutHxd, String>",
+       "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
+      },
+      {
+       "name": "moveBlock",
+       "kind": "method",
+       "signature": "(blockId:String, targetParentId:String):Result<DeviceLayoutHxd, String>",
+       "doc": "Move a block (e.g. an axis or input) to a new parent board losslessly, preserving comments and formatting."
+      }
+     ]
+    },
+    {
+     "name": "DeviceLayoutHxdSchema",
+     "kind": "class",
+     "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxdSchema.hx",
+     "doc": "Embedded device layout schema loader and fixed 2-segment block path mapping.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "method",
+       "signature": "():String",
+       "static": true,
+       "doc": "Raw embedded HXD schema source for RobotKit serial device layouts."
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "():Result<Schema, String>",
+       "static": true,
+       "doc": "Parse and return the canonical device layout HXD schema."
+      },
+      {
+       "name": "blockPath",
+       "kind": "method",
+       "signature": "(block:Block):String",
+       "static": true,
+       "doc": "Fixed 2-segment `<kind>.<slug>` path so Rename and Move rewrite references losslessly."
+      },
+      {
+       "name": "slug",
+       "kind": "method",
+       "signature": "(label:String):String",
+       "static": true,
+       "doc": "Normalize a human-readable block label to a valid HXD identifier segment."
+      }
+     ]
+    },
+    {
+     "name": "DeviceLayoutHxdUnits",
+     "kind": "class",
+     "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxdUnits.hx",
+     "doc": "Dimensional SI unit context for RobotKit device layout HXD documents.",
+     "fields": [
+      {
+       "name": "LENGTH_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "ANGLE_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "TIME_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "FREQUENCY_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "siContext",
+       "kind": "method",
+       "signature": "():Context",
+       "static": true,
+       "doc": "Build a fresh SI expression context (canonical m, rad, s, Hz)."
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "(metres:Float):Value",
+       "static": true,
+       "doc": "Construct a length quantity in canonical metres."
+      },
+      {
+       "name": "angle",
+       "kind": "method",
+       "signature": "(radians:Float):Value",
+       "static": true,
+       "doc": "Construct an angle quantity in canonical radians."
+      },
+      {
+       "name": "time",
+       "kind": "method",
+       "signature": "(seconds:Float):Value",
+       "static": true,
+       "doc": "Construct a time quantity in canonical seconds."
+      },
+      {
+       "name": "frequency",
+       "kind": "method",
+       "signature": "(hz:Float):Value",
+       "static": true,
+       "doc": "Construct a frequency quantity in canonical hertz."
       }
      ]
     },
@@ -4388,6 +4694,246 @@
       }
      ],
      "doc": "Actuator = ratio * (independent joint - offset), in SI coordinates."
+    },
+    {
+     "name": "HxdDeviceAxis",
+     "kind": "class",
+     "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "actuator",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "direction_setup_ticks",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "direction_setup_time",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "skew_bound",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, channel:Null<Int>, actuator:String, direction:Int, direction_setup_ticks:Null<Int>, direction_setup_time:Null<Quantity>, skew_bound:Null<Quantity>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdDeviceBoard",
+     "kind": "class",
+     "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "step_tick_rate",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "transport",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Array<HxdDeviceAxis>",
+       "final": true
+      },
+      {
+       "name": "encoder",
+       "kind": "var",
+       "signature": ":Array<HxdDeviceEncoder>",
+       "final": true
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":Array<HxdDeviceInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, step_tick_rate:Null<Quantity>, transport:Null<String>, axis:Array<HxdDeviceAxis>, encoder:Array<HxdDeviceEncoder>, input:Array<HxdDeviceInput>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdDeviceEncoder",
+     "kind": "class",
+     "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "actuator",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "counts_per_rev",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "sample_rate",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "pin_a",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "pin_b",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, actuator:String, counts_per_rev:Null<Int>, sample_rate:Null<Quantity>, pin_a:Null<String>, pin_b:Null<String>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdDeviceInput",
+     "kind": "class",
+     "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "switch_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "actuator",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "active_high",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "pin",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "debounce",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, index:Null<Int>, switch_id:Null<String>, actuator:String, active_high:Bool, pin:String, debounce:Null<Quantity>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdDeviceLayout",
+     "kind": "class",
+     "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "step_tick_rate",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "board",
+       "kind": "var",
+       "signature": ":Array<HxdDeviceBoard>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, version:Int, step_tick_rate:Null<Quantity>, board:Array<HxdDeviceBoard>)"
+      }
+     ]
     }
    ]
   },
@@ -12954,6 +13500,438 @@
      "doc": "Gains for the joints the policy does not drive: they hold a pose."
     },
     {
+     "name": "HxdPolicy",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "control_period",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "control_rate",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "history_length",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "action_scale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "provenance",
+       "kind": "var",
+       "signature": ":Array<HxdPolicyProvenance>",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Array<HxdPolicyJoint>",
+       "final": true
+      },
+      {
+       "name": "observation",
+       "kind": "var",
+       "signature": ":Array<HxdPolicyObservation>",
+       "final": true
+      },
+      {
+       "name": "io",
+       "kind": "var",
+       "signature": ":Array<HxdPolicyIo>",
+       "final": true
+      },
+      {
+       "name": "recurrent",
+       "kind": "var",
+       "signature": ":Array<HxdPolicyRecurrent>",
+       "final": true
+      },
+      {
+       "name": "imu",
+       "kind": "var",
+       "signature": ":Array<HxdPolicyImu>",
+       "final": true
+      },
+      {
+       "name": "hold",
+       "kind": "var",
+       "signature": ":Array<HxdPolicyHold>",
+       "final": true
+      },
+      {
+       "name": "command",
+       "kind": "var",
+       "signature": ":Array<HxdPolicyCommand>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, version:Int, model:String, control_period:Null<Quantity>, control_rate:Null<Quantity>, history_length:Int, action_scale:Float, provenance:Array<HxdPolicyProvenance>, joint:Array<HxdPolicyJoint>, observation:Array<HxdPolicyObservation>, io:Array<HxdPolicyIo>, recurrent:Array<HxdPolicyRecurrent>, imu:Array<HxdPolicyImu>, hold:Array<HxdPolicyHold>, command:Array<HxdPolicyCommand>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdPolicyCommand",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "max_vx",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "max_vy",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "max_wz",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "accel_vx",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "accel_vy",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "accel_wz",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, max_vx:Quantity, max_vy:Quantity, max_wz:Quantity, accel_vx:Quantity, accel_vy:Quantity, accel_wz:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "HxdPolicyHold",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "kp",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "kd",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "hold_pose",
+       "kind": "var",
+       "signature": ":Array<HxdPolicyHoldPose>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, kp:Quantity, kd:Quantity, hold_pose:Array<HxdPolicyHoldPose>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdPolicyHoldPose",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, id:Null<String>, angle:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "HxdPolicyImu",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "link",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, link:String, x:Quantity, y:Quantity, z:Quantity, rotation:Array<Float>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdPolicyIo",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "observation",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "action",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, observation:String, action:String)"
+      }
+     ]
+    },
+    {
+     "name": "HxdPolicyJoint",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "default_pose",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "kp",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "kd",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, id:Null<String>, default_pose:Quantity, kp:Quantity, kd:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "HxdPolicyObservation",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "term",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "period",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, term:Null<String>, scale:Null<Array<Float>>, period:Null<Quantity>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdPolicyProvenance",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, value:String)"
+      }
+     ]
+    },
+    {
+     "name": "HxdPolicyRecurrent",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "output",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, input:String, output:String)"
+      }
+     ]
+    },
+    {
      "name": "ImuSpec",
      "kind": "typedef",
      "file": "robotkit/policy/haxe/robotkit/policy/PolicySpec.hx",
@@ -13235,6 +14213,151 @@
      ]
     },
     {
+     "name": "PolicyHxdUnits",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicyHxdUnits.hx",
+     "doc": "Dimensional SI unit context for RobotKit policy HXD documents.",
+     "fields": [
+      {
+       "name": "TIME_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "FREQUENCY_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "LENGTH_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "ANGLE_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "STIFFNESS_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "DAMPING_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "LINEAR_VELOCITY_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "ANGULAR_VELOCITY_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "LINEAR_ACCELERATION_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "ANGULAR_ACCELERATION_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "siContext",
+       "kind": "method",
+       "signature": "():Context",
+       "static": true,
+       "doc": "Build a fresh SI expression context (canonical s, Hz, m, rad, Nm/rad, Nms/rad, m/s, rad/s, m/s^2, rad/s^2)."
+      },
+      {
+       "name": "time",
+       "kind": "method",
+       "signature": "(seconds:Float):Value",
+       "static": true,
+       "doc": "Construct a time quantity in canonical seconds."
+      },
+      {
+       "name": "frequency",
+       "kind": "method",
+       "signature": "(hz:Float):Value",
+       "static": true,
+       "doc": "Construct a frequency quantity in canonical hertz."
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "(metres:Float):Value",
+       "static": true,
+       "doc": "Construct a length quantity in canonical metres."
+      },
+      {
+       "name": "angle",
+       "kind": "method",
+       "signature": "(radians:Float):Value",
+       "static": true,
+       "doc": "Construct an angle quantity in canonical radians."
+      },
+      {
+       "name": "stiffness",
+       "kind": "method",
+       "signature": "(nmPerRad:Float):Value",
+       "static": true,
+       "doc": "Construct a stiffness quantity in canonical Nm/rad."
+      },
+      {
+       "name": "damping",
+       "kind": "method",
+       "signature": "(nmsPerRad:Float):Value",
+       "static": true,
+       "doc": "Construct a damping quantity in canonical Nms/rad."
+      },
+      {
+       "name": "linearVelocity",
+       "kind": "method",
+       "signature": "(mPerS:Float):Value",
+       "static": true,
+       "doc": "Construct a linear velocity quantity in canonical m/s."
+      },
+      {
+       "name": "angularVelocity",
+       "kind": "method",
+       "signature": "(radPerS:Float):Value",
+       "static": true,
+       "doc": "Construct an angular velocity quantity in canonical rad/s."
+      },
+      {
+       "name": "linearAcceleration",
+       "kind": "method",
+       "signature": "(mPerS2:Float):Value",
+       "static": true,
+       "doc": "Construct a linear acceleration quantity in canonical m/s^2."
+      },
+      {
+       "name": "angularAcceleration",
+       "kind": "method",
+       "signature": "(radPerS2:Float):Value",
+       "static": true,
+       "doc": "Construct an angular acceleration quantity in canonical rad/s^2."
+      }
+     ]
+    },
+    {
      "name": "PolicySession",
      "kind": "class",
      "file": "robotkit/policy/haxe/robotkit/policy/PolicySession.hx",
@@ -13431,13 +14554,130 @@
        "name": "load",
        "kind": "method",
        "signature": "(path:String):PolicySpec",
-       "static": true
+       "static": true,
+       "doc": "Load a policy specification from disk, dispatching `.hxd` (Haxeon Document) and `.json`."
       },
       {
        "name": "parse",
        "kind": "method",
        "signature": "(text:String):PolicySpec",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "PolicySpecHxd",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxd.hx",
+     "doc": "Bound HXD policy document compiled to a validated PolicySpec with lossless editing support.",
+     "fields": [
+      {
+       "name": "binding",
+       "kind": "var",
+       "signature": ":Binding<HxdPolicy>",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":PolicySpec",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "policy",
+       "kind": "var",
+       "signature": "(get, never):HxdPolicy"
+      },
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxd, String>",
+       "static": true,
+       "doc": "Parse an HXD policy source string and compile it to a validated PolicySpec."
+      },
+      {
+       "name": "loadFile",
+       "kind": "method",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxd, String>",
+       "static": true,
+       "doc": "Load an HXD policy file from disk and compile it to a validated PolicySpec."
+      },
+      {
+       "name": "blockById",
+       "kind": "method",
+       "signature": "(id:String):Null<Block>",
+       "doc": "Look up an authored HXD block by its `#id`."
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<PolicySpecHxd, String>",
+       "doc": "Apply lossless literal field edits via `Binding.edit` and recompile the PolicySpec."
+      },
+      {
+       "name": "editField",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<PolicySpecHxd, String>",
+       "doc": "Losslessly edit a single literal field by block `#id` and field name."
+      },
+      {
+       "name": "setField",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<PolicySpecHxd, String>",
+       "doc": "Losslessly insert or replace a field expression via `Document.setField` and rebind."
+      },
+      {
+       "name": "restructure",
+       "kind": "method",
+       "signature": "(changes:Array<StructureEdit>):Result<PolicySpecHxd, String>",
+       "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the PolicySpec."
+      },
+      {
+       "name": "renameBlock",
+       "kind": "method",
+       "signature": "(blockId:String, newLabel:String):Result<PolicySpecHxd, String>",
+       "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
+      }
+     ]
+    },
+    {
+     "name": "PolicySpecHxdSchema",
+     "kind": "class",
+     "file": "robotkit/policy/haxe/robotkit/policy/PolicySpecHxdSchema.hx",
+     "doc": "Embedded policy schema loader and fixed 2-segment block path mapping.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "method",
+       "signature": "():String",
+       "static": true,
+       "doc": "Raw embedded HXD schema source for RobotKit learned policies."
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "():Result<Schema, String>",
+       "static": true,
+       "doc": "Parse and return the canonical policy HXD schema."
+      },
+      {
+       "name": "blockPath",
+       "kind": "method",
+       "signature": "(block:Block):String",
+       "static": true,
+       "doc": "Fixed 2-segment `<kind>.<slug>` path so Rename and Move rewrite references losslessly."
+      },
+      {
+       "name": "slug",
+       "kind": "method",
+       "signature": "(label:String):String",
+       "static": true,
+       "doc": "Normalize a human-readable block label to a valid HXD identifier segment."
       }
      ]
     },
