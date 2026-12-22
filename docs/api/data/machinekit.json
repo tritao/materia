@@ -2339,6 +2339,11 @@
        "doc": "Block `id` slides on rail `rail`: at coordinate zero it sits `at` millimetres along the rail from its start, and a\ngrowing coordinate moves it towards the rail's far end (`sense` 1) or its start (-1). Its pose, the joint's axis and\nthe axis's travel direction all come from the rail; the axis's overtravel is the room its block has left on the rail\nat either end of travel, where the rail's end stops are."
       },
       {
+       "name": "hasMember",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
        "name": "component",
        "kind": "method",
        "signature": "(id:String):MachineComponent"
@@ -2421,11 +2426,29 @@
        "doc": "A home switch for axis `axis` at the end `side` (-1 lower, 1 upper) of its travel: a flag on `moving` (`size` big, its\nbase centre at `point` with the axis at zero) presses a switch held on `fixed` as the axis comes into that end. The\nswitch trips a quarter of the axis's overtravel beyond its travel, where its uncertainty still fits before the end\nstop; `direction` is the axis's travel direction (along a world axis) and `transverse` the switch's up. The switch is\nheld by a bracket (`switchBracket`): a plate on its back and, when `fixed` is not right behind it, one leg beside it to\nthe nearest face of `fixed` (that member's geometry box). An inductive switch senses the flag across its sensing\ndistance, so its flag is steel; a roller switch\ntrips at its roller. `seed` numbers switches that share an axis. `host` is the box (assembly coordinates, axes at\nzero) of the part of `fixed` the mount is bolted to, when that is not the whole member (one tube of a welded frame).\nReturns the switch's member id, `home<suffix>`."
       },
       {
+       "name": "addAxisSwitch",
+       "kind": "method",
+       "signature": "(drawingNamespace:String, axis:AxisSpec, role:AxisSwitchRole, suffix:String, fixed:String, moving:String, point:Array<Float>, size:Array<Float>, direction:Array<Float>, side:Int, transverse:Array<Float>, inductive:Bool = false, ?shaft:String, seed:Int = 1, ?host:{max:Array<Float>, min:Array<Float>}):String",
+       "doc": "A trip switch for axis `axis` at the end `side` (-1 lower, 1 upper) of its travel: a flag on `moving` (`size` big,\nits base centre at `point` with the axis at zero) presses a switch held on `fixed` as the axis comes into that end.\nIts `role` says what the switch is: a home trips a quarter of the axis's overtravel beyond its travel, where its\nuncertainty still fits before the end stop, and as `HomeAndLimit` it is that end's limit too once the axis is\nreferenced (one input for both, as a Mach3-style machine wires it); a `Limit` trips three quarters of the way, after\na home at the same end would and before the end stop; `direction` is the axis's travel direction (along a world axis)\nand `transverse` the switch's up. The switch is held by a bracket (`switchBracket`). Returns `home<suffix>` or\n`limit<suffix>`."
+      },
+      {
+       "name": "addCableChain",
+       "kind": "method",
+       "signature": "(axis:AxisSpec, id:String, chain:CableChain, start:Array<Float>, bend:Array<Float>, length:Float, fixedAt:Float, moving:String, bracket:Array<{max:Array<Float>, min:Array<Float>}>, ?host:String, margin:Float = 50):String",
+       "doc": "A cable chain carrying axis `axis`'s cables. Its trough lies along the axis's travel from `start` (world, under the\ntrough's start, axes at zero) for `length`, its floor square to `bend` (the world direction from the lower run to the\nupper); it is mounted on `host`, or stands on the ground when `host` is null. The chain's fixed end is `fixedAt`\nalong the trough. Its moving end is held by a bracket of `bracket` blocks (world coordinates with the axes at zero)\non `moving`, where the blocks' middle is along the trough. The chain is as long as its moving end's farthest\nreach from the fixed end plus `margin`, so the fold (a member on its own joint, coupled to the axis at one half, as a\nchain's fold goes half as far as its end) always stays ahead of the bracket. The runs are not members: their lengths\nchange, and the trough's walls keep them. Returns the fold's joint."
+      },
+      {
        "name": "switchBracket",
        "kind": "method",
        "signature": "(part:{max:Array<Float>, min:Array<Float>}, normal:Array<Float>, host:{max:Array<Float>, min:Array<Float>}, thickness:Float = 5, contact:Float = 20):Array<{max:Array<Float>, min:Array<Float>}>",
        "static": true,
        "doc": "The blocks (assembly coordinates) of a bracket that holds a part whose box is `part`, sensing along `normal` (a world\naxis), on a member whose box is `host`: a plate on the part's back (the side away from `normal`) and, unless the plate\nalready meets the host, one leg to the host. The leg runs straight back from the plate when the host is right behind\nit; otherwise it runs beside the part (beyond its face in a sideways axis) to the host's face, so it never passes\nthrough the part. Across the leg's other axes it overlaps the host's face by up to `contact`, a face contact rather\nthan an edge, while stopping at the face in its own axis, so it never enters the host."
+      },
+      {
+       "name": "memberBounds",
+       "kind": "method",
+       "signature": "(id:String):{max:Array<Float>, min:Array<Float>}",
+       "doc": "World bounds of member `id` at the zero pose, from its geometry."
       }
      ]
     },
@@ -2560,6 +2583,32 @@
       }
      ],
      "doc": "Travel and initial coordinate of a linear joint, in assembly units."
+    },
+    {
+     "name": "AxisSwitchRole",
+     "kind": "enum",
+     "file": "machinekit/haxe/src/machinekit/assembly/AxisBuilder.hx",
+     "doc": "What an axis's trip switch is (`AxisBuilder.addAxisSwitch`).",
+     "fields": [
+      {
+       "name": "Home",
+       "kind": "case",
+       "signature": "",
+       "doc": "The home the homing cycle seeks."
+      },
+      {
+       "name": "HomeAndLimit",
+       "kind": "case",
+       "signature": "",
+       "doc": "A home that is also its end's limit once the axis is referenced (one input for both)."
+      },
+      {
+       "name": "Limit",
+       "kind": "case",
+       "signature": "",
+       "doc": "A limit only: past it the machine stops."
+      }
+     ]
     },
     {
      "name": "BeltAxisMotion",
@@ -4704,6 +4753,12 @@
        "optional": true
       },
       {
+       "name": "electricallyApart",
+       "kind": "var",
+       "signature": ":Array<{ground:String, live:String}>",
+       "optional": true
+      },
+      {
        "name": "fasteners",
        "kind": "var",
        "signature": ":Bool",
@@ -5837,7 +5892,7 @@
       {
        "name": "addTripSwitch",
        "kind": "method",
-       "signature": "(id:String, joint:String, part:String, trigger:{connectorName:String, instanceId:String}, side:Int, role:String = \"home\", seed:Int = 1, ?driveJoint:String):Void",
+       "signature": "(id:String, joint:String, part:String, trigger:{connectorName:String, instanceId:String}, side:Int, role:String = \"home\", seed:Int = 1, ?driveJoint:String, limitOnceReferenced:Bool = false):Void",
        "doc": "A physical switch whose trip travel follows its fixed housing and moving trigger."
       },
       {
@@ -11982,6 +12037,12 @@
        "name": "materialSpec",
        "kind": "method",
        "signature": "():String"
+      },
+      {
+       "name": "conducts",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the part carries current: its material conducts, or does not say (counted as conducting)."
       },
       {
        "name": "lockManufacturingMaterial",
@@ -18549,6 +18610,12 @@
        "signature": "(designation:String = \"I5-1x1\")"
       },
       {
+       "name": "torsionConstant",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Conservative solid-core estimate inside the slot depth, less cell bores."
+      },
+      {
        "name": "profileDesignation",
        "kind": "method",
        "signature": "():String"
@@ -19511,6 +19578,481 @@
        "name": "controlSpec",
        "kind": "method",
        "signature": "():ValveControlSpec"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "machinekit.foam",
+   "types": [
+    {
+     "name": "FoamComponents",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/foam/FoamComponents.hx",
+     "doc": "The hot-wire foam cutting package's component recipes.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HotWire",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/foam/HotWire.hx",
+     "doc": "A resistance wire cut to the length between a foam cutter's wire guides. It is not a rigid member of the machine:\nthe wire runs straight between the two guides wherever the axes put them, and its tension spring takes up the change\nin length, so the machine carries it as a BOM line (`bomItem`) with its mass on the comb that anchors it, and the\nwire's line comes from the guides' poses.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":HotWireSpec",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Length between the guides with the axes at zero, millimetres."
+      },
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Catalog<HotWireSpec>",
+       "static": true,
+       "doc": "NiCr 80/20 resistance wire. The physical values are typical handbook figures for the alloy, not a vendor's sheet."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(designation:String, length:Float)"
+      },
+      {
+       "name": "area",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Cross-section, mm²."
+      },
+      {
+       "name": "resistancePerMetre",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Resistance per metre at room temperature, ohms."
+      },
+      {
+       "name": "resistance",
+       "kind": "method",
+       "signature": "(celsius:Float = 20.0):Float",
+       "doc": "Resistance of the wire between the guides at `celsius`, ohms."
+      },
+      {
+       "name": "massPerMetre",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Mass per metre, kg."
+      },
+      {
+       "name": "mass",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "heatCapacityPerMetre",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Heat capacity per metre, J/K."
+      },
+      {
+       "name": "breakingLoad",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The pull that breaks the wire, newtons."
+      },
+      {
+       "name": "thermalElongation",
+       "kind": "method",
+       "signature": "(celsius:Float):Float",
+       "doc": "How much longer the wire is at `celsius` than at room temperature, millimetres."
+      },
+      {
+       "name": "bomItem",
+       "kind": "method",
+       "signature": "():BomItem"
+      }
+     ]
+    },
+    {
+     "name": "HotWireSpec",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/foam/HotWire.hx",
+     "fields": [
+      {
+       "name": "alloy",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "density",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "designation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "expansion",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTemperature",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "resistanceCoefficient",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "resistivity",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "specificHeat",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tensileStrength",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "TensionSpring",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/foam/TensionSpring.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "An extension spring that keeps a hot wire taut: one loop hooks on the comb's holder (`anchor`), the wire ties to\nthe other (`hook`). The wire's length changes as the cutter tapers and as the wire heats, and the spring takes\nthat up; its pull at an extension is `tension(extension)`.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":TensionSpringSpec",
+       "final": true
+      },
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Catalog<TensionSpringSpec>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(designation:String = \"EXT-SPRING-12x80-0.35\")"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Free length, loop to loop, mm."
+      },
+      {
+       "name": "tension",
+       "kind": "method",
+       "signature": "(extension:Float):Float",
+       "doc": "Pull at `extension` millimetres of stretch, N."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      }
+     ]
+    },
+    {
+     "name": "TensionSpringSpec",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/foam/TensionSpring.hx",
+     "fields": [
+      {
+       "name": "bodyLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "designation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "loopLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxExtension",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "outerDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "preload",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wireDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "WireComb",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/foam/WireComb.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "The toothed copper bar that holds a foam cutter's wires and carries their current. It stands upright with slits a\nfixed pitch apart, cut through its thickness from one side edge to its middle line, so its teeth hold each wire at\none height; a wire runs through its slit along local +Y and leaves the bar's front face (y = thickness). Slot `k`'s\nconnector `slot<k>` sits where the wire leaves the front face at the bottom of the slit, its frame's +Z along the\nwire: the point the wire pivots about when the two ends of the wire move differently, so the bar's front face is\nthe cutter's wire plane on that side. The bar's back (y = 0) is its `mount`.\n\nThe two bars of a machine are alike, so their slots match: slot `k` on both is the same wire.",
+     "fields": [
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Distance between neighbouring teeth, millimetres."
+      },
+      {
+       "name": "slots",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "firstSlot",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Height of slot 0 above the bar's foot, and the bar's width, thickness and height."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "SLIT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Height of a slit, millimetres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pitch:Float = 10, slots:Int = 26, width:Float = 30, thickness:Float = 12)"
+      },
+      {
+       "name": "slotHeight",
+       "kind": "method",
+       "signature": "(k:Int):Float",
+       "doc": "Height of slot `k`'s notch above the bar's foot."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      }
+     ]
+    },
+    {
+     "name": "WireSupply",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/foam/WireSupply.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "The hot wires' supply on a cheap EPS cutter: a mains transformer with an adjustable output, set open loop by the\ncontroller (or a knob). Nothing measures the wires' current or temperature; a thermal cutout in the transformer is\nits only protection. All wires hang on it in parallel through the comb bars.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":WireSupplySpec",
+       "final": true
+      },
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Catalog<WireSupplySpec>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(designation:String = \"WIRE-TRANSFORMER-70V-15A\")"
+      },
+      {
+       "name": "setting",
+       "kind": "method",
+       "signature": "(watts:Float, ohms:Float, wires:Int):{amps:Float, volts:Float}",
+       "doc": "The output voltage that drives `watts` into each of `wires` wires of `ohms` each, and the current that draws; the\nsupply refuses a setting beyond its voltage or its rated current."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      }
+     ]
+    },
+    {
+     "name": "WireSupplySpec",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/foam/WireSupply.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "designation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mainsVolts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxVolts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratedCurrent",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     }
@@ -31733,6 +32275,48 @@
        "doc": "The chain with its moving end at `position` along the travel."
       },
       {
+       "name": "sized",
+       "kind": "method",
+       "signature": "(innerWidth:Float = 25, innerHeight:Float = 15, bendRadius:Float = 75, wall:Float = 4, travel:Float = 2000):CableChain",
+       "static": true
+      },
+      {
+       "name": "innerWidth",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "innerHeight",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "wall",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "bendRadius",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "linkHeight",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "outerWidth",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "foldHeight",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Height from the lower run's underside to the upper run's top."
+      },
+      {
        "name": "developedLength",
        "kind": "method",
        "signature": "():Float",
@@ -31748,6 +32332,135 @@
        "kind": "method",
        "signature": "(position:Float):Array<Vector>",
        "doc": "Centreline in the YZ plane, lower run, 180-degree bend, upper run."
+      }
+     ]
+    },
+    {
+     "name": "CableChainFold",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/motion/CableChainFold.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A cable chain's fold: half a ring of links standing in the plane of its travel and its bend, centred on its origin,\nthe ring's open side towards local -X (where both runs come from), the lower run at local -Z and the upper at +Z. Its\n`center` connector is the ring's centre, its +Y (a connector's axis) along the travel, local +X.",
+     "fields": [
+      {
+       "name": "chain",
+       "kind": "var",
+       "signature": ":CableChain",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?chain:CableChain)"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      }
+     ]
+    },
+    {
+     "name": "CableChainTrough",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/motion/CableChainTrough.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "The guide trough a cable chain's runs lie in: a steel channel `length` long along local +X from its origin, its floor\non local z = 0, its walls high enough for the upper run, open on top. Its `base` connector is under its start.",
+     "fields": [
+      {
+       "name": "chain",
+       "kind": "var",
+       "signature": ":CableChain",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "SHEET",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "CLEARANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Room either side of the links, millimetres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(length:Float, ?chain:CableChain)"
+      },
+      {
+       "name": "insideWidth",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "wallHeight",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
       }
      ]
     },
@@ -46977,6 +47690,181 @@
        "name": "amps",
        "kind": "method",
        "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "PowerCable",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/power/PowerCable.hx",
+     "doc": "A flexible copper power cable run: its conductors' cross-section, its cores and its length. It is not a member (it\nhas no place of its own until cable chains route it); it is the BOM line of the service connection it wires, and its\nrating is what that connection may carry.",
+     "fields": [
+      {
+       "name": "COPPER_RESISTIVITY",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Copper's resistivity at 20 °C, ohm mm² / m."
+      },
+      {
+       "name": "crossSection",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cores",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(crossSection:Float, cores:Int, length:Float)"
+      },
+      {
+       "name": "ratedCurrent",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The current each conductor may carry, A."
+      },
+      {
+       "name": "loopResistance",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Resistance of the run there and back (two conductors), ohms."
+      },
+      {
+       "name": "bomItem",
+       "kind": "method",
+       "signature": "():BomItem"
+      }
+     ]
+    },
+    {
+     "name": "PowerComponents",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/power/PowerComponents.hx",
+     "doc": "The power package's component recipes.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PowerSwitch",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/power/PowerSwitch.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A DIN-rail device in a mains circuit: power comes in at `line` and leaves at `load` (a pass-through of the service\nnetwork), rated for a current at a voltage. A contactor's coil and a regulator's set point come in at `control`.\nSizes are typical module widths, assumed.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":PowerSwitchKind",
+       "final": true
+      },
+      {
+       "name": "ratedCurrent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ratedVoltage",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:PowerSwitchKind, ratedCurrent:Float, ratedVoltage:Float = 240)"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      }
+     ]
+    },
+    {
+     "name": "PowerSwitchKind",
+     "kind": "enum",
+     "file": "machinekit/haxe/src/machinekit/power/PowerSwitch.hx",
+     "doc": "What a `PowerSwitch` does to the power it passes.",
+     "fields": [
+      {
+       "name": "Isolator",
+       "kind": "case",
+       "signature": "",
+       "doc": "A hand-worked main switch that disconnects the circuit."
+      },
+      {
+       "name": "Contactor",
+       "kind": "case",
+       "signature": "",
+       "doc": "A relay for power: its coil (`control`) closes it, and it drops open when the coil is not held."
+      },
+      {
+       "name": "PhaseAngleRegulator",
+       "kind": "case",
+       "signature": "",
+       "doc": "A thyristor phase-angle regulator: its `control` set point sets the share of each mains half-wave it passes."
       }
      ]
     },
@@ -63727,6 +64615,12 @@
        "signature": "(length:Float):Part"
       },
       {
+       "name": "torsionConstant",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "An open section of two plates: the sum of b t³ / 3."
+      },
+      {
        "name": "profileDesignation",
        "kind": "method",
        "signature": "():String"
@@ -64416,6 +65310,12 @@
        "signature": "(length:Float):Part"
       },
       {
+       "name": "torsionConstant",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "An open section of three plates: the sum of b t³ / 3."
+      },
+      {
        "name": "profileDesignation",
        "kind": "method",
        "signature": "():String"
@@ -64519,6 +65419,12 @@
        "kind": "method",
        "signature": "():String",
        "static": true
+      },
+      {
+       "name": "torsionConstant",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Conservative rectangular-envelope torsion constant; measured torsion requires solving Saint-Venant's problem."
       },
       {
        "name": "profileDesignation",
@@ -64707,6 +65613,12 @@
        "signature": "(length:Float):Part"
       },
       {
+       "name": "torsionConstant",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "A solid rectangle (Saint-Venant's series to its usual two terms)."
+      },
+      {
        "name": "profileDesignation",
        "kind": "method",
        "signature": "():String"
@@ -64845,6 +65757,107 @@
      ]
     },
     {
+     "name": "FrameAnalysis",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/structural/FrameAnalysis.hx",
+     "doc": "A linear static and modal model of a frame (FC-D14): Euler-Bernoulli beams between named nodes, each member split into\n`ELEMENTS` elements, joints rigid (welds and bolted nodes alike), supports fixing chosen degrees of freedom, loads\nand point masses at nodes. Millimetres, newtons and kilograms outside; tonnes inside so that frequencies come out in\nhertz. A member bends about its section's centroidal axes parallel to its profile's local X and Y (the product of\ninertia of an unsymmetric section, an angle's, is left out) and acts along its node line.",
+     "fields": [
+      {
+       "name": "ELEMENTS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "STEEL",
+       "kind": "var",
+       "signature": ":FrameMaterial",
+       "static": true,
+       "final": true,
+       "doc": "Structural steel and 6063 aluminium."
+      },
+      {
+       "name": "ALUMINIUM",
+       "kind": "var",
+       "signature": ":FrameMaterial",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":FrameMaterial",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?material:FrameMaterial)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(frame:FrameAssembly, ?material:FrameMaterial):FrameAnalysis",
+       "static": true,
+       "doc": "The members and nodes of `frame`, each member's section measured from its profile."
+      },
+      {
+       "name": "node",
+       "kind": "method",
+       "signature": "(name:String, x:Float, y:Float, z:Float):Void"
+      },
+      {
+       "name": "member",
+       "kind": "method",
+       "signature": "(name:String, start:String, end:String, section:SectionProperties, ?reference:Vector, ?memberMaterial:FrameMaterial, ?stations:Array<Float>):Void",
+       "doc": "A member from `start` to `end` with `section`; its section's local Y follows `reference` across the member (the\n`FrameAssembly` convention: +Z, or +Y for a nearly vertical member, when absent), and it is split into `ELEMENTS`\nelements through nodes named `<name>#<k>`."
+      },
+      {
+       "name": "joined",
+       "kind": "method",
+       "signature": "(frame:FrameAssembly, welds:Array<{a:String, b:String}>, ?material:FrameMaterial):FrameAnalysis",
+       "static": true,
+       "doc": "`frame` as one rigid part: each joint (a weld, or a bolted bracket taken as rigid) joins its members where they\nmeet, by a stiff link from member `a`'s end nearest `b` to the nearest point of `b`'s centreline, or, for members\njoined along each other (parallel), from each of `a`'s nodes. Members that share a named point are already joined."
+      },
+      {
+       "name": "nearestNode",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):String",
+       "doc": "The node nearest (x, y, z): where a load acts on the frame."
+      },
+      {
+       "name": "position",
+       "kind": "method",
+       "signature": "(name:String):Array<Float>",
+       "doc": "Where node `name` is, mm."
+      },
+      {
+       "name": "fix",
+       "kind": "method",
+       "signature": "(name:String, ?which:Array<Bool>):Void",
+       "doc": "Fixes node `name`'s degrees of freedom (all six, or those `which` marks: x, y, z, rx, ry, rz)."
+      },
+      {
+       "name": "addMass",
+       "kind": "method",
+       "signature": "(name:String, kilograms:Float):Void",
+       "doc": "A point mass (kg) at node `name`: a carried part."
+      },
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "(loads:Array<NodeLoad>):FrameDeflection",
+       "doc": "The nodes' displacements under `loads`."
+      },
+      {
+       "name": "firstFrequency",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The lowest natural frequency (Hz), by inverse iteration on K x = w² M x with the members' own mass lumped at their\nelement nodes (with each lump's rotary inertia about its element) and the point masses added."
+      }
+     ]
+    },
+    {
      "name": "FrameAssembly",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/structural/FrameAssembly.hx",
@@ -64853,6 +65866,18 @@
        "name": "new",
        "kind": "method",
        "signature": "()"
+      },
+      {
+       "name": "pointList",
+       "kind": "method",
+       "signature": "():Map<String, Vector>",
+       "doc": "The frame's nodes by name (a copy)."
+      },
+      {
+       "name": "memberList",
+       "kind": "method",
+       "signature": "():Array<FrameMember>",
+       "doc": "The frame's members (a copy)."
       },
       {
        "name": "point",
@@ -64908,6 +65933,35 @@
      ]
     },
     {
+     "name": "FrameDeflection",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/structural/FrameAnalysis.hx",
+     "doc": "What a static load case did: each node's translation (mm) and rotation (rad), in world axes.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(translations:Map<String, Array<Float>>, rotations:Map<String, Array<Float>>)"
+      },
+      {
+       "name": "translation",
+       "kind": "method",
+       "signature": "(node:String):Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "method",
+       "signature": "(node:String):Array<Float>"
+      },
+      {
+       "name": "deflection",
+       "kind": "method",
+       "signature": "(node:String):Float",
+       "doc": "The size of node `node`'s translation, mm."
+      }
+     ]
+    },
+    {
      "name": "FrameEndCut",
      "kind": "enum",
      "file": "machinekit/haxe/src/machinekit/structural/FrameAssembly.hx",
@@ -64929,6 +65983,72 @@
        "signature": "(setback:Float)"
       }
      ]
+    },
+    {
+     "name": "FrameJoining",
+     "kind": "enum",
+     "file": "machinekit/haxe/src/machinekit/structural/StructuralFrame.hx",
+     "doc": "How two members of a frame are joined.",
+     "fields": [
+      {
+       "name": "Welded",
+       "kind": "case",
+       "signature": "(legSize:Float)",
+       "doc": "A fillet weld, its leg in millimetres."
+      },
+      {
+       "name": "Bolted",
+       "kind": "case",
+       "signature": "",
+       "doc": "Bolted through a bracket (an extrusion frame's corner bracket or T-nut plate), taken as rigid."
+      }
+     ]
+    },
+    {
+     "name": "FrameJoint",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/structural/StructuralFrame.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "joining",
+       "kind": "var",
+       "signature": ":FrameJoining"
+      }
+     ],
+     "doc": "Two members joined."
+    },
+    {
+     "name": "FrameMaterial",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/structural/FrameAnalysis.hx",
+     "fields": [
+      {
+       "name": "density",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shear",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "youngs",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A frame material: Young's and shear moduli (N/mm², MPa) and density (kg/m³)."
     },
     {
      "name": "FrameMember",
@@ -66463,6 +67583,30 @@
      ]
     },
     {
+     "name": "NodeLoad",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/structural/FrameAnalysis.hx",
+     "fields": [
+      {
+       "name": "force",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "moment",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "node",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A load at a node: a force (N) and a moment (N mm), in world axes."
+    },
+    {
      "name": "PlateSeat",
      "kind": "typedef",
      "file": "machinekit/haxe/src/machinekit/structural/SeatedPlate.hx",
@@ -66653,6 +67797,12 @@
        "signature": "(length:Float):Part"
       },
       {
+       "name": "torsionConstant",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "A closed thin-walled tube (Bredt): 4 Am² t / pm over the wall's mid-line."
+      },
+      {
        "name": "profileDesignation",
        "kind": "method",
        "signature": "():String"
@@ -66835,6 +67985,12 @@
        "signature": "(length:Float):Part"
       },
       {
+       "name": "torsionConstant",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "A round tube's polar moment."
+      },
+      {
        "name": "profileDesignation",
        "kind": "method",
        "signature": "():String"
@@ -66952,6 +68108,63 @@
        "name": "minY",
        "kind": "var",
        "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SectionProperties",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/structural/Sections.hx",
+     "fields": [
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "centroidX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "centroidY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ixx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ixy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "iyy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "torsion",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A profile's section as a beam sees it, millimetres: what `FrameAnalysis` stiffens and loads a member with."
+    },
+    {
+     "name": "Sections",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/structural/Sections.hx",
+     "doc": "Section properties from a profile's own geometry: a slice of it is extruded and its centroidal inertia read back\n(for a slice `L` long along Z, the solid's Ixx is `L ∫y² dA + A L³ / 12`), so every profile, slots and bores\nincluded, is measured exactly as it is drawn. Only the torsion constant, which geometry does not give without\nsolving Saint-Venant's problem, comes from the profile (`torsionConstant`).",
+     "fields": [
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(profile:StructuralProfile):SectionProperties",
+       "static": true
       }
      ]
     },
@@ -67094,6 +68307,92 @@
      "doc": "Undimensioned exterior choices belong to the source setup, never the supplier data."
     },
     {
+     "name": "StructuralFrame",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/structural/StructuralFrame.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A structural frame: members of a `FrameAssembly` joined into one rigid part, welded (a weldment) or bolted (an\nextrusion frame), in the frame's own coordinates, carrying the seats its design gives the parts that mount on it. A\nframe is one body, so it is one member of a machine, not a tree of tubes pretending to hold each other up.\n\nIts geometry is the members' union and its stock `cutList()`. Its joints are declared: `seams()` finds each weld in\nthe members' geometry (`Weldment`), and `requireJoints()` also checks that each bolted joint's members touch, so a\njoint declared between members that do not meet is reported, not drawn. `FrameAnalysis.joined` reads the joints.",
+     "fields": [
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":FrameAssembly",
+       "final": true
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "seats",
+       "kind": "var",
+       "signature": ":Array<FrameSeat>",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<FrameJoint>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, frame:FrameAssembly, members:Array<String>, seats:Array<FrameSeat>, joints:Array<FrameJoint>, material:String = \"steel\", ?drawing:String)"
+      },
+      {
+       "name": "cutList",
+       "kind": "method",
+       "signature": "():Array<CutListLine>"
+      },
+      {
+       "name": "weldment",
+       "kind": "method",
+       "signature": "():Weldment",
+       "doc": "The welded joints as a `Weldment` of the frame's members, its first member the reference."
+      },
+      {
+       "name": "seams",
+       "kind": "method",
+       "signature": "():WeldmentSeams",
+       "doc": "The seams of every welded joint, found in the members' geometry, in the frame's coordinates."
+      },
+      {
+       "name": "requireJoints",
+       "kind": "method",
+       "signature": "(contact:Float = 0.05):Void",
+       "doc": "Throws for a weld whose seam is not there or a bolted joint whose members do not touch (within `contact` mm)."
+      },
+      {
+       "name": "memberBounds",
+       "kind": "method",
+       "signature": "(name:String):{max:Array<Float>, min:Array<Float>}",
+       "doc": "The box of member `name`, in the frame's coordinates: the part of the frame something is bolted to."
+      },
+      {
+       "name": "revisionFingerprint",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Code-only components override this when their generator inputs are declared."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      }
+     ]
+    },
+    {
      "name": "StructuralProfile",
      "kind": "interface",
      "file": "machinekit/haxe/src/machinekit/structural/FrameAssembly.hx",
@@ -67118,6 +68417,12 @@
        "name": "geometry",
        "kind": "method",
        "signature": "(length:Float):Part"
+      },
+      {
+       "name": "torsionConstant",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Saint-Venant torsion constant, mm⁴ (`Sections.of` measures the rest from the geometry)."
       }
      ]
     },
@@ -67250,6 +68555,19 @@
        "signature": "(designation:String):TSlotExtrusion",
        "static": true,
        "doc": "Construct a catalog-backed profile by designation, for example `HFS5-2040`."
+      },
+      {
+       "name": "torsionConstant",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The slots open the outer walls, so only the solid core inside them carries torque: a rectangle `slotDepth` in from\neach face (Saint-Venant's series) less its bore. Assumed and conservative; extrusion makers do not publish it\nconsistently."
+      },
+      {
+       "name": "generic",
+       "kind": "method",
+       "signature": "(width:Float, height:Float):TSlotExtrusion",
+       "static": true,
+       "doc": "A generic `width` x `height` profile, one slot a face in the proportions of the square generic one (sized by the\nsmaller side). Its core is solid where a real extrusion's is mostly hollow, so it is stiffer than one: a frame that\nfails with it fails with a real one, and one that passes needs the maker's section data to be sure."
       },
       {
        "name": "profileDesignation",
