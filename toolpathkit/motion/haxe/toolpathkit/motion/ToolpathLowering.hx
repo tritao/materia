@@ -67,6 +67,26 @@ class ToolpathLowering {
     this.machine = machine;
   }
 
+  public function tryLower(ops:Array<ToolpathOp>, ?wireMoves:Map<Int, RuledWirePrimitive>,
+      ?wireContexts:Map<Int, WireMotionContext>):Result<ToolpathLoweringResult, ToolpathLoweringError> {
+    for (opIndex in 0...ops.length) {
+      switch ops[opIndex] {
+        case Move(_, Ruled(_, _), _, _, _):
+          var wireMove = wireMoves == null ? null : wireMoves.get(opIndex);
+          if (machine.wire == null || wireMove == null)
+            return Err(MissingWireBinding("Ruled paths need a projected wire motion binding"));
+        case MachineMove(_, _, _, _, _):
+          return Err(UnprojectedMachineMove("machine moves must be projected before lowering"));
+        case _:
+      }
+    }
+    try {
+      return Ok(lower(ops, wireMoves, wireContexts));
+    } catch (error:Exception) {
+      return Err(InvalidInput(error.message));
+    }
+  }
+
   public function lower(ops:Array<ToolpathOp>, ?wireMoves:Map<Int, RuledWirePrimitive>,
       ?wireContexts:Map<Int, WireMotionContext>):ToolpathLoweringResult {
     motionOps = [];
@@ -365,8 +385,7 @@ class ToolpathLowering {
         diagnostics.push(new ToolpathDiagnostic("CNC_EXACT_STOP", pendingSpans[index], blended.diagnostics[warning]));
         var text = blended.diagnostics[warning], open = text.indexOf("exact stop (");
         // The angle in "turn angle 2.6 exceeds blend limit" is not part of the reason.
-        count(std.regex.Regex.compile(" [0-9][0-9.eE+-]* ").unwrap().replace(open < 0 ? text : text.substring(open + 12,
-          text.lastIndexOf(")")), " "));
+        count(stripEmbeddedNumbers(open < 0 ? text : text.substring(open + 12, text.lastIndexOf(")"))));
       }
       var indices = blended.sourcePrimitiveIndices;
       // A blend arc is listed just before the move it leads into, under that move's index.
@@ -514,6 +533,32 @@ class ToolpathLowering {
     if (Math.abs(delta) < 1e-15) throw "Revolution feed line does not advance its axial coordinate";
     return revolutionFeed
       * Math.abs(ratio) * spindleRpm / 60 * toolpathkit.geometry.GeometryTools.length(geometry) / Math.abs(delta);
+  }
+
+  static function stripEmbeddedNumbers(text:String):String {
+    var out = new std.text.StringBuilder();
+    var i = 0, len = text.length;
+    while (i < len) {
+      if (text.charCodeAt(i) == 32 && i + 1 < len) {
+        var c = text.charCodeAt(i + 1);
+        if (c >= 48 && c <= 57) {
+          var j = i + 2;
+          while (j < len) {
+            var ch = text.charCodeAt(j);
+            if ((ch >= 48 && ch <= 57) || ch == 46 || ch == 101 || ch == 69 || ch == 43 || ch == 45) j++;
+            else break;
+          }
+          if (j < len && text.charCodeAt(j) == 32) {
+            out.append(" ");
+            i = j + 1;
+            continue;
+          }
+        }
+      }
+      out.append(text.charAt(i));
+      i++;
+    }
+    return out.toString();
   }
 
   static function primitive(geometry:PathGeometry):PathPrimitive return switch geometry {

@@ -1,6 +1,13 @@
 package cadkit.sketch;
 
+import cadkit.parametric.EvaluationCancelled;
 import cadkit.solve.ConstraintDiagnosis;
+
+/** Typed outcomes for non-throwing `SketchSolver.trySolve`. */
+enum SketchSolveOutcomeError {
+  SolveFailed(error:SketchSolveError);
+  Cancelled(error:EvaluationCancelled);
+}
 
 /**
 	Solves a constrained sketch and diagnoses it, entirely in Haxeon. The work
@@ -37,11 +44,26 @@ class SketchSolver {
 		With `diagnose` false (while dragging), parts that re-solve report their
 		previous diagnosis (`SolveDiagnostic.diagnosed` is then false).
 	*/
+  public static function trySolve(sketch:ConstrainedSketch, seed:Null<SolvedSketch> = null,
+      cancellationCheck:Null<Void->Bool> = null, diagnose:Bool = true,
+      ?targets:Map<String, Array<Float>>):Result<SolvedSketch, SketchSolveOutcomeError> {
+    try {
+      return Ok(new SketchSolver(sketch, seed, cancellationCheck, diagnose, targets).run());
+    } catch (error:SketchSolveError) {
+      return Err(SolveFailed(error));
+    } catch (error:EvaluationCancelled) {
+      return Err(Cancelled(error));
+    }
+  }
+
   public static function solve(sketch:ConstrainedSketch, seed:Null<SolvedSketch> = null,
       cancellationCheck:Null<Void->Bool> = null, diagnose:Bool = true,
-      ?targets:Map<String, Array<Float>>):SolvedSketch {
-    return new SketchSolver(sketch, seed, cancellationCheck, diagnose, targets).run();
-  }
+      ?targets:Map<String, Array<Float>>):SolvedSketch return switch trySolve(sketch, seed, cancellationCheck,
+    diagnose, targets) {
+      case Ok(solved): solved;
+      case Err(SolveFailed(error)): throw error;
+      case Err(Cancelled(error)): throw error;
+    };
 
   /**
 		Test hook for `cadkit.solve.JacobianCheck`: the authored variables (point

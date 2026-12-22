@@ -6,6 +6,9 @@ import std.bytes.Bytes;
 import std.text.StringBuilder;
 /** ASCII R12 drawing writer. Curves remain exact; clockwise arcs use the negative-Z OCS. */
 class Dxf {
+  public static function tryRead(source:String,
+      ?options:cadkit.drawing.DxfReader
+    .DxfReadOptions):Result<cadkit.drawing.DxfReader.DxfDocument, DxfError> return DxfReader.tryRead(source, options);
   public static function read(source:String,
       ?options:cadkit.drawing.DxfReader.DxfReadOptions):cadkit.drawing.DxfReader
     .DxfDocument return DxfReader.read(source,

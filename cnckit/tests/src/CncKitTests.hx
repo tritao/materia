@@ -78,6 +78,18 @@ class CncKitTests {
     ])
       check(cnckit.CncCompiler.compileDetailed(bad.source, bad.controller).diagnostics.length > 0,
         'A is refused ${bad.why}');
+    var interp = new cnckit.interp.CncInterpreter(new cnckit.CncController(), new Vec3(0, 0, 0));
+    var okBlocks = cnckit.parse.CncLexer.parse("G21 G90 G0 X10\nM2").blocks;
+    switch interp.tryInterpret(okBlocks) {
+      case Ok(ops): check(ops.length > 0, "tryInterpret returns ops on valid blocks");
+      case Err(errs): throw 'unexpected tryInterpret error: $errs';
+    }
+    var badBlocks = cnckit.parse.CncLexer.parse("G93 X10\nM2").blocks;
+    switch interp.tryInterpret(badBlocks) {
+      case Err(errs): check(errs.length > 0 && errs[0].severity == CncSeverity.Error,
+        "tryInterpret returns error diagnostics");
+      case Ok(_): throw "expected Err from tryInterpret on G93";
+    }
   }
 
   public static function main():Void {

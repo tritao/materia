@@ -19,6 +19,15 @@ class SketchNumbersSmoke {
     var snap = editor.snap(5000000.0004, 3000000.0006, 0.05, null, false);
     check(Math.abs(snap.x - 5000000.0) < 1e-6 && Math.abs(snap.y - 3000000.001) < 1e-6,
       "grid snap far from the origin: " + snap.x + ", " + snap.y);
+    // SketchSolver.trySolve returns Ok on a valid sketch and Err(Cancelled) when cancelled.
+    switch cadkit.sketch.SketchSolver.trySolve(new ConstrainedSketch()) {
+      case Ok(_):
+      case Err(error): throw "SketchNumbersSmoke: unexpected trySolve error: " + error;
+    }
+    switch cadkit.sketch.SketchSolver.trySolve(new ConstrainedSketch(), null, () -> true) {
+      case Err(Cancelled(_)):
+      case other: throw "SketchNumbersSmoke: expected Cancelled from trySolve, got " + other;
+    }
   }
 
   static function check(condition:Bool, message:String):Void {

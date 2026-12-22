@@ -28,6 +28,13 @@ class CncInterpreter {
     state = new CncState(start);
   }
 
+  /** Interprets blocks and returns `Err` when any error-severity diagnostic was recorded. */
+  public function tryInterpret(blocks:Array<CncBlock>):Result<Array<CncInterpOp>, Array<CncDiagnostic>> {
+    var result = interpret(blocks);
+    var errors = [for (d in diagnostics) if (d.severity == CncSeverity.Error) d];
+    return errors.length == 0 ? Ok(result) : Err(errors);
+  }
+
   public function interpret(blocks:Array<CncBlock>):Array<CncInterpOp> {
     state = new CncState(start);
     ops = [];

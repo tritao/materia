@@ -1,6 +1,7 @@
 package cadkit.drawing;
 
 import cadkit.drawing.DrawingEntity;
+import cadkit.drawing.DxfError.DxfErrors;
 import cadkit.sheetmetal.Segment;
 import spatialkit.Vec2;
 
@@ -37,11 +38,57 @@ class DxfReader {
     var raw = value(e, code, fallback == null ? null : '$fallback');
     return numeric(raw, e.line);
   }
+  static function isDigits(text:String):Bool {
+    if (text.length == 0) return false;
+    for (i in 0...text.length) {
+      var c = text.charCodeAt(i);
+      if (c < 48 || c > 57) return false;
+    }
+    return true;
+  }
+  static function isDxfNumber(text:String):Bool {
+    var i = 0, len = text.length;
+    if (len == 0) return false;
+    var c = text.charCodeAt(i);
+    if (c == 43 || c == 45) i++;
+    var digits = 0;
+    while (i < len) {
+      c = text.charCodeAt(i);
+      if (c >= 48 && c <= 57) {
+        digits++;
+        i++;
+      } else break;
+    }
+    if (i < len && text.charCodeAt(i) == 46) {
+      i++;
+      while (i < len) {
+        c = text.charCodeAt(i);
+        if (c >= 48 && c <= 57) {
+          digits++;
+          i++;
+        } else break;
+      }
+    }
+    if (digits == 0) return false;
+    if (i < len && (text.charCodeAt(i) == 101 || text.charCodeAt(i) == 69)) {
+      i++;
+      if (i < len && (text.charCodeAt(i) == 43 || text.charCodeAt(i) == 45)) i++;
+      var expDigits = 0;
+      while (i < len) {
+        c = text.charCodeAt(i);
+        if (c >= 48 && c <= 57) {
+          expDigits++;
+          i++;
+        } else break;
+      }
+      if (expDigits == 0) return false;
+    }
+    return i == len;
+  }
   static function numeric(raw:String, line:Int):Float {
-    var n = Float.parse(raw.trim()).unwrapOr(Float.NaN);
-    if (!std.regex.Regex.compile("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$").unwrap()
-      .isMatch(raw.trim())
-      || !Math.isFinite(n)) throw 'DXF invalid number at line $line';
+    var trimmed = raw.trim();
+    var n = Float.parse(trimmed).unwrapOr(Float.NaN);
+    if (!isDxfNumber(trimmed) || !Math.isFinite(n)) throw 'DXF invalid number at line $line';
     return n;
   }
   static function integer(e:Entity, code:Int, fallback:Int):Int {
@@ -242,18 +289,17 @@ class DxfReader {
       }
     }
   }
-  public static function read(source:String, ?options:DxfReadOptions):DxfDocument {
-    if (source == null || source.length > 64000000) throw "DXF input exceeds 64 MB";
+  public static function tryRead(source:String, ?options:DxfReadOptions):Result<DxfDocument, DxfError> {
+    if (source == null || source.length > 64000000) return Err(InvalidDocument("DXF input exceeds 64 MB"));
     var lines = source.split("\n"), pairs:Array<Pair> = [];
     while (lines.length > 0 && lines[lines.length - 1].trim() == "") lines.pop();
-    if (lines.length % 2 != 0) throw "DXF must contain code/value pairs";
+    if (lines.length % 2 != 0) return Err(InvalidDocument("DXF must contain code/value pairs"));
     for (i in 0...(lines.length / 2).toInt()) {
       var codeText = lines[i * 2].trim(), code = (switch Int.parse(codeText.trim()) {
         case Ok(v): v;
         case Err(_): null;
       });
-      if (code == null
-        || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(codeText)) throw 'Invalid DXF group at line ${i*2+1}';
+      if (code == null || !isDigits(codeText)) return Err(InvalidDocument('Invalid DXF group at line ${i*2+1}'));
       pairs.push({code: code, value: lines[i * 2 + 1].trim(), line: i * 2 + 1});
     }
     var cursor = 0;
@@ -273,105 +319,114 @@ class DxfReader {
       blockEntities:Array<Entity> = [],
       units = 0,
       eof = false;
-    while (cursor < pairs.length) {
-      if (pairs[cursor].code == 9 && section == "HEADER") {
-        var variable = pairs[cursor++].value;
-        if (variable == "$INSUNITS" && cursor < pairs.length) {
-          var raw = pairs[cursor++];
-          var n = (switch Int.parse(raw.value.trim()) {
-            case Ok(v): v;
-            case Err(_): null;
-          });
-          if (raw.code != 70 || n == null
-            || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(raw.value)) throw "Invalid $INSUNITS";
-          units = n;
-        } else while (cursor < pairs.length && pairs[cursor].code != 0 && pairs[cursor].code != 9) cursor++;
-        continue;
-      }
-      if (pairs[cursor].code == 999) {
-        cursor++;
-        continue;
-      }
-      var e = record();
-      switch (e.kind) {
-        case "SECTION":
-          section = value(e, 2);
-          if (section == "HEADER") for (i in 0...e.fields.length - 1) if (e.fields[i].code == 9
-            && e.fields[i].value == "$INSUNITS") {
-            var raw = e.fields[i + 1], n = (switch Int.parse(raw.value.trim()) {
+    try {
+      while (cursor < pairs.length) {
+        if (pairs[cursor].code == 9 && section == "HEADER") {
+          var variable = pairs[cursor++].value;
+          if (variable == "$INSUNITS" && cursor < pairs.length) {
+            var raw = pairs[cursor++];
+            var n = (switch Int.parse(raw.value.trim()) {
               case Ok(v): v;
               case Err(_): null;
             });
-            if (raw.code != 70 || n == null
-              || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(raw.value)) throw "Invalid $INSUNITS";
+            if (raw.code != 70 || n == null || !isDigits(raw.value)) return Err(InvalidDocument("Invalid $INSUNITS"));
             units = n;
-          }
-        case "ENDSEC":
-          section = "";
-        case "EOF":
-          eof = true;
-        case "BLOCK":
-          if (section != "BLOCKS" || blockName != null) throw "Malformed DXF BLOCK";
-          blockName = value(e, 2);
-          blockBase = point(e, 10);
-          blockEntities = [];
-        case "ENDBLK":
-          if (blockName == null || blocks.exists(blockName)) throw "Malformed or duplicate DXF BLOCK";
-          blocks.set(blockName, {base: blockBase, entities: blockEntities});
-          blockName = null;
-        case _:
-          if (section != "ENTITIES" && section != "BLOCKS") continue;
-          if (e.kind == "POLYLINE") {
-            while (cursor < pairs.length && pairs[cursor].value == "VERTEX") e.vertices.push(record());
-            if (cursor >= pairs.length || pairs[cursor].value != "SEQEND") throw "DXF POLYLINE lacks SEQEND";
-            record();
-          }
-          if (section == "ENTITIES") entities.push(e);
-          else if (blockName != null) blockEntities.push(e);
+          } else while (cursor < pairs.length && pairs[cursor].code != 0 && pairs[cursor].code != 9) cursor++;
+          continue;
+        }
+        if (pairs[cursor].code == 999) {
+          cursor++;
+          continue;
+        }
+        var e = record();
+        switch (e.kind) {
+          case "SECTION":
+            section = value(e, 2);
+            if (section == "HEADER") for (i in 0...e.fields.length - 1) if (e.fields[i].code == 9
+              && e.fields[i].value == "$INSUNITS") {
+              var raw = e.fields[i + 1], n = (switch Int.parse(raw.value.trim()) {
+                case Ok(v): v;
+                case Err(_): null;
+              });
+              if (raw.code != 70 || n == null || !isDigits(raw.value)) return Err(InvalidDocument("Invalid $INSUNITS"));
+              units = n;
+            }
+          case "ENDSEC":
+            section = "";
+          case "EOF":
+            eof = true;
+          case "BLOCK":
+            if (section != "BLOCKS" || blockName != null) return Err(InvalidDocument("Malformed DXF BLOCK"));
+            blockName = value(e, 2);
+            blockBase = point(e, 10);
+            blockEntities = [];
+          case "ENDBLK":
+            if (blockName == null || blocks.exists(blockName))
+              return Err(InvalidDocument("Malformed or duplicate DXF BLOCK"));
+            blocks.set(blockName, {base: blockBase, entities: blockEntities});
+            blockName = null;
+          case _:
+            if (section != "ENTITIES" && section != "BLOCKS") continue;
+            if (e.kind == "POLYLINE") {
+              while (cursor < pairs.length && pairs[cursor].value == "VERTEX") e.vertices.push(record());
+              if (cursor >= pairs.length || pairs[cursor].value != "SEQEND")
+                return Err(InvalidDocument("DXF POLYLINE lacks SEQEND"));
+              record();
+            }
+            if (section == "ENTITIES") entities.push(e);
+            else if (blockName != null) blockEntities.push(e);
+        }
       }
+      if (!eof || blockName != null) return Err(InvalidDocument("Incomplete DXF document"));
+      var scales:Map<Int, Float> = [
+        1 => 25.4,
+        2 => 304.8,
+        3 => 1609344.0,
+        4 => 1.0,
+        5 => 10.0,
+        6 => 1000.0,
+        7 => 1000000.0,
+        8 => 0.0000254,
+        9 => 0.0254,
+        10 => 914.4,
+        11 => 1e-7,
+        12 => 1e-6,
+        13 => 0.001,
+        14 => 100.0,
+        15 => 10000.0,
+        16 => 100000.0
+      ];
+      var unitOverride = options == null ? null : options.millimetresPerUnit;
+      if (unitOverride == null && units != 0 && !scales.exists(units)) return Err(UnsupportedUnits(units));
+      var scale:Float = 1.0;
+      if (unitOverride != null) scale = unitOverride;
+      else if (units != 0) scale = cast scales.get(units);
+      var tolerance:Float = options == null || options.tolerance == null ? 0.01 : options.tolerance;
+      if (!Math.isFinite(scale) || scale <= 0 || !Math.isFinite(tolerance) || tolerance <= 0)
+        return Err(InvalidDocument("Invalid DXF unit scale or tolerance"));
+      var out:DxfDocument = {
+        curves: [],
+        labels: [],
+        warnings: [],
+        millimetresPerUnit: scale,
+        assumedUnits: units == 0 && unitOverride == null,
+        tolerance: tolerance
+      };
+      expand(out, entities, blocks, {a: scale, b: 0, c: 0, d: scale, x: 0, y: 0}, "0", []);
+      if ([for (w in out.warnings) if (w.startsWith("Unsupported DXF")) w].length > 0
+        && (options == null || options.allowUnsupported != true))
+        return Err(UnsupportedContent(out.warnings.join("; ")));
+      return Ok(out);
+    } catch (error:Exception) {
+      return Err(InvalidDocument(error.message));
     }
-    if (!eof || blockName != null) throw "Incomplete DXF document";
-    var scales:Map<Int, Float> = [
-      1 => 25.4,
-      2 => 304.8,
-      3 => 1609344.0,
-      4 => 1.0,
-      5 => 10.0,
-      6 => 1000.0,
-      7 => 1000000.0,
-      8 => 0.0000254,
-      9 => 0.0254,
-      10 => 914.4,
-      11 => 1e-7,
-      12 => 1e-6,
-      13 => 0.001,
-      14 => 100.0,
-      15 => 10000.0,
-      16 => 100000.0
-    ];
-    var unitOverride = options == null ? null : options.millimetresPerUnit;
-    if (unitOverride == null
-      && units != 0 && !scales.exists(units)) throw 'Unsupported DXF unit code $units; supply millimetresPerUnit';
-    var scale:Float = 1.0;
-    if (unitOverride != null) scale = unitOverride;
-    else if (units != 0) scale = cast scales.get(units);
-    var tolerance:Float = options == null || options.tolerance == null ? 0.01 : options.tolerance;
-    if (!Math.isFinite(scale)
-      || scale <= 0 || !Math.isFinite(tolerance) || tolerance <= 0) throw "Invalid DXF unit scale or tolerance";
-    var out:DxfDocument = {
-      curves: [],
-      labels: [],
-      warnings: [],
-      millimetresPerUnit: scale,
-      assumedUnits: units == 0 && unitOverride == null,
-      tolerance: tolerance
-    };
-    expand(out, entities, blocks, {a: scale, b: 0, c: 0, d: scale, x: 0, y: 0}, "0", []);
-    if ([for (w in out.warnings) if (w.startsWith("Unsupported DXF")) w].length > 0
-      && (options == null || options.allowUnsupported != true)) throw out.warnings.join("; ");
-    return out;
   }
-  public static function drawing(document:DxfDocument):Drawing2D {
+  public static function read(source:String, ?options:DxfReadOptions):DxfDocument return switch tryRead(source,
+    options) {
+      case Ok(doc): doc;
+      case Err(error): throw DxfErrors.format(error);
+    };
+  public static function tryDrawing(document:DxfDocument):Result<Drawing2D, DxfError> {
     function layer(name:String):DrawingLayer return switch (name) {
       case "OUTLINE":
         Outline;
@@ -388,9 +443,13 @@ class DxfReader {
     };
     var entities:Array<DrawingEntity> = [for (curve in document.curves) Curve(layer(curve.layer), curve.segment)];
     for (label in document.labels) {
-      if (Math.abs(label.angle) > 1e-10) throw "Drawing2D cannot represent rotated DXF text";
+      if (Math.abs(label.angle) > 1e-10) return Err(UnsupportedContent("Drawing2D cannot represent rotated DXF text"));
       entities.push(Label(layer(label.layer), label.position, label.height, label.text));
     }
-    return new Drawing2D(entities);
+    return Ok(new Drawing2D(entities));
   }
+  public static function drawing(document:DxfDocument):Drawing2D return switch tryDrawing(document) {
+    case Ok(drawing): drawing;
+    case Err(error): throw DxfErrors.format(error);
+  };
 }

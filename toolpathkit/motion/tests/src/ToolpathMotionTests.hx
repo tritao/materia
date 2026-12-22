@@ -395,7 +395,40 @@ class ToolpathMotionTests {
     }
     printerLowering(origin);
     extruderLowering(origin);
-    println("ToolpathKit Motion tests passed (23 assertions)");
+    var lowering = new toolpathkit.motion.ToolpathLowering(new MachineBinding("work",
+      "x",
+      "y",
+      "z",
+      0.25,
+      new toolpathkit.motion.ToolpathChannels("")));
+    switch lowering.tryLower([
+      ToolpathOp.Move(Cut, PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.05, 0.0, origin)
+    ]) {
+      case Ok(res):
+        if (res.program == null) throw "expected lowered program";
+      case Err(err):
+        throw 'unexpected tryLower error: $err';
+    }
+    switch lowering.tryLower([
+      ToolpathOp.MachineMove(Cut, PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.05, 0.0, origin)
+    ]) {
+      case Err(UnprojectedMachineMove(_)):
+      case other:
+        throw 'expected UnprojectedMachineMove, got $other';
+    }
+    switch lowering.tryLower([
+      ToolpathOp.Move(Cut,
+        PathGeometry.Ruled(PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)),
+        PathGeometry.Line(new Vec3(0, 0, 0.01), new Vec3(0.01, 0, 0.01))),
+        0.05,
+        0.0,
+        origin)
+    ]) {
+      case Err(MissingWireBinding(_)):
+      case other:
+        throw 'expected MissingWireBinding, got $other';
+    }
+    println("ToolpathKit Motion tests passed (26 assertions)");
     println('Toolpath accuracy tests passed (${ToolpathAccuracyTests.run()} assertions)');
     MachiningRunTests.run();
     ToolpathScenarioTests.main();

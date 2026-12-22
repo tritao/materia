@@ -1,4 +1,5 @@
 import cadkit.drawing.*;
+import cadkit.drawing.DxfError.DxfErrors;
 import cadkit.drawing.DxfReader.DxfCurve;
 import cadkit.sheetmetal.*;
 import spatialkit.Vec2;
@@ -172,6 +173,27 @@ class DxfImportChecks {
       "explicit diagnostic mode reports unsupported geometry");
     rejects(() -> Dxf.read(document('0\nLINE\n10\n0\n20\n0\n11\n1\n21\n1\n31\n2\n')),
       "nonplanar sheet geometry refused");
+    switch Dxf.tryRead(document('0\nLINE\n8\nCUT\n10\n0\n20\n0\n11\n10\n21\n0\n')) {
+      case Ok(doc):
+        check(doc.curves.length == 1, "Dxf.tryRead decodes valid line");
+        switch DxfReader.tryDrawing(doc) {
+          case Ok(drw): check(drw.entities().length == 1, "DxfReader.tryDrawing converts valid doc");
+          case Err(err): throw 'unexpected tryDrawing error: ${DxfErrors.format(err)}';
+        }
+      case Err(err): throw 'unexpected tryRead error: ${DxfErrors.format(err)}';
+    }
+    switch Dxf.tryRead(document("", "9\n$INSUNITS\n70\n999\n")) {
+      case Err(UnsupportedUnits(999)):
+      case other: throw 'expected UnsupportedUnits(999), got $other';
+    }
+    switch Dxf.tryRead(document('0\nELLIPSE\n')) {
+      case Err(UnsupportedContent(_)):
+      case other: throw 'expected UnsupportedContent, got $other';
+    }
+    switch Dxf.tryRead("0\n") {
+      case Err(InvalidDocument(_)):
+      case other: throw 'expected InvalidDocument, got $other';
+    }
     println('DXF import checks passed ($assertions assertions)');
   }
   static function main():Void run();
