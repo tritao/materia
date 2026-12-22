@@ -432,6 +432,7 @@ private:
         /** Preserve the interrupted homing bounds after its queue is cleared. */
         bool stop_ramp_homing = false;
         void reset() noexcept;
+        void copy_active_from(const ControlState &src, uint32_t joint_count, uint32_t channel_count);
     };
 
     struct QueuedCommand {
@@ -514,11 +515,16 @@ private:
     bool externally_driven_ = false;
     uint64_t last_command_sequence_ = 0;
     rk_robot_state state_backup_{};
-    // apply_pending_commands' working copies, kept off the stack (about 17 KiB each); guarded by owner_mutex_.
+    // apply_pending_commands' / publish_sample_impl's working copies, kept off the stack
+    // (about 17-20 KiB each); guarded by owner_mutex_.
     rk_robot_state owner_state_{};
     rk_robot_state owner_target_state_{};
+    rk_robot_state owner_sample_state_{};
     rk_robot_command owner_output_{};
+    rk_robot_command owner_endpoint_output_{};
     rk_robot_command owner_scratch_command_{};
+    uint32_t owner_output_dirty_targets_ = 0;
+    uint32_t owner_endpoint_output_dirty_targets_ = 0;
     ControlState control_{};
     std::deque<rk_event_record> event_records_;
     bool event_records_overflow_ = false;
