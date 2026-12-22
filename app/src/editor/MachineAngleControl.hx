@@ -109,7 +109,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
     node.enabled = enabled;
     var wrapped = minimum == null && maximum == null;
     var displayed = wrapped ? app.MachineControlModel.wrapDegrees(control.value) : control.value;
-    node.semantics = new Semantics(AccessibilityRole.Slider, label:, value: Std.string(displayed) + " degrees",
+    node.semantics = new Semantics(AccessibilityRole.Slider, label:, value: '$displayed' + " degrees",
       states: enabled ? AccessibilityState.empty() : AccessibilityState.Disabled,
       actions: AccessibilityAction.Increment | AccessibilityAction.Decrement | AccessibilityAction.SetValue,
       numericValue: displayed, numericMinimum: wrapped ? 0 : minimum == null ? control.value - 360 : minimum,
@@ -220,7 +220,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       } else {
         canvas.fillRoundedRect(new Rect(0, 0, bounds.width, bounds.height), 5, tokens.surfaceSunken);
         var ticks = new PathBuilder(), offset = ((control.value % 15) + 15) % 15;
-        for (i in -1...Std.int(bounds.width / 15) + 2) {
+        for (i in -1...(bounds.width / 15).toInt() + 2) {
           var x = i * 15 - offset;
           if (x > 0 && x < bounds.width) ticks.moveTo(x, 12).lineTo(x, 24);
         }

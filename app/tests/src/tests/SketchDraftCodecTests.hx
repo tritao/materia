@@ -13,10 +13,10 @@ class SketchDraftCodecTests {
   public static function main():Int {
     try {
       run();
-      Sys.println("Sketch draft codec tests passed");
+      println("Sketch draft codec tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Sketch draft codec tests failed: $error');
+      println('Sketch draft codec tests failed: $error');
       return 1;
     }
   }

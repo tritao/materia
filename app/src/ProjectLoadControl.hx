@@ -12,8 +12,8 @@ class ProjectLoadControl {
 
   final mutex:Mutex = new Mutex();
   var phaseText:String = "Starting";
-  final startedAt:Float = Sys.time();
-  var phaseStartedAt:Float = Sys.time();
+  final startedAt:Float = std.time.Clock.unixTime();
+  var phaseStartedAt:Float = std.time.Clock.unixTime();
   var measurements:Array<{name:String, milliseconds:Float}> = [];
   var timings:Array<{phase:String, milliseconds:Float}> = [];
   var cancelRequested:Bool = false;
@@ -23,7 +23,7 @@ class ProjectLoadControl {
 
   public function phase(text:String):Void {
     mutex.acquire();
-    var now = Sys.time();
+    var now = std.time.Clock.unixTime();
     timings.push({phase: phaseText, milliseconds: (now - phaseStartedAt) * 1000.0});
     phaseStartedAt = now;
     phaseText = text;
@@ -39,10 +39,10 @@ class ProjectLoadControl {
   public function profile():Dynamic {
     mutex.acquire();
     var values = timings.copy();
-    values.push({phase: phaseText, milliseconds: (Sys.time() - phaseStartedAt) * 1000.0});
+    values.push({phase: phaseText, milliseconds: (std.time.Clock.unixTime() - phaseStartedAt) * 1000.0});
     var work = measurements.copy();
     mutex.release();
-    return {measurements: work, totalMilliseconds: (Sys.time() - startedAt) * 1000.0, phases: values};
+    return {measurements: work, totalMilliseconds: (std.time.Clock.unixTime() - startedAt) * 1000.0, phases: values};
   }
 
   public function currentPhase():String {

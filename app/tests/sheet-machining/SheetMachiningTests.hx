@@ -80,13 +80,13 @@ class SheetMachiningTests {
     var target = loaded.targets[0];
     check(target.id == "door" && target.stock == "blank", "per-part identity and stock association survive loading");
     var found = false;
-    for (i in 0...Std.int(target.positions.length / 3)) if (Math.abs(target.positions[i * 3] - 0.1) < 1e-10
+    for (i in 0...(target.positions.length / 3).toInt()) if (Math.abs(target.positions[i * 3] - 0.1) < 1e-10
       && Math.abs(target.positions[i * 3 + 1] - 0.201) < 1e-10
       && Math.abs(target.positions[i * 3 + 2] - 0.3) < 1e-10) found = true;
     check(found, "target rotation acts after CAD-to-SI scaling and before SI translation");
     check(ProjectScenePreparation.components(artifact).length == 1
       && ProjectScenePreparation.components(artifact)[0].id == "raw",
       "host and browser prepare physical components without target bodies");
-    Sys.println('Sheet machining checks passed ($assertions assertions)');
+    println('Sheet machining checks passed ($assertions assertions)');
   }
 }

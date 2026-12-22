@@ -67,7 +67,10 @@ class PartHistories {
         entry.original.set(feature.id, original);
       }
       var hash = feature.id.lastIndexOf("#");
-      var id = hash < 0 ? null : Std.parseInt(feature.id.substr(hash + 1));
+      var id = hash < 0 ? null : (switch Int.parse(feature.id.substr(hash + 1).trim()) {
+        case Ok(v): (v:Null<Int>);
+        case Err(_): null;
+      });
       var row = id == null ? null : rows.get(id);
       if (document.rollbackIndex < 0) {
         feature.label = original.label;

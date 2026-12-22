@@ -16,7 +16,7 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
   public static function main():Void {
     var editor = new app.Main.ReferenceEditorApp();
     var session = editor.session;
-    var fixture = "/tmp/materia-object-name-fixture-" + Std.random(1000000000) + ".mtrg";
+    var fixture = "/tmp/materia-object-name-fixture-" + std.random.Random.fromEntropy().int(1000000000) + ".mtrg";
     try {
       var vertices = std.bytes.Bytes.alloc(96), normals = std.bytes.Bytes.alloc(96);
       var indices = std.bytes.Bytes.alloc(48);
@@ -141,6 +141,6 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
       if (std.fs.Files.metadata(fixture).isOk()) std.fs.Files.delete(fixture).unwrap();
       throw error;
     }
-    Sys.println('Object names: $assertions assertions passed');
+    println('Object names: $assertions assertions passed');
   }
 }

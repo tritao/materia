@@ -27,10 +27,10 @@ import std.json.Json;
   public static function main():Int {
     try {
       TestPaths.fromRepository(run);
-      Sys.println("Mission jobs: presets, persistence, shared views, failure and simulation lock passed");
+      println("Mission jobs: presets, persistence, shared views, failure and simulation lock passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println("Mission jobs failed: " + error);
+      println("Mission jobs failed: " + error);
       return 1;
     }
   }
@@ -70,7 +70,7 @@ import std.json.Json;
     check(ProjectVariants.entrypoint({defaultEntrypoint: "plain"}, null) == "plain",
       "a project without variants opens its default entrypoint");
 
-    var directory = "build/mission-jobs-" + Std.random(100000000);
+    var directory = "build/mission-jobs-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
     // A source that can be inspected but cannot build exercises replacement failure without invoking a compiler.
     Reflect.setField(root, "build", {system: "haxeon", manifest: "missing-haxeon.json"});
@@ -118,10 +118,10 @@ import std.json.Json;
     check(controller.isLoading() && !controller.snapshot().switchAllowed, "job preparation locks switching");
     check(editor.session.document == originalDocument && editor.session.projectVariant == "single-seam",
       "loading retains the installed scene");
-    var deadline = Sys.time() + 10.0;
-    while (controller.isLoading() && Sys.time() < deadline) {
+    var deadline = std.time.Clock.unixTime() + 10.0;
+    while (controller.isLoading() && std.time.Clock.unixTime() < deadline) {
       controller.tick();
-      Sys.sleep(0.005);
+      std.time.Clock.sleep(0.005);
     }
     check(!controller.isLoading() && controller.snapshot().error != null, "failed preparation is reported");
     check(editor.session.document == originalDocument && editor.session.projectVariant == "single-seam",
@@ -141,7 +141,7 @@ import std.json.Json;
     fonts.dispose();
     std.fs.Files.delete(saved).unwrap();
     std.fs.Files.delete(source).unwrap();
-    if (Sys.getEnv("MISSION_JOBS_INTEGRATION") == "1") integration(manifest, directory);
+    if (std.process.Environment.variable("MISSION_JOBS_INTEGRATION") == "1") integration(manifest, directory);
   }
 
   static function integration(manifest:String, directory:String):Void {
@@ -154,10 +154,10 @@ import std.json.Json;
     var originalMission = CanonicalJson.write(editor.session.missions[0]);
     editor.projectVariants.select("multipass");
     check(editor.session.document == original, "real job retains current document during preparation");
-    var deadline = Sys.time() + 240.0;
-    while (editor.projectVariants.isLoading() && Sys.time() < deadline) {
+    var deadline = std.time.Clock.unixTime() + 240.0;
+    while (editor.projectVariants.isLoading() && std.time.Clock.unixTime() < deadline) {
       editor.tick();
-      Sys.sleep(0.01);
+      std.time.Clock.sleep(0.01);
     }
     check(!editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null,
       "real job replacement succeeds: " + editor.projectVariants.snapshot().error);
@@ -173,6 +173,6 @@ import std.json.Json;
       "reopening saved document regenerates the selected job");
     editor.dispose();
     std.fs.Files.delete(file).unwrap();
-    Sys.println("Real welding job switch and saved-document reopen passed");
+    println("Real welding job switch and saved-document reopen passed");
   }
 }

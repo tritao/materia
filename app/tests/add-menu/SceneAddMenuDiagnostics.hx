@@ -43,10 +43,10 @@ class SceneAddMenuDiagnostics {
   /** Capture the real popup in an isolated temporary workspace, in either theme. */
   static function capture():Int {
     var options = new haxeon.ui.host.UiHostOptions();
-    var dark = Sys.args().indexOf("--dark") >= 0;
-    var output = "/tmp/materia-add-menu-" + (dark ? "dark-" : "light-") + Sys.getPid();
+    var dark = std.process.Environment.arguments().indexOf("--dark") >= 0;
+    var output = "/tmp/materia-add-menu-" + (dark ? "dark-" : "light-") + std.process.Environment.id();
     std.fs.Files.createDirectory(output).unwrap();
-    options.title = "Materia Add menu capture " + Sys.getPid();
+    options.title = "Materia Add menu capture " + std.process.Environment.id();
     options.width = 1000;
     options.height = 650;
     var app:Null<ReferenceEditorApp> = null;
@@ -66,8 +66,9 @@ class SceneAddMenuDiagnostics {
           return;
         }
         var screenshot = output + "/frame.png";
-        if (Sys.command("import", ["-window", options.title, screenshot]) != 0) throw "Menu screenshot failed";
-        Sys.println("Menu screenshot: " + screenshot);
+        if (!new std.process.Command("import").args(["-window", options.title, screenshot]).status().unwrap()
+          .succeeded()) throw "Menu screenshot failed";
+        println("Menu screenshot: " + screenshot);
         var context = host;
         if (context != null) context.requestClose();
         return;
@@ -93,16 +94,16 @@ class SceneAddMenuDiagnostics {
     return 0;
   }
   public static function main():Int {
-    if (Sys.args().indexOf("--capture-menu") >= 0) return capture();
+    if (std.process.Environment.arguments().indexOf("--capture-menu") >= 0) return capture();
     var runtime = Runtime.start();
-    var rootDir = Sys.getCwd();
+    var rootDir = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(rootDir + "/app/src/Main.hx").isOk()) rootDir =
       ({var _p = std.fs.Path.of(rootDir).parent();
     _p == null ? "" : _p.toString();
     });
     var fonts = FontCollection.create();
     fonts.add(cast(rootDir + "/haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
-    var output = "/tmp/materia-add-menu-" + Sys.getPid();
+    var output = "/tmp/materia-add-menu-" + std.process.Environment.id();
     std.fs.Files.createDirectory(output).unwrap();
     var rows:Array<Dynamic> = [];
     for (size in [[1320.0, 900.0], [1000.0, 650.0], [1920.0, 1080.0]]) {
@@ -128,16 +129,16 @@ class SceneAddMenuDiagnostics {
           var before = editor.hierarchyAddVisible;
           var path = editor.ui.events.hitTestPath(x, y);
           var hits = [for (node in path) node.semantics == null ? node.styleType : node.semantics.label];
-          var t0 = Sys.time();
+          var t0 = std.time.Clock.unixTime();
           editor.ui.pointerDown(x, y, 0);
-          var t1 = Sys.time();
+          var t1 = std.time.Clock.unixTime();
           if (mode == "split-press") editor.submit(frame);
-          var t2 = Sys.time();
+          var t2 = std.time.Clock.unixTime();
           editor.ui.pointerUp(x, y, 0);
-          var t3 = Sys.time();
+          var t3 = std.time.Clock.unixTime();
           var submitted = mode != "burst" || index % 2 == 1;
           if (submitted) root = editor.submit(frame);
-          var t4 = Sys.time();
+          var t4 = std.time.Clock.unixTime();
           var metrics = editor.ui.frameMetrics;
           var row = {
             size: size,
@@ -198,14 +199,14 @@ class SceneAddMenuDiagnostics {
             }
           }
           rows.push(row);
-          Sys.println(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(row)));
+          println(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(row)));
         }
       }
       editor.dispose();
     }
     std.fs.Files.writeText(output + "/measurements.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(rows))).unwrap();
-    Sys.println('Scene Add: ${rows.length} clicks passed; measurements: $output/measurements.json');
+    println('Scene Add: ${rows.length} clicks passed; measurements: $output/measurements.json');
     fonts.dispose();
     runtime.dispose();
     return 0;

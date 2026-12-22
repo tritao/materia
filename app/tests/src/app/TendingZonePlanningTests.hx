@@ -87,7 +87,7 @@ class TendingZonePlanningTests {
       // Other field feedback and the valve/cylinder/contact simulation stay live.
       var physical:Simulation = @:privateAccess app.simulation;
       for (observer in physical.stepObservers.copy())
-        if (Std.isOfType(observer.observer, SimulatedRobotZoneAdapter)) physical.removeStepObserver(observer.id);
+        if ((observer.observer is SimulatedRobotZoneAdapter)) physical.removeStepObserver(observer.id);
       var scanner = cnc.interfaceSensorIds.robotZone;
       var sequence = Int64.ofInt(1);
       for (frame in runtime.snapshot().sensors.toArray()) if (frame.sensorId == scanner)
@@ -108,7 +108,7 @@ class TendingZonePlanningTests {
         5);
       ProjectSourceTestSupport.check(cnc.interfaceAlarm == cnckit.controller.RobotInterfaceAlarm.RobotInZone,
         "Reopening does not clear the intrusion alarm or restart closing");
-      Sys.println('tending door intrusion: reversed in <=0.1 s, additional closure ${(entered - least) * 1000} mm, reopened with alarm latched');
+      println('tending door intrusion: reversed in <=0.1 s, additional closure ${(entered - least) * 1000} mm, reopened with alarm latched');
     } catch (error:Dynamic) {
       cell.simulation.dispose();
       cell.session.dispose();

@@ -24,7 +24,7 @@ class ProjectLoadJob {
 
   public function new(projectPath:String, ?variantId:String, ?loadControl:ProjectLoadControl) {
     control = loadControl == null ? new ProjectLoadControl() : loadControl;
-    startedAt = Sys.time();
+    startedAt = std.time.Clock.unixTime();
     var self = this;
     #if wasm
     try {
@@ -59,7 +59,7 @@ class ProjectLoadJob {
         self.finished = true;
       });
     } catch (error:Dynamic) {
-      failure = Std.string(error);
+      failure = '$error';
       finished = true;
     }
     #else
@@ -67,7 +67,7 @@ class ProjectLoadJob {
       var loaded:Null<GeneratedAssemblyScene> = null;
       var problem:Null<String> = null;
       try loaded = ProjectSourceLoader.load(projectPath,
-        null, self.control, variantId) catch (error:Dynamic) problem = Std.string(error);
+        null, self.control, variantId) catch (error:Dynamic) problem = '$error';
       self.control.phase("Waiting for the editor");
       self.mutex.acquire();
       self.result = loaded;
@@ -118,7 +118,7 @@ class ProjectLoadJob {
         control,
         response.data,
         true);
-    } catch (error:Dynamic) failure = Std.string(error);
+    } catch (error:Dynamic) failure = '$error';
     MateriaWebFiles.materia_worker_cancel(workerId);
     artifactBytes = null;
     control.detach();
@@ -128,7 +128,7 @@ class ProjectLoadJob {
 
   public function wasCancelled():Bool return control.isCancelled() || failure == ProjectLoadControl.CANCELLED;
 
-  public function elapsedSeconds():Float return Sys.time() - startedAt;
+  public function elapsedSeconds():Float return std.time.Clock.unixTime() - startedAt;
 
   /** The loaded scene, or throws the worker's failure. Call only after isFinished(). */
   public function take():GeneratedAssemblyScene {

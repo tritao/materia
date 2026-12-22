@@ -90,20 +90,20 @@ class ScrewdriverSimulationTests {
     check(!process.ready() && device.held && !device.running, "Device safe retains vacuum on a commanded stop");
     device.feedback.result = ScrewdriverContract.CROSS_THREAD;
     check(process.fault() == "screwdriver: cross-thread", "Hardware and simulation share result diagnostics");
-    Sys.println('Screwdriver simulation: $count checks passed on MuJoCo and the test backend');
+    println('Screwdriver simulation: $count checks passed on MuJoCo and the test backend');
     count = 0;
     for (backend in [SimulationSpace.DETERMINISTIC, SimulationSpace.MUJOCO]) {
       runTransport(backend, true, false, false);
       runTransport(backend, true, true, false);
       runTransport(backend, true, false, false, true);
     }
-    Sys.println('Screwdriver retained engagement: $count checks passed on both backends');
+    println('Screwdriver retained engagement: $count checks passed on both backends');
     count = 0;
     for (backend in [SimulationSpace.DETERMINISTIC, SimulationSpace.MUJOCO]) runTransport(backend, true, false, true);
-    Sys.println('Screwdriver head-seat continuation: $count checks passed on both backends');
+    println('Screwdriver head-seat continuation: $count checks passed on both backends');
     count = 0;
     runTransport(SimulationSpace.MUJOCO, false, false, false, false, true);
-    Sys.println('Screwdriver physical-thread safety continuation: $count checks passed');
+    println('Screwdriver physical-thread safety continuation: $count checks passed');
   }
   // Exercise the process travel computed at a tilted thread entry, then the actual
   // seated-pose correction. A 20 mm lever arm at 0.0004 rad leaves 1.6 nm if only
@@ -356,7 +356,7 @@ class ScrewdriverSimulationTests {
       var carried = harness.simulation.objectPose(screw);
       check(Math.abs(carried.x - 0.01) < 0.0001
         && Math.abs(carried.z - pickupBody.z) < 0.00001 && observer.reading().strokeMm == 0,
-        'The screw follows the physical bit halfway to the hole without being pinned to the work (backend $backend, body ${materia.project.CanonicalJson.write(carried)}, reading ${materia.project.CanonicalJson.write(observer.reading())}, q ${materia.project.CanonicalJson.write(runtime.snapshot().q.toArray())}, safety ${runtime.snapshot().safety}, fault ${runtime.snapshot().faultCode}, program ${Std.string(runtime.channelValue("program"))}, vacuum ${Std.string(runtime.channelValue("vacuum"))})');
+        'The screw follows the physical bit halfway to the hole without being pinned to the work (backend $backend, body ${materia.project.CanonicalJson.write(carried)}, reading ${materia.project.CanonicalJson.write(observer.reading())}, q ${materia.project.CanonicalJson.write(runtime.snapshot().q.toArray())}, safety ${runtime.snapshot().safety}, fault ${runtime.snapshot().faultCode}, program ${runtime.channelValue("program")}, vacuum ${runtime.channelValue("vacuum")})');
       runtime.submitPosition(0, 0.02, 2);
       for (_ in 0...1000) if (Math.abs(runtime.snapshot().q.get(0) - 0.02) > 1e-5) step();
       step();
@@ -648,8 +648,8 @@ class ScrewdriverSimulationTests {
       var adapter = new RuntimeRobotAdapter("screw-sensor-probe",
         runtime,
         "Screw sensor probe",
-        [for (link in model.links) Std.string(link.id)],
-        [for (joint in model.joints) Std.string(joint.id)]);
+        [for (link in model.links) '${link.id}'],
+        [for (joint in model.joints) '${joint.id}']);
       var state = adapter.snapshot();
       var localization = new robotkit.simulation.SimulationTruthLocalization(harness.simulation, 0);
       var located = localization.update(state);
@@ -875,7 +875,7 @@ class ScrewdriverSimulationTests {
         harness.step();
         check(observer.welded() && observer.carried() == screw,
           'The weld holds through arm-owned steps (backend $backend, step $index, carriage '
-          + '${Std.string(@:privateAccess observer.carriage)}, vacuum ${runtime.channelValue("vacuum")}, '
+          + '${@:privateAccess observer.carriage}, vacuum ${runtime.channelValue("vacuum")}, '
           + 'reading ${materia.project.CanonicalJson.write(observer.reading())}, safety ${runtime.snapshot().safety}, '
           + 'fault ${runtime.snapshot().faultCode}, screw ${materia.project.CanonicalJson.write(harness.simulation.objectPose(screw))})');
       }

@@ -101,6 +101,6 @@ class SheetMaterialIntegrationTests {
   }
   static function main():Void {
     run();
-    Sys.println("Sheet material integration tests passed");
+    println("Sheet material integration tests passed");
   }
 }

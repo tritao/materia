@@ -140,6 +140,6 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     ui.dispose();
     scene.dispose();
     fonts.dispose();
-    Sys.println('Scene tree selection: $assertions assertions passed');
+    println('Scene tree selection: $assertions assertions passed');
   }
 }

@@ -83,16 +83,15 @@ class MateriaProjectRunner {
     var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap());
     var reference:Dynamic = Reflect.field(root, "robotMotions");
     if (reference == null) return null;
-    if (!Std.isOfType(reference,
-      String) || reference.trim().length == 0) throw 'Project field "robotMotions" must name a file';
+    if (!(reference is String) || reference.trim().length == 0) throw 'Project field "robotMotions" must name a file';
     var file = resolveProjectPath(directory(manifestPath), reference);
     if (!std.fs.Files.metadata(file).isOk() || (switch std.fs.Files.metadata(file) {
       case Ok(_m): _m.isDirectory();
       case Err(_): false;
     })) throw 'Project robot motion file not found: $file';
     var document:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(file).unwrap());
-    if (Reflect.field(document, "version") != 1 || !Std.isOfType(Reflect.field(document,
-      "tracks"), Array)) throw "Unsupported project robot motion file";
+    if (Reflect.field(document, "version") != 1 || !(Reflect.field(document,
+      "tracks") is Array)) throw "Unsupported project robot motion file";
     return document;
   }
 
@@ -104,9 +103,9 @@ class MateriaProjectRunner {
     var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap());
     var listed:Dynamic = Reflect.field(root, "dynamicParts");
     if (listed == null) return;
-    if (!Std.isOfType(listed, Array)) throw 'Project field "dynamicParts" must be a list of part ids';
+    if (!(listed is Array)) throw 'Project field "dynamicParts" must be a list of part ids';
     for (id in (cast listed:Array<Dynamic>)) {
-      if (!Std.isOfType(id, String)) throw 'Project field "dynamicParts" must be a list of part ids';
+      if (!(id is String)) throw 'Project field "dynamicParts" must be a list of part ids';
       var found = false;
       for (record in scene.objects) if (record.id == "project:" + id) {
         record.dynamicBody = true;
@@ -161,7 +160,7 @@ class MateriaProjectRunner {
     var projectRoot = directory(manifestPath), root:Dynamic;
     try root = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap()) catch (error:Dynamic)
       throw "Could not parse Materia project "
-      + manifestPath + ": " + Std.string(error);
+      + manifestPath + ": " + '$error';
     if (fieldText(root,
       "format") != "materia.project" || fieldInt(root, "version") != 1) throw "Unsupported Materia project format";
     var build = field(root, "build");
@@ -206,14 +205,15 @@ class MateriaProjectRunner {
     var stored = store == null || key == null ? null : readCachedArtifact(store, key, control);
     if (stored != null && !DiskStore.verifying()) return stored;
     var temporaryRoot =
-      Environment.temporaryDirectory().join("materia-project-" + Environment.id() + "-" + Std.random(1000000000));
+      Environment.temporaryDirectory().join("materia-project-" + Environment.id() + "-"
+      + std.random.Random.fromEntropy().int(1000000000));
     check(Files.createDirectory(temporaryRoot), "Could not create " + temporaryRoot);
     var artifactFile = temporaryRoot.join("preview.mtrg"),
       documentFile = temporaryRoot.join("document.json"),
       readsFile = temporaryRoot.join("reads.json");
     var records:Bytes;
     try {
-      Sys.println("Materia project: executing its entrypoint");
+      println("Materia project: executing its entrypoint");
       if (control != null) control.phase("Running the project");
       var arguments = [artifactFile.toString()];
       if (recipeDocument != null) {
@@ -231,7 +231,7 @@ class MateriaProjectRunner {
       };
       if (size > MAX_OUTPUT_BYTES) throw "Project geometry preview exceeds the 150 MB limit";
       var result = readBytes(artifactFile);
-      Sys.println('Materia project: received binary geometry artifact (${result.length} bytes)');
+      println('Materia project: received binary geometry artifact (${result.length} bytes)');
       if (control != null) control.phase("Reading the geometry");
       SceneArtifact.decodeView(result);
       records = result;
@@ -278,7 +278,7 @@ class MateriaProjectRunner {
       manifestPath.toString(),
       module,
       functionName,
-      Std.string(documentInput)
+      '$documentInput'
     ].join("\n"))).toHex());
     var config:Dynamic = {
       version: 1,
@@ -455,10 +455,10 @@ class MateriaProjectRunner {
     // The output is only as good as the files it was made from: a missing list, or any file changed, regenerates it.
     var reads = store.read(readsKey(key));
     if (reads == null || !std.build.InputFiles.unchanged(reads.toString())) {
-      Sys.println("Materia project: its generator's input files changed; regenerating");
+      println("Materia project: its generator's input files changed; regenerating");
       return null;
     }
-    Sys.println("Materia project: reused its generated artifact");
+    println("Materia project: reused its generated artifact");
     return cached;
   }
 
@@ -655,7 +655,8 @@ class MateriaProjectRunner {
 
   /** The haxeon command of the checkout's SDK (`haxeon/out/sdk`, which the native build makes), which builds projects. */
   public static function haxeonCommand():Path {
-    var command = installationRoot().join("haxeon/out/sdk/bin/haxeon" + (Sys.systemName() == "Windows" ? ".exe" : ""));
+    var command = installationRoot().join("haxeon/out/sdk/bin/haxeon"
+      + (std.process.Environment.operatingSystem() == std.process.OperatingSystem.Windows ? ".exe" : ""));
     if (!isFile(command)) throw 'The checkout has no Haxeon SDK ($command); run haxeon/scripts/build-native.sh';
     return command;
   }
@@ -695,7 +696,7 @@ class MateriaProjectRunner {
 
   static function fieldText(value:Dynamic, name:String):String {
     var result:Dynamic = field(value, name);
-    if (!Std.isOfType(result, String)) throw 'Project field "$name" must be non-empty text';
+    if (!(result is String)) throw 'Project field "$name" must be non-empty text';
     var text:String = result;
     if (text.trim().length == 0) throw 'Project field "$name" must be non-empty text';
     return text;
@@ -703,7 +704,7 @@ class MateriaProjectRunner {
 
   static function fieldInt(value:Dynamic, name:String):Int {
     var result:Dynamic = field(value, name);
-    if (!Std.isOfType(result, Int)) throw 'Project field "$name" must be an integer';
+    if (!(result is Int)) throw 'Project field "$name" must be an integer';
     var number:Int = result;
     return number;
   }

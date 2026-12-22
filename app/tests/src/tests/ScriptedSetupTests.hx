@@ -37,10 +37,10 @@ class ScriptedSetupTests {
   public static function main():Int {
     try {
       run();
-      Sys.println("Scripted setup tests passed");
+      println("Scripted setup tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println("Scripted setup tests failed: " + Std.string(error));
+      println("Scripted setup tests failed: " + '$error');
       return 1;
     }
   }
@@ -106,7 +106,7 @@ class ScriptedSetupTests {
       "origin is reported per property");
 
     if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
-    var directory = "build/scripted-setup-" + Std.random(100000000);
+    var directory = "build/scripted-setup-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
     var path = directory + "/scene.materia";
     session.save(path);
@@ -227,8 +227,8 @@ class ScriptedSetupTests {
         "the same behavior consumes replay observations without altering historical commands");
       replay.close();
     }
-    var keepRecording = Sys.getEnv("MATERIA_KEEP_SCRIPT_MCAP") == "1";
-    if (keepRecording) Sys.println("Materia scripted MCAP fixture: " + recordingPath);
+    var keepRecording = std.process.Environment.variable("MATERIA_KEEP_SCRIPT_MCAP") == "1";
+    if (keepRecording) println("Materia scripted MCAP fixture: " + recordingPath);
     else {
       std.fs.Files.delete(recordingPath).unwrap();
       var recordingStatusPath = recordingPath + ".incomplete.status";
@@ -252,7 +252,7 @@ class ScriptedSetupTests {
     reopened.dispose();
     session.dispose();
     inspectorInteraction(directory);
-    if (!keepRecording && Sys.getEnv("MATERIA_KEEP_INSPECTOR_WORKSPACE") != "1")
+    if (!keepRecording && std.process.Environment.variable("MATERIA_KEEP_INSPECTOR_WORKSPACE") != "1")
       switch std.fs.Files.removeTree(std.fs.Path.of(directory)) {
         case Ok(_):
         case Err(error): throw 'Could not remove $directory: $error';
@@ -302,11 +302,11 @@ class ScriptedSetupTests {
       "inspector changes one scripted sensor rate");
     click(editor, frame, "Apply");
     // Apply prepares on a worker; pump frames until the UI installs its completed candidate.
-    var deadline = Sys.time() + 30;
-    while (editor.openingProject() && Sys.time() < deadline) {
+    var deadline = std.time.Clock.unixTime() + 30;
+    while (editor.openingProject() && std.time.Clock.unixTime() < deadline) {
       editor.tick();
       editor.submit(frame);
-      Sys.sleep(0.001);
+      std.time.Clock.sleep(0.001);
     }
     check(!editor.openingProject() && editor.simulation.isActive() && editor.simulation.simulatedRobotIds().length == 2,
       "inspector applies both scripted robots to the shared simulation: " + editor.simulation.error);
@@ -320,9 +320,9 @@ class ScriptedSetupTests {
       "inspector reset restores the simulation without returning to design mode");
     editor.dispose();
     fonts.dispose();
-    if (Sys.getEnv("MATERIA_KEEP_INSPECTOR_WORKSPACE")
+    if (std.process.Environment.variable("MATERIA_KEEP_INSPECTOR_WORKSPACE")
       == "1")
-      Sys.println("Materia scripted inspector workspace: " + std.fs.Files.canonical(workspacePath).unwrap().toString());
+      println("Materia scripted inspector workspace: " + std.fs.Files.canonical(workspacePath).unwrap().toString());
     else if (std.fs.Files.metadata(workspacePath).isOk()) std.fs.Files.delete(workspacePath).unwrap();
   }
 

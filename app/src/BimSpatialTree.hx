@@ -29,7 +29,7 @@ class BimSpatialTree implements TreeViewModel {
     var result:Array<TreeRootMetadata> = [];
     var values = projects();
     var first = start < 0 ? 0 : start;
-    var last = Std.int(Math.min(values.length, first + count));
+    var last = Math.min(values.length, first + count).toInt();
     for (index in first...last) result.push(new TreeRootMetadata(key(values[index].id), true));
     return result;
   }

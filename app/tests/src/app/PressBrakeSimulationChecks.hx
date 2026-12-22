@@ -102,7 +102,7 @@ class PressBrakeSimulationChecks {
         });
       }
       check(jerkReport.length == 3, "Depth, X and R all carry a sourced jerk ceiling");
-      Sys.println("PRESS_DRIVE_JERK_ASSUMPTIONS " + materia.project.CanonicalJson.write(jerkReport));
+      println("PRESS_DRIVE_JERK_ASSUMPTIONS " + materia.project.CanonicalJson.write(jerkReport));
       var gaugeX = -1, gaugeR = -1;
       for (i in 0...robot.model.joints.length) {
         if (robot.model.joints[i].id == "X") gaugeX = i;
@@ -112,7 +112,7 @@ class PressBrakeSimulationChecks {
       var ticks = 0;
       while ((player.outputs == null || !player.outputs.ready) && player.failure == null && ticks++ < 2000) {
         simulation.step();
-        Sys.sleep(0.001);
+        std.time.Clock.sleep(0.001);
       }
       check(player.failure == null && player.outputs != null && player.outputs.ready,
         'press positions before readiness: ${player.failure}; ticks=$ticks');
@@ -189,10 +189,10 @@ class PressBrakeSimulationChecks {
           part.driveAtDepth(measuredDepth);
           physicalSamples++;
           if (physicalSamples % 100 == 0)
-            Sys.println('Physical press sampled depth=$measuredDepth angle=${part.state().angle(bend.id)} phase=$phase');
+            println('Physical press sampled depth=$measuredDepth angle=${part.state().angle(bend.id)} phase=$phase');
         }
         simulation.step();
-        Sys.sleep(0.001);
+        std.time.Clock.sleep(0.001);
         if (part != null && activeSheet) {
           var contact = PressSheetPose.manufactured(blank,
             part.state(),
@@ -211,7 +211,7 @@ class PressBrakeSimulationChecks {
         var image = player.outputs;
         if (image == null) throw "Press lost its output image";
         if (phases.length == 0 || phases[phases.length - 1] != image.phase) {
-          Sys.println('Physical press phase=${image.phase} ram=${image.ramPositionMm} samples=$physicalSamples');
+          println('Physical press phase=${image.phase} ram=${image.ramPositionMm} samples=$physicalSamples');
           phases.push(image.phase);
           phaseTimes.push(clock.simulationTime() - clock.fixedTimestep());
           phasePositions.push(image.ramPositionMm * 0.001);
@@ -287,7 +287,7 @@ class PressBrakeSimulationChecks {
       ticks = 0;
       while (player.failure == null && ticks++ < 3000) {
         simulation.step();
-        Sys.sleep(0.001);
+        std.time.Clock.sleep(0.001);
         var image = player.outputs;
         if (image == null) throw "Press lost its return output image";
         var returnElapsed = clock.simulationTime() - clock.fixedTimestep() - returnStarted;
@@ -297,7 +297,7 @@ class PressBrakeSimulationChecks {
         if (part != null && released != null && !checkedReleased) {
           check(Math.abs(part.measuredAngle(bend.id) - released) <= Math.PI / 1800,
             "Native springback agrees with the released process angle");
-          Sys.println('Physical hydraulic sheet: samples=$physicalSamples released=$released');
+          println('Physical hydraulic sheet: samples=$physicalSamples released=$released');
           part.dispose();
           checkedReleased = true;
         }
@@ -322,7 +322,7 @@ class PressBrakeSimulationChecks {
         clock.fixedTimestep());
       check(returnTime != null && Math.abs(returnTime / returnExpected - 1) <= 0.05,
         'decompression and return timing agrees with hydraulic speed within 5%: measured=$returnTime reference=$returnExpected');
-      Sys.println('press return feedback: home switch=$firstHomeSwitchAt s, unloaded=$firstUnloadedAt s, minimum ram=$minimumReturnMm mm');
+      println('press return feedback: home switch=$firstHomeSwitchAt s, unloaded=$firstUnloadedAt s, minimum ram=$minimumReturnMm mm');
       robot.robot.stop(robotkit.core.StopMode.Emergency);
       simulation.step();
       simulation.step();
@@ -337,10 +337,10 @@ class PressBrakeSimulationChecks {
       ticks = 0;
       while ((player.outputs == null || !player.outputs.ready) && player.failure == null && ticks++ < 2000) {
         simulation.step();
-        Sys.sleep(0.001);
+        std.time.Clock.sleep(0.001);
       }
       check(player.outputs != null && player.outputs.ready,
-        'reset repositions the press before a fresh request: ${player.failure}; image=${player.outputs == null ? "missing" : Std.string(player.outputs.phase)}, alarm=${player.outputs == null ? "missing" : Std.string(player.outputs.alarm)}; ticks=$ticks');
+        'reset repositions the press before a fresh request: ${player.failure}; image=${player.outputs == null ? "missing" : "" + player.outputs.phase}, alarm=${player.outputs == null ? "missing" : "" + player.outputs.alarm}; ticks=$ticks');
       player.setRobotInput(new processkit.pressbrake.PressBrakeRobotRequest(true));
       simulation.step();
       check(player.outputs != null && player.outputs.alarm == processkit.pressbrake.PressBrakeAlarm.StrokeInterlock,
@@ -358,7 +358,7 @@ class PressBrakeSimulationChecks {
         case _:
           throw "Press alarm code lost its analog type";
       }
-      Sys.println('press controller: measured registration, clamp, withdrawal, depth, return and fault passed; phases=$phases; approach=$approachActual/$approachExpected, working=$workingActual/$workingExpected, return=$returnTime/$returnExpected; home switch=$homeAcknowledgedAt s');
+      println('press controller: measured registration, clamp, withdrawal, depth, return and fault passed; phases=$phases; approach=$approachActual/$approachExpected, working=$workingActual/$workingExpected, return=$returnTime/$returnExpected; home switch=$homeAcknowledgedAt s');
       simulation.dispose();
       session.dispose();
     } catch (error:Dynamic) {

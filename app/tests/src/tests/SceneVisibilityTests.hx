@@ -74,11 +74,11 @@ import haxeon.ui.core.NodeId;
     assemblyGrouping();
     ownershipSemantics();
     legacyVisibility();
-    if (Sys.args().indexOf("--regressions") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--regressions") >= 0) {
       if (SceneAtomicityTests.main() != 0) return 1;
       SceneDocumentTests.run();
       if (ProjectDocumentTests.main() != 0) return 1;
-      Sys.println("Visibility document and atomicity regressions passed");
+      println("Visibility document and atomicity regressions passed");
     }
     return 0;
   }
@@ -318,9 +318,9 @@ import haxeon.ui.core.NodeId;
       ui.dispose();
       fonts.dispose();
       var branch = tree.assemblyKey();
-      Sys.println("Functional UI tree: "
+      println("Functional UI tree: "
         + [for (key in tree.visibilityChildren(branch)) tree.visibilityLabel(key)].join(" | "));
-      Sys.println("Sets UI tree: "
+      println("Sets UI tree: "
         + [for (key in tree.visibilityChildren(tree.setKey("all"))) tree.visibilityLabel(key)].join(" | "));
     } catch (error:Dynamic) {
       scene.dispose();
@@ -440,7 +440,7 @@ import haxeon.ui.core.NodeId;
     var repeat = new UiEvent(UiEventKind.KeyRepeat, new NodeId(1), 0, 0, 0, 0, 0, UiKey.Space);
     HierarchyTreeView.handleKey(repeat, () -> count++);
     check(count == 1, "key repeat cannot repeatedly toggle");
-    Sys.println('Scene visibility: $assertions assertions passed');
+    println('Scene visibility: $assertions assertions passed');
   }
   static function findNode(root:haxeon.ui.core.RenderNode,
       predicate:haxeon.ui.core.RenderNode->Bool):Null<haxeon.ui.core.RenderNode> {
@@ -673,7 +673,7 @@ import haxeon.ui.core.NodeId;
     fonts.dispose();
   }
   static function generatedRoundtrip():Void {
-    var folder = "build/visibility-tests-" + Std.random(1000000);
+    var folder = "build/visibility-tests-" + std.random.Random.fromEntropy().int(1000000);
     std.fs.Files.createDirectory(folder).unwrap();
     var artifact = folder + "/source.mtrg", file = folder + "/saved.materia.json";
     var assembly = new machinekit.assembly.MachineAssembly();

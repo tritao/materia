@@ -74,7 +74,8 @@ class ProjectUiExtension {
     this.program = program;
     this.command = command;
     temporaryDirectory =
-      Environment.temporaryDirectory().join("materia-project-ui-" + Environment.id() + "-" + Std.random(1000000000));
+      Environment.temporaryDirectory().join("materia-project-ui-" + Environment.id() + "-"
+      + std.random.Random.fromEntropy().int(1000000000));
     switch Files.createDirectory(temporaryDirectory) {
       case Ok(_):
       case Err(error): throw 'Could not create $temporaryDirectory: $error';
@@ -110,12 +111,12 @@ class ProjectUiExtension {
 
   public function panel(onAction:String->Void):View {
     var panel:Dynamic = Reflect.field(response, "panel");
-    var rows:Array<Keyed> = [new Keyed("heading", new Text(Std.string(Reflect.field(panel, "title"))))];
+    var rows:Array<Keyed> = [new Keyed("heading", new Text('${Reflect.field(panel, "title")}'))];
     var buttons:Array<Keyed> = [];
     var declarations:Array<Dynamic> = Reflect.field(panel, "actions");
     if (declarations != null) for (entry in declarations) {
       var id:String = Reflect.field(entry, "id");
-      var button = new Button(Std.string(Reflect.field(entry, "label")), null, () -> onAction(id),
+      var button = new Button('${Reflect.field(entry, "label")}', null, () -> onAction(id),
         Reflect.field(entry, "enabled") == true);
       buttons.push(new Keyed(id, button));
     }
@@ -125,7 +126,7 @@ class ProjectUiExtension {
       if (buttons.length > 0 && actionAfter == index) rows.push(new Keyed("actions",
         new Row(buttons, ReferenceEditorApp.actionRowStyle())));
       var line = lines[index];
-      rows.push(new Keyed("line-" + index, new Text(Std.string(Reflect.field(line, "text")))));
+      rows.push(new Keyed("line-" + index, new Text('${Reflect.field(line, "text")}')));
     }
     if (buttons.length > 0 && (lines == null
       || actionAfter == null || actionAfter < 0 || actionAfter >= lines.length)) rows.push(new Keyed("actions",
@@ -180,14 +181,12 @@ class ProjectUiExtension {
 
   static function requiredText(value:Dynamic, field:String):String {
     var result:Dynamic = Reflect.field(value, field);
-    if (!Std.isOfType(result,
-      String) || result.trim().length == 0) throw 'Project UI extension needs "$field"';
+    if (!(result is String) || result.trim().length == 0) throw 'Project UI extension needs "$field"';
     return result;
   }
 
   static function requiredPath(root:std.fs.Path, value:Dynamic):std.fs.Path {
-    if (!Std.isOfType(value,
-      String) || value.trim().length == 0) throw "Project UI extension needs a file path";
+    if (!(value is String) || value.trim().length == 0) throw "Project UI extension needs a file path";
     var path = std.fs.Path.of(value);
     return path.isAbsolute() ? path : root.join(path);
   }

@@ -13,10 +13,10 @@ class HumanSimulationTests {
   public static function main():Int {
     try {
       run();
-      Sys.println("Human simulation tests passed");
+      println("Human simulation tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println("Human simulation tests failed: " + Std.string(error));
+      println("Human simulation tests failed: " + '$error');
       return 1;
     }
   }

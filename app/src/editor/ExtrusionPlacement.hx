@@ -26,7 +26,7 @@ typedef ExtrusionTarget = {
 
   public function model(id:String):Null<CadExtrusionModel> {
     var session = scene.cadSessions.get(id);
-    if (session == null || !Std.isOfType(session.model, CadExtrusionModel)) return null;
+    if (session == null || !(session.model is CadExtrusionModel)) return null;
     return cast session.model;
   }
 
@@ -34,7 +34,7 @@ typedef ExtrusionTarget = {
     var authored = model(id);
     if (authored != null) {
       var part = authored.component();
-      if (Std.isOfType(part, ExtrusionMember)) return {member: cast part, pose: objectPose(id)};
+      if ((part is ExtrusionMember)) return {member: cast part, pose: objectPose(id)};
     }
     var provider = scene.extrusionTargetProvider;
     var external = provider == null ? null : provider(id);
@@ -122,8 +122,8 @@ typedef ExtrusionTarget = {
     };
     var count = profile.slotCount(face), units = accessory.kind == "bracket" ? accessory.units : 1;
     if (count < units) throw "The accessory needs more adjacent slots on this face";
-    var slot = Std.int(Math.max(0,
-      Math.min(count - units, Math.round(across / profile.series.grid + (count - units) / 2))));
+    var slot = Math.max(0,
+      Math.min(count - units, Math.round(across / profile.series.grid + (count - units) / 2))).toInt();
     var result:ExtrusionSlotMate = {parent: parentId, face: face, slot: slot, distance: p.z};
     frame(accessory, result);
     return result;
@@ -145,7 +145,7 @@ typedef ExtrusionTarget = {
       var spec = mate(item.id), child = model(item.id);
       if (spec == null || child == null) continue;
       var part = child.component();
-      if (!Std.isOfType(part, ExtrusionAccessory)) throw "Only accessories can own a slot mate";
+      if (!(part is ExtrusionAccessory)) throw "Only accessories can own a slot mate";
       var accessory:ExtrusionAccessory = cast part;
       accessory.addTo(result, item.id, objectPose(item.id));
       ExtrusionMount.addMate(result, target(spec.parent).member, accessory, item.id, spec);
@@ -160,7 +160,7 @@ typedef ExtrusionTarget = {
     if (mounted.length == 0) return false;
     var solved:AssemblyModel;
     try solved = assembly() catch (failure:Dynamic) {
-      diagnostics.push(Std.string(failure));
+      diagnostics.push('$failure');
       return false;
     }
     var updates:Array<{id:String, pose:AssemblyFrame}> = [];

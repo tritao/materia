@@ -24,6 +24,6 @@ class InsetsEscapeTests {
           || value.bottom != i + 4) throw 'escaped padding corrupted at ' + i + ': ' + value.left + ', ' + value.bottom;
       }
     }
-    Sys.println('PASS: retained Insets survives owner release and GC');
+    println('PASS: retained Insets survives owner release and GC');
   }
 }

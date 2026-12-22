@@ -32,10 +32,10 @@ import std.fs.Files;
       models();
       additionalModels();
       controls();
-      Sys.println('Supplier hardware editor: $checks checks passed');
+      println('Supplier hardware editor: $checks checks passed');
       return 0;
     } catch (failure:Dynamic) {
-      Sys.println('Supplier hardware editor failed: $failure');
+      println('Supplier hardware editor failed: $failure');
       return 1;
     }
   }

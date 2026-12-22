@@ -112,11 +112,11 @@ class MachineGroupTreeTests {
       "xyStage/table");
     var report = evidence.join("\n") + "\n";
     if (reportPath != null) std.fs.Files.writeText(reportPath, report).unwrap();
-    else Sys.println(report);
-    Sys.println("Real-machine editor tree: " + checks + " checks passed");
+    else println(report);
+    println("Real-machine editor tree: " + checks + " checks passed");
   }
   public static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     run(args.length > 0 ? args[0] : null);
   }
 }

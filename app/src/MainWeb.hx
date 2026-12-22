@@ -142,14 +142,14 @@ class MainWeb {
       try {
         state = app.diagnosticState();
       } catch (error:Dynamic) {
-        stateError = Std.string(error);
+        stateError = '$error';
       }
       var stored:Array<String> = [];
       #if wasm
       stored = storedFiles("/");
       #end
       var missionPlayer = processkit.session.MissionSessionProvider.player(app.simulation);
-      Sys.println("materia-report " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+      println("materia-report " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         mode: app.mode.id,
         examples: [for (entry in ExampleCatalog.available()) entry.id],
         exampleFailure: @: privateAccess app.startFailure,
@@ -229,6 +229,6 @@ class MainWeb {
 
   /** Failures go to the page's console; `main` and `frame` also report them through their result. */
   static function record(error:Dynamic):Void {
-    Sys.println("materia: " + Std.string(error) + "\n" + StackTrace.toString(StackTrace.exceptionStack()));
+    println("materia: " + '$error' + "\n" + StackTrace.toString(StackTrace.exceptionStack()));
   }
 }

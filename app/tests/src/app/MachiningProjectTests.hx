@@ -164,7 +164,7 @@ class MachiningProjectTests {
               default: false;
             }),
               "mill reset releases afresh while holding the actual stopped Z pose");
-          Sys.println('actual mill Z brake: ${brake.holdingEffort} N m; e-stop sag ${sag * 1000} mm, '
+          println('actual mill Z brake: ${brake.holdingEffort} N m; e-stop sag ${sag * 1000} mm, '
             + 'settled drift ${drift * 1000} mm over 0.5 s');
         }
         physical.dispose();
@@ -178,19 +178,19 @@ class MachiningProjectTests {
   /** Exercise the saved scene, asynchronous preparation and desktop playback together. */
   public static function checkHobberInteractive(root:String, loading:Bool = false):Void {
     tests.HobbingHandlingTests.run();
-    var scene = Sys.getEnv("HOBBER_GUI_SCENE");
+    var scene = std.process.Environment.variable("HOBBER_GUI_SCENE");
     if (scene == null) scene = root + "/machines/flexspline-hobber/" + "hobber.scene.json";
     var fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
-    var editor = new ReferenceEditorApp(fonts, "/tmp/hobber-interactive-" + Sys.getPid() + ".json");
+    var editor = new ReferenceEditorApp(fonts, "/tmp/hobber-interactive-" + std.process.Environment.id() + ".json");
     editor.simulation.backgroundPacing = true;
     try {
       editor.session.open(scene);
       editor.documentChanged();
-      var openDeadline = Sys.time() + 180;
-      while (editor.openingProject() && Sys.time() < openDeadline) {
+      var openDeadline = std.time.Clock.unixTime() + 180;
+      while (editor.openingProject() && std.time.Clock.unixTime() < openDeadline) {
         editor.tick();
-        Sys.sleep(0.005);
+        std.time.Clock.sleep(0.005);
       }
       check(!editor.openingProject(), "Loading scene finishes project generation");
       function cupBounds():nativekit.scene.Bounds {
@@ -201,23 +201,23 @@ class MachiningProjectTests {
       app.HobbingScenarioControl.select(editor.simulation, editor.session, loading ? "loading" : "cutting");
       var original = cupBounds();
       editor.commands.execute("sim.play");
-      var deadline = Sys.time() + 60;
-      while (editor.simulationBuild != null && Sys.time() < deadline) {
+      var deadline = std.time.Clock.unixTime() + 60;
+      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
         editor.tick();
-        Sys.sleep(0.005);
+        std.time.Clock.sleep(0.005);
       }
       var player = hobber.session.HobbingSessionProvider.player(editor.simulation);
       if (player == null) throw "Saved cutting scene did not install hobbing player: "
         + editor.simulation.error + "; " + editor.logLines.join(" | ");
-      deadline = Sys.time() + (loading ? 180 : 120);
-      while (!player.completed && player.failure == null && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + (loading ? 180 : 120);
+      while (!player.completed && player.failure == null && std.time.Clock.unixTime() < deadline) {
         editor.tick();
-        Sys.sleep(0.005);
+        std.time.Clock.sleep(0.005);
       }
       player.stock.preview.wait();
       player.present();
       var visible = cupBounds();
-      Sys.println("HOBBER_PLAYBACK_STATE " + materia.project.CanonicalJson.write({
+      println("HOBBER_PLAYBACK_STATE " + materia.project.CanonicalJson.write({
         completed: player.completed,
         failure: player.failure,
         phase: player.handling == null ? "cut-only" : player.handling.phase,
@@ -231,7 +231,7 @@ class MachiningProjectTests {
         && Math.abs(original.maxZ + lift - visible.maxZ) < 1e-5,
         'Runtime stock stays at fixture height: original ${original.minZ}..${original.maxZ}, visible ${visible.minZ}..${visible.maxZ}');
       check(editor.simulation.timestep == 1.0 / 4000, "Prepared playback retains the hobbing controller timestep");
-      Sys.println("HOBBER_INTERACTIVE " + materia.project.CanonicalJson.write({
+      println("HOBBER_INTERACTIVE " + materia.project.CanonicalJson.write({
         completed: player.completed,
         failure: player.failure,
         elapsed: player.elapsed,
@@ -339,7 +339,7 @@ class MachiningProjectTests {
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     var process = blueprint.processJoints();
     for (i in 0...model.joints.length) {
-      var id = Std.string(model.joints[i].id);
+      var id = '${model.joints[i].id}';
       if (id == "machine/spindle/B") check(process[i], "hob B is process velocity owned");
       if (id == "machine/table/C") check(!process[i], "table C remains servo controlled before EGB");
     }
@@ -353,7 +353,7 @@ class MachiningProjectTests {
       if (player == null) throw "hobber cutting job was not installed";
       var guard = 0;
       while (!player.completed && player.failure == null && guard++ < 240000) simulation.step();
-      Sys.println("HOBBER_DIAGNOSTIC " + materia.project.CanonicalJson.write({
+      println("HOBBER_DIAGNOSTIC " + materia.project.CanonicalJson.write({
         completed: player.completed,
         failure: player.failure,
         cycleSeconds: player.elapsed,
@@ -377,7 +377,7 @@ class MachiningProjectTests {
       // The precision error budget has its own much tighter acceptance.
       var syncBudget = 2 * 2 * Math.PI / 8388608;
       check(player.syncError <= syncBudget, "cutting synchronization exceeds two table encoder quanta");
-      Sys.println("HOBBER_ACCEPTANCE " + materia.project.CanonicalJson.write({
+      println("HOBBER_ACCEPTANCE " + materia.project.CanonicalJson.write({
         cycleSeconds: player.elapsed,
         cuttingSeconds: player.job.cuttingSeconds,
         syncArcsec: player.syncError * 648000 / Math.PI,
@@ -409,13 +409,13 @@ class MachiningProjectTests {
     var job = generated.cncJob;
     if (job == null) throw "Mill project has no CNC job";
     var axisNames = job.axes;
-    var axes = [for (joint in model.joints) if (axisNames.indexOf(Std.string(joint.id)) >= 0) joint];
-    check([for (joint in axes) Std.string(joint.id)].join(",") == "y,x,z", "mill has three mechanical axes");
+    var axes = [for (joint in model.joints) if (axisNames.indexOf('${joint.id}') >= 0) joint];
+    check([for (joint in axes) '${joint.id}'].join(",") == "y,x,z", "mill has three mechanical axes");
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     check(blueprint.fastestPositionLoopRate() == 4000, "mill driver loop rate survives project generation");
     var processOwned = blueprint.processJoints();
     var processNames =
-      [for (index in 0...model.joints.length) if (processOwned[index]) Std.string(model.joints[index].id)];
+      [for (index in 0...model.joints.length) if (processOwned[index]) '${model.joints[index].id}'];
     std.Comparison.sort(processNames);
     check(processNames.join(",") == "spindle-motor-turn,spindle-turn",
       "the spindle motor and belt-coupled cartridge both reject controller position targets");
@@ -430,7 +430,7 @@ class MachiningProjectTests {
       check(rapid >= 8.0 / 60, 'mill ${joint.id} rapid reaches 8 m/min, got $rapid');
       limits.push('${joint.id}: ${Math.round(rapid * 6000) / 100} m/min, ${Math.round(acceleration * 100) / 100} m/s²');
     }
-    Sys.println('bench mill derived limits: ${limits.join("; ")}');
+    println('bench mill derived limits: ${limits.join("; ")}');
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedScene(generated.objects,
@@ -484,16 +484,16 @@ class MachiningProjectTests {
       check(player.axisTrackingPeak.length == 3, "mill reports all three tracking errors");
       for (error in player.axisTrackingPeak) check(Math.isFinite(error) && error < 0.00015,
         "mill servo peak tracking stays below 0.15 mm through the complete job");
-      Sys.println('bench mill tracking at ${dt*1000} ms (axis order x,y,z), peak mm: '
+      println('bench mill tracking at ${dt*1000} ms (axis order x,y,z), peak mm: '
         + [for (error in player.axisTrackingPeak) error * 1000].join(", "));
-      Sys.println('bench mill measurement: ${simulation.activeSession().simulationTime()} s, ${stock.removed * 1e9}/${removal * 1e9} mm³, '
+      println('bench mill measurement: ${simulation.activeSession().simulationTime()} s, ${stock.removed * 1e9}/${removal * 1e9} mm³, '
         + 'leftover ${deviation.leftover * 1e9}, gouge ${deviation.gouge * 1e9}, rapid ${stock.rapidContacts}, collisions ${stock.collisions}, '
         + '${player.planChecks().plans} plans, $ticks ticks, $bytes bytes/tick');
       check(Math.abs(stock.removed - removal) < removal * 0.02, "mill removal matches the bearing block closed form");
       check(deviation.leftover < removal * 0.02, 'mill leaves only slivers: ${deviation.leftover}');
       var physicalGouge = StockCutEvidence.physicalDepth(player, stock);
-      Sys.println("bench mill physical gouge: " + materia.project.CanonicalJson.write(physicalGouge));
-      var trace = Sys.getEnv("MATERIA_TEST_STOCK_TRACE");
+      println("bench mill physical gouge: " + materia.project.CanonicalJson.write(physicalGouge));
+      var trace = std.process.Environment.variable("MATERIA_TEST_STOCK_TRACE");
       if (trace != null) {
         var captured = stock.stock.snapshot();
         StockCutEvidence.write(player,
@@ -517,12 +517,12 @@ class MachiningProjectTests {
       check(stock.rapidContacts == 0 && stock.collisions == 0,
         'mill rapids and holder clear stock: ${stock.rapidContacts}, ${stock.collisions}');
       var checks = player.planChecks();
-      Sys.println('mill drive findings: ${checks.count(PlanDiagnosticKind.ServoPeakTorque)} peak torque, '
+      println('mill drive findings: ${checks.count(PlanDiagnosticKind.ServoPeakTorque)} peak torque, '
         + '${checks.count(PlanDiagnosticKind.ServoRatedTorque)} rated RMS torque; physics interval required by the drive: '
         + '${Math.min(1.0 / blueprint.fastestPositionLoopRate(), blueprint.servoStabilityInterval())} s');
       check(checks.count(PlanDiagnosticKind.StepperStall) == 0, "mill drives never stall");
       check(checks.count(PlanDiagnosticKind.Accuracy) == 0, "mill drive compliance stays within tolerance");
-      Sys.println('bench mill bearing block: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, '
+      println('bench mill bearing block: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, '
         + '${Math.round(stock.removed * 1e10) / 10}/${Math.round(removal * 1e10) / 10} mm³ removed, '
         + '${Math.round(deviation.leftover * 1e10) / 10} mm³ leftover, ${Math.round(deviation.gouge * 1e10) / 10} mm³ gouge; '
         + '${checks.plans} plans, ${checks.flagged} flagged; ${Math.round(bytes / 100) / 10} KB/tick');
@@ -576,7 +576,7 @@ class MachiningProjectTests {
       check(simulation.rebuild(session.sensors, session.scene, session), "drill-tap mill builds: " + simulation.error);
       var player = CncSessionProvider.player(simulation);
       if (player == null) throw "Drill-tap mill has no CNC player";
-      var ticks = 0, started = Sys.time();
+      var ticks = 0, started = std.time.Clock.unixTime();
       // A backstop against a hang only: a stalled axis faults after its in-position timeout.
       while (player.passes == 0 && simulation.activeSession().simulationTime() < 3600 && ticks++ < 10000000) {
         simulation.step();
@@ -591,10 +591,10 @@ class MachiningProjectTests {
       if (stock == null) throw "Drill-tap mill has no stock";
       var deviation = stock.deviation();
       var checks = player.planChecks();
-      Sys.println('drill-tap Op 1: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s on the drives, '
+      println('drill-tap Op 1: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s on the drives, '
         + '${Math.round(stock.removed * 1e7) / 10} cm³ removed, leftover ${Math.round(deviation.leftover * 1e7) / 10} cm³, '
         + 'gouge ${Math.round(deviation.gouge * 1e10) / 10} mm³, rapid ${stock.rapidContacts}, holders ${stock.collisions}; '
-        + '${checks.plans} plans, ${checks.flagged} flagged; ${Math.round(Sys.time() - started)} s wall');
+        + '${checks.plans} plans, ${checks.flagged} flagged; ${Math.round(std.time.Clock.unixTime() - started)} s wall');
       check(stock.rapidContacts == 0 && stock.collisions == 0,
         'drill-tap rapids and holders clear the stock: ${stock.rapidContacts}, ${stock.collisions}');
       // As for the other mills: the machined surface swept through the stated tolerance bounds the missing volume.
@@ -641,7 +641,7 @@ class MachiningProjectTests {
           Math.max(Math.abs(moving.position[0] - fixed.position[0]),
           Math.abs(moving.position[2] - fixed.position[2])));
       }
-      Sys.println('vise jaws: peak transverse separation ${peak * 1000} mm over 1000 ticks');
+      println('vise jaws: peak transverse separation ${peak * 1000} mm over 1000 ticks');
       check(peak < 0.0001, "both jaw occurrences follow the mill slides within 0.1 mm");
     } catch (error:Dynamic) {
       simulation.dispose();
@@ -675,7 +675,7 @@ class MachiningProjectTests {
       'assembly bridge keeps the 32 mm vise cylinder force in newtons, got $viseEffort');
     // The telescopic way covers' segments slide too; they follow the axes and are not counted.
     var prismatic = [for (joint in model.joints) if (joint.type == JointType.Prismatic
-      && Std.string(joint.id).indexOf("/cover") < 0) Std.string(joint.id)];
+      && '${joint.id}'.indexOf("/cover") < 0) '${joint.id}'];
     check(prismatic.length == 5, "enclosed project retains three mill axes, door and jaw: " + prismatic.join(", "));
     check(generated.cncJob != null
       && generated.cncJob.mission != null && generated.cncJob.mission.id == "bearing-block" && !generated.cncJob.loop,
@@ -728,7 +728,7 @@ class MachiningProjectTests {
       var removal = (Math.PI * (121 * 7 + 2 * 25 * 5) + (144 - (4 - Math.PI) * 12.25) * 3) / 1e9;
       check(Math.abs(stock.removed - removal) < removal * 0.02 && stock.rapidContacts == 0 && stock.collisions == 0,
         "enclosed mill cuts the bearing block without rapid or holder contact");
-      Sys.println('enclosed mill bearing block: ${simulation.activeSession().simulationTime()} s, ${stock.removed * 1e9} mm³ removed');
+      println('enclosed mill bearing block: ${simulation.activeSession().simulationTime()} s, ${stock.removed * 1e9} mm³ removed');
     } catch (error:Dynamic) {
       simulation.dispose();
       session.dispose();
@@ -736,7 +736,7 @@ class MachiningProjectTests {
     }
     simulation.dispose();
     session.dispose();
-    Sys.println('enclosed mill project: ${generated.objects.length} objects, five mechanical slides');
+    println('enclosed mill project: ${generated.objects.length} objects, five mechanical slides');
     checkSingleCabinetMotion(generated, manifest);
   }
 
@@ -867,8 +867,8 @@ class MachiningProjectTests {
     var expectedDoorCloseSeconds = expectedDoorSeconds * doorDrive.extensionForce() / doorDrive.retractionForce();
     // MT10 widened the door. Derive both coil windows from this cylinder's
     // stroke and flow instead of reversing the older door at a fixed 1.6 s.
-    var reverseTick = Std.int(Math.ceil(1.15 * doorDrive.stroke / doorDrive.ratedSpeed / 0.01)) + 2;
-    var finalTick = reverseTick + Std.int(Math.ceil(1.15 * expectedDoorCloseSeconds / 0.01)) + 10;
+    var reverseTick = Math.ceil(1.15 * doorDrive.stroke / doorDrive.ratedSpeed / 0.01) + 2;
+    var finalTick = reverseTick + Math.ceil(1.15 * expectedDoorCloseSeconds / 0.01) + 10;
     var physical = new SimulationHarness(0.01, physicsSubsteps, SimulationSpace.MUJOCO);
     try {
       var runtime = physical.simulation.addRobot(blueprint);
@@ -962,7 +962,7 @@ class MachiningProjectTests {
         == clampSwitch[0].id) frame];
       check(clampFrames.length == 1 && clampFrames[0].values.get(0) == 1.0,
         "clamped switch closes against the seated-blank stop");
-      Sys.println('pneumatic mill: door open $doorOpenSeconds s, close $doorCloseSeconds s, '
+      println('pneumatic mill: door open $doorOpenSeconds s, close $doorCloseSeconds s, '
         + 'vise clamp against seated blank $viseClampSeconds s at $viseClampEffort N');
     } catch (error:Dynamic) {
       physical.dispose();
@@ -1108,7 +1108,7 @@ class MachiningProjectTests {
         motion.update(0.01);
         if (ticks % 10000 == 0) {
           var sample = runtime.snapshot();
-          Sys.println("Sheet router homing " + ticks
+          println("Sheet router homing " + ticks
             + " " + motion.homingStatus() + " " + [for (index in 0...model.joints.length) model.joints[index].id + ":q="
             + sample.q.get(index) + ",v=" + sample.dq.get(index) + ",held=" + sample.setpoint.get(index)].join("; "));
         }
@@ -1122,7 +1122,7 @@ class MachiningProjectTests {
       harness.dispose();
       throw error;
     }
-    Sys.println("Sheet router source load, MuJoCo hold and homing passed");
+    println("Sheet router source load, MuJoCo hold and homing passed");
   }
 
   public static function checkCncRouter(root:String, belts:Bool = false):Void {
@@ -1133,7 +1133,7 @@ class MachiningProjectTests {
     var definition:AssemblyDefinition = cast(generated.assemblyDefinition, AssemblyDefinition);
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     var axes = [for (joint in model.joints) if (joint.type == JointType.Prismatic) joint];
-    check([for (joint in axes) Std.string(joint.id)].join(",") == "y,x,z", 'the $kind simulates axes y, x and z');
+    check([for (joint in axes) '${joint.id}'].join(",") == "y,x,z", 'the $kind simulates axes y, x and z');
     var leads = [for (coupling in model.couplings) '${coupling.leader}:${Math.round(Math.abs(coupling.ratio))}'];
     std.Comparison.sort(leads);
     if (belts) {
@@ -1150,7 +1150,7 @@ class MachiningProjectTests {
     }
     for (joint in axes) {
       var travel = joint.limits.upper - joint.limits.lower;
-      check(Math.abs(travel - (Std.string(joint.id) == "z" ? 0.08 : 0.3)) < 1e-9,
+      check(Math.abs(travel - ('${joint.id}' == "z" ? 0.08 : 0.3)) < 1e-9,
         '$kind axis ${joint.id} travel is in metres, got $travel');
       check(joint.limits.overtravel > 0, '$kind axis ${joint.id} carries its overtravel');
     }
@@ -1201,8 +1201,8 @@ class MachiningProjectTests {
       var bare = model.coupledLimits(joint.id);
       free.push('${joint.id} ${Math.round(bare.requireVelocity() * 1e4) / 10} mm/s, ${Math.round(bare.requireAcceleration() * 100) / 100} m/s²');
     }
-    Sys.println('cnc $kind axes with the controller and steady loads: ${derived.join("; ")}');
-    Sys.println('cnc $kind axes from their motors and screws alone: ${free.join("; ")}');
+    println('cnc $kind axes with the controller and steady loads: ${derived.join("; ")}');
+    println('cnc $kind axes from their motors and screws alone: ${free.join("; ")}');
     check(job != null && job.loop && job.stocks.length == 1 && job.stocks[0] == "stock" && job.spindle == "spindle"
       && job.target != null && job.loadedTool == 1 && [for (tool in job.tools) tool.number].join(",") == "1,2",
       "the router generates a looping job that machines its stock to a target part with an end mill and a drill");
@@ -1255,9 +1255,9 @@ class MachiningProjectTests {
     var allocatedBefore = std.memory.Collector.allocatedBytes().toFloat(),
       collectionsBefore = std.memory.Collector.collections().toFloat();
     while (player.passes == 0 && simulation.activeSession().simulationTime() < 600.0 && steps++ < 1000000) {
-      var before = Sys.time();
+      var before = std.time.Clock.unixTime();
       simulation.step();
-      stepping += Sys.time() - before;
+      stepping += std.time.Clock.unixTime() - before;
       check(CncSessionProvider.failure(simulation) == null,
         'the router program runs: ${CncSessionProvider.failure(simulation)}');
       if (machiningReference && steps % 10 == 0) lowest = Math.min(lowest, toolPosition()[2] - start[2]);
@@ -1325,7 +1325,7 @@ class MachiningProjectTests {
     // Rapids reserve their cutter envelope plus modeled drive displacement; close approaches run explicitly at feed.
     check(stock.rapidContacts == 0 && stock.collisions == 0,
       'no rapid runs through the stock and the holder never touches it (${stock.rapidContacts} ticks, ${stock.rapidVolume * 1e9} mm³, ${stock.collisions})');
-    Sys.println('cnc $kind rapid drive clearance: ${[for (value in player.rapidDisplacement) Math.round(value*1e6)]} um');
+    println('cnc $kind rapid drive clearance: ${[for (value in player.rapidDisplacement) Math.round(value*1e6)]} um');
     var deviation = stock.deviation();
     // Homing has finite repeatability. Bound missing target volume by the
     // machined wall/floor area swept through the stated positional tolerance.
@@ -1346,15 +1346,15 @@ class MachiningProjectTests {
         'the looping program starts its next pass: ${CncSessionProvider.failure(simulation)}');
     }
     session.dispose();
-    Sys.println('cnc $kind milled the motor plate in ${Math.round(seconds * 10) / 10} s of machining (homing ${Math.round(homingSeconds * 10) / 10} s, total ${Math.round(totalSeconds * 10) / 10} s): removed '
+    println('cnc $kind milled the motor plate in ${Math.round(seconds * 10) / 10} s of machining (homing ${Math.round(homingSeconds * 10) / 10} s, total ${Math.round(totalSeconds * 10) / 10} s): removed '
       + '${Math.round(stock.removed * 1e10) / 10} mm³ of ${Math.round(recesses * 1e10) / 10}, leftover '
       + '${Math.round(deviation.leftover * 1e10) / 10} mm³, gouge ${Math.round(deviation.gouge * 1e10) / 10} mm³; '
       + '${Math.round(stepping / steps * 1e5) / 100} ms per simulated tick; ${stock.rapidContacts} ticks of rapid label cut');
-    Sys.println('cnc $kind plan check: $checkedPlans plans, $flaggedPlans flagged, $stalls stepper stalls, $inaccurate over the '
+    println('cnc $kind plan check: $checkedPlans plans, $flaggedPlans flagged, $stalls stepper stalls, $inaccurate over the '
       + '${Math.round(player.checkOptions.tolerance * 1e6) / 1000} mm tolerance; worst torque ${Math.round(worstRatio * 1000) / 10}% of what '
       + '$worstMotor can give; worst deviation ${Math.round(worstDeviation * 1e5) / 100} mm on $worstAxis'
       + (accuracyExample == "" ? "" : "; e.g. " + accuracyExample));
-    Sys.println('cnc $kind per tick: motion ${Math.round(player.motionSeconds / steps * 1e5) / 100} ms, cutting '
+    println('cnc $kind per tick: motion ${Math.round(player.motionSeconds / steps * 1e5) / 100} ms, cutting '
       + '${Math.round(player.cuttingSeconds / steps * 1e5) / 100} ms, meshing ${Math.round(player.meshingSeconds / steps * 1e5) / 100} ms; '
       + 'compile ${Math.round(player.runSeconds * 1000)} ms, slowest update ${Math.round(player.slowestUpdate * 1000)} ms; '
       + '${Math.round(allocatedPerTick / 100) / 10} KB allocated a tick, $collections collections');
@@ -1363,7 +1363,7 @@ class MachiningProjectTests {
       + stallExamples.slice(0,
       3).join("; "));
     if (belts) {
-      Sys.println('cnc belt router against the screw router: ${Math.round(seconds * 10) / 10} s against ${Math.round(screwRouterSeconds * 10) / 10} s, '
+      println('cnc belt router against the screw router: ${Math.round(seconds * 10) / 10} s against ${Math.round(screwRouterSeconds * 10) / 10} s, '
         + 'worst drive deviation ${Math.round(worstDeviation * 1e5) / 100} mm against ${Math.round(screwRouterDeviation * 1e5) / 100} mm, '
         + '$inaccurate plans over the tolerance against none');
       check(worstDeviation > 5 * screwRouterDeviation && inaccurate > 0,
@@ -1480,7 +1480,7 @@ class MachiningProjectTests {
       'a restart at the drilling loads the drill and runs from there, line ${player.currentLine}, tool ${player.loadedTool}');
     fonts.dispose();
     session.dispose();
-    Sys.println('cnc controls: held at line $heldLine, restarted at line $picked from the panel, '
+    println('cnc controls: held at line $heldLine, restarted at line $picked from the panel, '
       + 'and at line ${player.currentLine} with tool ${player.loadedTool}');
   }
 

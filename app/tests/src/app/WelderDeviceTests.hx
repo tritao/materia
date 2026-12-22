@@ -20,8 +20,8 @@ import robotkit.world.RobotWorld;
 class WelderDeviceTests {
   public static function main():Void run(std.fs.Files.canonical(".").unwrap().toString());
   public static function run(root:String):Void {
-    var selected = Sys.getEnv("WELDER_DEVICE_ONLY");
-    var onlyShutdown = Sys.getEnv("WELDER_DEVICE_SHUTDOWN_ONLY");
+    var selected = std.process.Environment.variable("WELDER_DEVICE_ONLY");
+    var onlyShutdown = std.process.Environment.variable("WELDER_DEVICE_SHUTDOWN_ONLY");
     if (selected != "modbus") {
       var manifest = std.fs.Files.canonical(root
         + "/machinekit/examples/robot-welder/materia.seam.project.json").unwrap().toString();
@@ -86,7 +86,7 @@ class WelderDeviceTests {
     var failure:Null<String> = null;
     try {
       var readyUntil = clock() + 3.0;
-      while (!owner.ready() && clock() < readyUntil) Sys.sleep(0.001);
+      while (!owner.ready() && clock() < readyUntil) std.time.Clock.sleep(0.001);
       if (!owner.ready()) throw 'CAD mission Modbus source did not initialize: ${owner.faultDetail()}';
       owner.reset();
       var factory =
@@ -100,15 +100,15 @@ class WelderDeviceTests {
         };
       runMission(root, false, factory, generated);
       deadline = clock() + 2.0;
-      while (hardware.arc() && clock() < deadline) Sys.sleep(0.001);
+      while (hardware.arc() && clock() < deadline) std.time.Clock.sleep(0.001);
       if (hardware.arc() || hardware.wire() != 0.0) throw "Finished CAD mission left the Modbus source on";
       for (mode in ["stop", "abort", "estop", "pause", "fault", "link"]) {
         owner.reset();
         runMission(root, false, factory, generated, mode, hardware);
         hardware.supplyFault(false);
-        Sys.sleep(0.2);
+        std.time.Clock.sleep(0.2);
       }
-    } catch (error:Dynamic) failure = Std.string(error);
+    } catch (error:Dynamic) failure = '$error';
     owner.close();
     hardware.close();
     subscription.dispose();
@@ -146,7 +146,7 @@ class WelderDeviceTests {
       while (!mission.finished && active.simulationTime() < 120.0) {
         if (!virtualDevice) {
           var until = wallStart + active.simulationTime() + simulation.timestep;
-          while (clock() < until) Sys.sleep(0.001);
+          while (clock() < until) std.time.Clock.sleep(0.001);
         }
         simulation.step();
         if (shutdown != null && welder.reading().arc) {
@@ -170,7 +170,7 @@ class WelderDeviceTests {
           }
           // Observe shutdown without feeding another mission command or permitting a restart.
           for (_ in 0...200) {
-            if (!virtualDevice) Sys.sleep(simulation.timestep);
+            if (!virtualDevice) std.time.Clock.sleep(simulation.timestep);
             active.step();
           }
           var reading = welder.reading();
@@ -184,7 +184,7 @@ class WelderDeviceTests {
           }
           if ((shutdown == "fault" || shutdown == "link") && reading.fault == 0
             && welder.runtime.snapshot().faultCode == 0) throw 'Welding $shutdown did not report a process fault';
-          Sys.println('${virtualDevice ? "RKD6" : "Modbus"} CAD mission $shutdown: arc and wire off');
+          println('${virtualDevice ? "RKD6" : "Modbus"} CAD mission $shutdown: arc and wire off');
           simulation.clear();
           session.dispose();
           return;
@@ -201,8 +201,8 @@ class WelderDeviceTests {
         throw 'RKD6 bead failed: leg ${leg * 1000}, length ${bead.extent() * 1000}, gaps ${beads.beadOf(0).gaps()}';
       // The program turns its channels off; TCP feedback can still be awaiting its acknowledged off write.
       if (welder.wireSpeed() != 0.0 || (virtualDevice && welder.reading().arc)) throw "Mission left welding outputs on";
-      Sys.println('${virtualDevice ? "RKD6" : "Modbus"} CAD mission passed: ${active.simulationTime()} s, leg ${leg * 1000} mm, bead ${bead.extent() * 1000} mm, no gap');
-    } catch (error:Dynamic) failure = Std.string(error);
+      println('${virtualDevice ? "RKD6" : "Modbus"} CAD mission passed: ${active.simulationTime()} s, leg ${leg * 1000} mm, bead ${bead.extent() * 1000} mm, no gap');
+    } catch (error:Dynamic) failure = '$error';
     simulation.clear();
     session.dispose();
     if (failure != null) throw failure;

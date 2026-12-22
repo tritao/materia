@@ -206,8 +206,8 @@ import spatialkit.Radians;
     if (scene.selectedSheetFeature() != null) {
       var bendLines:Array<String> = ["Bend · direction · angle (deg) · radius (mm) · allowance (mm) · length (mm)"];
       for (bend in scene.selectedSheetBends()) bendLines.push("B" + bend.id + " · " + (bend.up()
-        ? "up" : "down") + " · " + Std.string(Radians.of(bend.angle).toDegrees().value) + " · "
-        + Std.string(bend.innerRadius) + " · " + Std.string(bend.allowance) + " · " + Std.string(bend.length()));
+        ? "up" : "down") + " · " + '${Radians.of(bend.angle).toDegrees().value}' + " · "
+        + '${bend.innerRadius}' + " · " + '${bend.allowance}' + " · " + '${bend.length()}');
       rows.push(new Keyed("sheet-bend-table", textLines(bendLines)));
     }
     if (scene.hasActiveSketchEdit()) {

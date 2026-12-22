@@ -69,8 +69,8 @@ private typedef InputProbe = {
 @:access(app.EditorPerspectiveViewport) class HeadlessEditorProfile {
 
   // Measurement-only: exact second occurrence, stopped before timeline serialization.
-  static var actionCensusFilter = Sys.getEnv("MATERIA_ACTION_CENSUS");
-  static var actionCensusOutput = Sys.getEnv("MATERIA_ACTION_CENSUS_OUT");
+  static var actionCensusFilter = std.process.Environment.variable("MATERIA_ACTION_CENSUS");
+  static var actionCensusOutput = std.process.Environment.variable("MATERIA_ACTION_CENSUS_OUT");
   static var actionCensusMarker:Null<ActionCensusCalibrationMarker> = null;
   static var actionCensusSeen:Int = 0;
   static var actionCensusRecording:Bool = false;
@@ -149,7 +149,7 @@ private typedef InputProbe = {
   static var idleMarkMicros = 0.0;
   static var renderHost:Null<UiRenderProfileHost> = null;
   static function main():Int {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     if (args.length > 0) {
       var mode = args[0], rest = args.slice(1);
       if (mode == "--depth-capture") return DepthCapture.run(rest);
@@ -161,35 +161,44 @@ private typedef InputProbe = {
       }
     }
     try {
-      if (Sys.args().length < 2 || Sys.args().length
+      if (std.process.Environment.arguments().length < 2 || std.process.Environment.arguments().length
         > 4)
         throw "Usage: headless-profile OUTPUT_DIR CYCLES [tab-inspector|inspector-edits|selection-stress|tab-matrix] [HEAP_DUMP_PATH]";
-      var output = Sys.args()[0];
-      var cycles = Std.parseInt(Sys.args()[1]);
+      var output = std.process.Environment.arguments()[0];
+      var cycles = (switch Int.parse(std.process.Environment.arguments()[1].trim()) {
+        case Ok(v): (v:Null<Int>);
+        case Err(_): null;
+      });
       if (cycles == null || cycles < 1) throw "CYCLES must be positive";
-      var scenario = Sys.args().length >= 3
-        && (Sys.args()[2] == "tab-inspector" || Sys.args()[2] == "inspector-edits"
-        || Sys.args()[2] == "selection-stress" || Sys.args()[2] == "tab-matrix"
-        || Sys.args()[2] == "architecture"
-        || Sys.args()[2] == "noop" || Sys.args()[2] == "interaction"
-        || Sys.args()[2]
-        == "dock-drag" || Sys.args()[2] == "inspector-flows" || Sys.args()[2] == "panel-flows" || Sys.args()[2]
-        == "component-panels" || Sys.args()[2] == "undo-patch-order") ? Sys.args()[2] : "tab-inspector";
-      if (Sys.args().length == 4 && scenario == "tab-inspector"
-        && Sys.args()[2] != "tab-inspector") throw "Unknown headless scenario: " + Sys.args()[2];
-      var heapDumpPath = Sys.args().length == 4 ? Sys.args()[3] : Sys.args().length == 3
-        && Sys.args()[2] != scenario ? Sys.args()[2] : null;
+      var scenario = std.process.Environment.arguments().length >= 3
+        && (std.process.Environment.arguments()[2] == "tab-inspector"
+        || std.process.Environment.arguments()[2] == "inspector-edits"
+        || std.process.Environment.arguments()[2] == "selection-stress"
+        || std.process.Environment.arguments()[2] == "tab-matrix"
+        || std.process.Environment.arguments()[2] == "architecture"
+        || std.process.Environment.arguments()[2] == "noop" || std.process.Environment.arguments()[2] == "interaction"
+        || std.process.Environment.arguments()[2]
+        == "dock-drag" || std.process.Environment.arguments()[2] == "inspector-flows"
+        || std.process.Environment.arguments()[2] == "panel-flows" || std.process.Environment.arguments()[2]
+        == "component-panels" || std.process.Environment.arguments()[2] == "undo-patch-order")
+        ? std.process.Environment.arguments()[2] : "tab-inspector";
+      if (std.process.Environment.arguments().length == 4 && scenario == "tab-inspector"
+        && std.process.Environment.arguments()[2] != "tab-inspector") throw "Unknown headless scenario: "
+        + std.process.Environment.arguments()[2];
+      var heapDumpPath = std.process.Environment.arguments().length == 4
+        ? std.process.Environment.arguments()[3] : std.process.Environment.arguments().length == 3
+        && std.process.Environment.arguments()[2] != scenario ? std.process.Environment.arguments()[2] : null;
       if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
       run(output, cycles, scenario, heapDumpPath);
       return 0;
     } catch (error:Dynamic) {
-      Sys.println("Headless editor profile failed: " + Std.string(error));
+      println("Headless editor profile failed: " + '$error');
       return 1;
     }
   }
 
   static function run(output:String, cycles:Int, scenario:String, heapDumpPath:Null<String>):Void {
-    profileSpans = Sys.getEnv("HAXEON_PROFILE_SPANS") == "1";
+    profileSpans = std.process.Environment.variable("HAXEON_PROFILE_SPANS") == "1";
     var fontPath = TestPaths.font();
     if (!std.fs.Files.metadata(fontPath).isOk()) throw "Benchmark font is unavailable: " + fontPath;
     var fonts = FontCollection.create();
@@ -203,7 +212,7 @@ private typedef InputProbe = {
     var actions:Array<String> = [];
     var retained:Array<String> = [];
     try {
-      if (Sys.getEnv("MATERIA_UI_RENDER") == "1") {
+      if (std.process.Environment.variable("MATERIA_UI_RENDER") == "1") {
         if (scenario != "interaction" && scenario != "tab-matrix" && scenario != "selection-stress")
           throw "GPU UI profiling supports interaction, tab-matrix and selection-stress";
         renderHost = UiRenderProfileHost.create(1320, 900);
@@ -211,9 +220,8 @@ private typedef InputProbe = {
       submit(editor, frame, frames, "initial");
       drainCensusWorkspaces();
       // MATERIA_ALLOC_CENSUS=<bytes> counts every allocation by type and samples stacks once per that many bytes.
-      var censusText = Sys.getEnv("MATERIA_ALLOC_CENSUS");
-      var censusInterval = censusText == null ? 0 : Std.parseInt(censusText);
-      if (censusInterval == null) censusInterval = 0;
+      var censusText = std.process.Environment.variable("MATERIA_ALLOC_CENSUS");
+      var censusInterval = censusText == null ? 0 : Int.parse(censusText.trim()).unwrapOr(0);
       if (censusInterval > 0) Collector.startCensus(censusInterval);
       if (scenario == "dock-drag") {
         runDockDragScenario(editor, frame, frames, actions);
@@ -430,7 +438,7 @@ private typedef InputProbe = {
     function number(label:String):Float {
       var text = value(label);
       if (text == null) throw "BIM numeric control is not visible: " + label;
-      return Std.parseFloat(text);
+      return Float.parse(text.trim()).unwrapOr(Math.NaN);
     }
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
@@ -696,8 +704,8 @@ private typedef InputProbe = {
     cameraEditor.dispose();
     var recent = std.fs.Files.canonical(output).unwrap().toString() + "/recent-file.materia";
     // The bundled examples are found from the repository root, where the editor is launched.
-    var started = Sys.getCwd();
-    Sys.setCwd(std.fs.Files.canonical("..").unwrap().toString());
+    var started = std.fs.Files.workingDirectory().toString();
+    std.fs.Files.setWorkingDirectory(std.fs.Files.canonical("..").unwrap().toString()).unwrap();
     for (cycle in 0...cycles) {
       showPanel(editor, frame, frames, "start");
       var browser = editor.startExamples;
@@ -762,7 +770,7 @@ private typedef InputProbe = {
     editor.invalidateView();
     submit(editor, frame, frames, "project-no-failure");
     if (showsText(editor, "demonstration")) throw "The Project panel still shows a dismissed failure";
-    Sys.setCwd(started);
+    std.fs.Files.setWorkingDirectory(started).unwrap();
   }
 
   /** A removed object's inspector must not patch before the root replaces that selection. */
@@ -784,13 +792,13 @@ private typedef InputProbe = {
       submit(editor, frame, frames, "undo-second-mounted", cycle);
       if (first == second
         || editor.scene.object(second) == null) throw "Undo ordering fixture did not mount a new object";
-      Sys.println("UNDO_PATCH_ORDER mounted=" + second);
+      println("UNDO_PATCH_ORDER mounted=" + second);
       if (!editor.commands.execute("editor.undo")) throw "Undo ordering fixture could not undo creation";
       if (editor.scene.object(second) != null
         || editor.scene.selectedId == second) throw "Undo ordering fixture kept the removed object selected";
       submit(editor, frame, frames, "undo-patch-order", cycle);
       action(actions, "undo-patch-order", cycle);
-      Sys.println("PASS: undo-patch-order removed=" + second);
+      println("PASS: undo-patch-order removed=" + second);
     }
   }
 
@@ -849,7 +857,7 @@ private typedef InputProbe = {
       var positionKey = Target.labelled("Position X (m)", AccessibilityRole.TextField);
       var positionInput = measuredClick(editor, positionKey, "property-position");
       editor.ui.key(UiEventKind.KeyDown, UiKey.A, UiModifier.Control);
-      editor.ui.text(UiEventKind.TextInput, Std.string(0.1 + cycle * 0.01));
+      editor.ui.text(UiEventKind.TextInput, '${0.1 + cycle * 0.01}');
       editor.ui.key(UiEventKind.KeyDown, UiKey.Enter);
       submit(editor, frame, frames, "property-position", cycle, positionInput);
       action(actions, "property-position", cycle);
@@ -868,7 +876,7 @@ private typedef InputProbe = {
         <= validPositionNodes) throw "Inspector validation error did not reach the submitted tree";
     }
     var box = editor.scene.object("box");
-    var boxVisibleToggles = Std.int((cycles + 1) / 2);
+    var boxVisibleToggles = ((cycles + 1) / 2).toInt();
     var expectedVisible = boxVisibleToggles % 2 == 0 ? initialVisible : !initialVisible;
     if (box == null || box.x == initialX
       || box.visible != expectedVisible)
@@ -897,7 +905,7 @@ private typedef InputProbe = {
     var order:Array<String> = [];
     var subtreeNodes:Array<Float> = [];
     // MATERIA_INTERACTION_ONLY=hover-enter,hover-other limits the run to those actions (for the allocation census); the other actions are skipped entirely.
-    final only = Sys.getEnv("MATERIA_INTERACTION_ONLY");
+    final only = std.process.Environment.variable("MATERIA_INTERACTION_ONLY");
     var measure = (name:String, input:Void->Void) -> {
       var filter = only;
       if (filter != null && filter.length > 0 && filter.split(",").indexOf(name) < 0) return;
@@ -965,11 +973,11 @@ private typedef InputProbe = {
     for (name in order) {
       var series = results.get(name);
       if (series == null) continue;
-      var values = series.slice(Std.int(cycles / 4));
+      var values = series.slice((cycles / 4).toInt());
       values.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
       lines.push({
         action: name,
-        medianBytes: values[Std.int(values.length / 2)],
+        medianBytes: values[(values.length / 2).toInt()],
         maxBytes: values[values.length - 1],
         dirtyFrames: dirtyCounts.get(name),
         cycles: cycles
@@ -1022,9 +1030,9 @@ private typedef InputProbe = {
     submit(editor, frame, frames, "drag:settle");
     var after = tabGroupOf(editor.workspace.root, "console");
     if (after == null || after.indexOf("hierarchy")
-      < 0) throw "Dragging a tab onto another pane's strip did not dock it there: " + Std.string(after);
+      < 0) throw "Dragging a tab onto another pane's strip did not dock it there: " + '$after';
     action(actions, "dock-drag", 0);
-    Sys.println("dock-drag: console docked with " + after.join(","));
+    println("dock-drag: console docked with " + after.join(","));
   }
 
   static function targetCenter(editor:ReferenceEditorApp, target:Target):{x:Float, y:Float} {
@@ -1061,15 +1069,15 @@ private typedef InputProbe = {
       cycles:Int,
       frames:Array<String>,
       actions:Array<String>):Void {
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     editor.scene.createBracket();
     var bracketId = editor.scene.selectedId;
     for (cycle in 0...cycles) editor.scene.setBracketWallThickness(bracketId, 0.003 + (cycle % 7) * 0.0001);
     action(actions, "cad-parameter-edits", 0);
     submit(editor, frame, frames, "architecture:cad-parameter-edits", 0);
-    var cadSeconds = Sys.time() - started;
+    var cadSeconds = std.time.Clock.unixTime() - started;
 
-    started = Sys.time();
+    started = std.time.Clock.unixTime();
     var relationships = editor.bimModel.allRelationships();
     if (relationships.length > 0) {
       var opening = relationships[0];
@@ -1082,7 +1090,7 @@ private typedef InputProbe = {
     }
     action(actions, "bim-opening-edits", 0);
     submit(editor, frame, frames, "architecture:bim-opening-edits", 0);
-    var bimSeconds = Sys.time() - started;
+    var bimSeconds = std.time.Clock.unixTime() - started;
     var records:Array<SceneObjectData> = [];
     for (index in 0...10000) {
       var moving = index < 500;
@@ -1091,7 +1099,7 @@ private typedef InputProbe = {
         label: "Stress object " + index,
         type: "rectangle",
         x: (index % 100) * 0.15,
-        y: Std.int(index / 100) * 0.15,
+        y: (index / 100).toInt() * 0.15,
         z: 0.0,
         width: 0.1,
         height: 0.1,
@@ -1105,25 +1113,25 @@ private typedef InputProbe = {
         visible: true
       });
     }
-    started = Sys.time();
+    started = std.time.Clock.unixTime();
     var sceneLoadPhases = new Map<String, Float>();
     var candidate = new EditorScene(records, null, sceneLoadPhases);
-    var sceneLoadSeconds = Sys.time() - started;
+    var sceneLoadSeconds = std.time.Clock.unixTime() - started;
     var sceneLoadPhaseSummary = candidate.loadProfileSummary();
     if (candidate.objects.length
       != records.length) throw 'Loaded ${candidate.objects.length} scene objects from ${records.length} records';
     action(actions, "load-10k-scene", 0);
 
-    started = Sys.time();
+    started = std.time.Clock.unixTime();
     candidate.setPosition("stress-9999", 0, 0.25);
-    var nudgeSeconds = Sys.time() - started;
+    var nudgeSeconds = std.time.Clock.unixTime() - started;
     action(actions, "single-object-nudge", 0);
 
-    started = Sys.time();
+    started = std.time.Clock.unixTime();
     for (cycle in 0...cycles) for (index in 0...500) candidate.setPositionXY("stress-" + index,
       (index % 100) * 0.15 + cycle * 0.001,
-      Std.int(index / 100) * 0.15);
-    var movingSeconds = Sys.time() - started;
+      (index / 100).toInt() * 0.15);
+    var movingSeconds = std.time.Clock.unixTime() - started;
     action(actions, "move-500-objects", 0);
 
     var position = candidate.object("stress-9999");
@@ -1140,18 +1148,18 @@ private typedef InputProbe = {
     }
     if (candidate.document.history.undoCount
       < 1000) throw 'Expected 1,000 distinct moves, found ${candidate.document.history.undoCount}';
-    started = Sys.time();
+    started = std.time.Clock.unixTime();
     for (_ in 0...1000) if (!candidate.document.undo()) throw "Undo history ended during stress scenario";
-    var undo1000Seconds = Sys.time() - started;
+    var undo1000Seconds = std.time.Clock.unixTime() - started;
 
     // Repeated add/remove edits expose the retained payload cost of structural history.
     var structuralAllocatedBefore = Collector.allocatedBytes().toFloat();
-    started = Sys.time();
+    started = std.time.Clock.unixTime();
     for (_ in 0...20) {
       if (!candidate.deleteSelected()) throw "Structural history could not delete an object";
       if (!candidate.createRectangle()) throw "Structural history could not recreate an object";
     }
-    var structuralHistorySeconds = Sys.time() - started;
+    var structuralHistorySeconds = std.time.Clock.unixTime() - started;
     var structuralAllocatedBytes = Collector.allocatedBytes().toFloat() - structuralAllocatedBefore;
     var structuralHistoryOperations = candidate.document.history.undoCount;
     if (structuralHistoryOperations
@@ -1175,19 +1183,19 @@ private typedef InputProbe = {
       movingPoses.push({id: id, position: [item.x, item.y, item.z], rotation: [0.0, 0.0, 0.0, 1.0]});
     }
     for (sample in 0...6) {
-      started = Sys.time();
+      started = std.time.Clock.unixTime();
       var staticHit = candidate.pickRay(0.15, 0.0, 10.0, 0.0, 0.0, -1.0);
-      var staticPickSeconds = Sys.time() - started;
-      started = Sys.time();
+      var staticPickSeconds = std.time.Clock.unixTime() - started;
+      started = std.time.Clock.unixTime();
       candidate.configureRenderView(new SceneView(), Transform.identity());
-      var emptyViewSeconds = Sys.time() - started;
-      started = Sys.time();
+      var emptyViewSeconds = std.time.Clock.unixTime() - started;
+      started = std.time.Clock.unixTime();
       var view = new SceneView();
       candidate.configureRenderView(view, Transform.identity(), movingPoses);
-      var viewBuildSeconds = Sys.time() - started;
-      started = Sys.time();
+      var viewBuildSeconds = std.time.Clock.unixTime() - started;
+      started = std.time.Clock.unixTime();
       var viewHit = candidate.pickRayWithView(view, 0.15, 0.0, 10.0, 0.0, 0.0, -1.0);
-      var viewPickSeconds = Sys.time() - started;
+      var viewPickSeconds = std.time.Clock.unixTime() - started;
       if (staticHit != viewHit) throw "View picking disagrees with the authored scene";
       if (sample > 0) {
         staticPickSamples.push(staticPickSeconds);
@@ -1207,14 +1215,14 @@ private typedef InputProbe = {
     var snapshotSamples:Array<Float> = [];
     var spatialSamples:Array<Float> = [];
     for (sample in 0...6) {
-      started = Sys.time();
+      started = std.time.Clock.unixTime();
       var measuredSnapshot = candidate.scene.snapshot();
-      var snapshotSeconds = Sys.time() - started;
+      var snapshotSeconds = std.time.Clock.unixTime() - started;
       measuredSnapshot.dispose();
 
-      started = Sys.time();
+      started = std.time.Clock.unixTime();
       var measuredSpatial = SpatialIndex.create(candidate.snapshot);
-      var spatialSeconds = Sys.time() - started;
+      var spatialSeconds = std.time.Clock.unixTime() - started;
       measuredSpatial.dispose();
 
       if (sample > 0) {
@@ -1254,7 +1262,7 @@ private typedef InputProbe = {
       () -> {}));
     var budgetedOperationCount = projectHistory.undoCount;
     for (_ in 0...3) editor.session.document.apply(new EditOperation("History byte limit", () -> {},
-      () -> {}, null, null, null, Std.int(ProjectDocumentSession.MAX_HISTORY_ESTIMATED_BYTES * 3 / 4)));
+      () -> {}, null, null, null, (ProjectDocumentSession.MAX_HISTORY_ESTIMATED_BYTES * 3 / 4).toInt()));
     var budgetedEstimatedBytes = projectHistory.estimatedRetainedBytes;
     if (budgetedOperationCount != ProjectDocumentSession.MAX_HISTORY_OPERATIONS || projectHistory.undoCount
       > ProjectDocumentSession.MAX_HISTORY_OPERATIONS || projectHistory.undoCount != 1 || budgetedEstimatedBytes
@@ -1295,7 +1303,7 @@ private typedef InputProbe = {
 
   static function medianDuration(samples:Array<Float>):Float {
     samples.sort((lhs, rhs) -> lhs < rhs ? -1 : (lhs > rhs ? 1 : 0));
-    return samples[Std.int(samples.length / 2)];
+    return samples[(samples.length / 2).toInt()];
   }
 
   static function retainedCounts(editor:ReferenceEditorApp, cycle:Int):String {
@@ -1329,7 +1337,7 @@ private typedef InputProbe = {
     // Scalar counters bracket every frame, including pilot frames without an input probe.
     var frameCollectionsBefore = Collector.collections().toFloat();
     var framePauseBefore = Collector.markingSeconds() * 1e6;
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     frameGc.beginFrame();
     editor.submit(frame);
     if (renderHost != null) renderHost.render(editor.ui, frame);
@@ -1339,7 +1347,7 @@ private typedef InputProbe = {
     var frameCollectionsAfter = Collector.collections().toFloat();
     var framePauseAfter = Collector.markingSeconds() * 1e6;
     editor.ui.buildContext.buildProbe = null;
-    var elapsed = Sys.time() - started;
+    var elapsed = std.time.Clock.unixTime() - started;
     if (profileSpans && input != null) std.profile.ProfileSpan.end("tab/" + actionName + "/frame");
     var metrics:UiFrameMetrics = cast editor.ui.frameMetrics;
     if (metrics == null) throw "UI frame metrics are unavailable";
@@ -1401,10 +1409,10 @@ private typedef InputProbe = {
     if (renderHost != null) renderHost.record(actionName, cycle, started, elapsed, metrics);
     // The interaction is over; a real host would now be idle.
     if (input != null) {
-      var idleStarted = Sys.time();
+      var idleStarted = std.time.Clock.unixTime();
       var idleMarkBefore = Collector.markingSeconds() * 1e6;
       frameGc.idle();
-      idleSeconds += Sys.time() - idleStarted;
+      idleSeconds += std.time.Clock.unixTime() - idleStarted;
       idleMarkMicros += Collector.markingSeconds() * 1e6 - idleMarkBefore;
     }
   }
@@ -1415,9 +1423,9 @@ private typedef InputProbe = {
     var collectionsBefore = Collector.collections().toFloat();
     var markBefore = Collector.markingSeconds() * 1e6;
     if (profileSpans) std.profile.ProfileSpan.begin("tab/" + actionName + "/input");
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     var phases = click(editor, target);
-    var seconds = Sys.time() - started;
+    var seconds = std.time.Clock.unixTime() - started;
     if (profileSpans) std.profile.ProfileSpan.end("tab/" + actionName + "/input");
     return {
       seconds: seconds,
@@ -1432,20 +1440,20 @@ private typedef InputProbe = {
   }
 
   static function click(editor:ReferenceEditorApp, target:Target):ClickPhases {
-    var lookupStarted = Sys.time();
+    var lookupStarted = std.time.Clock.unixTime();
     var root = editor.ui.root;
     if (root == null) throw "UI tree is not ready";
     var node = target.find(root);
     var resolved = node == null ? null : node.resolved;
     if (node == null || resolved == null) throw "Benchmark target is unavailable: " + target.name;
-    var lookupDone = Sys.time();
+    var lookupDone = std.time.Clock.unixTime();
     var bounds = resolved.clippedViewportBounds();
     if (bounds.width <= 0 || bounds.height <= 0) throw "Benchmark target is outside the viewport: " + target.name;
     var x = bounds.x + bounds.width / 2;
     var y = bounds.y + bounds.height / 2;
-    var boundsDone = Sys.time();
+    var boundsDone = std.time.Clock.unixTime();
     editor.ui.pointerDown(x, y, 0);
-    var downDone = Sys.time();
+    var downDone = std.time.Clock.unixTime();
     var eventPhases:PointerUpPhases = {
       hitTestSeconds: 0.0,
       pointerDispatchSeconds: 0.0,
@@ -1475,7 +1483,7 @@ private typedef InputProbe = {
     };
     editor.ui.pointerUp(x, y, 0);
     editor.ui.events.pointerUpProbe = null;
-    var upDone = Sys.time();
+    var upDone = std.time.Clock.unixTime();
     return {
       lookupSeconds: lookupDone - lookupStarted,
       boundsSeconds: boundsDone - lookupDone,
@@ -1486,7 +1494,11 @@ private typedef InputProbe = {
   }
 
   static function action(output:Array<String>, name:String, cycle:Int):Void {
-    output.push(Json.print(DocumentCodec.toJsonValue({action: name, cycle: cycle, timeSeconds: Sys.time()})));
+    output.push(Json.print(DocumentCodec.toJsonValue({
+      action: name,
+      cycle: cycle,
+      timeSeconds: std.time.Clock.unixTime()
+    })));
   }
 }
 

@@ -30,7 +30,7 @@ class StockSimulationTests {
         case PropertyValue.Text(value):
           value;
         case PropertyValue.Int(value):
-          Std.string(value);
+          '$value';
         case PropertyValue.Enum(value):
           value;
         default:
@@ -48,7 +48,7 @@ class StockSimulationTests {
       check(created != null && created.kind == StockSimulationSession.KIND, "the new object is a stock simulation");
       var simulation = scene.stockSimulation(id);
       check(simulation.moveCount() > 50, "the demo program has moves to simulate");
-      check(text(scene, "Moves cut") == Std.string(simulation.moveCount()),
+      check(text(scene, "Moves cut") == '${simulation.moveCount()}',
         "the simulation starts at the program's end");
       check(text(scene, "Rapids through stock") == "0", "the demo program never rapids through stock");
       check(text(scene, "Deepest gouge") == "0 mm", "the demo program does not gouge its part");
@@ -59,7 +59,10 @@ class StockSimulationTests {
       check(scene.selectAtRay(pocketX, pocketY, 1, 0, 0, -1) == id, "a ray onto the pocket floor hits the stock");
       var picked = text(scene, "Picked surface");
       check(picked.startsWith("Operation 1 · line "), 'the pocket floor names its operation: $picked');
-      var line = Std.parseInt(picked.substring("Operation 1 · line ".length, picked.indexOf(":")));
+      var line = (switch Int.parse(picked.substring("Operation 1 · line ".length, picked.indexOf(":")).trim()) {
+        case Ok(v): (v:Null<Int>);
+        case Err(_): null;
+      });
       check(line != null && line > 1 && line <= simulation.gcode.length, "the picked line is in the program");
       check(picked.indexOf("G") > 0, "the picked surface shows its G-code line");
       check(scene.selectAtRay(0.0001, 0.0001, 1, 0, 0, -1) == id, "a ray onto the boss hits the stock");
@@ -91,10 +94,10 @@ class StockSimulationTests {
       scene.dispose();
     } catch (error:Dynamic) {
       scene.dispose();
-      Sys.println("Stock simulation test failed: " + Std.string(error));
+      println("Stock simulation test failed: " + '$error');
       return 1;
     }
-    Sys.println("Stock simulation tests passed");
+    println("Stock simulation tests passed");
     return 0;
   }
 }

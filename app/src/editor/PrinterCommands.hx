@@ -14,7 +14,7 @@ import machinekit.printing.KlipperConfig;
       if (!app.mirrorPrinter || app.session.printJob == null) return;
       try PrinterMirror.follow(app.session, status) catch (error:Dynamic) {
         app.mirrorPrinter = false;
-        app.log("Printer mirror stopped: " + Std.string(error));
+        app.log("Printer mirror stopped: " + '$error');
       }
       app.invalidateView();
     };
@@ -27,14 +27,14 @@ import machinekit.printing.KlipperConfig;
         return false;
       }
       try link.connect(endpoint) catch (error:Dynamic) {
-        app.log("Printer connection rejected: " + Std.string(error));
+        app.log("Printer connection rejected: " + '$error');
         return false;
       }
       app.log(link.note);
       return true;
     }
     function guarded(action:Void->Void):Void->Void return () -> {
-      try action() catch (error:Dynamic) app.log("Printer command rejected: " + Std.string(error));
+      try action() catch (error:Dynamic) app.log("Printer command rejected: " + '$error');
 
       app.invalidateView();
     };

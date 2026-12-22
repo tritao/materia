@@ -47,7 +47,7 @@ class CadExtrusionModel extends CadImportedModel {
     if (marker == null) throw "Supplier hardware marker is missing";
     var id:String = cast marker.value, product = supplierProduct();
     if (product == null || product.id != id || document.featureCount() != 1
-      || !Std.isOfType(document.featureAt(0), cadkit.parametric.features.ImportedShapeFeature)
+      || !(document.featureAt(0) is cadkit.parametric.features.ImportedShapeFeature)
       || document.outputFeature() != document.featureAt(0) || !document.featureAt(0).active)
       throw "Verified supplier hardware graph or identity was changed";
     var source:cadkit.parametric.features.ImportedShapeFeature = cast document.featureAt(0);

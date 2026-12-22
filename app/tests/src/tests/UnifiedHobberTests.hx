@@ -15,13 +15,13 @@ class UnifiedHobberTests {
   }
   public static function main():Int {
     try {
-      var args = Sys.args();
+      var args = std.process.Environment.arguments();
       run(args);
       var selection = args.length > 2 ? " cutting" : "";
-      Sys.println('Unified hobber$selection: $checks checks passed');
+      println('Unified hobber$selection: $checks checks passed');
       return 0;
     } catch (e:Dynamic) {
-      Sys.println('Unified hobber failed: $e');
+      println('Unified hobber failed: $e');
       return 1;
     }
   }
@@ -64,19 +64,19 @@ class UnifiedHobberTests {
       var spindle = toolpathkit.motion.SpindleDriveBinding.resolve(robot.blueprint, hobJoint);
       check(spindle.drive.joint != hobJoint,
         "Playback regression uses a belt-coupled spindle, with no velocity drive on B");
-      Sys.println("HOBBER_SPINDLE_BINDING " + materia.project.CanonicalJson.write({
+      println("HOBBER_SPINDLE_BINDING " + materia.project.CanonicalJson.write({
         spindle: robot.model.joints[hobJoint].id,
         drive: robot.model.joints[spindle.drive.joint].id,
         radiansPerSpeedUnit: spindle.radiansPerSpeedUnit
       }));
-      Sys.stdout().flush();
-      if (Sys.getEnv("HOBBER_TRACE") == "1") for (index in [
+      _ = std.io.Stdio.stdout().flush();
+      if (std.process.Environment.variable("HOBBER_TRACE") == "1") for (index in [
         hobJoint,
         spindle.drive.joint,
         (@:privateAccess player.indices)[5]
       ]) {
         var joint = robot.blueprint.joints[index];
-        Sys.println("HOBBER_DRIVE " + materia.project.CanonicalJson.write({
+        println("HOBBER_DRIVE " + materia.project.CanonicalJson.write({
           id: robot.model.joints[index].id, passive: joint.passive, maxEffort: joint.maxEffort, maxRate: joint.maxRate,
           stiffness: joint.servoStiffness, damping: joint.servoDamping, inertia: joint.reflectedInertia,
           positionLoopHz: joint.positionLoopRate
@@ -88,9 +88,9 @@ class UnifiedHobberTests {
         while (!player.completed && player.failure == null && !guard.status().fault && ticks++ < 500000) {
           simulation.step();
           stages.set(player.scenarioStage, true);
-          if (Sys.getEnv("HOBBER_TRACE") == "1" && ticks % 10000 == 0) {
+          if (std.process.Environment.variable("HOBBER_TRACE") == "1" && ticks % 10000 == 0) {
             var observation = robot.robot.snapshot(), status = guard.status();
-            Sys.println("HOBBER_SCENARIO " + materia.project.CanonicalJson.write({
+            println("HOBBER_SCENARIO " + materia.project.CanonicalJson.write({
               ticks: ticks, stage: player.scenarioStage, initialized: status.initialized,
               phase: status.phase, axesStill: status.axesStandstill, spindleStill: status.spindleStandstill,
               positions: [for (i in (@: privateAccess player.indices)) observation.positions.get(i)],
@@ -99,7 +99,7 @@ class UnifiedHobberTests {
               motorVelocity: observation.velocities.get(spindle.drive.joint),
               motorEffort: observation.efforts.get(spindle.drive.joint)
             }));
-            Sys.stdout().flush();
+            _ = std.io.Stdio.stdout().flush();
           }
           var s = guard.status();
           if (player.cutStarted && !player.cutCompleted) check(s.closed && s.locked,
@@ -108,7 +108,7 @@ class UnifiedHobberTests {
             && s.axesStandstill && s.spindleStandstill,
             "Transfer requires measured open/unlocked and standstill");
         }
-        Sys.println(label + " " + materia.project.CanonicalJson.write({
+        println(label + " " + materia.project.CanonicalJson.write({
           stage: player.scenarioStage,
           completed: player.completed,
           failure: player.failure,
@@ -124,7 +124,7 @@ class UnifiedHobberTests {
           spindlePosition: robot.robot.snapshot().positions.get(hobJoint),
           spindleVelocity: robot.robot.snapshot().velocities.get(hobJoint)
         }));
-        Sys.stdout().flush();
+        _ = std.io.Stdio.stdout().flush();
         check(player.failure == null && !guard.status().fault, label + " must not fault");
         check(player.completed, label + " completes within 125 simulated seconds");
         check(player.stock.forces.maxTangential > 0, label + " removes real stock");
@@ -190,6 +190,6 @@ class UnifiedHobberTests {
         groups: groups,
         views: views
       }), "  ")).unwrap();
-    Sys.println('HOBBER_UI_TREE ${rows.length} rows, ${groups.length} groups, ${views.length} views: $directory/hobber-ui-tree.json');
+    println('HOBBER_UI_TREE ${rows.length} rows, ${groups.length} groups, ${views.length} views: $directory/hobber-ui-tree.json');
   }
 }

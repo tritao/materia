@@ -48,7 +48,7 @@ class SceneTreeReferenceTests {
     var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
     var selection = tree.selectionKey();
     var reference = SceneTreeReference.capture(tree, selection,
-      Sys.getCwd() + "/machinekit/example/materia.project.json", "machine");
+      std.fs.Files.workingDirectory().toString() + "/machinekit/example/materia.project.json", "machine");
     var duplicate = SceneTreeReference.capture(tree, "project:bolt-b");
     check(reference.name == "M6 bolt" && duplicate.name == reference.name, "fixture must contain repeated names");
     check(reference.key != duplicate.key && reference.text().indexOf("Key: project:bolt-a") >= 0,
@@ -94,7 +94,7 @@ class SceneTreeReferenceTests {
     fonts.dispose();
     scene.dispose();
     runtime.dispose();
-    Sys.println('PASS: $checks scene tree reference checks, including routed copy actions, duplicate names, groups and source features');
+    println('PASS: $checks scene tree reference checks, including routed copy actions, duplicate names, groups and source features');
     return 0;
   }
 }

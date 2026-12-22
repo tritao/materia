@@ -8,7 +8,7 @@ import std.thread.Thread;
 /** Prepares an isolated simulation while the editor continues rendering and handling input. */
 class SimulationBuildJob {
   public final control:ProjectLoadControl = new ProjectLoadControl();
-  public final startedAt:Float = Sys.time();
+  public final startedAt:Float = std.time.Clock.unixTime();
   final mutex:Mutex = new Mutex();
   var finished = false;
   var result:Null<ApplicationSimulation>;
@@ -29,7 +29,7 @@ class SimulationBuildJob {
       rotation:Array<Float>
     }>> = null;
     var captureFailure:Null<String> = null;
-    try models = configuration.robotModels() catch (error:Dynamic) captureFailure = Std.string(error);
+    try models = configuration.robotModels() catch (error:Dynamic) captureFailure = '$error';
     final initialFailure = captureFailure;
     function prepare():Void {
       var target = source.preparationTarget();
@@ -43,7 +43,7 @@ class SimulationBuildJob {
         self.control.throwIfCancelled();
         target.detachPreparedRobots();
       } catch (error:Dynamic) {
-        problem = Std.string(error);
+        problem = '$error';
         target.dispose();
       }
       self.mutex.acquire();
@@ -83,7 +83,7 @@ class SimulationBuildJob {
   /** Closing waits for the builder before releasing the document it reads. */
   public function close():Void {
     control.cancel();
-    while (!isFinished()) Sys.sleep(0.001);
+    while (!isFinished()) std.time.Clock.sleep(0.001);
     try take().dispose() catch (_:Dynamic) {}
   }
 }

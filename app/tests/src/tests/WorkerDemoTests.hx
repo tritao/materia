@@ -9,16 +9,16 @@ class WorkerDemoTests {
   public static function main():Int {
     try {
       run();
-      Sys.println("Worker document tests passed");
+      println("Worker document tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Worker document tests failed: $error');
+      println('Worker document tests failed: $error');
       return 1;
     }
   }
 
   static function run():Void {
-    if (Sys.getEnv("APP_BODYCLEAR") != null) {
+    if (std.process.Environment.variable("APP_BODYCLEAR") != null) {
       bodyClearance();
       return;
     }
@@ -119,7 +119,7 @@ class WorkerDemoTests {
       || separationCount < 100 || !Math.isFinite(minSeparation) || linkTravel < 0.1 || maxSeparation - minSeparation
       < 0.1)
       throw 'Worker safety stream is incomplete: rack=$sawRack left=$leftRack table=$sawTable count=$separationCount linkTravel=$linkTravel range=${maxSeparation-minSeparation}';
-    Sys.println('worker document placement: horizontal=$horizontal vertical=$vertical speed=$restingSpeed');
+    println('worker document placement: horizontal=$horizontal vertical=$vertical speed=$restingSpeed');
     resetMidJob();
     stalledRealtime();
     var roundTrip = "build/worker-demo-motion-roundtrip.materia";
@@ -248,7 +248,7 @@ class WorkerDemoTests {
     if (walkDepth > 0.02)
       throw "Walking from the rack to the table, the worker's " + walkName + " went " + Math.round(walkDepth * 1000)
         + " mm into a platform";
-    Sys.println("CLEAR example: " + (lines.length == 0 ? "no capsule inside a slab" : lines.join("; ")));
+    println("CLEAR example: " + (lines.length == 0 ? "no capsule inside a slab" : lines.join("; ")));
   }
 
   /**
@@ -310,7 +310,7 @@ class WorkerDemoTests {
     if (!worker.currentJobDone() || worker.currentJobFailure() != null || horizontal > 0.02 || vertical
       > 0.01)
       throw 'The job after a reset missed the table: failure=${worker.currentJobFailure()} horizontal=$horizontal vertical=$vertical';
-    Sys.println('reset mid-job: worker, drawn character and part returned; rerun placed the part horizontal=$horizontal vertical=$vertical');
+    println('reset mid-job: worker, drawn character and part returned; rerun placed the part horizontal=$horizontal vertical=$vertical');
     editor.dispose();
   }
 
@@ -324,19 +324,19 @@ class WorkerDemoTests {
     editor.enableWorkerDemo(0, true);
     var worker = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
     if (worker == null) throw "Realtime demo created no worker";
-    var deadline = Sys.time() + 90.0;
+    var deadline = std.time.Clock.unixTime() + 90.0;
     var frame = 0;
-    while (!worker.currentJobDone() && Sys.time() < deadline) {
+    while (!worker.currentJobDone() && std.time.Clock.unixTime() < deadline) {
       editor.tick();
       // Three quick frames, then one that stalls for about four ticks.
-      Sys.sleep(frame++ % 4 == 3 ? 0.045 : 0.004);
+      std.time.Clock.sleep(frame++ % 4 == 3 ? 0.045 : 0.004);
     }
     if (!worker.currentJobDone() || worker.currentJobFailure()
       != null) throw 'Stalled realtime job did not finish: failure=${worker.currentJobFailure()}';
-    var settleUntil = Sys.time() + 4.0;
-    while (Sys.time() < settleUntil) {
+    var settleUntil = std.time.Clock.unixTime() + 4.0;
+    while (std.time.Clock.unixTime() < settleUntil) {
       editor.tick();
-      Sys.sleep(0.004);
+      std.time.Clock.sleep(0.004);
     }
     var pose = [for (item in editor.simulation.environmentVisualState()) if (item.id == "worker-demo-part") item][0];
     var table = [for (item in editor.scene.records()) if (item.id == "worker-demo-table") item][0];
@@ -347,7 +347,7 @@ class WorkerDemoTests {
     var vertical = Math.abs(pose.position[2] - (table.z + table.depth / 2 + part.depth / 2));
     if (horizontal > 0.02
       || vertical > 0.01) throw 'Stalled realtime run missed the table: horizontal=$horizontal vertical=$vertical';
-    Sys.println('stalled realtime placement: horizontal=$horizontal vertical=$vertical');
+    println('stalled realtime placement: horizontal=$horizontal vertical=$vertical');
     editor.dispose();
   }
 

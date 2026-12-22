@@ -46,7 +46,7 @@ class SheetMetalAuthoring {
       }
       if (exponentDigits == 0) throw label + " requires a finite number";
     }
-    var result = Std.parseFloat(text);
+    var result = Float.parse(text.trim()).unwrapOr(Math.NaN);
     if (index != text.length || !Math.isFinite(result)) throw label + " requires a finite number";
     return result;
   }

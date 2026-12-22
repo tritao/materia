@@ -47,7 +47,7 @@ class RapidDriveLimitTests {
     near(dipped.minimumTorque(201), 0);
     motor.drive = new ServoDrive(1, 3, 100, 200, 0.0001, 4096, dipped);
     near(model.coupledLimits("z", new SteadyLoads(0, 0), false, 0.15).requireAcceleration(), 500 / 110);
-    Sys.println("rapid drive envelope: speed-dependent torque, gravity, lead, reflected inertia and interior torque dip pass");
+    println("rapid drive envelope: speed-dependent torque, gravity, lead, reflected inertia and interior torque dip pass");
   }
 
   static function near(actual:Float, expected:Float):Void {

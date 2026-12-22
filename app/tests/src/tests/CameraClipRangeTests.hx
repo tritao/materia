@@ -222,7 +222,7 @@ import nativekit.scene.SceneRenderer;
     check(camera.clipNear > 0.1 && camera.clipFar < 0.5, "saved mold view keeps its useful depth precision");
     explodedCloseUp();
     capturedDepth();
-    Sys.println('Camera clip range: $assertions assertions passed');
+    println('Camera clip range: $assertions assertions passed');
     return 0;
   }
 }

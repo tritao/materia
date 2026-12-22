@@ -112,7 +112,7 @@ class AppTests {
         run: () -> checkExit("ViewportAnnotationsTests", ViewportAnnotationsTests.main)
       }
     ]);
-    if (everything) Sys.println("App tests passed");
+    if (everything) println("App tests passed");
     return 0;
   }
 }

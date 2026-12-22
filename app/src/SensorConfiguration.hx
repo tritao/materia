@@ -142,12 +142,11 @@ class SensorConfiguration implements Observable {
   }
   static function withoutNames(value:Dynamic):Dynamic {
     if (value == null) return null;
-    if (Std.isOfType(value, Array)) {
+    if ((value is Array)) {
       var values:Array<Dynamic> = cast value;
       return [for (item in values) withoutNames(item)];
     }
-    if (Std.isOfType(value, String) || Std.isOfType(value, Int) || Std.isOfType(value, Float) || Std.isOfType(value,
-      Bool)) return value;
+    if ((value is String) || (value is Int) || (value is Float) || (value is Bool)) return value;
     var result:Dynamic = {};
     for (field in Reflect.fields(value)) if (field != "name") Reflect.setField(result,
       field,
@@ -226,8 +225,8 @@ class SensorConfiguration implements Observable {
     var sensor = owner.sensors[index];
     document.apply(new EditOperation("Remove sensor", () -> {
       owner.sensors.remove(sensor);
-      if (robotId == ownerId) selectedIndex = owner.sensors.length == 0 ? -1 : Std.int(Math.min(index,
-        owner.sensors.length - 1));
+      if (robotId == ownerId) selectedIndex = owner.sensors.length == 0 ? -1 : Math.min(index,
+        owner.sensors.length - 1).toInt();
     }, () -> {
       owner.sensors.insert(index, sensor);
       if (robotId == ownerId) selectedIndex = index;
@@ -373,7 +372,10 @@ class SensorConfiguration implements Observable {
     nextId = 1;
     for (sensor in model.sensors) {
       var slash = sensor.id.lastIndexOf("/");
-      var suffix = Std.parseInt(slash < 0 ? sensor.id : sensor.id.substr(slash + 1));
+      var suffix = (switch Int.parse((slash < 0 ? sensor.id : sensor.id.substr(slash + 1)).trim()) {
+        case Ok(v): (v:Null<Int>);
+        case Err(_): null;
+      });
       if (suffix != null && suffix >= nextId) nextId = suffix + 1;
     }
     if (diagnostics().length > 0) throw diagnostics()[0].message;
@@ -384,13 +386,12 @@ class SensorConfiguration implements Observable {
 
   static function requiredArray(value:Dynamic, name:String):Array<Dynamic> {
     var field = Reflect.field(value, name);
-    if (!Std.isOfType(field, Array)) throw 'Invalid sensor document field $name';
+    if (!(field is Array)) throw 'Invalid sensor document field $name';
     return cast field;
   }
   static function requiredString(value:Dynamic, name:String):String {
     var field = Reflect.field(value, name);
-    if (!Std.isOfType(field,
-      String) || field.trim().length == 0) throw 'Invalid sensor document field $name';
+    if (!(field is String) || field.trim().length == 0) throw 'Invalid sensor document field $name';
     return cast field;
   }
   static function vector(value:Dynamic, name:String, count:Int):Array<Float> {
@@ -398,9 +399,8 @@ class SensorConfiguration implements Observable {
     if (items.length != count) throw 'Invalid sensor document vector $name';
     var result:Array<Float> = [];
     for (item in items) {
-      if (item == null || Std.isOfType(item,
-        String) || Std.isOfType(item, Bool)) throw 'Invalid sensor document vector $name';
-      var number = Std.parseFloat(Std.string(item));
+      if (item == null || (item is String) || (item is Bool)) throw 'Invalid sensor document vector $name';
+      var number = Float.parse('$item'.trim()).unwrapOr(Math.NaN);
       if (!Math.isFinite(number)) throw 'Non-finite sensor document vector $name';
       result.push(number);
     }

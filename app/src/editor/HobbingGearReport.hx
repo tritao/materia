@@ -199,9 +199,9 @@ class HobbingGearReport implements Stateful<HobbingReportState> {
         trace: trace,
         index: i
       });
-    var pages = Std.int(Math.max(1,
-      Math.ceil(records.length / 24))),
-      current = Std.int(Math.min(state.page, pages - 1));
+    var pages = Math.max(1,
+      Math.ceil(records.length / 24)).toInt(),
+      current = Math.min(state.page, pages - 1).toInt();
     children.push(text("page-label",
       'Page ${current+1} / $pages · ${records.length} preview samples',
       tokens.textSecondary));

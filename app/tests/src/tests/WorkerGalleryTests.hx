@@ -16,10 +16,10 @@ class WorkerGalleryTests {
   public static function main():Int {
     try {
       run();
-      Sys.println("Worker gallery tests passed");
+      println("Worker gallery tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Worker gallery tests failed: $error');
+      println('Worker gallery tests failed: $error');
       return 1;
     }
   }
@@ -38,10 +38,10 @@ class WorkerGalleryTests {
   static function measureCost(editor:ReferenceEditorApp):Void {
     editor.simulation.start();
     editor.simulation.runTicks(TICKS_PER_FRAME);
-    var started = Sys.cpuTime();
+    var started = std.time.Clock.processCpuTime();
     for (_ in 0...COST_FRAMES) editor.simulation.runTicks(TICKS_PER_FRAME);
-    var perTick = (Sys.cpuTime() - started) * 1000.0 / (COST_FRAMES * TICKS_PER_FRAME);
-    Sys.println('worker gallery: ${Math.round(perTick * 100) / 100} ms of CPU per tick (limit $CPU_MS_PER_TICK_LIMIT)');
+    var perTick = (std.time.Clock.processCpuTime() - started) * 1000.0 / (COST_FRAMES * TICKS_PER_FRAME);
+    println('worker gallery: ${Math.round(perTick * 100) / 100} ms of CPU per tick (limit $CPU_MS_PER_TICK_LIMIT)');
     if (perTick
       > CPU_MS_PER_TICK_LIMIT)
       throw 'The gallery costs ${Math.round(perTick * 10) / 10} ms of CPU per tick, over the limit of $CPU_MS_PER_TICK_LIMIT ms';

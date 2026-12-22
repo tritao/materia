@@ -30,7 +30,7 @@ class MillMissionTests {
       fonts:haxeon.ui.FontCollection,
       id:String):Void {
     var editor = new app.Main.ReferenceEditorApp(fonts,
-      RepositoryFiles.resolve("build/mill-speed-ui-" + Std.random(100000000) + ".json"),
+      RepositoryFiles.resolve("build/mill-speed-ui-" + std.random.Random.fromEntropy().int(100000000) + ".json"),
       null,
       null,
       null,
@@ -91,22 +91,22 @@ class MillMissionTests {
           player.setSpeedOverride(scale);
           check(player.speedOverride == 1, id + " caps API requests above 100 percent");
         }
-        var steps = 600, deadline = Sys.time() + 180;
-        while (player.passes == 0 && player.failure == null && steps < 100000 && Sys.time() < deadline) {
+        var steps = 600, deadline = std.time.Clock.unixTime() + 180;
+        while (player.passes == 0 && player.failure == null && steps < 100000 && std.time.Clock.unixTime() < deadline) {
           simulation.step();
           steps++;
         }
         check(player.failure == null && player.passes == 1,
           id + " completes at speed " + scale + ": " + player.failure);
         timings.push(steps);
-        Sys.println(id + " speed " + Math.round(scale * 100) + "% completed in " + steps + " simulation steps");
-        Sys.stdout().flush();
+        println(id + " speed " + Math.round(scale * 100) + "% completed in " + steps + " simulation steps");
+        _ = std.io.Stdio.stdout().flush();
       }
       check(timings[0] > timings[1] * 1.2, id + " 50% slider slows actual execution: " + timings);
       check(Math.abs(timings[2] - timings[1]) <= timings[1] * 0.05,
         id + " capped 200% request matches 100% execution: " + timings);
-      Sys.println(id + " requested feed 50/100/200% (200% capped at 100%): " + timings + " simulation steps");
-      Sys.stdout().flush();
+      println(id + " requested feed 50/100/200% (200% capped at 100%): " + timings + " simulation steps");
+      _ = std.io.Stdio.stdout().flush();
     } catch (error:Dynamic) {
       editor.dispose();
       throw error;
@@ -116,10 +116,10 @@ class MillMissionTests {
   public static function main():Int {
     try {
       run();
-      Sys.println("Mill missions: both configurations completed their CNC mission");
+      println("Mill missions: both configurations completed their CNC mission");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println("Mill missions failed: " + error);
+      println("Mill missions failed: " + error);
       return 1;
     }
   }
@@ -129,14 +129,14 @@ class MillMissionTests {
     for (id in ["small", "compact-vmc"]) {
       var path = RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.json");
       var scene = ProjectSourceLoader.load(path, null, null, id);
-      Sys.println(id + " source loaded");
-      Sys.stdout().flush();
+      println(id + " source loaded");
+      _ = std.io.Stdio.stdout().flush();
       check(scene.cncJob != null && scene.cncJob.mission != null, "machining mission survives artifact loading");
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
       // This test exercises CNC motion and stock removal, not physical contact qualification.
       // Keep actual machine joints/masses/geometry; the CNC kernel checks cutter/holder contacts.
       for (object in scene.objects) object.collisionEnabled = false;
-      simulation.setBackend(Sys.getEnv("MILL_MISSION_BACKEND")
+      simulation.setBackend(std.process.Environment.variable("MILL_MISSION_BACKEND")
         == "mujoco" ? ApplicationSimulation.MUJOCO : ApplicationSimulation.DETERMINISTIC);
       session.openGeneratedProject(scene, path);
       var controller = new MissionController(session, simulation, () -> {}, _ -> {});
@@ -146,7 +146,7 @@ class MillMissionTests {
         && ready.mission == null && mission.id == "bearing-block" && ready.machiningStatus == "Ready · Play to start",
         id + " CNC mission ready without a robot mission");
       var uiEditor = new app.Main.ReferenceEditorApp(fonts,
-        RepositoryFiles.resolve("build/mill-mission-ui-" + Std.random(100000000) + ".json"),
+        RepositoryFiles.resolve("build/mill-mission-ui-" + std.random.Random.fromEntropy().int(100000000) + ".json"),
         null,
         null,
         null,
@@ -185,8 +185,8 @@ class MillMissionTests {
       uiEditor.dispose();
       check(simulation.rebuild(session.sensors,
         session.scene, session), id + " simulation builds: " + simulation.error);
-      Sys.println(id + " simulation ready");
-      Sys.stdout().flush();
+      println(id + " simulation ready");
+      _ = std.io.Stdio.stdout().flush();
       var player = CncSessionProvider.player(simulation);
       if (player == null) throw "Missing CNC player";
       var conditions = job.setupJoints;
@@ -219,10 +219,10 @@ class MillMissionTests {
       simulation.stop();
       player.resume();
       check(controller.snapshot().machiningStatus == "Paused", id + " mission follows transport pause");
-      Sys.println(id + " hold and pause checks passed; executing the cut");
-      Sys.stdout().flush();
-      var deadline = Sys.time() + 180, steps = 0;
-      while (player.passes == 0 && player.failure == null && Sys.time() < deadline && steps < 100000) {
+      println(id + " hold and pause checks passed; executing the cut");
+      _ = std.io.Stdio.stdout().flush();
+      var deadline = std.time.Clock.unixTime() + 180, steps = 0;
+      while (player.passes == 0 && player.failure == null && std.time.Clock.unixTime() < deadline && steps < 100000) {
         simulation.step();
         steps++;
       }
@@ -239,7 +239,7 @@ class MillMissionTests {
       simulation.stop();
       simulation.dispose();
       session.dispose();
-      Sys.println(id + " CNC mission completed in " + steps + " steps");
+      println(id + " CNC mission completed in " + steps + " steps");
     }
     fonts.dispose();
   }

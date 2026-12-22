@@ -40,10 +40,10 @@ class HobberLayoutProjectTests {
   public static function main():Int {
     try {
       run();
-      Sys.println('Hobber layout project: $checks checks passed');
+      println('Hobber layout project: $checks checks passed');
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Hobber layout project failed: $error');
+      println('Hobber layout project failed: $error');
       return 1;
     }
   }
@@ -53,7 +53,7 @@ class HobberLayoutProjectTests {
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.recipeDocument != null, "the hobber scene carries its layout recipe");
     var session = new ProjectDocumentSession();
-    var destination = "/tmp/materia-hobber-layout-" + Sys.getPid() + ".materia.json";
+    var destination = "/tmp/materia-hobber-layout-" + std.process.Environment.id() + ".materia.json";
     session.openGeneratedScene(generated.objects, manifest, generated.geometryBySnapshot, generated.assemblyDefinition,
       generated.assemblyState, generated.localCentersByDefinition, generated.metresPerUnit, generated.physical,
       generated.recipeDocument);
@@ -81,7 +81,7 @@ class HobberLayoutProjectTests {
     try {
       session.applyRecipeEdit("Bed rail centre", () -> layout(session).setTypedOverride("bedRailCentre", 400.0));
     } catch (error:Dynamic) {
-      refused = Std.string(error);
+      refused = '$error';
     }
     check(refused != null && refused.indexOf("bedRailCentre") >= 0,
       "an input out of range is refused by name: " + refused);

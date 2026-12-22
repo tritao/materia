@@ -823,8 +823,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   function paint(canvas:Canvas, geometry:ResolvedLayoutItem):Void {
     updateViewportSize(geometry.width, geometry.height);
     ensureRenderer();
-    var width = Std.int(Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.width))));
-    var height = Std.int(Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.height))));
+    var width = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.width))).toInt();
+    var height = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.height))).toInt();
     var displayRevision = scene.visualRevision + ":" + runtimeRevision + ":" + presentationRevision;
     var activeRenderer = renderer;
     if (activeRenderer != null && (surface == null || renderedRevision != displayRevision
@@ -833,14 +833,14 @@ class EditorPerspectiveViewport implements View implements Observable {
       || renderedSampleCount != sampleCountRequested || renderedHoverRevision != hoverRevision
       || renderedCollisionRevision != collisionRevision || width != renderedWidth || height != renderedHeight
       || viewportWidth != renderedViewportWidth || viewportHeight != renderedViewportHeight)) {
-      var started = Sys.time();
+      var started = std.time.Clock.unixTime();
       fitCameraClipRange();
       var view = prepareRenderView(camera.viewProjection(aspect(),
         -1,
         -1,
         !readOnly ? 0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom))));
 
-      lastViewSetupSeconds = Sys.time() - started;
+      lastViewSetupSeconds = std.time.Clock.unixTime() - started;
       // The scene renders on the render executor, ahead of this frame's UI: the step re-renders the image the surface
       // below shows, so the frame draws what it queued. The image is transparent wherever there is no geometry, so the
       // gradient shows through.
@@ -864,7 +864,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       renderedViewportHeight = viewportHeight;
       renderedWidth = width;
       renderedHeight = height;
-      lastRenderSeconds = Sys.time() - started;
+      lastRenderSeconds = std.time.Clock.unixTime() - started;
       totalRenderSeconds += lastRenderSeconds;
       renderCount++;
     }
@@ -1081,7 +1081,7 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   /** Steps a camera transition; call once per frame before the view is built. True while it is still moving. */
   public function advanceCamera():Bool {
-    var moving = camera.advance(Sys.time());
+    var moving = camera.advance(std.time.Clock.unixTime());
     if (moving) host.requestFrame();
     return moving;
   }
@@ -2248,29 +2248,29 @@ class EditorPerspectiveViewport implements View implements Observable {
     var rubber = new PathBuilder();
     var hasRubber = false;
     var lines = preview.lines;
-    for (index in 0...Std.int(lines.length / 4)) {
+    for (index in 0...(lines.length / 4).toInt()) {
       var a = project(lines[4 * index], lines[4 * index + 1]);
       var b = project(lines[4 * index + 2], lines[4 * index + 3]);
       if (a == null || b == null) continue;
       rubber.moveTo(a.x, a.y).lineTo(b.x, b.y);
       hasRubber = true;
     }
-    for (index in 0...Std.int(preview.circles.length / 3))
+    for (index in 0...(preview.circles.length / 3).toInt())
       if (strokePolyline(rubber,
         circlePolyline(preview.circles[3 * index], preview.circles[3 * index + 1], preview.circles[3 * index + 2]),
         project)) hasRubber = true;
-    for (index in 0...Std.int(preview.arcs.length / 5))
+    for (index in 0...(preview.arcs.length / 5).toInt())
       if (strokePolyline(rubber,
         arcPolyline(preview.arcs[5 * index], preview.arcs[5 * index + 1], preview.arcs[5 * index + 2],
         preview.arcs[5 * index + 3], preview.arcs[5 * index + 4]), project)) hasRubber = true;
-    for (index in 0...Std.int(preview.ellipses.length / 5))
+    for (index in 0...(preview.ellipses.length / 5).toInt())
       if (strokePolyline(rubber,
         ellipsePolyline(preview.ellipses[5 * index], preview.ellipses[5 * index + 1], preview.ellipses[5 * index + 2],
         preview.ellipses[5 * index + 3], preview.ellipses[5 * index + 4]), project)) hasRubber = true;
     if (hasRubber) canvas.strokeTransient(rubber.build(), PREVIEW_SKETCH_COLOR, 1.5);
     var guides = new PathBuilder();
     var hasGuides = false;
-    for (index in 0...Std.int(preview.guides.length / 4)) {
+    for (index in 0...(preview.guides.length / 4).toInt()) {
       var a = project(preview.guides[4 * index], preview.guides[4 * index + 1]);
       var b = project(preview.guides[4 * index + 2], preview.guides[4 * index + 3]);
       if (a == null || b == null) continue;
@@ -2353,7 +2353,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   function strokePolyline(path:PathBuilder, points:Array<Float>,
       project:(Float, Float) -> Null<PerspectiveScreenPoint>):Bool {
     var started = false;
-    for (index in 0...Std.int(points.length / 2)) {
+    for (index in 0...(points.length / 2).toInt()) {
       var projected = project(points[2 * index], points[2 * index + 1]);
       if (projected == null) {
         started = false;
@@ -2372,7 +2372,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       dash:Float = 7.0, gap:Float = 4.0):Bool {
     var previous:Null<PerspectiveScreenPoint> = null;
     var into = 0.0, drawing = true;
-    for (index in 0...Std.int(points.length / 2)) {
+    for (index in 0...(points.length / 2).toInt()) {
       var at = project(points[2 * index], points[2 * index + 1]);
       if (at == null) {
         previous = null;
@@ -2419,7 +2419,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** An arc as the preview describes it: centre, radius, start angle and a signed sweep. */
   static function arcPolyline(cx:Float, cy:Float, radius:Float, start:Float, sweep:Float):Array<Float> {
     var result:Array<Float> = [];
-    var steps = Std.int(Math.max(8, Math.min(128, Math.abs(sweep) * 24)));
+    var steps = Math.max(8, Math.min(128, Math.abs(sweep) * 24)).toInt();
     for (step in 0...steps + 1) {
       var angle = start + sweep * step / steps;
       result.push(cx + radius * Math.cos(angle));
@@ -2620,7 +2620,7 @@ class EditorPerspectiveViewport implements View implements Observable {
           : app.editor.SketchViewportInput.toSketch(space, camera, event.localX, event.localY, viewportWidth,
           viewportHeight);
         if (at == null) return;
-        var now = Sys.time();
+        var now = std.time.Clock.unixTime();
         var clicks = now - sketchLastPressTime <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
           && Math.abs(event.localX - sketchLastPressX) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS
           && Math.abs(event.localY - sketchLastPressY) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS ? 2 : 1;
@@ -2969,7 +2969,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     // The view glides there from where it was.
     var goal = camera.state();
     camera.restore(start);
-    camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, Sys.time());
+    camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, std.time.Clock.unixTime());
     sketchDragRevision++;
     host.requestFrame();
     return true;

@@ -55,7 +55,7 @@ class WorkspaceSaveWorker {
       storage.save(key, DockWorkspaceSnapshotCodec.encode(snapshot));
       lastError = null;
     } catch (failure:Dynamic) {
-      lastError = Std.string(failure);
+      lastError = '$failure';
       unreportedError = true;
     }
   }
@@ -164,9 +164,9 @@ class WorkspaceSaveWorker {
       }
       if (!urgent && !closing) {
         var observed = requestedGeneration;
-        var deadline = Sys.time() + QUIET_SECONDS;
+        var deadline = std.time.Clock.unixTime() + QUIET_SECONDS;
         while (!urgent && !closing && requestedGeneration == observed) {
-          var remaining = deadline - Sys.time();
+          var remaining = deadline - std.time.Clock.unixTime();
           if (remaining <= 0) break;
           state.wait(remaining);
         }
@@ -184,7 +184,7 @@ class WorkspaceSaveWorker {
 
       var error:Null<String> = null;
       try storage.save(key, DockWorkspaceSnapshotCodec.encode(snapshot));
-      catch (failure:Dynamic) error = Std.string(failure);
+      catch (failure:Dynamic) error = '$failure';
 
       state.acquire();
       completedGeneration = generation;

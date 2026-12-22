@@ -28,7 +28,7 @@ class TendingDoorStopTests {
       var drives = [for (drive in machine.blueprint.cylinderDrives) if (drive.joint == joint) drive];
       if (drives.length != 1) throw "Door fixture needs its unique physical cylinder";
       var drive = drives[0], limits = machine.blueprint.joints[joint];
-      Sys.println('door stop: moving mass ${machine.blueprint.links[limits.childLink].mass} kg, '
+      println('door stop: moving mass ${machine.blueprint.links[limits.childLink].mass} kg, '
         + 'time constant ${limits.limitTimeConstant} s, cushion ${limits.overtravel * 1000} mm, '
         + 'rated force ${drive.extensionForce}/${drive.retractionForce} N');
       var parked = new spatialkit.Transform3(10, 10, -10);
@@ -98,7 +98,7 @@ class TendingDoorStopTests {
         command(true);
         hold(4);
         travel(false);
-        Sys.println('door stop cycle ${cycle + 1}: bounds ${low * 1000}..${high * 1000} mm');
+        println('door stop cycle ${cycle + 1}: bounds ${low * 1000}..${high * 1000} mm');
       }
     } catch (error:Dynamic) {
       simulation.members = originalMembers;

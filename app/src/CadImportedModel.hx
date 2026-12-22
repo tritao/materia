@@ -45,8 +45,8 @@ class CadImportedModel implements CadSessionModel {
         var payload:Dynamic = DocumentCodec.parseJson(cast property.value);
         if (Reflect.field(payload, "version") != 1) throw "Unsupported supplier identity snapshot";
         var product:Dynamic = Reflect.field(payload, "product");
-        if (product == null || !Std.isOfType(Reflect.field(product, "sku"), String)
-          || Reflect.field(product, "id") != "motedis:" + Std.string(Reflect.field(product, "sku")))
+        if (product == null || !(Reflect.field(product, "sku") is String)
+          || Reflect.field(product, "id") != "motedis:" + '${Reflect.field(product, "sku")}')
           throw "Invalid supplier identity snapshot";
         return machinekit.catalog.MotedisProductCodec.decode(product);
       }
@@ -61,22 +61,22 @@ class CadImportedModel implements CadSessionModel {
   public function close():Void document.close();
 
   public function geometryFor(source:Shape, ?preview:Bool):GeometryData {
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     var mesh:cadkit.Mesh;
     try {
       mesh = source.tessellate(preview == true ? 0.5 : 0.1, preview == true ? 0.75 : 0.35);
-      lastTessellationSeconds = Sys.time() - started;
+      lastTessellationSeconds = std.time.Clock.unixTime() - started;
     } catch (error:Dynamic) {
-      lastTessellationSeconds = Sys.time() - started;
+      lastTessellationSeconds = std.time.Clock.unixTime() - started;
       throw error;
     }
-    var conversionStarted = Sys.time();
+    var conversionStarted = std.time.Clock.unixTime();
     try {
       var result = CadSceneGeometry.fromMesh(mesh, source);
-      lastGeometryConversionSeconds = Sys.time() - conversionStarted;
+      lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       return result;
     } catch (error:Dynamic) {
-      lastGeometryConversionSeconds = Sys.time() - conversionStarted;
+      lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       throw error;
     }
   }

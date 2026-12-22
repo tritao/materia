@@ -40,22 +40,22 @@ class CadPartModel implements CadSessionModel {
   public function close():Void document.close();
 
   public function geometryFor(source:Shape, ?preview:Bool):GeometryData {
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     var mesh:cadkit.Mesh;
     try {
       mesh = source.tessellate(preview == true ? 0.5 : 0.1, preview == true ? 0.75 : 0.35);
-      lastTessellationSeconds = Sys.time() - started;
+      lastTessellationSeconds = std.time.Clock.unixTime() - started;
     } catch (error:Dynamic) {
-      lastTessellationSeconds = Sys.time() - started;
+      lastTessellationSeconds = std.time.Clock.unixTime() - started;
       throw error;
     }
-    var conversionStarted = Sys.time();
+    var conversionStarted = std.time.Clock.unixTime();
     try {
       var result = CadSceneGeometry.fromMesh(mesh, source, historyOrigin, historyScale);
-      lastGeometryConversionSeconds = Sys.time() - conversionStarted;
+      lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       return result;
     } catch (error:Dynamic) {
-      lastGeometryConversionSeconds = Sys.time() - conversionStarted;
+      lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       throw error;
     }
   }

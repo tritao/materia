@@ -46,9 +46,10 @@ class SceneTreeHoverTests {
     var frame = new LayoutFrame(420, 420);
     var submit = () -> ui.submit(tree, frame);
     var editor:Null<app.Main.ReferenceEditorApp> = null;
-    for (arg in Sys.args()) if (arg.startsWith("--artifact=")) {
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--artifact=")) {
       var path = arg.substr(11);
-      var host = new app.Main.ReferenceEditorApp(fonts, "/tmp/materia-hover-workspace-" + Std.random(1000000) + ".json",
+      var host = new app.Main.ReferenceEditorApp(fonts,
+        "/tmp/materia-hover-workspace-" + std.random.Random.fromEntropy().int(1000000) + ".json",
         null, null, null, null, path);
       if (!host.workspace.isOpen("hierarchy")) host.workspace.open("hierarchy", "inspector");
       host.workspace.activate("hierarchy");
@@ -61,7 +62,7 @@ class SceneTreeHoverTests {
       editor = host;
     }
     var dragHost = editor;
-    if (Sys.args().indexOf("--drag") >= 0 && dragHost != null) {
+    if (std.process.Environment.arguments().indexOf("--drag") >= 0 && dragHost != null) {
       submit();
       frame.deltaSeconds = 1 / 60;
       var item = dragHost.scene.object("project:machine/Xbridge");
@@ -72,12 +73,12 @@ class SceneTreeHoverTests {
       if (drag == null) throw "Xbridge cannot be dragged";
       var contentRevision = dragHost.scene.contentRevision;
       for (i in 0...40) {
-        var start = Sys.time();
+        var start = std.time.Clock.unixTime();
         drag.update(origin[0] + 0.01 * Math.sin(i * 0.2), origin[1], origin[2]);
-        var moved = Sys.time();
+        var moved = std.time.Clock.unixTime();
         submit();
-        var end = Sys.time();
-        Sys.println('DRAG step=$i update_ms=${(moved-start)*1000} submit_ms=${(end-moved)*1000}');
+        var end = std.time.Clock.unixTime();
+        println('DRAG step=$i update_ms=${(moved-start)*1000} submit_ms=${(end-moved)*1000}');
       }
       check(dragHost.scene.contentRevision == contentRevision,
         "pose previews retain hierarchy and cosmetic content caches");
@@ -117,13 +118,13 @@ class SceneTreeHoverTests {
       check(restored != null && Math.abs(restored.x - held[0]) < 1e-6
         && Math.abs(restored.y - held[1]) < 1e-6 && Math.abs(restored.z - held[2]) < 1e-6,
         "redo restores the dragged Xbridge pose");
-      Sys.println("DRAG cancel/commit/undo/redo passed");
+      println("DRAG cancel/commit/undo/redo passed");
       dragHost.dispose();
       fonts.dispose();
       runtime.dispose();
       return 0;
     }
-    var expansionOnly = Sys.args().indexOf("--expand") >= 0;
+    var expansionOnly = std.process.Environment.arguments().indexOf("--expand") >= 0;
     var host = editor;
     if (expansionOnly && host != null) host.treeModel.selectKey("scene");
     frame.deltaSeconds = expansionOnly ? 1 / 60 : 0;
@@ -142,16 +143,16 @@ class SceneTreeHoverTests {
         var arrow = target;
         if (arrow == null) throw "Missing assembly disclosure";
         var bounds = arrow.globalBounds();
-        var started = Sys.time();
+        var started = std.time.Clock.unixTime();
         ui.pointerMove(bounds.x + 8, bounds.y + bounds.height / 2);
         ui.pointerDown(bounds.x + 8, bounds.y + bounds.height / 2, 0);
         ui.pointerUp(bounds.x + 8, bounds.y + bounds.height / 2, 0);
-        var clicked = Sys.time();
+        var clicked = std.time.Clock.unixTime();
         root = submit();
-        var ended = Sys.time();
+        var ended = std.time.Clock.unixTime();
         var metrics = ui.frameMetrics;
         if (metrics == null) throw "missing expansion metrics";
-        Sys.println('EXPANSION cycle=$cycle input_ms=${(clicked-started)*1000} submit_ms=${(ended-clicked)*1000} view_ms=${metrics.viewSeconds*1000} tree_ms=${metrics.treeAndStyleSeconds*1000} layout_ms=${metrics.nativeLayoutSeconds*1000} reconcile_ms=${metrics.reconcileSeconds*1000} nodes=${metrics.nodeCount} styles=${metrics.styleResolutions}');
+        println('EXPANSION cycle=$cycle input_ms=${(clicked-started)*1000} submit_ms=${(ended-clicked)*1000} view_ms=${metrics.viewSeconds*1000} tree_ms=${metrics.treeAndStyleSeconds*1000} layout_ms=${metrics.nativeLayoutSeconds*1000} reconcile_ms=${metrics.reconcileSeconds*1000} nodes=${metrics.nodeCount} styles=${metrics.styleResolutions}');
         for (_ in 0...12) root = submit();
       }
       host.dispose();
@@ -170,11 +171,11 @@ class SceneTreeHoverTests {
     var samples:Array<Float> = [];
     for (i in 0...160) {
       var bounds = rows[i % 8].globalBounds();
-      var started = Sys.time();
+      var started = std.time.Clock.unixTime();
       ui.pointerMove(bounds.x + Math.min(140, bounds.width / 2), bounds.y + 12);
       root = submit();
       if (i < 16) continue;
-      samples.push((Sys.time() - started) * 1000);
+      samples.push((std.time.Clock.unixTime() - started) * 1000);
       var metrics = ui.frameMetrics;
       if (metrics == null) throw "missing frame metrics";
       if (metrics.nativeLayoutSubmitted || metrics.layoutSolves > 0) layouts++;
@@ -185,8 +186,8 @@ class SceneTreeHoverTests {
     samples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
     var metrics = ui.frameMetrics;
     if (metrics == null) throw "missing frame metrics";
-    Sys.println('SCENE HOVER: nodes=${metrics.nodeCount} layout=$layouts layoutReused=$layoutReused styleResolutions=$resolutions maxStylesPerFrame=$maxResolutions p50_ms=${samples[72]} p95_ms=${samples[136]}');
-    if (Sys.args().indexOf("--baseline") < 0) {
+    println('SCENE HOVER: nodes=${metrics.nodeCount} layout=$layouts layoutReused=$layoutReused styleResolutions=$resolutions maxStylesPerFrame=$maxResolutions p50_ms=${samples[72]} p95_ms=${samples[136]}');
+    if (std.process.Environment.arguments().indexOf("--baseline") < 0) {
       check(layouts == 0, "hovering scene rows submitted native layout");
       check(layoutReused == samples.length, "hovering scene rows did not reuse native layout");
       // Each SceneTreeRow is a Component whose hover updates only the two touched rows, never the full tree.

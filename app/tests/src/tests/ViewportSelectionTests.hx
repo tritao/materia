@@ -225,6 +225,6 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
     viewport.dispose();
     scene.dispose();
     fonts.dispose();
-    Sys.println('Viewport selection: $checks checks passed');
+    println('Viewport selection: $checks checks passed');
   }
 }

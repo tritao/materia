@@ -156,8 +156,8 @@ class AssemblyRobotBuilder {
     }
     var ownedJoints = control == null ? null : control.joints;
     if (ownedJoints != null) {
-      var movable = [for (joint in AssemblyDefinitionFlattener.flatten(assembly).joints) if (Std.string(joint.role)
-        == "tree" && Std.string(joint.type) != "fixed") joint.id];
+      var movable = [for (joint in AssemblyDefinitionFlattener.flatten(assembly).joints) if ('${joint.role}'
+        == "tree" && '${joint.type}' != "fixed") joint.id];
       if (movable.length == ownedJoints.length) ownedJoints = null;
     }
     var converted = AssemblySimulationBridge.toRobotModel(assembly,
@@ -444,7 +444,7 @@ class AssemblyRobotBuilder {
       var index = [for (i in 0...converted.model.joints.length) if (converted.model.joints[i].id == hobbing.axes[5]) i];
       if (index.length != 1) throw "Hobbing table joint is missing";
       blueprint.addChannel(robotkit.execution.GearEvents.declaration(index[0]));
-      blueprint.ownerPeriodNs = std.Int64.ofInt(Std.int(Math.round(1e9 / hobbing.controllerHz)));
+      blueprint.ownerPeriodNs = std.Int64.ofInt(Math.round(1e9 / hobbing.controllerHz));
     }
     var guardPolicy = machine == null ? null : machine.enclosureGuard;
     if (guardPolicy != null) {

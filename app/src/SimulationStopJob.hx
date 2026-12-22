@@ -25,7 +25,7 @@ class SimulationStopJob {
     mutex.release();
     function work():Void {
       var problem:Null<String> = null;
-      try action() catch (error:Dynamic) problem = Std.string(error);
+      try action() catch (error:Dynamic) problem = '$error';
       mutex.acquire();
       if (problem != null) failure = problem;
       ready = true;
@@ -48,12 +48,12 @@ class SimulationStopJob {
     if (detached) return true;
     var releases:Array<Void->Void> = [];
     var detachFailure:Null<String> = null;
-    try simulation.clearWithReleases(releases) catch (error:Dynamic) detachFailure = Std.string(error);
+    try simulation.clearWithReleases(releases) catch (error:Dynamic) detachFailure = '$error';
     detached = true;
     launch(() -> {
       var first = detachFailure;
       for (release in releases) {
-        try release() catch (error:Dynamic) if (first == null) first = Std.string(error);
+        try release() catch (error:Dynamic) if (first == null) first = '$error';
       }
       if (first != null) throw first;
     });
@@ -62,6 +62,6 @@ class SimulationStopJob {
 
   /** App close waits before freeing the document or process-wide runtime. */
   public function close():Void {
-    while (!poll()) Sys.sleep(0.001);
+    while (!poll()) std.time.Clock.sleep(0.001);
   }
 }

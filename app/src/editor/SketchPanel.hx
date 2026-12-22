@@ -145,15 +145,15 @@ import haxeon.ui.widgets.text.TextField;
   }
 
   static function formatValue(constraint:SketchConstraint):String
-    return Std.string(SketchNumbers.toPlaces(constraint.kind == "angle" ? constraint.value * 180 / Math.PI
-      : constraint.value, 4)) + (constraint.kind == "angle" ? " deg" : "");
+    return ("" + (SketchNumbers.toPlaces(constraint.kind == "angle" ? constraint.value * 180 / Math.PI
+      : constraint.value, 4))) + (constraint.kind == "angle" ? " deg" : "");
 
   /** Lays buttons out in rows of `PER_ROW`. */
   static function pack(result:Array<Keyed>, prefix:String, buttons:Array<Keyed>, rowStyle:Void->LayoutStyle):Void {
     var index = 0;
     while (index < buttons.length) {
       var slice = buttons.slice(index, index + PER_ROW);
-      result.push(new Keyed(prefix + "-row-" + Std.int(index / PER_ROW), new Row(slice, rowStyle())));
+      result.push(new Keyed(prefix + "-row-" + (index / PER_ROW).toInt(), new Row(slice, rowStyle())));
       index += PER_ROW;
     }
   }

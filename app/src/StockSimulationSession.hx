@@ -112,7 +112,7 @@ class StockSimulationSession {
   public function position():Int return timeline.position;
 
   public function seek(position:Int):Void {
-    timeline.seek(Std.int(Math.max(0, Math.min(moves.length, position))));
+    timeline.seek(Math.max(0, Math.min(moves.length, position)).toInt());
     if (picked != null && timeline.stock.history.indexOf(picked) < 0) picked = null;
   }
 

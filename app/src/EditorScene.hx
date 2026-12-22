@@ -198,7 +198,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** Apply display state before publishing either a single resource or a batch. */
   function prepareCadDisplayGeometry(data:GeometryData):Null<CadGeometryData> {
-    var cad:Null<CadGeometryData> = Std.isOfType(data, CadGeometryData) ? cast data : null;
+    var cad:Null<CadGeometryData> = (data is CadGeometryData) ? cast data : null;
     if (cad != null) cad.setEdgeMode(cadEdgeMode);
     return cad;
   }
@@ -343,13 +343,13 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public var selectionObjects:Null<Void->Array<String>> = null;
   var disposed:Bool = false;
 
-  function profileLoadStart():Float return loadProfilePhases == null ? -1.0 : Sys.time();
+  function profileLoadStart():Float return loadProfilePhases == null ? -1.0 : std.time.Clock.unixTime();
 
   function profileLoadEnd(phase:String, started:Float):Void {
     if (started < 0.0 || loadProfilePhases == null) return;
     var previous:Null<Float> = loadProfilePhases.get(phase);
     if (previous == null) previous = 0.0;
-    loadProfilePhases.set(phase, previous + Sys.time() - started);
+    loadProfilePhases.set(phase, previous + std.time.Clock.unixTime() - started);
   }
 
   function loadProfileSummary():Dynamic {
@@ -975,7 +975,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function createSheetBase(stock:SheetMaterial):Bool {
     if (!canCreateExtrusion()) return false;
-    var source = Std.downcast(selectedCadFeature(selectedId), ConstrainedSketchFeature);
+    var rawSelected = selectedCadFeature(selectedId);
+    var source:Null<ConstrainedSketchFeature> = (rawSelected is ConstrainedSketchFeature)
+      ? (cast rawSelected:ConstrainedSketchFeature) : null;
     if (source == null) return false;
     var feature = new SheetBaseFeature(source, stock);
     if (!addCadFeature(selectedId, "Create sheet base", feature)) return false;
@@ -986,7 +988,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function selectedSheetFeature():Null<SheetFeature> {
     if (object(selectedId) == null || !isCadKind(requiredObject(selectedId).kind)) return null;
-    var feature = Std.downcast(selectedCadFeature(selectedId), SheetFeature);
+    var rawSelected = selectedCadFeature(selectedId);
+    var feature:Null<SheetFeature> = (rawSelected is SheetFeature) ? (cast rawSelected:SheetFeature) : null;
     return feature != null && feature.active ? feature : null;
   }
 
@@ -1026,8 +1029,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Inspector descriptors read the current feature on every edit and use document history. */
   public function appendSheetProperties(result:Array<PropertyDescriptor>, id:String, prefix:String):Void {
     var selected = selectedCadFeature(id);
-    var base = Std.downcast(selected, SheetBaseFeature);
-    var flange = Std.downcast(selected, SheetEdgeFlangeFeature);
+    var base:Null<SheetBaseFeature> = (selected is SheetBaseFeature) ? (cast selected:SheetBaseFeature) : null;
+    var flange:Null<SheetEdgeFlangeFeature> = (selected is SheetEdgeFlangeFeature)
+      ? (cast selected:SheetEdgeFlangeFeature) : null;
     var fields:Array<{name:String, label:String, unit:String}> = [];
     if (base != null) fields.push({name: "sheet.thickness", label: "Sheet thickness", unit: "mm"});
     if (flange != null) {
@@ -1048,7 +1052,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
     if (selected == null || !selected.active) return;
     var featureId = selected.id.toInt();
-    var sheet = Std.downcast(selected, SheetFeature);
+    var sheet:Null<SheetFeature> = (selected is SheetFeature) ? (cast selected:SheetFeature) : null;
     if (sheet != null) {
       var viewSettings = new PropertyDescriptorOptions();
       viewSettings.category = "Sheet metal";
@@ -1112,8 +1116,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var item = object(selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
     var feature = selectedCadFeature(selectedId);
-    return feature != null && feature.active && feature.currentShape() != null && Std.isOfType(feature,
-      ConstrainedSketchFeature);
+    return feature != null && feature.active && feature.currentShape() != null && (feature is ConstrainedSketchFeature);
   }
 
   /** Add a default Z extrusion from the selected solved sketch. */
@@ -1131,8 +1134,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function setExtrusionDepth(id:String, featureId:Int, depth:Float):Void {
     var session = requireCadSession(id);
     var candidate = session.document.featureById(featureId);
-    if (candidate == null || !Std.isOfType(candidate,
-      ExtrudeFeature)) throw "selected extrusion is no longer available";
+    if (candidate == null || !(candidate is ExtrudeFeature)) throw "selected extrusion is no longer available";
     var feature:ExtrudeFeature = cast candidate;
     if (feature.amount == null) throw "extrusion has no editable depth parameter";
     var previous = feature.amount.value;
@@ -1156,7 +1158,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var item = object(selectedId);
     if (item == null || !ObjectKindRegistry.require(item.kind).supportsSketchEdit()) return false;
     var feature = selectedCadFeature(selectedId);
-    return feature != null && feature.active && Std.isOfType(feature, ConstrainedSketchFeature) && (cast(feature,
+    return feature != null && feature.active && (feature is ConstrainedSketchFeature) && (cast(feature,
       ConstrainedSketchFeature)).supportFaceReference != null && feature.currentShape() != null;
   }
 
@@ -1199,7 +1201,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   function referenceLabel(feature:Feature, reference:TopologyReference, index:Int):String {
-    if (Std.isOfType(feature, ConstrainedSketchFeature) && (cast(feature,
+    if ((feature is ConstrainedSketchFeature) && (cast(feature,
       ConstrainedSketchFeature)).supportFaceReference == reference) return "The sketch's support face";
     var kind = reference.kind
       == CadKit.ShapeKind.Edge ? "edge" : reference.kind == CadKit.ShapeKind.Face ? "face" : "vertex";
@@ -1319,7 +1321,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Describe a broken support-face identity on the selected sketch feature. */
   public function selectedSketchSupportStatus():Null<String> {
     var candidate = selectedCadFeature(selectedId);
-    if (candidate == null || !Std.isOfType(candidate, ConstrainedSketchFeature)) return null;
+    if (candidate == null || !(candidate is ConstrainedSketchFeature)) return null;
     var sketch:ConstrainedSketchFeature = cast candidate;
     var reference:Null<TopologyReference> = sketch.supportFaceReference;
     if (reference == null) return null;
@@ -1340,7 +1342,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (activeSketchEdit != null
       || face == null || face.surfaceKind() != CadKit.SurfaceKind.Plane) return false;
     var candidate = selectedCadFeature(selectedId);
-    if (candidate == null || !Std.isOfType(candidate, ConstrainedSketchFeature)) return false;
+    if (candidate == null || !(candidate is ConstrainedSketchFeature)) return false;
     var sketch:ConstrainedSketchFeature = cast candidate;
     var reference:Null<TopologyReference> = sketch.supportFaceReference;
     if (reference == null || (reference.state != ReferenceState.Deleted
@@ -1373,15 +1375,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var featureId = sketch.id.toInt();
     return applyCadEdit(id, "Repair sketch support face", owner -> {
       var current = owner.document.featureById(featureId);
-      if (current == null || !Std.isOfType(current,
-        ConstrainedSketchFeature)) throw "selected constrained sketch is no longer available";
+      if (current == null
+        || !(current is ConstrainedSketchFeature)) throw "selected constrained sketch is no longer available";
       var currentSketch:ConstrainedSketchFeature = cast current;
       currentSketch.repairSupportFace(replacementFace);
       owner.document.recompute();
     }, owner -> {
       var current = owner.document.featureById(featureId);
-      if (current == null || !Std.isOfType(current,
-        ConstrainedSketchFeature)) throw "selected constrained sketch is no longer available";
+      if (current == null
+        || !(current is ConstrainedSketchFeature)) throw "selected constrained sketch is no longer available";
       var currentSketch:ConstrainedSketchFeature = cast current;
       // Undo may restore an unresolved authored reference. Keep the prior published
       // result visible and leave recomputation to an explicit repair or later edit.
@@ -1434,7 +1436,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function setFilletRadius(id:String, featureId:Int, radius:Float):Void {
     var session = requireCadSession(id);
     var candidate = session.document.featureById(featureId);
-    if (candidate == null || !Std.isOfType(candidate, FilletFeature)) throw "selected fillet is no longer available";
+    if (candidate == null || !(candidate is FilletFeature)) throw "selected fillet is no longer available";
     var feature:FilletFeature = cast candidate;
     var previous = feature.radius.value;
     if (radius == previous) return;
@@ -1506,7 +1508,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (selectedId != id || key == null) return null;
     var marker = key.indexOf(":feature:");
     if (marker < 0 || key.substr(0, marker) != id) return null;
-    var index = Std.parseInt(key.substr(marker + 9));
+    var index = (switch Int.parse(key.substr(marker + 9).trim()) {
+      case Ok(v): (v:Null<Int>);
+      case Err(_): null;
+    });
     if (index == null) return null;
     try {
       return requireCadSession(id).document.featureAt(index);
@@ -1596,7 +1601,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var component = machinekit.extrusion.ExtrusionLibrary.component(partId, length);
     var pose = materia.assembly.AssemblyFrames.identity();
     if (slotMate != null) {
-      if (!Std.isOfType(component, machinekit.extrusion.ExtrusionAccessory)) throw "Choose an accessory to mount";
+      if (!(component is machinekit.extrusion.ExtrusionAccessory)) throw "Choose an accessory to mount";
       pose = extrusionPlacement.frame(cast component, slotMate);
     }
     var model = CadExtrusionModel.create(partId, length);
@@ -1674,7 +1679,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var model = extrusionPlacement.model(id);
     if (model == null) throw "Select an extrusion accessory";
     var part = model.component();
-    if (!Std.isOfType(part, machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
+    if (!(part is machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
     extrusionPlacement.frame(cast part, after);
     var before = model.slotMate();
     return applyCadEdit(id, "Mount extrusion accessory", session -> {
@@ -1802,7 +1807,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       distance: distance
     };
     var part = model.component();
-    if (!Std.isOfType(part, machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
+    if (!(part is machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
     extrusionPlacement.frame(cast part, after);
     applyCadEdit(id, "Move accessory along slot", session -> {
       var target:CadExtrusionModel = cast session.model;
@@ -1953,8 +1958,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
   function applyConstrainedSketchSnapshot(session:CadDocumentSession, featureId:Int, sketch:ConstrainedSketch):Void {
     var candidate = session.document.featureById(featureId);
-    if (candidate == null || !Std.isOfType(candidate,
-      ConstrainedSketchFeature)) throw "constrained sketch feature is no longer available";
+    if (candidate == null
+      || !(candidate is ConstrainedSketchFeature)) throw "constrained sketch feature is no longer available";
     var feature:ConstrainedSketchFeature = cast candidate;
     feature.replaceSketch(sketch);
     session.document.recompute();
@@ -2283,9 +2288,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function hasLiveDisplays():Bool return presentation.threads.hasLiveDisplays();
 
   public function advanceLiveDisplays(controls:app.editor.LiveControls):Bool {
-    var now = Sys.time();
+    var now = std.time.Clock.unixTime();
     if (liveDisplayClock < 0) liveDisplayClock = now;
-    return presentation.threads.advance(this, Std.int((now - liveDisplayClock) * 1000), controls);
+    return presentation.threads.advance(this, ((now - liveDisplayClock) * 1000).toInt(), controls);
   }
 
   /** The moves the live displays' devices asked of the model since they were last taken (see `LiveDisplaySource.takeJogs`). */
@@ -2453,7 +2458,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (selectedId != id || key == null) return -1;
     var marker = key.indexOf(":feature:");
     if (marker < 0 || key.substr(0, marker) != id) return -1;
-    var index = Std.parseInt(key.substr(marker + 9));
+    var index = (switch Int.parse(key.substr(marker + 9).trim()) {
+      case Ok(v): (v:Null<Int>);
+      case Err(_): null;
+    });
     var count = requireCadSession(id).document.featureCount();
     return index == null || index < 0 || index >= count ? -1 : index;
   }
@@ -2465,7 +2473,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     for (feature in map.features) {
       if (feature.id != sourceId) continue;
       var objectId = "project:" + feature.occurrence, hash = sourceId.lastIndexOf("#");
-      var featureId = hash < 0 ? null : Std.parseInt(sourceId.substr(hash + 1));
+      var featureId = hash < 0 ? null : (switch Int.parse(sourceId.substr(hash + 1).trim()) {
+        case Ok(v): (v:Null<Int>);
+        case Err(_): null;
+      });
       if (featureId == null || !histories.has(objectId) || object(objectId) == null) return null;
       return {object: objectId, occurrence: feature.occurrence, featureId: featureId};
     }
@@ -2548,11 +2559,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (activeSketchEdit != null || key == null) return false;
     var marker = key.indexOf(":feature:");
     if (marker < 0) return false;
-    var index = Std.parseInt(key.substr(marker + 9));
+    var index = (switch Int.parse(key.substr(marker + 9).trim()) {
+      case Ok(v): (v:Null<Int>);
+      case Err(_): null;
+    });
     if (index == null) return false;
     try {
       var feature = requireCadSession(selectedId).document.featureAt(index);
-      return feature.active && Std.isOfType(feature, ConstrainedSketchFeature);
+      return feature.active && (feature is ConstrainedSketchFeature);
     } catch (_:Dynamic) {
       return false;
     }
@@ -2564,7 +2578,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (key == null) return false;
     var marker = key.indexOf(":feature:");
     if (marker < 0) return false;
-    var index = Std.parseInt(key.substr(marker + 9));
+    var index = (switch Int.parse(key.substr(marker + 9).trim()) {
+      case Ok(v): (v:Null<Int>);
+      case Err(_): null;
+    });
     if (index == null) return false;
     activeSketchEdit = requireCadSession(selectedId).beginSketchEdit(index);
     var draft:CadSketchEditSession = cast activeSketchEdit;
@@ -2591,7 +2608,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     } else {
       if (restored.featureIndex >= session.document.featureCount()) throw "sketch draft references a missing feature";
       var feature = session.document.featureAt(restored.featureIndex);
-      if (!Std.isOfType(feature, ConstrainedSketchFeature)
+      if (!(feature is ConstrainedSketchFeature)
         || !feature.active) throw "sketch draft must reference an active constrained sketch feature";
       var sketchFeature:ConstrainedSketchFeature = cast feature;
       activeSketchEdit = session.beginSketchEdit(restored.featureIndex, restored.sketch);
@@ -3122,7 +3139,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       } catch (error:Dynamic) {
         // A missing asset leaves the authored worker and its selection proxy editable.
         failedWorkerVisualAssets.set(item.id, worker.asset);
-        Sys.println('materia: worker ${item.id} preview failed: $error');
+        println('materia: worker ${item.id} preview failed: $error');
       }
     }
     for (id in workerVisuals.keys()) if (!active.exists(id)) {
@@ -3450,8 +3467,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     };
     return new PropertyDescriptor(prefix + "extrusion-depth", "Extrusion depth", PropertyType.Float, () -> {
       var candidate = requireCadSession(id).document.featureById(featureId);
-      if (candidate == null || !Std.isOfType(candidate,
-        ExtrudeFeature)) throw "selected extrusion is no longer available";
+      if (candidate == null || !(candidate is ExtrudeFeature)) throw "selected extrusion is no longer available";
       var extrusion:ExtrudeFeature = cast candidate;
       if (extrusion.amount == null) throw "extrusion has no editable depth parameter";
       return PropertyValue.Float(extrusion.amount.value);
@@ -3490,7 +3506,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     };
     return new PropertyDescriptor(prefix + "fillet-radius", "Fillet radius", PropertyType.Float, () -> {
       var candidate = requireCadSession(id).document.featureById(featureId);
-      if (candidate == null || !Std.isOfType(candidate, FilletFeature)) throw "selected fillet is no longer available";
+      if (candidate == null || !(candidate is FilletFeature)) throw "selected fillet is no longer available";
       var fillet:FilletFeature = cast candidate;
       return PropertyValue.Float(fillet.radius.value);
     }, (_, value) -> {
@@ -3876,7 +3892,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         var code = pair.charCodeAt(index);
         if (!((code >= 48 && code <= 57) || (code >= 65 && code <= 70) || (code >= 97 && code <= 102))) return null;
       }
-      var parsed = Std.parseInt("0x" + pair);
+      var parsed:Null<Int> = switch Int.parse(pair, 16) {
+        case Ok(v): v;
+        case Err(_): null;
+      };
       if (parsed == null) return null;
       channels.push(parsed / 255.0);
     }

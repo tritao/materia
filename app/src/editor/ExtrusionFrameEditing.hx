@@ -53,7 +53,7 @@ import materia.project.SceneArtifact;
   public static function problems(session:ProjectDocumentSession, proposed:ExtrusionFrameBuilder):Array<String> {
     if (settings(session) == null) return ["This project is not a rectangular extrusion frame"];
     var result:Array<String> = [], members:Map<String, ExtrusionMember> = [];
-    for (entry in proposed.build().components()) if (Std.isOfType(entry.component, ExtrusionMember))
+    for (entry in proposed.build().components()) if ((entry.component is ExtrusionMember))
       members.set("project:" + entry.id, cast entry.component);
     for (item in session.scene.items()) {
       var mate = session.scene.extrusionPlacement.mate(item.id);
@@ -65,12 +65,12 @@ import materia.project.SceneArtifact;
       }
       if (child == null) continue;
       var component = child.component();
-      if (!Std.isOfType(component, ExtrusionAccessory)) {
+      if (!(component is ExtrusionAccessory)) {
         result.push(item.label + ": unsupported attachment");
         continue;
       }
       try ExtrusionMount.placement(parent, cast component, mate) catch (failure:Dynamic)
-        result.push(item.label + ": " + Std.string(failure));
+        result.push(item.label + ": " + '$failure');
     }
     return result;
   }
@@ -183,15 +183,15 @@ import materia.project.SceneArtifact;
       if (invalid.length > 0) throw invalid.join("\n");
       try apply(after, nextRecipe, recordAfter) catch (failure:Dynamic) {
         try apply(before, prevRecipe, recordBefore) catch (restore:Dynamic)
-          throw "Frame resize failed (" + Std.string(failure) + "); restoring the previous frame also failed ("
-          + Std.string(restore) + ")";
+          throw "Frame resize failed (" + '$failure' + "); restoring the previous frame also failed ("
+          + '$restore' + ")";
         throw failure;
       }
     }, () -> {
       try apply(before, prevRecipe, recordBefore) catch (failure:Dynamic) {
         try apply(after, nextRecipe, recordAfter) catch (restore:Dynamic)
-          throw "Frame undo failed (" + Std.string(failure) + "); restoring the current frame also failed ("
-          + Std.string(restore) + ")";
+          throw "Frame undo failed (" + '$failure' + "); restoring the current frame also failed ("
+          + '$restore' + ")";
         throw failure;
       }
     }, 4096 + afterPrepared.bytes * 2);

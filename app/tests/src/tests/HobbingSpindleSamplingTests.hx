@@ -40,6 +40,6 @@ class HobbingSpindleSamplingTests {
       throw error;
     }
     stock.dispose();
-    Sys.println('Hobbing spindle sampling: $checks checks passed');
+    println('Hobbing spindle sampling: $checks checks passed');
   }
 }

@@ -20,7 +20,7 @@ class ProjectVariants {
     var raw:Dynamic = Reflect.field(root, "variants");
     if (Reflect.field(root, "jobs") != null) throw 'Removed project field "jobs"; declare "variants"';
     if (raw == null) return [];
-    if (!Std.isOfType(raw, Array)) throw "Project variants must be a list";
+    if (!(raw is Array)) throw "Project variants must be a list";
     var result:Array<ProjectVariant> = [], seen:Map<String, Bool> = [];
     var entries:Dynamic = Reflect.field(root, "entrypoints");
     for (value in (cast raw:Array<Dynamic>)) {
@@ -56,7 +56,7 @@ class ProjectVariants {
   }
   static function text(value:Dynamic, name:String):String {
     var raw:Dynamic = value == null ? null : Reflect.field(value, name);
-    if (!Std.isOfType(raw, String)) throw 'Project variant field "$name" must be text';
+    if (!(raw is String)) throw 'Project variant field "$name" must be text';
     var result:String = raw;
     if (result.trim().length == 0
       || result.length > 500 || SceneCodec.containsNul(result)) throw 'Invalid project variant field "$name"';

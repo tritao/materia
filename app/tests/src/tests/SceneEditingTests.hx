@@ -619,7 +619,7 @@ import materia.project.MaterialLibrary;
   }
 
   static function editingLifecycle():Void {
-    var directory = "build/editing-lifecycle-" + Std.random(100000000);
+    var directory = "build/editing-lifecycle-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
     var file = directory + "/scene.materia.json";
     std.fs.Files.writeText(file, '{"format":"materia.scene","version":2,"objects":[]}').unwrap();
@@ -1047,7 +1047,7 @@ import materia.project.MaterialLibrary;
 
   static function sensorWorkflow():Void {
     // Exercises the serialized multi-robot configuration boundary.
-    var directory = "build/sensor-workflow-" + Std.random(100000000);
+    var directory = "build/sensor-workflow-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
     var documentPath = directory + "/robot.materia.json";
     var recordingPath = directory + "/robot.mcap";
@@ -1133,7 +1133,7 @@ import materia.project.MaterialLibrary;
       sensors: emptyLegacySensors
     };
     var legacyRejected = false;
-    try new SensorConfiguration(legacyRecord) catch (error:Dynamic) legacyRejected = Std.string(error)
+    try new SensorConfiguration(legacyRecord) catch (error:Dynamic) legacyRejected = '$error'
       == "Unsupported robot authoring schema version";
     check(legacyRejected, "the robot authoring record rejects older unversioned formats");
     session.sensors.selectRobot("materia/robot");
@@ -1422,7 +1422,7 @@ import materia.project.MaterialLibrary;
   static function dockedNavigationInputWithEvents(events:haxeon.platform.event.EventPump):Void {
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
-    var directory = "build/navigation-input-test-" + Std.string(Std.int(Sys.time()));
+    var directory = "build/navigation-input-test-" + '${std.time.Clock.unixTime().toInt()}';
     std.fs.Files.createDirectory(directory).unwrap();
     var app = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     var requests = 0;
@@ -1434,8 +1434,8 @@ import materia.project.MaterialLibrary;
     try {
       var node = viewportPaintNode(app.submit(frame));
       var bounds = node.globalBounds();
-      viewport.renderedWidth = Std.int(bounds.width);
-      viewport.renderedHeight = Std.int(bounds.height);
+      viewport.renderedWidth = bounds.width.toInt();
+      viewport.renderedHeight = bounds.height.toInt();
       var x = bounds.x + bounds.width * 0.6, y = bounds.y + bounds.height * 0.6;
       var before = paintState(node), distance = viewport.camera.distance;
       // Warm both the editor submission cache and the dock pane cache.
@@ -1902,12 +1902,12 @@ import materia.project.MaterialLibrary;
       simulationViewportSemantics();
       sensorConfiguration();
       sensorWorkflow();
-      Sys.println("Scene editing tests passed");
+      println("Scene editing tests passed");
       return 0;
     } catch (error:Dynamic) {
       scene.dispose();
-      Sys.println("Scene editing tests failed: " + Std.string(error));
-      Sys.println(std.StackTrace.toString(std.StackTrace.exceptionStack()));
+      println("Scene editing tests failed: " + '$error');
+      println(std.StackTrace.toString(std.StackTrace.exceptionStack()));
       return 1;
     }
   }

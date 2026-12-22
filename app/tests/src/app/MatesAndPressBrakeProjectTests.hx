@@ -81,7 +81,7 @@ class MatesAndPressBrakeProjectTests {
     expectPin(session, 30, 20, 10, "redo seats the pin again");
     checkMateDrag(session, generated.metresPerUnit);
 
-    var output = "/tmp/materia-pin-plate-mates-" + Sys.getPid() + ".materia.json";
+    var output = "/tmp/materia-pin-plate-mates-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
     var reopened = new ProjectDocumentSession(null, false);
     reopened.open(output);
@@ -145,7 +145,7 @@ class MatesAndPressBrakeProjectTests {
     check(session.setAssemblyJointCoordinate(jointId, 0.5), "the joint turns");
     expectPin(session, 30, 20, 10, "turning it keeps the pin in the bore");
 
-    var output = "/tmp/materia-pin-plate-joint-" + Sys.getPid() + ".materia.json";
+    var output = "/tmp/materia-pin-plate-joint-" + std.process.Environment.id() + ".materia.json";
     session.save(output);
     var reopened = new ProjectDocumentSession(null, false);
     reopened.open(output);
@@ -317,7 +317,7 @@ class MatesAndPressBrakeProjectTests {
       throw error;
     }
     session.dispose();
-    Sys.println("press brake project: coupled ram, independent depth stop and X/R editor axes passed");
+    println("press brake project: coupled ram, independent depth stop and X/R editor axes passed");
     checkPressBrakePhysics(generated, manifest);
   }
 
@@ -494,7 +494,7 @@ class MatesAndPressBrakeProjectTests {
       var homeDeflection = Math.abs(returned.positions.get(ram));
       check(homeDeflection <= PressBrake.RAM_STOP_DEFLECTION_MM * 0.001,
         'settled ram home is within its declared cap deflection allowance: $homeDeflection m');
-      Sys.println('press ram home: $homeDeflection m cap deflection');
+      println('press ram home: $homeDeflection m cap deflection');
       check(simulation.reset() && player.passes == 0, "press reset clears its timed program completion");
       for (_ in 0...25) simulation.step();
       check(player.failure == null && world.snapshot().robots()[0].trajectoryActive,
@@ -504,7 +504,7 @@ class MatesAndPressBrakeProjectTests {
       simulation.step();
       check(player.failure != null, "press timed program reports native emergency-stop failure");
       check(simulation.reset() && player.failure == null, "press reset clears its native fault diagnosis");
-      Sys.println('press brake simulation: contacts, hydraulic stroke, home and lifecycle passed (peak=$peak m)');
+      println('press brake simulation: contacts, hydraulic stroke, home and lifecycle passed (peak=$peak m)');
       simulation.dispose();
       session.dispose();
       generated.objects.pop();

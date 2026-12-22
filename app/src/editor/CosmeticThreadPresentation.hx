@@ -86,7 +86,7 @@ private typedef ThreadGroup = {
         if (session != null) source = session.geometry();
       } else if (item.kind == "cad-preview"
         && item.meshSnapshot != null) source = owner.previewGeometry(item.meshSnapshot);
-      if (!Std.isOfType(source, CadGeometryData)) continue;
+      if (!(source is CadGeometryData)) continue;
       var cad:CadGeometryData = cast source;
       if (cad.threads.length == 0 && cad.details.length == 0) continue;
       seen.set(item.id, true);

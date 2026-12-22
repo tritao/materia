@@ -27,8 +27,8 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 
   public function commands(scene:EditorScene, id:String):Array<String> return scene.extrusionPlacement.isMounted(id)
     ? ["extrusion.detach"]
-    : Std.isOfType((cast scene.cadSession(id).model:CadExtrusionModel).component(),
-    machinekit.extrusion.ExtrusionAccessory) ? ["extrusion.mount-selected"] : [];
+    : ((cast scene.cadSession(id).model:CadExtrusionModel).component() is machinekit.extrusion.ExtrusionAccessory)
+    ? ["extrusion.mount-selected"] : [];
 
   public function createDefaultRecord(id:String):SceneObjectData throw "Choose a part in the extrusion library";
 
@@ -66,7 +66,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
       }, options));
     }
     var component = model.component();
-    if (Std.isOfType(component, machinekit.extrusion.ExtrusionMember)) {
+    if ((component is machinekit.extrusion.ExtrusionMember)) {
       var member:machinekit.extrusion.ExtrusionMember = cast component;
       if (machinekit.extrusion.SupplierExtrusions.has(member.section.spec.designation)) {
         var source = machinekit.extrusion.SupplierSectionData.info(member.section.spec.designation);

@@ -12,10 +12,10 @@ class AppPreferencesTests {
     try {
       run();
       besideWorkspace();
-      Sys.println("App preferences tests passed");
+      println("App preferences tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('App preferences tests failed: $error');
+      println('App preferences tests failed: $error');
       return 1;
     }
   }

@@ -36,7 +36,7 @@ class HaxeonLaunchPlan {
   public static function build(project:Path, description:String, ?control:ProjectLoadControl):HaxeonLaunchPlan {
     var haxeon = MateriaProjectRunner.haxeonCommand();
     var file = Environment.temporaryDirectory().join("materia-launch-plan-" + Environment.id() + "-"
-      + Std.random(1000000000) + ".json");
+      + std.random.Random.fromEntropy().int(1000000000) + ".json");
     try {
       MateriaProjectRunner.runCommand(haxeon, [
         "run",
@@ -86,7 +86,7 @@ class HaxeonLaunchPlan {
     case Null: "null";
     case Bool(b): b ? "true" : "false";
     case Integer(v): '$v';
-    case Number(v): Std.string(v);
+    case Number(v): '$v';
     case _: Json.print(value);
   };
 

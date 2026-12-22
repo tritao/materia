@@ -66,7 +66,7 @@ class ScrewdrivingProjectTests {
       throw error;
     }
     session.dispose();
-    Sys.println("Screwdriver equipment project passed on MuJoCo and the test backend");
+    println("Screwdriver equipment project passed on MuJoCo and the test backend");
   }
 
   /** Actual vacuum loss while the arm is moving must stop before a replacement can start. */
@@ -74,7 +74,7 @@ class ScrewdrivingProjectTests {
     var manifest = std.fs.Files.canonical(root
       + "/machinekit/examples/robot-screwdriver/materia.assembly.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (pickup in [true, false]) {
-      Sys.println('Screwdriving CAD: begin transport loss backend $backend, pickup $pickup');
+      println('Screwdriving CAD: begin transport loss backend $backend, pickup $pickup');
       var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
       if (definition == null || definition.steps.length != 4) throw "Transport-loss cell lost its CAD mission";
       var job = materia.project.SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);
@@ -95,7 +95,7 @@ class ScrewdrivingProjectTests {
           simulation.step();
           var active = @:privateAccess mission.screwing;
           if (active != null) {
-            var phase = Std.string(@:privateAccess active.phase);
+            var phase = '${@:privateAccess active.phase}';
             if (injected && phase == "ProcessStop") observedStop = true;
             var arm = @:privateAccess mission.screwArm;
             if (arm == null) throw "Transport-loss cell lost its arm";
@@ -146,9 +146,9 @@ class ScrewdrivingProjectTests {
         session.dispose();
         throw error;
       }
-      Sys.println('Screwdriving CAD: end transport loss backend $backend, pickup $pickup');
+      println('Screwdriving CAD: end transport loss backend $backend, pickup $pickup');
     }
-    Sys.println("Screwdriving transport loss passed during pickup and transfer on both backends");
+    println("Screwdriving transport loss passed during pickup and transfer on both backends");
   }
 
   /** Four actual CAD screws, separate replacements and physical reject-bin recovery. */
@@ -159,7 +159,7 @@ class ScrewdrivingProjectTests {
       ApplicationSimulation.DETERMINISTIC]) for (damaged in [false, true]) {
       if (selectedBackend != null
         && backend != selectedBackend || selectedDamaged != null && damaged != selectedDamaged) continue;
-      Sys.println('Screwdriving CAD: begin whole backend $backend, damaged $damaged');
+      println('Screwdriving CAD: begin whole backend $backend, damaged $damaged');
       var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
       if (definition == null || definition.steps.length != 4) throw "Whole screw cell lost its mission";
       var jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
@@ -184,8 +184,8 @@ class ScrewdrivingProjectTests {
         while (!mission.finished && mission.failure == null && clock.simulationTime() < 600) {
           if (mission.stepIndex != observedStep) {
             observedStep = mission.stepIndex;
-            Sys.println('Whole screw transition $observedStep at ${clock.simulationTime()}');
-            Sys.stdout().flush();
+            println('Whole screw transition $observedStep at ${clock.simulationTime()}');
+            _ = std.io.Stdio.stdout().flush();
           }
           simulation.step();
           if (damaged && !injected) {
@@ -205,7 +205,7 @@ class ScrewdrivingProjectTests {
           }
         }
         var currentScrew = @:privateAccess mission.screwing;
-        var currentPhase = currentScrew == null ? "none" : Std.string(@:privateAccess currentScrew.phase);
+        var currentPhase = currentScrew == null ? "none" : '${@:privateAccess currentScrew.phase}';
         check(mission.finished && mission.failure == null && mission.completed == 4,
           'Whole screw sequence completes: ${mission.failure}, time ${clock.simulationTime()}, step ${mission.stepIndex}, phase ${currentPhase}, q ${(@:privateAccess mission.robot).runtime.snapshot().q.toArray()}');
         check(!damaged || injected, "Cross-thread injection targets the original body rather than its replacement");
@@ -274,9 +274,9 @@ class ScrewdrivingProjectTests {
         session.dispose();
         throw error;
       }
-      Sys.println('Screwdriving CAD: end whole backend $backend, damaged $damaged');
+      println('Screwdriving CAD: end whole backend $backend, damaged $damaged');
     }
-    Sys.println("Screwdriving CAD: begin whole portable export");
+    println("Screwdriving CAD: begin whole portable export");
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
     var flags = portable.project, mission = portable.missions[0];
     check(flags != null && flags.dynamicParts.length == 8 && mission != null && mission.steps.length == 4,
@@ -286,10 +286,10 @@ class ScrewdrivingProjectTests {
       var job = materia.project.SceneScrewInvocation.job(step.screw, mission.steps);
       check(job != null && job.recovery != null, "Portable assembly preserves each exact replacement and reject frame");
     }
-    Sys.println("Screwdriving CAD: end whole portable export");
+    println("Screwdriving CAD: end whole portable export");
     if (selectedBackend == null && selectedDamaged == null)
-      Sys.println("Screwdriving whole assembly passed on both backends with cross-thread replacement recovery");
-    else Sys.println('Screwdriving whole assembly focused check passed: backend $selectedBackend, damaged $selectedDamaged');
+      println("Screwdriving whole assembly passed on both backends with cross-thread replacement recovery");
+    else println('Screwdriving whole assembly focused check passed: backend $selectedBackend, damaged $selectedDamaged');
   }
 
   /**
@@ -322,14 +322,14 @@ class ScrewdrivingProjectTests {
         var attached = tools != null
           && tools.screwdrivers.length == 1 && tools.screwdrivers[0].physicalThreadAttached();
         if (attached && !wasAttached) engaged++;
-        if (Sys.getEnv("PHYSICAL_THREAD_TRACE") == "1"
+        if (std.process.Environment.variable("PHYSICAL_THREAD_TRACE") == "1"
           && tools != null && tools.screwdrivers.length == 1 && clock.simulationTime() >= traceAt) {
           traceAt = clock.simulationTime() + 0.25;
           var driver = tools.screwdrivers[0], body = driver.carried();
           var pose = body == null ? null : @:privateAccess driver.simulation.objectPose(body);
           var entry = screwEntryError(driver, pose);
-          Sys.println('Physical thread trace ${Math.round(clock.simulationTime()*100)/100} s step ${mission.stepIndex}: '
-            + '${materia.project.CanonicalJson.write(driver.reading())}, carriage ${Std.string(@:privateAccess driver.carriage)}, '
+          println('Physical thread trace ${Math.round(clock.simulationTime()*100)/100} s step ${mission.stepIndex}: '
+            + '${materia.project.CanonicalJson.write(driver.reading())}, carriage ${@:privateAccess driver.carriage}, '
             + 'spindle ${driver.spindlePosition()}, screw ${pose == null ? "none" : '${pose.x},${pose.y},${pose.z}'}, '
             + 'entry $entry');
         }
@@ -381,17 +381,18 @@ class ScrewdrivingProjectTests {
       session.dispose();
       throw error;
     }
-    Sys.println("Screwdriving physical thread passed: four MuJoCo fastenings through a stiff thread coupling");
+    println("Screwdriving physical thread passed: four MuJoCo fastenings through a stiff thread coupling");
   }
 
   /** Register a known displaced CAD fixture by screwdriver touch before its named screws run. */
   public static function checkScrewdriverTouchRegistration(root:String):Void {
     var manifest = std.fs.Files.canonical(root
       + "/machinekit/examples/robot-screwdriver/materia.registered.project.json").unwrap().toString();
-    var backends = Sys.getEnv("PROJECT_SOURCE_DETERMINISTIC_ONLY") == "1" ? [ApplicationSimulation.DETERMINISTIC] : [
-      ApplicationSimulation.MUJOCO,
-      ApplicationSimulation.DETERMINISTIC
-    ];
+    var backends = std.process.Environment.variable("PROJECT_SOURCE_DETERMINISTIC_ONLY") == "1"
+      ? [ApplicationSimulation.DETERMINISTIC] : [
+        ApplicationSimulation.MUJOCO,
+        ApplicationSimulation.DETERMINISTIC
+      ];
     for (backend in backends) {
       var generated = MateriaProjectRunner.loadProject(manifest), missionDefinition = generated.missions[0];
       var definition = generated.assemblyDefinition, stateRecord = generated.assemblyState;
@@ -488,7 +489,7 @@ class ScrewdrivingProjectTests {
       }
       simulation.clear();
       session.dispose();
-      Sys.println('Screwdriver touch registration passed on backend $backend');
+      println('Screwdriver touch registration passed on backend $backend');
     }
   }
 
@@ -496,16 +497,16 @@ class ScrewdrivingProjectTests {
   public static function checkScrewFeeder(root:String):Void {
     var manifest = std.fs.Files.canonical(root
       + "/machinekit/examples/robot-screwdriver/materia.feeder.project.json").unwrap().toString();
-    var backendFilter = Sys.getEnv("PROJECT_SOURCE_FEEDER_BACKEND");
+    var backendFilter = std.process.Environment.variable("PROJECT_SOURCE_FEEDER_BACKEND");
     var backends = backendFilter == "mujoco"
       ? [ApplicationSimulation.MUJOCO] : backendFilter == "deterministic" ? [ApplicationSimulation.DETERMINISTIC] : [
         ApplicationSimulation.MUJOCO,
         ApplicationSimulation.DETERMINISTIC
       ];
-    var failureFilter = Sys.getEnv("PROJECT_SOURCE_FEEDER_FAILURE");
+    var failureFilter = std.process.Environment.variable("PROJECT_SOURCE_FEEDER_FAILURE");
     var failures = failureFilter == "normal" ? [false] : failureFilter == "jam" ? [true] : [false, true];
     for (backend in backends) for (jam in failures) {
-      Sys.println('Screw feeder CAD: begin backend $backend, jam $jam');
+      println('Screw feeder CAD: begin backend $backend, jam $jam');
       var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
       if (definition == null || definition.screwFeeders == null
         || definition.screwFeeders.length != 1) throw "Fed flange lost its one replenishing material path";
@@ -532,7 +533,7 @@ class ScrewdrivingProjectTests {
         var injected = false, witnessed:Map<String, Bool> = [];
         while (!mission.finished && mission.failure == null && clock.simulationTime() < 600) {
           try simulation.step() catch (error:Dynamic) {
-            Sys.println('Screw feeder step failed: backend=$backend, jam=$jam, time=${clock.simulationTime()}, '
+            println('Screw feeder step failed: backend=$backend, jam=$jam, time=${clock.simulationTime()}, '
               + 'step=${mission.stepIndex}, completed=${mission.completed}, deliveries=${feeder.model.deliveries}, '
               + 'delivered=${feeder.model.delivered}: $error');
             throw error;
@@ -574,7 +575,7 @@ class ScrewdrivingProjectTests {
         session.dispose();
         throw error;
       }
-      Sys.println('Screw feeder CAD: end backend $backend, jam $jam');
+      println('Screw feeder CAD: end backend $backend, jam $jam');
     }
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
     var work = portable.missions[0];
@@ -582,8 +583,8 @@ class ScrewdrivingProjectTests {
       && work.screwFeeders != null && work.screwFeeders.length == 1 && work.screwFeeders[0].inventory.length == 4,
       "Portable fed flange retains one material path and all four inventory identities");
     if (backendFilter == null && failureFilter
-      == null) Sys.println("Screw feeder CAD passed on both backends with physical replenishment and jam diagnostics");
-    else Sys.println("Selected screw feeder CAD cases passed");
+      == null) println("Screw feeder CAD passed on both backends with physical replenishment and jam diagnostics");
+    else println("Selected screw feeder CAD cases passed");
   }
 
   /** Air delivery reaches the actual tool socket; the arm never visits a remote pickup nest. */
@@ -598,7 +599,7 @@ class ScrewdrivingProjectTests {
       "nose-jam",
       "stop"
     ]) {
-      Sys.println('Blow-feed CAD: begin backend $backend, $failure');
+      println('Blow-feed CAD: begin backend $backend, $failure');
       var generated = MateriaProjectRunner.loadProject(manifest), work = generated.missions[0];
       if (work == null
         || work.blowFeeds == null || work.blowFeeds.length != 1) throw "Blown flange lost its receiving path";
@@ -629,7 +630,7 @@ class ScrewdrivingProjectTests {
         while (!mission.finished && mission.failure == null && clock.simulationTime() < 600) {
           if (mission.stepIndex != observedStep) {
             observedStep = mission.stepIndex;
-            Sys.println('Blow-feed transition $observedStep at ${clock.simulationTime()}');
+            println('Blow-feed transition $observedStep at ${clock.simulationTime()}');
           }
           simulation.step();
           var reading = feeder.model.reading(), delivered = feeder.model.transport.delivered;
@@ -660,7 +661,7 @@ class ScrewdrivingProjectTests {
           }
         }
         var currentScrew = @:privateAccess mission.screwing;
-        var currentPhase = currentScrew == null ? "none" : Std.string(@:privateAccess currentScrew.phase);
+        var currentPhase = currentScrew == null ? "none" : '${@:privateAccess currentScrew.phase}';
         var currentResult = currentScrew == null ? null : currentScrew.tighteningResult;
         var screwDetail = currentResult == null ? "none"
           : 'outcome ${currentResult.outcome}, torque ${currentResult.torqueNm}, angle ${currentResult.angle}, cause ${currentScrew.failure()}';
@@ -700,13 +701,13 @@ class ScrewdrivingProjectTests {
         session.dispose();
         throw error;
       }
-      Sys.println('Blow-feed CAD: end backend $backend, $failure');
+      println('Blow-feed CAD: end backend $backend, $failure');
     }
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
     check(portable.missions != null && portable.missions[0].blowFeeds != null
       && portable.missions[0].blowFeeds.length == 1,
       "Portable CAD retains the receiving path");
-    Sys.println("Blow-feed CAD passed on both backends with measured receipt, faults and explicit stop recovery");
+    println("Blow-feed CAD passed on both backends with measured receipt, faults and explicit stop recovery");
   }
 
   /** The held screw's lead-in point against the live hole entry, as the screwdriver's engagement test sees it. */
@@ -736,10 +737,10 @@ class ScrewdrivingProjectTests {
       + "/machinekit/examples/robot-screwdriver/materia.force-search.project.json").unwrap().toString();
     var registrationManifest = std.fs.Files.canonical(root
       + "/machinekit/examples/robot-screwdriver/materia.registered-force-search.project.json").unwrap().toString();
-    var forceCase = Sys.getEnv("PROJECT_SOURCE_FORCE_CASE");
+    var forceCase = std.process.Environment.variable("PROJECT_SOURCE_FORCE_CASE");
     var offsets = forceCase == "nominal" ? [0.0] : forceCase == "offset" ? [0.001] : [0.0, 0.001];
     for (offsetMeters in offsets) {
-      Sys.println('Force-search CAD: begin lateral offset ${offsetMeters*1000} mm');
+      println('Force-search CAD: begin lateral offset ${offsetMeters*1000} mm');
       var forceProject = MateriaProjectRunner.loadProject(manifest), forceMission = forceProject.missions[0];
       var generated = MateriaProjectRunner.loadProject(registrationManifest), missionDefinition = generated.missions[0];
       var definition = generated.assemblyDefinition, stateRecord = generated.assemblyState;
@@ -756,12 +757,12 @@ class ScrewdrivingProjectTests {
         != 1 ? [] : [for (connector in carrierDefinition[0].connectors) if (connector.name == "tcp") connector];
       if (carrierTcp.length != 1 || Math.abs(carrierTcp[0].frame.z - 100)
         > 1e-8) throw "Registered force-search screwdriver nose reach is " + (carrierTcp.length
-        == 1 ? Std.string(carrierTcp[0].frame.z) : "missing") + " mm; expected 100 mm to clear the robot wrist";
+        == 1 ? '${carrierTcp[0].frame.z}' : "missing") + " mm; expected 100 mm to clear the robot wrist";
       missionDefinition.steps = [missionDefinition.steps[0], missionDefinition.steps[1]];
       var candidateProfile = forceMission.screwEntrySearch;
       if (candidateProfile == null) throw "Force-search project lost its commissioned search profile";
       var profile:materia.project.SceneArtifact.SceneArtifactScrewEntrySearch = cast candidateProfile;
-      Sys.println('Force-search commissioned run bound: ${profile.maximumRunSeconds} s');
+      println('Force-search commissioned run bound: ${profile.maximumRunSeconds} s');
       missionDefinition.screwEntrySearch = profile;
       var forceSensors = forceProject.robotSensors
         == null ? [] : [for (sensor in forceProject.robotSensors) if (sensor.id == profile.sensor
@@ -828,8 +829,8 @@ class ScrewdrivingProjectTests {
                 if (object != null && object == attached) attachedName = name;
                 if (object != null && selected != null && object == selected.screw) selectedName = name;
               }
-              Sys.println('Force-search observer failure step=${mission.stepIndex} time=${clock.simulationTime()} '
-                + 'active=${mission.screwing == null ? "none" : Std.string(@:privateAccess mission.screwing.phase)} '
+              println('Force-search observer failure step=${mission.stepIndex} time=${clock.simulationTime()} '
+                + 'active=${mission.screwing == null ? "none" : "" + @:privateAccess mission.screwing.phase} '
                 + 'slot=${controls == null ? -1 : controls.program} vacuum=${controls == null ? false : controls.vacuum} '
                 + 'selected=$selectedName attached=$attachedName attachedFlag=${driver.physicalThreadAttached()} error=$error');
               var live:robotkit.simulation.Simulation = @:privateAccess simulation.simulation;
@@ -838,7 +839,7 @@ class ScrewdrivingProjectTests {
                 var missionRobot:AssemblyRobot = @:privateAccess mission.robot;
                 for (contact in live.robotContacts(runtimes[0])) if (contact.active) {
                   var otherParts = [for (part in missionRobot.parts) if (part.linkIndex == contact.otherLink) part.id];
-                  Sys.println('Force-search contact link=${contact.linkIndex} toolPiece=${contact.toolPieceIndex} '
+                  println('Force-search contact link=${contact.linkIndex} toolPiece=${contact.toolPieceIndex} '
                     + 'otherKind=${contact.otherKind} otherRobot=${contact.otherRobot} otherLink=${contact.otherLink} '
                     + 'object=${contact.otherObject} otherPiece=${contact.otherPieceIndex} otherParts=${otherParts.join(",")} '
                     + 'distance=${contact.distance} position=${contact.position.x},${contact.position.y},${contact.position.z} '
@@ -851,7 +852,7 @@ class ScrewdrivingProjectTests {
           var active = @:privateAccess mission.screwing;
           if (active != null && mission.stepIndex == 1) {
             var candidate:Null<processkit.screwdriving.ScrewEntrySearch> = @:privateAccess active.entrySearch;
-            if (candidate != null && Std.isOfType(candidate, processkit.screwdriving.ForceGuidedScrewEntry)) {
+            if (candidate != null && (candidate is processkit.screwdriving.ForceGuidedScrewEntry)) {
               var search:processkit.screwdriving.ForceGuidedScrewEntry = cast candidate;
               if (observed == null) {
                 observed = search;
@@ -859,19 +860,20 @@ class ScrewdrivingProjectTests {
               }
               var control = search.controller, origin = search.origin;
               if (control != null
-                && origin != null && (phases.length == 0 || phases[phases.length - 1] != Std.string(control.phase))) {
-                phases.push(Std.string(control.phase));
+                && origin != null && (phases.length == 0 || phases[phases.length - 1] != '${control.phase}')) {
+                phases.push('${control.phase}');
                 var snapshot = search.servo.robot.snapshot();
                 var tcp = search.servo.manipulator
                   .tcpPose([for (index in search.servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
                 var moved = tcp.translation().sub(origin.translation());
-                Sys.println('Force-search ${control.phase} at ${Math.round((clock.simulationTime() - startedAt) * 100) / 100} s: '
+                println('Force-search ${control.phase} at ${Math.round((clock.simulationTime() - startedAt) * 100) / 100} s: '
                   + 'depth ${moved.dot(control.axisN) * 1000} mm of ${control.entryDepth * 1000}, lateral '
                   + '${moved.dot(control.axisU) * 1000}, ${moved.dot(control.axisV) * 1000} mm, '
                   + '${control.compressionN} N, peak ${search.peakForceN} N');
               }
               if (control != null
-                && origin != null && Sys.getEnv("FORCE_SEARCH_TRACE") == "1" && clock.simulationTime() >= traceAt) {
+                && origin != null && std.process.Environment.variable("FORCE_SEARCH_TRACE") == "1"
+                && clock.simulationTime() >= traceAt) {
                 traceAt = clock.simulationTime() + 1.0;
                 var snapshot = search.servo.robot.snapshot();
                 var tcp = search.servo.manipulator
@@ -897,7 +899,7 @@ class ScrewdrivingProjectTests {
                       '${screwPose.x},${screwPose.y},${screwPose.z}, entry ${screwEntryError(driver, screwPose)}';
                   }
                 }
-                Sys.println('Force-search trace ${Math.round((clock.simulationTime() - startedAt) * 100) / 100} s '
+                println('Force-search trace ${Math.round((clock.simulationTime() - startedAt) * 100) / 100} s '
                   + '${control.phase}: tcp depth ${moved.dot(control.axisN) * 1000} mm, lateral '
                   + '${moved.dot(control.axisU) * 1000}, ${moved.dot(control.axisV) * 1000} mm, '
                   + '${control.compressionN} N, welded $welded, feed joint $feedJoint mm, arm speed $armSpeed, '
@@ -906,7 +908,7 @@ class ScrewdrivingProjectTests {
                   var live:robotkit.simulation.Simulation = @:privateAccess simulation.simulation;
                   var missionRobot:AssemblyRobot = @:privateAccess mission.robot;
                   for (contact in live.robotContacts(missionRobot.runtime)) if (contact.active)
-                    Sys.println('  contact link=${contact.linkIndex} toolPiece=${contact.toolPieceIndex} '
+                    println('  contact link=${contact.linkIndex} toolPiece=${contact.toolPieceIndex} '
                     + 'otherKind=${contact.otherKind} otherLink=${contact.otherLink} object=${contact.otherObject} '
                     + 'distance=${contact.distance} force=${contact.force.x},${contact.force.y},${contact.force.z}');
                 }
@@ -948,7 +950,7 @@ class ScrewdrivingProjectTests {
         check(Math.abs(lateral - offsetMeters) <= 0.0005,
           'The seated screw sits on the physical hole axis: ${lateral * 1000} mm from the aim, hole offset '
           + '${offsetMeters * 1000} mm');
-        Sys.println('Force-search CAD: offset ${offsetMeters * 1000} mm seated in ${Math.round(seconds * 100) / 100} s, '
+        println('Force-search CAD: offset ${offsetMeters * 1000} mm seated in ${Math.round(seconds * 100) / 100} s, '
           + 'peak ${search.peakForceN} N, ${axes.searches} searched surfaces');
         simulation.clear();
         session.dispose();
@@ -957,11 +959,11 @@ class ScrewdrivingProjectTests {
         session.dispose();
         throw error;
       }
-      Sys.println('Force-search CAD: end lateral offset ${offsetMeters*1000} mm');
+      println('Force-search CAD: end lateral offset ${offsetMeters*1000} mm');
     }
     if (forceCase
-      == null) Sys.println("Force-search CAD passed with measured MuJoCo contact and offset-hole tightening handover");
-    else Sys.println("Selected force-search CAD case passed");
+      == null) println("Force-search CAD passed with measured MuJoCo contact and offset-hole tightening handover");
+    else println("Selected force-search CAD case passed");
   }
 
   /** Staged execution shares physical supplies and preserves the installed body's measured engagement. */
@@ -969,7 +971,7 @@ class ScrewdrivingProjectTests {
     var manifest = std.fs.Files.canonical(root
       + "/machinekit/examples/robot-screwdriver/materia.staged.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (scenario in 0...5) {
-      Sys.println('Screwdriving CAD: begin staged backend $backend, scenario $scenario');
+      println('Screwdriving CAD: begin staged backend $backend, scenario $scenario');
       var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
       if (definition == null
         || definition.steps.length != 8) throw "Staged CAD cell needs four snug and four final passes";
@@ -1001,7 +1003,7 @@ class ScrewdrivingProjectTests {
         while (!mission.finished && mission.failure == null && clock.simulationTime() < 800) {
           if (mission.stepIndex != observedStep) {
             observedStep = mission.stepIndex;
-            Sys.println('Staged screw transition $observedStep at ${clock.simulationTime()}');
+            println('Staged screw transition $observedStep at ${clock.simulationTime()}');
             if (observedStep == count) check(mission.screwRuns.length == count,
               "Every snug report is complete before the first final begins");
           }
@@ -1118,21 +1120,21 @@ class ScrewdrivingProjectTests {
         session.dispose();
         throw error;
       }
-      Sys.println('Screwdriving CAD: end staged backend $backend, scenario $scenario');
+      println('Screwdriving CAD: end staged backend $backend, scenario $scenario');
     }
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
     var mission = portable.missions[0], flags = portable.project;
     check(mission != null && mission.steps.length == 8 && flags != null && flags.dynamicParts.length == 8,
       "Portable staged CAD keeps eight passes and exactly eight distinct supplies");
-    Sys.println("Screwdriving staged assembly passed on both backends with retained engagement and shared replacement recovery");
+    println("Screwdriving staged assembly passed on both backends with retained engagement and shared replacement recovery");
   }
 
   public static function checkScrewdrivingOne(root:String, virtualNutrunner:Bool = false):Void {
     var manifest = std.fs.Files.canonical(root
       + "/machinekit/examples/robot-screwdriver/materia.drive.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (absent in [false, true]) {
-      if (virtualNutrunner) Sys.println('Virtual nutrunner CAD: begin backend $backend, absent $absent');
-      else Sys.println('Screwdriving CAD: begin backend $backend, absent $absent');
+      if (virtualNutrunner) println('Virtual nutrunner CAD: begin backend $backend, absent $absent');
+      else println('Screwdriving CAD: begin backend $backend, absent $absent');
       var generated = MateriaProjectRunner.loadProject(manifest);
       var work = generated.missions[0];
       if (work == null || work.steps.length != 1) throw "Drive-one CAD must publish one mission step";
@@ -1147,8 +1149,8 @@ class ScrewdrivingProjectTests {
       var screwPieces = screwComponents[0].collisionHulls;
       check(screwPieces != null && screwPieces.length > 1,
         "The CAD screw retains separate head, socket and shank collision pieces");
-      if (Sys.getEnv("SCREWDRIVING_TRACE") == "1")
-        Sys.println("Screwdriving CAD job: " + materia.project.CanonicalJson.write(job));
+      if (std.process.Environment.variable("SCREWDRIVING_TRACE") == "1")
+        println("Screwdriving CAD job: " + materia.project.CanonicalJson.write(job));
       check(step.kind == "screw" && job.screw == "work/flange/screw1"
         && job.frame == "work/plate" && job.leadMm == 1 && job.program.targetTorque == 16.5,
         "The actual M6 12.9 fastening supplies its lead and published target");
@@ -1176,12 +1178,12 @@ class ScrewdrivingProjectTests {
         var traceAt = 0.0;
         while (!mission.finished && mission.failure == null && clock.simulationTime() < 180) {
           simulation.step();
-          if (Sys.getEnv("SCREWDRIVING_TRACE") == "1" && clock.simulationTime() >= traceAt) {
+          if (std.process.Environment.variable("SCREWDRIVING_TRACE") == "1" && clock.simulationTime() >= traceAt) {
             var readings = [for (robot in simulation.snapshot().robots()) for (frame in robot.sensors
               .toArray()) if (frame.kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND) frame.values.toArray()];
             var arm = @:privateAccess mission.robot;
             var contacts = [for (contact in mission.simulation.robotContacts(arm.runtime)) if (contact.active) contact];
-            Sys.println("Screwdriving CAD trace: " + materia.project.CanonicalJson.write({
+            println("Screwdriving CAD trace: " + materia.project.CanonicalJson.write({
               time: clock.simulationTime(),
               body: mission.simulation.objectPose(body),
               readings: readings,
@@ -1200,7 +1202,7 @@ class ScrewdrivingProjectTests {
             if (frame.sensorId == job.presentSensor || frame.kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND) {
               id: frame.sensorId, values: frame.values.toArray()
             }];
-          Sys.println("Screwdriving CAD diagnostic: " + materia.project.CanonicalJson.write({
+          println("Screwdriving CAD diagnostic: " + materia.project.CanonicalJson.write({
             body: mission.simulation.objectPose(body),
             presenter: mission.assemblyParts.get("project:" + job.presenter).pose(),
             pickup: job.pickup,
@@ -1214,7 +1216,7 @@ class ScrewdrivingProjectTests {
           var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
           if (tools == null || tools.screwdrivers.length != 1) throw "Virtual nutrunner lost its mounted tool";
           var driver = tools.screwdrivers[0];
-          check(Std.isOfType(driver.supply, processkit.simulation.VirtualNutrunnerSupply),
+          check((driver.supply is processkit.simulation.VirtualNutrunnerSupply),
             "The CAD spindle uses the actual RKD6 supply");
           var supply = cast(driver.supply, processkit.simulation.VirtualNutrunnerSupply);
           check(std.Int64.compare(@:privateAccess supply.sequence, std.Int64.ofInt(0)) > 0,
@@ -1322,18 +1324,18 @@ class ScrewdrivingProjectTests {
       }
       simulation.clear();
       session.dispose();
-      if (virtualNutrunner) Sys.println('Virtual nutrunner CAD: end backend $backend, absent $absent');
-      else Sys.println('Screwdriving CAD: end backend $backend, absent $absent');
+      if (virtualNutrunner) println('Virtual nutrunner CAD: end backend $backend, absent $absent');
+      else println('Screwdriving CAD: end backend $backend, absent $absent');
     }
-    if (virtualNutrunner) Sys.println("Virtual nutrunner CAD: begin portable export");
-    else Sys.println("Screwdriving CAD: begin portable export");
+    if (virtualNutrunner) println("Virtual nutrunner CAD: begin portable export");
+    else println("Screwdriving CAD: begin portable export");
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
     var flags = portable.project, task = portable.missions[0];
     check(flags != null && flags.dynamicParts.length == 1 && flags.dynamicParts[0] == "work/flange/screw1"
       && task != null && task.steps.length == 1 && task.steps[0].screw != null,
       "The portable artifact retains the identified free screw and its CAD mission");
-    if (virtualNutrunner) Sys.println("Virtual nutrunner CAD: end portable export");
-    else Sys.println("Screwdriving CAD: end portable export");
-    Sys.println("Screwdriving CAD mission passed on MuJoCo and the test backend, including the empty presenter");
+    if (virtualNutrunner) println("Virtual nutrunner CAD: end portable export");
+    else println("Screwdriving CAD: end portable export");
+    println("Screwdriving CAD mission passed on MuJoCo and the test backend, including the empty presenter");
   }
 }

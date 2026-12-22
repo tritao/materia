@@ -92,6 +92,6 @@ class CadTimelineEditorTests {
       throw error;
     }
     scene.dispose();
-    Sys.println("CAD timeline editor: " + checks + " checks passed");
+    println("CAD timeline editor: " + checks + " checks passed");
   }
 }

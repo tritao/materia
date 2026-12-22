@@ -94,7 +94,7 @@ class SketchAnnotationPainter {
       if (!item.dimension) continue;
       var path = item.reference ? reference : measure;
       var lines = item.lines;
-      for (index in 0...Std.int(lines.length / 4)) {
+      for (index in 0...(lines.length / 4).toInt()) {
         var a = project(lines[4 * index], lines[4 * index + 1]);
         var b = project(lines[4 * index + 2], lines[4 * index + 3]);
         if (a == null || b == null) continue;
@@ -104,7 +104,7 @@ class SketchAnnotationPainter {
       }
       var curve = item.curve;
       var started = false;
-      for (index in 0...Std.int(curve.length / 2)) {
+      for (index in 0...(curve.length / 2).toInt()) {
         var at = project(curve[2 * index], curve[2 * index + 1]);
         if (at == null) {
           started = false;
@@ -176,7 +176,7 @@ class SketchAnnotationPainter {
   }
 
   static function formatNumber(value:Float, angle:Bool):String
-    return Std.string(Math.round(value * 100.0) / 100.0) + (angle ? "°" : "");
+    return '${Math.round(value * 100.0) / 100.0}' + (angle ? "°" : "");
 
   /** A coincident constraint: a small marker on the point it joins. */
   function dot(canvas:Canvas, x:Float, y:Float, inactive:Bool):Void {

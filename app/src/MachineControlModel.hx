@@ -74,7 +74,7 @@ class MachineControlModel {
     var clean = text.trim();
     if (!std.regex.Regex.compile("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$").unwrap()
       .isMatch(clean)) throw "Enter a numeric axis position";
-    var value = Std.parseFloat(clean);
+    var value = Float.parse(clean.trim()).unwrapOr(Math.NaN);
     if (!Math.isFinite(value)) throw "Enter a finite axis position";
     return value;
   }

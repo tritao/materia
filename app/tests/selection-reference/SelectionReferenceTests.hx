@@ -48,7 +48,7 @@ class SelectionReferenceTests {
     var moved = SelectionReference.localPointMm([1.0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.5, 0, 0, 1], 0.5, 0.001, 0.0);
     near(moved[1], 1.0, "a translated node: 1 mm in y");
     check(SelectionReference.localPointMm([1.0, 0], 0, 0, 0) == null, "a short matrix gives no point");
-    Sys.println("selection reference tests: " + checks + " checks passed");
+    println("selection reference tests: " + checks + " checks passed");
     return 0;
   }
 }

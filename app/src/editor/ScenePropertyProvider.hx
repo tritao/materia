@@ -82,7 +82,7 @@ import haxeon.ui.properties.PropertyValue;
     var genericPart = scene.requiredObject(id).kind == "cad-part";
     if (importedShape) {
       var model = scene.cadSession(id).model;
-      if (Std.isOfType(model, app.CadImportedModel)) {
+      if ((model is app.CadImportedModel)) {
         var product = (cast model:app.CadImportedModel).supplierProduct();
         if (product != null) {
           var supplierOptions = new PropertyDescriptorOptions();
@@ -221,12 +221,12 @@ import haxeon.ui.properties.PropertyValue;
     for (property in kindProperties) result.push(property);
     scene.appendSheetProperties(result, id, prefix);
     var selectedFeature = scene.selectedCadFeature(id);
-    if (selectedFeature != null && selectedFeature.active && Std.isOfType(selectedFeature, ExtrudeFeature)) {
+    if (selectedFeature != null && selectedFeature.active && (selectedFeature is ExtrudeFeature)) {
       var extrusion:ExtrudeFeature = cast selectedFeature;
       if (extrusion.amount != null) result.push(scene.extrusionDepthProperty(id, extrusion.id.toInt(), prefix));
     }
-    if (selectedFeature != null && selectedFeature.active && Std.isOfType(selectedFeature,
-      FilletFeature)) result.push(scene.filletRadiusProperty(id,
+    if (selectedFeature != null && selectedFeature.active
+      && (selectedFeature is FilletFeature)) result.push(scene.filletRadiusProperty(id,
       selectedFeature.id.toInt(),
       prefix));
     var sketchEdit = scene.activeSketchEdit;

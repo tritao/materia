@@ -180,8 +180,8 @@ import nativekit.scene.SceneView;
         near(viewport.viewportWidth, width, "input dimensions update during layout before painting");
         near(viewport.viewportHeight, height, "input height updates during layout before painting");
         // Model the texture retained by the renderer; input must not use these dimensions.
-        viewport.renderedWidth = Std.int(Math.min(2048, Math.ceil(width)));
-        viewport.renderedHeight = Std.int(Math.min(2048, Math.ceil(height)));
+        viewport.renderedWidth = Math.min(2048, Math.ceil(width)).toInt();
+        viewport.renderedHeight = Math.min(2048, Math.ceil(height)).toInt();
         near(viewport.aspect(), width / height, "projection follows the displayed aspect ratio");
         scene.setPositionXY("target", 0.3, -0.2);
         viewport.camera.frame(0, 0, 0, 4, 3, 2, width / height);
@@ -291,6 +291,6 @@ import nativekit.scene.SceneView;
     sectionInspection(events);
     SceneEditingTests.perspectiveHoverInputWithEvents(events);
     SceneEditingTests.dockedNavigationInputWithEvents(events);
-    Sys.println('Viewport coordinates: $assertions assertions passed, plus hover and docked navigation regressions');
+    println('Viewport coordinates: $assertions assertions passed, plus hover and docked navigation regressions');
   }
 }

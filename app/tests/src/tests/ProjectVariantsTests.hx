@@ -23,10 +23,10 @@ import materia.project.SceneArtifact;
   public static function main():Int {
     try {
       TestPaths.fromRepository(run);
-      Sys.println("Project variants: schema, configuration UI, switching, persistence, artifact roundtrip and legacy migration passed");
+      println("Project variants: schema, configuration UI, switching, persistence, artifact roundtrip and legacy migration passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println("Project variants failed: " + error);
+      println("Project variants failed: " + error);
       return 1;
     }
   }
@@ -82,7 +82,7 @@ import materia.project.SceneArtifact;
 
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(app.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
-    var dir = app.RepositoryFiles.resolve("build/project-variants-" + Std.random(100000000));
+    var dir = app.RepositoryFiles.resolve("build/project-variants-" + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
     var editor = new ReferenceEditorApp(fonts, dir + "/workspace.json", null, null, null, null, null, null, true);
     var small = ProjectSourceLoader.load(source, null, null, "small");
@@ -112,10 +112,10 @@ import materia.project.SceneArtifact;
     var link = editor.projectVariants.navigation("project:machine");
     if (link == null) throw "Missing generated scene navigation";
     editor.projectVariants.navigate(link);
-    var invalidDeadline = Sys.time() + 180;
-    while (editor.projectVariants.isLoading() && Sys.time() < invalidDeadline) {
+    var invalidDeadline = std.time.Clock.unixTime() + 180;
+    while (editor.projectVariants.isLoading() && std.time.Clock.unixTime() < invalidDeadline) {
       editor.tick();
-      Sys.sleep(0.01);
+      std.time.Clock.sleep(0.01);
     }
     var invalid = editor.projectVariants.snapshot();
     check(!invalid.loading && invalid.error != null
@@ -139,10 +139,10 @@ import materia.project.SceneArtifact;
       frame);
     check(UiQuery.find(loadingUi, "Loading project selection") != null && UiQuery.find(loadingUi, "Cancel") != null,
       "chooser shows live progress and cancellation while preparing");
-    var deadline = Sys.time() + 180;
-    while (editor.projectVariants.isLoading() && Sys.time() < deadline) {
+    var deadline = std.time.Clock.unixTime() + 180;
+    while (editor.projectVariants.isLoading() && std.time.Clock.unixTime() < deadline) {
       editor.tick();
-      Sys.sleep(0.01);
+      std.time.Clock.sleep(0.01);
     }
     check(!editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null,
       "variant installs: " + editor.projectVariants.snapshot().error);
@@ -185,10 +185,10 @@ import materia.project.SceneArtifact;
     var cancelling = editor.projectVariants.loadingStatus();
     check(cancelling != null && cancelling.cancelling && editor.projectVariants.isLoading(),
       "variant cancel remains visibly pending until completion");
-    deadline = Sys.time() + 180;
-    while (editor.projectVariants.isLoading() && Sys.time() < deadline) {
+    deadline = std.time.Clock.unixTime() + 180;
+    while (editor.projectVariants.isLoading() && std.time.Clock.unixTime() < deadline) {
       editor.tick();
-      Sys.sleep(0.01);
+      std.time.Clock.sleep(0.01);
     }
     check(!editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null
       && editor.session.document == installed && editor.session.projectVariant == "large",
@@ -196,10 +196,10 @@ import materia.project.SceneArtifact;
     var back = editor.projectVariants.navigation("project:machine");
     if (back == null) throw "Missing return navigation";
     editor.projectVariants.navigate(back);
-    deadline = Sys.time() + 180;
-    while (editor.projectVariants.isLoading() && Sys.time() < deadline) {
+    deadline = std.time.Clock.unixTime() + 180;
+    while (editor.projectVariants.isLoading() && std.time.Clock.unixTime() < deadline) {
       editor.tick();
-      Sys.sleep(0.01);
+      std.time.Clock.sleep(0.01);
     }
     check(editor.session.projectVariant == "small" && editor.scene.selectedId == "project:machine",
       "Return navigation restores the source variant and casting selection");

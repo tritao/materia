@@ -12,14 +12,14 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 @:access(app.Main.ReferenceEditorApp)
 class InspectorResizeTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
-  public static function main():Int return run(Sys.args());
+  public static function main():Int return run(std.process.Environment.arguments());
 
   public static function run(cliArgs:Array<String>):Int {
     var runtime = Runtime.start(), fonts = FontCollection.create();
     fonts.addDefaultFonts();
     check(cliArgs.length == 1, "Pass a hobber artifact path to exercise the Xbridge inspector");
     var path = cliArgs[0];
-    var app = new ReferenceEditorApp(fonts, "/tmp/materia-inspector-resize-" + Sys.getPid() + ".json",
+    var app = new ReferenceEditorApp(fonts, "/tmp/materia-inspector-resize-" + std.process.Environment.id() + ".json",
       null, null, null, null, path);
     app.treeModel.selectKey("project:machine/Xbridge");
     check(app.scene.selectedId == "project:machine/Xbridge", "Xbridge can be selected");
@@ -76,7 +76,7 @@ class InspectorResizeTests {
         controller.jumpTo(0, 0);
         submit();
       }
-      Sys.println('Inspector resize width=$width joint_rows=${lines.length} passed');
+      println('Inspector resize width=$width joint_rows=${lines.length} passed');
     }
     ui.dispose();
     app.dispose();

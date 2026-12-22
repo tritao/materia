@@ -294,7 +294,7 @@ class ScriptOwnership {
       applyOverrides(sensors, objects, settings);
       validateSensors(sensors);
     } catch (error:Dynamic) {
-      if (diagnostics.length == 0) diagnostics = [Std.string(error)];
+      if (diagnostics.length == 0) diagnostics = ['$error'];
     }
     if (sensors != null) sensors.dispose();
   }
@@ -460,23 +460,23 @@ class ScriptOwnership {
     switch item.kind {
       case "number":
         var raw = overrideValue(item);
-        if (!Std.isOfType(raw, Float) && !Std.isOfType(raw, Int)) throw "Override must be numeric";
+        if (!(raw is Float) && !(raw is Int)) throw "Override must be numeric";
         var value:Float = cast raw;
         if (!Math.isFinite(value)) throw "Override must be finite";
       case "integer":
-        if (!Std.isOfType(overrideValue(item), Int)) throw "Override must be an integer";
+        if (!(overrideValue(item) is Int)) throw "Override must be an integer";
       case "boolean":
-        if (!Std.isOfType(overrideValue(item), Bool)) throw "Override must be boolean";
+        if (!(overrideValue(item) is Bool)) throw "Override must be boolean";
       case "text":
-        if (!Std.isOfType(overrideValue(item), String)) throw "Override must be text";
+        if (!(overrideValue(item) is String)) throw "Override must be text";
       case "vector":
         var value:Array<Dynamic> = cast overrideValue(item);
         if (value == null
           || value.length < 2 || value.length > 4) throw "Override vector must contain two to four values";
         for (component in value) {
-          var number = Std.parseFloat(Std.string(component));
-          if (Std.isOfType(component,
-            Bool) || Std.isOfType(component, String) || !Math.isFinite(number)) throw "Override vector must be finite";
+          var number = Float.parse('$component'.trim()).unwrapOr(Math.NaN);
+          if ((component is Bool) || (component is String)
+            || !Math.isFinite(number)) throw "Override vector must be finite";
         }
       default:
         throw "Unsupported override type";
@@ -540,7 +540,7 @@ class ScriptOwnership {
     try {
       return DocumentCodec.parseJson(item.encodedValue);
     } catch (error:Dynamic) {
-      throw 'Invalid ${item.property} override value: ' + Std.string(error);
+      throw 'Invalid ${item.property} override value: ' + '$error';
     }
   }
   static function copyOverride(parsed:ScriptOverrideRecord):ScriptOverrideRecord {

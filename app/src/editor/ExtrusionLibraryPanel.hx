@@ -120,7 +120,7 @@ import materia.project.AtomicWrite;
         var mesh = browser.preview();
         if (mesh != null) rows.push(new Keyed("preview:" + selected.id, preview(mesh, "Selected component preview")));
       } catch (failure:Dynamic) {
-        previewError = "Could not preview part: " + Std.string(failure);
+        previewError = "Could not preview part: " + '$failure';
       }
       if (selected.kind == "profile") {
         rows.push(new Keyed("length-label", new Text("Cut length (mm)", null, tokens.textSecondary,
@@ -201,7 +201,7 @@ import materia.project.AtomicWrite;
                   AtomicWrite.text(path, cuts ? live.schedule.cutCsv() : live.schedule.bomCsv());
                   app.log("Exported " + key + ": " + path);
                   browser.error = null;
-                } catch (failure:Dynamic) browser.error = Std.string(failure);
+                } catch (failure:Dynamic) browser.error = '$failure';
               }
               app.invalidateView();
             });
@@ -232,7 +232,7 @@ import materia.project.AtomicWrite;
         rows.push(new Keyed("stock-totals",
           new Text("Purchased: " + plan.purchasedLength + " mm\nKerf: " + plan.kerfLoss + " mm · scrap: "
           + plan.scrapLength + " mm\nReusable offcuts: " + plan.reusableLength + " mm")));
-        for (i in 0...Std.int(Math.min(100, plan.bars.length))) {
+        for (i in 0...Math.min(100, plan.bars.length).toInt()) {
           var bar = plan.bars[i];
           rows.push(new Keyed("stock-bar-" + i,
             new Text("Bar " + (i + 1) + " · " + bar.profile + " · " + bar.length + " mm"
@@ -251,18 +251,18 @@ import materia.project.AtomicWrite;
               AtomicWrite.text(path, live.csv());
               browser.error = null;
               app.log("Exported stock cutting plan: " + path);
-            } catch (failure:Dynamic) browser.error = Std.string(failure);
+            } catch (failure:Dynamic) browser.error = '$failure';
             app.invalidateView();
           });
         }, plan.bars.length > 0 && app.files != null && !app.documents.blocked())));
-      } catch (failure:Dynamic) rows.push(new Keyed("stock-error", new Text(Std.string(failure), null, tokens.danger)));
+      } catch (failure:Dynamic) rows.push(new Keyed("stock-error", new Text('$failure', null, tokens.danger)));
       rows.push(new Keyed("stock-method",
         new Text("Greedy plan; not guaranteed optimal. Offcuts are used first. Each cut consumes kerf except an exact remaining length. No end trimming is included. Settings and offcuts are planning inputs; exporting does not consume inventory.",
         null, tokens.textSecondary, TextStyleOverride.text(12))));
       rows.push(new Keyed("notes",
         new Text("Cut lengths exclude saw kerf and waste. The BOM includes authored library parts and present generated MachineKit components. Geometry and hardware accuracy follow their source recipes.",
         null, tokens.textSecondary, TextStyleOverride.text(12))));
-    } catch (failure:Dynamic) rows.push(new Keyed("validation", new Text(Std.string(failure), null, tokens.danger)));
+    } catch (failure:Dynamic) rows.push(new Keyed("validation", new Text('$failure', null, tokens.danger)));
     var error = browser.error;
     if (error != null) rows.push(new Keyed("error", new Text(error, null, tokens.danger)));
     return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle());
@@ -320,11 +320,11 @@ import materia.project.AtomicWrite;
       rows.push(new Keyed("summary",
         new Text("12 cut profiles · 16 brackets\n32 nuts · 32 screws · 8 caps\nDimensions cover the stock; caps add 2 mm at each post end.",
         null, tokens.textSecondary, TextStyleOverride.text(12))));
-    } catch (failure:Dynamic) rows.push(new Keyed("validation", new Text(Std.string(failure), null, tokens.danger)));
+    } catch (failure:Dynamic) rows.push(new Keyed("validation", new Text('$failure', null, tokens.danger)));
     if (current != null) {
       var problems:Array<String> = [];
       if (valid) try problems = app.session.extrusionFrameProblems(browser.frame()) catch (failure:Dynamic)
-        problems = [Std.string(failure)];
+        problems = ['$failure'];
       if (valid && problems.length == 0) rows.push(new Keyed("attachment-preview",
         new Text("Attachment preview: all mounted accessories remain compatible.")));
       for (i in 0...problems.length) rows.push(new Keyed("attachment-problem-" + i,
@@ -335,7 +335,7 @@ import materia.project.AtomicWrite;
           browser.error = null;
           app.invalidateView();
         } catch (failure:Dynamic) {
-          browser.error = Std.string(failure);
+          browser.error = '$failure';
           app.invalidateView();
         }
       }, valid && problems.length == 0 && app.canEditObjects())));
@@ -360,7 +360,7 @@ import materia.project.AtomicWrite;
               app.session.openGeneratedProject(generated, path);
               app.documentChanged();
               app.commands.execute("scene.fit-all");
-            } catch (failure:Dynamic) browser.error = Std.string(failure);
+            } catch (failure:Dynamic) browser.error = '$failure';
           }
           app.invalidateView();
         }));
@@ -399,7 +399,7 @@ import materia.project.AtomicWrite;
       null, tokens.textSecondary, TextStyleOverride.text(12))));
     rows.push(new Keyed("use-selection", actionButton("Use selected profile", () -> {
       try browser.useTarget(app.scene,
-        app.scene.selectedId) catch (failure:Dynamic) browser.error = Std.string(failure);
+        app.scene.selectedId) catch (failure:Dynamic) browser.error = '$failure';
       app.invalidateView();
     })));
     rows.push(new Keyed("pick-slot", actionButton(browser.picking ? "Picking… (Esc cancels)"
@@ -413,7 +413,7 @@ import materia.project.AtomicWrite;
             app.invalidateView();
             return true;
           } catch (failure:Dynamic) {
-            browser.error = Std.string(failure);
+            browser.error = '$failure';
             app.invalidateView();
             return false;
           }
@@ -444,11 +444,11 @@ import materia.project.AtomicWrite;
         var profile = app.scene.extrusionPlacement.target(browser.mountTarget).member.section;
         var accessory = browser.accessory();
         var units = accessory.kind == "bracket" ? accessory.units : 1;
-        for (face in 0...4) faceOptions.push(new SelectOption<Int>(Std.string(face),
+        for (face in 0...4) faceOptions.push(new SelectOption<Int>('$face',
           ["+X face", "+Y face", "−X face", "−Y face"][face], face,
           profile.isOpen(face) && profile.slotCount(face) >= units));
         var count = profile.slotCount(browser.mountFace) - units + 1;
-        for (slot in 0...count) slotOptions.push(new SelectOption<Int>(Std.string(slot),
+        for (slot in 0...count) slotOptions.push(new SelectOption<Int>('$slot',
           units == 1 ? "Slot " + (slot + 1) : "Slots " + (slot + 1) + " + " + (slot + 2), slot));
       } catch (_:Dynamic) {}
       rows.push(new Keyed("face", new Select<Int>(faceOptions, browser.mountFace, value -> {
@@ -479,7 +479,7 @@ import materia.project.AtomicWrite;
         TextStyleOverride.text(11))));
       valid = true;
     } catch (failure:Dynamic) {
-      rows.push(new Keyed("fit-error", new Text(Std.string(failure), null, tokens.danger,
+      rows.push(new Keyed("fit-error", new Text('$failure', null, tokens.danger,
         TextStyleOverride.text(12))));
     }
     rows.push(new Keyed("confirm", actionButton(cap ? "Confirm fixed end mate" : "Confirm fixed slot mate", () -> {
@@ -506,7 +506,7 @@ import materia.project.AtomicWrite;
         app.log("Inserted extrusion library part");
       }
     } catch (failure:Dynamic) {
-      app.extrusionBrowser.error = Std.string(failure);
+      app.extrusionBrowser.error = '$failure';
       app.log("Could not insert part: " + failure);
     }
     app.invalidateView();
@@ -528,7 +528,7 @@ import materia.project.AtomicWrite;
       maxY = Math.max(maxY, p.y);
     }
     var triangles:Array<{indices:Array<Int>, depth:Float, shade:Float}> = [];
-    for (i in 0...Std.int(mesh.indexCount / 3)) {
+    for (i in 0...(mesh.indexCount / 3).toInt()) {
       var indices = [for (j in 0...3) mesh.indices.getInt32((i * 3 + j) * 4)];
       var shade = 0.55 + 0.3 * Math.abs(mesh.normals.getDouble(indices[0] * 24 + 16));
       triangles.push({

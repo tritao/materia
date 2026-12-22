@@ -88,15 +88,15 @@ class PrintedPatternTextures {
       if (face.u0 > -pattern.widthMm / 2 + 1e-6 || face.u1 < pattern.widthMm / 2 - 1e-6
         || face.v0 > -pattern.heightMm / 2 + 1e-6 || face.v1 < pattern.heightMm / 2 - 1e-6)
         throw 'Part "${part.id}" has a printed pattern larger than its face';
-      face.width = Std.int(Math.ceil((face.u1 - face.u0) * PIXELS_PER_MM));
-      face.height = Std.int(Math.ceil((face.v1 - face.v0) * PIXELS_PER_MM));
+      face.width = Math.ceil((face.u1 - face.u0) * PIXELS_PER_MM);
+      face.height = Math.ceil((face.v1 - face.v0) * PIXELS_PER_MM);
       faces.push(face);
     }
     var width = BLANK, height = BLANK;
     for (face in faces) {
       face.x = width;
       width += face.width;
-      height = Std.int(Math.max(height, face.height));
+      height = Math.max(height, face.height).toInt();
     }
     if (width > MAX_SIDE || height > MAX_SIDE) throw 'Part "${part.id}" prints more than one texture holds';
     var pixels = Bytes.alloc(width * height);
@@ -109,8 +109,8 @@ class PrintedPatternTextures {
     }
     for (face in faces) {
       var pattern = face.pattern;
-      var patternWidth = Std.int(Math.round(pattern.widthMm * PIXELS_PER_MM));
-      var patternHeight = Std.int(Math.round(pattern.heightMm * PIXELS_PER_MM));
+      var patternWidth = Math.round(pattern.widthMm * PIXELS_PER_MM);
+      var patternHeight = Math.round(pattern.heightMm * PIXELS_PER_MM);
       var marker = pattern.marker, board = pattern.board;
       var image:Bytes;
       if (marker != null) {
@@ -124,8 +124,8 @@ class PrintedPatternTextures {
           board.markerMm / 1000,
           board.dictionary).image(patternWidth, patternHeight);
       } else throw 'Part "${part.id}" has a printed pattern that is neither a marker nor a board';
-      var left = face.x + Std.int(Math.round((-pattern.widthMm / 2 - face.u0) * PIXELS_PER_MM));
-      var top = Std.int(Math.round((-pattern.heightMm / 2 - face.v0) * PIXELS_PER_MM));
+      var left = face.x + Math.round((-pattern.widthMm / 2 - face.u0) * PIXELS_PER_MM);
+      var top = Math.round((-pattern.heightMm / 2 - face.v0) * PIXELS_PER_MM);
       for (row in 0...patternHeight) for (column in 0...patternWidth) {
         var x = left + column, y = top + row;
         if (x >= face.x && x < face.x + face.width && y >= 0 && y < height)

@@ -10,8 +10,8 @@ import robotkit.world.RobotWorld;
 /** Exercises both controller programs against the actual free CAD bodies. */
 @:access(processkit.session.MissionPlayer) class PickPlaceFastenTests {
   static function printProgress(message:String):Void {
-    Sys.println(message);
-    Sys.stdout().flush();
+    println(message);
+    _ = std.io.Stdio.stdout().flush();
   }
   // The aggregate and independently scheduled cases share this exact matrix.
   static final MATRIX_STAGES:Array<String> = [
@@ -25,7 +25,7 @@ import robotkit.world.RobotWorld;
   ];
 
   public static function run(root:String):Void {
-    var selected = Sys.getEnv("PICK_PLACE_STAGE");
+    var selected = std.process.Environment.variable("PICK_PLACE_STAGE");
     if (selected == null) for (stage in MATRIX_STAGES) runSelected(root, stage);
     else runSelected(root, selected);
   }
@@ -53,7 +53,8 @@ import robotkit.world.RobotWorld;
         true,
         false
       ];
-    var backendChoice = backendOverride == null ? Sys.getEnv("PICK_PLACE_BACKEND") : Std.string(backendOverride);
+    var backendChoice = backendOverride == null
+      ? std.process.Environment.variable("PICK_PLACE_BACKEND") : '$backendOverride';
     var backends = backendChoice
       == "0" ? [ApplicationSimulation.DETERMINISTIC] : backendChoice == "1" ? [ApplicationSimulation.MUJOCO] : [
         ApplicationSimulation.MUJOCO,
@@ -99,8 +100,8 @@ import robotkit.world.RobotWorld;
         var initialPlate = fastening.assemblyParts.get("project:work/plate");
         printProgress('Assembly plate carrier: environment=${simulation.environmentObject("project:work/plate") != null}, free=${initialPlate.freeObject}, pose=${materia.project.CanonicalJson.write(initialPlate.pose())}');
         var observedHandling = -1, observedFastening = -1;
-        var tracePeriodEnv = Sys.getEnv("PICK_PLACE_TRACE_PERIOD");
-        var tracePeriod = tracePeriodEnv == null ? Math.NaN : Std.parseFloat(tracePeriodEnv);
+        var tracePeriodEnv = std.process.Environment.variable("PICK_PLACE_TRACE_PERIOD");
+        var tracePeriod = tracePeriodEnv == null ? Math.NaN : Float.parse(tracePeriodEnv.trim()).unwrapOr(Math.NaN);
         if (!Math.isFinite(tracePeriod) || tracePeriod <= 0) tracePeriod = 10.0;
         var nextProgress = tracePeriod;
         var fixtureFaultInjected = false;
@@ -155,8 +156,10 @@ import robotkit.world.RobotWorld;
             observedHandling = handling.stepIndex;
             observedFastening = fastening.stepIndex;
             printProgress('Assembly cell transition H=$observedHandling F=$observedFastening at ${clock.simulationTime()}');
-            if (Sys.getEnv("PICK_PLACE_TRACE") == "1") for (name in ["work/plate",
-              "work/flange/housing"])
+            if (std.process.Environment.variable("PICK_PLACE_TRACE") == "1") for (name in [
+              "work/plate",
+              "work/flange/housing"
+            ])
               printProgress('Assembly transition body $name: ${materia.project.CanonicalJson.write(handling.assemblyParts.get("project:"+name).pose())}');
           }
           simulation.step();
@@ -167,13 +170,15 @@ import robotkit.world.RobotWorld;
           threadAttached = attached;
           if (clock.simulationTime() >= nextProgress) {
             printProgress('Assembly cell running H=${handling.stepIndex} F=${fastening.stepIndex} at ${clock.simulationTime()}');
-            if (Sys.getEnv("PICK_PLACE_TRACE") == "1") for (name in ["work/plate",
-              "work/flange/housing"])
+            if (std.process.Environment.variable("PICK_PLACE_TRACE") == "1") for (name in [
+              "work/plate",
+              "work/flange/housing"
+            ])
               printProgress('Assembly running body $name: ${materia.project.CanonicalJson.write(handling.assemblyParts.get("project:"+name).pose())}');
             var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools != null) for (driver in tools.screwdrivers)
               printProgress('Assembly tool feedback: ${materia.project.CanonicalJson.write(driver.reading())}');
-            if (Sys.getEnv("PICK_PLACE_TRACE") == "1") {
+            if (std.process.Environment.variable("PICK_PLACE_TRACE") == "1") {
               var snapshot = handling.robot.runtime.snapshot();
               printProgress('Assembly handling joints: ${materia.project.CanonicalJson.write(snapshot.q.toArray())}');
               for (frame in snapshot.sensors.toArray()) if (frame.sensorId.contains("gripper"))
@@ -317,7 +322,7 @@ import robotkit.world.RobotWorld;
         plate.retainRigid(screw.freeBody());
       }
       printProgress('Unload diagnostic begins backend $backend at ${materia.project.CanonicalJson.write(plate.pose())}');
-      var tracing = Sys.getEnv("PICK_PLACE_TRACE") == "1";
+      var tracing = std.process.Environment.variable("PICK_PLACE_TRACE") == "1";
       if (tracing) printProgress('Unload plate object ${plate.freeBody().handle.rawValue}');
       var diagnosticTools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
       if (tracing && diagnosticTools != null) for (entry in diagnosticTools.objectsByScene())

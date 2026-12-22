@@ -28,7 +28,7 @@ class WebExampleExport {
   }
 
   public static function main():Int {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     if (args.length < 1) throw "Usage: WebExampleExport OUTPUT_DIRECTORY [ID,...]";
     std.fs.Files.createDirectory(args[0]).unwrap();
     destination = std.fs.Files.canonical(args[0]).unwrap().toString();
@@ -37,7 +37,7 @@ class WebExampleExport {
     var published:Array<JsonValue> = [];
     for (entry in ExampleCatalog.entries) {
       if (only != null && only.indexOf(entry.id) < 0) continue;
-      Sys.println("Publishing browser example: " + entry.id);
+      println("Publishing browser example: " + entry.id);
       var files:Array<JsonValue> = [];
       var source = "";
       function fileJson(record:{url:String, sha256:String, bytes:Int, path:String}):JsonValue
@@ -81,7 +81,7 @@ class WebExampleExport {
         new JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
         new JsonField("examples", JsonValue.List(published))
       ]))));
-    Sys.println('Published ${published.length} browser examples to $destination');
+    println('Published ${published.length} browser examples to $destination');
     return 0;
   }
 

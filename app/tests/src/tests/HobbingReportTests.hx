@@ -93,14 +93,16 @@ import haxeon.ui.host.*;
   }
 
   public static function main():Int {
-    if (Sys.args().indexOf("--preview") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--preview") >= 0) {
       var options = new UiHostOptions();
       options.title = "Hobbing report preview";
-      options.width = Sys.args().indexOf("--wide") >= 0 ? 1050 : 507;
+      options.width = std.process.Environment.arguments().indexOf("--wide") >= 0 ? 1050 : 507;
       options.height = 900;
-      options.diagnostics.capture = new haxeon.ui.host.UiHostOptions.Capture(Sys.args().indexOf("--wide")
+      options.diagnostics.capture =
+        new haxeon.ui.host.UiHostOptions.Capture(std.process.Environment.arguments().indexOf("--wide")
         >= 0 ? "/tmp/hobbing-report-wide" : "/tmp/hobbing-report-narrow",
-        Sys.args().indexOf("--interactive") >= 0 ? haxeon.ui.host.UiHostOptions.CaptureTrigger.After(6.0) : null);
+        std.process.Environment.arguments().indexOf("--interactive") >= 0
+        ? haxeon.ui.host.UiHostOptions.CaptureTrigger.After(6.0) : null);
       UiHost.run(host -> new ReportPreview(host.fonts, fixture()), options);
       return 0;
     }
@@ -209,7 +211,7 @@ import haxeon.ui.host.*;
     }
     ui.dispose();
     fonts.dispose();
-    Sys.println('Hobbing report: $checks checks passed');
+    println('Hobbing report: $checks checks passed');
     return 0;
   }
 }
@@ -220,7 +222,8 @@ private class ReportPreview implements UiApplication implements UiDiagnosticsPro
   public function new(fonts:FontCollection, data:HobbingReportData) {
     ui = new UiContext(null,
       fonts,
-      Sys.args().indexOf("--dark") >= 0 ? haxeon.ui.theme.Theme.dark() : haxeon.ui.theme.Theme.light());
+      std.process.Environment.arguments().indexOf("--dark") >= 0
+      ? haxeon.ui.theme.Theme.dark() : haxeon.ui.theme.Theme.light());
     this.data = data;
   }
   public function context():UiContext return ui;

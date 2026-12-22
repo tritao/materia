@@ -23,7 +23,7 @@ class PreparedProjectCache {
       if (bytes == null) return null;
       return PreparedSceneCodec.decode(bytes, parts);
     } catch (error:Dynamic) {
-      Sys.println("Materia project: rebuilding prepared cache: " + Std.string(error));
+      println("Materia project: rebuilding prepared cache: " + '$error');
       // Corruption is a cache miss; a successful preparation atomically replaces it.
       return null;
     }

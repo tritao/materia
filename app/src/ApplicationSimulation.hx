@@ -207,17 +207,17 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   function refreshMembers():Void {
     members = [for (entry in entries) entry.member];
     for (participant in participants) members.push(participant);
-    wallClocks = [for (member in members) if (Std.isOfType(member, SessionWallClock))(cast member:SessionWallClock)];
+    wallClocks = [for (member in members) if ((member is SessionWallClock))(cast member:SessionWallClock)];
   }
 
   /** Tells every member that follows the realtime run whether it runs. */
   function setMembersRunning(on:Bool):Void {
-    for (member in members) if (Std.isOfType(member, SessionRunState))(cast member:SessionRunState).setRunning(on);
+    for (member in members) if ((member is SessionRunState))(cast member:SessionRunState).setRunning(on);
   }
 
   /** Whether a member must run on this owner's thread rather than in background playback. */
   function membersNeedOwnerThread():Bool {
-    for (member in members) if (Std.isOfType(member, SessionOwnerThread)
+    for (member in members) if ((member is SessionOwnerThread)
       && (cast member:SessionOwnerThread).needsOwnerThread()) return true;
     return false;
   }
@@ -297,7 +297,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         var existing = world.robot(id);
         if (existing != null && simulatedIds.indexOf(id) < 0) throw 'Robot "$id" is remote and read-only';
       }
-      for (provider in providers) if (Std.isOfType(provider, SessionTimestep)) {
+      for (provider in providers) if ((provider is SessionTimestep)) {
         var rate = (cast provider:SessionTimestep).timestep(buildContext);
         if (rate != null) timestep = rate;
       }
@@ -647,7 +647,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       for (robot in previousRobots) robot.close();
       return true;
     } catch (failure:Dynamic) {
-      error = Std.string(failure);
+      error = '$failure';
       if (environmentTopologyOpen
         && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Dynamic) {}
       if (candidateBuild != null) retire(candidateBuild.members(), SessionOrder.FAILED_BUILD);
@@ -718,7 +718,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     beltVisuals = prepared.beltVisuals;
     cableChainVisuals = prepared.cableChainVisuals;
     entries = [for (entry in prepared.entries) {
-      Std.isOfType(entry.member, SessionWorldBinding) ? new SessionEntry(entry.id,
+      (entry.member is SessionWorldBinding) ? new SessionEntry(entry.id,
         (cast entry.member:SessionWorldBinding)
         .inWorld(world), entry.order) : entry;
     }];
@@ -842,11 +842,11 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     running = false;
     pumpStamp = -1.0;
     setMembersRunning(false);
-    for (member in members) if (Std.isOfType(member, SessionStopSafety))(cast member:SessionStopSafety).makeSafe();
+    for (member in members) if ((member is SessionStopSafety))(cast member:SessionStopSafety).makeSafe();
     if (presentAssemblyPhysics) presentationEpoch++;
     presentAssemblyPhysics = false;
-    for (member in members) if (Std.isOfType(member,
-      SessionPhysicsPresentation))(cast member:SessionPhysicsPresentation).presentPhysics(false);
+    for (member in members) if ((member is SessionPhysicsPresentation))
+      (cast member:SessionPhysicsPresentation).presentPhysics(false);
   }
   public function reset():Bool {
     var active = space;
@@ -940,7 +940,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
 
   /** Reset only the robot whose step failed, then ask its member to retry that step. */
   public function retryFailedStep():Bool {
-    var failed:Array<SessionRetry> = [for (member in members) if (Std.isOfType(member, SessionRetry)
+    var failed:Array<SessionRetry> = [for (member in members) if ((member is SessionRetry)
       && (cast member:SessionRetry).failedRobot() != null)(cast member:SessionRetry)];
     if (failed.length != 1 || simulation == null) return false;
     var resume = playbackActive;
@@ -1000,14 +1000,14 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     }
     try pumpOwner(true) catch (failure:Dynamic) {
       stop();
-      error = "Physics playback stopped: " + Std.string(failure);
+      error = "Physics playback stopped: " + '$failure';
     }
   }
 
   function pumpOwner(present:Bool):Void {
     var active = space;
     if (active == null || !running) return;
-    var now = Sys.time();
+    var now = std.time.Clock.unixTime();
     var elapsed = pumpStamp < 0.0 ? 0.0 : Math.max(0.0, now - pumpStamp);
     pumpStamp = now;
     advanceMembers(elapsed);
@@ -1066,11 +1066,11 @@ class ApplicationSimulation implements Observable implements SessionMembers {
             playbackMutex.release();
             previous = revision;
           }
-          Sys.sleep(0.001);
+          std.time.Clock.sleep(0.001);
         }
       } catch (failure:Dynamic) {
         playbackMutex.acquire();
-        playbackFailure = Std.string(failure);
+        playbackFailure = '$failure';
         playbackMutex.release();
       }
       done.release();
@@ -1096,7 +1096,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   function feedMembers():Void {
     var devices:Null<SessionVirtualDevices> = null;
     for (member in members) if (devices == null
-      && Std.isOfType(member, SessionVirtualDevices)) devices = (cast member:SessionVirtualDevices);
+      && (member is SessionVirtualDevices)) devices = (cast member:SessionVirtualDevices);
     var activeSimulation = simulation;
     if (virtualWelder && !virtualDevicePrepared && activeSimulation != null && devices != null
       && devices.welderRobot() >= 0) virtualDevicePrepared = activeSimulation.virtualDeviceReady(devices.welderRobot());
@@ -1105,18 +1105,18 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       virtualDevicePrepared = activeSimulation.virtualDeviceReady(devices.nutrunnerRobot());
     }
     for (member in members) {
-      if ((virtualWelder || virtualNutrunner) && !virtualDevicePrepared && Std.isOfType(member,
-        SessionVirtualDeviceWait)) continue;
+      if ((virtualWelder || virtualNutrunner) && !virtualDevicePrepared
+        && (member is SessionVirtualDeviceWait)) continue;
       // The editor's realtime run plans a program's first plan beside the simulation; a deterministic step waits for it.
-      if (Std.isOfType(member, SessionPlanAhead))(cast member:SessionPlanAhead).setPlanAhead(running);
+      if ((member is SessionPlanAhead))(cast member:SessionPlanAhead).setPlanAhead(running);
       member.feed();
     }
   }
 
   /** Publishes every member's current state to the scene, once per presented frame. */
   function presentMembers():Void {
-    for (member in members) if (Std.isOfType(member,
-      SessionPhysicsPresentation))(cast member:SessionPhysicsPresentation).presentPhysics(presentAssemblyPhysics);
+    for (member in members) if ((member is SessionPhysicsPresentation))
+      (cast member:SessionPhysicsPresentation).presentPhysics(presentAssemblyPhysics);
     else member.present();
   }
 

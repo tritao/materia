@@ -22,7 +22,7 @@ class CosmeticThreadMesh {
     var positionStride = positions.stride == 0 ? 12 : positions.stride,
       normalStride = normals.stride == 0 ? 12 : normals.stride;
     var vertexCount = 0;
-    for (index in 0...face.triangleCount() * 3) vertexCount = Std.int(Math.max(vertexCount, face.indexAt(index) + 1));
+    for (index in 0...face.triangleCount() * 3) vertexCount = Math.max(vertexCount, face.indexAt(index) + 1).toInt();
     for (vertex in 0...vertexCount) for (axis in 0...3) {
       points.push(positions.bytes.getFloat(vertex * positionStride + axis * 4));
       normalValues.push(normals.bytes.getFloat(vertex * normalStride + axis * 4));
@@ -39,11 +39,11 @@ class CosmeticThreadMesh {
       normalValues,
       triangles);
     var result = new GeometryData();
-    for (triangle in 0...Std.int(surface.triangles.length / 3)) result.addTriangle(surface.triangles[triangle * 3],
+    for (triangle in 0...(surface.triangles.length / 3).toInt()) result.addTriangle(surface.triangles[triangle * 3],
       surface.triangles[triangle * 3 + 1],
       surface.triangles[triangle * 3 + 2]);
     var rings = surface.rings;
-    for (segment in 0...Std.int(rings.length / 6)) result.addStrokeSegment(rings[segment * 6],
+    for (segment in 0...(rings.length / 6).toInt()) result.addStrokeSegment(rings[segment * 6],
       rings[segment * 6 + 1],
       rings[segment * 6 + 2],
       rings[segment * 6 + 3],

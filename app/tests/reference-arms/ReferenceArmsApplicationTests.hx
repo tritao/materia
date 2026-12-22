@@ -46,7 +46,7 @@ class ReferenceArmsApplicationTests {
       }
       check(maximumDrift < 0.005, "Applied brakes must hold pose for 60 seconds: " + maximumDrift);
       editor.dispose();
-      Sys.println("Brake-held application scene: 60 seconds; maximum joint drift=" + maximumDrift + " rad");
+      println("Brake-held application scene: 60 seconds; maximum joint drift=" + maximumDrift + " rad");
     } catch (error:Dynamic) {
       editor.dispose();
       throw error;
@@ -135,7 +135,7 @@ class ReferenceArmsApplicationTests {
           samples: samples
         }),
         "  ")).unwrap();
-      Sys.println("One slow J2 out-and-back passed; max speed="
+      println("One slow J2 out-and-back passed; max speed="
         + maximumSpeed + " rad/s; parked drift=" + drift + " rad");
       editor.dispose();
     } catch (error:Dynamic) {
@@ -145,11 +145,11 @@ class ReferenceArmsApplicationTests {
   }
 
   public static function main():Void {
-    if (Sys.args().indexOf("--slow-reference") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--slow-reference") >= 0) {
       checkSlowReference();
       return;
     }
-    if (Sys.args().indexOf("--braked-reference") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--braked-reference") >= 0) {
       checkBrakedReference();
       return;
     }
@@ -223,8 +223,8 @@ class ReferenceArmsApplicationTests {
         throw error;
       }
     }
-    if (Sys.args().indexOf("--commercial-only") >= 0) {
-      Sys.println(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(reports)));
+    if (std.process.Environment.arguments().indexOf("--commercial-only") >= 0) {
+      println(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(reports)));
       return;
     }
     var comparisonMountings:Array<String> = [];
@@ -284,7 +284,7 @@ class ReferenceArmsApplicationTests {
       registeredModels.push(id);
     }
     var originalChecked = false;
-    if (Sys.args().indexOf("--original-reference") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--original-reference") >= 0) {
       var original = ProjectSourceLoader.load(root + "/../zeroerr-arm/build/zeroerr5.mtrg");
       check(original.objects.length == 127, "Original supplier project must retain 127 occurrences");
       var definition = original.assemblyDefinition;
@@ -316,8 +316,8 @@ class ReferenceArmsApplicationTests {
     }),
       "  ");
     std.fs.Files.writeText(root + "/build/application-validation.json", text).unwrap();
-    Sys.println(text);
+    println(text);
     // The editor's background project workers outlive this headless check.
-    Sys.exit(0);
+    std.process.Environment.exit(0);
   }
 }

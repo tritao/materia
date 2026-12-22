@@ -81,7 +81,7 @@ class WelderProjectTests {
     check(Math.abs(achieved - legMm * 0.001) <= 0.0005, '$legMm mm target: measured ${achieved * 1000} mm');
     check(bead.gaps() == 0 && Math.abs(bead.extent() - bead.length) <= 0.002, "all passes cover the CAD seam");
     check(!welder.reading().arc, "quality weld finishes with arc off");
-    Sys.println('robot welder ($label): $legMm mm target, ${strikes} strikes, leg ${achieved * 1000} mm, '
+    println('robot welder ($label): $legMm mm target, ${strikes} strikes, leg ${achieved * 1000} mm, '
       + '${simulation.activeSession().simulationTime()} s, ' + mission.planReport());
     simulation.clear();
     cell.session.dispose();
@@ -122,7 +122,7 @@ class WelderProjectTests {
     check(Math.abs(leg - 0.005) <= 0.0005, 'the far plate seam leg is within 0.5 mm of 5 mm: ${leg * 1000} mm');
     check(Math.abs(bead.beads[0].extent() - bead.beads[0].length) <= 0.002,
       "the far plate bead covers its CAD seam within 2 mm");
-    Sys.println('robot welder: far plate seam, ${simulation.activeSession().simulationTime()} s, leg ${leg * 1000} mm, '
+    println('robot welder: far plate seam, ${simulation.activeSession().simulationTime()} s, leg ${leg * 1000} mm, '
       + mission.planReport());
     simulation.clear();
     cell.session.dispose();
@@ -136,11 +136,14 @@ class WelderProjectTests {
    */
   public static function checkWholeWeldment(root:String, backend:Int, label:String,
       example:String = "robot-welder"):Void {
-    var onlyStep = example == "gantry-welder" ? Sys.getEnv("GANTRY_WELD_ONLY_STEP") : null;
+    var onlyStep = example == "gantry-welder" ? std.process.Environment.variable("GANTRY_WELD_ONLY_STEP") : null;
     var cell = openWelder(root, example == "track-arm" ? "materia.welder.project.json" : "materia.project.json",
       onlyStep == null ? null : generated -> {
         var mission:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
-        var index = Std.parseInt(onlyStep);
+        var index = (switch Int.parse(onlyStep.trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
         if (index == null || index < 0 || index >= mission.steps.length) throw "Invalid gantry weld step filter";
         mission.steps = [mission.steps[index]];
       }, backend, example);
@@ -171,11 +174,11 @@ class WelderProjectTests {
         // The runner's restarts still belong to the weld that just finished.
         restarts += mission.weldRestarts();
         done = mission.completed;
-        Sys.println('welder ($label): run $done planned in ' + mission.planReport());
-        if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") {
+        println('welder ($label): run $done planned in ' + mission.planReport());
+        if (std.process.Environment.variable("PROCESS_PATH_BENCHMARK") == "1") {
           var planning:processkit.WeldingPlanRunner = cast(cast mission.welding:MissionWelding).runner;
           var chosen:processkit.WeldPathPlanner.PlannedWeld = cast planning.lastPlan();
-          Sys.println("PROCESS_PATH_RUN " + materia.project.CanonicalJson.write({
+          println("PROCESS_PATH_RUN " + materia.project.CanonicalJson.write({
             example: example,
             backend: backend,
             run: done,
@@ -247,11 +250,11 @@ class WelderProjectTests {
     if (example == "gantry-welder" || example == "track-arm") check(wireError <= 2 * Math.PI / 180,
       '$label: work/travel directions stay within 2 degrees of the authored process wire axis ($wireError rad)');
     check(restarts == 0, '$label: the weldment is welded without losing the arc ($restarts restarts)');
-    Sys.println('$example seam tracking: ${strayed*1000} mm');
+    println('$example seam tracking: ${strayed*1000} mm');
     check(strayed < 0.0015,
       '$label: the wire tip stayed within ${strayed * 1000} mm of the seams while the arc burned');
     if (example == "track-arm") {
-      Sys.println('track weld: ${Math.abs(trackLast - (trackStart == null ? 0.0 : trackStart))} m track travel, $armMargin rad posture margin, $armJump rad maximum joint step');
+      println('track weld: ${Math.abs(trackLast - (trackStart == null ? 0.0 : trackStart))} m track travel, $armMargin rad posture margin, $armJump rad maximum joint step');
       check(trackStart != null && Math.abs(trackLast - (trackStart == null ? 0.0 : trackStart)) > 0.7 * 2.6,
         'track carries at least 70% of the 2.6 m weld ($trackStart to $trackLast m)');
       check(armMargin > 0.15 && armJump < 0.05,
@@ -265,8 +268,8 @@ class WelderProjectTests {
       var weld = entry.weld;
       var bead = entry.bead;
       var leg = bead.meanLeg(0.3, 0.7);
-      legs.push(Std.string(Math.round(leg * 10000) / 10));
-      lengths.push(Std.string(Math.round(bead.extent() * 10000) / 10));
+      legs.push('${Math.round(leg * 10000) / 10}');
+      lengths.push('${Math.round(bead.extent() * 10000) / 10}');
       check(Math.abs(leg - weld.legSize) <= 0.0005,
         '$label: step ${entry.step} segment ${entry.segment}: the bead leg ${leg * 1000} mm is within 0.5 mm of the ${weld.legSize * 1000} mm asked for');
       check(Math.abs(bead.extent() - bead.length) <= 0.002,
@@ -277,10 +280,10 @@ class WelderProjectTests {
       check(path.gaps() == 0 && path.stray < 0.1 * path.deposited,
         '$label: step $step: the bead has no gap and little missed the seams');
     }
-    Sys.println('welder ($label): whole weldment, ${steps.length} runs and $seams seams, cycle ${time} s (runs done at ${finished.join(", ")} s), '
+    println('welder ($label): whole weldment, ${steps.length} runs and $seams seams, cycle ${time} s (runs done at ${finished.join(", ")} s), '
       + 'tip within ${Math.round(strayed * 10000) / 10} mm of the seams, legs ${legs.join("/")} mm, bead lengths ${lengths.join("/")} mm, no clearance violation');
-    if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1")
-      Sys.println("PROCESS_PATH_QUALITY " + materia.project.CanonicalJson.write({
+    if (std.process.Environment.variable("PROCESS_PATH_BENCHMARK") == "1")
+      println("PROCESS_PATH_QUALITY " + materia.project.CanonicalJson.write({
         example: example,
         backend: backend,
         runs: done,
@@ -380,7 +383,7 @@ class WelderProjectTests {
       "and the bead is the seam's length, whole");
     for (_ in 0...15) simulation.step();
     check(!welder.reading().arc && welder.reading().fault == 0, "the arc is out and the welder clear afterwards");
-    Sys.println('robot welder: a dropout in the crater: finished in ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, no restart');
+    println('robot welder: a dropout in the crater: finished in ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, no restart');
     simulation.clear();
     cell.session.dispose();
   }
@@ -452,7 +455,7 @@ class WelderProjectTests {
     check(Math.abs(bead.extent() - bead.length) <= 0.004
       && bead.gaps() == 0 && beads.beadOf(0).stray < 0.1 * beads.beadOf(0).deposited,
       "the bead is the seam's length, whole, and on the seam");
-    Sys.println('robot welder: workpiece ${Math.round(moved * 10000) / 10} mm off its design: tip within ${Math.round(strayed * 10000) / 10} mm of the seam, leg ${Math.round(achieved * 10000) / 10} mm');
+    println('robot welder: workpiece ${Math.round(moved * 10000) / 10} mm off its design: tip within ${Math.round(strayed * 10000) / 10} mm of the seam, leg ${Math.round(achieved * 10000) / 10} mm');
     simulation.clear();
     cell.session.dispose();
   }
@@ -510,7 +513,7 @@ class WelderProjectTests {
     }
     check(path.gaps() == 0 && path.stray < 0.1 * path.deposited,
       "the post's bead has no gap and little missed the seams");
-    Sys.println('robot welder: post of four sides in one step: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, tip within ${Math.round(strayed * 10000) / 10} mm, legs ${legs.join("/")} mm');
+    println('robot welder: post of four sides in one step: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, tip within ${Math.round(strayed * 10000) / 10} mm, legs ${legs.join("/")} mm');
     simulation.clear();
     cell.session.dispose();
   }
@@ -554,7 +557,7 @@ class WelderProjectTests {
       "a weld in the air gives up after its restarts: " + failure);
     check(faults >= 3, "the supply faulted for want of an arc each time ($faults)");
     check(!welder.reading().arc && beads.beadOf(0).deposited == 0.0, "no arc burned and no metal was laid");
-    Sys.println('robot welder: a seam in the air: ${failure} after ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, $faults no-arc faults');
+    println('robot welder: a seam in the air: ${failure} after ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, $faults no-arc faults');
     simulation.clear();
     session.dispose();
   }
@@ -688,6 +691,6 @@ class WelderProjectTests {
     }
     simulation.clear();
     session.dispose();
-    for (line in log) Sys.println('robot welder ($label): ' + line);
+    for (line in log) println('robot welder ($label): ' + line);
   }
 }

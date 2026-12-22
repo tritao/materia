@@ -63,7 +63,7 @@ import nativekit.scene.SceneView;
     }
     renderer.dispose();
     scene.dispose();
-    Sys.println("Editor edit performance counters passed");
+    println("Editor edit performance counters passed");
     return 0;
   }
 }

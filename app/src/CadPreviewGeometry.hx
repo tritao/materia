@@ -58,7 +58,7 @@ class CadPreviewGeometry {
         (part.vertices.getDouble(source + 8) - centerY) * scale,
         (part.vertices.getDouble(source + 16) - centerZ) * scale);
     }
-    for (triangle in 0...Std.int(part.indexCount / 3)) {
+    for (triangle in 0...(part.indexCount / 3).toInt()) {
       var offset = triangle * 12;
       var first = part.indices.getInt32(offset),
         second = part.indices.getInt32(offset + 4),
@@ -73,13 +73,13 @@ class CadPreviewGeometry {
     for (range in part.faceRanges) {
       if (range.firstIndex < 0 || range.indexCount < 0 || range.firstIndex % 3 != 0 || range.indexCount % 3 != 0
         || range.firstIndex + range.indexCount > part.indexCount) throw "CAD mesh has an invalid face range";
-      geometry.addSubelement(Std.int(range.firstIndex / 3), Std.int(range.indexCount / 3), range.faceIndex);
+      geometry.addSubelement((range.firstIndex / 3).toInt(), (range.indexCount / 3).toInt(), range.faceIndex);
     }
     var edges = part.edgeSegments;
     var edgeIds = part.edgeIds;
     if (edges != null && edges.length % 48 != 0) throw "CAD mesh has invalid edges";
     if (edgeIds != null && edgeIds.length != 0
-      && (edges == null || edgeIds.length != Std.int(edges.length / 48) * 4)) throw "CAD mesh has invalid edge IDs";
+      && (edges == null || edgeIds.length != (edges.length / 48).toInt() * 4)) throw "CAD mesh has invalid edge IDs";
     var featureEdges = cadkit.MeshFeatureEdges.classify(part.vertices,
       part.normals,
       part.indices,
@@ -99,7 +99,7 @@ class CadPreviewGeometry {
       edges,
       edgeIds,
       strokeFaces);
-    if (edges != null) for (index in 0...Std.int(edges.length / 48)) {
+    if (edges != null) for (index in 0...(edges.length / 48).toInt()) {
       var offset = index * 48;
       for (axis in 0...6) if (!finite(edges.getDouble(offset
         + axis * 8))) throw "CAD mesh has a non-finite edge endpoint";

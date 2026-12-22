@@ -52,10 +52,10 @@ import std.fs.Files;
       endMates();
       generatedSlotMates();
       controls();
-      Sys.println('Extrusion editor: $checks checks passed');
+      println('Extrusion editor: $checks checks passed');
       return 0;
     } catch (failure:Dynamic) {
-      Sys.println('Extrusion editor failed: $failure');
+      println('Extrusion editor failed: $failure');
       return 1;
     }
   }
@@ -474,9 +474,9 @@ import std.fs.Files;
       var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
       var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
       for (entry in assembly.components()) {
-        var kind = Std.isOfType(entry.component, machinekit.extrusion.ExtrusionMember)
+        var kind = (entry.component is machinekit.extrusion.ExtrusionMember)
           ? "member"
-          : Std.isOfType(entry.component, machinekit.extrusion.ExtrusionAccessory)
+          : (entry.component is machinekit.extrusion.ExtrusionAccessory)
           ? (cast entry.component:machinekit.extrusion.ExtrusionAccessory).kind : "screw";
         counts.set(kind, (counts.exists(kind) ? counts.get(kind) : 0) + 1);
         if (kind != "member") continue;
@@ -583,7 +583,7 @@ import std.fs.Files;
       // OCCT bounds include conservative tessellation tolerances.
       var changed = scene.object(second);
       check(changed != null && Math.abs(changed.depth - 0.25) < 0.001,
-        "Published scene bounds follow length: " + (changed == null ? "missing" : Std.string(changed.depth)) + " / "
+        "Published scene bounds follow length: " + (changed == null ? "missing" : '${changed.depth}') + " / "
         + scene.cadSession(second).model.sceneDimensions().depth);
       reject(() -> scene.setExtrusionLength(second, Math.NaN));
       check(length(scene, second) == 250, "Failed edit preserves geometry");
@@ -697,7 +697,7 @@ import std.fs.Files;
       near(item.z, 0.1, "Distance is in millimetres");
       check(!scene.canMoveObject(child), "Fixed mate owns the accessory's pose");
       var definition = scene.extrusionPlacement.assembly().definition("slot-test");
-      check(definition.joints.length == 1 && Std.string(definition.joints[0].type) == "fixed",
+      check(definition.joints.length == 1 && '${definition.joints[0].type}' == "fixed",
         "Placement is an actual fixed assembly joint");
       check(scene.document.undo() && scene.object(child) == null, "One undo removes accessory and its mate");
       check(scene.document.redo() && scene.extrusionPlacement.isMounted(child), "Redo restores the persistent mate");
@@ -886,8 +886,8 @@ import std.fs.Files;
         var bounds = viewportNode.globalBounds();
         viewport.viewportWidth = bounds.width;
         viewport.viewportHeight = bounds.height;
-        viewport.renderedWidth = Std.int(bounds.width);
-        viewport.renderedHeight = Std.int(bounds.height);
+        viewport.renderedWidth = bounds.width.toInt();
+        viewport.renderedHeight = bounds.height.toInt();
         var projected = viewport.camera.project(0.01, 0.004, 0.05, bounds.width, bounds.height);
         if (projected == null) throw "Profile projection is behind the camera";
         editor.ui.pointerDown(bounds.x + projected.x, bounds.y + projected.y, 0);

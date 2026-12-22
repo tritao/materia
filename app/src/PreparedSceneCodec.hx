@@ -36,7 +36,7 @@ class PreparedSceneCodec {
       if (hullCount < 12 || hullCount > cadkit.ConvexHullVertices.MAX_VERTICES * 3
         || hullCount % 3 != 0) throw "Invalid prepared hull count";
       var size = source.vertexCount * 12;
-      if (size <= 0 || size > Std.int((end - offset - (21 + hullCount) * 8) / 2)) throw "Invalid prepared streams";
+      if (size <= 0 || size > ((end - offset - (21 + hullCount) * 8) / 2).toInt()) throw "Invalid prepared streams";
       function numbers(count:Int):Array<Float> {
         var values:Array<Float> = [];
         for (index in 0...count) {

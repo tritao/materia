@@ -30,17 +30,17 @@ class EnclosureRuntimeTests {
         throw error;
       }
       runtime.dispose();
-      Sys.println('Live enclosure runtime: $checks checks passed');
+      println('Live enclosure runtime: $checks checks passed');
       return 0;
     } catch (e:Dynamic) {
-      Sys.println('Live enclosure runtime failed: $e');
+      println('Live enclosure runtime failed: $e');
       return 1;
     }
   }
   static function run(events:haxeon.platform.event.EventPump):Void {
     EnclosureGuardStatusTests.run();
-    Sys.println("Building fitted guarded hobber");
-    Sys.stdout().flush();
+    println("Building fitted guarded hobber");
+    _ = std.io.Stdio.stdout().flush();
     var machine = new FlexsplineHobber(new gearkit.GearSpec(1, 40, 4, new gearkit.Involute(20 * Math.PI / 180)), 4);
     var fitted = HobberCell.build(machine);
     var data = HobberScenePresentation.build(fitted.assembly, machine, fitted.shell.layout.stroke);
@@ -69,7 +69,7 @@ class EnclosureRuntimeTests {
     try {
       cadbridge.AssemblySimulationBridge.toRobotModel(badMountDefinition, physical);
     } catch (e:Dynamic) {
-      badMountRejected = Std.string(e).indexOf("Inconsistent rigid assembly closure") >= 0;
+      badMountRejected = '$e'.indexOf("Inconsistent rigid assembly closure") >= 0;
     }
     check(badMountRejected, "Inconsistent mounts inside one rigid body are rejected before physics");
     var cameraProject = artifact.presentation;
@@ -131,8 +131,8 @@ class EnclosureRuntimeTests {
       project.openGeneratedProject(loaded, "guard-runtime-test");
       checkPacking();
       check(simulation.rebuild(project.sensors, project.scene, project), "Runtime builds: " + simulation.error);
-      Sys.println("Guarded native runtime built");
-      Sys.stdout().flush();
+      println("Guarded native runtime built");
+      _ = std.io.Stdio.stdout().flush();
       var guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation),
         cut = hobber.session.HobbingSessionProvider.player(simulation);
       if (guard == null || cut == null) throw "Guarded cutting player missing";
@@ -152,8 +152,8 @@ class EnclosureRuntimeTests {
           tick();
           n++;
         }
-        Sys.println(why + " after " + n + " ticks");
-        Sys.stdout().flush();
+        println(why + " after " + n + " ticks");
+        _ = std.io.Stdio.stdout().flush();
         check(test(), why + ": " + guard.status().message + (cut.failure == null ? "" : " / " + cut.failure));
       }
       until(() -> guard.status().canStart, 2000, "Measured closed and lock feedback make runtime ready");
@@ -402,8 +402,8 @@ class EnclosureRuntimeTests {
         var nodes = new Map<String, Bool>();
         for (id in ids) {
           var root = editor.session.scene.info("project:" + id).node();
-          nodes.set(Std.string(root.stableValue()), true);
-          for (node in editor.session.scene.runtimePartNodes("project:" + id)) nodes.set(Std.string(node.stableValue()),
+          nodes.set('${root.stableValue()}', true);
+          for (node in editor.session.scene.runtimePartNodes("project:" + id)) nodes.set('${node.stableValue()}',
             true);
         }
         return [for (id in nodes.keys()) id].length;

@@ -22,7 +22,7 @@ import haxeon.ui.core.UiKey;
         app.log("Simulation running");
         app.enterSimulationMode();
       } catch (error:Dynamic) {
-        app.log("Run rejected: " + Std.string(error));
+        app.log("Run rejected: " + '$error');
       });
     }
     function pause():Void {
@@ -55,7 +55,7 @@ import haxeon.ui.core.UiKey;
         simulation.step();
         app.enterSimulationMode();
       } catch (error:Dynamic) {
-        app.log("Step rejected: " + Std.string(error));
+        app.log("Step rejected: " + '$error');
       });
     }), new Shortcut(UiKey.F10), () -> available() && !simulation.isRunning()));
     app.commands.register(new Command("sim.reset", "Simulation: Reset", transport(() -> {

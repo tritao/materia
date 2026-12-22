@@ -75,6 +75,6 @@ class EnclosureGuardStatusTests {
     check(fault.withRunning(true).canReset, "Running secured standstill fault can request reset");
     o.axesStandstill = false;
     check(!new EnclosureGuardStatus(o, true).canReset, "Reset permission requires measured standstill");
-    Sys.println('Enclosure status: $checks checks passed');
+    println('Enclosure status: $checks checks passed');
   }
 }

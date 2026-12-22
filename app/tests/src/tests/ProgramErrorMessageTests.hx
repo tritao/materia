@@ -28,6 +28,6 @@ class ProgramErrorMessageTests {
     }
     check(ProgramErrorMessage.fromFailure("Clearance violation").recovery.indexOf("fixtures") >= 0,
       "clearance recovery identifies setup checks");
-    Sys.println("Program error messages passed");
+    println("Program error messages passed");
   }
 }

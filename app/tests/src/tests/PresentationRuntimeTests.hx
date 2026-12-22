@@ -27,7 +27,7 @@ import std.wire.JsonWire;
     return [for (id in ids) {
       var pose = frame.poses.get(id);
       if (pose == null) throw "Missing display pose";
-      id + ":" + JsonWire.encode(pose) + ":" + Std.string(frame.visibility.get(id));
+      id + ":" + JsonWire.encode(pose) + ":" + '${frame.visibility.get(id)}';
     }].join("|") + ":" + JsonWire.encode(frame.sections) + ":" + frame.highlight.join(",") + ":" + frame.evidence + ":"
       + (frame.activeStep == null ? "" : frame.activeStep.id) + ":" + JsonWire.encode(frame.camera) + ":" + frame.view;
   }
@@ -40,19 +40,19 @@ import std.wire.JsonWire;
     TestEventRuntime.withEvents(events -> {
       run(events);
     });
-    Sys.println('Presentation runtime: $checks checks passed');
+    println('Presentation runtime: $checks checks passed');
   }
   public static function main():Int {
     try {
       TestEventRuntime.withEvents(events -> {
         run(events);
-        for (path in Sys.args()) PresentationArtifactInvariantTests.run(path, events);
+        for (path in std.process.Environment.arguments()) PresentationArtifactInvariantTests.run(path, events);
       });
-      Sys.println('Presentation runtime: $checks checks passed');
+      println('Presentation runtime: $checks checks passed');
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Presentation runtime failed: $error');
-      Sys.println(std.StackTrace.toString(std.StackTrace.exceptionStack()));
+      println('Presentation runtime failed: $error');
+      println(std.StackTrace.toString(std.StackTrace.exceptionStack()));
       return 1;
     }
   }
@@ -118,7 +118,7 @@ import std.wire.JsonWire;
       ]
     }];
     artifact.presentation = record;
-    var dir = app.RepositoryFiles.resolve("build/presentation-" + Std.random(100000000));
+    var dir = app.RepositoryFiles.resolve("build/presentation-" + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
     var source = std.fs.Files.canonical(dir).unwrap().toString() + "/assembly.mtrg";
     std.fs.Files.write(source, SceneArtifact.encode(artifact)).unwrap();

@@ -119,7 +119,7 @@ class ProjectArtifactLoader {
     var prepared = preparedBytes == null ? preparedCache.read(components) : PreparedSceneCodec.decode(preparedBytes,
       components);
     var cacheHit = prepared != null;
-    if (cacheHit && preparedBytes == null) Sys.println("Materia project: reused prepared geometry and physics");
+    if (cacheHit && preparedBytes == null) println("Materia project: reused prepared geometry and physics");
     if (control != null) control.throwIfCancelled();
     if (prepared == null && !allowPreparation) return null;
     if (prepared == null) {
@@ -302,7 +302,7 @@ class ProjectArtifactLoader {
       targets: machining.targets == null ? null : [for (entry in machining.targets) {
         var mesh = partMesh(entry.part), c = Math.cos(entry.angle), s = Math.sin(entry.angle);
         var positions:Array<Float> = [];
-        for (i in 0...Std.int(mesh.positions.length / 3)) {
+        for (i in 0...(mesh.positions.length / 3).toInt()) {
           var x = mesh.positions[i * 3], y = mesh.positions[i * 3 + 1];
           positions.push(c * x - s * y + entry.position[0]);
           positions.push(s * x + c * y + entry.position[1]);
@@ -334,13 +334,13 @@ class ProjectArtifactLoader {
   static function welded(corners:Array<Float>, source:String):ArtifactIndexedMesh {
     var positions:Array<Float> = [], indices:Array<Int> = [];
     var byCorner = new Map<String, Int>();
-    for (corner in 0...Std.int(corners.length / 3)) {
+    for (corner in 0...(corners.length / 3).toInt()) {
       var x = corners[corner * 3], y = corners[corner * 3 + 1], z = corners[corner * 3 + 2];
       if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) throw 'Mesh $source has a non-finite vertex';
       var key = '$x,$y,$z';
       var index = byCorner.get(key);
       if (index == null) {
-        index = Std.int(positions.length / 3);
+        index = (positions.length / 3).toInt();
         byCorner.set(key, index);
         positions.push(x);
         positions.push(y);

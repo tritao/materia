@@ -54,11 +54,12 @@ class ProjectSourceSuite {
     for (entry in cases) for (member in entry.members) if (!byName.exists(member) || byName.get(member).run
       == null) throw 'Project-source group "${entry.name}" names "$member", which is not a case';
     var defaults = [for (entry in cases) if (entry.full) entry];
-    if (nonEmpty(Sys.getEnv("PROJECT_SOURCE_LIST"))) {
-      for (entry in defaults) Sys.println(entry.name);
+    if (nonEmpty(std.process.Environment.variable("PROJECT_SOURCE_LIST"))) {
+      for (entry in defaults) println(entry.name);
       return 0;
     }
-    var only = Sys.getEnv("PROJECT_SOURCE_ONLY"), from = Sys.getEnv("PROJECT_SOURCE_FROM");
+    var only = std.process.Environment.variable("PROJECT_SOURCE_ONLY"),
+      from = std.process.Environment.variable("PROJECT_SOURCE_FROM");
     if (nonEmpty(only) && nonEmpty(from)) throw "PROJECT_SOURCE_ONLY and PROJECT_SOURCE_FROM are exclusive";
     var selected:Array<ProjectSourceCase> = [];
     if (nonEmpty(only)) {
@@ -81,9 +82,9 @@ class ProjectSourceSuite {
   static function runCase(root:String, entry:ProjectSourceCase):Void {
     var check = entry.run;
     if (check == null) throw 'Project-source group "${entry.name}" cannot run as a case';
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     check(root);
-    var seconds = Sys.time() - started;
+    var seconds = std.time.Clock.unixTime() - started;
     #if hl
     std.memory.Collector.collectFully();
     var heap = Math.round(std.memory.Collector.heapBytes().toFloat() / 1048576);
@@ -91,7 +92,7 @@ class ProjectSourceSuite {
     var heap = -1;
     #end
     var memory = residentMegabytes();
-    Sys.println('project-source case ${entry.name}: ${Math.round(seconds * 10) / 10} s, rss ${memory.rss} MB, '
+    println('project-source case ${entry.name}: ${Math.round(seconds * 10) / 10} s, rss ${memory.rss} MB, '
       + 'peak ${memory.peak} MB, heap ${heap} MB');
   }
 
@@ -102,8 +103,8 @@ class ProjectSourceSuite {
       for (line in std.fs.Files.readText("/proc/self/status").unwrap().split("\n")) {
         var fields = [for (field in std.regex.Regex.compile("\\s+").unwrap().split(line)) if (field.length > 0) field];
         if (fields.length < 2) continue;
-        if (fields[0] == "VmRSS:") rss = Math.round(Std.parseFloat(fields[1]) / 1024);
-        if (fields[0] == "VmHWM:") peak = Math.round(Std.parseFloat(fields[1]) / 1024);
+        if (fields[0] == "VmRSS:") rss = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
+        if (fields[0] == "VmHWM:") peak = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
       }
     } catch (_:Dynamic) {}
     return {rss: rss, peak: peak};

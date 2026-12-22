@@ -131,6 +131,6 @@ import std.bytes.Bytes;
     check(growing.strokeSegments.length == 2, "All mode includes newly appended smooth edges");
     growing.setEdgeMode(Feature);
     check(growing.strokeSegments.length == 1, "Feature mode consistently filters appended edges");
-    Sys.println('CAD feature edge checks passed: $checks');
+    println('CAD feature edge checks passed: $checks');
   }
 }

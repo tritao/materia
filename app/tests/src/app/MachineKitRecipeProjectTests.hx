@@ -173,7 +173,7 @@ class MachineKitRecipeProjectTests {
     check(generated.recipeDocument != null, "generated preview carries a recipe document");
     reconciliationRegressions(cast generated.recipeDocument);
     var session = new ProjectDocumentSession();
-    var destination = "/tmp/materia-machinekit-recipe-" + Sys.getPid() + ".materia.json";
+    var destination = "/tmp/materia-machinekit-recipe-" + std.process.Environment.id() + ".materia.json";
     var tracePath = destination + ".reconcile-trace";
     try {
       session.openGeneratedScene(generated.objects,

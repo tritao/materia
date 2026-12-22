@@ -103,7 +103,7 @@ class ViewportStates {
       var recorded:ViewportPresentationState = {
         view: view,
         explode: number(cursor.field("explode"), "presentation.explode"),
-        step: Std.int(number(cursor.field("step"), "presentation.step")),
+        step: number(cursor.field("step"), "presentation.step").toInt(),
         progress: number(cursor.field("progress"), "presentation.progress")
       };
       var procedure = string(cursor, "procedure");

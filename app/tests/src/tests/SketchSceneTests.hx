@@ -22,10 +22,10 @@ class SketchSceneTests {
   public static function main():Int {
     try {
       run();
-      Sys.println("Sketch scene tests passed");
+      println("Sketch scene tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Sketch scene tests failed: $error');
+      println('Sketch scene tests failed: $error');
       return 1;
     }
   }

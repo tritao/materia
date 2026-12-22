@@ -18,7 +18,7 @@ class ExtrusionProjectSchedule {
       if (model == null) {
         if (item.kind == "cad-step") {
           var imported = scene.cadSession(item.id).model;
-          if (Std.isOfType(imported, app.CadImportedModel)) {
+          if ((imported is app.CadImportedModel)) {
             var product = (cast imported:app.CadImportedModel).supplierProduct();
             if (product != null) {
               schedule.addSupplierProduct(product);
@@ -36,11 +36,11 @@ class ExtrusionProjectSchedule {
       if (element.kind != "instance") continue;
       var occurrence = element.property("machinekit.occurrence");
       if (occurrence == null) continue;
-      var id = "project:" + Std.string(occurrence.value);
+      var id = "project:" + '${occurrence.value}';
       if (scene.object(id) == null || included.exists(id)) continue;
       var component = MachineKitRecipes.component(cast element);
       var supplier:Null<machinekit.catalog.MotedisCatalog.MotedisProduct> = null;
-      if (Std.isOfType(component, machinekit.extrusion.ExtrusionMember)) {
+      if ((component is machinekit.extrusion.ExtrusionMember)) {
         var member:machinekit.extrusion.ExtrusionMember = cast component;
         supplier = machinekit.catalog.MotedisCatalog.productForPartId("profile:" + member.section.spec.designation);
       }

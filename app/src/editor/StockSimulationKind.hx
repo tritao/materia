@@ -109,7 +109,7 @@ class StockSimulationKind implements ObjectKindProvider {
     }));
     result.push(readOnly(prefix + "stock-rapids",
       "Rapids through stock",
-      () -> Std.string(scene.stockSimulation(id).rapidContacts())));
+      () -> '${scene.stockSimulation(id).rapidContacts()}'));
     result.push(readOnly(prefix + "stock-contact",
       "Shank or holder contact",
       () -> '${scene.stockSimulation(id).collisions()} moves'));

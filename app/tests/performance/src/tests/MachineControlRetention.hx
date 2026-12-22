@@ -43,7 +43,7 @@ import tests.HeadlessEditorProfile.Target;
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
       try HeadlessEditorProfile.submit(editor, frame, frames, action, cycle)
-      catch (error:Dynamic) throw "Machine retention " + action + "/" + cycle + ": " + Std.string(error);
+      catch (error:Dynamic) throw "Machine retention " + action + "/" + cycle + ": " + '$error';
     }
     function target(control:Target):RenderNode {
       var root = editor.ui.root;
@@ -80,7 +80,7 @@ import tests.HeadlessEditorProfile.Target;
     function fieldValue():Float {
       var semantics = positionField().semantics;
       if (semantics == null || semantics.value == null) throw "Missing machine position field value";
-      return Std.parseFloat(semantics.value);
+      return Float.parse(semantics.value.trim()).unwrapOr(Math.NaN);
     }
     function enter(value:String, cycle:Int):Void {
       var field = positionField();
@@ -104,7 +104,7 @@ import tests.HeadlessEditorProfile.Target;
         enter("not-a-number", cycle);
         if (!HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position"))
           throw "Machine entry error is missing";
-        enter(Std.string(10 + cycle), cycle);
+        enter('${10 + cycle}', cycle);
         near(position("x"), 10 + cycle, "Machine numeric edit did not apply");
         near(fieldValue(), 10 + cycle, "Machine numeric field is stale");
         if (HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position"))

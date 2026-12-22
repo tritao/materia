@@ -124,7 +124,7 @@ class ProjectSourceTestSupport {
       var actual = AssemblyRobot.compose(simulation.simulation.linkPose(part.robotIndex, part.linkIndex), part.offset);
       var error = Math.sqrt(Math.pow(actual.position[0] - expected.x / 1000,
         2) + Math.pow(actual.position[1] - expected.y / 1000, 2) + Math.pow(actual.position[2] - expected.z / 1000, 2));
-      Sys.println('vise pose $id: CAD ${[expected.x, expected.y, expected.z]} mm; physics ${actual.position} m');
+      println('vise pose $id: CAD ${[expected.x, expected.y, expected.z]} mm; physics ${actual.position} m');
       check(error < 1e-8, 'jaw occurrence retains its CAD pose: $id, error ${error * 1000} mm');
     }
   }

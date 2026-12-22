@@ -45,7 +45,8 @@ class CadDocumentSession {
   public function setSheetFlatView(flat:Bool):Void {
     ensureOpen();
     if (sheetFlatView == flat) return;
-    var output = Std.downcast(document.outputFeatureOrNull(), SheetFeature);
+    var rawOutput = document.outputFeatureOrNull();
+    var output:Null<SheetFeature> = (rawOutput is SheetFeature) ? (cast rawOutput:SheetFeature) : null;
     if (output == null) throw "The document output is not a sheet";
     var previous = sheetFlatView;
     sheetFlatView = flat;
@@ -114,7 +115,7 @@ class CadDocumentSession {
   public function beginSketchEdit(featureIndex:Int, ?draft:ConstrainedSketch):CadSketchEditSession {
     ensureOpen();
     var candidate = document.featureAt(featureIndex);
-    if (!Std.isOfType(candidate, ConstrainedSketchFeature)) throw "selected CAD feature is not a constrained sketch";
+    if (!(candidate is ConstrainedSketchFeature)) throw "selected CAD feature is not a constrained sketch";
     return new CadSketchEditSession(this, cast candidate, draft);
   }
 
@@ -166,7 +167,7 @@ class CadDocumentSession {
       diagnostics = [];
     } catch (error:Dynamic) {
       document.evaluationCancellationCheck = previousCancellationCheck;
-      diagnostics = [Std.string(error)];
+      diagnostics = ['$error'];
       if (authored && document.undo()) {
         try {
           document.recompute();
@@ -194,7 +195,7 @@ class CadDocumentSession {
       else publishCurrent(ticket);
       diagnostics = [];
     } catch (error:Dynamic) {
-      diagnostics = [Std.string(error)];
+      diagnostics = ['$error'];
       document.rollTo(previous);
       try document.recompute() catch (_:Dynamic) {}
       throw error;
@@ -256,14 +257,15 @@ class CadDocumentSession {
   }
 
   function publishCurrent(ticket:Int):Void {
-    var publicationStarted = Sys.time();
+    var publicationStarted = std.time.Clock.unixTime();
     var nextShape:Null<Shape> = null;
     var nextGeometry:Null<GeometryData> = null;
     var nextCollisionBounds:Null<CadCollisionBounds> = null;
     try {
       ensureEvaluationCurrent(ticket);
       var source = document.displayedShape();
-      var sheetOutput = Std.downcast(document.outputFeatureOrNull(), SheetFeature);
+      var rawOutput = document.outputFeatureOrNull();
+      var sheetOutput:Null<SheetFeature> = (rawOutput is SheetFeature) ? (cast rawOutput:SheetFeature) : null;
       var candidate:Shape;
       if (sheetFlatView && sheetOutput != null) {
         var graph = sheetOutput.sheet();
@@ -276,7 +278,7 @@ class CadDocumentSession {
       if (solid) nextCollisionBounds = model.collisionBoundsFor(candidate);
       ensureEvaluationCurrent(ticket);
     } catch (error:Dynamic) {
-      lastPublicationSeconds = Sys.time() - publicationStarted;
+      lastPublicationSeconds = std.time.Clock.unixTime() - publicationStarted;
       if (nextShape != null) nextShape.close();
       throw error;
     }
@@ -291,12 +293,12 @@ class CadDocumentSession {
     flatPatternOwner = null;
     flatPatternSnapshot = null;
     revision++;
-    lastPublicationSeconds = Sys.time() - publicationStarted;
+    lastPublicationSeconds = std.time.Clock.unixTime() - publicationStarted;
     if (priorShape != null) priorShape.close();
   }
 
   function publishEmpty(ticket:Int):Void {
-    var publicationStarted = Sys.time();
+    var publicationStarted = std.time.Clock.unixTime();
     ensureEvaluationCurrent(ticket);
     var priorShape = publishedShape;
     publishedShape = null;
@@ -307,7 +309,7 @@ class CadDocumentSession {
     flatPatternOwner = null;
     flatPatternSnapshot = null;
     revision++;
-    lastPublicationSeconds = Sys.time() - publicationStarted;
+    lastPublicationSeconds = std.time.Clock.unixTime() - publicationStarted;
     if (priorShape != null) priorShape.close();
   }
 

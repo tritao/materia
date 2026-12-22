@@ -92,9 +92,9 @@ class ViewportDepth {
     }
     steps.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
     function percentile(p:Float):Float return steps.length == 0
-      ? 0.0 : steps[Std.int(Math.min(steps.length - 1, p * steps.length))];
+      ? 0.0 : steps[Math.min(steps.length - 1, p * steps.length).toInt()];
     var focus = focusDepth > 0.0 ? depthStepAt(focusDepth) / pixelSizeAt(focusDepth) : 0.0;
-    var cx = Std.int(width / 2), cy = Std.int(height / 2);
+    var cx = (width / 2).toInt(), cy = (height / 2).toInt();
     return {
       width: width,
       height: height,

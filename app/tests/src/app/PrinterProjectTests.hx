@@ -109,7 +109,7 @@ class PrinterProjectTests {
         1.1 * Math.sqrt(high.stiffness / high.mass) / (2 * Math.PI),
         tune.damping);
       check(band <= 0.2, "the fixed shaper covers the full physical stiffness range plus ten percent uncertainty");
-      Sys.println('printer $axis stiffness: ${low.stiffness}..${high.stiffness} N/m, frequency ${Math.sqrt(low.stiffness/low.mass)/(2*Math.PI)}..${Math.sqrt(high.stiffness/high.mass)/(2*Math.PI)} Hz; ends/middle $frequencies');
+      println('printer $axis stiffness: ${low.stiffness}..${high.stiffness} N/m, frequency ${Math.sqrt(low.stiffness/low.mass)/(2*Math.PI)}..${Math.sqrt(high.stiffness/high.mass)/(2*Math.PI)} Hz; ends/middle $frequencies');
     }
   }
 
@@ -152,7 +152,7 @@ class PrinterProjectTests {
         true);
     check(xLimits.requireAcceleration() > yLimits.requireAcceleration() && yLimits.requireAcceleration() > 5,
       'the carriage accelerates harder than the gantry it rides: ${xLimits.requireAcceleration()} against ${yLimits.requireAcceleration()}');
-    Sys.println('printer: axes x ${Math.round(xLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(xLimits.requireAcceleration() * 100) / 100} m/s², '
+    println('printer: axes x ${Math.round(xLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(xLimits.requireAcceleration() * 100) / 100} m/s², '
       + 'y ${Math.round(yLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(yLimits.requireAcceleration() * 100) / 100} m/s², '
       + 'z ${Math.round(zLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(zLimits.requireAcceleration() * 100) / 100} m/s²');
     var world = new RobotWorld();
@@ -204,7 +204,7 @@ class PrinterProjectTests {
           'printer axis ${planning.joints[index].id} returns to its reference, '
           + 'at ${snapshot.q.get(index)} against ${home}');
       }
-      Sys.println('printer: homed in ${ticks * 0.01} s');
+      println('printer: homed in ${ticks * 0.01} s');
       harness.dispose();
     } catch (error:Dynamic) {
       harness.dispose();
@@ -266,7 +266,7 @@ class PrinterProjectTests {
           wanted.qz,
           wanted.qw)));
       }
-      Sys.println('printer frame: the assembly places the members ${authored * scale * 1e6} um and ${authoredTurn * 1e6} urad from their authored initial poses');
+      println('printer frame: the assembly places the members ${authored * scale * 1e6} um and ${authoredTurn * 1e6} urad from their authored initial poses');
       check(authored * scale < 1e-6 && authoredTurn < 1e-6,
         "the assembly keeps the frame where the printer authors it");
       var floating = [for (item in members) if (item.grounded != true) item.id];
@@ -277,7 +277,7 @@ class PrinterProjectTests {
         {position: [record.x, record.y, record.z],
         rotation: record.rotation == null ? [0.0, 0, 0, 1] : record.rotation});
       var structure = printerFrameDeparture(opened);
-      Sys.println('printer frame as opened: the worst member is ${Math.round(structure.distance * 1e9) / 1e3} um (${structure.distanceMember}) and '
+      println('printer frame as opened: the worst member is ${Math.round(structure.distance * 1e9) / 1e3} um (${structure.distanceMember}) and '
         + '${Math.round(structure.angle * 1e6)} urad (${structure.angleMember}) from where the structure of the frame puts it');
       check(structure.distance < 1e-6 && structure.angle < 1e-6,
         'the editor opens the frame square and closed: ${structure.distanceMember} '
@@ -319,7 +319,7 @@ class PrinterProjectTests {
           }
           worstTurn = Math.max(worstTurn, angle);
         }
-        Sys.println('printer frame on $label at $seconds s: the worst member ($worstId) is ${Math.round(worst * 1e9) / 1e3} um and ${Math.round(worstTurn * 1e6)} urad from its authored pose');
+        println('printer frame on $label at $seconds s: the worst member ($worstId) is ${Math.round(worst * 1e9) / 1e3} um and ${Math.round(worstTurn * 1e6)} urad from its authored pose');
         check(worst < 1e-6 && worstTurn < 1e-6,
           'the frame stays at its authored pose on $label at $seconds s: $worstId ${worst * 1e6} um, ${worstTurn * 1e6} urad');
         var drawn = printerFrameDeparture(rendered);
@@ -446,10 +446,10 @@ class PrinterProjectTests {
         heights.push(simulation.physicalLinkPosition(0, bed)[2]);
       }
       var sag = heights[1] - heights[5];
-      Sys.println('printer sag: step ${dt * 1000} ms: the bed is, against its height at 1 s, ' + [for (k in 0
+      println('printer sag: step ${dt * 1000} ms: the bed is, against its height at 1 s, ' + [for (k in 0
         ...marks.length) '${marks[k]} s: ${Math.round((heights[k] - heights[1]) * 1e7) / 10} um'].join(", "));
       var load = robotkit.model.DriveLoads.forAxis(DeviceBinding.planningModel(model, 40000), "z", new SteadyLoads());
-      Sys.println('printer sag: step ${dt * 1000} ms: sags ${Math.round(sag * 1e7) / 10} um between 1 s and 100 s (bed axis ${load == null ? 0 : Math.round(load.mass * 1000) / 1000} kg, stiffness ${load == null ? 0 : load.stiffness} N/m)');
+      println('printer sag: step ${dt * 1000} ms: sags ${Math.round(sag * 1e7) / 10} um between 1 s and 100 s (bed axis ${load == null ? 0 : Math.round(load.mass * 1000) / 1000} kg, stiffness ${load == null ? 0 : load.stiffness} N/m)');
       simulation.dispose();
       session.dispose();
     }
@@ -478,7 +478,7 @@ class PrinterProjectTests {
     checkPrinterFeedOverride(player);
     player.showPrint = false;
     player.stockSpacing = 0.00005;
-    var dt = simulation.timestep, ticks = 0, limit = Math.round(1500.0 / dt), wall = Sys.time();
+    var dt = simulation.timestep, ticks = 0, limit = Math.round(1500.0 / dt), wall = std.time.Clock.unixTime();
     while (player.passes == 0 && player.failure == null && ticks++ < limit) simulation.step();
     check(player.failure == null, "the printer prints the tab: " + player.failure);
     check(player.passes == 1, 'the tab is done in ${ticks * dt} s');
@@ -492,17 +492,17 @@ class PrinterProjectTests {
       deviation: player.nozzleDeviation,
       deviationAt: player.nozzleDeviationAt,
       printSeconds: ticks * dt,
-      wallSeconds: Sys.time() - wall,
+      wallSeconds: std.time.Clock.unixTime() - wall,
       stretch: stretchModel(model).bound
     };
     var label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
-    Sys.println('printer tab on $label: printed in ${Math.round(run.printSeconds * 10) / 10} s (${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time), '
+    println('printer tab on $label: printed in ${Math.round(run.printSeconds * 10) / 10} s (${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time), '
       + '${Math.round(run.volume * 1e10) / 10} mm^3, spans ${[for (a in 0...3) Math.round(run.low[a] * 1e6)]}..${[for (a in 0...3) Math.round(run.high[a] * 1e6)]} um, '
       + 'nozzle at most ${Math.round(run.deviation * 1e6)} um from where its pulleys put it (the drive stretch) at ${Math.round(run.deviationAt * 10) / 10} s');
     if (reference != null) {
       var bound = run.stretch, raster = laid.stock.lattice.spacing, wallArea = 40.0 * 1.2 * 1e-6, mm = 1000.0;
       var dVolume = run.volume - reference.volume;
-      Sys.println('printer tab physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
+      println('printer tab physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
         + 'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um; '
         + 'nozzle ${Math.round(run.deviation * 1e6)} um at G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text})');
       check(run.deviation <= bound,
@@ -653,7 +653,7 @@ class PrinterProjectTests {
     // Half a tenth of a millimetre between rays keeps a bead of 0.4 mm to eight and the hole's diameter to a tenth.
     player.stockSpacing = 0.00005;
     var dt = simulation.timestep, ticks = 0, limit = Math.round(3600.0 / dt);
-    var wall = Sys.time();
+    var wall = std.time.Clock.unixTime();
     // The physical carriage (the x joint's link), not the device's view of it: the simulation must move the machine.
     var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
     if (definition == null || physical == null) throw "the cube printer has no assembly";
@@ -668,7 +668,7 @@ class PrinterProjectTests {
         carriageHigh = Math.max(carriageHigh, at);
       }
       if (ticks % 10000 == 0)
-        Sys.println('printer $project: ${ticks * dt} s, layer ${player.layer} of ${player.layerCount}, ${Math.round((Sys.time() - wall) * 10) / 10} s wall');
+        println('printer $project: ${ticks * dt} s, layer ${player.layer} of ${player.layerCount}, ${Math.round((std.time.Clock.unixTime() - wall) * 10) / 10} s wall');
     }
     check(player.failure == null, "the printer prints the cube: " + player.failure);
     check(player.passes == 1, 'the cube is done in ${ticks * dt} s (limit ${limit * dt} s)');
@@ -747,7 +747,7 @@ class PrinterProjectTests {
       check(Math.abs(holeDiameter - 0.006) <= 0.0003, 'the hole measures ${holeDiameter * 1000} mm across, CAD 6');
       check(holeOffCentre <= 0.0002, 'the hole is ${holeOffCentre * 1e6} um from where CAD has it');
     }
-    Sys.println('printer $project${absolute ? "" : " on MuJoCo"}: printed in ${Math.round(ticks * dt * 10) / 10} s (${Math.round((Sys.time() - wall) * 10) / 10} s wall), '
+    println('printer $project${absolute ? "" : " on MuJoCo"}: printed in ${Math.round(ticks * dt * 10) / 10} s (${Math.round((std.time.Clock.unixTime() - wall) * 10) / 10} s wall), '
       + '${Math.round(cube.volume * 1e10) / 10} mm^3 in the cube of ${Math.round(laid.deposited * 1e10) / 10} laid for ${Math.round(fed * 1e10) / 10} fed (CAD ${Math.round(cad * 1e10) / 10}, '
       + '${Math.round((cube.volume / cad - 1.0) * 1000) / 10} %), spans '
       + '${Math.round(cube.low[0] * 1e4) / 10}..${Math.round(cube.high[0] * 1e4) / 10} x ${Math.round(cube.low[1] * 1e4) / 10}..${Math.round(cube.high[1] * 1e4) / 10} x '
@@ -763,7 +763,7 @@ class PrinterProjectTests {
       deviation: player.nozzleDeviation,
       deviationAt: player.nozzleDeviationAt,
       printSeconds: ticks * dt,
-      wallSeconds: Sys.time() - wall,
+      wallSeconds: std.time.Clock.unixTime() - wall,
       stretch: stretchModel(model).bound
     };
     if (reference != null) {
@@ -773,7 +773,7 @@ class PrinterProjectTests {
       var dVolume = run.volume - reference.volume;
       var wallArea = (80.0 + Math.PI * 6.0) * height * 1e-6;
       var mm = 1000.0;
-      Sys.println('printer $project physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
+      println('printer $project physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
         + 'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um, '
         + 'hole ${Math.round((run.holeDiameter - reference.holeDiameter) * 1e6)} um wider and ${Math.round((run.holeOffCentre - reference.holeOffCentre) * 1e6)} um further off centre, '
         + 'nozzle ${Math.round(run.deviation * 1e6)} um from where its pulleys put it at ${Math.round(run.deviationAt * 10) / 10} s, G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text}); '
@@ -913,7 +913,7 @@ class PrinterProjectTests {
     // two controller admissions and settling; it is not just one impulse kernel's tail.
     check(later > 0.0,
       'the shaped move completes ${later * 1000} ms after the plain one (the shapers\' delay and tail)');
-    Sys.println('printer shaping: the moves end within ${Math.round(Math.max(Math.max(Math.abs(ends[0] - (start+0.05)), Math.abs(ends[1] - (start+0.05))), Math.max(Math.abs(ends[2] - (start+0.05)), Math.abs(ends[3] - (start+0.05)))) * 1e7) / 10} um of X ${(start+0.05)*1000} mm in MuJoCo; '
+    println('printer shaping: the moves end within ${Math.round(Math.max(Math.max(Math.abs(ends[0] - (start+0.05)), Math.abs(ends[1] - (start+0.05))), Math.max(Math.abs(ends[2] - (start+0.05)), Math.abs(ends[3] - (start+0.05)))) * 1e7) / 10} um of X ${(start+0.05)*1000} mm in MuJoCo; '
       + 'the shaped one completes ${Math.round(later * 1000)} ms later; the carriage swings ${Math.round(rings[0] * 1e6)} um plain and ${Math.round(rings[1] * 1e6)} um shaped '
       + '(${Math.round(rings[0] / Math.max(rings[1], 1e-9))}x less; ${Math.round(rings[2] * 1e6)} um at -10 %, ${Math.round(rings[3] * 1e6)} um at +10 %), ${swings[0]} crossings plain');
   }
@@ -958,11 +958,11 @@ class PrinterProjectTests {
     fake.speed = 30.0;
     link.connect("127.0.0.1:36292");
     function pump(until:Void->Bool, what:String):Void {
-      var limit = Sys.time() + 5.0;
-      while (!until() && Sys.time() < limit && link.error == null) {
+      var limit = std.time.Clock.unixTime() + 5.0;
+      while (!until() && std.time.Clock.unixTime() < limit && link.error == null) {
         while (runtime.events.poll()) {}
         fake.poll();
-        link.poll(Sys.time());
+        link.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       check(link.error == null, '$what: ${link.error}');
@@ -1024,7 +1024,7 @@ class PrinterProjectTests {
     link.disconnect();
     fake.stop();
     runtime.dispose();
-    Sys.println('printer link: ${seen.length} updates mirrored, the model exactly at the nozzle, ${Math.round(ahead * 10) / 10} units behind the queue end; config install checked');
+    println('printer link: ${seen.length} updates mirrored, the model exactly at the nozzle, ${Math.round(ahead * 10) / 10} units behind the queue end; config install checked');
     session.dispose();
   }
 
@@ -1034,7 +1034,8 @@ class PrinterProjectTests {
     for (line in source.split("\n")) {
       var words = line.split(";")[0].split(" ");
       if (words.length == 0 || ["G0", "G1", "G2", "G3"].indexOf(words[0]) < 0) continue;
-      for (word in words) if (word.length > 1 && word.charAt(0) == "E") total += Std.parseFloat(word.substr(1));
+      for (word in words) if (word.length > 1
+        && word.charAt(0) == "E") total += Float.parse(word.substr(1).trim()).unwrapOr(Math.NaN);
     }
     return total;
   }
@@ -1048,7 +1049,7 @@ class PrinterProjectTests {
   static function checkPrinterFeedOverride(player:PrintProgramPlayer):Void {
     for (scale in [0.5, 2.0]) {
       var refusal = "";
-      try player.setSpeedOverride(scale) catch (error:Dynamic) refusal = Std.string(error);
+      try player.setSpeedOverride(scale) catch (error:Dynamic) refusal = '$error';
       check(refusal.indexOf("needs J7 timing") >= 0, "TOPP-RA printer explains unavailable feed override");
       check(player.speedOverride == 1.0, "refused printer override preserves programmed feed");
     }
@@ -1090,12 +1091,12 @@ class PrinterProjectTests {
     var fedByLayer:Array<Float> = [for (_ in 0...8) 0.0];
     var lastE = e0, overrideRejected = false, detail = "";
     var holdRequested = false, resumed = false, holdRequestedAt = -1;
-    var wall = Sys.time();
+    var wall = std.time.Clock.unixTime();
     var slowestStep = 0.0, slowestAt = 0.0;
     while (player.passes == 0 && player.failure == null && ticks++ < limit) {
-      var stepBegan = Sys.time();
+      var stepBegan = std.time.Clock.unixTime();
       simulation.step();
-      var stepTook = Sys.time() - stepBegan;
+      var stepTook = std.time.Clock.unixTime() - stepBegan;
       if (stepTook > slowestStep) {
         slowestStep = stepTook;
         slowestAt = ticks * dt;
@@ -1125,7 +1126,7 @@ class PrinterProjectTests {
       if (player.layer >= 0 && player.layer < 8) fedByLayer[player.layer] += fed;
       lastE = seen.positions.get(e);
     }
-    var wallSeconds = Sys.time() - wall;
+    var wallSeconds = std.time.Clock.unixTime() - wall;
     check(player.failure == null, "the printer prints its tab: " + player.failure);
     check(player.passes == 1, 'the print finishes in ${ticks * dt} s (limit ${limit * dt} s)');
     check(hotendAt > 0 && bedAt > 0, "both heaters reached their targets before the print");
@@ -1182,14 +1183,14 @@ class PrinterProjectTests {
     check(checks.count(PlanDiagnosticKind.StepperStall) == 0,
       'no plan of the print stalls a stepper (${checks.count(PlanDiagnosticKind.StepperStall)} findings)');
     check(end.safety == 0 && end.faultCode == 0, "the print ends with the runtime ready and no fault");
-    Sys.println('printer: SmallTab printed in ${Math.round(ticks * dt * 10) / 10} s (heat-up: hotend ${Math.round(hotendAt * 10) / 10} s, bed ${Math.round(bedAt * 10) / 10} s), '
+    println('printer: SmallTab printed in ${Math.round(ticks * dt * 10) / 10} s (heat-up: hotend ${Math.round(hotendAt * 10) / 10} s, bed ${Math.round(bedAt * 10) / 10} s), '
       + '${player.layerCount} layers, filament ${Math.round(fedMillimetres * 100) / 100} of ${Math.round(asked * 100) / 100} mm, '
       + 'a layer takes ${Math.round(fast * 1e5) / 100} mm of filament at programmed feed and ${Math.round(slow * 1e5) / 100} mm after ordinary hold/resume; '
       + 'plan checks: ${checks.plans} plans, ${checks.flagged} flagged, worst torque ${Math.round(checks.worstTorqueRatio * 100)} % (${checks.worstMotor}), '
       + 'worst deviation ${Math.round(checks.worstDeviation * 1e6)} um (${checks.worstAxis}); '
       + 'motion cost ${Math.round(player.motionSeconds * 10) / 10} s of ${Math.round(wallSeconds * 10) / 10} s wall, slowest tick ${Math.round(player.slowestUpdate * 1000)} ms, '
       + 'the program started in ${Math.round(player.runSeconds * 1000)} ms; the slowest simulated tick took ${Math.round(slowestStep * 1000)} ms, at ${Math.round(slowestAt * 10) / 10} s');
-    Sys.println('printer: the print laid ${Math.round(laid.deposited * 1e10) / 10} mm^3 in ${laid.beads} beads for ${Math.round(asked * 2.405 * 10) / 10} mm^3 of filament; the tab holds '
+    println('printer: the print laid ${Math.round(laid.deposited * 1e10) / 10} mm^3 in ${laid.beads} beads for ${Math.round(asked * 2.405 * 10) / 10} mm^3 of filament; the tab holds '
       + '${Math.round(tab.volume * 1e10) / 10} mm^3 of its CAD ${Math.round(cad * 1e10) / 10} (${Math.round((tab.volume / cad - 1.0) * 1000) / 10} %), spans '
       + '${Math.round(tab.low[0] * 1e4) / 10}..${Math.round(tab.high[0] * 1e4) / 10} x ${Math.round(tab.low[1] * 1e4) / 10}..${Math.round(tab.high[1] * 1e4) / 10} x '
       + '${Math.round(tab.low[2] * 1e4) / 10}..${Math.round(tab.high[2] * 1e4) / 10} mm, ${Math.round(tab.outside * 1e12) / 1000} mm^3 beside it; '
@@ -1220,7 +1221,7 @@ class PrinterProjectTests {
       'both axes get 650 mm/s from the two motors, got ${xLimits.requireVelocity()} and ${yLimits.requireVelocity()}');
     check(xLimits.requireAcceleration() > yLimits.requireAcceleration() && yLimits.requireAcceleration() > 20,
       'the carriage accelerates harder than the gantry it rides: ${xLimits.requireAcceleration()} against ${yLimits.requireAcceleration()}');
-    Sys.println('corexy plotter: axes to ${Math.round(xLimits.requireVelocity() * 1e4) / 10} mm/s and ${Math.round(xLimits.requireAcceleration() * 1e3) / 1e3} m/s²');
+    println('corexy plotter: axes to ${Math.round(xLimits.requireVelocity() * 1e4) / 10} mm/s and ${Math.round(xLimits.requireAcceleration() * 1e3) / 1e3} m/s²');
     var world = new RobotWorld();
     var simulation = new ApplicationSimulation(world);
     simulation.setBackend(ApplicationSimulation.MUJOCO);

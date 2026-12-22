@@ -81,7 +81,7 @@ import spatialkit.Transform3;
           check(mission.failure == null, "Overhead positioning mission: " + mission.failure);
           if (mission.completed > lastDone) {
             lastDone = mission.completed;
-            Sys.println('overhead arm ($backend): positioning step $lastDone at ${simulation.activeSession().simulationTime()} s');
+            println('overhead arm ($backend): positioning step $lastDone at ${simulation.activeSession().simulationTime()} s');
           }
         }
         check(mission.finished && mission.completed == 6, "Both overhead table stations complete");
@@ -93,7 +93,7 @@ import spatialkit.Transform3;
         var make = mission.handling.makeRunner.get(channel);
         if (make == null) throw "Overhead arm cannot create coordinated motion";
         coordinated(simulation, mission, make().motion, xyz, channel, backend);
-        Sys.println('overhead arm ($backend): $reachChecks table reach witnesses, two stations, checked coordinated XYZ motion');
+        println('overhead arm ($backend): $reachChecks table reach witnesses, two stations, checked coordinated XYZ motion');
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();
@@ -165,7 +165,7 @@ import spatialkit.Transform3;
     var clearance = scene.clearance(() -> new collisionkit.native.NativeCollisionWorld());
     var closest = clearance.closest(entry);
     if (closest != null)
-      Sys.println('overhead entry clearance: ${closest.a} / ${closest.b}, ${closest.distance} m, requires ${closest.required} m');
+      println('overhead entry clearance: ${closest.a} / ${closest.b}, ${closest.distance} m, requires ${closest.required} m');
     var compiler =
       motion.compiler.withJointPathPlanner(new motionkit.robot.StructuredJointPathPlanner(solver.manipulator,
       sampling,
@@ -220,7 +220,7 @@ import spatialkit.Transform3;
         previous = last.copy();
       }
       check(motion.completed && motion.failure == null, "Overhead coordinated path: " + motion.failure);
-      Sys.println('overhead tracking: path ${worst*1000} mm, endpoint ${PoseMath.distance(solver.forward(last),stop)*1000} mm');
+      println('overhead tracking: path ${worst*1000} mm, endpoint ${PoseMath.distance(solver.forward(last),stop)*1000} mm');
       check(PoseMath.distance(solver.forward(last), stop) < 0.002 && worst < 0.002,
         "Coordinated TCP remains within 2 mm");
       for (axis in 0...3) check(Math.abs(last[xyz[axis]] - entry[xyz[axis]]) > 0.8 * Math.abs(delta[axis]),
@@ -230,7 +230,7 @@ import spatialkit.Transform3;
       var wrist = analytic.analytic.chain.armIndices[5];
       check(Math.abs(last[wrist] - entry[wrist]) < 1.0, "Coordinated motion retains its wrist winding");
       check(solver.manipulator.numericSolveCount() == numericBefore, "Supported inverted motion uses analytic IK");
-      Sys.println('overhead arm ($backend): ${path.length()} m coordinated path, ${worst*1000} mm error, $margin rad margin, $jump rad arm step');
+      println('overhead arm ($backend): ${path.length()} m coordinated path, ${worst*1000} mm error, $margin rad margin, $jump rad arm step');
     } catch (error:Dynamic) {
       clearance.world.dispose();
       throw error;

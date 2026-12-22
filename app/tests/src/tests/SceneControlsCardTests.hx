@@ -18,10 +18,10 @@ class SceneControlsCardTests {
       resize();
       persistence();
       playing();
-      Sys.println("Scene controls card tests passed");
+      println("Scene controls card tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Scene controls card tests failed: $error');
+      println('Scene controls card tests failed: $error');
       return 1;
     }
   }

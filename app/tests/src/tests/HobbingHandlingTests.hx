@@ -53,6 +53,6 @@ class HobbingHandlingTests {
     front.inspect("sequence");
     front.load(0);
     if (front.frontMm != 250 || front.liftMm != 35 || front.clamp != 0) throw "front reset";
-    Sys.println("Hobbing handling timeline and inspection checks passed");
+    println("Hobbing handling timeline and inspection checks passed");
   }
 }

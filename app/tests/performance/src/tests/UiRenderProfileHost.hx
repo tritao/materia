@@ -62,15 +62,15 @@ class UiRenderProfileHost {
       var scale = NativeKit.nk_window_get_scale(window.nativeHandle());
       if (scale.status != Result.Ok || scale.out_scale <= 0.0) throw "GPU profiling requires a window scale";
       var size = NativeKit.nk_surface_get_framebuffer_size(surface.nativeHandle());
-      var deadline = Sys.time() + 5.0;
-      while (size.status == Result.Ok && (size.out_width != Std.int(width * scale.out_scale)
-        || size.out_height != Std.int(height * scale.out_scale)) && Sys.time() < deadline) {
+      var deadline = std.time.Clock.unixTime() + 5.0;
+      while (size.status == Result.Ok && (size.out_width != (width * scale.out_scale).toInt()
+        || size.out_height != (height * scale.out_scale).toInt()) && std.time.Clock.unixTime() < deadline) {
         while (runtime.events.poll()) {}
         runtime.events.wait(0.001);
         size = NativeKit.nk_surface_get_framebuffer_size(surface.nativeHandle());
       }
-      if (size.status != Result.Ok || size.out_width != Std.int(width * scale.out_scale) || size.out_height
-        != Std.int(height * scale.out_scale)) throw "GPU profiling requires the full-sized framebuffer";
+      if (size.status != Result.Ok || size.out_width != (width * scale.out_scale).toInt() || size.out_height
+        != (height * scale.out_scale).toInt()) throw "GPU profiling requires the full-sized framebuffer";
       renderer = Renderer.create();
       return new UiRenderProfileHost(runtime, surface, renderer, width, height,
         size.out_width, size.out_height, scale.out_scale);
@@ -93,9 +93,9 @@ class UiRenderProfileHost {
     pending = ui;
     completed = false;
     failure = null;
-    var requested = Sys.time();
+    var requested = std.time.Clock.unixTime();
     NativeKit.nk_surface_request_frame_checked(surface.nativeHandle());
-    while (!completed && Sys.time() - requested < 30.0) {
+    while (!completed && std.time.Clock.unixTime() - requested < 30.0) {
       while (runtime.events.poll()) {}
       if (!completed) runtime.events.wait(0.001);
     }
@@ -103,7 +103,7 @@ class UiRenderProfileHost {
       pending = null;
       throw "GPU profiling did not receive a surface frame";
     }
-    waitSeconds = Sys.time() - requested - (ended - started);
+    waitSeconds = std.time.Clock.unixTime() - requested - (ended - started);
     if (failure != null) throw failure;
   }
 
@@ -112,10 +112,10 @@ class UiRenderProfileHost {
     if (ui == null) return;
     pending = null;
     frameInfo.set(frameInfo.logicalWidth, frameInfo.logicalHeight, width, height, frameInfo.pixelScale);
-    started = Sys.time();
+    started = std.time.Clock.unixTime();
     try ui.render(renderer, surface, frameInfo)
     catch (error:Dynamic) failure = error;
-    ended = Sys.time();
+    ended = std.time.Clock.unixTime();
     completed = true;
   }
 

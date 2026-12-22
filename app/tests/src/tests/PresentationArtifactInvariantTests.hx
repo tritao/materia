@@ -59,7 +59,7 @@ import materia.project.CanonicalJson;
         controller.restart();
         for (_ in 0...step) controller.next(false);
         check(frame() == expected, "Restart reproduces step " + step);
-        var ahead = Std.int(Math.min(2, procedure.steps.length - step));
+        var ahead = Math.min(2, procedure.steps.length - step).toInt();
         var previousStep = controller.cursor.step;
         for (_ in 0...ahead) controller.next(false);
         var advanced = controller.cursor.step - previousStep;
@@ -86,7 +86,7 @@ import materia.project.CanonicalJson;
       viewport.resetPresentation();
       check(frame() == fresh, "Reset returns to the fresh-open frame");
       check(session.document.history.undoCount == 0, "Presentation transport creates no document edits");
-      Sys.println('Artifact presentation: $checks checks passed: $path');
+      println('Artifact presentation: $checks checks passed: $path');
     } catch (error:Dynamic) {
       viewport.dispose();
       session.dispose();

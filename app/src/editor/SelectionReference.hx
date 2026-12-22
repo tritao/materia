@@ -17,7 +17,7 @@ class PickedFace {
 
   public function same(other:Null<PickedFace>):Bool
     return other != null && index == other.index && name == other.name
-      && Std.string(pointMm) == Std.string(other.pointMm);
+      && '$pointMm' == '${other.pointMm}';
 }
 
 /** The text the status bar shows for the selection and the text clicking it copies. */
@@ -57,7 +57,7 @@ class SelectionReference {
   public static function number(value:Float):String {
     var rounded = Math.round(value * 1000.0) / 1000.0;
     if (rounded == 0.0) return "0";
-    var text = Std.string(rounded);
+    var text = '$rounded';
     return text;
   }
 

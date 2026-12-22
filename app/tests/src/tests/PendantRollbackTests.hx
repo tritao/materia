@@ -91,6 +91,6 @@ import nativekit.scene.GeometryData;
       throw error;
     }
     session.dispose();
-    Sys.println("Pendant rollback: " + checks + " checks passed");
+    println("Pendant rollback: " + checks + " checks passed");
   }
 }

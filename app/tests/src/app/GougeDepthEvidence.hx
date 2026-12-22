@@ -18,7 +18,7 @@ private class GougeSurfaceIndex {
   var best:Float;
 
   public function new(positions:Array<Float>, indices:Array<Int>) {
-    for (i in 0...Std.int(indices.length / 3)) {
+    for (i in 0...(indices.length / 3).toInt()) {
       var t:Array<Float> = [];
       for (j in 0...3) for (axis in 0...3) t.push(positions[3 * indices[3 * i + j] + axis]);
       triangles.push(t);
@@ -48,7 +48,7 @@ private class GougeSurfaceIndex {
       var axis = 0;
       for (i in 1...3) if (high[i] - low[i] > high[axis] - low[axis]) axis = i;
       indices.sort((a, b) -> centre(a, axis) < centre(b, axis) ? -1 : centre(a, axis) > centre(b, axis) ? 1 : 0);
-      var middle = Std.int(indices.length / 2);
+      var middle = (indices.length / 2).toInt();
       node.left = build(indices.slice(0, middle));
       node.right = build(indices.slice(middle));
     }
@@ -137,7 +137,7 @@ class GougeDepthEvidence {
       throw "Rotated-plane distance control failed";
     var tiledPositions:Array<Float> = [], tiledIndices:Array<Int> = [];
     for (i in 0...40) {
-      var x = 3.0 * i, base = Std.int(tiledPositions.length / 3);
+      var x = 3.0 * i, base = (tiledPositions.length / 3).toInt();
       for (v in [x - 1.0, -1.0, 0.0, x + 1.0, -1.0, 0.0, x + 1.0, 1.0, 0.0, x - 1.0, 1.0, 0.0])
         tiledPositions.push(v);
       for (v in [0, 1, 2, 0, 2, 3]) tiledIndices.push(base + v);
@@ -185,7 +185,7 @@ class GougeDepthEvidence {
           break;
         }
         if (!inside) continue;
-        var u = grid.u(ray % grid.countU), v = grid.v(Std.int(ray / grid.countU));
+        var u = grid.u(ray % grid.countU), v = grid.v((ray / grid.countU).toInt());
         var point = switch axis {
           case X: [t, u, v];
           case Y: [u, t, v];
@@ -196,7 +196,7 @@ class GougeDepthEvidence {
         if (distance > MAXIMUM_DEPTH) overLimit++;
         if (distance > worst) {
           worst = distance;
-          witness = {axis: Std.string(axis), ray: ray, point: point, source: source, distance: distance};
+          witness = {axis: '$axis', ray: ray, point: point, source: source, distance: distance};
         }
       }
     }

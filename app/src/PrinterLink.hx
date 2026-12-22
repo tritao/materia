@@ -50,14 +50,20 @@ class PrinterLink {
       var rest = close < 0 ? "" : text.substr(close + 1);
       if (close < 2
         || (rest != "" && rest.charAt(0) != ":")) throw 'The printer address "$text" is not [ipv6] or [ipv6]:port';
-      var number = rest == "" ? DEFAULT_PORT : Std.parseInt(rest.substr(1));
+      var number:Null<Int> = rest == "" ? DEFAULT_PORT : (switch Int.parse(rest.substr(1).trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (number == null || number <= 0 || number > 65535) throw 'The printer address "$text" has no valid port';
       return {host: text.substr(1, close - 1), port: number};
     }
     if (text.indexOf(":") != text.lastIndexOf(":")) return {host: text, port: DEFAULT_PORT};
     var colon = text.lastIndexOf(":");
     if (colon < 0) return {host: text, port: DEFAULT_PORT};
-    var port = Std.parseInt(text.substr(colon + 1));
+    var port = (switch Int.parse(text.substr(colon + 1).trim()) {
+      case Ok(v): (v:Null<Int>);
+      case Err(_): null;
+    });
     if (colon == 0
       || port == null || port <= 0 || port > 65535) throw 'The printer address "$text" is not host or host:port';
     return {host: text.substr(0, colon), port: port};
@@ -85,7 +91,7 @@ class PrinterLink {
       opened.subscribe();
     } catch (failure:Dynamic) {
       disconnect();
-      error = Std.string(failure);
+      error = '$failure';
       throw failure;
     }
     error = null;

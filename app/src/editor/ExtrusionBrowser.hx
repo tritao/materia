@@ -133,9 +133,9 @@ class ExtrusionBrowser implements Observable {
 
   public function loadFrame(frame:machinekit.extrusion.ExtrusionFrameBuilder):Void {
     frameProfile = frame.profile;
-    frameWidth = Std.string(frame.width);
-    frameDepth = Std.string(frame.depth);
-    frameHeight = Std.string(frame.height);
+    frameWidth = '${frame.width}';
+    frameDepth = '${frame.depth}';
+    frameHeight = '${frame.height}';
     error = null;
   }
 
@@ -143,7 +143,7 @@ class ExtrusionBrowser implements Observable {
     var numbers:Array<Float> = [];
     for (text in [frameWidth, frameDepth, frameHeight]) {
       if (!isUnsignedDecimal(text.trim(), false)) throw "Enter frame dimensions in mm";
-      numbers.push(Std.parseFloat(text));
+      numbers.push(Float.parse(text.trim()).unwrapOr(Math.NaN));
     }
     return new machinekit.extrusion.ExtrusionFrameBuilder(frameProfile, numbers[0], numbers[1], numbers[2]);
   }
@@ -151,7 +151,7 @@ class ExtrusionBrowser implements Observable {
   public function stockPlan(schedule:machinekit.extrusion.ExtrusionSchedule):machinekit.extrusion.ExtrusionStockPlan {
     function number(text:String):Float {
       if (!isUnsignedDecimal(text.trim(), false)) throw "Enter stock dimensions in mm";
-      var result = Std.parseFloat(text);
+      var result = Float.parse(text.trim()).unwrapOr(Math.NaN);
       if (!Math.isFinite(result)) throw "Stock dimensions must be finite";
       return result;
     }
@@ -161,10 +161,10 @@ class ExtrusionBrowser implements Observable {
       var fields = record.split(":");
       if (fields.length != 3 || !isUnsignedInteger(fields[2].trim()))
         throw "Offcuts: profile:length:quantity, separated by semicolons";
-      var countValue = Std.parseFloat(fields[2].trim());
+      var countValue = Float.parse(fields[2].trim().trim()).unwrapOr(Math.NaN);
       if (!Math.isFinite(countValue) || countValue < 1 || countValue > 100000)
         throw "Offcut quantities must be between 1 and 100000";
-      var count = Std.int(countValue);
+      var count = countValue.toInt();
       offcuts.push({profile: fields[0].trim(), length: number(fields[1]), quantity: count});
     }
     var profiles = [for (line in schedule.cutList()) line.profile];
@@ -218,7 +218,7 @@ class ExtrusionBrowser implements Observable {
   public function length():Float {
     var text = lengthText.trim();
     if (!isUnsignedDecimal(text, true)) throw "Enter a positive cut length in mm";
-    var value = Std.parseFloat(text);
+    var value = Float.parse(text.trim()).unwrapOr(Math.NaN);
     if (!Math.isFinite(value) || value <= 0) throw "Enter a positive cut length in mm";
     return value;
   }
@@ -227,7 +227,7 @@ class ExtrusionBrowser implements Observable {
     var model = scene.extrusionPlacement.model(id);
     if (model == null) throw "Select an extrusion accessory";
     var part = model.component();
-    if (!Std.isOfType(part, ExtrusionAccessory)) throw "Select an extrusion accessory";
+    if (!(part is ExtrusionAccessory)) throw "Select an extrusion accessory";
     existingAccessory = cast part;
     mountExistingId = id;
     mountTarget = "";
@@ -261,7 +261,7 @@ class ExtrusionBrowser implements Observable {
     mountTarget = id;
     mountFace = faces[0];
     mountSlot = 0;
-    mountDistance = Std.string(target.member.length / 2);
+    mountDistance = '${target.member.length / 2}';
     error = null;
   }
 
@@ -272,7 +272,7 @@ class ExtrusionBrowser implements Observable {
     mountTarget = spec.parent;
     mountFace = spec.face;
     mountSlot = spec.slot;
-    mountDistance = Std.string(Math.round(spec.distance * 1000) / 1000);
+    mountDistance = '${Math.round(spec.distance * 1000) / 1000}';
     error = null;
   }
 
@@ -288,7 +288,7 @@ class ExtrusionBrowser implements Observable {
       parent: mountTarget,
       face: mountFace,
       slot: mountSlot,
-      distance: Std.parseFloat(mountDistance)
+      distance: Float.parse(mountDistance.trim()).unwrapOr(Math.NaN)
     };
     scene.extrusionPlacement.frame(accessory(), spec);
     return spec;

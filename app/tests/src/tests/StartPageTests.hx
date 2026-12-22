@@ -17,10 +17,10 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
   public static function main():Int {
     try {
       TestPaths.fromRepository(run);
-      Sys.println("Start-page grouping, direct access and responsive layout passed");
+      println("Start-page grouping, direct access and responsive layout passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Start-page tests failed: $error');
+      println('Start-page tests failed: $error');
       return 1;
     }
   }
@@ -37,10 +37,10 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       }
     }
     for (entry in all) check(seen.exists(entry.id), "all catalogue entries remain reachable");
-    var started = Sys.getCwd();
-    Sys.setCwd(TestPaths.of("app"));
+    var started = std.fs.Files.workingDirectory().toString();
+    std.fs.Files.setWorkingDirectory(TestPaths.of("app")).unwrap();
     var available = ExampleCatalog.available().length;
-    Sys.setCwd(started);
+    std.fs.Files.setWorkingDirectory(started).unwrap();
     check(available == all.length,
       'every example is found when the editor runs from app/ ($available of ${all.length})');
     var browser = new ExampleBrowser();

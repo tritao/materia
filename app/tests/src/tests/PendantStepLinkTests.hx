@@ -50,12 +50,12 @@ import materia.project.SceneArtifact;
       check(materia.project.CanonicalJson.write(scene.records()) == before
         && scene.document.history.undoCount == history,
         "Selecting steps leaves engineering and history unchanged");
-      Sys.println("Pendant steps: " + map.features.length + " steps, " + lit + " faces lit");
+      println("Pendant steps: " + map.features.length + " steps, " + lit + " faces lit");
     } catch (error:Dynamic) {
       session.dispose();
       throw error;
     }
     session.dispose();
-    Sys.println("Pendant step links: " + checks + " checks passed");
+    println("Pendant step links: " + checks + " checks passed");
   }
 }

@@ -8,7 +8,7 @@ class BeltDisplayTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
   public static function main():Int {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machinekit/examples/gantry-picker/materia.project.json").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -16,7 +16,7 @@ class BeltDisplayTests {
       if (parent == root || parent.length == 0) throw "Could not locate Materia repository";
       root = parent;
     }
-    Sys.setCwd(root);
+    std.fs.Files.setWorkingDirectory(root).unwrap();
     var manifest = std.fs.Files.canonical("machinekit/examples/gantry-picker/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var project = new ProjectDocumentSession(null, false);
@@ -80,7 +80,7 @@ class BeltDisplayTests {
       project.dispose();
       throw error;
     }
-    Sys.println("Belt display tests passed");
+    println("Belt display tests passed");
     return 0;
   }
 }

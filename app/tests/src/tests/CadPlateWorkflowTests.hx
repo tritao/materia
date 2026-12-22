@@ -505,7 +505,7 @@ class CadPlateWorkflowTests {
       var message:Dynamic = inner == null ? null : Reflect.field(inner, "message");
       if (message == null && cause != null) message = Reflect.field(cause, "message");
       throw "face sketch pocket workflow failed at " + step + ": " + (message
-        == null ? Std.string(error) : Std.string(message));
+        == null ? '$error' : '$message');
     }
     scene.dispose();
   }
@@ -567,7 +567,7 @@ class CadPlateWorkflowTests {
       // TN9: the generic list offers the pick for any reference of the right kind, and names it in words.
       var pickIssues = scene.selectedReferenceIssues();
       check(pickIssues.length == 1 && pickIssues[0].pickable && pickIssues[0].kind == "face",
-        "the picked face can repair the broken reference: " + Std.string(pickIssues));
+        "the picked face can repair the broken reference: " + '$pickIssues');
       var picked = scene.selectedElementLabel();
       check(picked != null && picked.indexOf("\u203A") > 0, "the picked face reads as words: " + picked);
       step = "repair the support face";
@@ -597,7 +597,7 @@ class CadPlateWorkflowTests {
       reopened.dispose();
     } catch (error:Dynamic) {
       scene.dispose();
-      throw "support-face repair workflow failed at " + step + ": " + Std.string(error);
+      throw "support-face repair workflow failed at " + step + ": " + '$error';
     }
     scene.dispose();
   }
@@ -659,7 +659,7 @@ class CadPlateWorkflowTests {
       var issues = scene.selectedReferenceIssues();
       check(issues.length == 1
         && issues[0].broken && issues[0].candidates.length == 2 && issues[0].message.indexOf("2 elements") >= 0,
-        "the inspector lists the two pieces: " + Std.string(issues));
+        "the inspector lists the two pieces: " + '$issues');
       // TN9: candidates read as words, the feature tags as the features.
       check(issues[0].candidates[0].indexOf("block ") == 0 && issues[0].candidates[0].indexOf("top (piece)") > 0,
         "candidates name their feature and role: " + issues[0].candidates[0]);
@@ -679,7 +679,7 @@ class CadPlateWorkflowTests {
         "project redo reapplies the choice");
     } catch (error:Dynamic) {
       scene.dispose();
-      throw "split-face repair workflow failed at " + step + ": " + Std.string(error);
+      throw "split-face repair workflow failed at " + step + ": " + '$error';
     }
     scene.dispose();
   }
@@ -735,7 +735,7 @@ class CadPlateWorkflowTests {
       check(failed && asked != null, "the edit stops and asks which piece the sketch means");
       var pending:{message:String, candidates:Array<String>} = cast asked;
       check(pending.candidates.length == 2 && pending.message.indexOf("2 elements") >= 0,
-        "it offers the two pieces: " + Std.string(pending));
+        "it offers the two pieces: " + '$pending');
 
       step = "cancel the edit";
       scene.cancelPendingReferenceChoice();
@@ -763,7 +763,7 @@ class CadPlateWorkflowTests {
         "redo moves the slot and keeps the chosen piece");
     } catch (error:Dynamic) {
       scene.dispose();
-      throw "split-during-edit workflow failed at " + step + ": " + Std.string(error);
+      throw "split-during-edit workflow failed at " + step + ": " + '$error';
     }
     scene.dispose();
   }
@@ -821,7 +821,7 @@ class CadPlateWorkflowTests {
       @:privateAccess scene.selection.selectedCadEdgeIndex = pickedEdge;
       var issues = scene.selectedReferenceIssues();
       check(issues.length == 1 && issues[0].kind == "edge" && issues[0].pickable,
-        "the picked edge can repair it: " + Std.string(issues));
+        "the picked edge can repair it: " + '$issues');
       check(scene.selectedElementLabel().indexOf("block ") == 0
         && scene.selectedElementLabel().indexOf("edge between back and top") > 0,
         "the pick reads as words: " + scene.selectedElementLabel());
@@ -833,7 +833,7 @@ class CadPlateWorkflowTests {
       check(scene.document.undo() && reference.state == ReferenceState.Unresolved, "undo restores the broken edge");
     } catch (error:Dynamic) {
       scene.dispose();
-      throw "edge-pick repair workflow failed at " + step + ": " + Std.string(error);
+      throw "edge-pick repair workflow failed at " + step + ": " + '$error';
     }
     scene.dispose();
   }
@@ -1344,10 +1344,10 @@ class CadPlateWorkflowTests {
       faceHoleWorkflow();
       latestOnlyPublication();
       run();
-      Sys.println("CAD part workflow tests passed");
+      println("CAD part workflow tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println("CAD plate workflow tests failed: " + Std.string(error));
+      println("CAD plate workflow tests failed: " + '$error');
       return 1;
     }
   }

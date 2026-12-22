@@ -76,7 +76,7 @@ class LaserSourceTests {
       function vector(value:Vec3):Array<Float> return [value.x, value.y, value.z];
       var camera = capture.captureToWork, rotation = camera.rotation(), c = capture.calibration;
       var source = host.sources.get(capture.profile.frame);
-      if (source == null || !Std.isOfType(source.sensor, RecordedLaserProfiler))
+      if (source == null || !(source.sensor is RecordedLaserProfiler))
         throw "Rejected packet lost its recorded source";
       var recorded = cast(source.sensor, RecordedLaserProfiler).recorded(capture.profile.sequence);
       var depthPath = root + "/app/build/p5-cad-laser-depth.bin";
@@ -120,8 +120,8 @@ class LaserSourceTests {
         }]};
       var path = root + "/app/build/p5-cad-laser-failure.json";
       Files.writeText(path, Json.print(DocumentCodec.toJsonValue(data))).unwrap();
-      Sys.println('Rejected CAD laser capture recorded: $path');
-    } catch (error:Dynamic) Sys.println('Could not record rejected CAD laser capture: ${Std.string(error)}');
+      println('Rejected CAD laser capture recorded: $path');
+    } catch (error:Dynamic) println('Could not record rejected CAD laser capture: ${error}');
   }
 
   public static function run(root:String):Void {
@@ -132,16 +132,17 @@ class LaserSourceTests {
     var window = runtime.createWindow(options), surface = window.createSurface(SurfaceOptions.forGpu(64, 64));
     var ready = false;
     var subscription = surface.onReady(() -> ready = true);
-    var deadline = Sys.time() + 5;
-    while (!ready && Sys.time() < deadline) runtime.events.poll();
+    var deadline = std.time.Clock.unixTime() + 5;
+    while (!ready && std.time.Clock.unixTime() < deadline) runtime.events.poll();
     if (!ready) throw "Laser source GPU surface did not become ready";
     var gpu = Renderer.create(surface).unwrap();
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
-    if (Sys.getEnv("LASER_WELD_BACKEND") == "mujoco") simulation.setBackend(ApplicationSimulation.MUJOCO);
+    if (std.process.Environment.variable("LASER_WELD_BACKEND") == "mujoco")
+      simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.laserRendererFactory = () -> SceneRenderer.create(gpu.nativeHandle());
     try {
-      var diagnosticProject = Sys.getEnv("LASER_WELD_PROJECT");
+      var diagnosticProject = std.process.Environment.variable("LASER_WELD_PROJECT");
       var manifest = Files.canonical(diagnosticProject == null
         ? root + "/machinekit/examples/robot-welder/materia.tracking.project.json" : diagnosticProject).unwrap()
         .toString();
@@ -193,8 +194,8 @@ class LaserSourceTests {
       viewer.dispose();
       if (host.latestObservation(id, "map", Transform3.identity()) != null)
         throw "Released optical source retained a delivered observation";
-      if (Sys.getEnv("PROJECT_SOURCE_ONLY") == "laser-weld") {
-        var wholeMission = Sys.getEnv("LASER_WELD_FULL") == "1";
+      if (std.process.Environment.variable("PROJECT_SOURCE_ONLY") == "laser-weld") {
+        var wholeMission = std.process.Environment.variable("LASER_WELD_FULL") == "1";
         var missions = generated.missions;
         if (missions == null || missions.length == 0) throw "Tracked CAD project has no mission";
         var authored = missions[0];
@@ -207,7 +208,7 @@ class LaserSourceTests {
         var tipSamples = 0, maxTipError = 0.0;
         var measuredBeads:WeldBeads = cast MissionSessionProvider.beads(simulation);
         var welder:processkit.simulation.SimulatedWelder = cast SimulatedToolsSessionProvider.welder(simulation);
-        var scenario = Sys.getEnv("LASER_WELD_FAULT");
+        var scenario = std.process.Environment.variable("LASER_WELD_FAULT");
         if (scenario != null && ["missing", "stale", "arc-loss", "crater-dropout", "offset", "noise"].indexOf(scenario)
           < 0) throw 'Unknown CAD laser fault scenario "$scenario"';
         var injected = false, restoreSupply = false, expectedStopped = false;
@@ -256,7 +257,7 @@ class LaserSourceTests {
               if (welder.reading().arc || faultRunner == null || !faultRunner.tracking.atRest())
                 throw "CAD optical fault did not end with the arc off and observed native rest";
               if (maxTipError >= 0.0001) throw "Noisy CAD tracking accepted excessive tip error before stopping";
-              Sys.println('Application tracked CAD $scenario: controlled arc-off stop and observed rest passed');
+              println('Application tracked CAD $scenario: controlled arc-off stop and observed rest passed');
               expectedStopped = true;
               break;
             }
@@ -265,14 +266,14 @@ class LaserSourceTests {
           }
           var report = mission.planReport();
           if (report != lastPhase && mission.weldingStep() >= 0) {
-            Sys.println(report);
+            println(report);
             lastPhase = report;
           }
           var tracked = mission.welding == null ? null : mission.welding.tracked;
           if (tracked != null && tracked.phaseName() == "Depositing") {
-            var bucket = Std.int(tracked.distance * 100);
+            var bucket = (tracked.distance * 100).toInt();
             if (bucket != lastDistanceBucket) {
-              Sys.println('CAD tracked progress: step ${mission.weldingStep()}, ${tracked.distance * 1000} mm, ${simulation.activeSession().simulationTime()} s');
+              println('CAD tracked progress: step ${mission.weldingStep()}, ${tracked.distance * 1000} mm, ${simulation.activeSession().simulationTime()} s');
               lastDistanceBucket = bucket;
             }
           }
@@ -299,7 +300,7 @@ class LaserSourceTests {
             }
             if (moved == 0) throw "CAD offset scenario did not move its work assembly";
             injected = true;
-            Sys.println('CAD optical offset: $moved work bodies moved 1 mm after contact registration');
+            println('CAD optical offset: $moved work bodies moved 1 mm after contact registration');
           }
           if (!injected && tracked != null && welder.reading().arc) {
             var selected = tracked.problem;
@@ -360,18 +361,18 @@ class LaserSourceTests {
             if (Math.abs(leg - entry.weld.legSize) > 0.0005 || Math.abs(extent - entry.bead.length) > 0.002
               || entry.bead.gaps() > 0)
               throw 'Tracked CAD bead failed: leg ${leg * 1000} mm, extent ${extent * 1000} mm, gaps ${entry.bead.gaps()}';
-            Sys.println('Tracked CAD bead: leg ${leg * 1000} mm, extent ${extent * 1000} mm, no gap');
+            println('Tracked CAD bead: leg ${leg * 1000} mm, extent ${extent * 1000} mm, no gap');
           }
           if (checked == 0) throw "Tracked CAD welding did not produce a bead";
           if (tipSamples == 0 || maxTipError >= 0.0001)
             throw 'Tracked CAD tip error ${maxTipError * 1000} mm exceeds 0.1 mm ($tipSamples samples)';
-          Sys.println('Tracked CAD tip: maximum transverse error ${maxTipError * 1000} mm over $tipSamples plant samples');
+          println('Tracked CAD tip: maximum transverse error ${maxTipError * 1000} mm over $tipSamples plant samples');
           if (wholeMission) for (index in 0...authored.steps.length)
             if (authored.steps[index].kind == "weld" && !completedSteps.exists(index))
             throw 'Tracked CAD mission omitted the bead for weld step $index';
           if (host.latestObservation(id, "map", Transform3.identity()) != null)
             throw "Completed CAD welding retained optical acquisition after releasing its motion owner";
-          Sys.println('Application tracked CAD welding: ${wholeMission ? "whole mission" : "first seam"} complete at ${simulation.activeSession().simulationTime()} s, $checked beads, ${mission.weldRestarts()} restarts');
+          println('Application tracked CAD welding: ${wholeMission ? "whole mission" : "first seam"} complete at ${simulation.activeSession().simulationTime()} s, $checked beads, ${mission.weldRestarts()} restarts');
         }
       }
       if (!simulation.reset()) throw "Application laser session could not reset";
@@ -380,7 +381,7 @@ class LaserSourceTests {
       resetStream.dispose();
       if (reset.profile.sequence != 1 || reset.profile.captureTime >= later.profile.captureTime)
         throw "Application reset did not begin a new laser source epoch";
-      Sys.println('Application rendered laser source: ${first.profile.points.length} points, delayed advancing captures and reset epoch passed');
+      println('Application rendered laser source: ${first.profile.points.length} points, delayed advancing captures and reset epoch passed');
     } catch (error:Dynamic) {
       simulation.dispose();
       session.dispose();

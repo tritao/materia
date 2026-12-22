@@ -274,7 +274,7 @@ import haxeon.ui.properties.PropertyValue;
       case "scene.worker-remove-step":
         if (index < 0 || index >= steps.length) return false;
         steps.splice(index, 1);
-        selectedStep.set(id, Std.int(Math.min(index, steps.length - 1)));
+        selectedStep.set(id, Math.min(index, steps.length - 1).toInt());
       case "scene.worker-step-up":
         if (index <= 0 || index >= steps.length) return false;
         var step = steps[index];
@@ -374,7 +374,7 @@ import haxeon.ui.properties.PropertyValue;
     }
     var error:Null<String> = null;
     var spec:Null<HumanJobSpec> = null;
-    try spec = parsed(scene, id) catch (failure:Dynamic) error = Std.string(failure);
+    try spec = parsed(scene, id) catch (failure:Dynamic) error = '$failure';
     for (zoneId in current(scene, id).zones) if (scene.object(zoneId)
       == null) error = (error == null ? "" : error + "; ") + 'Missing zone "$zoneId"';
     if (spec != null && error == null) {

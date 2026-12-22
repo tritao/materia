@@ -126,14 +126,14 @@ import nativekit.scene.Transform;
     var normal = CosmeticThreadTexture.pixels(spec, true), color = CosmeticThreadTexture.pixels(spec, false);
     check(normal.length == 87380 && color.length == 87380, "all eight RGBA8 mip levels are supplied");
     var minimum = 255, maximum = 0, normalized = true;
-    for (pixel in 0...Std.int(normal.length / 4)) {
+    for (pixel in 0...(normal.length / 4).toInt()) {
       var offset = pixel * 4;
       var x = normal.get(offset) / 127.5 - 1,
         y = normal.get(offset + 1) / 127.5 - 1,
         z = normal.get(offset + 2) / 127.5 - 1;
       if (pixel < 128 * 128 && Math.abs(x * x + y * y + z * z - 1) >= 0.02) normalized = false;
-      minimum = Std.int(Math.min(minimum, color.get(offset)));
-      maximum = Std.int(Math.max(maximum, color.get(offset)));
+      minimum = Math.min(minimum, color.get(offset)).toInt();
+      maximum = Math.max(maximum, color.get(offset)).toInt();
     }
     check(normalized, "base level normals stay normalized");
     var tail = normal.length - 4;
@@ -151,7 +151,7 @@ import nativekit.scene.Transform;
       }
       previous = next;
       next += side * side * 4;
-      side = Std.int(side / 2);
+      side = (side / 2).toInt();
     }
     check(minimum == 245 && maximum == 255, "roots are slightly darker than the part colour");
     check(!sameBytes(CosmeticThreadTexture.pixels(new ThreadSpec("TR6x1",
@@ -236,7 +236,7 @@ import nativekit.scene.Transform;
     var normal = CosmeticThreadTexture.pixels(spec, true);
     check(!sameBytes(normal, CosmeticThreadTexture.pixels(new ThreadSpec("M16x5", 16, 5).data(), true)),
       "rounded groove differs from metric flanks");
-    for (pixel in 0...Std.int(normal.length / 4)) {
+    for (pixel in 0...(normal.length / 4).toInt()) {
       var offset = pixel * 4,
         x = normal.get(offset) / 127.5 - 1,
         y = normal.get(offset + 1) / 127.5 - 1,

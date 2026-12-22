@@ -200,10 +200,10 @@ import std.bytes.Bytes;
       scene.dispose();
     } catch (error:Dynamic) {
       scene.dispose();
-      Sys.println('Runtime geometry tests failed: $error');
+      println('Runtime geometry tests failed: $error');
       return 1;
     }
-    Sys.println("Runtime geometry tests passed");
+    println("Runtime geometry tests passed");
     return 0;
   }
 }

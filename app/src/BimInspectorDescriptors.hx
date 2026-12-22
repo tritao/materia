@@ -315,14 +315,12 @@ class BimInspectorDescriptors {
       var origin = value.location.plane.origin;
       return "(" + origin.x + ", " + origin.y + ", " + origin.z + ")";
     }
-    if (property.value == null || Std.isOfType(property.value,
-      String) || Std.isOfType(property.value, Bool) || Std.isOfType(property.value,
-      Int) || Std.isOfType(property.value,
-      Float)) return Std.string(property.value);
+    if (property.value == null || (property.value is String) || (property.value is Bool) || (property.value is Int)
+      || (property.value is Float)) return '${property.value}';
     try {
       return std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(property.value));
     } catch (_:Dynamic) {
-      return Std.string(property.value);
+      return '${property.value}';
     }
   }
 }

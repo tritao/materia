@@ -83,7 +83,7 @@ class ProjectLoadingTests {
       + 'if (drilled.volume() < 1) throw "no geometry";\n'
       + 'var identity = cadkit.cache.NativeIdentity.get();\n'
       + 'if (identity == null) throw "kernel cache off: no native identity";\n'
-      + 'var out = Sys.getEnv("MATERIA_IDENTITY_OUT"); if (out != null) std.fs.Files.writeText(out, identity).unwrap();\n'
+      + 'var out = std.process.Environment.variable("MATERIA_IDENTITY_OUT"); if (out != null) std.fs.Files.writeText(out, identity).unwrap();\n'
       + 'var vertices = Bytes.alloc(96); var coordinates = [0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0];\n'
       + 'for (i in 0...12) vertices.setDouble(i * 8, coordinates[i]);\n'
       + 'var indices = Bytes.alloc(48); var triangles = [0,2,1,0,1,3,0,3,2,1,2,3];\n'
@@ -114,10 +114,11 @@ class ProjectLoadingTests {
    * path its launch plan names, a directory of copies put first.
    */
   static function nativeIdentityTracksBuild(installation:String):Void {
-    if (Sys.systemName() != "Linux") return;
-    var temporary = Sys.getEnv("TMPDIR");
+    if (std.process.Environment.operatingSystem() != std.process.OperatingSystem.Linux) return;
+    var temporary = std.process.Environment.variable("TMPDIR");
     if (temporary == null || temporary.length == 0) temporary = "/tmp";
-    var root = temporary + "/materia-native-identity-test-" + Sys.getPid() + "-" + Std.random(1000000000);
+    var root = temporary + "/materia-native-identity-test-" + std.process.Environment.id() + "-"
+      + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
     try {
       std.fs.Files.createDirectory(root + "/fixture").unwrap();
@@ -136,7 +137,7 @@ class ProjectLoadingTests {
           + "/libcadkit-core.so";
         if (occt == null && std.fs.Files.metadata(directory + "/libTKernel.so").isOk()) occt = directory;
       }
-      var occtDirectory = Sys.getEnv("CADKIT_OCCT_DIR");
+      var occtDirectory = std.process.Environment.variable("CADKIT_OCCT_DIR");
       if (occt == null && occtDirectory != null) occt = occtDirectory + "/lib";
       check(cadkit != null && occt != null,
         "the plan's library path names the CadKit library and the OCCT libraries are found");
@@ -173,7 +174,8 @@ class ProjectLoadingTests {
       check(std.fs.Files.metadata(prefix + "/occt.identity").isOk(),
         "the OCCT install has an identity stamp (" + prefix + "/occt.identity)");
       std.fs.Files.createDirectory(root + "/occt").unwrap();
-      check(Sys.command("cp", ["-a", occtLibraries, root + "/occt/lib"]) == 0, "copied the OCCT libraries");
+      check(new std.process.Command("cp").args(["-a", occtLibraries, root + "/occt/lib"]).status().unwrap().succeeded(),
+        "copied the OCCT libraries");
       std.fs.Files.writeText(root + "/occt/occt.identity",
         std.fs.Files.readText(prefix + "/occt.identity").unwrap()).unwrap();
       var withOcct = root + "/one:" + root + "/occt/lib";
@@ -183,7 +185,7 @@ class ProjectLoadingTests {
       check(identityWith(withOcct, "e") != identity, "another OCCT stamp changes the native identity");
       std.fs.Files.delete(root + "/occt/occt.identity").unwrap();
       var message:Null<String> = null;
-      try identityWith(withOcct, "f") catch (error:Dynamic) message = Std.string(error);
+      try identityWith(withOcct, "f") catch (error:Dynamic) message = '$error';
       check(message != null && message.indexOf("no native identity") >= 0,
         "an OCCT install without a stamp turns the kernel cache off: " + message);
     } catch (error:Dynamic) {
@@ -195,12 +197,13 @@ class ProjectLoadingTests {
   }
 
   static function kernelCacheInGeneration(installation:String):Void {
-    var temporary = Sys.getEnv("TMPDIR");
+    var temporary = std.process.Environment.variable("TMPDIR");
     if (temporary == null || temporary.length == 0) temporary = "/tmp";
-    var root = temporary + "/materia-kernel-cache-test-" + Sys.getPid() + "-" + Std.random(1000000000);
+    var root = temporary + "/materia-kernel-cache-test-" + std.process.Environment.id() + "-"
+      + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
-    var previousCache = Sys.getEnv("XDG_CACHE_HOME");
-    Sys.putEnv("XDG_CACHE_HOME", root + "/cache");
+    var previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
+    std.process.Environment.setVariable("XDG_CACHE_HOME", root + "/cache");
     try {
       var manifest = kernelFixture(root, installation);
       var store = root + "/cache/materia/memo";
@@ -233,13 +236,14 @@ class ProjectLoadingTests {
    * the generator writes itself is not an input, and an unchanged reopen hits.
    */
   static function generatorInputs(installation:String):Void {
-    var temporary = Sys.getEnv("TMPDIR");
+    var temporary = std.process.Environment.variable("TMPDIR");
     if (temporary == null || temporary.length == 0) temporary = "/tmp";
-    var root = temporary + "/materia-reads-test-" + Sys.getPid() + "-" + Std.random(1000000000);
+    var root = temporary + "/materia-reads-test-" + std.process.Environment.id() + "-"
+      + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
     std.fs.Files.createDirectory(root + "/listed").unwrap();
-    var previousCache = Sys.getEnv("XDG_CACHE_HOME");
-    Sys.putEnv("XDG_CACHE_HOME", root + "/cache");
+    var previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
+    std.process.Environment.setVariable("XDG_CACHE_HOME", root + "/cache");
     try {
       var config:Dynamic = {
         version: 1,
@@ -377,49 +381,50 @@ class ProjectLoadingTests {
     var replacement = cadkit.modeling.CompiledAssembly.snapshot(definition);
     check(replacement != model && replacement.kinematics != model.kinematics,
       "topology snapshots compile a fresh model");
-    Sys.println("Assembly model ownership tests passed");
+    println("Assembly model ownership tests passed");
   }
 
   public static function main():Int {
     modelOwnership();
-    if (Sys.args().indexOf("--ownership") >= 0) return 0;
+    if (std.process.Environment.arguments().indexOf("--ownership") >= 0) return 0;
     var installation = MateriaProjectRunner.installationRoot().toString();
-    if (Sys.args().indexOf("--gantry") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--gantry") >= 0) {
       for (relative in [
         "gantry-picker/materia.project.json",
         "gantry-picker/materia.yaw.project.json",
         "gantry-welder/materia.project.json"
       ]) {
         var manifest = installation + "/machinekit/examples/" + relative;
-        var started = Sys.time();
+        var started = std.time.Clock.unixTime();
         var first = MateriaProjectRunner.loadProject(manifest);
-        var cold = Sys.time() - started;
+        var cold = std.time.Clock.unixTime() - started;
         var session = new app.ProjectDocumentSession(null, false);
         session.openGeneratedProject(first, manifest);
         var installed:cadkit.modeling.AssemblyState = @:privateAccess session.assemblyRuntime;
         check(first.assemblyModel != null && installed != null && installed.model == first.assemblyModel,
           "scene installation reuses the loader's compiled assembly model");
-        started = Sys.time();
+        started = std.time.Clock.unixTime();
         var repeatControl = new ProjectLoadControl();
         var second = MateriaProjectRunner.loadProject(manifest, null, repeatControl);
         check(!hasPhase(repeatControl, "Preparing geometry and physics"), "Gantry repeat skips preparation");
         check(CanonicalJson.write(first.physical) == CanonicalJson.write(second.physical), "cached Gantry physics");
-        var warm = Sys.time() - started;
+        var warm = std.time.Clock.unixTime() - started;
         check(first.objects.length > 0 && second.objects.length == first.objects.length, "cached Gantry components");
         check(CanonicalJson.write(first.assemblyDefinition) == CanonicalJson.write(second.assemblyDefinition),
           "cached Gantry assembly");
         check(CanonicalJson.write(first.missions[0]) == CanonicalJson.write(second.missions[0]),
           "cached Gantry mission");
-        Sys.println(relative + ": first=" + cold + " s, repeat=" + warm + " s, components=" + first.objects.length);
+        println(relative + ": first=" + cold + " s, repeat=" + warm + " s, components=" + first.objects.length);
       }
       return 0;
     }
-    var temporary = Sys.getEnv("TMPDIR");
+    var temporary = std.process.Environment.variable("TMPDIR");
     if (temporary == null || temporary.length == 0) temporary = "/tmp";
-    var root = temporary + "/materia-loading-test-" + Sys.getPid() + "-" + Std.random(1000000000);
+    var root = temporary + "/materia-loading-test-" + std.process.Environment.id() + "-"
+      + std.random.Random.fromEntropy().int(1000000000);
     std.fs.Files.createDirectory(root).unwrap();
-    var previousCache = Sys.getEnv("XDG_CACHE_HOME");
-    Sys.putEnv("XDG_CACHE_HOME", root + "/cache");
+    var previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
+    std.process.Environment.setVariable("XDG_CACHE_HOME", root + "/cache");
     try {
       var config:Dynamic = {
         version: 1,
@@ -641,7 +646,7 @@ class ProjectLoadingTests {
       control.cancel();
       var cancelled = false;
       try MateriaProjectRunner.loadProject(manifest,
-        null, control) catch (error:Dynamic) cancelled = Std.string(error) == ProjectLoadControl.CANCELLED;
+        null, control) catch (error:Dynamic) cancelled = '$error' == ProjectLoadControl.CANCELLED;
       check(cancelled && std.fs.Files.readText(counter).unwrap().length == 8, "cancelled open executes no generator");
       // Variants select entrypoints; each keeps its own cached output, and switching never serves the other's.
       std.fs.Files.writeText(manifest, '{"format":"materia.project","version":1,"defaultEntrypoint":"preview",'
@@ -689,7 +694,7 @@ class ProjectLoadingTests {
     kernelCacheInGeneration(installation);
     nativeIdentityTracksBuild(installation);
     generatorInputs(installation);
-    Sys.println("Project loading tests passed");
+    println("Project loading tests passed");
     return 0;
   }
 }

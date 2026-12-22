@@ -39,7 +39,7 @@ class HobbingReportData implements Observable {
     return groups;
   }
 
-  public static function number(value:Float):String return Std.string(Math.round(value * 1000) / 1000);
+  public static function number(value:Float):String return '${Math.round(value * 1000) / 1000}';
 
   /** Lossless sample coverage: every tooth, both trace families, raw and filtered deviations. */
   public function csv():String {

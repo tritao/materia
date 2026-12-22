@@ -126,10 +126,10 @@ class WorkerObjectTests {
       check(foundError, "malformed job loads with an inspector error");
       malformed.dispose();
       app.dispose();
-      Sys.println("Worker object tests passed");
+      println("Worker object tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Worker object tests failed: $error');
+      println('Worker object tests failed: $error');
       return 1;
     }
   }

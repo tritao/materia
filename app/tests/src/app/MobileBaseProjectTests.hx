@@ -123,7 +123,7 @@ class MobileBaseProjectTests {
       var estimate = odometry.current();
       check(Math.abs(estimate.x - dx) < 0.02 && Math.abs(estimate.yaw - (yaw(spun.rotation) - startYaw)) < 0.05,
         '$label: wheel odometry follows the chassis (${estimate.x} m, ${estimate.yaw} rad)');
-      Sys.println('mobile base ($label): ${Math.round(dx * 1000)} mm in ${Math.round(travelled * 100) / 100} s, '
+      println('mobile base ($label): ${Math.round(dx * 1000)} mm in ${Math.round(travelled * 100) / 100} s, '
         + 'turned ${Math.round((yaw(spun.rotation) - startYaw) * 1000) / 1000} rad, odometry ${Math.round(estimate.x * 1000)} mm');
       simulation.clear();
     }
@@ -244,7 +244,7 @@ class MobileBaseProjectTests {
       }
       check(mission.completed >= steps.length,
         '$label: the robot runs its whole round in five minutes, finished ${mission.completed} of ${steps.length} steps');
-      Sys.println('mobile mission ($label): ${log.join(", ")} s');
+      println('mobile mission ($label): ${log.join(", ")} s');
       simulation.clear();
     }
   }
@@ -365,7 +365,7 @@ class MobileBaseProjectTests {
           approached = true;
         case _:
       }
-      if (mission.stepIndex == 0) replans = Std.int(Math.max(replans, mission.replans()));
+      if (mission.stepIndex == 0) replans = Math.max(replans, mission.replans()).toInt();
       var pose = boxFloorPose();
       if (active.simulationTime() > dropped + 0.5) {
         if (landed == null) landed = pose;
@@ -377,12 +377,12 @@ class MobileBaseProjectTests {
           if (speed < 0.02) {
             stopped = true;
             var view = mission.overlay();
-            if (view != null) seen = Std.int(Math.max(seen, view.obstacles.length));
+            if (view != null) seen = Math.max(seen, view.obstacles.length).toInt();
           }
         }
       }
       trail.push('${Math.round(active.simulationTime() * 100) / 100} s: ${Math.round(now[0] * 1000)}, ${Math.round(now[1] * 1000)} mm, '
-        + '${Math.round(speed * 100) / 100} m/s, step ${mission.stepIndex}, replans ${mission.replans()}, ${Std.string(mission.guard == null ? null : mission.guard.state)}, ${mission.sensed.obstacles().length} sensed');
+        + '${Math.round(speed * 100) / 100} m/s, step ${mission.stepIndex}, replans ${mission.replans()}, ${mission.guard == null ? null : mission.guard.state}, ${mission.sensed.obstacles().length} sensed');
       if (trail.length > 400) trail.shift();
     }
     check(mission.completed >= steps,
@@ -402,7 +402,7 @@ class MobileBaseProjectTests {
     var rest = boxFloorPose(), settled:Array<Float> = cast landed;
     check(Math.abs(rest[0] - settled[0]) < 0.03 && Math.abs(rest[1] - settled[1]) < 0.03,
       'the base never pushes the box (${Math.round(Math.sqrt(Math.pow(rest[0] - settled[0], 2) + Math.pow(rest[1] - settled[1], 2)) * 1000)} mm)');
-    Sys.println('mobile obstacle: cruise ${Math.round(cruise * 100) / 100} m/s, slowest ${Math.round(slowest * 1000) / 1000} m/s, '
+    println('mobile obstacle: cruise ${Math.round(cruise * 100) / 100} m/s, slowest ${Math.round(slowest * 1000) / 1000} m/s, '
       + 'closest ${Math.round(closest * 1000)} mm, ${replans} replans, round done at ${Math.round(active.simulationTime())} s');
     simulation.clear();
   }

@@ -213,7 +213,7 @@ class ProjectDocumentSession implements Observable {
     var text:String;
     try text =
       std.fs.Files.readText(absolute).unwrap() catch (error:Dynamic)
-      throw 'Could not read scene "$absolute": ${Std.string(error)}';
+      throw 'Could not read scene "$absolute": ${error}';
     openContent(absolute, text);
   }
 
@@ -223,7 +223,7 @@ class ProjectDocumentSession implements Observable {
     if (openArtifact(absolute)) return;
     var text:String;
     try text = std.fs.Files.readText(absolute).unwrap() catch (error:Dynamic)
-      throw 'Could not read scene example "$absolute": ${Std.string(error)}';
+      throw 'Could not read scene example "$absolute": ${error}';
     openContent(absolute, text);
     path = null;
   }
@@ -234,7 +234,7 @@ class ProjectDocumentSession implements Observable {
     var generated:GeneratedAssemblyScene;
     try generated =
       ProjectSourceLoader.load(absolute) catch (error:Dynamic)
-      throw 'Could not read scene artifact "$absolute": ${Std.string(error)}';
+      throw 'Could not read scene artifact "$absolute": ${error}';
     openGeneratedProject(generated, absolute);
     return true;
   }
@@ -242,7 +242,8 @@ class ProjectDocumentSession implements Observable {
   /** Transfer an unsaved document across a development module reload. */
   public function liveState():String {
     var destination = path
-      != null ? path : projectReference != null ? projectReference + ".materia" : Sys.getCwd() + "/untitled.materia";
+      != null ? path : projectReference != null
+      ? projectReference + ".materia" : std.fs.Files.workingDirectory().toString() + "/untitled.materia";
     var project = projectReference == null ? null : projectSaveData(destination);
     return Json.print(JsonValue.Object(JsonObject.of([
       new JsonField("path", path == null ? JsonValue.Null : JsonValue.Text(path)),
@@ -618,7 +619,7 @@ class ProjectDocumentSession implements Observable {
       var identity = element.property("machinekit.occurrence");
       if (element.kind != "instance" || identity == null || identity.value != occurrence) continue;
       var part = MachineKitRecipes.component(cast element);
-      if (!Std.isOfType(part, machinekit.extrusion.ExtrusionMember)) return null;
+      if (!(part is machinekit.extrusion.ExtrusionMember)) return null;
       var pose = state.worldPose(occurrence), factor = assemblyMetresPerUnit * 1000;
       return {
         member: cast part,
@@ -708,8 +709,8 @@ class ProjectDocumentSession implements Observable {
       };
   }
 
-  static function describeMateError(error:Dynamic):String return Std.isOfType(error,
-    GeometricConnectorError) ? (cast error:GeometricConnectorError).toString() : Std.string(error);
+  static function describeMateError(error:Dynamic):String return (error is GeometricConnectorError)
+    ? (cast error:GeometricConnectorError).toString() : '$error';
 
   /** Places the parts by the mates after a (re)build (not an edit: it follows the source). */
   function layMates(state:AssemblyState):Void {
@@ -1687,7 +1688,7 @@ class ProjectDocumentSession implements Observable {
   static function checkedPath(value:String):String {
     if (value.trim().length == 0 || SceneCodec.containsNul(value)) throw "Choose a valid scene filename";
     // fullPath/realpath requires an existing destination; Save As does not.
-    return std.fs.Path.of(value).isAbsolute() ? value : Sys.getCwd() + "/" + value;
+    return std.fs.Path.of(value).isAbsolute() ? value : std.fs.Files.workingDirectory().toString() + "/" + value;
   }
 
   function projectSaveData(destination:String):{record:ProjectSceneRecord, authored:Array<SceneObjectData>} {
@@ -1815,7 +1816,7 @@ class ProjectDocumentSession implements Observable {
   static function sameValue(property:String, a:Dynamic, b:Dynamic):Bool {
     if (property == "rotation") return sameRotation(cast a, cast b);
     if (property == "hiddenBy") return app.editor.SceneVisibility.same(cast a, cast b);
-    if (Std.isOfType(a, Float) || Std.isOfType(b, Float)) {
+    if ((a is Float) || (b is Float)) {
       var first:Float = a, second:Float = b;
       return Math.abs(first - second) < 1e-6;
     }
@@ -1835,9 +1836,8 @@ class ProjectDocumentSession implements Observable {
       result.push({
         targetId: id,
         property: property,
-        kind: property == "hiddenBy" ? "text-list" : property == "rotation" ? "vector" : Std.isOfType(value,
-          Bool) ? "boolean" : Std.isOfType(value,
-          String) ? "text" : "number",
+        kind: property == "hiddenBy" ? "text-list" : property == "rotation" ? "vector" : (value is Bool)
+          ? "boolean" : (value is String) ? "text" : "number",
         value: value
       });
     }

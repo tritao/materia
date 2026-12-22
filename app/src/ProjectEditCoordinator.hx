@@ -45,7 +45,7 @@ class ProjectEditCoordinator {
         try steps[completed].undo() catch (error:Dynamic) compensationFailure = error;
       }
       if (compensationFailure != null) throw "Project edit failed ("
-        + Std.string(failure) + "); compensation failed (" + Std.string(compensationFailure) + ")";
+        + '$failure' + "); compensation failed (" + '$compensationFailure' + ")";
       throw failure;
     }
   }
@@ -67,7 +67,7 @@ class ProjectEditCoordinator {
         compensationIndex--;
       }
       if (compensationFailure != null) throw "Project undo failed ("
-        + Std.string(failure) + "); compensation failed (" + Std.string(compensationFailure) + ")";
+        + '$failure' + "); compensation failed (" + '$compensationFailure' + ")";
       throw failure;
     }
   }

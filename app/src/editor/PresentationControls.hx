@@ -56,7 +56,7 @@ class PresentationControls {
       }
       if (controller.record.explode.length > 0) {
         rows.push(new Keyed("explode-label",
-          new Text("Explode · " + Std.int(controller.cursor.explode * 100) + "%")));
+          new Text("Explode · " + (controller.cursor.explode * 100).toInt() + "%")));
         var slider = new Slider("Explode", controller.cursor.explode, 0, 1, 0.01, value -> {
           viewport.setPresentationExplode(value);
           changed();

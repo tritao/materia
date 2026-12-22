@@ -51,6 +51,6 @@ class SpindleEncoderTests {
     rejected = false;
     try GearBinding.install(binding, model, 4000, ["B" => 0, "C" => 0], ["C"]) catch (_:Dynamic) rejected = true;
     check(rejected, "Follower feedback cannot silently use an encoder on another joint");
-    Sys.println('Spindle encoder: $checks checks passed');
+    println('Spindle encoder: $checks checks passed');
   }
 }

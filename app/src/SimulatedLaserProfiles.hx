@@ -193,7 +193,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
         }
       }
     } catch (error:Dynamic) {
-      failure = Std.string(error);
+      failure = '$error';
       beforeReset();
     }
   }

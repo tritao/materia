@@ -101,7 +101,7 @@ class SceneFileDialogs {
           #end
           var path:String;
           try path = localPath(items[0].uri) catch (failure:Dynamic) {
-            complete(null, Std.string(failure));
+            complete(null, '$failure');
             return;
           }
           complete(path, null);
@@ -144,7 +144,7 @@ class SceneFileDialogs {
             if (ProjectSourceLoader.isPrebuilt(path)) path = BrowserFiles.storeArtifact(item.displayName, data);
             else BrowserFiles.store(path, data);
           } catch (failure:Dynamic) {
-            complete(null, Std.string(failure));
+            complete(null, '$failure');
             return;
           }
           complete(path, null);
@@ -186,7 +186,8 @@ class SceneFileDialogs {
       output.set(count++, value);
     }
     var path = output.sub(0, count).toString();
-    if (Sys.systemName() == "Windows" && path.length > 2 && path.charAt(2) == ":") path = path.substr(1);
+    if (std.process.Environment.operatingSystem() == std.process.OperatingSystem.Windows && path.length > 2
+      && path.charAt(2) == ":") path = path.substr(1);
     return path;
   }
 

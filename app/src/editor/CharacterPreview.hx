@@ -107,12 +107,12 @@ class CharacterPreview implements SessionParticipant {
     this.reachClip = reachClip;
     this.clipName = clipName;
     asset = AnimationAsset.load(path);
-    for (warning in asset.warnings) Sys.println('materia: $path: $warning');
+    for (warning in asset.warnings) println('materia: $path: $warning');
     var detected:Null<HumanoidRig> = null;
     try {
       detected = HumanoidRig.detect(asset);
     } catch (_:Exception) {
-      Sys.println('materia: $path is not a humanoid rig; previewing it as a plain model');
+      println('materia: $path is not a humanoid rig; previewing it as a plain model');
     }
     rig = detected;
     var measuredPose:Null<HumanPose> = null, measuredProxy:Null<HumanBodyProxy> = null;
@@ -129,9 +129,9 @@ class CharacterPreview implements SessionParticipant {
     proxy = measuredProxy;
     prop = propPath == null ? null : AnimationAsset.load(propPath);
     if (prop != null
-      && rig == null) Sys.println('materia: --character-hold needs a humanoid character; ignoring $propPath');
+      && rig == null) println('materia: --character-hold needs a humanoid character; ignoring $propPath');
     if (reachTarget != null
-      && rig == null) Sys.println("materia: --character-reach needs a humanoid character; ignoring it");
+      && rig == null) println("materia: --character-reach needs a humanoid character; ignoring it");
   }
 
   /** A humanoid's body joins a new, stopped session where the character stands. */
@@ -192,7 +192,7 @@ class CharacterPreview implements SessionParticipant {
   public function advance(scene:EditorScene):Void {
     if (owner != scene) attach(scene);
     if (session != null) return;
-    var now = Sys.time();
+    var now = std.time.Clock.unixTime();
     var elapsed = lastTime < 0.0 ? 0.0 : Math.min(now - lastTime, 0.1);
     lastTime = now;
     animate(elapsed);
@@ -324,7 +324,7 @@ class CharacterPreview implements SessionParticipant {
     if (activePlayer == null || activeInstance == null) return;
     var name = clipName != null ? clipName : "walk";
     if (!activePlayer.playNamed(name, 0.0) && asset.clipNames.length > 0) {
-      if (clipName != null) Sys.println('materia: $path has no clip "$clipName"; playing "${asset.clipNames[0]}"');
+      if (clipName != null) println('materia: $path has no clip "$clipName"; playing "${asset.clipNames[0]}"');
       activePlayer.play(0, 0.0);
     }
     var current = activePlayer.currentClip();

@@ -26,15 +26,15 @@ class TestPaths {
 
   /** Runs `body` from the repository root and restores the working directory afterwards, also when `body` throws. */
   public static function fromRepository(body:Void->Void):Void {
-    var started = Sys.getCwd();
-    Sys.setCwd(repository());
+    var started = std.fs.Files.workingDirectory().toString();
+    std.fs.Files.setWorkingDirectory(repository()).unwrap();
     try {
       body();
     } catch (error:Dynamic) {
-      Sys.setCwd(started);
+      std.fs.Files.setWorkingDirectory(started).unwrap();
       throw error;
     }
-    Sys.setCwd(started);
+    std.fs.Files.setWorkingDirectory(started).unwrap();
   }
 
   public static function repository():String {

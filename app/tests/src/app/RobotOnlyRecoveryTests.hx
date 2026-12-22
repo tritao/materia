@@ -40,7 +40,7 @@ class RobotOnlyRecoveryTests {
           != step) throw 'Robot-only retry must preserve progress without a machine reset: ${mission.failure}';
         for (_ in 0...10) simulation.step();
         if (mission.failure != null) throw 'Robot-only retry must remain ready: ${mission.failure}';
-        Sys.println('Robot-only local recovery passed backend $backend');
+        println('Robot-only local recovery passed backend $backend');
         simulation.dispose();
         session.dispose();
       } catch (error:Dynamic) {

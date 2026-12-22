@@ -100,19 +100,19 @@ class CadSceneSmoke {
       if (duplicate == null || duplicate.cadGraph == null || editor.cadFeatureNames(duplicate.id).length
         != featureCount + 2) throw "CAD plate duplicate lost its feature sequence";
       editor.select(plateId);
-      var stepPath = Sys.getCwd() + "/cad-plate-smoke.step";
+      var stepPath = std.fs.Files.workingDirectory().toString() + "/cad-plate-smoke.step";
       editor.exportSelectedCad(stepPath);
       var imported = Shape.importStep(stepPath);
       if (imported.volume() <= 0) throw "STEP export did not contain a solid";
       imported.close();
       std.fs.Files.delete(stepPath).unwrap();
       editor.dispose();
-      Sys.println("CAD SceneKit mesh smoke passed");
+      println("CAD SceneKit mesh smoke passed");
       scene.dispose();
       return 0;
     } catch (error:Dynamic) {
       scene.dispose();
-      Sys.println("CAD SceneKit mesh smoke failed: " + Std.string(error));
+      println("CAD SceneKit mesh smoke failed: " + '$error');
       return 1;
     }
   }

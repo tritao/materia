@@ -150,8 +150,7 @@ class SceneCodec {
     var overrides:Dynamic = field(value, "overrides");
     var removed:Dynamic = field(value, "removed");
     var instances:Dynamic = field(value, "instances");
-    if (!Std.isOfType(overrides, Array) || !Std.isOfType(removed,
-      Array) || !Std.isOfType(instances, Array)) throw "Invalid generated project edits";
+    if (!(overrides is Array) || !(removed is Array) || !(instances is Array)) throw "Invalid generated project edits";
     var overrideValues:Array<Dynamic> = cast overrides;
     var removedValues:Array<Dynamic> = cast removed;
     var instanceValues:Array<Dynamic> = cast instances;
@@ -178,7 +177,7 @@ class SceneCodec {
     }
     var removedIds:Array<String> = [];
     for (item in removedValues) {
-      if (!Std.isOfType(item, String) || (cast item).trim().length == 0
+      if (!(item is String) || (cast item).trim().length == 0
         || containsNul(cast item)) throw "Invalid generated project removal ID";
       var id:String = cast item;
       if (seen.exists(id)) throw "Duplicate generated project edit ID";
@@ -189,7 +188,7 @@ class SceneCodec {
     for (item in instanceValues) {
       var sourceId = stringField(item, "sourceId");
       var id = stringField(item, "id");
-      if (!Std.isOfType(field(item, "overrides"), Array) || seen.exists(id)) throw "Invalid generated project instance";
+      if (!(field(item, "overrides") is Array) || seen.exists(id)) throw "Invalid generated project instance";
       seen.set(id, true);
       var instanceEdits:Array<app.ProjectSceneRecord.ProjectFieldOverride> = [];
       var rawEdits:Array<Dynamic> = cast field(item, "overrides");
@@ -208,7 +207,7 @@ class SceneCodec {
       instanceRecords.push({sourceId: sourceId, id: id, overrides: instanceEdits});
     }
     var record:ProjectSceneRecord = {
-      version: Std.int(version),
+      version: version.toInt(),
       reference: reference,
       overrides: overrideRecords,
       removed: removedIds,
@@ -227,14 +226,14 @@ class SceneCodec {
   public static function decodeScriptRoot(root:Dynamic):Null<ScriptOwnershipRecord> {
     var value:Dynamic = Reflect.field(root, "script");
     if (value == null) return null;
-    var reference = stringField(value, "reference"), version = Std.int(numberField(value, "version"));
+    var reference = stringField(value, "reference"), version = numberField(value, "version").toInt();
     var enabled:Dynamic = field(value, "overridesEnabled");
-    if (!Std.isOfType(enabled, Bool)) throw "Invalid script override mode";
+    if (!(enabled is Bool)) throw "Invalid script override mode";
     var overridesEnabled:Bool = enabled;
     var raw:Dynamic = field(value, "overrides");
-    if (!Std.isOfType(raw, Array)) throw "Invalid script overrides";
+    if (!(raw is Array)) throw "Invalid script overrides";
     var overrideVersion = Reflect.hasField(value,
-      "overrideVersion") ? Std.int(numberField(value, "overrideVersion")) : 1;
+      "overrideVersion") ? numberField(value, "overrideVersion").toInt() : 1;
     if (overrideVersion < 1
       || overrideVersion > ScriptOwnership.OVERRIDE_VERSION) throw "Unsupported script override version";
     var overrides:Array<ScriptOverrideRecord> = [];
@@ -261,7 +260,7 @@ class SceneCodec {
     var sourceSha256:Null<String> = null, configurationSha256:Null<String> = null;
     var identityVersion:Null<Int> = null;
     if (identityCount != 0) {
-      identityVersion = Std.int(numberField(value, "identityVersion"));
+      identityVersion = numberField(value, "identityVersion").toInt();
       if (identityVersion != 1) throw "Unsupported setup script identity version";
       packageId = stringField(value, "packageId");
       packageVersion = stringField(value, "packageVersion");
@@ -293,7 +292,7 @@ class SceneCodec {
   }
 
   static function wireEnvelopeText(raw:Dynamic):String {
-    if (Std.isOfType(raw, JsonValue)) return Json.print(cast raw);
+    if ((raw is JsonValue)) return Json.print(cast raw);
     if (raw != null && Reflect.hasField(raw, "version") && Reflect.hasField(raw, "value")
       && Reflect.fields(raw).length == 2) {
       return Json.print(JsonValue.Object(JsonObject.of([
@@ -306,20 +305,19 @@ class SceneCodec {
 
   static function validateOverrideValue(kind:String, value:Dynamic):Void switch kind {
     case "number":
-      if ((!Std.isOfType(value,
-        Float) && !Std.isOfType(value, Int)) || !Math.isFinite(cast value)) throw "Invalid numeric script override";
+      if ((!(value is Float) && !(value is Int)) || !Math.isFinite(cast value)) throw "Invalid numeric script override";
     case "integer":
-      if (!Std.isOfType(value, Int)) throw "Invalid integer script override";
+      if (!(value is Int)) throw "Invalid integer script override";
     case "boolean":
-      if (!Std.isOfType(value, Bool)) throw "Invalid boolean script override";
+      if (!(value is Bool)) throw "Invalid boolean script override";
     case "text":
-      if (!Std.isOfType(value, String) || containsNul(cast value)) throw "Invalid text script override";
+      if (!(value is String) || containsNul(cast value)) throw "Invalid text script override";
     case "vector":
-      if (!Std.isOfType(value, Array)) throw "Invalid vector script override";
+      if (!(value is Array)) throw "Invalid vector script override";
       var values:Array<Dynamic> = cast value;
       if (values.length < 2 || values.length > 4) throw "Invalid vector script override";
-      for (item in values) if ((!Std.isOfType(item,
-        Float) && !Std.isOfType(item, Int)) || !Math.isFinite(cast item)) throw "Invalid vector script override";
+      for (item in values) if ((!(item is Float) && !(item is Int))
+        || !Math.isFinite(cast item)) throw "Invalid vector script override";
     default:
       throw "Unsupported script override type";
   }
@@ -335,7 +333,7 @@ class SceneCodec {
 
   public static function decodeRoot(root:Dynamic):Array<SceneObjectData> {
     var raw:Dynamic = field(root, "objects");
-    if (!Std.isOfType(raw, Array)) throw "Scene objects must be an array";
+    if (!(raw is Array)) throw "Scene objects must be an array";
     var values:Array<Dynamic> = cast raw;
     if (values.length > 10000) throw "Scene documents support at most 10000 objects";
     var result:Array<SceneObjectData> = [];
@@ -357,7 +355,7 @@ class SceneCodec {
       var color = material.visual.baseColor;
       if (visual != null && Reflect.hasField(visual, "baseColor")) {
         var rawColor:Dynamic = Reflect.field(visual, "baseColor");
-        if (!Std.isOfType(rawColor, Array)) throw "Invalid scene material color";
+        if (!(rawColor is Array)) throw "Invalid scene material color";
         color = cast rawColor;
         if (color.length != 3) throw "Invalid scene material color";
         for (channel in color) if (!Math.isFinite(channel)
@@ -377,7 +375,7 @@ class SceneCodec {
           material.visual.roughness)
       };
       var visible:Dynamic = field(value, "visible");
-      if (!Std.isOfType(visible, Bool)) throw "Object visibility must be a boolean";
+      if (!(visible is Bool)) throw "Object visibility must be a boolean";
       var visibleValue:Bool = visible;
       var collisionEnabled = optionalBool(value, "collisionEnabled", visibleValue);
       var dynamicBody = optionalBool(value, "dynamicBody", false);
@@ -387,12 +385,12 @@ class SceneCodec {
       var worker:Null<WorkerObjectData> = null;
       if (kind == "human-worker") {
         var source:Dynamic = field(value, "worker");
-        if (source == null || Std.isOfType(source, Array)) throw "Worker data must be an object";
+        if (source == null || (source is Array)) throw "Worker data must be an object";
         var zonesRaw:Dynamic = field(source, "zones");
-        if (!Std.isOfType(zonesRaw, Array)) throw "Worker zones must be an array";
+        if (!(zonesRaw is Array)) throw "Worker zones must be an array";
         var zones:Array<String> = [];
         for (zone in (cast zonesRaw:Array<Dynamic>)) {
-          if (!Std.isOfType(zone, String) || zone == "") throw "Worker zone needs an object ID";
+          if (!(zone is String) || zone == "") throw "Worker zone needs an object ID";
           zones.push(zone);
         }
         worker = {asset: stringField(source, "asset"), job: stringField(source, "job"), zones: zones};
@@ -459,7 +457,7 @@ class SceneCodec {
   }
   static function stringField(value:Dynamic, name:String):String {
     var data = field(value, name);
-    if (!Std.isOfType(data, String)) throw "Scene field must be text: " + name;
+    if (!(data is String)) throw "Scene field must be text: " + name;
     var result:String = cast data;
     if (result.trim().length == 0
       || containsNul(result)) throw "Scene field cannot be empty or contain NUL: " + name;
@@ -471,7 +469,7 @@ class SceneCodec {
   }
   static function numberField(value:Dynamic, name:String):Float {
     var data = field(value, name);
-    if (!Std.isOfType(data, Float) && !Std.isOfType(data, Int)) throw "Scene field must be numeric: " + name;
+    if (!(data is Float) && !(data is Int)) throw "Scene field must be numeric: " + name;
     var result:Float = cast data;
     if (result != result || result - result != 0) throw "Scene field must be finite: " + name;
     return result;
@@ -490,26 +488,26 @@ class SceneCodec {
   static function optionalBool(value:Dynamic, name:String, fallback:Bool):Bool {
     if (!Reflect.hasField(value, name)) return fallback;
     var result = Reflect.field(value, name);
-    if (!Std.isOfType(result, Bool)) throw 'Scene field must be boolean: $name';
+    if (!(result is Bool)) throw 'Scene field must be boolean: $name';
     return cast result;
   }
   static function optionalText(value:Dynamic, name:String):Null<String> {
     if (!Reflect.hasField(value, name) || Reflect.field(value, name) == null) return null;
     var result = Reflect.field(value, name);
-    if (!Std.isOfType(result, String)) throw 'Scene field must be text: $name';
+    if (!(result is String)) throw 'Scene field must be text: $name';
     return cast result;
   }
 
   static function optionalTextArray(value:Dynamic, name:String, maximum:Int):Null<Array<String>> {
     if (!Reflect.hasField(value, name) || Reflect.field(value, name) == null) return null;
     var raw:Dynamic = Reflect.field(value, name);
-    if (!Std.isOfType(raw, Array)) throw 'Scene field must be an array: $name';
+    if (!(raw is Array)) throw 'Scene field must be an array: $name';
     var items:Array<Dynamic> = cast raw;
     if (items.length > maximum) throw 'Scene field has too many entries: $name';
     var result:Array<String> = [];
     var seen = new Map<String, Bool>();
     for (item in items) {
-      if (!Std.isOfType(item, String)) throw 'Scene field entries must be text: $name';
+      if (!(item is String)) throw 'Scene field entries must be text: $name';
       var id:String = cast item;
       if (id.trim().length == 0
         || containsNul(id) || seen.exists(id)) throw 'Scene field contains an invalid or duplicate entry: $name';
@@ -522,13 +520,12 @@ class SceneCodec {
   static function optionalRotation(value:Dynamic):Null<Array<Float>> {
     if (!Reflect.hasField(value, "rotation") || Reflect.field(value, "rotation") == null) return null;
     var raw:Dynamic = Reflect.field(value, "rotation");
-    if (!Std.isOfType(raw, Array)) throw "Object rotation must be a quaternion";
+    if (!(raw is Array)) throw "Object rotation must be a quaternion";
     var items:Array<Dynamic> = cast raw;
     if (items.length != 4) throw "Object rotation must have four components";
     var result:Array<Float> = [];
     for (item in items) {
-      if ((!Std.isOfType(item,
-        Float) && !Std.isOfType(item, Int)) || !Math.isFinite(cast item)) throw "Object rotation must be finite";
+      if ((!(item is Float) && !(item is Int)) || !Math.isFinite(cast item)) throw "Object rotation must be finite";
       result.push(cast item);
     }
     var length = result[0] * result[0] + result[1] * result[1] + result[2] * result[2] + result[3] * result[3];

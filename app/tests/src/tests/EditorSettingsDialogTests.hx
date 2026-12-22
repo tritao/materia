@@ -21,10 +21,10 @@ import haxeon.ui.theme.Theme;
   public static function main():Int {
     try {
       run();
-      Sys.println("Editor settings dialog tests passed");
+      println("Editor settings dialog tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Editor settings dialog tests failed: $error');
+      println('Editor settings dialog tests failed: $error');
       return 1;
     }
   }

@@ -240,7 +240,10 @@ import materia.assembly.AssemblyDefinition;
     if (item != null) return item.label;
     var marker = key.indexOf(":feature:");
     if (marker >= 0) {
-      var id = key.substr(0, marker), index = Std.parseInt(key.substr(marker + 9));
+      var id = key.substr(0, marker), index = (switch Int.parse(key.substr(marker + 9).trim()) {
+        case Ok(v): (v:Null<Int>);
+        case Err(_): null;
+      });
       if (index != null && index >= 0 && index < scene.cadFeatureCount(id))
         return "Feature " + (index + 1) + " · " + scene.cadFeatureNameAt(id, index);
       return "Feature";
@@ -327,7 +330,7 @@ import materia.assembly.AssemblyDefinition;
     }
     for (joint in authored.definition.joints) if (joint.role == "tree"
       && joint.type != "fixed") jointOf.set(PROJECT + joint.child,
-      Std.string(joint.type));
+      '${joint.type}');
     var available = [for (item in scene.items()) item.id => true];
     var selections = machinekit.assembly.AssemblySets.derive(authored.definition);
     if (selections.length > 0) {

@@ -46,7 +46,7 @@ import app.Main.ReferenceEditorApp;
     } catch (error:Dynamic) {
       return new Column([
         new Keyed("heading", new Text("SHEET CUTTING PLAN")),
-        new Keyed("error", new Text("Could not open sheet records: " + Std.string(error)))
+        new Keyed("error", new Text("Could not open sheet records: " + '$error'))
       ]);
     }
     var inventory:SheetInventory = cast app.sheetInventory;
@@ -166,7 +166,7 @@ import app.Main.ReferenceEditorApp;
     }))], ReferenceEditorApp.actionRowStyle())));
     operationsChildren.push(new Keyed("confirm-actions",
       new Row([new Keyed("confirm", button(app, "Confirm completed cutting", () -> {
-        var timestamp = Std.string(std.time.DateTime.now().unixSeconds() * 1000.0);
+        var timestamp = '${std.time.DateTime.now().unixSeconds() * 1000.0}';
         var id = "cut-" + selectedPlanId + "-" + timestamp;
         var execution = inventory.execute(selectedPlanId, selectedPieceId, id, true);
         app.log("Recorded "
@@ -230,10 +230,13 @@ import app.Main.ReferenceEditorApp;
       rotationOptions.options = [new PropertyOption("0", "0°"), new PropertyOption("90", "90°")];
       properties.push(new PropertyDescriptor("sheet:" + selectedPlanId + ":placement:" + placementId + ":rotation",
         placementId + " rotation",
-        PropertyType.Enum, () -> PropertyValue.Enum(Std.string(placement.rotation)), (_,
+        PropertyType.Enum, () -> PropertyValue.Enum('${placement.rotation}'), (_,
         value) -> switch (value) {
           case PropertyValue.Enum(key):
-            var rotation = Std.parseInt(key);
+            var rotation = (switch Int.parse(key.trim()) {
+              case Ok(v): (v:Null<Int>);
+              case Err(_): null;
+            });
             if (rotation == null) throw "Rotation requires a supported angle";
             final nextRotation = rotation;
             inventory.editPlan(selectedPlanId, plan -> {
@@ -390,7 +393,7 @@ import app.Main.ReferenceEditorApp;
       try {
         action();
 
-      } catch (error:Dynamic) app.log("Sheet workflow: " + Std.string(error));
+      } catch (error:Dynamic) app.log("Sheet workflow: " + '$error');
     }, enabled);
     return result;
   }
@@ -562,7 +565,7 @@ import app.Main.ReferenceEditorApp;
   };
   static function setRequirementValue(item:SheetPartRequirement, field:String, value:Float):Void switch field {
     case "quantity":
-      item.quantity = Std.int(value);
+      item.quantity = value.toInt();
     case "blankWidth":
       item.blankWidth = value;
     case "blankHeight":
@@ -582,5 +585,5 @@ import app.Main.ReferenceEditorApp;
     for (piece in inventory.record.stockPieces) if (piece.id == id) return true;
     return false;
   }
-  static function fmt(value:Float):String return Std.string(Math.round(value * 1000) / 1000);
+  static function fmt(value:Float):String return '${Math.round(value * 1000) / 1000}';
 }

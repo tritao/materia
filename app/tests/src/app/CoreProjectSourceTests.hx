@@ -138,7 +138,7 @@ class CoreProjectSourceTests {
   static function checkMachinePartHullCollision(vertices:Array<Float>, scale:Float):Void {
     check(vertices != null && vertices.length >= 12 && vertices.length % 3 == 0,
       "MachineKit part provides a collision hull");
-    var count = Std.int(vertices.length / 3);
+    var count = (vertices.length / 3).toInt();
     var centerX = 0.0, centerY = 0.0, bottom = Math.POSITIVE_INFINITY;
     for (index in 0...count) {
       centerX += vertices[index * 3];
@@ -183,7 +183,8 @@ class CoreProjectSourceTests {
       std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.json").unwrap().toString();
     // Each editor keeps its layout in a file of its own: the user's saved workspace neither shapes the test nor is changed by it.
     var workspace =
-      std.process.Environment.temporaryDirectory().join("materia-background-launch-" + Sys.getPid()).toString();
+      std.process.Environment.temporaryDirectory().join("materia-background-launch-"
+      + std.process.Environment.id()).toString();
     var editor = new ReferenceEditorApp(null, workspace + "-1.json");
     check(!editor.openingProject() && editor.scene.items().length == 0, "an editor starts with an empty scene");
     editor.openProjectInBackground(manifest);
@@ -191,10 +192,10 @@ class CoreProjectSourceTests {
       "a launch project is queued and nothing is built before the first frame");
     // A launch with a project goes straight to the model; the Start page (transient) stays closed.
     check(!editor.workspace.isOpen("start"), "a launch project does not open the Start page");
-    var deadline = Sys.time() + 600.0;
-    while (editor.openingProject() && Sys.time() < deadline) {
+    var deadline = std.time.Clock.unixTime() + 600.0;
+    while (editor.openingProject() && std.time.Clock.unixTime() < deadline) {
       editor.tick();
-      Sys.sleep(0.01);
+      std.time.Clock.sleep(0.01);
     }
     check(!editor.openingProject(), "the launch project finishes building");
     check(editor.session.projectReference != null && editor.scene.items().length > 0,
@@ -204,10 +205,10 @@ class CoreProjectSourceTests {
     var missing = new ReferenceEditorApp(null, workspace + "-2.json");
     missing.openProjectInBackground(std.fs.Files.canonical(root).unwrap().toString()
       + "/no-such-project/materia.project.json");
-    var failedBy = Sys.time() + 60.0;
-    while (missing.openingProject() && Sys.time() < failedBy) {
+    var failedBy = std.time.Clock.unixTime() + 60.0;
+    while (missing.openingProject() && std.time.Clock.unixTime() < failedBy) {
       missing.tick();
-      Sys.sleep(0.01);
+      std.time.Clock.sleep(0.01);
     }
     check(!missing.openingProject() && missing.scene.items().length == 0,
       "a launch project that cannot build ends the wait and leaves the empty scene");
@@ -449,7 +450,7 @@ class CoreProjectSourceTests {
       if (hull == null) continue;
       var centroidX = 0.0, centroidY = 0.0;
       var top = Math.NEGATIVE_INFINITY;
-      var count = Std.int(hull.length / 3);
+      var count = (hull.length / 3).toInt();
       for (index in 0...count) {
         var point = rotateVector(hull[index * 3] * machineScene.physical.metresPerUnit,
           hull[index * 3 + 1] * machineScene.physical.metresPerUnit,
@@ -504,7 +505,7 @@ class CoreProjectSourceTests {
       && base.meshSnapshot.startsWith("materia.artifact-part/1:"),
       "generated parts carry direct runtime geometry and a compact source identity");
     var session = new ProjectDocumentSession();
-    var output = "/tmp/materia-project-source-" + Sys.getPid() + ".materia.json";
+    var output = "/tmp/materia-project-source-" + std.process.Environment.id() + ".materia.json";
     var stage = "open generated scene";
     try {
       session.openGeneratedScene(generated,
@@ -590,7 +591,7 @@ class CoreProjectSourceTests {
     } catch (error:Dynamic) {
       session.dispose();
       if (std.fs.Files.metadata(output).isOk()) std.fs.Files.delete(output).unwrap();
-      Sys.println('Project source test failed during $stage');
+      println('Project source test failed during $stage');
       throw error;
     }
     session.dispose();

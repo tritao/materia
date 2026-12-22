@@ -5,7 +5,7 @@ import app.editor.ExampleCatalog.ExampleEntry;
 /** Opening an example may acquire resources first, then use the ordinary project loader. */
 class ExampleLoadJob {
   public final control:ProjectLoadControl = new ProjectLoadControl();
-  public final startedAt:Float = Sys.time();
+  public final startedAt:Float = std.time.Clock.unixTime();
   final entry:ExampleEntry;
   var project:Null<ProjectLoadJob>;
   var failure:Null<String>;
@@ -23,7 +23,7 @@ class ExampleLoadJob {
       startProject();
       #end
     } catch (error:Dynamic) {
-      failure = Std.string(error);
+      failure = '$error';
       ready = true;
     }
   }
@@ -52,7 +52,7 @@ class ExampleLoadJob {
         control.throwIfCancelled();
         startProject();
       } catch (error:Dynamic) {
-        failure = Std.string(error);
+        failure = '$error';
         ready = true;
       }
     }
@@ -62,7 +62,7 @@ class ExampleLoadJob {
   }
   public function wasCancelled():Bool return control.isCancelled()
     || failure == ProjectLoadControl.CANCELLED || (project != null && project.wasCancelled());
-  public function elapsedSeconds():Float return Sys.time() - startedAt;
+  public function elapsedSeconds():Float return std.time.Clock.unixTime() - startedAt;
   public function take():Null<GeneratedAssemblyScene> {
     if (failure != null) throw failure;
     control.throwIfCancelled();

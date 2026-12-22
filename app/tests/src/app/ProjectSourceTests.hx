@@ -8,18 +8,19 @@ import app.ProjectSourceSuite.ProjectSourceCase;
 /** Save and reopen a generated project without persisting its mesh buffers. */
 class ProjectSourceTests {
   public static function main():Int {
-    if (Sys.args().indexOf("--project-command-fixture") >= 0) return ProjectCommandTests.child();
+    if (std.process.Environment.arguments().indexOf("--project-command-fixture") >= 0)
+      return ProjectCommandTests.child();
     var code = checks();
     // No worker may still be planning when the process exits: the native library's destructors would run under it.
     var planning = motionkit.robot.ProgramPlanner.active();
-    if (planning > 0) Sys.println('$planning program planners still planning at the end; waiting for them');
+    if (planning > 0) println('$planning program planners still planning at the end; waiting for them');
     var running = motionkit.robot.ProgramPlanner.shutdown();
     if (running != 0) throw 'The process is ending with $running program planners still running';
     return code;
   }
 
   static function checks():Int {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/cadkit/examples/modeling/materia.project.json").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -27,7 +28,7 @@ class ProjectSourceTests {
       if (parent == root || parent.length == 0) throw "Could not locate Materia repository";
       root = parent;
     }
-    Sys.setCwd(root);
+    std.fs.Files.setWorkingDirectory(root).unwrap();
     return ProjectSourceSuite.run(root, cases());
   }
 

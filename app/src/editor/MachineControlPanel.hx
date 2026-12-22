@@ -60,7 +60,7 @@ import haxeon.ui.widgets.text.TextField;
     var scope = leaf == "rotor-turn" ? path.slice(0, path.length - 1) : path;
     return scope.length == 0 ? title : scope.join(" / ") + " · " + title;
   }
-  static function number(value:Float):String return Std.string(Math.fround(value * 1000) / 1000);
+  static function number(value:Float):String return '${Math.fround(value * 1000) / 1000}';
 
   /** Whether a typed entry names a position other than `shown`; text that does not parse counts as different. */
   static function differsFrom(text:String, shown:String):Bool {
@@ -108,7 +108,7 @@ import haxeon.ui.widgets.text.TextField;
           error = null;
           app.documentChanged();
         } catch (failure:Dynamic) {
-          error = Std.string(failure);
+          error = '$failure';
           app.invalidateView();
         }
       });
@@ -189,7 +189,7 @@ import haxeon.ui.widgets.text.TextField;
             error = null;
             app.documentChanged();
           } catch (failure:Dynamic) {
-            error = Std.string(failure);
+            error = '$failure';
             app.invalidateView();
           }
         });
@@ -214,7 +214,7 @@ import haxeon.ui.widgets.text.TextField;
             drafts.remove(id);
             app.documentChanged();
           } catch (failure:Dynamic) {
-            error = Std.string(failure);
+            error = '$failure';
             app.invalidateView();
           }
         }
@@ -234,7 +234,7 @@ import haxeon.ui.widgets.text.TextField;
             drafts.remove(id);
             app.invalidateView();
           } catch (failure:Dynamic) {
-            error = Std.string(failure);
+            error = '$failure';
             app.invalidateView();
           }
         }
@@ -247,7 +247,7 @@ import haxeon.ui.widgets.text.TextField;
             pointer = {id: event.pointerId, x: event.x, y: event.y};
 
           } catch (failure:Dynamic) {
-            error = Std.string(failure);
+            error = '$failure';
             event.preventDefault();
             event.stopImmediatePropagation();
             app.invalidateView();
@@ -354,7 +354,7 @@ import haxeon.ui.widgets.text.TextField;
             set(MachineControlModel.enteredPosition(axis,
               MachineControlModel.parsePosition(drafts.exists(id) ? drafts.get(id) : position)));
           } catch (failure:Dynamic) {
-            error = Std.string(failure);
+            error = '$failure';
             app.invalidateView();
           }
         }
@@ -405,7 +405,7 @@ import haxeon.ui.widgets.text.TextField;
                 break;
               }
             } catch (failure:Dynamic) {
-              error = Std.string(failure);
+              error = '$failure';
               app.invalidateView();
             }
           }, null, null, null, null, null, null, null, null, null, null, null, "Inspect " + id);

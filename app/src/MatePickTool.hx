@@ -60,7 +60,7 @@ class MatePickTool {
       var status = session.assemblyMateStatus();
       message = status == null ? "Mate added" : status;
     } catch (error:Dynamic) {
-      message = "Could not add the mate: " + Std.string(error);
+      message = "Could not add the mate: " + '$error';
     }
   }
 }

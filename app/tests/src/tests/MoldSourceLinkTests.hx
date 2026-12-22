@@ -97,6 +97,6 @@ import materia.project.SceneArtifact;
       throw error;
     }
     session.dispose();
-    Sys.println("Mold source links: " + checks + " checks passed");
+    println("Mold source links: " + checks + " checks passed");
   }
 }

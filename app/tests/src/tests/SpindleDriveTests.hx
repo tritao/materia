@@ -87,7 +87,7 @@ class SpindleDriveTests {
     reject(() -> {
       SpindleDriveBinding.resolve(named, 0);
     }, "Speed and direction keep the shared-name rule");
-    Sys.println('Spindle drive: $checks checks passed');
+    println('Spindle drive: $checks checks passed');
   }
 
   static function checkLowering(spindle:SpindleDriveBinding):Void {

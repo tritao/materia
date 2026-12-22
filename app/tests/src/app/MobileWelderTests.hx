@@ -136,7 +136,7 @@ import robotkit.world.RobotWorld;
       if (!welder.reading().touch || tip.sub(actual).norm() > 0.0001 || wireGap >= 0 || planner.violation(q)
         == null)
         throw "The CAD-derived physical wire-contact posture must be rejected by the matching CAD wire envelope";
-      Sys.println('mobile wire-clearance posture: ${tip.sub(actual).norm()} m sensor/FK error; wire gap $wireGap m; physical touch rejected');
+      println('mobile wire-clearance posture: ${tip.sub(actual).norm()} m sensor/FK error; wire gap $wireGap m; physical touch rejected');
     } catch (error:Dynamic) {
       simulation.clear();
       session.dispose();
@@ -197,7 +197,7 @@ import robotkit.world.RobotWorld;
             // placeRobotBase applies on the next owner tick. Publish the displaced plant before planning its clearance world.
             simulation.activeSession().step();
             injected = true;
-            Sys.println('mobile contact registration ($backend): injected ${boundary ? "20 mm/2 degree boundary" : "parking error"}');
+            println('mobile contact registration ($backend): injected ${boundary ? "20 mm/2 degree boundary" : "parking error"}');
           }
           simulation.step();
           var failure = mission.failure;
@@ -244,7 +244,7 @@ import robotkit.world.RobotWorld;
                 probeProgress = progress;
                 var search = registration.probe.search;
                 var speed = search == null ? "" : ' at ${search.search.speed} m/s';
-                Sys.println('mobile contact registration ($backend): probe $progress at ${simulation.activeSession().simulationTime()} s$speed');
+                println('mobile contact registration ($backend): probe $progress at ${simulation.activeSession().simulationTime()} s$speed');
                 if (boundary && registration.probe.contact != null && sequence.activeStage() != null) {
                   var stage:processkit.perception.ContactRegistrationSequence.ContactRegistrationStage =
                     cast sequence.activeStage();
@@ -257,13 +257,13 @@ import robotkit.world.RobotWorld;
                   var point =
                     actualWork.inverse()
                     .transformPointVec(observedRoot.transformPointVec(cast registration.probe.contact));
-                  Sys.println('mobile boundary contact: ${point.toArray().join(",")}; plane residual ${stage.normal.dot(point) - stage.offset} m');
+                  println('mobile boundary contact: ${point.toArray().join(",")}; plane residual ${stage.normal.dot(point) - stage.offset} m');
                 }
               }
             }
             var reading = welder.reading();
             if (reading.arc) throw "Contact registration establishes an arc";
-            if (reading.touch && registration != null && Std.string(registration.probe.phase) == "Approaching") {
+            if (reading.touch && registration != null && '${registration.probe.phase}' == "Approaching") {
               var snapshot = mission.robot.robot.snapshot();
               var planner = registration.probe.planner;
               var joints = [for (index in planner.arm.jointIndices()) snapshot.positions.get(index)];
@@ -276,7 +276,7 @@ import robotkit.world.RobotWorld;
             }
             if (reading.touch && !touching) {
               touchEpisodes++;
-              Sys.println('mobile contact registration ($backend): touch $touchEpisodes at ${simulation.activeSession().simulationTime()} s');
+              println('mobile contact registration ($backend): touch $touchEpisodes at ${simulation.activeSession().simulationTime()} s');
             }
             touching = reading.touch;
           }
@@ -292,7 +292,7 @@ import robotkit.world.RobotWorld;
             || power.battery.supplyAvailable || welder.supplyReady || welder.reading().arc || welder.reading().powerW
             > 0)
             throw 'Mobile voltage cutoff ($backend) did not shut down the established arc and report its restart failure';
-          Sys.println('mobile voltage cutoff ($backend): ${state.voltageVolts} V, '
+          println('mobile voltage cutoff ($backend): ${state.voltageVolts} V, '
             + '${state.remainingEnergyWattHours} Wh remaining; arc off, restart failure observed');
           simulation.clear();
           session.dispose();
@@ -332,7 +332,7 @@ import robotkit.world.RobotWorld;
         var beads:WeldBeads = cast processkit.session.MissionSessionProvider.beads(simulation);
         for (entry in beads.beads) if (Math.abs(entry.bead.meanLeg(0.3, 0.7) - entry.weld.legSize) > 0.0005
           || entry.bead.gaps() > 0) throw "Registered mobile weld has a wrong leg or gap";
-        Sys.println('mobile contact registration ($backend): $touchEpisodes touch episodes, '
+        println('mobile contact registration ($backend): $touchEpisodes touch episodes, '
           + '${error * 1000} mm seam-frame error, ${worstTipError * 1000} mm tip error; first weld passes');
       } catch (error:Dynamic) {
         simulation.clear();
@@ -416,7 +416,7 @@ import robotkit.world.RobotWorld;
           mission.jointMove({kind: "moveJoints", at: tool.contact, joints: [{joint: "robot/arm/j1", position: 0.0}]}));
         if (Math.abs(mission.robot.robot.snapshot().positions.get(indices[0]))
           > 0.005) throw "Reacquired joint owner missed its target";
-        Sys.println('mobile joint handoff ($backend): cached owner 0.2 rad, independent owner 0.4 rad, reacquired owner 0 rad');
+        println('mobile joint handoff ($backend): cached owner 0.2 rad, independent owner 0.4 rad, reacquired owner 0 rad');
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();
@@ -513,21 +513,21 @@ import robotkit.world.RobotWorld;
             var newTrips = trips.dockTrips - reportedDockTrips;
             reportedDockTrips = trips.dockTrips;
             limit += 1200 * newTrips;
-            Sys.println('mobile welding ($backend): energy dock trip $reportedDockTrips; mission allowance extended to $limit s');
+            println('mobile welding ($backend): energy dock trip $reportedDockTrips; mission allowance extended to $limit s');
           }
           var energyPhase = mission.energyTransferPhase();
-          var chargeMinute = Std.int(trips.chargeSeconds / 60);
+          var chargeMinute = (trips.chargeSeconds / 60).toInt();
           if (energyPhase == "to-dock" && reportedEnergyPhase != "to-dock") {
             var positions = mission.robot.robot.snapshot().positions;
             for (joint in armJoints) if (Math.abs(positions.get(joint))
               > 0.01) throw 'Energy dock trip ${trips.dockTrips} left the torch outside its ready posture';
-            Sys.println('mobile welding ($backend): torch stowed at the checked ready posture before dock travel');
+            println('mobile welding ($backend): torch stowed at the checked ready posture before dock travel');
           }
           if (energyPhase != "idle" && (energyPhase != reportedEnergyPhase
             || (energyPhase == "charging" && chargeMinute != reportedChargeMinute))) {
             reportedEnergyPhase = energyPhase;
             reportedChargeMinute = chargeMinute;
-            Sys.println('mobile welding ($backend): energy phase $energyPhase at ${simulation.activeSession().simulationTime()} s; '
+            println('mobile welding ($backend): energy phase $energyPhase at ${simulation.activeSession().simulationTime()} s; '
               + '${trips.chargedWattHours} Wh charged in ${trips.chargeSeconds} s');
           }
           var energyProgressAt = simulation.activeSession().simulationTime();
@@ -536,7 +536,7 @@ import robotkit.world.RobotWorld;
             var state = mission.localization.state();
             var pose = state == null ? "unknown"
               : '(${Math.round(state.pose.x * 1000) / 1000},${Math.round(state.pose.y * 1000) / 1000},${Math.round(state.pose.yaw * 1000) / 1000})';
-            Sys.println('mobile welding ($backend): energy progress $energyPhase at ${energyProgressAt} s; '
+            println('mobile welding ($backend): energy progress $energyPhase at ${energyProgressAt} s; '
               + 'nav=${mission.navigating()} replans=${mission.replans()} map=$pose, '
               + '${trips.chargedWattHours} Wh charged in ${trips.chargeSeconds} s');
           }
@@ -546,7 +546,7 @@ import robotkit.world.RobotWorld;
             stepStartedAt = simulation.activeSession().simulationTime();
             stepDockTrips = trips.dockTrips;
             var kind = reportedStep < authored.steps.length ? authored.steps[reportedStep].kind : "done";
-            Sys.println('mobile welding ($backend): step $reportedStep $kind at ${simulation.activeSession().simulationTime()} s');
+            println('mobile welding ($backend): step $reportedStep $kind at ${simulation.activeSession().simulationTime()} s');
             if (kind == "findWork") {
               registrationStart = [for (joint in armJoints) mission.robot.robot.snapshot().positions.get(joint)];
               if (previousStep >= 0 && authored.steps[previousStep].kind == "goTo") {
@@ -566,7 +566,7 @@ import robotkit.world.RobotWorld;
                   > headingLimit)
                   throw 'Station ${reportedStep} parked ${positionError} m / ${headingError} rad from its contact-work envelope '
                     + '(${positionLimit} m / ${headingLimit} rad)';
-                Sys.println('mobile welding ($backend): station ${reportedStep} parked within ${positionError} m / ${headingError} rad');
+                println('mobile welding ($backend): station ${reportedStep} parked within ${positionError} m / ${headingError} rad');
               }
             } else if (kind == "weld" && previousStep >= 0 && authored.steps[previousStep].kind == "findWork") {
               var start:Array<Float> = cast registrationStart;
@@ -574,7 +574,7 @@ import robotkit.world.RobotWorld;
               for (index in 0...armJoints.length) if (Math.abs(positions.get(armJoints[index]) - start[index])
                 > 0.005) throw 'Contact registration changed the planned starting posture at joint ${armJoints[index]}';
               registrationStart = null;
-              Sys.println('mobile welding ($backend): contact registration restored its starting posture');
+              println('mobile welding ($backend): contact registration restored its starting posture');
             }
           }
           if (mission.stepIndex < authored.steps.length && authored.steps[mission.stepIndex].kind == "findWork") {
@@ -586,7 +586,7 @@ import robotkit.world.RobotWorld;
                 '${mission.stepIndex}: ${active.sequence.normals.length + 1}/${active.sequence.index + 1} ${active.probe.phase}';
               if (progress != reportedProbe) {
                 reportedProbe = progress;
-                Sys.println('mobile welding ($backend): probe $progress at ${simulation.activeSession().simulationTime()} s');
+                println('mobile welding ($backend): probe $progress at ${simulation.activeSession().simulationTime()} s');
               }
             }
           }
@@ -706,7 +706,7 @@ import robotkit.world.RobotWorld;
         if (!deratedPack && Math.abs((initialEnergy - finalEnergy) - busEnergy - resistiveEnergy)
           > 0.002) throw 'Full pack energy balance differs from executed bus and resistance losses: '
           + '${initialEnergy - finalEnergy} Wh stored loss, $busEnergy Wh bus, $resistiveEnergy Wh resistance';
-        Sys.println('mobile power ($backend): $busEnergy Wh bus, $resistiveEnergy Wh resistance, '
+        println('mobile power ($backend): $busEnergy Wh bus, $resistiveEnergy Wh resistance, '
           + '$weldEnergy Wh welding AC, $armEnergy Wh arm and $driveEnergy Wh drive mechanical; $finalEnergy Wh remaining');
         var lengths:Array<String> = [], legs:Array<String> = [];
         for (entry in beads.beads) {
@@ -715,10 +715,10 @@ import robotkit.world.RobotWorld;
             || Math.abs(bead.extent() - bead.length) > 0.002 || bead.gaps()
             > 0)
             throw 'Mobile bead ${entry.step}/${entry.segment}: leg ${leg * 1000} mm, extent ${bead.extent() * 1000} mm';
-          legs.push(Std.string(Math.round(leg * 10000) / 10));
-          lengths.push(Std.string(Math.round(bead.extent() * 10000) / 10));
+          legs.push('${Math.round(leg * 10000) / 10}');
+          lengths.push('${Math.round(bead.extent() * 10000) / 10}');
         }
-        Sys.println('mobile welding ($backend): $stations stations, $seamCount seams, ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s; legs ${legs.join("/")} mm, lengths ${lengths.join("/")} mm, clear stow; energy ${trips.dockTrips} dock trips, ${Math.round(trips.chargedWattHours * 10) / 10} Wh in ${Math.round(trips.chargeSeconds * 10) / 10} s');
+        println('mobile welding ($backend): $stations stations, $seamCount seams, ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s; legs ${legs.join("/")} mm, lengths ${lengths.join("/")} mm, clear stow; energy ${trips.dockTrips} dock trips, ${Math.round(trips.chargedWattHours * 10) / 10} Wh in ${Math.round(trips.chargeSeconds * 10) / 10} s');
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();
@@ -765,7 +765,7 @@ import robotkit.world.RobotWorld;
             > 1e-3) throw 'Carried welding equipment ${item.id} does not follow the chassis';
         }
         base.stop();
-        Sys.println('mobile welder ($backend): ${Math.round(dx * 1000)} mm in $travel s; battery and source follow chassis');
+        println('mobile welder ($backend): ${Math.round(dx * 1000)} mm in $travel s; battery and source follow chassis');
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();
@@ -843,7 +843,7 @@ import robotkit.world.RobotWorld;
         var workpiece = step.frame;
         if (blocked == null || (blocked.a != workpiece && blocked.b != workpiece))
           throw "External workpiece collision is missing from the weld planner";
-        Sys.println('mobile weld frames ($backend): CAD centre restored, 12/-8 mm live displacement follows motion and bead');
+        println('mobile weld frames ($backend): CAD centre restored, 12/-8 mm live displacement follows motion and bead');
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();

@@ -128,8 +128,8 @@ class SketchDraftCodec {
           if (second == null || third == null) throw "arc sketch entity needs start and end points";
           sketch.addEntity(SketchEntity.arc(id, first, second, third, clockwise, construction));
         case "spline":
-          var controls:Array<String> = [for (control in arrayField(record, "controls")) Std.string(control)];
-          sketch.addEntity(SketchEntity.spline(id, controls, Std.int(numberField(record, "degree")), construction));
+          var controls:Array<String> = [for (control in arrayField(record, "controls")) '$control'];
+          sketch.addEntity(SketchEntity.spline(id, controls, numberField(record, "degree").toInt(), construction));
         case "conic":
           var conicEnd = optionalString(record, "third");
           if (second == null || conicEnd == null) throw "conic sketch entity needs an apex and an end point";
@@ -176,7 +176,7 @@ class SketchDraftCodec {
 
   static function stringField(value:Dynamic, name:String):String {
     var data = requiredField(value, name);
-    if (!Std.isOfType(data, String)) throw "sketch draft field must be text: " + name;
+    if (!(data is String)) throw "sketch draft field must be text: " + name;
     var result:String = cast data;
     if (result.length == 0 || result.length > 1024 || containsNul(result)) throw "invalid sketch draft text: " + name;
     return result;
@@ -196,7 +196,7 @@ class SketchDraftCodec {
   }
 
   static function numberValue(value:Dynamic):Float {
-    if (!Std.isOfType(value, Float) && !Std.isOfType(value, Int)) throw "sketch draft value must be numeric";
+    if (!(value is Float) && !(value is Int)) throw "sketch draft value must be numeric";
     var result:Float = cast value;
     if (!Math.isFinite(result)) throw "sketch draft value must be finite";
     return result;
@@ -204,7 +204,7 @@ class SketchDraftCodec {
 
   static function integerField(value:Dynamic, name:String):Int {
     var data = requiredField(value, name);
-    if (!Std.isOfType(data, Int)) throw "sketch draft field must be an integer: " + name;
+    if (!(data is Int)) throw "sketch draft field must be an integer: " + name;
     return cast data;
   }
 
@@ -216,13 +216,13 @@ class SketchDraftCodec {
 
   static function boolField(value:Dynamic, name:String):Bool {
     var data = requiredField(value, name);
-    if (!Std.isOfType(data, Bool)) throw "sketch draft field must be boolean: " + name;
+    if (!(data is Bool)) throw "sketch draft field must be boolean: " + name;
     return cast data;
   }
 
   static function arrayField(value:Dynamic, name:String, ?exact:Int):Array<Dynamic> {
     var data = requiredField(value, name);
-    if (!Std.isOfType(data, Array)) throw "sketch draft field must be an array: " + name;
+    if (!(data is Array)) throw "sketch draft field must be an array: " + name;
     var result:Array<Dynamic> = cast data;
     if (result.length > MAX_ITEMS
       || (exact != null && result.length != exact)) throw "invalid sketch draft array length: " + name;

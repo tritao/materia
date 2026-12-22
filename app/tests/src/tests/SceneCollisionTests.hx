@@ -40,10 +40,10 @@ import nativekit.scene.Transform;
   public static function main():Int {
     try {
       run();
-      Sys.println("Scene collision tests passed");
+      println("Scene collision tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Scene collision tests failed: $error');
+      println('Scene collision tests failed: $error');
       return 1;
     }
   }
@@ -153,7 +153,7 @@ import nativekit.scene.Transform;
 
   /** CL8b in the editor: the setting turns it on and off, and a simulation hides it. */
   static function editor():Void {
-    var directory = "build/collision-ui-test-" + Std.string(Sys.time());
+    var directory = "build/collision-ui-test-" + '${std.time.Clock.unixTime()}';
     std.fs.Files.createDirectory(directory).unwrap();
     var app = new ReferenceEditorApp(null, directory + "/workspace.json");
     var ids:Array<String> = [];

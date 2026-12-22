@@ -74,7 +74,7 @@ class ProjectDocumentTests {
       "global redo reapplies BIM creation and the inspector edit in order");
 
     if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
-    var path = "build/project-document-" + Std.random(100000000) + ".materia.json";
+    var path = "build/project-document-" + std.random.Random.fromEntropy().int(100000000) + ".materia.json";
     session.save(path);
     check(!session.isDirty(), "one project save marks all owned state clean");
     check(session.document.undo(), "project history remains undoable after save");

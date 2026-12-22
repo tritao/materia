@@ -108,7 +108,7 @@ import haxeon.ui.core.UiContext;
       fonts.dispose();
       throw error;
     }
-    Sys.println('Document path: $checks checks passed');
+    println('Document path: $checks checks passed');
     return 0;
   }
 }

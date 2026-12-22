@@ -8,7 +8,7 @@ package tests;
     for (value in values) sum += value;
     return sum / values.length;
   }
-  public static function main():Int return run(Sys.args());
+  public static function main():Int return run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Int {
     var id:Null<String> = null, document:Null<String> = null;
@@ -29,26 +29,33 @@ package tests;
       else if (arg == "--shaded") shaded = true;
       else if (arg.startsWith("--section-mode=")) sectionMode = arg.substr(15);
       else if (arg.startsWith("--hide-occurrence=")) hide.push(arg.substr(18));
-      else if (arg.startsWith("--camera-yaw=")) yaw = Std.parseFloat(arg.substr(13));
-      else if (arg.startsWith("--camera-pitch=")) pitch = Std.parseFloat(arg.substr(15));
+      else if (arg.startsWith("--camera-yaw=")) yaw = Float.parse(arg.substr(13).trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--camera-pitch=")) pitch = Float.parse(arg.substr(15).trim()).unwrapOr(Math.NaN);
       else if (arg.startsWith("--view=")) id = arg.substr(7);
-      else if (arg.startsWith("--explode=")) explode = Std.parseFloat(arg.substr(10));
-      else if (arg.startsWith("--distance-scale=")) distanceScale = Std.parseFloat(arg.substr(17));
+      else if (arg.startsWith("--explode=")) explode = Float.parse(arg.substr(10).trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--distance-scale=")) distanceScale =
+        Float.parse(arg.substr(17).trim()).unwrapOr(Math.NaN);
       else if (arg.startsWith("--section-drag=")) {
-        var count = Std.parseInt(arg.substr(15));
+        var count = (switch Int.parse(arg.substr(15).trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
         if (count == null || count < 1) throw "Invalid section drag frame count";
         dragFrames = count;
       } else if (arg.startsWith("--edit-offset=")) editOffset = arg.substr(14);
       else if (arg.startsWith("--procedure=")) procedure = arg.substr(12);
       else if (arg.startsWith("--step=")) {
-        var parsed = Std.parseInt(arg.substr(7));
+        var parsed = (switch Int.parse(arg.substr(7).trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
         if (parsed == null || parsed < 0) throw "Invalid procedure step";
         step = parsed;
       } else launch.push(arg);
     }
     if (id == null) throw "PresentationCapture requires --view=ID and editor launch arguments";
     if (sectionMode != "none" && sectionMode != "caps" && sectionMode != "contours") throw "Invalid section mode";
-    Sys.putEnv("NK_SCENE_SECTION_CONTOURS", sectionMode == "caps" ? "0" : "1");
+    std.process.Environment.setVariable("NK_SCENE_SECTION_CONTOURS", sectionMode == "caps" ? "0" : "1");
     var live = app.Main.open(launch), selected = false;
     while (live.tick()) {
       var editor = app.Main.liveEditor;
@@ -64,7 +71,7 @@ package tests;
           var presentation = viewport.presentation;
           if (presentation == null) throw "Missing presentation";
           var selectedView = presentation.record.views.filter(view -> view.id == id)[0];
-          Sys.println("capture-visibility " + materia.project.CanonicalJson.write(selectedView.visibility));
+          println("capture-visibility " + materia.project.CanonicalJson.write(selectedView.visibility));
           for (occurrence in hide) selectedView.visibility.push({
             select: {occurrence: occurrence, subtree: false},
             mode: Hidden
@@ -86,7 +93,7 @@ package tests;
             || Math.isFinite(pitch)) viewport.camera.setAngle(Math.isFinite(yaw) ? yaw : viewport.camera.yaw,
             Math.isFinite(pitch) ? pitch : viewport.camera.pitch);
           viewport.fitCameraClipRange();
-          Sys.println("capture-camera " + materia.project.CanonicalJson.write({
+          println("capture-camera " + materia.project.CanonicalJson.write({
             eye: viewport.camera.eyePosition(),
             direction: viewport.camera.viewDirection(),
             near: viewport.camera.clipNear,
@@ -128,7 +135,7 @@ package tests;
           paintSamples.push(metrics.customPaintSeconds * 1000);
           submitSamples.push(metrics.submitSeconds * 1000);
           nativeSamples.push(metrics.nativeRenderSeconds * 1000);
-          Sys.println("section-drag-frame " + materia.project.CanonicalJson.write({
+          println("section-drag-frame " + materia.project.CanonicalJson.write({
             tick: dragTick - 8,
             uiFrame: metrics.frameNumber,
             sampledAtSeconds: now,
@@ -154,7 +161,7 @@ package tests;
           dragSamples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
           var sum = 0.0;
           for (ms in dragSamples) sum += ms;
-          Sys.println("section-drag " + materia.project.CanonicalJson.write({
+          println("section-drag " + materia.project.CanonicalJson.write({
             view: id,
             mode: sectionMode,
             frames: dragSamples.length,
@@ -163,7 +170,7 @@ package tests;
             submitMeanMs: mean(submitSamples),
             nativeRenderMeanMs: mean(nativeSamples),
             meanMs: sum / dragSamples.length,
-            p95Ms: dragSamples[Std.int(dragSamples.length * 0.95)],
+            p95Ms: dragSamples[(dragSamples.length * 0.95).toInt()],
             maxMs: dragSamples[dragSamples.length - 1]
           }));
         }

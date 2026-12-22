@@ -52,9 +52,10 @@ class PresentationExportInvariantTests {
       std.fs.Files.writeText(bomPath, materia.project.CanonicalJson.write(assembly.billOfMaterials().lines())).unwrap();
       return std.fs.Files.readText(bomPath).unwrap();
     }
-    var oldEpoch = Sys.getEnv("SOURCE_DATE_EPOCH");
-    Sys.putEnv("SOURCE_DATE_EPOCH", "0");
-    function restore():Void Sys.putEnv("SOURCE_DATE_EPOCH", oldEpoch == null ? "" : oldEpoch);
+    var oldEpoch = std.process.Environment.variable("SOURCE_DATE_EPOCH");
+    std.process.Environment.setVariable("SOURCE_DATE_EPOCH", "0");
+    function restore():Void if (oldEpoch == null) std.process.Environment.removeVariable("SOURCE_DATE_EPOCH")
+      else std.process.Environment.setVariable("SOURCE_DATE_EPOCH", oldEpoch);
     try {
       viewport.resetPresentation();
       var baseline = exportStep(), bom = exportBom();
@@ -82,14 +83,14 @@ class PresentationExportInvariantTests {
           controller.next(false);
         }
       }
-      Sys.putEnv("SOURCE_DATE_EPOCH", "invalid");
+      std.process.Environment.setVariable("SOURCE_DATE_EPOCH", "invalid");
       var rejected = false;
       try exportStep() catch (_:Dynamic) rejected = true;
       check(rejected && std.fs.Files.read(stepPath).unwrap().compare(baseline) == 0,
         "An invalid timestamp is rejected before changing an existing export");
       restore();
       viewport.resetPresentation();
-      Sys.println('Presentation exports: $checks checks passed');
+      println('Presentation exports: $checks checks passed');
     } catch (error:Dynamic) {
       restore();
       throw error;

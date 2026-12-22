@@ -140,7 +140,7 @@ class CadPlateModel implements CadSessionModel {
     var result:Array<String> = [];
     for (feature in features) {
       var obj = feature.asObject();
-      result.push(obj == null ? "null" : Std.string(obj.string("type")));
+      result.push(obj == null ? "null" : '${obj.string("type")}');
     }
     return result;
   }
@@ -245,24 +245,24 @@ class CadPlateModel implements CadSessionModel {
       -values.width * 500.0,
       -values.height * 500.0,
       -values.thickness * 500.0));
-    var tessellationStarted = Sys.time();
+    var tessellationStarted = std.time.Clock.unixTime();
     var mesh:cadkit.Mesh;
     try {
       mesh = centred.tessellate(preview == true ? 0.5 : 0.1, preview == true ? 0.75 : 0.35);
-      lastTessellationSeconds = Sys.time() - tessellationStarted;
+      lastTessellationSeconds = std.time.Clock.unixTime() - tessellationStarted;
     } catch (error:Dynamic) {
-      lastTessellationSeconds = Sys.time() - tessellationStarted;
+      lastTessellationSeconds = std.time.Clock.unixTime() - tessellationStarted;
       centred.close();
       throw error;
     }
-    var conversionStarted = Sys.time();
+    var conversionStarted = std.time.Clock.unixTime();
     try {
       var result = CadSceneGeometry.fromMesh(mesh, source);
-      lastGeometryConversionSeconds = Sys.time() - conversionStarted;
+      lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       centred.close();
       return result;
     } catch (error:Dynamic) {
-      lastGeometryConversionSeconds = Sys.time() - conversionStarted;
+      lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       centred.close();
       throw error;
     }

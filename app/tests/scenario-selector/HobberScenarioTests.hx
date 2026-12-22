@@ -84,7 +84,7 @@ class HobberScenarioTests {
     }
     fonts.dispose();
     runtime.dispose();
-    Sys.println("PASS: scenario selection fits wide/narrow panes in both themes, supports keyboard input and preserves playback locks");
+    println("PASS: scenario selection fits wide/narrow panes in both themes, supports keyboard input and preserves playback locks");
     return 0;
   }
 }

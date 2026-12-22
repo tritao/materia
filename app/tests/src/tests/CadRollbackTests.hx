@@ -44,6 +44,6 @@ class CadRollbackTests {
       throw error;
     }
     session.close();
-    Sys.println("CAD rollback: " + checks + " checks passed");
+    println("CAD rollback: " + checks + " checks passed");
   }
 }

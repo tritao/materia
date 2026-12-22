@@ -18,10 +18,10 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
   public static function main():Int {
     try {
       run();
-      Sys.println("Sketch panel tests passed");
+      println("Sketch panel tests passed");
       return 0;
     } catch (error:Dynamic) {
-      Sys.println('Sketch panel tests failed: $error');
+      println('Sketch panel tests failed: $error');
       return 1;
     }
   }

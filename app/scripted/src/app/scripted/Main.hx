@@ -13,7 +13,9 @@ import std.json.JsonValue;
 /** Headless evaluator/validator/instantiator for the same registered setups Materia opens. */
 class Main {
   static function main():Int {
-    var args = Sys.args(), verify = args.indexOf("--verify") >= 0, reference = TwoRobotSetupScript.REFERENCE;
+    var args = std.process.Environment.arguments(),
+      verify = args.indexOf("--verify") >= 0,
+      reference = TwoRobotSetupScript.REFERENCE;
     for (arg in args) if (arg != "--verify") reference = arg;
     var ownership:Null<ScriptOwnership> = null, world:Null<RobotWorld> = null;
     var simulation:Null<ApplicationSimulation> = null;
@@ -45,7 +47,7 @@ class Main {
       if (!simulation.rebuild(setup.sensors, setup.scene)) {
         throw simulation.error != null ? simulation.error : "Simulation rebuild failed";
       }
-      Sys.println(Json.print(JsonValue.Object(JsonObject.of([
+      println(Json.print(JsonValue.Object(JsonObject.of([
         new JsonField("reference", JsonValue.Text(reference)),
         new JsonField("version", JsonValue.Integer(Int64.ofInt(ownership.configurationVersion))),
         new JsonField("robots",
@@ -64,7 +66,7 @@ class Main {
       if (simulation != null) simulation.dispose();
       if (world != null) world.close();
       if (ownership != null) ownership.dispose();
-      Sys.stderr().writeString("Scripted setup failed: " + Std.string(error) + "\n");
+      _ = std.io.Stdio.stderr().writeText("Scripted setup failed: " + '$error' + "\n");
       return 1;
     }
   }

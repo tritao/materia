@@ -16,7 +16,7 @@ import std.json.Json;
 class SceneDocumentTests {
   public static function main():Void {
     run();
-    Sys.println("Scene document tests passed");
+    println("Scene document tests passed");
   }
 
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
@@ -40,7 +40,7 @@ class SceneDocumentTests {
   }
 
   public static function run():Void {
-    var directory = "build/document-tests-" + Std.random(100000000);
+    var directory = "build/document-tests-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
     var first = directory + "/scene.materia.json";
     var second = directory + "/copy.materia.json";
@@ -303,7 +303,7 @@ class SceneDocumentTests {
       std.fs.Files.delete(bad).unwrap();
       std.fs.Files.delete(codeOwned).unwrap();
       std.fs.Files.delete(directory).unwrap();
-      Sys.println("Scene document tests passed");
+      println("Scene document tests passed");
     } catch (error:Dynamic) {
       session.dispose();
       throw error;

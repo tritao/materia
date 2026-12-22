@@ -179,7 +179,7 @@ class ViewportAnnotationsTests {
     viewport.dispose();
     scene.dispose();
     fonts.dispose();
-    Sys.println('Viewport annotations: $assertions assertions passed');
+    println('Viewport annotations: $assertions assertions passed');
     return 0;
   }
 }

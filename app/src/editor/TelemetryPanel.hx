@@ -56,7 +56,7 @@ class TelemetryPanel {
     var physics = new Keyed("physics-revision", new LiveText("physics", () -> {
       var snapshot = frame();
       return snapshot == null ? "Physics snapshot unavailable"
-        : "Physics step " + snapshot.revision + " · time " + Std.string(snapshot.simulationTime) + " s";
+        : "Physics step " + snapshot.revision + " · time " + '${snapshot.simulationTime}' + " s";
     }));
     var workers = new Keyed("workers", new TrackedScope("worker-structure", () -> {
       var groups:Array<Keyed> = [];
@@ -96,7 +96,7 @@ class TelemetryPanel {
                 rows.push(new Keyed("robot-" + robot, new LiveText("separation", () -> {
                   var current = workerSignals();
                   var distance = current == null ? null : current.separation.get(robot);
-                  return robot + " separation: " + Std.string(distance) + " m";
+                  return robot + " separation: " + '$distance' + " m";
                 })));
               }
               var groupStyle = new LayoutStyle();
@@ -116,7 +116,7 @@ class TelemetryPanel {
     var step = worker == null ? null : worker.currentStep();
     var failure = worker == null ? null : worker.currentJobFailure();
     var warnings = WorkforceSessionProvider.warnings(simulation, id);
-    return id + " · step " + (step == null ? "done" : Std.string(step + 1)) + (failure
+    return id + " · step " + (step == null ? "done" : '${step + 1}') + (failure
       == null ? "" : " · " + failure) + (warnings.length == 0 ? "" : " · " + warnings.join("; "));
   }
 

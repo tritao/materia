@@ -23,7 +23,7 @@ class StockCutEvidence {
   }
 
   public static function finished(cnc:CncProgramPlayer, index:Int):Void {
-    var folder = Sys.getEnv("MATERIA_TEST_STOCK_TRACE");
+    var folder = std.process.Environment.variable("MATERIA_TEST_STOCK_TRACE");
     if (folder == null) return;
     if (index < 0 || index >= cnc.completedStocks.length || index >= cnc.allStocks.length)
       throw "Finished-cut evidence lost its matching machining stock";
@@ -62,7 +62,7 @@ class StockCutEvidence {
         default:
           throw "Measured cutter history contains an unsupported curved segment";
       }
-      moves.push({tool: move.tool.number, kind: Std.string(move.kind), op: move.opIndex, from: from, to: to});
+      moves.push({tool: move.tool.number, kind: '${move.kind}', op: move.opIndex, from: from, to: to});
     }
     var lattice = cut.stock.lattice;
     std.fs.Files.writeText(path, std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

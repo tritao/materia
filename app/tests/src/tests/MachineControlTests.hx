@@ -457,23 +457,23 @@ import materia.assembly.AssemblyFrames;
         var edit = session.beginAssemblyJointEdit(axis.id);
         for (i in 0...110) {
           var value = low + (high - low) * (i % 20) / 19;
-          var began = Sys.time();
+          var began = std.time.Clock.unixTime();
           edit.update(MachineControlModel.nativePosition(session, axis.id, value, true));
-          var updated = Sys.time();
+          var updated = std.time.Clock.unixTime();
           editor.ui.submit(panelView(panel, editor), frame);
           if (i >= 10) {
             samples.push((updated - began) * 1000);
-            layouts.push((Sys.time() - began) * 1000);
+            layouts.push((std.time.Clock.unixTime() - began) * 1000);
           }
         }
         edit.cancel();
         samples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
         layouts.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
-        var began = Sys.time();
+        var began = std.time.Clock.unixTime();
         MachineControlModel.set(session, axis.id, high, true);
         editor.documentChanged();
         editor.ui.submit(panelView(panel, editor), frame);
-        var apply = (Sys.time() - began) * 1000;
+        var apply = (std.time.Clock.unixTime() - began) * 1000;
         session.document.undo();
         trace('Machine response ${axis.id}: preview median=${samples[50]}ms p95=${samples[95]}ms max=${samples[99]}ms; including panel layout p95=${layouts[95]}ms; numeric apply and layout=${apply}ms');
       }
@@ -579,7 +579,7 @@ import materia.assembly.AssemblyFrames;
         }
         var fixed = nativePose(session.scene, "spindle/spindle");
         for (i in 0...16) near(fixed[i], housing[i], "spindle housing remains stationary");
-        Sys.println('Spindle view: ${test.id}=${axis.value}${axis.unit}; native transforms updated for ${test.parts.join(", ")}');
+        println('Spindle view: ${test.id}=${axis.value}${axis.unit}; native transforms updated for ${test.parts.join(", ")}');
         session.document.undo();
         for (i in 0...test.parts.length) {
           var restored = nativePose(session.scene, "spindle/" + test.parts[i]);
@@ -595,7 +595,7 @@ import materia.assembly.AssemblyFrames;
       check(!viewport.sectionActive(), "Machine pane closes inspection");
       editor.dispose();
       fonts.dispose();
-      Sys.println('Spindle view: $checks checks passed');
+      println('Spindle view: $checks checks passed');
     } catch (error:Dynamic) {
       editor.dispose();
       fonts.dispose();
@@ -717,7 +717,7 @@ import materia.assembly.AssemblyFrames;
     }
   }
   public static function main():Int {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     if (args.length == 2 && args[0] == "--responsiveness") {
       responsiveness(args[1]);
       return 0;

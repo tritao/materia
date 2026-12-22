@@ -138,7 +138,7 @@ class ManipulatorProjectTests {
       "a free part leaves the assembly robot without its mass or its link");
     var message = "";
     try AssemblySimulationBridge.toRobotModel(definition,
-      physical, null, ["turret"]) catch (error:Dynamic) message = Std.string(error);
+      physical, null, ["turret"]) catch (error:Dynamic) message = '$error';
     check(message.indexOf("cannot be joined") >= 0, "a joined part cannot be freed: " + message);
   }
 
@@ -191,9 +191,9 @@ class ManipulatorProjectTests {
           throw 'Cobot $size self collision: links ${contact.linkIndex}, ${contact.otherLink}, ${contact.distance} m';
       }
       check(mission.completed >= 3, 'cobot $size completes its motion: ${mission.completed} steps');
-      Sys.println('cobot $size peaks rad: $peak');
+      println('cobot $size peaks rad: $peak');
       check(worst < 0.001, 'cobot $size joint tracking below 1 mrad, got $worst rad');
-      Sys.println('cobot $size: ${simulation.activeSession().simulationTime()} s, peak joint tracking ${worst * 1000} mrad, $ticks ticks');
+      println('cobot $size: ${simulation.activeSession().simulationTime()} s, peak joint tracking ${worst * 1000} mrad, $ticks ticks');
       simulation.dispose();
       session.dispose();
     }
@@ -263,7 +263,7 @@ class ManipulatorProjectTests {
       }
       check(mission.statusLabel() == "Waiting for home switches", "picker explains its startup wait");
       if (paced) simulation.start();
-      var lastReport = Sys.time();
+      var lastReport = std.time.Clock.unixTime();
       var homingPhases = new Map<String, Float>();
       var lastDone = 0, placed = 0, ticks = 0;
       var bytes = 0.0, measuredTicks = 0;
@@ -293,10 +293,10 @@ class ManipulatorProjectTests {
         var priorPlan = motion.executor.plan;
         if (paced) {
           simulation.runTicks(1);
-          Sys.sleep(simulation.timestep);
-          if (Sys.time() - lastReport >= 5) {
-            lastReport = Sys.time();
-            Sys.println('picker realtime: t=${simulation.activeSession().simulationTime()} completed=${mission.completed} homing=${mission.homingSeconds} status=${mission.statusLabel(true)} failure=${mission.failure}');
+          std.time.Clock.sleep(simulation.timestep);
+          if (std.time.Clock.unixTime() - lastReport >= 5) {
+            lastReport = std.time.Clock.unixTime();
+            println('picker realtime: t=${simulation.activeSession().simulationTime()} completed=${mission.completed} homing=${mission.homingSeconds} status=${mission.statusLabel(true)} failure=${mission.failure}');
           }
         } else simulation.step();
         var currentHandling = handlingRunner(mission, handlingChannel);
@@ -310,7 +310,7 @@ class ManipulatorProjectTests {
               "Unknown-origin startup outside the coordinate search window faults safely: " + mission.failure);
             simulation.clear();
             session.dispose();
-            Sys.println("picker unreferenced startup: bounded search refusal passed");
+            println("picker unreferenced startup: bounded search refusal passed");
             return;
           }
           throw 'gantry picker mission: ${mission.failure}; time=${simulation.activeSession().simulationTime()} names=${mission.robot.robot.description().joints} offsets=${[for (joint in 0...failed.q.length) mission.robot.runtime.referenceOffset(joint)]} q=${failed.q.toArray()} setpoint=${mission.robot.robot.snapshot().setpointPositions.toArray()}';
@@ -356,7 +356,7 @@ class ManipulatorProjectTests {
               var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
               var hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
               var points = hull.shape.convexVertices();
-              for (vertex in 0...Std.int(points.length / 3)) {
+              for (vertex in 0...(points.length / 3).toInt()) {
                 var point = rotateVector(points[vertex * 3],
                   points[vertex * 3 + 1],
                   points[vertex * 3 + 2],
@@ -369,7 +369,7 @@ class ManipulatorProjectTests {
               var point = [contact.position.x, contact.position.y, contact.position.z];
               var near = true;
               for (axis in 0...3) if (point[axis] < lo[axis] - 0.002 || point[axis] > hi[axis] + 0.002) near = false;
-              if (near) Sys.println("picker contact candidate: "
+              if (near) println("picker contact candidate: "
                 + hull.shape.name + "; bounds=" + lo.join(",") + " / " + hi.join(","));
             }
           }
@@ -396,7 +396,7 @@ class ManipulatorProjectTests {
           for (_ in 0...50) {
             if (paced) {
               simulation.runTicks(1);
-              Sys.sleep(simulation.timestep);
+              std.time.Clock.sleep(simulation.timestep);
             } else simulation.step();
           }
           var at = step.at;
@@ -432,8 +432,8 @@ class ManipulatorProjectTests {
         "picker allocates below its assumed 200 KB execution-tick budget");
       var phaseNames = [for (key in homingPhases.keys()) key];
       std.Comparison.sort(phaseNames);
-      for (key in phaseNames) Sys.println("picker homing " + key + ": " + homingPhases.get(key) + " s");
-      Sys.println((yaw ? "gantry C-head yaw picker mission: " : "gantry picker mission: ")
+      for (key in phaseNames) println("picker homing " + key + ": " + homingPhases.get(key) + " s");
+      println((yaw ? "gantry C-head yaw picker mission: " : "gantry picker mission: ")
         + simulation.activeSession().simulationTime() + " s, six cartons; homing " + mission.homingSeconds
         + " s; " + Math.round(bytes / measuredTicks) + " bytes per execution tick; " + planned + " plans, no stalls");
       simulation.clear();
@@ -542,7 +542,7 @@ class ManipulatorProjectTests {
           }
         }
         check(group.numericSolveCount() == before, "Cartesian analytic branches use no numeric pose solves");
-        Sys.println('Authored ${fixture.example}/${fixture.file}: ${analytic.family()} 200 round trips and 30 combined native sets passed');
+        println('Authored ${fixture.example}/${fixture.file}: ${analytic.family()} 200 round trips and 30 combined native sets passed');
       } catch (error:Dynamic) {
         simulation.dispose();
         session.dispose();
@@ -616,7 +616,7 @@ class ManipulatorProjectTests {
           check(found, 'authored Cobot $size original branch at sample $sample');
         }
         check(group.numericSolveCount() == before, "authored Cobot analytic checks use no numeric IK");
-        Sys.println('Authored Cobot $size: 200 analytic round trips and 60 combined native sets passed');
+        println('Authored Cobot $size: 200 analytic round trips and 60 combined native sets passed');
       } catch (error:Dynamic) {
         simulation.dispose();
         session.dispose();
@@ -662,7 +662,7 @@ class ManipulatorProjectTests {
         at = frame.compose(spatialkit.Transform3.fromArrays(joint.childFramePosition,
           joint.childFrameRotation).inverse());
       }
-      Sys.println("Authored RobotArm joint geometry " + materia.project.CanonicalJson.write(geometry));
+      println("Authored RobotArm joint geometry " + materia.project.CanonicalJson.write(geometry));
       var analytic = new motionkit.robot.EaikKinematics(arm);
       var tolerance = new motionkit.kinematics.IkTolerance(1e-6, 1e-6);
       for (sample in 0...100) {
@@ -683,7 +683,7 @@ class ManipulatorProjectTests {
           2)) < 1e-6,
           "authored RobotArm analytic FK matches model FK");
       }
-      Sys.println("Authored MachineKit RobotArm: 100 analytic round trips passed");
+      println("Authored MachineKit RobotArm: 100 analytic round trips passed");
     } catch (error:Dynamic) {
       simulation.dispose();
       session.dispose();
@@ -932,10 +932,10 @@ class ManipulatorProjectTests {
       lift = Math.max(lift, pose("project:workpiece").position[2] - startWork[2]);
       if (mission.completed == lastDone) continue;
       var step = steps[lastDone];
-      if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") {
+      if (std.process.Environment.variable("PROCESS_PATH_BENCHMARK") == "1") {
         var handling = handlingRunner(mission, singleHandlingChannel(mission));
         var metrics = handling.motion.planningMetrics();
-        Sys.println("PROCESS_PATH_RUN " + materia.project.CanonicalJson.write({
+        println("PROCESS_PATH_RUN " + materia.project.CanonicalJson.write({
           example: "handling",
           backend: ApplicationSimulation.MUJOCO,
           run: mission.completed,
@@ -965,8 +965,8 @@ class ManipulatorProjectTests {
     check(mission.completed >= steps.length,
       'the arm runs its whole round in two minutes, finished ${mission.completed} steps');
     check(lift > 0.05, 'the workpiece is lifted off its pad (rose at most $lift m)');
-    if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1")
-      Sys.println("PROCESS_PATH_QUALITY " + materia.project.CanonicalJson.write({
+    if (std.process.Environment.variable("PROCESS_PATH_BENCHMARK") == "1")
+      println("PROCESS_PATH_QUALITY " + materia.project.CanonicalJson.write({
         example: "handling",
         backend: ApplicationSimulation.MUJOCO,
         completed: mission.completed,
@@ -1002,7 +1002,7 @@ class ManipulatorProjectTests {
     }
     check(thrice && mission.failure == null, 'the mission picks again after a reset mid-step (${mission.failure})');
     session.dispose();
-    Sys.println('robot arm mission: ${log.join(", ")} s');
+    println('robot arm mission: ${log.join(", ")} s');
   }
 
   /**
@@ -1034,7 +1034,7 @@ class ManipulatorProjectTests {
         var positions = mission.robot.robot.snapshot().positions;
         travel = Math.max(travel, positions.get(indices[0]));
         if (mission.completed > lastDone) {
-          Sys.println('track arm positioning step ${mission.completed}: ${simulation.activeSession().simulationTime()} s, track ${positions.get(indices[0])} m');
+          println('track arm positioning step ${mission.completed}: ${simulation.activeSession().simulationTime()} s, track ${positions.get(indices[0])} m');
           lastDone = mission.completed;
         }
       }
@@ -1043,7 +1043,7 @@ class ManipulatorProjectTests {
       var work = [for (part in simulation.capturePresentationSnapshot().environment) if (part.id
         == "project:workpiece") part];
       check(work.length == 1 && Math.abs(work[0].position[0] - 2.85) < 0.005,
-        'part reaches the far landing pad (${work.length == 1 ? Std.string(work[0].position) : "missing"})');
+        'part reaches the far landing pad (${work.length == 1 ? "" + work[0].position : "missing"})');
       var make = mission.handling.makeRunner.get(handlingChannel);
       if (make == null) throw "Track arm cannot create coordinated motion";
       var runner = make();
@@ -1092,7 +1092,7 @@ class ManipulatorProjectTests {
     // Coordinated travel explicitly searches the rail. The handling runner's
     // default holds station axes while it picks and places at each station.
     var rail = kinematics.manipulator.group.limitsOf(0);
-    var cells = Std.int(Math.ceil((rail.upper - rail.lower) / (motion.compiler.perJointMaxJump[0] * 0.5))) + 1;
+    var cells = Math.ceil((rail.upper - rail.lower) / (motion.compiler.perJointMaxJump[0] * 0.5)) + 1;
     var sampling = new motionkit.robot.CandidateProblem.CandidateSamplingOptions(8,
       3,
       8,
@@ -1147,6 +1147,6 @@ class ManipulatorProjectTests {
     check(last[0] - entry[0] > 0.8 * 2.6, "track supplies most of the coordinated travel");
     check(margin > 0.15 && jump < 0.05,
       'arm retains 0.15 rad posture margin without branch jumps ($margin margin, $jump jump)');
-    Sys.println('track arm coordinated: 2.6 m path, ${last[0] - entry[0]} m track travel, ${worst * 1000} mm error, $margin rad posture margin, $jump rad maximum joint step');
+    println('track arm coordinated: 2.6 m path, ${last[0] - entry[0]} m track travel, ${worst * 1000} mm error, $margin rad posture margin, $jump rad maximum joint step');
   }
 }

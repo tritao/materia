@@ -79,7 +79,7 @@ class ProjectVariantController implements Observable {
     failure = null;
     var path = session.projectReference;
     if (path != null && !ProjectSourceLoader.isPrebuilt(path)) try variants =
-      ProjectVariants.read(path) catch (error:Dynamic) failure = Std.string(error);
+      ProjectVariants.read(path) catch (error:Dynamic) failure = '$error';
   }
   public function snapshot():ProjectVariantState {
     var selected = session.projectVariant, summary = "";
@@ -153,7 +153,7 @@ class ProjectVariantController implements Observable {
       targetSelection = null;
       sync();
       installed();
-    } catch (error:Dynamic) failure = "Could not load project variant: " + Std.string(error);
+    } catch (error:Dynamic) failure = "Could not load project variant: " + '$error';
     changed();
   }
   public function cancel():Void {
@@ -169,7 +169,7 @@ class ProjectVariantController implements Observable {
   function syncLoadingStatus():Bool {
     var task = loading;
     var phase = task == null ? "" : task.control.currentPhase();
-    var elapsed = task == null ? 0 : Std.int(task.elapsedSeconds());
+    var elapsed = task == null ? 0 : task.elapsedSeconds().toInt();
     var cancelling = task != null && task.control.isCancelled();
     if (phase == loadingPhase && elapsed == loadingElapsedSeconds && cancelling == loadingCancelling)
       return false;

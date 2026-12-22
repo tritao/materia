@@ -18,7 +18,7 @@ class PreparationWorkerMain {
       MateriaPreparation.materia_prepare_complete(bytes);
       return 0;
     } catch (error:Dynamic) {
-      MateriaPreparation.materia_prepare_error(Std.string(error));
+      MateriaPreparation.materia_prepare_error('$error');
       return 1;
     }
   }

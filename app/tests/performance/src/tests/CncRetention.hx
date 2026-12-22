@@ -82,7 +82,7 @@ import tests.HeadlessEditorProfile.Target;
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
       try HeadlessEditorProfile.submit(editor, frame, frames, action, cycle)
-      catch (error:Dynamic) throw "CNC retention " + action + "/" + cycle + ": " + Std.string(error);
+      catch (error:Dynamic) throw "CNC retention " + action + "/" + cycle + ": " + '$error';
     }
     function text(value:String):Null<RenderNode> {
       var found:Null<RenderNode> = null, root = editor.ui.root;

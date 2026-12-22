@@ -43,7 +43,7 @@ import std.bytes.Bytes;
 @:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class DepthCapture {
   static inline var TIMEOUT_SECONDS = 900.0;
 
-  public static function main():Int return run(Sys.args());
+  public static function main():Int return run(std.process.Environment.arguments());
 
   public static function run(cliArgs:Array<String>):Int {
     var statePath:Null<String> = null, out:Null<String> = null, launch:Array<String> = [];
@@ -54,13 +54,20 @@ import std.bytes.Bytes;
     for (arg in cliArgs) {
       if (arg.startsWith("--state=")) statePath = arg.substr(8);
       else if (arg.startsWith("--out=")) out = arg.substr(6);
-      else if (arg.startsWith("--max-focus-step-px=")) focusLimit = Std.parseFloat(arg.substr(20));
-      else if (arg.startsWith("--max-step-px=")) maxLimit = Std.parseFloat(arg.substr(14));
+      else if (arg.startsWith("--max-focus-step-px=")) focusLimit =
+        Float.parse(arg.substr(20).trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--max-step-px=")) maxLimit = Float.parse(arg.substr(14).trim()).unwrapOr(Math.NaN);
       else if (arg == "--presentation-camera") presentationCamera = true;
       else if (arg.startsWith("--bounds=")) boundsFilters.push(arg.substr(9));
       else if (arg.startsWith("--probe=")) {
         var xy = arg.substr(8).split(",");
-        var px = Std.parseInt(xy[0]), py = Std.parseInt(xy[1]);
+        var px = (switch Int.parse(xy[0].trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        }), py = (switch Int.parse(xy[1].trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
         if (px == null || py == null) throw 'Invalid --probe argument: $arg';
         probes.push([px, py]);
       }
@@ -72,10 +79,10 @@ import std.bytes.Bytes;
     var outDir:String = out;
     std.fs.Files.createDirectory(outDir).unwrap();
 
-    var live = app.Main.open(launch), started = Sys.time();
+    var live = app.Main.open(launch), started = std.time.Clock.unixTime();
     var phase = 0, settleFrames = 0, summary:Null<ViewportDepthSummary> = null;
     while (live.tick()) {
-      if (Sys.time() - started > TIMEOUT_SECONDS) throw 'DepthCapture timed out in phase $phase';
+      if (std.time.Clock.unixTime() - started > TIMEOUT_SECONDS) throw 'DepthCapture timed out in phase $phase';
       var editor = app.Main.liveEditor;
       if (editor == null || editor.openingProject() || editor.projectVariants.isLoading()
         || editor.documents.blocked()) continue;
@@ -109,8 +116,8 @@ import std.bytes.Bytes;
             || (viewport.presentation != null && viewport.presentationCameraDirty)) continue;
           // Let the frame that follows the camera publish its presentation poses.
           if (++settleFrames < 3) continue;
-          var width = Std.int(Math.min(2048, Math.ceil(state.width)));
-          var height = Std.int(Math.min(2048, Math.ceil(state.height)));
+          var width = Math.min(2048, Math.ceil(state.width)).toInt();
+          var height = Math.min(2048, Math.ceil(state.height)).toInt();
           var depth = viewport.captureDepth(width, height);
           var limit = DepthPrecision.FOCUS_STEP_PIXELS;
           for (probe in probes) probeStrokes(editor, viewport, depth, probe[0], probe[1]);
@@ -120,7 +127,7 @@ import std.bytes.Bytes;
             var c = [t.element(12), t.element(13), t.element(14)];
             var e = [for (r in 0...3) Math.abs(t.element(r)) * hx + Math.abs(t.element(4 + r)) * hy
               + Math.abs(t.element(8 + r)) * hz];
-            Sys.println('bounds ${item.id}: x ${c[0] - e[0]}..${c[0] + e[0]} y ${c[1] - e[1]}..${c[1] + e[1]} z ${c[2] - e[2]}..${c[2] + e[2]}');
+            println('bounds ${item.id}: x ${c[0] - e[0]}..${c[0] + e[0]} y ${c[1] - e[1]}..${c[1] + e[1]} z ${c[2] - e[2]}..${c[2] + e[2]}');
           }
           std.fs.Files.write(outDir + "/depth.png", depthImage(depth)).unwrap();
           std.fs.Files.write(outDir + "/steps.png", stepImage(depth, limit)).unwrap();
@@ -143,7 +150,7 @@ import std.bytes.Bytes;
               shared: density.shared,
               crowded: density.crowded
             }), "  ")).unwrap();
-          Sys.println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more edges, ${density.crowded} with four or more');
+          println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more edges, ${density.crowded} with four or more');
           var result = depth.summary(limit);
           std.fs.Files.writeText(outDir + "/summary.json",
             std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
@@ -154,7 +161,7 @@ import std.bytes.Bytes;
           if (state.variant != null) replayed.variant = state.variant;
           if (state.document != null) replayed.document = state.document;
           std.fs.Files.writeText(outDir + "/state.json", ViewportStates.encode(replayed)).unwrap();
-          Sys.println("depth-capture " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result)));
+          println("depth-capture " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result)));
           summary = result;
           break;
       }
@@ -164,11 +171,11 @@ import std.bytes.Bytes;
     if (result == null) throw "The editor closed before the depth was captured";
     var failed = false;
     if (result.focusStepPixels > focusLimit) {
-      Sys.println('depth-capture: focus step ${result.focusStepPixels} px exceeds $focusLimit px');
+      println('depth-capture: focus step ${result.focusStepPixels} px exceeds $focusLimit px');
       failed = true;
     }
     if (result.maxStepPixels > maxLimit) {
-      Sys.println('depth-capture: largest step ${result.maxStepPixels} px exceeds $maxLimit px');
+      println('depth-capture: largest step ${result.maxStepPixels} px exceeds $maxLimit px');
       failed = true;
     }
     return failed ? 1 : 0;
@@ -235,10 +242,10 @@ import std.bytes.Bytes;
         if (ca[3] <= 1e-6 || cb[3] <= 1e-6) continue;
         var ax = (ca[0] / ca[3] + 1) * 0.5 * width, ay = (1 - ca[1] / ca[3]) * 0.5 * height;
         var bx = (cb[0] / cb[3] + 1) * 0.5 * width, by = (1 - cb[1] / cb[3]) * 0.5 * height;
-        var steps = Std.int(Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2)));
+        var steps = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2)).toInt();
         if (steps > 100000) continue;
         for (k in 0...steps + 1) {
-          var u = k / steps, x = Std.int(ax + u * (bx - ax)), y = Std.int(ay + u * (by - ay));
+          var u = k / steps, x = (ax + u * (bx - ax)).toInt(), y = (ay + u * (by - ay)).toInt();
           if (x < 0 || y < 0 || x >= width || y >= height || !depth.covered(x, y)) continue;
           var index = y * width + x;
           if (last[index] == number) continue;
@@ -281,7 +288,7 @@ import std.bytes.Bytes;
     function clip(p:Array<Float>):Array<Float> return [for (r in 0...4) m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2]
       + m[12 + r]];
     var surface = depth.covered(px, py) ? depth.viewDepth(px, py) : Math.POSITIVE_INFINITY;
-    Sys.println('probe ($px,$py): surface window ${depth.windowDepth(px, py)} view ${surface} m, object ${depth.objectAt(px, py)} face ${depth.faceAt(px, py)}');
+    println('probe ($px,$py): surface window ${depth.windowDepth(px, py)} view ${surface} m, object ${depth.objectAt(px, py)} face ${depth.faceAt(px, py)}');
     var scene = editor.scene;
     var scanned = 0, withRuntime = 0, withCad = 0, strokes = 0, nearest = Math.POSITIVE_INFINITY, nearestId = "";
     for (item in scene.items()) {
@@ -321,12 +328,12 @@ import std.bytes.Bytes;
         var window = (cp[2] / cp[3] + 1) * 0.5;
         var ndc = window * 2 - 1,
           view = 2 * depth.far * depth.near / ((depth.far + depth.near) - ndc * (depth.far - depth.near));
-        Sys.println('  ${item.id} edge ${stroke.id} feature ${stroke.feature} step ${stroke.step} '
+        println('  ${item.id} edge ${stroke.id} feature ${stroke.feature} step ${stroke.step} '
           + 'from [${a.map(v -> Math.round(v * 1e5) / 1e5)}] to [${b.map(v -> Math.round(v * 1e5) / 1e5)}] '
           + 'off ${Math.round(Math.sqrt(ex * ex + ey * ey) * 100) / 100} px, window ${window}, view gap ${Math.round((view - surface) * 1e6) / 1e3} mm');
       }
     }
-    Sys.println('  scanned $scanned items, $withRuntime with nodes, $withCad with CAD strokes, $strokes segments; nearest $nearest px on $nearestId');
+    println('  scanned $scanned items, $withRuntime with nodes, $withCad with CAD strokes, $strokes segments; nearest $nearest px on $nearestId');
   }
 
   static function depthImage(depth:ViewportDepth):Bytes {
@@ -341,7 +348,7 @@ import std.bytes.Bytes;
         continue;
       }
       // Log depth: CAD scenes span decades, and equal ratios read as equal steps.
-      var shade = Std.int(255 * (1.0 - 0.85 * Math.log(depth.viewDepth(x, y) / nearest) / Math.log(ratio)));
+      var shade = (255 * (1.0 - 0.85 * Math.log(depth.viewDepth(x, y) / nearest) / Math.log(ratio))).toInt();
       put(pixels, index, shade, shade, shade);
     }
     return materia.image.Png.rgba(depth.width, depth.height, pixels);
@@ -358,7 +365,7 @@ import std.bytes.Bytes;
       }
       var t = Math.max(0.0, Math.min(1.0, (Math.log(depth.stepPixels(x, y) / limit) / Math.log(10) + 1.0) / 2.0));
       // Green (0) -> yellow (0.5) -> red (1).
-      var red = t < 0.5 ? Std.int(510 * t) : 255, green = t < 0.5 ? 200 : Std.int(200 * (1.0 - t) * 2.0);
+      var red = t < 0.5 ? (510 * t).toInt() : 255, green = t < 0.5 ? 200 : (200 * (1.0 - t) * 2.0).toInt();
       put(pixels, index, red, green, 40);
     }
     return materia.image.Png.rgba(depth.width, depth.height, pixels);

@@ -106,7 +106,7 @@ import haxeon.ui.widgets.text.Text;
       TextStyleOverride.text(12.0))));
     var contentWidth = Math.max(1.0, width - 48.0);
     var cardWidth = Math.min(CARD_WIDTH, contentWidth);
-    var columns = Std.int(Math.max(1.0, Math.floor((contentWidth + 10.0) / (CARD_WIDTH + 10.0))));
+    var columns = Math.max(1.0, Math.floor((contentWidth + 10.0) / (CARD_WIDTH + 10.0))).toInt();
     var allFamilies = ExampleBrowser.families(available);
     for (category in ExampleBrowser.categories) {
       if (category == "All") continue;

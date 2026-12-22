@@ -26,7 +26,7 @@ class SceneTreeReference {
     var file = project;
     if (file != null) {
       file = materia.project.LaunchPaths.normalize(file);
-      var root = materia.project.LaunchPaths.normalize(Sys.getCwd());
+      var root = materia.project.LaunchPaths.normalize(std.fs.Files.workingDirectory().toString());
       if (!root.endsWith("/")) root += "/";
       if (file.startsWith(root)) file = file.substr(root.length);
     }

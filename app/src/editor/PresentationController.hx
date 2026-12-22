@@ -74,7 +74,7 @@ class PresentationController implements Observable {
   public function previous():Void {
     animating = false;
     cursor = new PresentationCursor(cursor.view, cursor.explode, cursor.procedure,
-      Std.int(Math.max(0, cursor.step - 1)), 0);
+      Math.max(0, cursor.step - 1).toInt(), 0);
   }
   public function failedMovement():Bool {
     var procedure = selectedProcedure();

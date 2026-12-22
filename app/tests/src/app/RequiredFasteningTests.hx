@@ -62,7 +62,7 @@ class RequiredFasteningTests {
           <= 0) throw "Each required-fastening NOK must come from a measured cross-thread cycle";
         if (processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length
           != 0) throw "Required fastening must finish its qualified rejection before stopping";
-        Sys.println('Required fastening passed backend $backend at ${clock.simulationTime()}');
+        println('Required fastening passed backend $backend at ${clock.simulationTime()}');
         simulation.dispose();
         session.dispose();
       } catch (error:Dynamic) {

@@ -39,7 +39,7 @@ class ProjectScenePreparation {
         maximum[axis] = Math.max(maximum[axis], coordinate);
       }
       var geometry = PortableCadGeometry.prepare(component, minimum, maximum, scale);
-      var physicsStarted = Sys.time();
+      var physicsStarted = std.time.Clock.unixTime();
       var properties = MeshMassProperties.compute(component.vertices, component.indices);
       var materialId = component.materialId == null ? "neutral" : component.materialId;
       var collision = cadkit.ConvexHullVertices.safeFromMesh(component.vertices, component.vertexCount, 0.0005 / scale);
@@ -56,7 +56,7 @@ class ProjectScenePreparation {
           == null ? MaterialLibrary.require(materialId).physical.density : component.materialDensity
       };
       restoreAuthoredMass(component, physical);
-      physicsSeconds += Sys.time() - physicsStarted;
+      physicsSeconds += std.time.Clock.unixTime() - physicsStarted;
       prepared.push({id: component.id, geometry: geometry, physical: physical});
     }
     if (control != null) control.measure("Physics preparation (within geometry preparation)", physicsSeconds);

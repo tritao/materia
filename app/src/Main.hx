@@ -159,7 +159,7 @@ class Main {
   public static function clearLiveEditor():Void liveEditor = null;
 
   public static function main():Int {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     for (arg in args) if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot"
       && arg != "--simulate"
       && arg != "--orbit-benchmark" && arg != "--lab" && arg != "--sketch-demo" && arg.indexOf("--sketch-demo=") != 0
@@ -177,7 +177,7 @@ class Main {
       && arg.indexOf("--character-facility-route=") != 0 && arg.indexOf("--character-reach=") != 0
       && arg.indexOf("--character-reach-clip=") != 0 && arg != "--worker-demo=rack-to-table"
       && arg != "--worker-demo=gallery" && arg.indexOf("--worker-demo-step=") != 0 && arg != "--worker-demo-trace") {
-      Sys.println("Usage: materia [--reset-workspace] [--snapshot [--simulate]] [--demo] "
+      println("Usage: materia [--reset-workspace] [--snapshot [--simulate]] [--demo] "
         + "[--lab] [--sketch-demo] [--dark] [--perspective] [--story=ID] [--width=PX] [--height=PX] "
         + "[--capture-dir=PATH] [--frames=N|--capture-seconds=N] [--orbit-benchmark] [--msaa=SAMPLES] [--frame=OBJECT-ID] "
         + "[--robot=HOST:PORT] [--setup-script=REFERENCE] [--project=PATH] "
@@ -210,23 +210,24 @@ class Main {
       }
       // Opens bundled examples in order, exactly as the Start page does, for headless checks.
       var settleSeconds = 0.0;
-      for (arg in args) if (arg.indexOf("--example-settle=") == 0) settleSeconds = Std.parseFloat(arg.substr(17));
+      for (arg in args) if (arg.indexOf("--example-settle=") == 0) settleSeconds =
+        Float.parse(arg.substr(17).trim()).unwrapOr(Math.NaN);
       for (arg in args) if (arg.indexOf("--example=") == 0) for (id in arg.substr(10).split(",")) {
         var entry = ExampleCatalog.find(id);
         if (entry == null) throw 'Unknown example "$id"';
         ExampleCatalog.open(editor, entry);
-        Sys.println('Opened example ${entry.id}: document "${editor.session.label()}", '
+        println('Opened example ${entry.id}: document "${editor.session.label()}", '
           + '${editor.scene.records().length} scene records');
         if (args.indexOf("--example-play") >= 0) {
           if (!editor.simulation.rebuild(editor.sensors,
-            editor.scene, editor.session)) Sys.println('Play rejected: ${editor.simulation.error}');
+            editor.scene, editor.session)) println('Play rejected: ${editor.simulation.error}');
           else editor.simulation.start();
         }
         // Let a running simulation step, as the interactive editor does between frames.
-        var until = Sys.time() + settleSeconds;
-        while (Sys.time() < until) {
+        var until = std.time.Clock.unixTime() + settleSeconds;
+        while (std.time.Clock.unixTime() < until) {
           editor.tick();
-          Sys.sleep(0.016);
+          std.time.Clock.sleep(0.016);
         }
       }
       if (args.indexOf("--reset-workspace") >= 0) editor.resetWorkspace();
@@ -259,7 +260,7 @@ class Main {
             part: thing.length == 0 ? null : thing[0].position
           });
         }
-        Sys.println(Json.print(DocumentCodec.toJsonValue({workerDemo: "gallery", workers: workers})));
+        println(Json.print(DocumentCodec.toJsonValue({workerDemo: "gallery", workers: workers})));
         editor.dispose();
         return 0;
       }
@@ -292,7 +293,7 @@ class Main {
         var signals = WorkforceSessionProvider.signals(editor.simulation, "worker-demo");
         var environment = editor.simulation.environmentVisualState();
         var part = [for (entry in environment) if (entry.id == "worker-demo-part") entry];
-        Sys.println(Json.print(DocumentCodec.toJsonValue({
+        println(Json.print(DocumentCodec.toJsonValue({
           workerDemo: "rack-to-table",
           timeline: timeline,
           jobDone: worker != null && worker.currentJobDone(),
@@ -309,7 +310,7 @@ class Main {
           editor.scene, editor.session)) throw "Snapshot simulation rebuild failed: " + editor.simulation.error;
         editor.simulation.start();
         var frame = editor.simulation.capturePresentationSnapshot();
-        Sys.println(Json.print(JsonValue.Object(JsonObject.of([
+        println(Json.print(JsonValue.Object(JsonObject.of([
           new JsonField("workspace", Json.parse(editor.workspace.snapshotJson()).unwrap()),
           new JsonField("simulation", JsonValue.Object(JsonObject.of([
             new JsonField("running", JsonValue.Bool(editor.simulation.isRunning())),
@@ -318,7 +319,7 @@ class Main {
             new JsonField("generatedParts", JsonValue.Integer(std.Int64.ofInt(frame.environment.length)))
           ])))
         ]))));
-      } else Sys.println(editor.workspace.snapshotJson());
+      } else println(editor.workspace.snapshotJson());
       editor.dispose();
       return 0;
     }
@@ -334,7 +335,7 @@ class Main {
     final launch = diagnostics;
     var host = new UiHostOptions();
     // Captures screenshot their window by title, so give each capture run a title no other window shares.
-    host.title = launch.captureDirectory == null ? "Materia" : "Materia capture " + Sys.getPid();
+    host.title = launch.captureDirectory == null ? "Materia" : "Materia capture " + std.process.Environment.id();
     host.window.icons = MateriaIcon.create();
     host.width = launch.windowWidth;
     host.height = launch.windowHeight;
@@ -345,7 +346,7 @@ class Main {
     host.diagnostics.recordPath = launch.recordPath;
     host.diagnostics.recordMetadata = JsonValue.Object(JsonObject.of([
       new JsonField("arguments", JsonValue.List([for (argument in args) JsonValue.Text(argument)])),
-      new JsonField("cwd", JsonValue.Text(Sys.getCwd()))
+      new JsonField("cwd", JsonValue.Text(std.fs.Files.workingDirectory().toString()))
     ]));
     var activeEditor:Null<ReferenceEditorApp> = null;
     var orbitBenchmark = args.indexOf("--orbit-benchmark") >= 0;
@@ -397,8 +398,8 @@ class Main {
       var robotHost = launch.robotHost;
       if (robotHost != null) {
         world = new RobotWorld();
-        var identity = Sys.getEnv("ROBOTKIT_IDENTITY");
-        var token = Sys.getEnv("ROBOTKIT_TOKEN");
+        var identity = std.process.Environment.variable("ROBOTKIT_IDENTITY");
+        var token = std.process.Environment.variable("ROBOTKIT_TOKEN");
         var remote = new RemoteRobot("warehouse/forklift-17",
           new robotkit.auth.ClientCredentials(identity == null ? "" : identity, token == null ? "" : token));
         world.attach(remote);
@@ -419,7 +420,10 @@ class Main {
       liveEditor = editor;
       for (arg in args) if (arg.indexOf("--project-action=") == 0) editor.projectInitialAction = arg.substr(17);
       for (arg in args) if (arg.indexOf("--msaa=") == 0) {
-        var samples = Std.parseInt(arg.substr(7));
+        var samples = (switch Int.parse(arg.substr(7).trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
         if (samples == null || samples < 1) throw "--msaa takes a sample count of 1 or more";
         editor.setAntialiasing(samples, false);
       }
@@ -446,7 +450,10 @@ class Main {
             route = [for (point in option.substr(18).split(";")) {
               var coordinates = point.split(",");
               if (coordinates.length != 2) throw "--character-route takes X,Y points separated by ;";
-              [Std.parseFloat(coordinates[0]), Std.parseFloat(coordinates[1])];
+              [
+                Float.parse(coordinates[0].trim()).unwrapOr(Math.NaN),
+                Float.parse(coordinates[1].trim()).unwrapOr(Math.NaN)
+              ];
             }];
           }
           if (option.indexOf("--character-facility-route=") == 0) {
@@ -459,7 +466,7 @@ class Main {
           if (option.indexOf("--character-reach=") == 0) {
             var coordinates = option.substr(option.indexOf("=") + 1).split(",");
             if (coordinates.length != 3) throw "--character-reach takes an X,Y,Z model-space target";
-            reachTarget = [for (value in coordinates) Std.parseFloat(value)];
+            reachTarget = [for (value in coordinates) Float.parse(value.trim()).unwrapOr(Math.NaN)];
           }
           if (option.indexOf("--character-reach-clip=") == 0) reachClip = option.substr(option.indexOf("=") + 1);
         }
@@ -490,7 +497,10 @@ class Main {
 
   static function workerDemoSteps(args:Array<String>):Int {
     for (arg in args) if (arg.indexOf("--worker-demo-step=") == 0) {
-      var value = Std.parseInt(arg.substr(19));
+      var value = (switch Int.parse(arg.substr(19).trim()) {
+        case Ok(v): (v:Null<Int>);
+        case Err(_): null;
+      });
       if (value == null || value < 0 || value > 3600) throw "--worker-demo-step needs 0 to 3600 ticks";
       return value;
     }
@@ -585,19 +595,22 @@ private class ReferenceEditorLaunchOptions {
     for (arg in args) {
       if (arg.indexOf("--capture-dir=") == 0) directory = arg.substr(14);
       else if (arg == "--record") recordPath = "app/build/recordings/materia-"
-        + Std.string(Sys.time()).replace(".", "-") + "-" + Sys.getPid() + ".jsonl";
+        + '${std.time.Clock.unixTime()}'.replace(".", "-") + "-" + std.process.Environment.id() + ".jsonl";
       else if (arg.indexOf("--record=") == 0) recordPath = arg.substr(9);
       else if (arg.indexOf("--frames=") == 0) {
-        var parsed = Std.parseInt(arg.substr(9));
+        var parsed = (switch Int.parse(arg.substr(9).trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
         if (parsed == null || parsed <= 0) {
-          Sys.println("materia: --frames requires a positive integer");
+          println("materia: --frames requires a positive integer");
           return null;
         }
         frames = parsed;
       } else if (arg.indexOf("--capture-seconds=") == 0) {
-        var parsed = Std.parseFloat(arg.substr(18));
+        var parsed = Float.parse(arg.substr(18).trim()).unwrapOr(Math.NaN);
         if (!Math.isFinite(parsed) || parsed <= 0.0) {
-          Sys.println("materia: --capture-seconds requires a positive finite number");
+          println("materia: --capture-seconds requires a positive finite number");
           return null;
         }
         captureSeconds = parsed;
@@ -605,16 +618,22 @@ private class ReferenceEditorLaunchOptions {
         story = arg.substr(8);
         lab = true;
       } else if (arg.indexOf("--width=") == 0) {
-        var parsed = Std.parseInt(arg.substr(8));
+        var parsed = (switch Int.parse(arg.substr(8).trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
         if (parsed == null || parsed < 480) {
-          Sys.println("materia: --width requires at least 480 pixels");
+          println("materia: --width requires at least 480 pixels");
           return null;
         }
         windowWidth = parsed;
       } else if (arg.indexOf("--height=") == 0) {
-        var parsed = Std.parseInt(arg.substr(9));
+        var parsed = (switch Int.parse(arg.substr(9).trim()) {
+          case Ok(v): (v:Null<Int>);
+          case Err(_): null;
+        });
         if (parsed == null || parsed < 360) {
-          Sys.println("materia: --height requires at least 360 pixels");
+          println("materia: --height requires at least 360 pixels");
           return null;
         }
         windowHeight = parsed;
@@ -629,36 +648,36 @@ private class ReferenceEditorLaunchOptions {
       }
     }
     if (directory != null && directory.length == 0) {
-      Sys.println("materia: --capture-dir requires a path");
+      println("materia: --capture-dir requires a path");
       return null;
     }
     if (recordPath != null && recordPath.length == 0) {
-      Sys.println("materia: --record requires a non-empty path");
+      println("materia: --record requires a non-empty path");
       return null;
     }
     if (setupScript != null && setupScript.trim().length == 0) {
-      Sys.println("materia: --setup-script requires a registered reference");
+      println("materia: --setup-script requires a registered reference");
       return null;
     }
     if (projectPath != null && projectPath.trim().length == 0) {
-      Sys.println("materia: --project requires a path");
+      println("materia: --project requires a path");
       return null;
     }
     if (projectVariant != null && (projectPath == null || projectVariant.trim().length == 0)) {
-      Sys.println("materia: --variant requires --project and a variant ID");
+      println("materia: --variant requires --project and a variant ID");
       return null;
     }
     if (setupScript != null && projectPath != null) {
-      Sys.println("materia: --project cannot be combined with --setup-script");
+      println("materia: --project cannot be combined with --setup-script");
       return null;
     }
     if (captureSeconds > 0.0 && (directory == null || frames > 0)) {
-      Sys.println("materia: --capture-seconds requires --capture-dir and excludes --frames");
+      println("materia: --capture-seconds requires --capture-dir and excludes --frames");
       return null;
     }
     if (directory != null && frames == 0 && captureSeconds == 0.0) frames = 3;
     if (story != null && story.length == 0) {
-      Sys.println("materia: --story requires an ID");
+      println("materia: --story requires an ID");
       return null;
     }
     var robotHost:Null<String> = null;
@@ -666,13 +685,16 @@ private class ReferenceEditorLaunchOptions {
     if (robotEndpoint != null) {
       var separator = robotEndpoint.lastIndexOf(":");
       if (separator <= 0 || separator == robotEndpoint.length - 1) {
-        Sys.println("materia: --robot requires HOST:PORT");
+        println("materia: --robot requires HOST:PORT");
         return null;
       }
       robotHost = robotEndpoint.substr(0, separator);
-      var parsedPort = Std.parseInt(robotEndpoint.substr(separator + 1));
+      var parsedPort = (switch Int.parse(robotEndpoint.substr(separator + 1).trim()) {
+        case Ok(v): (v:Null<Int>);
+        case Err(_): null;
+      });
       if (parsedPort == null || parsedPort <= 0 || parsedPort > 65535) {
-        Sys.println("materia: --robot port must be an integer from 1 to 65535");
+        println("materia: --robot port must be an integer from 1 to 65535");
         return null;
       }
       robotPort = parsedPort;
@@ -749,7 +771,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   static inline var TOOLBAR_HEIGHT:Float = 75.0;
   static inline var STATUS_HEIGHT:Float = 28.0;
   static inline var STATUS_COPIED_SECONDS:Float = 1.5;
-  /** When the status selection text was last clicked to copy it, `Sys.time()`. */
+  /** When the status selection text was last clicked to copy it, `std.time.Clock.unixTime()`. */
   var statusCopiedAt:Float = -100.0;
 
   public final ui:UiContext;
@@ -1045,7 +1067,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       recordSemantic("command",
         {
           id: id,
-          status: Std.string(result.status),
+          status: '${result.status}',
           changed: result.changed,
           selected: scene.selectedId,
           documentPath: session.path,
@@ -1516,7 +1538,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
             job.control.phase("Rendering the first project frame");
             projectFrameControl = job.control;
           } catch (failure:Dynamic) {
-            startFailure = "Could not open " + queued.title + ": " + Std.string(failure);
+            startFailure = "Could not open " + queued.title + ": " + '$failure';
             log(startFailure);
           }
           invalidateView();
@@ -1526,7 +1548,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         if (hostContext != null) hostContext.requestFrame();
       } else {
         try startJob = ExampleCatalog.begin(this, queued) catch (failure:Dynamic) {
-          startFailure = "Could not open " + queued.title + ": " + Std.string(failure);
+          startFailure = "Could not open " + queued.title + ": " + '$failure';
           log(startFailure);
         }
         // Quick examples opened inside begin(); only a project leaves a job to wait for.
@@ -1538,7 +1560,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       simulation.pump();
       if (hostContext != null) hostContext.requestFrame();
     }
-    printerLink.poll(Sys.time());
+    printerLink.poll(std.time.Clock.unixTime());
     var printerSummary = printerLink.summary();
     if (printerSummary != reportedPrinterSummary) {
       reportedPrinterSummary = printerSummary;
@@ -1617,8 +1639,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     } catch (error:Dynamic) {
       simulationStop = null;
       try simulation.recoverFailedStop() catch (recovery:Dynamic) log("Simulation stop recovery failed: "
-        + Std.string(recovery));
-      log("Simulation stop failed: " + Std.string(error));
+        + '$recovery');
+      log("Simulation stop failed: " + '$error');
     }
 
     invalidateView();
@@ -1648,7 +1670,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     } catch (error:Dynamic) {
       if (prepared != null) prepared.dispose();
       log(job.control.isCancelled()
-        ? "Cancelled simulation preparation" : "Simulation rebuild rejected: " + Std.string(error));
+        ? "Cancelled simulation preparation" : "Simulation rebuild rejected: " + '$error');
     }
 
     invalidateView();
@@ -1660,7 +1682,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    */
   public function openProjectInBackground(path:String, ?variantId:String):Void {
     startFailure = null;
-    projectOpenStartedAt = Sys.time();
+    projectOpenStartedAt = std.time.Clock.unixTime();
     projectFrameControl = null;
     clearProjectLoadingProgress();
     startLoading = ExampleCatalog.launchEntry(path, variantId);
@@ -1673,8 +1695,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var control = projectFrameControl;
     if (control == null) return;
     projectFrameControl = null;
-    Sys.println("project-open-profile " + Json.print(DocumentCodec.toJsonValue({
-      openToFirstFrameMilliseconds: (Sys.time() - projectOpenStartedAt) * 1000.0,
+    println("project-open-profile " + Json.print(DocumentCodec.toJsonValue({
+      openToFirstFrameMilliseconds: (std.time.Clock.unixTime() - projectOpenStartedAt) * 1000.0,
       loading: control.profile()
     })));
   }
@@ -1701,7 +1723,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:allow(app.editor.StartPanel) function requestExample(entry:ExampleEntry):Void {
     startFailure = null;
     documents.requestRun(() -> {
-      projectOpenStartedAt = Sys.time();
+      projectOpenStartedAt = std.time.Clock.unixTime();
       projectFrameControl = null;
       clearProjectLoadingProgress();
       startLoading = entry;
@@ -1740,7 +1762,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function updateProjectLoadingProgress(job:Null<ExampleLoadJob>):Bool {
     var phase = job == null ? "Starting" : job.control.currentPhase();
-    var elapsed = Std.int(Sys.time() - projectOpenStartedAt);
+    var elapsed = (std.time.Clock.unixTime() - projectOpenStartedAt).toInt();
     var cancelling = job != null && job.control.isCancelled();
     if (startLoadingPhase == phase && startLoadingElapsedSeconds == elapsed
       && startLoadingCancelling == cancelling) return false;
@@ -1785,7 +1807,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (settingsPanel != null) settingsPanel.dispose();
     if (simulationStop != null) {
       try simulationStop.close() catch (error:Dynamic) log("Simulation stop failed while closing: "
-        + Std.string(error));
+        + '$error');
       simulationStop = null;
     }
     if (simulationBuild != null) {
@@ -1905,8 +1927,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     paletteVisible: paletteVisible, settingsVisible: settingsPanel != null, contextMenuVisible: contextMenuVisible,
     perspective: perspectiveViewport == null ? null : perspectiveViewport.diagnosticState(),
     robot: robotDiagnosticState(), panels: workspace.panelIds(),
-    workspace: Json.parse(workspace.snapshotJson()).unwrap(), recentLog: logLines.slice(Std.int(Math.max(0,
-      logLines.length - 8)))
+    workspace: Json.parse(workspace.snapshotJson()).unwrap(), recentLog: logLines.slice(Math.max(0,
+      logLines.length - 8).toInt())
   };
 
   public function resetWorkspace():Void {
@@ -1927,11 +1949,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       var fault = instance == null ? null : instance.fault();
       robots.push({
         id: id,
-        status: instance == null ? "missing" : Std.string(instance.status()),
+        status: instance == null ? "missing" : '${instance.status()}',
         state: state == null ? null : {
           robotId: state.id,
-          sequence: Std.string(state.sourceSequence),
-          timestampNs: Std.string(state.sourceTimestampNs),
+          sequence: '${state.sourceSequence}',
+          timestampNs: '${state.sourceTimestampNs}',
           q: state.positions.toArray(),
           dq: state.velocities.toArray(),
           effort: state.efforts.toArray(),
@@ -1947,10 +1969,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       });
     }
     return {
-      status: Std.string(currentWorld.status()),
+      status: '${currentWorld.status()}',
       sequence: snapshot.sequence,
       topologyRevision: snapshot.topologyRevision,
-      timestampNs: Std.string(snapshot.sourceTimestampNs),
+      timestampNs: '${snapshot.sourceTimestampNs}',
       robots: robots
     };
   }
@@ -2025,7 +2047,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
           viewportWidth >= 1000 ? 30 : 20) + " · " : "") + shortenLabel(loading.phase,
           viewportWidth >= 1000 ? 40 : viewportWidth >= 700 ? 24 : 20) + " · " + loading.elapsedSeconds + " s";
       } else if (failure != null) text = shortenLabel(failure,
-        Std.int(Math.max(16, Math.min(100, (viewportWidth - 130) / 7))));
+        Math.max(16, Math.min(100, (viewportWidth - 130) / 7)).toInt());
       else text = "";
       items.push(new Keyed("status",
         new Text(text,
@@ -2200,7 +2222,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var left = statusSelectionLabel();
     var right = statusRuntimeLabel();
     var wide = viewportWidth >= 900.0;
-    var copying = Sys.time() - statusCopiedAt < STATUS_COPIED_SECONDS;
+    var copying = std.time.Clock.unixTime() - statusCopiedAt < STATUS_COPIED_SECONDS;
     if (copying) invalidateView();
     var message = copying ? "Copied to clipboard" : left;
     var selectionText = new haxeon.ui.widgets.text.MiddleEllipsisText(message, false,
@@ -2218,7 +2240,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         var text = statusSelectionCopyText();
         if (text == null) return;
         ui.clipboard.writeText(text);
-        statusCopiedAt = Sys.time();
+        statusCopiedAt = std.time.Clock.unixTime();
         invalidateView();
       }, null, ButtonVariant.Navigation, null, null, null, null, null, null, selectionText, null, null,
         "Copy reference to the selection: " + left);
@@ -2389,7 +2411,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       scene.setName(id, renameValue);
       renameId = null;
       invalidateView();
-    } catch (error:Dynamic) log("Rename failed: " + Std.string(error));
+    } catch (error:Dynamic) log("Rename failed: " + '$error');
   }
 
   static function savedThemeFor(preferences:AppPreferences):Theme return preferences.store
@@ -2416,7 +2438,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     collisionNearMillimetres = store.getFloat(AppSettings.COLLISION_NEAR);
     gridSnapEnabled = store.getBool(AppSettings.GRID_SNAP);
     gridSpacing = store.getFloat(AppSettings.GRID_SPACING);
-    lightingPreset = Std.int(Math.max(0, AppSettings.LIGHTING_PRESETS.indexOf(store.getString(AppSettings.LIGHTING))));
+    lightingPreset = Math.max(0, AppSettings.LIGHTING_PRESETS.indexOf(store.getString(AppSettings.LIGHTING))).toInt();
     var viewport = perspectiveViewport;
     if (viewport != null) {
       viewport.setLightingPreset(lightingPreset);
@@ -2752,8 +2774,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function gridSpacingLabel():String {
-    var tenths = Std.int(Math.round(gridSpacing * 10.0));
-    return Std.string(Std.int(tenths / 10)) + "." + Std.string(tenths % 10);
+    var tenths = Math.round(gridSpacing * 10.0);
+    return '${(tenths / 10).toInt()}' + "." + '${tenths % 10}';
   }
 
   function menuTriggerBounds(event:UiEvent):Rect {
@@ -2785,7 +2807,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       SceneCollision.SIMULATION_CONTACT,
       frame.environment,
       frame.revision) catch (error:Dynamic) {
-        collisionSummary = "Collisions unavailable: " + Std.string(error);
+        collisionSummary = "Collisions unavailable: " + '$error';
         return NoCollisionPairs;
       }
     collisionSummary = SceneCollision.summary(pairs, id -> {
@@ -3003,11 +3025,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         workspace.open("extrusions", "hierarchy");
         workspace.activate("extrusions");
         invalidateView();
-      } catch (failure:Dynamic) log(Std.string(failure));
+      } catch (failure:Dynamic) log('$failure');
     }, null, () -> {
       if (!canEditObjects()) return false;
       var model = scene.extrusionPlacement.model(scene.selectedId);
-      return model != null && Std.isOfType(model.component(), machinekit.extrusion.ExtrusionAccessory);
+      return model != null && (model.component() is machinekit.extrusion.ExtrusionAccessory);
     }));
     commands.register(new Command("extrusion.frame-edit", "Edit current extrusion frame…", () -> {
       var frame = session.extrusionFrameSettings();
@@ -3154,7 +3176,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       simulation.setTimestep(result.timestep);
       documentChanged();
       log(message + "; Apply/Rebuild restarts simulation");
-    } catch (error:Dynamic) log("Script override rejected: " + Std.string(error));
+    } catch (error:Dynamic) log("Script override rejected: " + '$error');
 
   }
 
@@ -3241,7 +3263,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         return;
       }
 
-    } catch (error:Dynamic) log("Project UI extension: " + Std.string(error));
+    } catch (error:Dynamic) log("Project UI extension: " + '$error');
     var context = scene.context();
     if (semanticRecordPath != null) context.onPropertyEdit = edit -> {
       recordSemantic("property.edit", edit);
@@ -3263,7 +3285,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       projectInitialAction = null;
       syncProjectUi();
     } catch (error:Dynamic) {
-      projectUiError = Std.string(error);
+      projectUiError = '$error';
       log("Project UI extension: " + projectUiError);
     }
   }
@@ -3284,7 +3306,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       syncProjectUi();
 
     } catch (error:Dynamic) {
-      log("Project UI extension: " + Std.string(error));
+      log("Project UI extension: " + '$error');
 
     }
   }
@@ -3308,10 +3330,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (semanticRecordPath == null) return;
     lastSemanticAction = {action: action, data: data};
     try std.fs.Files.appendText(semanticRecordPath,
-      Json.print(DocumentCodec.toJsonValue({kind: "action", at: Sys.time(), action: action, data: data})) + "\n")
+      Json.print(DocumentCodec.toJsonValue({kind: "action", at: std.time.Clock.unixTime(), action: action, data: data}))
+      + "\n")
       .unwrap()
     catch (error:Dynamic)
-      Sys.println("Materia recording failed: " + Std.string(error));
+      println("Materia recording failed: " + '$error');
   }
 
   /**
@@ -3397,12 +3420,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     try {
       var error = workspaceSaves.saveNow(persistedWorkspace());
       if (error != null) log("Workspace save failed: " + error);
-    } catch (error:Dynamic) log("Workspace save failed: " + Std.string(error));
+    } catch (error:Dynamic) log("Workspace save failed: " + '$error');
   }
 
   function queueWorkspaceSave():Void {
     try workspaceSaves.schedule(persistedWorkspace());
-    catch (error:Dynamic) log("Workspace save failed: " + Std.string(error));
+    catch (error:Dynamic) log("Workspace save failed: " + '$error');
   }
 
   @:allow(app.editor.ExampleCatalog) @:allow(app.editor.AssemblyCommands) @:allow(app.editor

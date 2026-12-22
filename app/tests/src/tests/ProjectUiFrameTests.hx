@@ -46,6 +46,6 @@ class ProjectUiFrameTests {
     }
     editor.dispose();
     fonts.dispose();
-    Sys.println("Project UI frame preparation tests passed");
+    println("Project UI frame preparation tests passed");
   }
 }

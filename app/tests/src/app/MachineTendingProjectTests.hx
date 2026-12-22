@@ -407,7 +407,7 @@ class MachineTendingProjectTests {
       simulation.step();
       check(Math.abs(target.snapshot().velocities.get(spindleIndex)) > 0.9 * spindleSpeed,
         "an emergency-stopped spindle coasts instead of applying full braking torque");
-      Sys.println('tending controllers: ${ids.length} robots, ${[for (_ in joints.keys()) _].length} disjoint joints');
+      println('tending controllers: ${ids.length} robots, ${[for (_ in joints.keys()) _].length} disjoint joints');
     } catch (error:Dynamic) {
       simulation.dispose();
       session.dispose();
@@ -659,7 +659,7 @@ class MachineTendingProjectTests {
       for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (frame.sensorId
         == "arm/tool/gripper/jaw-closed-empty" && frame.values.length > 0) emptyClosed = frame.values.get(0) > 0.5;
       check(emptyClosed, "a missing blank drives the physical jaws to the closed-empty switch");
-      Sys.println('parallel gripper: 50 physical round trips, ${Math.round(worstSlip * 1000000) / 1000} mm peak slip, '
+      println('parallel gripper: 50 physical round trips, ${Math.round(worstSlip * 1000000) / 1000} mm peak slip, '
         + '${Math.round(worstPickupSeatSlip * 1000000) / 1000} mm pickup seating, '
         + '${Math.round(peakArmTorque * 100) / 100} N m peak arm torque, empty grasp reported');
     } catch (error:Dynamic) {
@@ -701,9 +701,9 @@ class MachineTendingProjectTests {
         'the stopped mill physically retains $id ($position in ${sensor.windowLower}...${sensor.windowUpper})');
     }
     check(cnc.completedStocks.length == completed, "the emergency-stopped cut cannot complete itself");
-    Sys.println('tending mid-cut emergency stop: axes $fastest m/s, spindle coasting $speedAfter rad/s, '
+    println('tending mid-cut emergency stop: axes $fastest m/s, spindle coasting $speedAfter rad/s, '
       + 'drive torque ${stopped.efforts.get(spindle)} Nm');
-    Sys.stdout().flush();
+    _ = std.io.Stdio.stdout().flush();
     return line;
   }
 
@@ -825,7 +825,7 @@ class MachineTendingProjectTests {
         var jaw = jawIndex < 0 ? "missing vise jaw" : 'jawQ=${snapshot.positions.get(jawIndex)}';
         var values:Array<String> = [];
         for (frame in snapshot.sensors.toArray()) values.push(frame.sensorId + "=" + (frame.values.length
-          == 0 ? "empty" : Std.string(frame.values.get(0))));
+          == 0 ? "empty" : '${frame.values.get(0)}'));
         return '$door, $jaw; ${values.join(",")}';
       }
       function livePresenceFrame():Null<materia.assembly.AssemblyRecord.AssemblyFrame> {
@@ -898,11 +898,11 @@ class MachineTendingProjectTests {
             var state = (@:privateAccess player.robot).robot.snapshot();
             var requested = (@:privateAccess player.restartRequest) != null;
             var pending = (@:privateAccess player.pendingContinuation) != null;
-            Sys.println('CNC restart trace: host=${execution.sessionState()}, running=${execution.running}, '
+            println('CNC restart trace: host=${execution.sessionState()}, running=${execution.running}, '
               + 'motionFailure=${execution.failure}, safety=${state.safety}, fault=${state.faultCode}, '
               + 'nativeActive=${state.trajectoryActive}, queue=${state.trajectoryQueueDepth}, '
               + 'requested=$requested, pending=$pending, line=${player.currentLine}');
-            Sys.stdout().flush();
+            _ = std.io.Stdio.stdout().flush();
           }
           if (signal(name) == expected) return;
           if (player.interfaceAlarm != RobotInterfaceAlarm.None
@@ -913,13 +913,13 @@ class MachineTendingProjectTests {
             var channels = @:privateAccess player.channels;
             var commandedSpeed = switch runtime.channelValue(channels.spindleSpeed) {
               case Analog(value):
-                Std.string(value);
+                '$value';
               case _:
                 "<none>";
             };
             var commandedDirection = switch runtime.channelValue(channels.spindleDirection) {
               case Analog(value):
-                Std.string(value);
+                '$value';
               case _:
                 "<none>";
             };
@@ -927,7 +927,7 @@ class MachineTendingProjectTests {
             var spindleIndex = diagnosticRobot
               == null ? -1 : diagnosticRobot.description().joints.indexOf("mill/mill/spindle-turn");
             var actualSpindleVelocity = spindleIndex
-              < 0 ? "<missing>" : Std.string(diagnosticRobot.snapshot().velocities.get(spindleIndex));
+              < 0 ? "<missing>" : '${diagnosticRobot.snapshot().velocities.get(spindleIndex)}';
             throw 'Robot interface alarm ${player.interfaceAlarm} while waiting for $name=$expected '
               + '(ready=${signal(RobotInterfaceChannels.CNC_READY)}, doorClosed=${signal(RobotInterfaceChannels.DOOR_CLOSED)}, '
               + 'doorOpen=${signal(RobotInterfaceChannels.DOOR_OPEN)}, clamped=${signal(RobotInterfaceChannels.CLAMPED)}, '
@@ -949,13 +949,13 @@ class MachineTendingProjectTests {
             var playerChannels = @:privateAccess player.channels;
             var spindleCommand = switch playerRobot.runtime.channelValue(playerChannels.spindleSpeed) {
               case Analog(value):
-                Std.string(value);
+                '$value';
               case _:
                 "<no analog command>";
             };
             var spindleDirection = switch playerRobot.runtime.channelValue(playerChannels.spindleDirection) {
               case Analog(value):
-                Std.string(value);
+                '$value';
               case _:
                 "<no analog command>";
             };
@@ -1023,7 +1023,7 @@ class MachineTendingProjectTests {
         'the checked ready pose leaves the CNC machine physically clear at its load position; '
         + 'contacts=' + [for (contact in armContacts) {
           var a = contact.linkIndex >= 0 && contact.linkIndex < machineLinks.length
-            ? machineLinks[contact.linkIndex] : Std.string(contact.linkIndex);
+            ? machineLinks[contact.linkIndex] : '${contact.linkIndex}';
           var b = contact.otherRobot == 0 && contact.otherLink >= 0 && contact.otherLink < machineLinks.length
             ? machineLinks[contact.otherLink] : '${contact.otherRobot}/${contact.otherLink}';
           '$b on $a d=${contact.distance}';
@@ -1165,9 +1165,9 @@ class MachineTendingProjectTests {
       request(RobotInterfaceChannels.REQUEST_UNCLAMP, RobotInterfaceChannels.UNCLAMPED, 800);
       check(simulation.activeSession().simulationTime() < 120,
         "the scripted load/cut/unload sequence stays within two minutes");
-      Sys.println('tending MT9 stock: ${finished.occurrence}, ${finished.removedVolume * 1e9} mm³ removed, '
+      println('tending MT9 stock: ${finished.occurrence}, ${finished.removedVolume * 1e9} mm³ removed, '
         + '${finished.finishedMass} kg / ${finished.targetMass} kg, held ${blankTravel * 1000} mm');
-      Sys.println('tending robot interface: one physical CNC pass, ${coastTicks * 0.01} s spindle coast-down, '
+      println('tending robot interface: one physical CNC pass, ${coastTicks * 0.01} s spindle coast-down, '
         + '${simulation.activeSession().simulationTime()} s total');
     } catch (error:Dynamic) {
       simulation.dispose();
@@ -1387,8 +1387,8 @@ class MachineTendingProjectTests {
       }
       function faultState():String {
         var rawDoor = "unavailable";
-        try rawDoor = Std.string(mission.simulation.jointSample(cncState.parts[0].robotIndex,
-          doorJoint).get_position() * 1000) catch (_:Dynamic) {}
+        try rawDoor = ("" + (mission.simulation.jointSample(cncState.parts[0].robotIndex,
+          doorJoint).get_position() * 1000)) catch (_:Dynamic) {}
         return 'step ${mission.stepIndex}, ${machineJoints()}, raw door $rawDoor mm, '
           + 'open ${cncState.runtime.channelValue(RobotInterfaceChannels.DOOR_OPEN)}, '
           + 'closed ${cncState.runtime.channelValue(RobotInterfaceChannels.DOOR_CLOSED)}, '
@@ -1396,8 +1396,8 @@ class MachineTendingProjectTests {
           + 'arm ${mission.robot.robot.snapshot().positions.toArray()}';
       }
       function reportFault(label:String):Void {
-        Sys.println('tending fault $label: ${faultState()}');
-        Sys.stdout().flush();
+        println('tending fault $label: ${faultState()}');
+        _ = std.io.Stdio.stdout().flush();
       }
       var placedObstruction = "no obstruction";
       function expectAlarm(label:String, code:RobotCellAlarm, seconds:Float):Void {
@@ -1459,7 +1459,7 @@ class MachineTendingProjectTests {
       var forces = GripperCarryEvidence.padForces(mission, gripperA, carried);
       check(drift < 0.001 && forces[0] > 0 && forces[1] > 0,
         'the stopped gripper keeps its blank for a second (${drift * 1000} mm, pad forces $forces N)');
-      Sys.println('tending stopped carry: ${drift * 1000} mm drift, pad forces $forces N after one second');
+      println('tending stopped carry: ${drift * 1000} mm drift, pad forces $forces N after one second');
       retry("emergency stop mid-carry");
       runUntil("carry after the emergency stop", () -> mission.handling.carrying.get(gripperA) != true, 90);
 
@@ -1525,7 +1525,7 @@ class MachineTendingProjectTests {
         var local = AssemblyFrames.compose(AssemblyFrames.inverse(frame), partFrame(id));
         var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
         var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-        for (piece in part.pieces) for (vertex in 0...Std.int(piece.length / 3)) {
+        for (piece in part.pieces) for (vertex in 0...(piece.length / 3).toInt()) {
           var point = AssemblyFrames.transformPoint(local, piece[3 * vertex], piece[3 * vertex + 1],
             piece[3 * vertex + 2]);
           var values = [point.x, point.y, point.z];
@@ -1649,7 +1649,7 @@ class MachineTendingProjectTests {
             default:
           }
           grids.push({
-            axis: Std.string(comparison.grid.axis),
+            axis: '${comparison.grid.axis}',
             volume: comparison.gougeVolume(),
             deepestRayGap: comparison.deepestGouge(),
             source: source,
@@ -1685,8 +1685,8 @@ class MachineTendingProjectTests {
           physicalGouge: depth
         };
         cutPhases.push(evidence);
-        Sys.println("tending cut evidence: " + materia.project.CanonicalJson.write(evidence));
-        var folder = Sys.getEnv("MATERIA_TEST_STOCK_TRACE");
+        println("tending cut evidence: " + materia.project.CanonicalJson.write(evidence));
+        var folder = std.process.Environment.variable("MATERIA_TEST_STOCK_TRACE");
         if (saveTrace && folder != null)
           StockCutEvidence.write(cnc, cut, cnc.completedStocks[cnc.completedStocks.length - 1].occurrence,
             captured.history, cutPhases, folder + "/restarted-cut.json");
@@ -1708,7 +1708,7 @@ class MachineTendingProjectTests {
       // A literal zero rejects finite CAM/stock round-off. Acceptance is 0.01 mm
       // physical depth against the CAD target; raw removed target volume is still reported.
       var restartedGouge = restarted.gouge;
-      Sys.println('tending C5b gouge: maximum depth ${restartedDepth * 1000} mm, volume ${restartedGouge * 1e9} mm³ (depth bound 0.01 mm)');
+      println('tending C5b gouge: maximum depth ${restartedDepth * 1000} mm, volume ${restartedGouge * 1e9} mm³ (depth bound 0.01 mm)');
 
       // C5c: the mill loses its air. Idle, the machine alarms and refuses the robot's request until the air is back;
       // mid-cut, it also holds the cut, which the operator restarts once the air is back.
@@ -1750,7 +1750,7 @@ class MachineTendingProjectTests {
         retainedJawForce += Math.max(0.0, -contact.force.dot(contact.normal));
       check(Math.abs(retainedJawForce - viseLoadDrives[0].extensionForce) <= 0.1 * viseLoadDrives[0].extensionForce,
         'Loss of upstream air retains p*A on the real blank (${retainedJawForce} N vs ${viseLoadDrives[0].extensionForce} N)');
-      Sys.println('tending air-loss retained jaw force: $retainedJawForce N');
+      println('tending air-loss retained jaw force: $retainedJawForce N');
       var heldLine = cnc.currentLine;
       simulation.setFluidSupplyPressure(millAir, 600000.0);
       // The robot keeps the typed air-loss alarm latched while the operator recovers the CNC.
@@ -1775,15 +1775,15 @@ class MachineTendingProjectTests {
         StockCutEvidence.finished(cnc, index);
         var depth = StockCutEvidence.finishedDepth(cnc, index);
         faultDepths.push(depth.maximumDepth);
-        Sys.println('fault cut ${index + 1}: maximum gouge depth ${depth.maximumDepth * 1000} mm, '
+        println('fault cut ${index + 1}: maximum gouge depth ${depth.maximumDepth * 1000} mm, '
           + 'volume ${cnc.completedStocks[index].gouge * 1e9} mm³');
       }
       for (index in 0...faultDepths.length) check(faultDepths[index] <= GougeDepthEvidence.MAXIMUM_DEPTH,
         'fault cut ${index + 1} maximum gouge depth ${faultDepths[index] * 1000} mm <= 0.01 mm against CAD');
-      Sys.println('tending fault job completed: ${cnc.completedStocks.length} cuts, air loss idle and mid-cut recovered; checking C5b machining acceptance');
+      println('tending fault job completed: ${cnc.completedStocks.length} cuts, air loss idle and mid-cut recovered; checking C5b machining acceptance');
       check(restartedDepth <= GougeDepthEvidence.MAXIMUM_DEPTH,
         'C5b machining acceptance: maximum gouge depth ${restartedDepth * 1000} mm <= 0.01 mm against CAD; volume ${restartedGouge * 1e9} mm³');
-      Sys.println('tending faults: emergency stop mid-carry and mid-cut, missing part, occupied outfeed, stuck jaw '
+      println('tending faults: emergency stop mid-carry and mid-cut, missing part, occupied outfeed, stuck jaw '
         + 'on unclamp and clamp, door jam and air loss idle and mid-cut recovered; job finished at ${now()} s');
     } catch (error:Dynamic) {
       try simulation.dispose() catch (_:Dynamic) {}
@@ -1802,7 +1802,7 @@ class MachineTendingProjectTests {
     var manifest =
       std.fs.Files.canonical(root + "/machinekit/examples/machine-tending/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var work = "/tmp/materia-tending-interactive-" + Sys.getPid();
+    var work = "/tmp/materia-tending-interactive-" + std.process.Environment.id();
     std.fs.Files.createDirectory(work).unwrap();
     var fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
@@ -1812,28 +1812,28 @@ class MachineTendingProjectTests {
     try {
       editor.session.openGeneratedProject(generated, manifest);
       editor.documentChanged();
-      var queued = Sys.time();
+      var queued = std.time.Clock.unixTime();
       editor.commands.execute("sim.play");
-      var playMilliseconds = (Sys.time() - queued) * 1000;
+      var playMilliseconds = (std.time.Clock.unixTime() - queued) * 1000;
       check(editor.simulationBuild != null, "Play queues preparation without building on the UI thread");
       editor.cancelSimulationBuild();
-      var deadline = Sys.time() + 60.0;
-      while (editor.simulationBuild != null && Sys.time() < deadline) {
+      var deadline = std.time.Clock.unixTime() + 60.0;
+      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
         editor.tick();
-        Sys.sleep(0.001);
+        std.time.Clock.sleep(0.001);
       }
       check(editor.simulationBuild == null && !editor.simulation.isActive(),
         "Cancelled preparation installs no partial simulation");
       editor.commands.execute("sim.play");
       var frames = 0, slowestFrame = 0.0;
-      deadline = Sys.time() + 60.0;
-      while (editor.simulationBuild != null && Sys.time() < deadline) {
-        var started = Sys.time();
+      deadline = std.time.Clock.unixTime() + 60.0;
+      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
+        var started = std.time.Clock.unixTime();
         editor.tick();
         editor.submit(new LayoutFrame(1320.0, 900.0));
-        slowestFrame = Math.max(slowestFrame, Sys.time() - started);
+        slowestFrame = Math.max(slowestFrame, std.time.Clock.unixTime() - started);
         frames++;
-        Sys.sleep(0.005);
+        std.time.Clock.sleep(0.005);
       }
       check(editor.simulationBuild == null && editor.simulation.isRunning(),
         "Completed preparation starts background playback: "
@@ -1847,17 +1847,17 @@ class MachineTendingProjectTests {
       check(@:privateAccess installedCameras.scene == editor.scene,
         "Installed cameras render the receiving editor scene");
       check(simulation.fluidSupplyIds().length > 0, "Background installation transfers the physical fluid supplies");
-      deadline = Sys.time() + 15.0;
-      while (simulation.capturePresentationSnapshot().simulationTime < 0.2 && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 15.0;
+      while (simulation.capturePresentationSnapshot().simulationTime < 0.2 && std.time.Clock.unixTime() < deadline) {
         editor.tick();
         editor.submit(new LayoutFrame(1320.0, 900.0));
-        Sys.sleep(0.005);
+        std.time.Clock.sleep(0.005);
       }
       check(simulation.capturePresentationSnapshot().simulationTime >= 0.2 && simulation.error == null,
         "Background playback advances and publishes complete presentation snapshots");
       editor.commands.execute("sim.pause");
       var paused = simulation.activeSession().simulationTime();
-      Sys.sleep(0.02);
+      std.time.Clock.sleep(0.02);
       check(simulation.activeSession().simulationTime() == paused, "Pause joins playback before returning");
       editor.commands.execute("sim.step");
       check(simulation.activeSession().simulationTime() > paused, "Paused playback can step on the UI owner");
@@ -1875,10 +1875,10 @@ class MachineTendingProjectTests {
       });
       simulation.playbackMutex.release();
       editor.commands.execute("sim.play");
-      deadline = Sys.time() + 60.0;
-      while (editor.simulationBuild != null && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 60.0;
+      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
         editor.tick();
-        Sys.sleep(0.001);
+        std.time.Clock.sleep(0.001);
       }
       check(simulation.isRunning(), "Playback starts before the delayed Stop check: " + editor.logLines.join(" | "));
       check(entered.tryAcquire(5.0),
@@ -1886,9 +1886,9 @@ class MachineTendingProjectTests {
         + editor.logLines.join(" | ") + "; error=" + simulation.error + "; playback="
         + simulation.playbackFailure + "; active=" + @:privateAccess simulation.playbackActive + "; queued="
         + @:privateAccess simulation.playbackCommands.length + "; time=" + simulation.activeSession().simulationTime());
-      var stopStarted = Sys.time();
+      var stopStarted = std.time.Clock.unixTime();
       editor.commands.execute("sim.stop");
-      var stopMilliseconds = (Sys.time() - stopStarted) * 1000;
+      var stopMilliseconds = (std.time.Clock.unixTime() - stopStarted) * 1000;
       check(editor.simulationStop != null, "Stop queues shutdown without joining playback");
       check(stopMilliseconds < 100, "Stop returns promptly while playback is still busy");
       var shutdown = editor.simulationStop;
@@ -1900,23 +1900,23 @@ class MachineTendingProjectTests {
         "Transport commands cannot replace or restart an in-flight shutdown");
       var stopFrames = 0, slowestStopFrame = 0.0;
       for (_ in 0...5) {
-        var frameStarted = Sys.time();
+        var frameStarted = std.time.Clock.unixTime();
         editor.tick();
         editor.submit(new LayoutFrame(1320.0, 900.0));
-        slowestStopFrame = Math.max(slowestStopFrame, Sys.time() - frameStarted);
+        slowestStopFrame = Math.max(slowestStopFrame, std.time.Clock.unixTime() - frameStarted);
         stopFrames++;
       }
       check(editor.simulationStop != null, "UI frames continue while shutdown waits for playback");
       gate.release();
       stopGate = null;
-      deadline = Sys.time() + 30.0;
-      while (editor.simulationStop != null && Sys.time() < deadline) {
-        var frameStarted = Sys.time();
+      deadline = std.time.Clock.unixTime() + 30.0;
+      while (editor.simulationStop != null && std.time.Clock.unixTime() < deadline) {
+        var frameStarted = std.time.Clock.unixTime();
         editor.tick();
         editor.submit(new LayoutFrame(1320.0, 900.0));
-        slowestStopFrame = Math.max(slowestStopFrame, Sys.time() - frameStarted);
+        slowestStopFrame = Math.max(slowestStopFrame, std.time.Clock.unixTime() - frameStarted);
         stopFrames++;
-        Sys.sleep(0.001);
+        std.time.Clock.sleep(0.001);
       }
       check(editor.simulationStop == null && !simulation.isActive() && !simulation.isRunning(),
         "Async Stop retires playback and native worlds: " + editor.logLines.join(" | "));
@@ -1924,14 +1924,14 @@ class MachineTendingProjectTests {
         "Stop returns to design after all retirement workers finish");
       // A second build must not overlap the process-wide planner shutdown, and app close drains retirement.
       editor.commands.execute("sim.play");
-      deadline = Sys.time() + 60.0;
-      while (editor.simulationBuild != null && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 60.0;
+      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
         editor.tick();
-        Sys.sleep(0.001);
+        std.time.Clock.sleep(0.001);
       }
       check(simulation.isRunning(), "Play can build and restart after asynchronous retirement");
       editor.commands.execute("sim.stop");
-      Sys.println(materia.project.CanonicalJson.write({
+      println(materia.project.CanonicalJson.write({
         tendingInteractive: true,
         playMilliseconds: playMilliseconds,
         preparationFrames: frames,
@@ -1962,10 +1962,10 @@ class MachineTendingProjectTests {
       } {
     var manifest =
       std.fs.Files.canonical(root + "/machinekit/examples/machine-tending/materia.project.json").unwrap().toString();
-    var loadStarted = Sys.time();
+    var loadStarted = std.time.Clock.unixTime();
     var loadControl = performance ? new ProjectLoadControl() : null;
     var generated = MateriaProjectRunner.loadProject(manifest, null, loadControl, variant);
-    var loadSeconds = Sys.time() - loadStarted;
+    var loadSeconds = std.time.Clock.unixTime() - loadStarted;
     var savedMission = generated.missions[0];
     if (savedMission == null
       || savedMission.steps.length == 0) throw "The playable tending project does not save its robot mission";
@@ -1977,7 +1977,7 @@ class MachineTendingProjectTests {
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    var buildStarted = Sys.time();
+    var buildStarted = std.time.Clock.unixTime();
     if (!simulation.rebuild(session.sensors, session.scene, session)) {
       var error = simulation.error;
       session.dispose();
@@ -1987,7 +1987,7 @@ class MachineTendingProjectTests {
       session: session,
       simulation: simulation,
       loadSeconds: loadSeconds,
-      buildSeconds: Sys.time() - buildStarted,
+      buildSeconds: std.time.Clock.unixTime() - buildStarted,
       loadControl: loadControl
     };
   }
@@ -2013,19 +2013,19 @@ class MachineTendingProjectTests {
         var feedSeconds = 0.0, physicsSeconds = 0.0, presentationSeconds = 0.0;
         simulation.start();
         for (_ in 0...200) {
-          var started = Sys.time();
+          var started = std.time.Clock.unixTime();
           simulation.feedMembers();
-          feedSeconds += Sys.time() - started;
-          started = Sys.time();
+          feedSeconds += std.time.Clock.unixTime() - started;
+          started = std.time.Clock.unixTime();
           simulation.activeSession().stepPaced();
-          physicsSeconds += Sys.time() - started;
+          physicsSeconds += std.time.Clock.unixTime() - started;
         }
         for (_ in 0...20) {
-          var started = Sys.time();
+          var started = std.time.Clock.unixTime();
           simulation.capturePresentationSnapshot();
-          presentationSeconds += Sys.time() - started;
+          presentationSeconds += std.time.Clock.unixTime() - started;
         }
-        Sys.println(materia.project.CanonicalJson.write({
+        println(materia.project.CanonicalJson.write({
           tendingPerformance: true,
           loadSeconds: cell.loadSeconds,
           buildSeconds: cell.buildSeconds,
@@ -2085,7 +2085,7 @@ class MachineTendingProjectTests {
           after.qy, after.qz, after.qw).conjugate().rotate(new spatialkit.Vec3(0,
           0,
           1));
-        Sys.println('vise contact seating: before=${[before.x,before.y,before.z,before.qx,before.qy,before.qz,before.qw]} '
+        println('vise contact seating: before=${[before.x,before.y,before.z,before.qx,before.qy,before.qz,before.qw]} '
           + 'after=${[after.x,after.y,after.z,after.qx,after.qy,after.qz,after.qw]} normal=${normal.toArray()}');
         check(normal.z >= 1 - 1e-6, "The real pneumatic vise keeps a seated free blank aligned for machining");
         check(jawTravel > 0.0025 && jawTravel < 0.0035,
@@ -2128,7 +2128,7 @@ class MachineTendingProjectTests {
         }
         check(worst <= 2e-5 && stillGripped,
           'the clamped blank holds under the ${cut} N peak tooth force along each axis (moved ${worst * 1000} mm)');
-        Sys.println('vise clamp on the real blank: ${clampForce} N against p·A ${drive.extensionForce} N; '
+        println('vise clamp on the real blank: ${clampForce} N against p·A ${drive.extensionForce} N; '
           + '${cut} N cutting load moves it ${worst * 1000} mm');
         simulation.dispose();
         session.dispose();
@@ -2136,7 +2136,7 @@ class MachineTendingProjectTests {
       }
       // Startup includes confirmed door and vise opening, insertion and clamping; use one bounded route
       // budget for nominal startup and for resuming after injected faults.
-      var routeTickBudget = Std.int(Math.ceil(120.0 / simulation.timestep));
+      var routeTickBudget = Math.ceil(120.0 / simulation.timestep);
       checkTendingAlarmClassification();
       var blank = simulation.environmentObject("project:infeed/blank-0-0");
       if (blank == null) throw "Tending cell has no free first infeed blank";
@@ -2159,7 +2159,8 @@ class MachineTendingProjectTests {
             // Slow frames during the door handshake must not age CNC brake
             // feedback faster than the simulated door and controller advance.
             if (current.kind == "waitFor"
-              && current.waitFor != null && current.waitFor.name == RobotInterfaceChannels.DOOR_OPEN) Sys.sleep(0.04);
+              && current.waitFor != null
+              && current.waitFor.name == RobotInterfaceChannels.DOOR_OPEN) std.time.Clock.sleep(0.04);
             simulation.runTicks(1);
           } else simulation.step();
         }
@@ -2244,7 +2245,7 @@ class MachineTendingProjectTests {
           1));
         check(stockAxis.z >= 1 - 1e-6,
           'The robot seats and clamps its blank within the machining alignment bound (${stockAxis.toArray()})');
-        Sys.println('tending startup route: blank seated and clamped at ${simulation.activeSession().simulationTime()} s');
+        println('tending startup route: blank seated and clamped at ${simulation.activeSession().simulationTime()} s');
         simulation.dispose();
         session.dispose();
         return;
@@ -2294,7 +2295,7 @@ class MachineTendingProjectTests {
         'restocking clears the fault and resumes at the infeed look '
         + '(failure=${mission.failure}, alarm=${mission.alarmCode}, completed=${mission.completed}, '
         + 'before=$completedBeforeRestock, step=${mission.stepIndex}, runner=${mission.runner.status()})');
-      for (line in cameraEvidence.log) Sys.println('tending startup camera: $line');
+      for (line in cameraEvidence.log) println('tending startup camera: $line');
       var firstPick = -1;
       for (index in 0...mission.mission.steps.length) {
         var step = mission.mission.steps[index];
@@ -2307,7 +2308,7 @@ class MachineTendingProjectTests {
       var approachTicks = 0;
       var approachTimeout = mission.stepIndex >= 0 && mission.stepIndex
         < mission.mission.steps.length ? mission.mission.steps[mission.stepIndex].timeoutSeconds : null;
-      var approachLimit = approachTimeout == null ? 2000 : Std.int(approachTimeout / 0.01) + 1;
+      var approachLimit = approachTimeout == null ? 2000 : (approachTimeout / 0.01).toInt() + 1;
       while (mission.stepIndex < firstPick && mission.failure == null && approachTicks < approachLimit) {
         simulation.step();
         approachTicks++;
@@ -2318,7 +2319,7 @@ class MachineTendingProjectTests {
         + 'ticks=$approachTicks/$approachLimit, runner=${mission.runner.status()})');
       var firstPickStep = mission.mission.steps[firstPick];
       var originalPickTimeout = firstPickStep.timeoutSeconds;
-      var retryLimit = originalPickTimeout == null ? 2000 : Std.int(originalPickTimeout / simulation.timestep) + 1;
+      var retryLimit = originalPickTimeout == null ? 2000 : (originalPickTimeout / simulation.timestep).toInt() + 1;
       var closeTicks = 0, closeRequested = false;
       while (mission.failure == null && !closeRequested && closeTicks < retryLimit) {
         simulation.step();
@@ -2359,7 +2360,7 @@ class MachineTendingProjectTests {
         + 'ticks=$retryTicks/$retryLimit, runner=${mission.runner.status()})');
       check(retryOpened, "Retry opens the empty latched gripper before its new physical grasp");
       checkContactHeldZone(simulation, mission, cnc, blank);
-      Sys.println('tending recovery: emergency stop, empty infeed and missed grasp passed at ${simulation.activeSession().simulationTime()} s');
+      println('tending recovery: emergency stop, empty infeed and missed grasp passed at ${simulation.activeSession().simulationTime()} s');
       var carriedVisuals = simulation.capturePresentationSnapshot().environment;
       var carriedPose = [for (entry in carriedVisuals) if (entry.id == "project:infeed/blank-0-0") entry];
       if (carriedPose.length != 1) throw "The first blank disappeared before the part-drop fault check";
@@ -2395,7 +2396,7 @@ class MachineTendingProjectTests {
       check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).indexOf("project:infeed/blank-0-0")
         < 0,
         "open jaws do not report the dropped blank as physically held");
-      check(Std.string(mission.runner.status()) != "Running",
+      check('${mission.runner.status()}' != "Running",
         "a mission fault cancels the active arm plan instead of leaving motion running");
       var stopTicks = 0;
       while (mission.robot.runtime.snapshot().safety != RobotKitRuntimeConstants.RK_SAFETY_READY && stopTicks < 1000) {
@@ -2463,7 +2464,7 @@ class MachineTendingProjectTests {
       }
       check(mission.failure == null && mission.stepIndex > firstPick,
         "part-drop recovery preserves the held part and resumes the interrupted carry step");
-      Sys.println('tending recovery: dropped-part regrasp passed at ${simulation.activeSession().simulationTime()} s');
+      println('tending recovery: dropped-part regrasp passed at ${simulation.activeSession().simulationTime()} s');
       function cellSignal(name:String):Bool {
         var bus = simulation.signalBus();
         if (bus == null) return false;
@@ -2605,7 +2606,7 @@ class MachineTendingProjectTests {
       }
       check(mission.failure == null && mission.completed == beforeCycleRetry,
         "cycle-interlock recovery clears the PLC alarm and resumes the same mission step");
-      Sys.println('tending recovery: physical door jam and CNC interlock passed at ${simulation.activeSession().simulationTime()} s');
+      println('tending recovery: physical door jam and CNC interlock passed at ${simulation.activeSession().simulationTime()} s');
 
       var clampCommand = -1, clampWait = -1;
       for (index in 0...mission.mission.steps.length) {
@@ -2688,7 +2689,7 @@ class MachineTendingProjectTests {
         + 'blank=${[retrySeat.x,retrySeat.y,retrySeat.z,retrySeat.qx,retrySeat.qy,retrySeat.qz,retrySeat.qw]}, '
         + 'seat=${[retryVise.x,retryVise.y,retryVise.z]}, original=${[seatedPose.x,seatedPose.y,seatedPose.z]})');
       // Start at the first seated-and-clamped blank; exclude earlier recovery fault injections.
-      Sys.println('tending recovery: missing-part clamp passed at ${simulation.activeSession().simulationTime()} s');
+      println('tending recovery: missing-part clamp passed at ${simulation.activeSession().simulationTime()} s');
       var productionStart = simulation.activeSession().simulationTime();
       for (evidence in carryEvidence) evidence.restart();
       var ticks = 0, spindleTicks = 0, observedStocks = 0, maxSimultaneousHeld = 0;
@@ -2768,15 +2769,15 @@ class MachineTendingProjectTests {
           && Math.abs(contact.normal.dot(moving[0].normal)) > 0.9) contact].length > 0;
         seatChecks++;
         if (!(offset <= 1e-4 && tilt <= 2e-3)) for (evidence in carryEvidence) for (carry in evidence.carryLog)
-          Sys.println('tending carry trace ${evidence.channel} ${carry.part}:\n  ' + carry.trace.join("\n  "));
+          println('tending carry trace ${evidence.channel} ${carry.part}:\n  ' + carry.trace.join("\n  "));
         check(offset <= 1e-4 && tilt <= 2e-3,
           'cycle start $seatChecks: $nearest sits on the vise seat within 0.1 mm / 2 mrad (${offset * 1000} mm, ${tilt * 1000} mrad)');
         check(moving.length > 0 && opposed,
           'cycle start $seatChecks: both vise jaws touch $nearest (${moving.length} moving-jaw contacts, opposed=$opposed)');
-        Sys.println('tending seat at cycle start $seatChecks: $nearest ${offset * 1000} mm, ${tilt * 1000} mrad, '
+        println('tending seat at cycle start $seatChecks: $nearest ${offset * 1000} mm, ${tilt * 1000} mrad, '
           + '${moving.length} moving-jaw / ${touching.length} vise contacts');
-        if (Sys.getEnv("MATERIA_TEST_STOCK_TRACE") != null)
-          Sys.println("tending seat frame: " + materia.project.CanonicalJson.write({
+        if (std.process.Environment.variable("MATERIA_TEST_STOCK_TRACE") != null)
+          println("tending seat frame: " + materia.project.CanonicalJson.write({
             occurrence: nearest,
             relative: AssemblyFrames.compose(AssemblyFrames.inverse(seat), placed)
           }));
@@ -2805,7 +2806,7 @@ class MachineTendingProjectTests {
           var slipFailure = evidence.slipFailure();
           if (slipFailure != null) {
             for (carry in evidence.carryLog) if (carry.slip >= GripperCarryEvidence.SLIP_LIMIT_METRES)
-              Sys.println('tending carry trace ${carry.part}:\n  ' + carry.trace.join("\n  "));
+              println('tending carry trace ${carry.part}:\n  ' + carry.trace.join("\n  "));
             throw 'Tending production step ${mission.stepIndex}: $slipFailure';
           }
         }
@@ -2834,7 +2835,7 @@ class MachineTendingProjectTests {
         if (mission.stepIndex != phaseStep) {
           var phase = mission.mission.steps[phaseStep];
           var seconds = simulation.activeSession().simulationTime() - phaseStart;
-          if (seconds >= 1.0) Sys.println('tending phase $phaseStep: ${phase.kind}, '
+          if (seconds >= 1.0) println('tending phase $phaseStep: ${phase.kind}, '
             + '${phase.at == null ? "signals" : phase.at.occurrence}, $seconds s');
           phaseStep = mission.stepIndex;
           phaseStart = simulation.activeSession().simulationTime();
@@ -2888,17 +2889,17 @@ class MachineTendingProjectTests {
           if (lastCycleStart <= 0) throw 'CNC cycle start was not observed before finishing ${stock.occurrence}';
           lastCycleTime = now - lastCycleStart;
           cycleTimes.push(lastCycleTime);
-          Sys.println('tending cut: blank $observedStocks, $lastCycleTime s, ${stock.removedVolume * 1e9} mm³ removed, '
+          println('tending cut: blank $observedStocks, $lastCycleTime s, ${stock.removedVolume * 1e9} mm³ removed, '
             + '${stock.leftover * 1e9} mm³ leftover, ${stock.gouge * 1e9} mm³ gouge');
           StockCutEvidence.finished(cnc, observedStocks - 1);
           var depth = StockCutEvidence.finishedDepth(cnc, observedStocks - 1);
-          Sys.println('tending physical gouge: blank $observedStocks, ${depth.maximumDepth * 1000} mm maximum depth');
+          println('tending physical gouge: blank $observedStocks, ${depth.maximumDepth * 1000} mm maximum depth');
           check(depth.maximumDepth <= GougeDepthEvidence.MAXIMUM_DEPTH,
             'tending blank ${stock.occurrence} maximum gouge depth ${depth.maximumDepth * 1000} mm <= 0.01 mm against CAD');
         }
         if (exchangeOnly && observedStocks == 2) {
           check(maxSimultaneousHeld == 2, "The focused exchange physically retains both workpieces");
-          Sys.println('tending exchange: two cuts, ${simulation.activeSession().simulationTime() - productionStart} s, '
+          println('tending exchange: two cuts, ${simulation.activeSession().simulationTime() - productionStart} s, '
             + 'whole-cell spindle use ${100.0 * cellSpindleTicks / cellTicks}%');
           simulation.dispose();
           session.dispose();
@@ -2923,7 +2924,7 @@ class MachineTendingProjectTests {
       check(fourthOutfeedTime > productionStart && fourthOutfeedTime <= simulation.activeSession().simulationTime(),
         "whole-cell measurement ends at the fourth physical outfeed with every physical gripper empty");
       var productionSeconds = fourthOutfeedTime - productionStart;
-      Sys.println('tending door closes: $normalDoorCloses closes, $normalDoorCloseTicks ticks with no robot-zone entry');
+      println('tending door closes: $normalDoorCloses closes, $normalDoorCloseTicks ticks with no robot-zone entry');
       var spindleUse = spindleTicks / ticks;
       var cellSpindleUse = cellSpindleTicks / cellTicks;
       check(Math.abs(cnc.spindleUtilization - spindleUse) < 0.01,
@@ -2937,11 +2938,11 @@ class MachineTendingProjectTests {
       var cuttingSeconds = 0.0;
       for (seconds in cycleTimes) cuttingSeconds += seconds;
       var cuttingUse = cuttingSeconds / productionSeconds;
-      Sys.println('tending production: ${cnc.completedStocks.length} blanks, first clamp to fourth outfeed '
+      println('tending production: ${cnc.completedStocks.length} blanks, first clamp to fourth outfeed '
         + '${productionSeconds} s, cutting utilisation ${Math.round(cuttingUse * 1000) / 10}%, '
         + 'spindle-on use ${Math.round(cellSpindleUse * 1000) / 10}%, '
         + 'spindle active within cuts ${Math.round(cnc.spindleUtilization * 1000) / 10}%, cycle intervals ${cycleTimes.join(", ")} s');
-      for (line in cameraEvidence.log) Sys.println('tending camera: $line');
+      for (line in cameraEvidence.log) println('tending camera: $line');
       for (evidence in carryEvidence) {
         check(evidence.carries >= 2 && evidence.transportTicks > 0,
           'gripper ${evidence.channel} carries parts during production (${evidence.carries} carries)');
@@ -2949,15 +2950,15 @@ class MachineTendingProjectTests {
         check(evidence.padGapTicks == 0 && evidence.minPadForce > 0,
           'both pads of ${evidence.channel} press every carried part throughout transport '
           + '(${evidence.padGapTicks} gap ticks, least pad force ${evidence.minPadForce} N)');
-        Sys.println('tending gripper ${evidence.channel} carries: ' + [
+        println('tending gripper ${evidence.channel} carries: ' + [
           for (carry in evidence.carryLog)
             '${carry.part} ${carry.slip * 1000} mm (${carry.translation * 1000} mm, ${carry.rotation * 1000} mrad) at step ${carry.step} ${mission.mission.steps[carry.step < 0 ? 0 : carry.step].kind}'
         ].join("; "));
         for (carry in evidence.carryLog) if (carry.slip >= GripperCarryEvidence.SLIP_LIMIT_METRES)
-          Sys.println('tending carry trace ${carry.part}:\n  ' + carry.trace.join("\n  "));
+          println('tending carry trace ${carry.part}:\n  ' + carry.trace.join("\n  "));
         check(evidence.slipFailure() == null,
           'parts carried by ${evidence.channel} slip ${evidence.worstSlip * 1000} mm against the tool during transport');
-        Sys.println('tending gripper ${evidence.channel}: ${evidence.carries} carries, ${evidence.transportTicks} transport ticks, '
+        println('tending gripper ${evidence.channel}: ${evidence.carries} carries, ${evidence.transportTicks} transport ticks, '
           + 'least pad force ${evidence.minPadForce} N, slip ${evidence.worstSlip * 1000} mm');
       }
       check(cameraEvidence.calibrations == 1 && cameraEvidence.extrinsicOffset < 0.0005
@@ -2982,9 +2983,9 @@ class MachineTendingProjectTests {
         + '($normalDoorCloses closes, $normalDoorCloseTicks ticks)');
     } catch (error:Dynamic) {
       var cleanupError:Null<String> = null;
-      try simulation.dispose() catch (disposeError:Dynamic) cleanupError = Std.string(disposeError);
+      try simulation.dispose() catch (disposeError:Dynamic) cleanupError = '$disposeError';
       try session.dispose() catch (disposeError:Dynamic) {
-        var sessionError = Std.string(disposeError);
+        var sessionError = '$disposeError';
         cleanupError = cleanupError == null ? sessionError : cleanupError + "; " + sessionError;
       }
       if (cleanupError != null) throw '$error (cleanup also failed: $cleanupError)';
