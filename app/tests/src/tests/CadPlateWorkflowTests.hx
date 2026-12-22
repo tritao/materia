@@ -500,12 +500,14 @@ class CadPlateWorkflowTests {
       reopened.dispose();
     } catch (error:Dynamic) {
       scene.dispose();
-      var cause:Dynamic = Reflect.field(error, "cause");
-      var inner:Dynamic = cause == null ? null : Reflect.field(cause, "cause");
-      var message:Dynamic = inner == null ? null : Reflect.field(inner, "message");
-      if (message == null && cause != null) message = Reflect.field(cause, "message");
+      var detail:Dynamic = error;
+      while ((detail is cadkit.parametric.RecomputeError)) detail =
+        (cast detail:cadkit.parametric.RecomputeError).cause;
+      var message:Null<String> = (detail is cadkit.parametric.ParametricError)
+        ? (cast detail:cadkit.parametric.ParametricError).message
+        : (detail is std.Exception) ? (cast detail:std.Exception).message : null;
       throw "face sketch pocket workflow failed at " + step + ": " + (message
-        == null ? '$error' : '$message');
+        == null ? '$error' : message);
     }
     scene.dispose();
   }

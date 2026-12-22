@@ -1,6 +1,5 @@
 package app;
 
-import cadkit.parametric.DocumentCodec;
 import std.Observable;
 
 /** Document workflow shared by commands, native close requests and confirmation UI. */
@@ -74,17 +73,17 @@ class SceneDocumentController implements Observable {
         changed();
         return;
       }
-      var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
+      var root = SceneCodec.parse(std.fs.Files.readText(path).unwrap());
       var project = SceneCodec.decodeProjectRoot(root);
       var script = project == null ? SceneCodec.decodeScriptRoot(root) : null;
-      if (project != null && ProjectSourceLoader.isPrebuilt(Reflect.field(project, "reference"))) {
+      if (project != null && ProjectSourceLoader.isPrebuilt(project.reference)) {
         session.open(path);
         changed();
         return;
       }
       if (project != null || script != null) {
         trustedOpen = path;
-        trustReference = project != null ? Reflect.field(project, "reference") : Reflect.field(script, "reference");
+        trustReference = project != null ? project.reference : script == null ? null : script.reference;
         changed();
         return;
       }

@@ -7,7 +7,6 @@ import app.ProjectDocumentSession;
 import app.SceneCodec;
 import app.SceneDocumentController;
 import app.SceneFileDialogs;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;
@@ -89,32 +88,47 @@ class SceneDocumentTests {
       check(!session.scene.info("tower").visible(), "hidden state is restored");
       check(session.scene.pick(1.1, 0) == "scene", "loaded hidden geometry is excluded from picking");
 
-      var record:Dynamic = DocumentCodec.parseJson(encoded);
-      var records:Array<Dynamic> = cast Reflect.field(record, "objects");
-      Reflect.setField(records[0], "id", "part/custom-id");
-      Reflect.setField(records[0], "label", "Custom part");
-      var loaded = new EditorScene(SceneCodec.decode(Json.print(DocumentCodec.toJsonValue(record))));
+      var parsed = Json.parse(encoded).unwrap().asObject();
+      if (parsed == null) throw "expected JSON object";
+      function withField(obj:std.json.JsonObject, name:String, value:std.json.JsonValue):std.json.JsonObject {
+        var fields = [for (f in obj) if (f.name != name) f];
+        fields.push(new std.json.JsonField(name, value));
+        return std.json.JsonObject.of(fields);
+      }
+      function withObjects(rootObj:std.json.JsonObject,
+          list:Array<std.json.JsonValue>):std.json.JsonObject return withField(rootObj, "objects",
+        std.json.JsonValue.List(list));
+      var records = parsed.array("objects");
+      if (records == null) throw "expected scene objects";
+      var objs = records.copy();
+      var obj0 = objs[0].asObject(), obj1 = objs[1].asObject();
+      if (obj0 == null || obj1 == null) throw "expected object entries";
+      obj0 = withField(withField(obj0, "id", std.json.JsonValue.Text("part/custom-id")), "label",
+        std.json.JsonValue.Text("Custom part"));
+      objs[0] = std.json.JsonValue.Object(obj0);
+      var record = withObjects(parsed, objs);
+      var loaded = new EditorScene(SceneCodec.decode(Json.print(std.json.JsonValue.Object(record))));
       check(loaded.items()[0].id == "part/custom-id", "document IDs survive native scene reconstruction");
       check(loaded.items()[0].label == "Custom part", "object names restored");
       loaded.dispose();
-      Reflect.setField(record, "version", 99);
       rejects(() -> {
-        SceneCodec.decode(Json.print(DocumentCodec.toJsonValue(record)));
+        SceneCodec.decode(Json.print(std.json.JsonValue.Object(withField(record, "version",
+          std.json.JsonValue.Integer(std.Int64.ofInt(99))))));
       }, "unsupported version rejected");
-      Reflect.setField(record, "version", SceneCodec.VERSION);
-      Reflect.setField(records[1], "id", Reflect.field(records[0], "id"));
+      var dupObjs = objs.copy();
+      dupObjs[1] = std.json.JsonValue.Object(withField(obj1, "id", std.json.JsonValue.Text("part/custom-id")));
       rejects(() -> {
-        SceneCodec.decode(Json.print(DocumentCodec.toJsonValue(record)));
+        SceneCodec.decode(Json.print(std.json.JsonValue.Object(withObjects(record, dupObjs))));
       }, "duplicate IDs rejected");
-      Reflect.setField(records[1], "id", "tower");
-      Reflect.setField(records[0], "width", -1);
+      var negObjs = objs.copy();
+      negObjs[0] = std.json.JsonValue.Object(withField(obj0, "width", std.json.JsonValue.Number(-1)));
       rejects(() -> {
-        SceneCodec.decode(Json.print(DocumentCodec.toJsonValue(record)));
+        SceneCodec.decode(Json.print(std.json.JsonValue.Object(withObjects(record, negObjs))));
       }, "negative dimensions rejected");
-      Reflect.setField(records[0], "width", 1);
-      Reflect.setField(records[0], "visible", "yes");
+      var badVisObjs = objs.copy();
+      badVisObjs[0] = std.json.JsonValue.Object(withField(obj0, "visible", std.json.JsonValue.Text("yes")));
       rejects(() -> {
-        SceneCodec.decode(Json.print(DocumentCodec.toJsonValue(record)));
+        SceneCodec.decode(Json.print(std.json.JsonValue.Object(withObjects(record, badVisObjs))));
       }, "wrong field types rejected");
       rejects(() -> {
         SceneCodec.decode("null");

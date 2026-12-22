@@ -32,8 +32,7 @@ class SceneCodec {
     var custom = customMaterials == null ? [] : customMaterials;
     MaterialLibrary.validateCustom(custom);
     var objects = script == null ? (authoredObjects == null ? scene.recordsForSave() : authoredObjects) : [];
-    var encodedObjects:Array<Dynamic> = [];
-    for (object in objects) encodedObjects.push(encodeObject(object, custom));
+    var encodedObjects:Array<JsonValue> = [for (object in objects) encodeObject(object, custom)];
     return Json.print(DocumentCodec.toJsonValue({
       format: FORMAT,
       version: VERSION,
@@ -51,34 +50,63 @@ class SceneCodec {
   }
 
   /** Serialize editor color fields as sparse material visuals. */
-  public static function encodeObject(object:SceneObjectData, ?customMaterials:Array<MaterialDef>):Dynamic {
+  public static function encodeObject(object:SceneObjectData, ?customMaterials:Array<MaterialDef>):JsonValue {
     var custom = customMaterials == null ? [] : customMaterials;
     var finish = object.appearance == null ? "neutral" : object.appearance.finish;
     var id = object.materialId == null ? (hasMaterial(finish, custom) ? finish : "neutral") : object.materialId;
     var material = resolveMaterial(id, custom);
-    var result:Dynamic = {};
-    for (name in Reflect.fields(object)) if (["red", "green", "blue",
-      "appearance", "materialId"].indexOf(name) < 0
-      && (name != "worker" || object.worker != null)) Reflect.setField(result,
-      name,
-      Reflect.field(object, name));
-    Reflect.setField(result, "materialId", id);
-    var visual:Dynamic = {};
+    var fields:Array<JsonField> = [
+      new JsonField("id", JsonValue.Text(object.id)),
+      new JsonField("label", JsonValue.Text(object.label)),
+      new JsonField("type", JsonValue.Text(object.type)),
+      new JsonField("x", JsonValue.Number(object.x)),
+      new JsonField("y", JsonValue.Number(object.y)),
+      new JsonField("z", JsonValue.Number(object.z)),
+      new JsonField("width", JsonValue.Number(object.width)),
+      new JsonField("height", JsonValue.Number(object.height)),
+      new JsonField("depth", JsonValue.Number(object.depth)),
+      new JsonField("collisionEnabled", JsonValue.Bool(object.collisionEnabled)),
+      new JsonField("dynamicBody", JsonValue.Bool(object.dynamicBody)),
+      new JsonField("mass", JsonValue.Number(object.mass)),
+      new JsonField("visible", JsonValue.Bool(object.visible))
+    ];
+    var hiddenBy = object.hiddenBy;
+    if (hiddenBy != null)
+      fields.push(new JsonField("hiddenBy", JsonValue.List([for (item in hiddenBy) JsonValue.Text(item)])));
+    var rotation = object.rotation;
+    if (rotation != null)
+      fields.push(new JsonField("rotation", JsonValue.List([for (item in rotation) JsonValue.Number(item)])));
+    var cadGraph = object.cadGraph;
+    if (cadGraph != null) fields.push(new JsonField("cadGraph", JsonValue.Text(cadGraph)));
+    var meshSnapshot = object.meshSnapshot;
+    if (meshSnapshot != null) fields.push(new JsonField("meshSnapshot", JsonValue.Text(meshSnapshot)));
+    var sketchDraft = object.sketchDraft;
+    if (sketchDraft != null) fields.push(new JsonField("sketchDraft", JsonValue.Text(sketchDraft)));
+    var worker = object.worker;
+    if (worker != null) fields.push(new JsonField("worker", JsonValue.Object(JsonObject.of([
+      new JsonField("asset", JsonValue.Text(worker.asset)),
+      new JsonField("job", JsonValue.Text(worker.job)),
+      new JsonField("zones", JsonValue.List([for (zone in worker.zones) JsonValue.Text(zone)]))
+    ]))));
+    fields.push(new JsonField("materialId", JsonValue.Text(id)));
+    var visualFields:Array<JsonField> = [];
     var color = material.visual.baseColor;
     if (Math.abs(object.red - color[0]) > 1e-6
-      || Math.abs(object.green - color[1]) > 1e-6 || Math.abs(object.blue - color[2]) > 1e-6) Reflect.setField(visual,
-      "baseColor",
-      [object.red, object.green, object.blue]);
+      || Math.abs(object.green - color[1]) > 1e-6 || Math.abs(object.blue - color[2]) > 1e-6)
+      visualFields.push(new JsonField("baseColor", JsonValue.List([
+        JsonValue.Number(object.red),
+        JsonValue.Number(object.green),
+        JsonValue.Number(object.blue)
+      ])));
     var appearance = object.appearance == null ? Appearances.neutral() : object.appearance;
-    if (appearance.finish != id) Reflect.setField(visual, "finish", appearance.finish);
-    if (Math.abs(appearance.metallic - material.visual.metallic) > 1e-6) Reflect.setField(visual,
-      "metallic",
-      appearance.metallic);
-    if (Math.abs(appearance.roughness - material.visual.roughness) > 1e-6) Reflect.setField(visual,
-      "roughness",
-      appearance.roughness);
-    if (Reflect.fields(visual).length > 0) Reflect.setField(result, "visualOverrides", visual);
-    return result;
+    if (appearance.finish != id) visualFields.push(new JsonField("finish", JsonValue.Text(appearance.finish)));
+    if (Math.abs(appearance.metallic - material.visual.metallic) > 1e-6)
+      visualFields.push(new JsonField("metallic", JsonValue.Number(appearance.metallic)));
+    if (Math.abs(appearance.roughness - material.visual.roughness) > 1e-6)
+      visualFields.push(new JsonField("roughness", JsonValue.Number(appearance.roughness)));
+    if (visualFields.length > 0)
+      fields.push(new JsonField("visualOverrides", JsonValue.Object(JsonObject.of(visualFields))));
+    return JsonValue.Object(JsonObject.of(fields));
   }
 
   static function resolveMaterial(id:String, custom:Array<MaterialDef>):MaterialDef {
@@ -94,10 +122,17 @@ class SceneCodec {
     return false;
   }
 
+  static function asObject(value:Dynamic):Null<JsonObject> {
+    if (value == null) return null;
+    if ((value is JsonObject)) return cast value;
+    if ((value is JsonValue)) return (cast value:JsonValue).asObject();
+    return DocumentCodec.toJsonValue(value).asObject();
+  }
+
   /** Parse once before decoding independently validated sections. */
-  public static function parse(text:String):Dynamic {
-    var root:Dynamic = DocumentCodec.parseJson(text);
-    if (stringField(root,
+  public static function parse(text:String):JsonObject {
+    var root = Json.parse(text).unwrap().asObject();
+    if (root == null || stringField(root,
       "format") != FORMAT || numberField(root, "version") != VERSION) throw "Unsupported scene document";
     return root;
   }
@@ -105,8 +140,9 @@ class SceneCodec {
   public static function decodeProject(text:String):Null<ProjectSceneRecord> return decodeProjectRoot(parse(text));
 
   public static function decodeCustomMaterialsRoot(root:Dynamic):Array<MaterialDef> {
-    if (!Reflect.hasField(root, "materials") || Reflect.field(root, "materials") == null) return [];
-    var raw:Dynamic = Reflect.field(root, "materials");
+    var obj = asObject(root);
+    var raw = obj == null ? null : obj.field("materials");
+    if (raw == null || raw.match(JsonValue.Null)) return [];
     var custom:Array<MaterialDef> = [];
     var seen = new Map<String, Bool>();
     var materials:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(wireEnvelopeText(raw)) {
@@ -125,18 +161,23 @@ class SceneCodec {
   }
 
   public static function decodeProjectRoot(root:Dynamic):Null<ProjectSceneRecord> {
-    var value:Dynamic = Reflect.field(root, "project");
-    if (value == null) return null;
-    if (Reflect.field(root, "script") != null) throw "A scene cannot have both script and project owners";
+    var rootObj = asObject(root);
+    var valueField = rootObj == null ? null : rootObj.field("project");
+    if (valueField == null || valueField.match(JsonValue.Null)) return null;
+    var scriptField = rootObj == null ? null : rootObj.field("script");
+    if (scriptField != null && !scriptField.match(JsonValue.Null))
+      throw "A scene cannot have both script and project owners";
+    var value = valueField.asObject();
+    if (value == null) throw "Invalid generated project record";
     var version = numberField(value, "version");
     if (version != 2) throw "Unsupported generated project record version";
     var reference = stringField(value, "reference");
     var variantId = optionalText(value, "variantId");
     if (variantId != null && (variantId.trim().length == 0
       || variantId.length > 500 || containsNul(variantId))) throw "Invalid project variant ID";
-    if (Reflect.hasField(value, "jobId")) throw 'Removed project field "jobId"; select a variant with "variantId"';
+    if (value.has("jobId")) throw 'Removed project field "jobId"; select a variant with "variantId"';
     for (name in ["initialView", "inspectionCameras",
-      "hiddenPrefixes"]) if (Reflect.hasField(value, name)) throw 'Removed project presentation field "$name"';
+      "hiddenPrefixes"]) if (value.has(name)) throw 'Removed project presentation field "$name"';
     var presentation = optionalText(value, "presentation");
     if (presentation != null) {
       if (presentation.length > 2000000) throw "Authored presentation is too large";
@@ -147,61 +188,62 @@ class SceneCodec {
     var assemblyDependentJoints = optionalTextArray(value, "assemblyDependentJoints", 4000);
     var assemblyMates = optionalText(value, "assemblyMates");
     if (assemblyMates != null && assemblyMates.length > 2000000) throw "Generated project mates are too large";
-    var overrides:Dynamic = field(value, "overrides");
-    var removed:Dynamic = field(value, "removed");
-    var instances:Dynamic = field(value, "instances");
-    if (!(overrides is Array) || !(removed is Array) || !(instances is Array)) throw "Invalid generated project edits";
-    var overrideValues:Array<Dynamic> = cast overrides;
-    var removedValues:Array<Dynamic> = cast removed;
-    var instanceValues:Array<Dynamic> = cast instances;
+    var overrideValues = field(value, "overrides").asList();
+    var removedValues = field(value, "removed").asList();
+    var instanceValues = field(value, "instances").asList();
+    if (overrideValues == null || removedValues == null || instanceValues == null)
+      throw "Invalid generated project edits";
     if (overrideValues.length > 10000
       || removedValues.length > 10000 || instanceValues.length > 10000) throw "Generated project has too many edits";
     var seen = new Map<String, Bool>();
     var overrideRecords:Array<app.ProjectSceneRecord.ProjectFieldOverride> = [];
-    for (item in overrideValues) {
+    for (entry in overrideValues) {
+      var item = requireObject(entry, "overrides");
       var id = stringField(item, "targetId");
       var editKey = id + ":" + stringField(item, "property");
-      if (seen.exists(editKey) || Reflect.hasField(item,
-        "meshSnapshot") || Reflect.hasField(item, "cadGraph")) throw "Invalid generated project override";
+      if (seen.exists(editKey) || item.has("meshSnapshot") || item.has("cadGraph"))
+        throw "Invalid generated project override";
       var kind = stringField(item, "kind");
       if (["number", "boolean", "text", "vector", "text-list", "appearance"].indexOf(kind) < 0
-        || !Reflect.hasField(item,
-        "value")) throw "Invalid generated project field edit";
+        || !item.has("value")) throw "Invalid generated project field edit";
       seen.set(editKey, true);
+      var editVal = item.field("value");
       overrideRecords.push({
         targetId: id,
         property: stringField(item, "property"),
         kind: kind,
-        value: Reflect.field(item, "value")
+        value: editVal == null ? null : DocumentCodec.fromJson(editVal)
       });
     }
     var removedIds:Array<String> = [];
-    for (item in removedValues) {
-      if (!(item is String) || (cast item).trim().length == 0
-        || containsNul(cast item)) throw "Invalid generated project removal ID";
-      var id:String = cast item;
+    for (entry in removedValues) {
+      var id = entry.asText();
+      if (id == null || id.trim().length == 0 || containsNul(id)) throw "Invalid generated project removal ID";
       if (seen.exists(id)) throw "Duplicate generated project edit ID";
       seen.set(id, true);
       removedIds.push(id);
     }
     var instanceRecords:Array<app.ProjectSceneRecord.ProjectSceneInstance> = [];
-    for (item in instanceValues) {
+    for (entry in instanceValues) {
+      var item = requireObject(entry, "instances");
       var sourceId = stringField(item, "sourceId");
       var id = stringField(item, "id");
-      if (!(field(item, "overrides") is Array) || seen.exists(id)) throw "Invalid generated project instance";
+      var rawEdits = field(item, "overrides").asList();
+      if (rawEdits == null || seen.exists(id)) throw "Invalid generated project instance";
       seen.set(id, true);
       var instanceEdits:Array<app.ProjectSceneRecord.ProjectFieldOverride> = [];
-      var rawEdits:Array<Dynamic> = cast field(item, "overrides");
-      for (edit in rawEdits) {
+      for (rawEdit in rawEdits) {
+        var edit = requireObject(rawEdit, "overrides");
         var editKind = stringField(edit, "kind");
         if (["number",
-          "boolean", "text", "vector", "text-list", "appearance"].indexOf(editKind) < 0 || !Reflect.hasField(edit,
-          "value")) throw "Invalid generated project instance edit";
+          "boolean", "text", "vector", "text-list", "appearance"].indexOf(editKind) < 0 || !edit.has("value"))
+          throw "Invalid generated project instance edit";
+        var editVal = edit.field("value");
         instanceEdits.push({
           targetId: stringField(edit, "targetId"),
           property: stringField(edit, "property"),
           kind: editKind,
-          value: Reflect.field(edit, "value")
+          value: editVal == null ? null : DocumentCodec.fromJson(editVal)
         });
       }
       instanceRecords.push({sourceId: sourceId, id: id, overrides: instanceEdits});
@@ -224,24 +266,26 @@ class SceneCodec {
   public static function decodeScript(text:String):Null<ScriptOwnershipRecord> return decodeScriptRoot(parse(text));
 
   public static function decodeScriptRoot(root:Dynamic):Null<ScriptOwnershipRecord> {
-    var value:Dynamic = Reflect.field(root, "script");
-    if (value == null) return null;
+    var rootObj = asObject(root);
+    var valueField = rootObj == null ? null : rootObj.field("script");
+    if (valueField == null || valueField.match(JsonValue.Null)) return null;
+    var value = valueField.asObject();
+    if (value == null) throw "Invalid script record";
     var reference = stringField(value, "reference"), version = numberField(value, "version").toInt();
-    var enabled:Dynamic = field(value, "overridesEnabled");
-    if (!(enabled is Bool)) throw "Invalid script override mode";
+    var enabled = field(value, "overridesEnabled").asBool();
+    if (enabled == null) throw "Invalid script override mode";
     var overridesEnabled:Bool = enabled;
-    var raw:Dynamic = field(value, "overrides");
-    if (!(raw is Array)) throw "Invalid script overrides";
-    var overrideVersion = Reflect.hasField(value,
-      "overrideVersion") ? numberField(value, "overrideVersion").toInt() : 1;
+    var items = field(value, "overrides").asList();
+    if (items == null) throw "Invalid script overrides";
+    var overrideVersion = value.has("overrideVersion") ? numberField(value, "overrideVersion").toInt() : 1;
     if (overrideVersion < 1
       || overrideVersion > ScriptOwnership.OVERRIDE_VERSION) throw "Unsupported script override version";
     var overrides:Array<ScriptOverrideRecord> = [];
-    var items:Array<Dynamic> = raw;
-    for (item in items) {
+    for (entry in items) {
+      var item = requireObject(entry, "overrides");
       var kind = overrideVersion == 1 ? "number" : stringField(item, "kind");
       var overrideValue:Dynamic;
-      if (overrideVersion == 1) overrideValue = field(item, "value");
+      if (overrideVersion == 1) overrideValue = DocumentCodec.fromJson(field(item, "value"));
       else {
         var encoded = stringField(item, "encodedValue");
         try overrideValue = DocumentCodec.parseJson(encoded) catch (_:Dynamic) throw "Invalid encoded script override";
@@ -254,7 +298,7 @@ class SceneCodec {
     }
     var identityFields = ["identityVersion", "packageId", "packageVersion", "sourceSha256", "configurationSha256"];
     var identityCount = 0;
-    for (name in identityFields) if (Reflect.hasField(value, name)) identityCount++;
+    for (name in identityFields) if (value.has(name)) identityCount++;
     if (identityCount != 0 && identityCount != identityFields.length) throw "Incomplete setup script identity";
     var packageId:Null<String> = null, packageVersion:Null<String> = null;
     var sourceSha256:Null<String> = null, configurationSha256:Null<String> = null;
@@ -287,20 +331,22 @@ class SceneCodec {
   public static function decodeBim(text:String):BimDocument return decodeBimRoot(parse(text));
 
   public static function decodeBimRoot(root:Dynamic):BimDocument {
-    var value:Dynamic = Reflect.field(root, "bim");
-    return value == null ? new BimDocument() : BimCodec.decode(Json.print(DocumentCodec.toJsonValue(value)));
+    var rootObj = asObject(root);
+    var value = rootObj == null ? null : rootObj.field("bim");
+    return value == null || value.match(JsonValue.Null) ? new BimDocument() : BimCodec.decode(Json.print(value));
   }
 
-  static function wireEnvelopeText(raw:Dynamic):String {
-    if ((raw is JsonValue)) return Json.print(cast raw);
-    if (raw != null && Reflect.hasField(raw, "version") && Reflect.hasField(raw, "value")
-      && Reflect.fields(raw).length == 2) {
-      return Json.print(JsonValue.Object(JsonObject.of([
-        new JsonField("version", DocumentCodec.toJsonValue(Reflect.field(raw, "version"))),
-        new JsonField("value", DocumentCodec.toJsonValue(Reflect.field(raw, "value")))
-      ])));
+  static function wireEnvelopeText(raw:JsonValue):String {
+    var obj = raw.asObject();
+    if (obj != null && obj.length == 2 && obj.has("version") && obj.has("value")) {
+      var versionField = obj.field("version"), valueField = obj.field("value");
+      if (versionField != null && valueField != null)
+        return Json.print(JsonValue.Object(JsonObject.of([
+          new JsonField("version", versionField),
+          new JsonField("value", valueField)
+        ])));
     }
-    return Json.print(DocumentCodec.toJsonValue(raw));
+    return Json.print(raw);
   }
 
   static function validateOverrideValue(kind:String, value:Dynamic):Void switch kind {
@@ -322,25 +368,29 @@ class SceneCodec {
       throw "Unsupported script override type";
   }
 
-  public static function decodeSensors(text:String):Null<Dynamic> return decodeSensorsRoot(parse(text));
+  public static function decodeSensors(text:String):Null<JsonValue> return decodeSensorsRoot(parse(text));
 
-  public static function decodeSensorsRoot(root:Dynamic):Null<Dynamic> {
-    return Reflect.hasField(root, "sensors") ? Reflect.field(root, "sensors") : null;
+  public static function decodeSensorsRoot(root:Dynamic):Null<JsonValue> {
+    var rootObj = asObject(root);
+    var value = rootObj == null ? null : rootObj.field("sensors");
+    return value == null || value.match(JsonValue.Null) ? null : value;
   }
 
   /** Validate the entire file before allocating native scene resources. */
   public static function decode(text:String):Array<SceneObjectData> return decodeRoot(parse(text));
 
   public static function decodeRoot(root:Dynamic):Array<SceneObjectData> {
-    var raw:Dynamic = field(root, "objects");
-    if (!(raw is Array)) throw "Scene objects must be an array";
-    var values:Array<Dynamic> = cast raw;
+    var rootObj = asObject(root);
+    if (rootObj == null) throw "Scene document must be an object";
+    var values = field(rootObj, "objects").asList();
+    if (values == null) throw "Scene objects must be an array";
     if (values.length > 10000) throw "Scene documents support at most 10000 objects";
     var result:Array<SceneObjectData> = [];
     var ids:Map<String, Bool> = new Map();
     var sketchDraftCount = 0;
-    var custom = decodeCustomMaterialsRoot(root);
-    for (value in values) {
+    var custom = decodeCustomMaterialsRoot(rootObj);
+    for (entry in values) {
+      var value = requireObject(entry, "objects");
       var id = stringField(value, "id");
       if (id == "scene" || ids.exists(id)) throw "Duplicate or reserved object ID: " + id;
       ids.set(id, true);
@@ -351,18 +401,22 @@ class SceneCodec {
         throw "Unsupported scene object type: " + kind;
       var materialId = stringField(value, "materialId");
       var material = resolveMaterial(materialId, custom);
-      var visual:Dynamic = Reflect.field(value, "visualOverrides");
+      var visualField = value.field("visualOverrides");
+      var visual = visualField == null || visualField.match(JsonValue.Null) ? null : visualField.asObject();
       var color = material.visual.baseColor;
-      if (visual != null && Reflect.hasField(visual, "baseColor")) {
-        var rawColor:Dynamic = Reflect.field(visual, "baseColor");
-        if (!(rawColor is Array)) throw "Invalid scene material color";
-        color = cast rawColor;
-        if (color.length != 3) throw "Invalid scene material color";
-        for (channel in color) if (!Math.isFinite(channel)
-          || channel < 0 || channel > 1) throw "Invalid scene material color";
+      if (visual != null && visual.has("baseColor")) {
+        var rawColor = visual.array("baseColor");
+        if (rawColor == null || rawColor.length != 3) throw "Invalid scene material color";
+        color = [];
+        for (channelValue in rawColor) {
+          var channel = channelValue.asNumber();
+          if (channel == null || !Math.isFinite(channel) || channel < 0 || channel > 1)
+            throw "Invalid scene material color";
+          color.push(channel);
+        }
       }
       var appearance:Appearance = {
-        finish: visual == null || !Reflect.hasField(visual, "finish") ? materialId : stringField(visual, "finish"),
+        finish: visual == null || !visual.has("finish") ? materialId : stringField(visual, "finish"),
         metallic: visual == null ? material.visual.metallic : optionalBounded(visual,
           "metallic",
           0,
@@ -374,8 +428,8 @@ class SceneCodec {
           1,
           material.visual.roughness)
       };
-      var visible:Dynamic = field(value, "visible");
-      if (!(visible is Bool)) throw "Object visibility must be a boolean";
+      var visible = field(value, "visible").asBool();
+      if (visible == null) throw "Object visibility must be a boolean";
       var visibleValue:Bool = visible;
       var collisionEnabled = optionalBool(value, "collisionEnabled", visibleValue);
       var dynamicBody = optionalBool(value, "dynamicBody", false);
@@ -384,20 +438,24 @@ class SceneCodec {
       var sketchDraft = optionalText(value, "sketchDraft");
       var worker:Null<WorkerObjectData> = null;
       if (kind == "human-worker") {
-        var source:Dynamic = field(value, "worker");
-        if (source == null || (source is Array)) throw "Worker data must be an object";
-        var zonesRaw:Dynamic = field(source, "zones");
-        if (!(zonesRaw is Array)) throw "Worker zones must be an array";
+        var source = field(value, "worker").asObject();
+        if (source == null) throw "Worker data must be an object";
+        var zonesRaw = field(source, "zones").asList();
+        if (zonesRaw == null) throw "Worker zones must be an array";
         var zones:Array<String> = [];
-        for (zone in (cast zonesRaw:Array<Dynamic>)) {
-          if (!(zone is String) || zone == "") throw "Worker zone needs an object ID";
+        for (zoneValue in zonesRaw) {
+          var zone = zoneValue.asText();
+          if (zone == null || zone == "") throw "Worker zone needs an object ID";
           zones.push(zone);
         }
         worker = {asset: stringField(source, "asset"), job: stringField(source, "job"), zones: zones};
         // A malformed job remains editable and is reported by the worker inspector.
         try HumanJobSpec.parse(worker.job) catch (_:Dynamic) {}
-      } else if (Reflect.hasField(value,
-        "worker") && Reflect.field(value, "worker") != null) throw "Worker data belongs only to human-worker objects";
+      } else {
+        var workerField = value.field("worker");
+        if (workerField != null && !workerField.match(JsonValue.Null))
+          throw "Worker data belongs only to human-worker objects";
+      }
       if ((kind == "cad-plate" || kind == "cad-bracket" || kind == "cad-step" || kind == "cad-part"
         || kind == app.editor.ExtrusionObjectKind.KIND)
         && cadGraph != null && cadGraph.length > 10000000) throw "CAD feature graph is too large";
@@ -451,14 +509,20 @@ class SceneCodec {
     return [0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)];
   }
 
-  static function field(value:Dynamic, name:String):Dynamic {
-    if (value == null || !Reflect.hasField(value, name)) throw "Missing scene field: " + name;
-    return Reflect.field(value, name);
+  static function requireObject(value:JsonValue, name:String):JsonObject {
+    var obj = value.asObject();
+    if (obj == null) throw "Scene entry must be an object: " + name;
+    return obj;
   }
-  static function stringField(value:Dynamic, name:String):String {
-    var data = field(value, name);
-    if (!(data is String)) throw "Scene field must be text: " + name;
-    var result:String = cast data;
+
+  static function field(value:JsonObject, name:String):JsonValue {
+    var data = value.field(name);
+    if (data == null) throw "Missing scene field: " + name;
+    return data;
+  }
+  static function stringField(value:JsonObject, name:String):String {
+    var result = field(value, name).asText();
+    if (result == null) throw "Scene field must be text: " + name;
     if (result.trim().length == 0
       || containsNul(result)) throw "Scene field cannot be empty or contain NUL: " + name;
     return result;
@@ -467,48 +531,47 @@ class SceneCodec {
     for (index in 0...value.length) if (value.charCodeAt(index) == 0) return true;
     return false;
   }
-  static function numberField(value:Dynamic, name:String):Float {
-    var data = field(value, name);
-    if (!(data is Float) && !(data is Int)) throw "Scene field must be numeric: " + name;
-    var result:Float = cast data;
+  static function numberField(value:JsonObject, name:String):Float {
+    var result = field(value, name).asNumber();
+    if (result == null) throw "Scene field must be numeric: " + name;
     if (result != result || result - result != 0) throw "Scene field must be finite: " + name;
     return result;
   }
-  static function bounded(value:Dynamic, name:String, minimum:Float, maximum:Float):Float {
+  static function bounded(value:JsonObject, name:String, minimum:Float, maximum:Float):Float {
     var result = numberField(value, name);
     if (result < minimum || result > maximum) throw "Scene field is out of range: " + name;
     return result;
   }
-  static function optionalBounded(value:Dynamic,
-      name:String, minimum:Float, maximum:Float, fallback:Float):Float return Reflect.hasField(value,
-    name) ? bounded(value,
+  static function optionalBounded(value:JsonObject,
+      name:String, minimum:Float, maximum:Float, fallback:Float):Float return value.has(name) ? bounded(value,
     name,
     minimum,
     maximum) : fallback;
-  static function optionalBool(value:Dynamic, name:String, fallback:Bool):Bool {
-    if (!Reflect.hasField(value, name)) return fallback;
-    var result = Reflect.field(value, name);
-    if (!(result is Bool)) throw 'Scene field must be boolean: $name';
-    return cast result;
+  static function optionalBool(value:JsonObject, name:String, fallback:Bool):Bool {
+    if (!value.has(name)) return fallback;
+    var result = value.bool(name);
+    if (result == null) throw 'Scene field must be boolean: $name';
+    return result;
   }
-  static function optionalText(value:Dynamic, name:String):Null<String> {
-    if (!Reflect.hasField(value, name) || Reflect.field(value, name) == null) return null;
-    var result = Reflect.field(value, name);
-    if (!(result is String)) throw 'Scene field must be text: $name';
-    return cast result;
+  static function optionalText(value:JsonObject, name:String):Null<String> {
+    var raw = value.field(name);
+    if (raw == null || raw.match(JsonValue.Null)) return null;
+    var result = raw.asText();
+    if (result == null) throw 'Scene field must be text: $name';
+    return result;
   }
 
-  static function optionalTextArray(value:Dynamic, name:String, maximum:Int):Null<Array<String>> {
-    if (!Reflect.hasField(value, name) || Reflect.field(value, name) == null) return null;
-    var raw:Dynamic = Reflect.field(value, name);
-    if (!(raw is Array)) throw 'Scene field must be an array: $name';
-    var items:Array<Dynamic> = cast raw;
+  static function optionalTextArray(value:JsonObject, name:String, maximum:Int):Null<Array<String>> {
+    var rawField = value.field(name);
+    if (rawField == null || rawField.match(JsonValue.Null)) return null;
+    var items = rawField.asList();
+    if (items == null) throw 'Scene field must be an array: $name';
     if (items.length > maximum) throw 'Scene field has too many entries: $name';
     var result:Array<String> = [];
     var seen = new Map<String, Bool>();
     for (item in items) {
-      if (!(item is String)) throw 'Scene field entries must be text: $name';
-      var id:String = cast item;
+      var id = item.asText();
+      if (id == null) throw 'Scene field entries must be text: $name';
       if (id.trim().length == 0
         || containsNul(id) || seen.exists(id)) throw 'Scene field contains an invalid or duplicate entry: $name';
       seen.set(id, true);
@@ -517,16 +580,17 @@ class SceneCodec {
     return result;
   }
 
-  static function optionalRotation(value:Dynamic):Null<Array<Float>> {
-    if (!Reflect.hasField(value, "rotation") || Reflect.field(value, "rotation") == null) return null;
-    var raw:Dynamic = Reflect.field(value, "rotation");
-    if (!(raw is Array)) throw "Object rotation must be a quaternion";
-    var items:Array<Dynamic> = cast raw;
+  static function optionalRotation(value:JsonObject):Null<Array<Float>> {
+    var rawField = value.field("rotation");
+    if (rawField == null || rawField.match(JsonValue.Null)) return null;
+    var items = rawField.asList();
+    if (items == null) throw "Object rotation must be a quaternion";
     if (items.length != 4) throw "Object rotation must have four components";
     var result:Array<Float> = [];
     for (item in items) {
-      if ((!(item is Float) && !(item is Int)) || !Math.isFinite(cast item)) throw "Object rotation must be finite";
-      result.push(cast item);
+      var number = item.asNumber();
+      if (number == null || !Math.isFinite(number)) throw "Object rotation must be finite";
+      result.push(number);
     }
     var length = result[0] * result[0] + result[1] * result[1] + result[2] * result[2] + result[3] * result[3];
     if (Math.abs(length - 1) > 1e-4) throw "Object rotation must be normalized";

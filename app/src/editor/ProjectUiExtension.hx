@@ -17,6 +17,15 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 import std.fs.Files;
 import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonValue;
+
+typedef ProjectUiColour = {
+  var id:String;
+  var r:Float;
+  var g:Float;
+  var b:Float;
+}
 
 /** A project-declared editor panel and selection handler, hosted through JSON files.
  * The project's program owns its state and view description; the editor owns widgets. Haxeon builds the program when the
@@ -30,7 +39,7 @@ class ProjectUiExtension {
   final command:String;
   final temporaryDirectory:std.fs.Path;
   final actions:Array<Dynamic> = [];
-  var response:Dynamic;
+  var response:Null<JsonObject> = null;
   var lastSelection:String = "";
 
   public static function open(projectPath:String, ?initialAction:String):Null<ProjectUiExtension> {
@@ -40,14 +49,14 @@ class ProjectUiExtension {
       case Ok(path): path;
       case Err(error): throw 'Project $projectPath: $error';
     };
-    var root:Dynamic = DocumentCodec.parseJson(readText(absolute));
-    var declaration:Dynamic = Reflect.field(root, "uiExtension");
+    var root = Json.parse(readText(absolute)).unwrap().asObject();
+    var declaration = root == null ? null : root.object("uiExtension");
     if (declaration == null) return null;
-    if (Reflect.field(declaration, "kind") != "haxeon-command" || Reflect.field(declaration,
-      "protocol") != "materia.project-ui.v1") throw "Unsupported project UI extension";
+    if (declaration.string("kind") != "haxeon-command"
+      || declaration.string("protocol") != "materia.project-ui.v1") throw "Unsupported project UI extension";
     var projectRoot = absolute.parent();
     var manifest = requiredPath(projectRoot == null ? std.fs.Path.of("/") : projectRoot,
-      Reflect.field(declaration, "manifest"));
+      declaration.string("manifest"));
     var command = requiredText(declaration, "command");
     #if wasm
     // The guard keeps the following statements reachable for the compiler's no-return analysis.
@@ -110,23 +119,29 @@ class ProjectUiExtension {
   }
 
   public function panel(onAction:String->Void):View {
-    var panel:Dynamic = Reflect.field(response, "panel");
-    var rows:Array<Keyed> = [new Keyed("heading", new Text('${Reflect.field(panel, "title")}'))];
+    var currentResponse = response;
+    var panel = currentResponse == null ? null : currentResponse.object("panel");
+    var title = panel == null ? null : panel.string("title");
+    var rows:Array<Keyed> = [new Keyed("heading", new Text(title == null ? "" : title))];
     var buttons:Array<Keyed> = [];
-    var declarations:Array<Dynamic> = Reflect.field(panel, "actions");
-    if (declarations != null) for (entry in declarations) {
-      var id:String = Reflect.field(entry, "id");
-      var button = new Button('${Reflect.field(entry, "label")}', null, () -> onAction(id),
-        Reflect.field(entry, "enabled") == true);
+    var declarations = panel == null ? null : panel.array("actions");
+    if (declarations != null) for (item in declarations) {
+      var entry = item.asObject();
+      if (entry == null) continue;
+      var id = entry.string("id");
+      if (id == null) continue;
+      var label = entry.string("label");
+      var button = new Button(label == null ? "" : label, null, () -> onAction(id), entry.bool("enabled") == true);
       buttons.push(new Keyed(id, button));
     }
-    var lines:Array<Dynamic> = Reflect.field(panel, "rows");
-    var actionAfter:Null<Int> = Reflect.field(panel, "actionAfter");
+    var lines = panel == null ? null : panel.array("rows");
+    var actionAfter:Null<Int> = panel == null ? null : panel.int("actionAfter");
     if (lines != null) for (index in 0...lines.length) {
       if (buttons.length > 0 && actionAfter == index) rows.push(new Keyed("actions",
         new Row(buttons, ReferenceEditorApp.actionRowStyle())));
-      var line = lines[index];
-      rows.push(new Keyed("line-" + index, new Text('${Reflect.field(line, "text")}')));
+      var line = lines[index].asObject();
+      var text = line == null ? null : line.string("text");
+      rows.push(new Keyed("line-" + index, new Text(text == null ? "" : text)));
     }
     if (buttons.length > 0 && (lines == null
       || actionAfter == null || actionAfter < 0 || actionAfter >= lines.length)) rows.push(new Keyed("actions",
@@ -134,12 +149,25 @@ class ProjectUiExtension {
     return new Column(rows);
   }
 
-  public function colours():Array<Dynamic> {
-    var value:Dynamic = Reflect.field(response, "colours");
-    return value == null ? [] : cast value;
+  public function colours():Array<ProjectUiColour> {
+    var currentResponse = response;
+    var list = currentResponse == null ? null : currentResponse.array("colours");
+    if (list == null) return [];
+    var result:Array<ProjectUiColour> = [];
+    for (item in list) {
+      var entry = item.asObject();
+      if (entry == null) continue;
+      var id = entry.string("id");
+      var r = entry.number("r"), g = entry.number("g"), b = entry.number("b");
+      if (id != null && r != null && g != null && b != null) result.push({id: id, r: r, g: g, b: b});
+    }
+    return result;
   }
 
-  public function requestedSelection():Null<String> return Reflect.field(response, "selectScene");
+  public function requestedSelection():Null<String> {
+    var currentResponse = response;
+    return currentResponse == null ? null : currentResponse.string("selectScene");
+  }
 
   public function dispose():Void {
     switch Files.removeTree(temporaryDirectory) {
@@ -163,12 +191,12 @@ class ProjectUiExtension {
       case Err(error): throw 'Could not remove $output: $error';
     }
     program.run([command, input.toString(), output.toString()], "Could not run project UI extension");
-    var value:Dynamic = switch Files.readText(output) {
-      case Ok(text): DocumentCodec.parseJson(text);
+    var value = switch Files.readText(output) {
+      case Ok(text): Json.parse(text).unwrap().asObject();
       case Err(_): throw "Project UI extension did not write a response";
     };
-    if (Reflect.field(value, "protocol") != "materia.project-ui.v1" || Reflect.field(value,
-      "panel") == null) throw "Project UI extension returned an invalid response";
+    if (value == null || value.string("protocol") != "materia.project-ui.v1"
+      || value.object("panel") == null) throw "Project UI extension returned an invalid response";
     response = value;
     #end
   }
@@ -179,14 +207,14 @@ class ProjectUiExtension {
       case Err(error): throw 'Could not read $path: $error';
     };
 
-  static function requiredText(value:Dynamic, field:String):String {
-    var result:Dynamic = Reflect.field(value, field);
-    if (!(result is String) || result.trim().length == 0) throw 'Project UI extension needs "$field"';
+  static function requiredText(value:JsonObject, field:String):String {
+    var result = value.string(field);
+    if (result == null || result.trim().length == 0) throw 'Project UI extension needs "$field"';
     return result;
   }
 
-  static function requiredPath(root:std.fs.Path, value:Dynamic):std.fs.Path {
-    if (!(value is String) || value.trim().length == 0) throw "Project UI extension needs a file path";
+  static function requiredPath(root:std.fs.Path, value:Null<String>):std.fs.Path {
+    if (value == null || value.trim().length == 0) throw "Project UI extension needs a file path";
     var path = std.fs.Path.of(value);
     return path.isAbsolute() ? path : root.join(path);
   }

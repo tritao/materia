@@ -3314,11 +3314,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function syncProjectUi():Void {
     if (projectUiExtension == null) return;
     for (colour in projectUiExtension.colours()) {
-      var id:String = Reflect.field(colour, "id");
-      if (id != null && scene.object(id) != null) scene.setColour(id,
-        Reflect.field(colour, "r"),
-        Reflect.field(colour, "g"),
-        Reflect.field(colour, "b"));
+      if (scene.object(colour.id) != null) scene.setColour(colour.id, colour.r, colour.g, colour.b);
     }
   }
 

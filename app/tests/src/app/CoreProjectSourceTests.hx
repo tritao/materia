@@ -8,7 +8,6 @@ import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.rotateVector;
 import cadbridge.AssemblySimulationBridge;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.Path;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
@@ -540,11 +539,14 @@ class CoreProjectSourceTests {
           && !restoredBase.visible,
           "reload keeps generated field edits and authored objects");
         var previousScene = restored.scene;
-        var invalid:Dynamic = DocumentCodec.parseJson(live);
-        Reflect.setField(invalid, "content", "invalid scene document");
+        var invalid = std.json.Json.parse(live).unwrap().asObject();
+        if (invalid == null) throw "expected live state object";
+        var invalidFields = [for (f in invalid) if (f.name != "content") f];
+        invalidFields.push(new std.json.JsonField("content", std.json.JsonValue.Text("invalid scene document")));
         var failed = false;
-        try restored.restoreLiveState(std.json.Json.print(DocumentCodec.toJsonValue(invalid))) catch (_:Dynamic)
-          failed = true;
+        try restored.restoreLiveState(std.json.Json
+          .print(std.json.JsonValue.Object(std.json.JsonObject.of(invalidFields))))
+        catch (_:Dynamic) failed = true;
         check(failed && restored.scene == previousScene && restored.isDirty(),
           "failed restore leaves the current document intact");
       } catch (error:Dynamic) {
@@ -555,18 +557,21 @@ class CoreProjectSourceTests {
       stage = "save scene";
       session.save(output);
       var saved = std.fs.Files.readText(output).unwrap();
-      var document:Dynamic = DocumentCodec.parseJson(saved);
-      var project:Dynamic = Reflect.field(document, "project");
-      check(project != null && Reflect.field(project, "reference") != null, "saved scene keeps its project reference");
+      var document = std.json.Json.parse(saved).unwrap().asObject();
+      var project = document == null ? null : document.object("project");
+      check(project != null && project.string("reference") != null, "saved scene keeps its project reference");
       check(saved.indexOf(base.meshSnapshot) < 0, "saved project excludes generated mesh buffers");
-      var savedEdits:Array<Dynamic> = cast Reflect.field(project, "overrides");
-      check(Reflect.field(project, "version") == 2 && savedEdits.length > 0, "project saves typed sparse edits");
-      for (edit in savedEdits) check(Reflect.field(edit, "property") != "width"
-        && Reflect.field(edit, "property") != "height" && Reflect.field(edit,
-        "property") != "depth",
-        "generated bounds are never saved as overrides");
-      var authored:Array<Dynamic> = cast Reflect.field(document, "objects");
-      check(authored.length == 1, "saved scene keeps authored objects separately");
+      var savedEdits = project == null ? null : project.array("overrides");
+      check(project != null && project.int("version") == 2 && savedEdits != null && savedEdits.length > 0,
+        "project saves typed sparse edits");
+      if (savedEdits != null) for (editEntry in savedEdits) {
+        var edit = editEntry.asObject();
+        var prop = edit == null ? null : edit.string("property");
+        check(prop != "width" && prop != "height" && prop != "depth",
+          "generated bounds are never saved as overrides");
+      }
+      var authored = document == null ? null : document.array("objects");
+      check(authored != null && authored.length == 1, "saved scene keeps authored objects separately");
       stage = "reopen scene";
       session.open(output);
       stage = "check reopened scene";
@@ -578,11 +583,19 @@ class CoreProjectSourceTests {
       check(!session.isDirty(), "reopened project starts clean");
       session.save(output);
       check(std.fs.Files.readText(output).unwrap() == saved, "open-save-open-save is byte identical");
-      var stale:Dynamic = DocumentCodec.parseJson(saved);
-      var staleProject:Dynamic = Reflect.field(stale, "project");
-      var staleRemoved:Array<Dynamic> = cast Reflect.field(staleProject, "removed");
-      staleRemoved.push("project:removed-in-generator");
-      std.fs.Files.writeText(output, std.json.Json.print(DocumentCodec.toJsonValue(stale))).unwrap();
+      var stale = std.json.Json.parse(saved).unwrap().asObject();
+      var staleProject = stale == null ? null : stale.object("project");
+      var staleRemoved = staleProject == null ? null : staleProject.array("removed");
+      if (stale == null || staleProject == null || staleRemoved == null) throw "expected saved project";
+      var nextRemoved = staleRemoved.copy();
+      nextRemoved.push(std.json.JsonValue.Text("project:removed-in-generator"));
+      var nextProjFields = [for (f in staleProject)
+        f.name == "removed" ? new std.json.JsonField("removed", std.json.JsonValue.List(nextRemoved)) : f];
+      var nextRootFields = [for (f in stale)
+        f.name == "project" ? new std.json.JsonField("project",
+        std.json.JsonValue.Object(std.json.JsonObject.of(nextProjFields))) : f];
+      std.fs.Files.writeText(output,
+        std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(nextRootFields)))).unwrap();
       session.open(output);
       check(session.staleEdits().length == 1, "missing removed part is diagnostic");
       check(session.discardStaleEdits() && session.staleEdits().length == 0,

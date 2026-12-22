@@ -5,6 +5,10 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.ElementId;
 import cadkit.parametric.InstanceElement;
 import machinekit.document.MachineKitRecipes;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Focused generated-project persistence check for editable MachineKit recipes. */
 class MachineKitRecipeProjectTests {
@@ -18,39 +22,84 @@ class MachineKitRecipeProjectTests {
     return null;
   }
 
-  static function json(text:String):Dynamic return DocumentCodec.parseJson(text);
-  static function jsonText(value:Dynamic):String return std.json.Json.print(DocumentCodec.toJsonValue(value));
+  static function json(text:String):JsonObject {
+    var obj = Json.parse(text).unwrap().asObject();
+    if (obj == null) throw "Expected JSON object";
+    return obj;
+  }
 
-  static function occurrenceRecord(root:Dynamic, id:String):Dynamic {
-    var elements:Array<Dynamic> = cast Reflect.field(root, "elements");
-    for (element in elements) if (Reflect.field(element, "kind") == "instance") {
-      var properties:Array<Dynamic> = cast Reflect.field(element, "properties");
-      for (property in properties) if (Reflect.field(property, "name") == "machinekit.occurrence"
-        && Reflect.field(property,
-        "value") == id) return element;
+  static function jsonText(value:JsonObject):String return Json.print(JsonValue.Object(value));
+
+  static function withField(obj:JsonObject, name:String, value:JsonValue):JsonObject {
+    var fields:Array<JsonField> = [];
+    var replaced = false;
+    for (f in obj) {
+      if (f.name == name) {
+        fields.push(new JsonField(name, value));
+        replaced = true;
+      } else fields.push(f);
     }
-    throw 'Recipe occurrence "$id" not found in saved document';
+    if (!replaced) fields.push(new JsonField(name, value));
+    return JsonObject.of(fields);
   }
 
-  static function definitionRecord(root:Dynamic, occurrenceId:String):Dynamic {
-    var definitionId:String = Reflect.field(occurrenceRecord(root, occurrenceId), "definition");
-    var definitions:Array<Dynamic> = cast Reflect.field(root, "definitions");
-    for (definition in definitions) if (Reflect.field(definition, "id") == definitionId) return definition;
-    throw 'Definition "$definitionId" not found in saved document';
+  static function definitionIdOf(root:JsonObject, occurrenceId:String):String {
+    var elements = root.array("elements");
+    if (elements != null) for (entry in elements) {
+      var element = entry.asObject();
+      if (element == null || element.string("kind") != "instance") continue;
+      var properties = element.array("properties");
+      if (properties != null) for (propEntry in properties) {
+        var property = propEntry.asObject();
+        if (property != null && property.string("name") == "machinekit.occurrence"
+          && property.string("value") == occurrenceId) {
+          var defId = element.string("definition");
+          if (defId != null) return defId;
+        }
+      }
+    }
+    throw 'Recipe occurrence "$occurrenceId" not found in saved document';
   }
 
-  static function inputRecord(definition:Dynamic, name:String):Dynamic {
-    var inputs:Array<Dynamic> = cast Reflect.field(definition, "inputs");
-    for (input in inputs) if (Reflect.field(input, "name") == name) return input;
-    throw 'Input "$name" not found in saved definition';
+  static function updateDefinition(root:JsonObject, occurrenceId:String,
+      transform:JsonObject->JsonObject):JsonObject {
+    var targetId = definitionIdOf(root, occurrenceId);
+    var definitions = root.array("definitions");
+    if (definitions == null) throw "Missing definitions";
+    var next:Array<JsonValue> = [];
+    var found = false;
+    for (entry in definitions) {
+      var definition = entry.asObject();
+      if (definition != null && definition.string("id") == targetId) {
+        next.push(JsonValue.Object(transform(definition)));
+        found = true;
+      } else next.push(entry);
+    }
+    if (!found) throw 'Definition "$targetId" not found in saved document';
+    return withField(root, "definitions", JsonValue.List(next));
+  }
+
+  static function updateInput(definition:JsonObject, name:String, transform:JsonObject->JsonObject):JsonObject {
+    var inputs = definition.array("inputs");
+    if (inputs == null) throw "Missing definition inputs";
+    var next:Array<JsonValue> = [];
+    var found = false;
+    for (entry in inputs) {
+      var input = entry.asObject();
+      if (input != null && input.string("name") == name) {
+        next.push(JsonValue.Object(transform(input)));
+        found = true;
+      } else next.push(entry);
+    }
+    if (!found) throw 'Input "$name" not found in saved definition';
+    return withField(definition, "inputs", JsonValue.List(next));
   }
 
   static function changedDefault(text:String,
-      occurrenceId:String, name:String, value:Dynamic, editedByUser:Bool):String {
-    var root = json(text);
-    var input = inputRecord(definitionRecord(root, occurrenceId), name);
-    Reflect.setField(input, "value", value);
-    Reflect.setField(input, "editedByUser", editedByUser);
+      occurrenceId:String, name:String, value:JsonValue, editedByUser:Bool):String {
+    var root = updateDefinition(json(text), occurrenceId,
+      def -> updateInput(def, name,
+      input -> withField(withField(input, "value", value), "editedByUser", JsonValue.Bool(editedByUser))));
     return jsonText(root);
   }
 
@@ -75,7 +124,7 @@ class MachineKitRecipeProjectTests {
   }
 
   static function reconciliationRegressions(sourceText:String):Void {
-    var changedSource = changedDefault(sourceText, "bearingB", "designation", "6000", false);
+    var changedSource = changedDefault(sourceText, "bearingB", "designation", JsonValue.Text("6000"), false);
     var diagnostics:Array<String> = [];
     var result = MachineKitRecipes.reconcile(changedSource, sourceText, diagnostics);
     var loaded = DocumentCodec.decode(result.text);
@@ -83,8 +132,8 @@ class MachineKitRecipeProjectTests {
       "source default changes replace an untouched saved default");
     loaded.close();
 
-    var changedAgain = changedDefault(sourceText, "bearingB", "designation", "6001", false);
-    var userEdit = changedDefault(sourceText, "bearingB", "designation", "6000", true);
+    var changedAgain = changedDefault(sourceText, "bearingB", "designation", JsonValue.Text("6001"), false);
+    var userEdit = changedDefault(sourceText, "bearingB", "designation", JsonValue.Text("6000"), true);
     diagnostics = [];
     result = MachineKitRecipes.reconcile(changedAgain, userEdit, diagnostics);
     loaded = DocumentCodec.decode(result.text);
@@ -111,60 +160,69 @@ class MachineKitRecipeProjectTests {
       "a makeUnique length edit remains isolated to screw1 after reload");
     loaded.close();
 
-    var newInputSource = json(sourceText);
-    var bearingDefinition = definitionRecord(newInputSource, "bearingB");
-    var bearingInputs:Array<Dynamic> = cast Reflect.field(bearingDefinition, "inputs");
-    bearingInputs.push({
-      name: "newClearance",
-      kind: "length",
-      unit: "mm",
-      value: 0.25,
-      allowedValues: null,
-      editedByUser: false
+    var newInputSource = updateDefinition(json(sourceText), "bearingB", def -> {
+      var inputs = (def.array("inputs") ?? []).copy();
+      inputs.push(JsonValue.Object(JsonObject.of([
+        new JsonField("name", JsonValue.Text("newClearance")),
+        new JsonField("kind", JsonValue.Text("length")),
+        new JsonField("unit", JsonValue.Text("mm")),
+        new JsonField("value", JsonValue.Number(0.25)),
+        new JsonField("allowedValues", JsonValue.Null),
+        new JsonField("editedByUser", JsonValue.Bool(false))
+      ])));
+      withField(def, "inputs", JsonValue.List(inputs));
     });
     assertReconciledLoads(jsonText(newInputSource), sourceText, "new input \"newClearance\"");
 
-    var removedInputSaved = json(sourceText);
-    var oldBearingDefinition = definitionRecord(removedInputSaved, "bearingB");
-    var oldInputs:Array<Dynamic> = cast Reflect.field(oldBearingDefinition, "inputs");
-    oldInputs.push({
-      name: "obsoleteClearance",
-      kind: "length",
-      unit: "mm",
-      value: 0.25,
-      allowedValues: null,
-      editedByUser: false
+    var removedInputSaved = updateDefinition(json(sourceText), "bearingB", def -> {
+      var inputs = (def.array("inputs") ?? []).copy();
+      inputs.push(JsonValue.Object(JsonObject.of([
+        new JsonField("name", JsonValue.Text("obsoleteClearance")),
+        new JsonField("kind", JsonValue.Text("length")),
+        new JsonField("unit", JsonValue.Text("mm")),
+        new JsonField("value", JsonValue.Number(0.25)),
+        new JsonField("allowedValues", JsonValue.Null),
+        new JsonField("editedByUser", JsonValue.Bool(false))
+      ])));
+      withField(def, "inputs", JsonValue.List(inputs));
     });
     assertReconciledLoads(sourceText, jsonText(removedInputSaved), "obsoleteClearance");
 
-    var droppedRowSource = json(sourceText);
-    var designation = inputRecord(definitionRecord(droppedRowSource, "bearingB"), "designation");
-    var allowed:Array<String> = cast Reflect.field(designation, "allowedValues");
-    allowed.remove("608");
-    Reflect.setField(designation, "value", "6000");
+    var droppedRowSource = updateDefinition(json(sourceText), "bearingB",
+      def -> updateInput(def, "designation", input -> {
+        var allowed = [for (v in (input.array("allowedValues") ?? [])) if (v.asText() != "608") v];
+        withField(withField(input, "allowedValues", JsonValue.List(allowed)), "value", JsonValue.Text("6000"));
+      }));
     assertReconciledLoads(jsonText(droppedRowSource), sourceText, "is no longer valid");
-
-
   }
 
   static function removeToolInputs(projectText:String):String {
-    var project:Dynamic = json(projectText);
-    var saved:Dynamic = json(Reflect.field(project, "recipeDocument"));
-    var definitions:Array<Dynamic> = cast Reflect.field(saved, "definitions");
+    var project = json(projectText);
+    var savedText = project.string("recipeDocument");
+    if (savedText == null) throw "Missing recipeDocument";
+    var saved = json(savedText);
+    var definitions = saved.array("definitions") ?? [];
     var removed = 0;
-    for (definition in definitions) {
-      var inputs:Array<Dynamic> = cast Reflect.field(definition, "inputs");
-      var kept:Array<Dynamic> = [];
-      for (input in inputs) {
-        var name:String = Reflect.field(input, "name");
-        if (name.startsWith("tool_")) removed++;
-        else kept.push(input);
+    var nextDefs:Array<JsonValue> = [];
+    for (entry in definitions) {
+      var definition = entry.asObject();
+      if (definition == null) {
+        nextDefs.push(entry);
+        continue;
       }
-      Reflect.setField(definition, "inputs", kept);
+      var inputs = definition.array("inputs") ?? [];
+      var kept:Array<JsonValue> = [];
+      for (inputEntry in inputs) {
+        var input = inputEntry.asObject();
+        var name = input == null ? null : input.string("name");
+        if (name != null && name.startsWith("tool_")) removed++;
+        else kept.push(inputEntry);
+      }
+      nextDefs.push(JsonValue.Object(withField(definition, "inputs", JsonValue.List(kept))));
     }
     check(removed > 0, "saved recipe fixture contains typed tool inputs");
-    Reflect.setField(project, "recipeDocument", jsonText(saved));
-    return jsonText(project);
+    var updatedSaved = withField(saved, "definitions", JsonValue.List(nextDefs));
+    return jsonText(withField(project, "recipeDocument", JsonValue.Text(jsonText(updatedSaved))));
   }
 
   public static function main():Int {
@@ -209,31 +267,40 @@ class MachineKitRecipeProjectTests {
       var reopened = session.recipeDocument;
       var persisted = occurrence(reopened, "bearingB").resolvedToken("designation") == "6000";
       check(persisted, "reopened project retains edited dimensions");
-      var project:Dynamic = json(std.fs.Files.readText(destination).unwrap());
-      var saved:Dynamic = json(Reflect.field(project, "recipeDocument"));
-      var elements:Array<Dynamic> = cast Reflect.field(saved, "elements");
-      var bearingA:Dynamic = null;
-      var kept:Array<Dynamic> = [];
-      for (record in elements) {
-        var name:String = Reflect.field(record, "name");
+      var project = json(std.fs.Files.readText(destination).unwrap());
+      var savedRecipeText = project.string("recipeDocument");
+      if (savedRecipeText == null) throw "Missing recipeDocument";
+      var saved = json(savedRecipeText);
+      var elements = saved.array("elements") ?? [];
+      var bearingA:Null<JsonObject> = null;
+      var kept:Array<JsonValue> = [];
+      for (entry in elements) {
+        var record = entry.asObject();
+        if (record == null) {
+          kept.push(entry);
+          continue;
+        }
+        var name = record.string("name");
         if (name == "ring") continue; // The current source now has an extra part.
         if (name == "bearingA") bearingA = record;
-        if (name == "bearingB") Reflect.setField(record, "name", "bearingA");
-        kept.push(record);
+        if (name == "bearingB") record = withField(record, "name", JsonValue.Text("bearingA"));
+        kept.push(JsonValue.Object(record));
       }
       check(bearingA != null, "test bearing source exists");
-      var orphan:Dynamic = json(jsonText(bearingA));
-      Reflect.setField(orphan, "id", new ElementId().value);
-      Reflect.setField(orphan, "name", "removed-from-source");
-      var properties:Array<Dynamic> = cast Reflect.field(orphan, "properties");
-      for (property in properties) if (Reflect.field(property, "name") == "machinekit.occurrence")
-        Reflect.setField(property,
-        "value",
-        "removed-from-source");
-      kept.push(orphan);
-      Reflect.setField(saved, "elements", kept);
-      Reflect.setField(project, "recipeDocument", jsonText(saved));
-      std.fs.Files.writeText(destination, jsonText(project)).unwrap();
+      var orphanBase:JsonObject = cast bearingA;
+      var orphanProps:Array<JsonValue> = [];
+      for (propEntry in (orphanBase.array("properties") ?? [])) {
+        var prop = propEntry.asObject();
+        if (prop != null && prop.string("name") == "machinekit.occurrence")
+          orphanProps.push(JsonValue.Object(withField(prop, "value", JsonValue.Text("removed-from-source"))));
+        else orphanProps.push(propEntry);
+      }
+      var orphan = withField(withField(withField(orphanBase, "id", JsonValue.Text(new ElementId().value)), "name",
+        JsonValue.Text("removed-from-source")), "properties", JsonValue.List(orphanProps));
+      kept.push(JsonValue.Object(orphan));
+      var savedWithOrphan = withField(saved, "elements", JsonValue.List(kept));
+      std.fs.Files.writeText(destination,
+        jsonText(withField(project, "recipeDocument", JsonValue.Text(jsonText(savedWithOrphan))))).unwrap();
       session.open(destination);
       var reconciled = session.recipeDocument;
       check(occurrence(reconciled, "bearingB").resolvedToken("designation") == "6000",
@@ -243,18 +310,23 @@ class MachineKitRecipeProjectTests {
         "removed source part produces a diagnostic");
       check(hasDiagnostic(session.staleEdits(), "no longer exists in source"),
         "removed from source diagnostic reaches the app");
-      Reflect.setField(project, "recipeDocument", jsonText(saved));
-      for (record in kept) if (Reflect.field(record,
-        "kind") == "instance" && Reflect.field(record, "name") == "bearingA") {
-        var values:Array<Dynamic> = cast Reflect.field(record, "properties");
-        for (property in values) if (Reflect.field(property, "name") == "machinekit.occurrence"
-          && Reflect.field(property,
-          "value") == "bearingB") Reflect.setField(property,
-          "value",
-          "bearingA");
+      var dupKept:Array<JsonValue> = [];
+      for (entry in kept) {
+        var record = entry.asObject();
+        if (record != null && record.string("kind") == "instance" && record.string("name") == "bearingA") {
+          var nextProps:Array<JsonValue> = [];
+          for (propEntry in (record.array("properties") ?? [])) {
+            var prop = propEntry.asObject();
+            if (prop != null && prop.string("name") == "machinekit.occurrence" && prop.string("value") == "bearingB")
+              nextProps.push(JsonValue.Object(withField(prop, "value", JsonValue.Text("bearingA"))));
+            else nextProps.push(propEntry);
+          }
+          dupKept.push(JsonValue.Object(withField(record, "properties", JsonValue.List(nextProps))));
+        } else dupKept.push(entry);
       }
-      Reflect.setField(project, "recipeDocument", jsonText(saved));
-      std.fs.Files.writeText(destination, jsonText(project)).unwrap();
+      var savedDup = withField(saved, "elements", JsonValue.List(dupKept));
+      std.fs.Files.writeText(destination,
+        jsonText(withField(project, "recipeDocument", JsonValue.Text(jsonText(savedDup))))).unwrap();
       var duplicateRejected = false;
       try session.open(destination) catch (_:Dynamic) duplicateRejected = true;
       check(duplicateRejected, "duplicate occurrence IDs are rejected on load");

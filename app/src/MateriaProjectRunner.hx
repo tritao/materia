@@ -9,11 +9,15 @@ import materia.assembly.AssemblyFrames;
 import materia.project.LaunchPaths;
 import materia.project.SceneArtifact;
 import processkit.session.RobotMotionTrack;
+import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 #if !wasm
 import std.process.Environment;
 #end
@@ -38,19 +42,19 @@ class MateriaProjectRunner {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
       })) throw 'Materia project file not found: $manifestPath';
-    var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap());
+    var root = parseObject(std.fs.Files.readText(manifestPath).unwrap());
     if (fieldText(root,
       "format") != "materia.project" || fieldInt(root, "version") != 1) throw "Unsupported Materia project format";
-    var build = field(root, "build");
+    var build = fieldObject(root, "build");
     if (fieldText(build, "system") != "haxeon") throw "Materia project requires the Haxeon build system";
-    var entries = field(root, "entrypoints");
+    var entries = fieldObject(root, "entrypoints");
     var entryId = ProjectVariants.entrypoint(root, variantId);
-    var entry = Reflect.field(entries, entryId);
+    var entry = entries.object(entryId);
     if (entry == null) throw 'Materia project has no default entrypoint "$entryId"';
     if (fieldText(entry, "kind") != "cad-preview") throw "Unsupported Materia viewport entrypoint kind";
-    var reconcilesSavedRecipe = Reflect.field(entry, "reconcilesSavedRecipe") == true;
-    if (reconcilesSavedRecipe && Reflect.field(entry,
-      "documentInput") != true) throw "Project recipe reconciliation requires a document input";
+    var reconcilesSavedRecipe = entry.bool("reconcilesSavedRecipe") == true;
+    if (reconcilesSavedRecipe && entry.bool("documentInput") != true)
+      throw "Project recipe reconciliation requires a document input";
     return {
       kind: "requires-project-code",
       projectPath: manifestPath,
@@ -68,7 +72,7 @@ class MateriaProjectRunner {
       ?variantId:String):GeneratedAssemblyScene {
     var scene = loadGeneratedProject(projectPath, recipeDocument, control, variantId);
     var manifestPath = LaunchPaths.existing(projectPath);
-    var selected = ProjectVariants.selected(DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap()),
+    var selected = ProjectVariants.selected(parseObject(std.fs.Files.readText(manifestPath).unwrap()),
       variantId);
     scene.projectVariant = selected == null ? null : selected.id;
     var motion = motionDocument(manifestPath);
@@ -79,19 +83,20 @@ class MateriaProjectRunner {
   }
 
   /** The project's motion file, or null when its manifest names none. */
-  static function motionDocument(manifestPath:String):Dynamic {
-    var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap());
-    var reference:Dynamic = Reflect.field(root, "robotMotions");
-    if (reference == null) return null;
-    if (!(reference is String) || reference.trim().length == 0) throw 'Project field "robotMotions" must name a file';
+  static function motionDocument(manifestPath:String):Null<JsonObject> {
+    var root = parseObject(std.fs.Files.readText(manifestPath).unwrap());
+    var refField = root.field("robotMotions");
+    if (refField == null || refField.match(JsonValue.Null)) return null;
+    var reference = refField.asText();
+    if (reference == null || reference.trim().length == 0) throw 'Project field "robotMotions" must name a file';
     var file = resolveProjectPath(directory(manifestPath), reference);
     if (!std.fs.Files.metadata(file).isOk() || (switch std.fs.Files.metadata(file) {
       case Ok(_m): _m.isDirectory();
       case Err(_): false;
     })) throw 'Project robot motion file not found: $file';
-    var document:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(file).unwrap());
-    if (Reflect.field(document, "version") != 1 || !(Reflect.field(document,
-      "tracks") is Array)) throw "Unsupported project robot motion file";
+    var document = parseObject(std.fs.Files.readText(file).unwrap());
+    if (document.int("version") != 1 || document.array("tracks") == null)
+      throw "Unsupported project robot motion file";
     return document;
   }
 
@@ -100,12 +105,14 @@ class MateriaProjectRunner {
    * bolting to their assembly, such as a workpiece; they need mass and must not be joined to anything.
    */
   static function applyDynamicParts(manifestPath:String, scene:GeneratedAssemblyScene):Void {
-    var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap());
-    var listed:Dynamic = Reflect.field(root, "dynamicParts");
-    if (listed == null) return;
-    if (!(listed is Array)) throw 'Project field "dynamicParts" must be a list of part ids';
-    for (id in (cast listed:Array<Dynamic>)) {
-      if (!(id is String)) throw 'Project field "dynamicParts" must be a list of part ids';
+    var root = parseObject(std.fs.Files.readText(manifestPath).unwrap());
+    var listedField = root.field("dynamicParts");
+    if (listedField == null || listedField.match(JsonValue.Null)) return;
+    var listed = listedField.asList();
+    if (listed == null) throw 'Project field "dynamicParts" must be a list of part ids';
+    for (entry in listed) {
+      var id = entry.asText();
+      if (id == null) throw 'Project field "dynamicParts" must be a list of part ids';
       var found = false;
       for (record in scene.objects) if (record.id == "project:" + id) {
         record.dynamicBody = true;
@@ -122,17 +129,24 @@ class MateriaProjectRunner {
    * motion track, and the tracks drive the project's own assembly in a simulation. Work with a
    * tool (picking, placing) is a mission of skills, not timed commands beside the tracks.
    */
-  static function projectMotions(document:Dynamic, scene:GeneratedAssemblyScene):Array<RobotMotionTrack> {
+  static function projectMotions(document:Null<JsonObject>, scene:GeneratedAssemblyScene):Array<RobotMotionTrack> {
     if (document == null) return [];
-    if (Reflect.hasField(document,
-      "grips")) throw "Project motion grips are no longer supported: pick and place with the scene's mission";
+    if (document.has("grips"))
+      throw "Project motion grips are no longer supported: pick and place with the scene's mission";
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Project robot motions need a kinematic assembly";
-    var raw:Array<Dynamic> = [for (track in (cast Reflect.field(document, "tracks"):Array<Dynamic>)) {
-      version: 1, robotId: "assembly:" + definition.id, jointId: Reflect.field(track, "joint"),
-      loop: Reflect.field(track,
-        "loop"), keys: Reflect.field(track,
-        "keys")
+    var tracks = document.array("tracks");
+    if (tracks == null) return [];
+    var raw:Array<Dynamic> = [for (entry in tracks) {
+      var track = entry.asObject();
+      var keysField = track == null ? null : track.field("keys");
+      {
+        version:1,
+          robotId:"assembly:" + definition.id,
+          jointId:track == null ? null : track.string("joint"),
+          loop:track == null ? null : track.bool("loop"),
+          keys:keysField == null ? null : DocumentCodec.fromJson(keysField)
+      };
     }];
     return RobotMotionTrack.decode(raw);
   }
@@ -157,13 +171,13 @@ class MateriaProjectRunner {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
       })) throw 'Materia project file not found: $manifestPath';
-    var projectRoot = directory(manifestPath), root:Dynamic;
-    try root = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap()) catch (error:Dynamic)
+    var projectRoot = directory(manifestPath), root:JsonObject;
+    try root = parseObject(std.fs.Files.readText(manifestPath).unwrap()) catch (error:Dynamic)
       throw "Could not parse Materia project "
       + manifestPath + ": " + '$error';
     if (fieldText(root,
       "format") != "materia.project" || fieldInt(root, "version") != 1) throw "Unsupported Materia project format";
-    var build = field(root, "build");
+    var build = fieldObject(root, "build");
     if (fieldText(build, "system") != "haxeon") throw "Materia project requires the Haxeon build system";
     var haxeonManifest = resolveProjectPath(projectRoot, fieldText(build, "manifest"));
     if (!std.fs.Files.metadata(haxeonManifest).isOk()
@@ -171,16 +185,14 @@ class MateriaProjectRunner {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
       })) throw 'Haxeon project manifest not found: $haxeonManifest';
-    var entrypoints = field(root,
-      "entrypoints"),
+    var entrypoints = fieldObject(root, "entrypoints"),
       entryId = ProjectVariants.entrypoint(root, variantId),
-      entry:Dynamic = Reflect.field(entrypoints,
-        entryId);
+      entry = entrypoints.object(entryId);
     if (entry == null) throw 'Materia project has no default entrypoint "$entryId"';
     var kind = fieldText(entry, "kind");
     if (kind != "cad-preview") throw 'Unsupported Materia viewport entrypoint kind: $kind';
 
-    var documentInput = Reflect.field(entry, "documentInput") == true;
+    var documentInput = entry.bool("documentInput") == true;
     if (recipeDocument != null && !documentInput) throw "Project entrypoint does not accept an editable document";
     #if wasm
     // The guard keeps the following statements reachable for the compiler's no-return analysis.
@@ -188,8 +200,10 @@ class MateriaProjectRunner {
       || !documentInput) throw "Project code is built and run by child processes, which the browser build cannot start";
     return Bytes.alloc(0);
     #else
-    var declaration = Reflect.field(entry, "cache");
-    if (declaration != null && Reflect.hasField(declaration, "inputs"))
+    var declarationField = entry.field("cache");
+    var declaration = declarationField == null || declarationField.match(JsonValue.Null) ? null : declarationField;
+    var declarationObj = declaration == null ? null : declaration.asObject();
+    if (declarationObj != null && declarationObj.has("inputs"))
       throw 'Project cache declaration "inputs" was removed: the files a generator reads are recorded';
     if (control != null) control.phase("Building the project");
     var plan = buildGenerator(haxeonManifest, fieldText(entry, "module"), fieldText(entry, "function"), documentInput,
@@ -280,20 +294,24 @@ class MateriaProjectRunner {
       functionName,
       '$documentInput'
     ].join("\n"))).toHex());
-    var config:Dynamic = {
-      version: 1,
-      entry: "MateriaGeneratedEntrypoint",
-      sourceRoots: ["src"],
-      target: "host",
-      outputDir: "build"
-    };
-    Reflect.setField(config, "package", {name: "materia-project-generator"});
-    var dependencies:Dynamic = {};
-    Reflect.setField(dependencies, packageName, {path: manifestPath.toString()});
-    Reflect.setField(config, "dependencies", dependencies);
+    var config = JsonValue.Object(JsonObject.of([
+      new JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
+      new JsonField("entry", JsonValue.Text("MateriaGeneratedEntrypoint")),
+      new JsonField("sourceRoots", JsonValue.List([JsonValue.Text("src")])),
+      new JsonField("target", JsonValue.Text("host")),
+      new JsonField("outputDir", JsonValue.Text("build")),
+      new JsonField("package", JsonValue.Object(JsonObject.of([
+        new JsonField("name", JsonValue.Text("materia-project-generator"))
+      ]))),
+      new JsonField("dependencies", JsonValue.Object(JsonObject.of([
+        new JsonField(packageName, JsonValue.Object(JsonObject.of([
+          new JsonField("path", JsonValue.Text(manifestPath.toString()))
+        ])))
+      ])))
+    ]));
     generatorMutex.acquire();
     try {
-      writeIfChanged(project.join("haxeon.json"), Json.print(DocumentCodec.toJsonValue(config), "  ") + "\n");
+      writeIfChanged(project.join("haxeon.json"), Json.print(config, "  ") + "\n");
       writeIfChanged(project.join("src/MateriaGeneratedEntrypoint.hx"),
         entrypointSource(module, functionName, documentInput));
       var plan = HaxeonLaunchPlan.build(project, "Could not build the Materia project entrypoint", control);
@@ -317,7 +335,7 @@ class MateriaProjectRunner {
         throw 'Project manifest $path is missing non-empty package.name';
       return name;
     }
-    return fieldText(field(DocumentCodec.parseJson(text), "package"), "name");
+    return fieldText(fieldObject(parseObject(text), "package"), "name");
   }
 
   /**
@@ -369,12 +387,15 @@ class MateriaProjectRunner {
   /** Manifest runtime choices override those fields only; producer provenance
    * and scene navigation survive both portable export routes. */
   static function mergeProjectSettings(artifact:materia.project.SceneArtifact.SceneArtifactData,
-      manifest:Dynamic,
+      manifest:JsonObject,
       selected:Null<app.ProjectVariants.ProjectVariant>,
-      motion:Dynamic):Void {
-    var dynamicParts:Dynamic = Reflect.field(manifest, "dynamicParts");
-    var parts:Array<Dynamic> = dynamicParts == null ? [] : cast dynamicParts;
-    var tracks:Array<Dynamic> = motion == null ? [] : cast Reflect.field(motion, "tracks");
+      motion:Null<JsonObject>):Void {
+    var dynamicParts = manifest.field("dynamicParts");
+    var parts:Array<Dynamic> = dynamicParts == null || dynamicParts.match(JsonValue.Null)
+      ? [] : cast DocumentCodec.fromJson(dynamicParts);
+    var tracksField = motion == null ? null : motion.field("tracks");
+    var tracks:Array<Dynamic> = tracksField == null || tracksField.match(JsonValue.Null)
+      ? [] : cast DocumentCodec.fromJson(tracksField);
     var resolved = SceneArtifact.decodeProject({
       variant: selected == null ? null : selected.id,
       dynamicParts: parts,
@@ -393,9 +414,9 @@ class MateriaProjectRunner {
   public static function exportArtifact(projectPath:String, ?variantId:String):Bytes {
     var path = LaunchPaths.existing(projectPath);
     var artifact = SceneArtifact.decodeView(generateArtifact(path, null, null, variantId));
-    var manifest:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
+    var manifest = parseObject(std.fs.Files.readText(path).unwrap());
     var selected = ProjectVariants.selected(manifest, variantId);
-    var motion:Dynamic = motionDocument(path);
+    var motion = motionDocument(path);
     mergeProjectSettings(artifact, manifest, selected, motion);
     if (artifact.machining != null && artifact.machining.programFile
       != null) throw "Use exportArtifactBundle for a project with an external machining program";
@@ -416,9 +437,9 @@ class MateriaProjectRunner {
       // Reserved top-level artifact name must never overwrite a dependency.
       if (programFile == "preview.mtrg") throw "Program path conflicts with the bundle artifact";
       files.set(programFile, program);
-      var manifest:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
+      var manifest = parseObject(std.fs.Files.readText(path).unwrap());
       var selected = ProjectVariants.selected(manifest, variantId);
-      var motion:Dynamic = motionDocument(path);
+      var motion = motionDocument(path);
       mergeProjectSettings(artifact, manifest, selected, motion);
       files.set("preview.mtrg", SceneArtifact.encode(artifact));
     } else files.set("preview.mtrg", exportArtifact(path, variantId));
@@ -689,24 +710,34 @@ class MateriaProjectRunner {
     return separator == 0 ? "/" : path.substr(0, separator);
   }
 
-  static function field(value:Dynamic, name:String):Dynamic {
-    if (value == null || !Reflect.hasField(value, name)) throw 'Project entry is missing "$name"';
-    return Reflect.field(value, name);
+  static function parseObject(text:String):JsonObject {
+    var parsed = Json.parse(text).unwrap().asObject();
+    if (parsed == null) throw "Expected a JSON object";
+    return parsed;
   }
 
-  static function fieldText(value:Dynamic, name:String):String {
-    var result:Dynamic = field(value, name);
-    if (!(result is String)) throw 'Project field "$name" must be non-empty text';
-    var text:String = result;
-    if (text.trim().length == 0) throw 'Project field "$name" must be non-empty text';
+  static function field(value:JsonObject, name:String):JsonValue {
+    var result = value.field(name);
+    if (result == null) throw 'Project entry is missing "$name"';
+    return result;
+  }
+
+  static function fieldObject(value:JsonObject, name:String):JsonObject {
+    var result = field(value, name).asObject();
+    if (result == null) throw 'Project entry "$name" must be an object';
+    return result;
+  }
+
+  static function fieldText(value:JsonObject, name:String):String {
+    var text = field(value, name).asText();
+    if (text == null || text.trim().length == 0) throw 'Project field "$name" must be non-empty text';
     return text;
   }
 
-  static function fieldInt(value:Dynamic, name:String):Int {
-    var result:Dynamic = field(value, name);
-    if (!(result is Int)) throw 'Project field "$name" must be an integer';
-    var number:Int = result;
-    return number;
+  static function fieldInt(value:JsonObject, name:String):Int {
+    var result = value.int(name);
+    if (result == null) throw 'Project field "$name" must be an integer';
+    return result;
   }
 
 }

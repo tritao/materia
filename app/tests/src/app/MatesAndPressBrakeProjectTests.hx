@@ -8,7 +8,6 @@ import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import machinekit.process.program.MachineDigitalProgramPlayer;
@@ -256,12 +255,16 @@ class MatesAndPressBrakeProjectTests {
 
   /** The index of the described face of `feature` on `component`, for planes the one whose normal's z has `normalZ`'s sign. */
   static function describedFace(descriptors:Map<String, String>, component:String, feature:String, normalZ:Int):Int {
-    var records:Array<Dynamic> = DocumentCodec.parseJson(descriptors.get(component));
-    for (record in records) {
-      var direction:Array<Float> = Reflect.field(record, "direction");
-      if (Reflect.field(record,
-        "feature") == feature && (normalZ == 0 || direction[2] * normalZ > 0.5)) return Reflect.field(record,
-        "index");
+    var rawRecords = std.json.Json.parse(descriptors.get(component)).unwrap().asList();
+    if (rawRecords != null) for (entry in rawRecords) {
+      var record = entry.asObject();
+      if (record == null) continue;
+      var rawDirection = record.array("direction");
+      var direction:Array<Float> = rawDirection == null ? [] : [for (v in rawDirection) v.asNumber() ?? 0.0];
+      if (record.string("feature") == feature && (normalZ == 0 || direction[2] * normalZ > 0.5)) {
+        var idx = record.int("index");
+        if (idx != null) return idx;
+      }
     }
     throw 'No $feature face on $component';
   }

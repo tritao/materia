@@ -66,15 +66,24 @@ class ProjectLoadingTests {
    * MATERIA_IDENTITY_OUT. Built as a program of its own, its entry runs the preview (nativeIdentityTracksBuild).
    */
   static function kernelFixture(root:String, installation:String):String {
-    var config:Dynamic = {
-      version: 1,
-      entry: "KernelPreview",
-      sourceRoots: ["."],
-      target: "host",
-      dependencies: {projectkit: {path: installation + "/projectkit"}, cadkit: {path: installation + "/cadkit"}}
-    };
-    Reflect.setField(config, "package", {name: "kernel-cache-fixture"});
-    std.fs.Files.writeText(root + "/haxeon.json", CanonicalJson.write(config)).unwrap();
+    var config = std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
+      new std.json.JsonField("entry", std.json.JsonValue.Text("KernelPreview")),
+      new std.json.JsonField("sourceRoots", std.json.JsonValue.List([std.json.JsonValue.Text(".")])),
+      new std.json.JsonField("target", std.json.JsonValue.Text("host")),
+      new std.json.JsonField("package", std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("name", std.json.JsonValue.Text("kernel-cache-fixture"))
+      ]))),
+      new std.json.JsonField("dependencies", std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("projectkit", std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("path", std.json.JsonValue.Text(installation + "/projectkit"))
+        ]))),
+        new std.json.JsonField("cadkit", std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("path", std.json.JsonValue.Text(installation + "/cadkit"))
+        ])))
+      ])))
+    ]));
+    std.fs.Files.writeText(root + "/haxeon.json", std.json.Json.print(config)).unwrap();
     std.fs.Files.writeText(root + "/KernelPreview.hx",
       'import std.bytes.Bytes;\nimport materia.project.SceneArtifact;\n'
       + 'class KernelPreview { static function main():Void preview();\n'
@@ -91,16 +100,25 @@ class ProjectLoadingTests {
       + 'var part:materia.project.SceneArtifact.SceneArtifactPart = {id: "tetra", name: "Tetra", red: 0.5, green: 0.5, blue: 0.5, vertexCount: 4, indexCount: 12, '
       + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: []};\n'
       + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part]}); }}\n').unwrap();
-    var entry:Dynamic = {kind: "cad-preview", module: "KernelPreview", cache: {}};
-    Reflect.setField(entry, "function", "preview");
+    var entry = std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("kind", std.json.JsonValue.Text("cad-preview")),
+      new std.json.JsonField("module", std.json.JsonValue.Text("KernelPreview")),
+      new std.json.JsonField("function", std.json.JsonValue.Text("preview")),
+      new std.json.JsonField("cache", std.json.JsonValue.Object(std.json.JsonObject.of([])))
+    ]));
     var manifest = root + "/materia.project.json";
-    std.fs.Files.writeText(manifest, CanonicalJson.write({
-      format: "materia.project",
-      version: 1,
-      defaultEntrypoint: "preview",
-      build: {system: "haxeon", manifest: "haxeon.json"},
-      entrypoints: {preview: entry}
-    })).unwrap();
+    std.fs.Files.writeText(manifest, std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("format", std.json.JsonValue.Text("materia.project")),
+      new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
+      new std.json.JsonField("defaultEntrypoint", std.json.JsonValue.Text("preview")),
+      new std.json.JsonField("build", std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("system", std.json.JsonValue.Text("haxeon")),
+        new std.json.JsonField("manifest", std.json.JsonValue.Text("haxeon.json"))
+      ]))),
+      new std.json.JsonField("entrypoints", std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("preview", entry)
+      ])))
+    ])))).unwrap();
     return manifest;
   }
 
@@ -245,14 +263,20 @@ class ProjectLoadingTests {
     var previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
     std.process.Environment.setVariable("XDG_CACHE_HOME", root + "/cache");
     try {
-      var config:Dynamic = {
-        version: 1,
-        sourceRoots: ["."],
-        target: "host",
-        dependencies: {projectkit: {path: installation + "/projectkit"}}
-      };
-      Reflect.setField(config, "package", {name: "reads-fixture"});
-      std.fs.Files.writeText(root + "/haxeon.json", CanonicalJson.write(config)).unwrap();
+      var config = std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
+        new std.json.JsonField("sourceRoots", std.json.JsonValue.List([std.json.JsonValue.Text(".")])),
+        new std.json.JsonField("target", std.json.JsonValue.Text("host")),
+        new std.json.JsonField("package", std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("name", std.json.JsonValue.Text("reads-fixture"))
+        ]))),
+        new std.json.JsonField("dependencies", std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("projectkit", std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("path", std.json.JsonValue.Text(installation + "/projectkit"))
+          ])))
+        ])))
+      ]));
+      std.fs.Files.writeText(root + "/haxeon.json", std.json.Json.print(config)).unwrap();
       var counter = root + "/runs.txt", data = root + "/data.txt", optional = root + "/optional.txt";
       std.fs.Files.writeText(counter, "").unwrap();
       std.fs.Files.writeText(data, "one").unwrap();
@@ -274,16 +298,25 @@ class ProjectLoadingTests {
         + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: [], '
         + 'physicalMassKg: 230.0, physicalMassDeclared: true, physicalInertiaKgM2: [3.0,0.1,0.2,0.1,4.0,0.3,0.2,0.3,5.0]};\n'
         + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: text}); }}\n').unwrap();
-      var entry:Dynamic = {kind: "cad-preview", module: "ReadsPreview", cache: {}};
-      Reflect.setField(entry, "function", "preview");
+      var entry = std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("kind", std.json.JsonValue.Text("cad-preview")),
+        new std.json.JsonField("module", std.json.JsonValue.Text("ReadsPreview")),
+        new std.json.JsonField("function", std.json.JsonValue.Text("preview")),
+        new std.json.JsonField("cache", std.json.JsonValue.Object(std.json.JsonObject.of([])))
+      ]));
       var manifest = root + "/materia.project.json";
-      std.fs.Files.writeText(manifest, CanonicalJson.write({
-        format: "materia.project",
-        version: 1,
-        defaultEntrypoint: "preview",
-        build: {system: "haxeon", manifest: "haxeon.json"},
-        entrypoints: {preview: entry}
-      })).unwrap();
+      std.fs.Files.writeText(manifest, std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("format", std.json.JsonValue.Text("materia.project")),
+        new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
+        new std.json.JsonField("defaultEntrypoint", std.json.JsonValue.Text("preview")),
+        new std.json.JsonField("build", std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("system", std.json.JsonValue.Text("haxeon")),
+          new std.json.JsonField("manifest", std.json.JsonValue.Text("haxeon.json"))
+        ]))),
+        new std.json.JsonField("entrypoints", std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("preview", entry)
+        ])))
+      ])))).unwrap();
       var store = root + "/cache/materia/memo";
       DiskStore.useProcess(new DiskStore(store, 1e9));
       function open():String return MateriaProjectRunner.loadProject(manifest).recipeDocument;
@@ -426,14 +459,20 @@ class ProjectLoadingTests {
     var previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
     std.process.Environment.setVariable("XDG_CACHE_HOME", root + "/cache");
     try {
-      var config:Dynamic = {
-        version: 1,
-        sourceRoots: ["."],
-        target: "host",
-        dependencies: {projectkit: {path: installation + "/projectkit"}}
-      };
-      Reflect.setField(config, "package", {name: "loading-fixture"});
-      std.fs.Files.writeText(root + "/haxeon.json", CanonicalJson.write(config)).unwrap();
+      var config = std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
+        new std.json.JsonField("sourceRoots", std.json.JsonValue.List([std.json.JsonValue.Text(".")])),
+        new std.json.JsonField("target", std.json.JsonValue.Text("host")),
+        new std.json.JsonField("package", std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("name", std.json.JsonValue.Text("loading-fixture"))
+        ]))),
+        new std.json.JsonField("dependencies", std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("projectkit", std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("path", std.json.JsonValue.Text(installation + "/projectkit"))
+          ])))
+        ])))
+      ]));
+      std.fs.Files.writeText(root + "/haxeon.json", std.json.Json.print(config)).unwrap();
       var data = root + "/input.txt", counter = root + "/runs.txt";
       std.fs.Files.writeText(data, "first").unwrap();
       std.fs.Files.writeText(counter, "").unwrap();
@@ -452,22 +491,30 @@ class ProjectLoadingTests {
         + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: '
         + '(document == null ? Files.readText(' + CanonicalJson.write(data) + ').unwrap() : document) + "-v1"}); }}\n';
       std.fs.Files.writeText(root + "/LoadingPreview.hx", source).unwrap();
-      var entry:Dynamic = {
-        kind: "cad-preview",
-        module: "LoadingPreview",
-        documentInput: true,
-        cache: {}
-      };
-      Reflect.setField(entry, "function", "preview");
+      function loadingManifest(cached:Bool):String {
+        var entryFields:Array<std.json.JsonField> = [
+          new std.json.JsonField("kind", std.json.JsonValue.Text("cad-preview")),
+          new std.json.JsonField("module", std.json.JsonValue.Text("LoadingPreview")),
+          new std.json.JsonField("function", std.json.JsonValue.Text("preview")),
+          new std.json.JsonField("documentInput", std.json.JsonValue.Bool(true))
+        ];
+        if (cached) entryFields.push(new std.json.JsonField("cache",
+          std.json.JsonValue.Object(std.json.JsonObject.of([]))));
+        return std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("format", std.json.JsonValue.Text("materia.project")),
+          new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
+          new std.json.JsonField("defaultEntrypoint", std.json.JsonValue.Text("preview")),
+          new std.json.JsonField("build", std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("system", std.json.JsonValue.Text("haxeon")),
+            new std.json.JsonField("manifest", std.json.JsonValue.Text("haxeon.json"))
+          ]))),
+          new std.json.JsonField("entrypoints", std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("preview", std.json.JsonValue.Object(std.json.JsonObject.of(entryFields)))
+          ])))
+        ])));
+      }
       var manifest = root + "/materia.project.json";
-      var project = {
-        format: "materia.project",
-        version: 1,
-        defaultEntrypoint: "preview",
-        build: {system: "haxeon", manifest: "haxeon.json"},
-        entrypoints: {preview: entry}
-      };
-      std.fs.Files.writeText(manifest, CanonicalJson.write(project)).unwrap();
+      std.fs.Files.writeText(manifest, loadingManifest(true)).unwrap();
       var artifacts = root + "/cache/materia/memo";
       DiskStore.useProcess(new DiskStore(artifacts, 1e9));
       var coldControl = new ProjectLoadControl();
@@ -635,8 +682,7 @@ class ProjectLoadingTests {
       check(MateriaProjectRunner.loadProject(manifest, null, editControl).recipeDocument == "other-v2",
         "same-size source edit invalidates code and output");
       check(hasPhase(editControl, "Running the project"), "a source edit runs the rebuilt generator");
-      Reflect.deleteField(entry, "cache");
-      std.fs.Files.writeText(manifest, CanonicalJson.write(project)).unwrap();
+      std.fs.Files.writeText(manifest, loadingManifest(false)).unwrap();
       var before = stored(artifacts, "output").length;
       MateriaProjectRunner.loadProject(manifest);
       MateriaProjectRunner.loadProject(manifest);

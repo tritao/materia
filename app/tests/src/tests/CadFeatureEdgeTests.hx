@@ -100,9 +100,33 @@ import std.bytes.Bytes;
     loaded.setCadEdgeMode(Shaded);
     var later:CadGeometryData = cast app.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001);
     generated.set("later", later);
-    var next:app.SceneObjectData = Reflect.copy(members[0]);
-    next.id = "later";
-    next.meshSnapshot = "later";
+    var first = members[0];
+    var next:app.SceneObjectData = {
+      id: "later",
+      label: first.label,
+      type: first.type,
+      x: first.x,
+      y: first.y,
+      z: first.z,
+      width: first.width,
+      height: first.height,
+      depth: first.depth,
+      collisionEnabled: first.collisionEnabled,
+      dynamicBody: first.dynamicBody,
+      mass: first.mass,
+      red: first.red,
+      green: first.green,
+      blue: first.blue,
+      appearance: first.appearance,
+      materialId: first.materialId,
+      visible: first.visible,
+      hiddenBy: first.hiddenBy,
+      rotation: first.rotation,
+      cadGraph: first.cadGraph,
+      meshSnapshot: "later",
+      sketchDraft: first.sketchDraft,
+      worker: first.worker
+    };
     loaded.addObjects([next]);
     check(later.strokeSegments.length == 0, "A later batch inherits the active Shaded mode");
     loaded.setCadEdgeMode(All);

@@ -68,7 +68,7 @@ class WorkerObjectTests {
         case Applied, Unchanged:
       }
       var paired = humankit.job.HumanJobSpec.parse(worker(app.scene, workerId).job);
-      check(Reflect.field(paired.steps[0], "hand") == "left" && Reflect.field(paired.steps[1], "hand") == "left",
+      check(paired.steps[0].hand == "left" && paired.steps[1].hand == "left",
         "hand edit updates pick and place together");
       check(app.scene.document.undo() && worker(app.scene, workerId).job.indexOf('"hand":"right"') >= 0,
         "undo restores both paired hands");
@@ -91,7 +91,7 @@ class WorkerObjectTests {
         case Applied, Unchanged:
       }
       var defaulted = humankit.job.HumanJobSpec.parse(worker(app.scene, workerId).job);
-      check(Reflect.field(defaulted.steps[1], "hand") == "left", "new place defaults to the preceding pick hand");
+      check(defaulted.steps[1].hand == "left", "new place defaults to the preceding pick hand");
       var choice = property(app.scene, "Pick object");
       check(choice.type == PropertyType.Enum && choice.option(targetId) != null,
         "inspector lists scene object IDs in the pick dropdown");

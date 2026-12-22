@@ -5,7 +5,6 @@ import app.CadPlateModel;
 import app.EditorScene;
 import app.ProjectDocumentSession;
 import app.SceneCodec;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
@@ -104,8 +103,8 @@ class ProjectDocumentTests {
     var scene = new EditorScene(objects);
     try {
       var encoded = SceneCodec.encode(scene);
-      var root:Dynamic = DocumentCodec.parseJson(encoded);
-      check(Reflect.field(root, "version") == SceneCodec.VERSION && SceneCodec.decode(encoded).length == 1,
+      var root = std.json.Json.parse(encoded).unwrap().asObject();
+      check(root != null && root.int("version") == SceneCodec.VERSION && SceneCodec.decode(encoded).length == 1,
         "scene fixture re-encodes in current format");
       check(encoded.indexOf('"materialId"') >= 0 && encoded.indexOf('"visualOverrides"') >= 0
         && encoded.indexOf('"red"') < 0 && encoded.indexOf('"appearance"') < 0,

@@ -275,7 +275,9 @@ class ProjectDocumentSession implements Observable {
 
   function openContent(absolute:String, text:String):Void {
     var root = SceneCodec.parse(text);
-    var loadedMotions = RobotMotionTrack.decode(Reflect.field(root, "robotMotions"));
+    var motionsField = root.field("robotMotions");
+    var loadedMotions = RobotMotionTrack.decode(motionsField == null || motionsField.match(std.json.JsonValue.Null)
+      ? null : DocumentCodec.fromJson(motionsField));
     var loadedMaterials = SceneCodec.decodeCustomMaterialsRoot(root);
     var project = SceneCodec.decodeProjectRoot(root);
     if (project != null) {
@@ -470,13 +472,13 @@ class ProjectDocumentSession implements Observable {
   }
 
   function openProjectDocument(absolute:String,
-      root:Dynamic, project:ProjectSceneRecord, materials:Array<MaterialDef>):Void {
+      root:std.json.JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>):Void {
     var reference = std.fs.Path.of(project.reference).isAbsolute()
       ? project.reference : std.fs.Path.of(({var _p = std.fs.Path.of(absolute).parent();
     _p == null ? "" : _p.toString();
     })).join(project.reference).toString();
     reference = std.fs.Files.canonical(reference).unwrap().toString();
-    var savedRecipe:Null<String> = Reflect.field(root, "recipeDocument");
+    var savedRecipe = root.string("recipeDocument");
     var diagnostics:Array<String> = [];
     var projectRequirement = ProjectSourceLoader.executionRequirement(reference, project.variantId);
     var generated = ProjectSourceLoader.load(reference,
@@ -1823,6 +1825,21 @@ class ProjectDocumentSession implements Observable {
     return a == b;
   }
 
+  static function readEditableField(item:SceneObjectData, property:String):Dynamic return switch property {
+    case "label": item.label;
+    case "x": item.x;
+    case "y": item.y;
+    case "z": item.z;
+    case "rotation": item.rotation;
+    case "collisionEnabled": item.collisionEnabled;
+    case "dynamicBody": item.dynamicBody;
+    case "mass": item.mass;
+    case "materialId": item.materialId;
+    case "visible": item.visible;
+    case "hiddenBy": item.hiddenBy;
+    default: null;
+  };
+
   static function addDeltas(result:Array<ProjectFieldOverride>,
       id:String,
       item:SceneObjectData,
@@ -1830,9 +1847,9 @@ class ProjectDocumentSession implements Observable {
       includePose:Bool):Void {
     for (property in EDITABLE_FIELDS) {
       if (!includePose && ["x", "y", "z", "rotation"].indexOf(property) >= 0) continue;
-      var value = Reflect.field(item, property);
+      var value = readEditableField(item, property);
       if (property == "materialId" && value == null) continue;
-      if (sameValue(property, value, Reflect.field(source, property))) continue;
+      if (sameValue(property, value, readEditableField(source, property))) continue;
       result.push({
         targetId: id,
         property: property,
@@ -1923,35 +1940,93 @@ class ProjectDocumentSession implements Observable {
     return data;
   }
 
+  static function expectFloat(value:Dynamic):Float {
+    if ((!(value is Float) && !(value is Int)) || !Math.isFinite(cast value)) throw "Expected finite number";
+    return cast value;
+  }
+
+  static function expectBool(value:Dynamic):Bool {
+    if (!(value is Bool)) throw "Expected boolean";
+    return cast value;
+  }
+
+  static function expectString(value:Dynamic):String {
+    if (!(value is String)) throw "Expected text";
+    return cast value;
+  }
+
+  static function applyEditableOverride(candidate:SceneObjectData, property:String, raw:Dynamic):Void {
+    var appearance = candidate.appearance == null ? Appearances.neutral() : candidate.appearance;
+    candidate.appearance = appearance;
+    switch (property) {
+      case "visual.baseColor":
+        if (!(raw is Array)) throw "Expected RGB array";
+        var color:Array<Dynamic> = cast raw;
+        if (color.length != 3) throw "Expected RGB array";
+        candidate.red = expectFloat(color[0]);
+        candidate.green = expectFloat(color[1]);
+        candidate.blue = expectFloat(color[2]);
+      case "visual.finish":
+        appearance.finish = expectString(raw);
+      case "visual.metallic":
+        appearance.metallic = expectFloat(raw);
+      case "visual.roughness":
+        appearance.roughness = expectFloat(raw);
+      case "label":
+        candidate.label = expectString(raw);
+      case "x":
+        candidate.x = expectFloat(raw);
+      case "y":
+        candidate.y = expectFloat(raw);
+      case "z":
+        candidate.z = expectFloat(raw);
+      case "mass":
+        candidate.mass = expectFloat(raw);
+      case "collisionEnabled":
+        candidate.collisionEnabled = expectBool(raw);
+      case "dynamicBody":
+        candidate.dynamicBody = expectBool(raw);
+      case "visible":
+        candidate.visible = expectBool(raw);
+      case "materialId":
+        candidate.materialId = raw == null ? null : expectString(raw);
+      case "rotation":
+        if (raw == null) candidate.rotation = null;
+        else {
+          if (!(raw is Array)) throw "Expected quaternion array";
+          var components:Array<Dynamic> = cast raw;
+          candidate.rotation = [for (component in components) expectFloat(component)];
+        }
+      case "hiddenBy":
+        if (raw == null) candidate.hiddenBy = null;
+        else {
+          if (!(raw is Array)) throw "Expected string array";
+          var masks:Array<Dynamic> = cast raw;
+          candidate.hiddenBy = [for (mask in masks) expectString(mask)];
+        }
+      default:
+        throw 'Unsupported override property: $property';
+    }
+  }
+
   static function applyDeltas(source:SceneObjectData,
       id:String,
       edits:Null<Array<ProjectFieldOverride>>,
       diagnostics:Array<String>,
       materials:Array<MaterialDef>):SceneObjectData {
-    var value:Dynamic = withoutMesh(source);
-    Reflect.setField(value, "id", id);
+    var value = withoutMesh(source);
+    value.id = id;
     if (edits != null) for (edit in edits) {
       if ((EDITABLE_FIELDS.indexOf(edit.property) < 0
         && VISUAL_FIELDS.indexOf(edit.property) < 0) || edit.targetId != id) {
         diagnostics.push("override:" + id + ":" + edit.property);
         continue;
       }
-      var previous:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(value));
-      switch (edit.property) {
-        case "visual.baseColor":
-          var color:Array<Dynamic> = cast edit.value;
-          if (color != null && color.length == 3) {
-            Reflect.setField(value, "red", color[0]);
-            Reflect.setField(value, "green", color[1]);
-            Reflect.setField(value, "blue", color[2]);
-          } else Reflect.setField(value, "red", null);
-        case "visual.finish", "visual.metallic", "visual.roughness":
-          var appearance:Dynamic = Reflect.field(value, "appearance");
-          Reflect.setField(appearance, edit.property.substr(7), edit.value);
-        default:
-          Reflect.setField(value, edit.property, edit.value);
-      }
-      try decodeProjectObject(value, materials) catch (_:Dynamic) {
+      var previous = withoutMesh(value);
+      try {
+        applyEditableOverride(value, edit.property, edit.value);
+        decodeProjectObject(value, materials);
+      } catch (_:Dynamic) {
         value = previous;
         diagnostics.push("override:" + id + ":" + edit.property);
       }
@@ -1959,49 +2034,10 @@ class ProjectDocumentSession implements Observable {
     return decodeProjectObject(value, materials, source.meshSnapshot);
   }
 
-  static function decodeProjectObject(value:Dynamic, materials:Array<MaterialDef>, ?snapshot:String):SceneObjectData {
-    Reflect.setField(value, "meshSnapshot", "_");
-    var rawAppearance:Dynamic = Reflect.field(value, "appearance");
-    var appearance:Appearance = rawAppearance == null ? Appearances.neutral() : {
-      finish: Reflect.field(rawAppearance, "finish"),
-      metallic: Reflect.field(rawAppearance, "metallic"),
-      roughness: Reflect.field(rawAppearance, "roughness")
-    };
-    var rawRotation:Dynamic = Reflect.field(value, "rotation");
-    var rotation:Null<Array<Float>> = null;
-    if (rawRotation != null) {
-      var components:Array<Dynamic> = cast rawRotation;
-      rotation = [];
-      for (component in components) {
-        var coordinate:Float = component;
-        rotation.push(coordinate);
-      }
-    }
-    var candidate:SceneObjectData = {
-      id: Reflect.field(value, "id"),
-      type: Reflect.field(value, "type"),
-      label: Reflect.field(value, "label"),
-      x: Reflect.field(value, "x"),
-      y: Reflect.field(value, "y"),
-      z: Reflect.field(value, "z"),
-      width: Reflect.field(value, "width"),
-      height: Reflect.field(value, "height"),
-      depth: Reflect.field(value, "depth"),
-      collisionEnabled: Reflect.field(value, "collisionEnabled"),
-      dynamicBody: Reflect.field(value, "dynamicBody"),
-      mass: Reflect.field(value, "mass"),
-      red: Reflect.field(value, "red"),
-      green: Reflect.field(value, "green"),
-      blue: Reflect.field(value, "blue"),
-      visible: Reflect.field(value, "visible"),
-      hiddenBy: Reflect.field(value, "hiddenBy"),
-      materialId: Reflect.field(value, "materialId"),
-      appearance: appearance,
-      rotation: rotation,
-      cadGraph: null,
-      meshSnapshot: "_",
-      sketchDraft: null
-    };
+  static function decodeProjectObject(value:SceneObjectData, materials:Array<MaterialDef>,
+      ?snapshot:String):SceneObjectData {
+    var candidate = withoutMesh(value);
+    candidate.meshSnapshot = "_";
     var result = SceneCodec.decode(Json.print(DocumentCodec.toJsonValue({
       format: SceneCodec.FORMAT,
       version: SceneCodec.VERSION,
@@ -2012,7 +2048,7 @@ class ProjectDocumentSession implements Observable {
     return result;
   }
 
-  static function withoutMesh(item:SceneObjectData):Dynamic return {
+  static function withoutMesh(item:SceneObjectData):SceneObjectData return {
     id: item.id,
     type: item.type,
     label: item.label,
@@ -2036,7 +2072,10 @@ class ProjectDocumentSession implements Observable {
     materialId: item.materialId,
     visible: item.visible,
     hiddenBy: app.editor.SceneVisibility.masks(item.hiddenBy),
-    rotation: item.rotation
+    rotation: item.rotation == null ? null : item.rotation.copy(),
+    cadGraph: null,
+    meshSnapshot: null,
+    sketchDraft: null
   };
 
   static function sameRotation(left:Null<Array<Float>>, right:Null<Array<Float>>):Bool {

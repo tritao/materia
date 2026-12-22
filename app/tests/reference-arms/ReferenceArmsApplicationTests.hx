@@ -241,12 +241,13 @@ class ReferenceArmsApplicationTests {
       var ours = [for (joint in moving) if (joint.id.startsWith("zeroerr/")) joint];
       check(ours.length == 6, "Combined scene must retain our six joints");
       for (joint in ours) check(joint.passive == true, "Comparison must preserve passive prototype joints");
-      var planning:Dynamic =
-        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
-        .readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap());
+      var planning = std.json.Json.parse(std.fs.Files
+        .readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap()).unwrap().asObject();
+      var limitsDeg = planning == null ? null : planning.object("limitsDeg");
       for (id in ["j3", "j4"]) {
         var restricted = [for (joint in ours) if (joint.id.endsWith("/" + id)) joint];
-        var range:Array<Float> = Reflect.field(planning.limitsDeg, id);
+        var rawRange = limitsDeg == null ? null : limitsDeg.array(id);
+        var range:Array<Float> = rawRange == null ? [] : [for (v in rawRange) v.asNumber() ?? 0.0];
         check(restricted.length == 1, "Comparison needs the restricted joint");
         var lower:Float = cast restricted[0].limits.lower, upper:Float = cast restricted[0].limits.upper;
         check(Math.abs(lower - range[0] * Math.PI / 180) < 1e-12 && Math.abs(upper - range[1] * Math.PI / 180) < 1e-12,
@@ -268,12 +269,13 @@ class ReferenceArmsApplicationTests {
       check(moving.length == 6, "Frozen fixture/tool states must leave only six arm joints");
       if (id == "zeroerr") {
         for (joint in moving) check(joint.passive == true, "Registered prototype must remain passive");
-        var planning:Dynamic =
-          cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
-          .readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap());
+        var planning = std.json.Json.parse(std.fs.Files
+          .readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap()).unwrap().asObject();
+        var limitsDeg = planning == null ? null : planning.object("limitsDeg");
         for (name in ["j3", "j4"]) {
           var restricted = [for (joint in moving) if (joint.id.endsWith("/" + name)) joint];
-          var range:Array<Float> = Reflect.field(planning.limitsDeg, name);
+          var rawRange = limitsDeg == null ? null : limitsDeg.array(name);
+          var range:Array<Float> = rawRange == null ? [] : [for (v in rawRange) v.asNumber() ?? 0.0];
           check(restricted.length == 1, "Registered scene needs the restricted joint");
           var lower:Float = cast restricted[0].limits.lower, upper:Float = cast restricted[0].limits.upper;
           check(Math.abs(lower - range[0] * Math.PI / 180) < 1e-12

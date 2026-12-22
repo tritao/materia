@@ -706,18 +706,29 @@ import haxeon.ui.core.NodeId;
       reopenedTree.toggleVisibility(reopenedTree.assemblyKey());
       check(reopened.scene.isVisible("project:bracket") && !reopened.scene.isVisible("project:cover"),
         "generated save/open preserves independently hidden children");
-      var root:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(file).unwrap());
-      var project:Dynamic = Reflect.field(root, "project");
+      var root = std.json.Json.parse(std.fs.Files.readText(file).unwrap()).unwrap().asObject();
+      var project = root == null ? null : root.object("project");
       check(project != null, "generated project stays source owned");
-      var found = false, overrides:Array<Dynamic> = cast Reflect.field(project, "overrides");
-      for (edit in overrides) if (Reflect.field(edit, "property") == "hiddenBy") found = true;
+      var found = false, overrides = project == null ? null : project.array("overrides");
+      if (overrides != null) for (edit in overrides) {
+        var obj = edit.asObject();
+        if (obj != null && obj.string("property") == "hiddenBy") found = true;
+      }
       check(found, "generated project persists inherited visibility overrides");
       // The regular scene codec also validates every generated mask's type and duplicate ids.
-      var malformed:Dynamic = cadkit.parametric.DocumentCodec.parseJson(SceneCodec.encode(session.scene));
-      var objects:Array<Dynamic> = cast Reflect.field(malformed, "objects");
-      Reflect.setField(objects[0], "hiddenBy", ["same", "same"]);
+      var malformed = std.json.Json.parse(SceneCodec.encode(session.scene)).unwrap().asObject();
+      var objects = malformed == null ? null : malformed.array("objects");
+      var firstObj = objects == null || objects.length == 0 ? null : objects[0].asObject();
+      if (malformed == null || objects == null || firstObj == null) throw "expected encoded scene objects";
+      var firstFields = [for (f in firstObj) if (f.name != "hiddenBy") f];
+      firstFields.push(new std.json.JsonField("hiddenBy",
+        std.json.JsonValue.List([std.json.JsonValue.Text("same"), std.json.JsonValue.Text("same")])));
+      var nextObjects = objects.copy();
+      nextObjects[0] = std.json.JsonValue.Object(std.json.JsonObject.of(firstFields));
+      var rootFields = [for (f in malformed)
+        f.name == "objects" ? new std.json.JsonField("objects", std.json.JsonValue.List(nextObjects)) : f];
       var rejected = false;
-      try SceneCodec.decode(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(malformed)))
+      try SceneCodec.decode(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(rootFields))))
       catch (_:Dynamic) rejected = true;
       check(rejected, "duplicate persisted visibility masks rejected");
     } catch (error:Dynamic) {

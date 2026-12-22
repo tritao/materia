@@ -11,7 +11,6 @@ import app.ScriptedSetup;
 import app.SetupScript;
 import app.SetupScriptRegistry;
 import app.examples.TwoRobotSetupScript;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -110,21 +109,23 @@ class ScriptedSetupTests {
     std.fs.Files.createDirectory(directory).unwrap();
     var path = directory + "/scene.materia";
     session.save(path);
-    var encoded:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
+    var encoded = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
     check(std.crypto.Sha256.digest(std.bytes.Bytes.ofString("abc")).toHex()
       == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
       "script content hash matches SHA-256 known vector");
     check(materia.project.CanonicalJson.digest({b: 1, a: 2})
       == materia.project.CanonicalJson.digest({a: 2, b: 1, extra: null}),
       "script content identity uses CanonicalJson (ignores key order and null fields)");
-    var identity:Dynamic = Reflect.field(encoded, "script");
-    check(Reflect.field(identity, "packageId") == "materia.examples" && Reflect.field(identity,
-      "sourceSha256") == SetupScriptRegistry.TWO_ROBOT_SOURCE_SHA256 && Reflect.field(identity,
-      "configurationSha256") == ownership.configurationSha256 && Reflect.field(identity,
-      "configurationSha256").trim().length == 64,
+    var identity = encoded == null ? null : encoded.object("script");
+    var configSha = identity == null ? null : identity.string("configurationSha256");
+    check(identity != null && identity.string("packageId") == "materia.examples"
+      && identity.string("sourceSha256") == SetupScriptRegistry.TWO_ROBOT_SOURCE_SHA256
+      && configSha == ownership.configurationSha256 && configSha != null && configSha.trim().length == 64,
       "script documents persist package, source, and configuration identities");
-    var encodedObjects:Array<Dynamic> = Reflect.field(encoded, "objects");
-    check(encodedObjects.length == 0 && Reflect.field(encoded, "sensors") == null,
+    var encodedObjects = encoded == null ? null : encoded.array("objects");
+    var encodedSensors = encoded == null ? null : encoded.field("sensors");
+    check(encodedObjects != null && encodedObjects.length == 0
+      && (encodedSensors == null || encodedSensors.match(std.json.JsonValue.Null)),
       "script document saves a reference and overrides without an editable configuration copy");
     var reopened = new ProjectDocumentSession();
     reopened.open(path);
@@ -135,13 +136,18 @@ class ScriptedSetupTests {
     check(reopenedLidar.frame != null
       && reopenedLidar.frame.link.id == "arm" && reopenedLidar.frame.position[0] == 0.6 && reopenedLidar.rayCount == 17,
       "scripted sensor identity, link mount, and ray count survive reopen");
-    var incompatible:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
-    Reflect.setField(Reflect.field(incompatible, "script"),
-      "configurationSha256",
-      "0000000000000000000000000000000000000000000000000000000000000000");
+    var incompatible = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
+    var incompatScript = incompatible == null ? null : incompatible.object("script");
+    if (incompatible == null || incompatScript == null) throw "expected saved script document";
+    var scriptFields = [for (f in incompatScript) if (f.name != "configurationSha256") f];
+    scriptFields.push(new std.json.JsonField("configurationSha256",
+      std.json.JsonValue.Text("0000000000000000000000000000000000000000000000000000000000000000")));
+    var rootFields = [for (f in incompatible)
+      f.name == "script" ? new std.json.JsonField("script",
+      std.json.JsonValue.Object(std.json.JsonObject.of(scriptFields))) : f];
     var incompatiblePath = directory + "/incompatible.materia";
     std.fs.Files.writeText(incompatiblePath,
-      std.json.Json.print(DocumentCodec.toJsonValue(incompatible))).unwrap();
+      std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(rootFields)))).unwrap();
     reopened.open(incompatiblePath);
     var mismatchLidar:Sensor = reopened.sensors.selected();
     check(reopened.scriptOwnership != null

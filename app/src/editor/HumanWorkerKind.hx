@@ -7,8 +7,13 @@ import app.CadDocumentSession;
 import app.EditorScene;
 import app.SceneObjectData;
 import app.WorkerObjectData;
-import humankit.job.HumanJobSpec;
 import humankit.HumanBody;
+import humankit.job.HumanJobSpec;
+import humankit.job.HumanJobSpec.HumanJobStep;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
@@ -99,33 +104,57 @@ import haxeon.ui.properties.PropertyValue;
 
   static function parsed(scene:EditorScene, id:String):HumanJobSpec return HumanJobSpec.parse(current(scene, id).job);
 
-  static function editStep(scene:EditorScene, id:String, index:Int, field:String, value:Dynamic):Void {
+  static function withField(obj:JsonObject, name:String, value:JsonValue):JsonObject {
+    var fields:Array<JsonField> = [];
+    var replaced = false;
+    for (entry in obj) {
+      if (entry.name == name) {
+        fields.push(new JsonField(name, value));
+        replaced = true;
+      } else fields.push(entry);
+    }
+    if (!replaced) fields.push(new JsonField(name, value));
+    return JsonObject.of(fields);
+  }
+
+  static function jsonPoints(points:Array<Float>):JsonValue
+    return JsonValue.List([for (v in points) JsonValue.Number(v)]);
+
+  static function editStep(scene:EditorScene, id:String, index:Int, field:String, value:JsonValue):Void {
     var data = current(scene, id);
-    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(data.job);
-    var steps:Array<Dynamic> = Reflect.field(raw, "steps");
-    if (index < 0 || index >= steps.length) throw "Worker step no longer exists";
+    var raw = Json.parse(data.job).unwrap().asObject();
+    if (raw == null) throw "Worker job must be a JSON object";
+    var rawSteps = raw.array("steps");
+    if (rawSteps == null || index < 0 || index >= rawSteps.length) throw "Worker step no longer exists";
+    var steps = rawSteps.copy();
     if (field == "action") {
+      var nextAction = value.asText();
+      if (nextAction == null) throw "Worker action must be text";
       var hand = "right";
-      if (value == "place") {
+      if (nextAction == "place") {
         var held:Array<String> = [];
         for (i in 0...index) {
-          var prior = steps[i], action:String = Reflect.field(prior, "action");
-          if (action == "pick") held.push(Reflect.field(prior, "hand"));
-          if (action == "place") held.remove(Reflect.field(prior, "hand"));
+          var prior = steps[i].asObject();
+          var action = prior == null ? null : prior.string("action");
+          var priorHand = prior == null ? null : prior.string("hand");
+          if (action == "pick" && priorHand != null) held.push(priorHand);
+          if (action == "place" && priorHand != null) held.remove(priorHand);
         }
         if (held.length > 0) hand = held[held.length - 1];
       }
-      steps[index] = defaultStep(value, hand);
+      steps[index] = defaultStep(nextAction, hand);
     } else {
+      var currentStep = steps[index].asObject();
+      if (currentStep == null) throw "Worker step must be a JSON object";
       if (field == "hand") {
-        var action:String = Reflect.field(steps[index], "action");
+        var action = currentStep.string("action");
         if (action == "pick" || action == "place") {
           var mate = -1;
-          var oldHand:String = Reflect.field(steps[index], "hand");
+          var oldHand = currentStep.string("hand");
           if (action == "pick") {
             for (i in index + 1...steps.length) {
-              var other:String = Reflect.field(steps[i], "action");
-              if (other == "place" && Reflect.field(steps[i], "hand") == oldHand) {
+              var other = steps[i].asObject();
+              if (other != null && other.string("action") == "place" && other.string("hand") == oldHand) {
                 mate = i;
                 break;
               }
@@ -133,31 +162,40 @@ import haxeon.ui.properties.PropertyValue;
           } else {
             var i = index - 1;
             while (i >= 0) {
-              var other:String = Reflect.field(steps[i], "action");
-              if (other == "pick" && Reflect.field(steps[i], "hand") == oldHand) {
+              var other = steps[i].asObject();
+              if (other != null && other.string("action") == "pick" && other.string("hand") == oldHand) {
                 mate = i;
                 break;
               }
               i--;
             }
           }
-          if (mate >= 0) Reflect.setField(steps[mate], "hand", value);
+          if (mate >= 0) {
+            var mateObj = steps[mate].asObject();
+            if (mateObj != null) steps[mate] = JsonValue.Object(withField(mateObj, "hand", value));
+          }
         }
       }
-      Reflect.setField(steps[index], field, value);
+      steps[index] = JsonValue.Object(withField(currentStep, field, value));
     }
-    var next = HumanJobSpec.parse(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(raw)));
+    var updated = withField(raw, "steps", JsonValue.List(steps));
+    var next = HumanJobSpec.parse(Json.print(JsonValue.Object(updated)));
     scene.setWorkerData(id, copy(data, next.toJson()));
   }
 
-  static function editTarget(scene:EditorScene, id:String, index:Int, field:String, value:Dynamic):Void {
+  static function editTarget(scene:EditorScene, id:String, index:Int, field:String, value:JsonValue):Void {
     var data = current(scene, id);
-    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(data.job);
-    var steps:Array<Dynamic> = Reflect.field(raw, "steps");
-    var target:Dynamic = Reflect.field(steps[index], "target");
-    Reflect.setField(target, field, value);
-    scene.setWorkerData(id,
-      copy(data, HumanJobSpec.parse(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(raw))).toJson()));
+    var raw = Json.parse(data.job).unwrap().asObject();
+    if (raw == null) throw "Worker job must be a JSON object";
+    var rawSteps = raw.array("steps");
+    if (rawSteps == null || index < 0 || index >= rawSteps.length) throw "Worker step no longer exists";
+    var steps = rawSteps.copy();
+    var step = steps[index].asObject();
+    var target = step == null ? null : step.object("target");
+    if (step == null || target == null) throw "Worker step has no target";
+    steps[index] = JsonValue.Object(withField(step, "target", JsonValue.Object(withField(target, field, value))));
+    var updated = withField(raw, "steps", JsonValue.List(steps));
+    scene.setWorkerData(id, copy(data, HumanJobSpec.parse(Json.print(JsonValue.Object(updated))).toJson()));
   }
 
   static function objectOptions(scene:EditorScene, category:String, current:String):PropertyDescriptorOptions {
@@ -182,14 +220,22 @@ import haxeon.ui.properties.PropertyValue;
       new PropertyOption("both", "Both")
     ];
     result.push(new PropertyDescriptor(prefix + 'worker-step-$index-hand',
-      "Hand", PropertyType.Enum, () -> PropertyValue.Enum(Reflect.field(parsed(scene, id).steps[index],
-      "hand")), (_,
-      value) -> switch value {
-        case PropertyValue.Enum(next):
-          editStep(scene, id, index, "hand", next);
-        default:
-          throw "Hand requires a choice";
-      }, options));
+      "Hand", PropertyType.Enum, () -> {
+        var hand = parsed(scene, id).steps[index].hand;
+        return PropertyValue.Enum(hand == null ? "right" : hand);
+      }, (_,
+        value) -> switch value {
+      case PropertyValue.Enum(next):
+        editStep(scene, id, index, "hand", JsonValue.Text(next));
+      default:
+        throw "Hand requires a choice";
+    }, options));
+  }
+
+  static function stepPoint(step:HumanJobStep, field:String):Array<Float> {
+    var point:Null<Array<Float>> = field == "target" ? (step.target == null ? null : step.target.point) : step.offset;
+    if (point != null) return point;
+    return field == "target" && step.action == "press" ? [0.0, 0.0, 1.0] : [0.0, 0.0];
   }
 
   static function pointProperty(result:Array<PropertyDescriptor>,
@@ -205,14 +251,7 @@ import haxeon.ui.properties.PropertyValue;
     options.unit = "m";
     result.push(new PropertyDescriptor(prefix + 'worker-step-$index-$field-$axis',
       axis == 0 ? "Point X" : axis == 1 ? "Point Y" : "Point Z", PropertyType.Float, () -> {
-        var step = parsed(scene, id).steps[index];
-        var point:Array<Float> = field == "target" ? Reflect.field(Reflect.field(step,
-          "target"), "point") : Reflect.field(step,
-          field);
-        if (point == null) point = field == "target" && Reflect.field(step, "action") == "press" ? [0.0, 0.0, 1.0] : [
-          0.0,
-          0.0
-        ];
+        var point = stepPoint(parsed(scene, id).steps[index], field);
         return PropertyValue.Float(point[axis]);
       }, (_, value) -> {
       var number:Float = switch value {
@@ -223,34 +262,53 @@ import haxeon.ui.properties.PropertyValue;
         default:
           throw "Point coordinate requires a number";
       };
-      var step = parsed(scene, id).steps[index];
-      var point:Array<Float> = field == "target" ? Reflect.field(Reflect.field(step,
-        "target"), "point") : Reflect.field(step,
-        field);
-      if (point == null) point = field == "target" && Reflect.field(step, "action") == "press" ? [0.0, 0.0, 1.0] : [
-        0.0,
-        0.0
-      ];
-      var changed = point.copy();
+      var changed = stepPoint(parsed(scene, id).steps[index], field).copy();
       changed[axis] = number;
-      if (field == "target") editTarget(scene, id, index, "point", changed);
-      else editStep(scene, id, index, field, changed);
+      if (field == "target") editTarget(scene, id, index, "point", jsonPoints(changed));
+      else editStep(scene, id, index, field, jsonPoints(changed));
     }, options));
   }
 
-  static function defaultStep(action:String, hand:String = "right"):Dynamic return switch action {
+  static function defaultStep(action:String, hand:String = "right"):JsonValue return switch action {
     case "walkTo":
-      {action: "walkTo", target: {point: [0.0, 0.0]}};
+      JsonValue.Object(JsonObject.of([
+        new JsonField("action", JsonValue.Text("walkTo")),
+        new JsonField("target", JsonValue.Object(JsonObject.of([
+          new JsonField("point", jsonPoints([0.0, 0.0]))
+        ])))
+      ]));
     case "pick":
-      {action: "pick", object: "part", hand: "right"};
+      JsonValue.Object(JsonObject.of([
+        new JsonField("action", JsonValue.Text("pick")),
+        new JsonField("object", JsonValue.Text("part")),
+        new JsonField("hand", JsonValue.Text("right"))
+      ]));
     case "place":
-      {action: "place", onto: "table", hand: hand};
+      JsonValue.Object(JsonObject.of([
+        new JsonField("action", JsonValue.Text("place")),
+        new JsonField("onto", JsonValue.Text("table")),
+        new JsonField("hand", JsonValue.Text(hand))
+      ]));
     case "press":
-      {action: "press", target: {object: "button", anchor: "top"}, hand: "right"};
+      JsonValue.Object(JsonObject.of([
+        new JsonField("action", JsonValue.Text("press")),
+        new JsonField("target", JsonValue.Object(JsonObject.of([
+          new JsonField("object", JsonValue.Text("button")),
+          new JsonField("anchor", JsonValue.Text("top"))
+        ]))),
+        new JsonField("hand", JsonValue.Text("right"))
+      ]));
     case "wait":
-      {action: "wait", seconds: 1.0};
+      JsonValue.Object(JsonObject.of([
+        new JsonField("action", JsonValue.Text("wait")),
+        new JsonField("seconds", JsonValue.Number(1.0))
+      ]));
     case "playClip":
-      {action: "playClip", clip: "Wave", seconds: 1.0};
+      JsonValue.Object(JsonObject.of([
+        new JsonField("action", JsonValue.Text("playClip")),
+        new JsonField("clip", JsonValue.Text("Wave")),
+        new JsonField("seconds", JsonValue.Number(1.0))
+      ]));
     default:
       throw 'Unknown worker action "$action"';
   };
@@ -261,10 +319,12 @@ import haxeon.ui.properties.PropertyValue;
     var id = scene.selectedId;
     var data:WorkerObjectData;
     try data = current(scene, id) catch (_:Dynamic) return false;
-    var raw:Dynamic;
-    try raw = cadkit.parametric.DocumentCodec.parseJson(data.job) catch (_:Dynamic) return false;
-    var steps:Array<Dynamic> = Reflect.field(raw, "steps");
-    if (steps == null) return false;
+    var raw:Null<JsonObject>;
+    try raw = Json.parse(data.job).unwrap().asObject() catch (_:Dynamic) return false;
+    if (raw == null) return false;
+    var rawSteps = raw.array("steps");
+    if (rawSteps == null) return false;
+    var steps = rawSteps.copy();
     var stored = selectedStep.get(id);
     var index:Int = stored == null ? steps.length - 1 : stored;
     switch command {
@@ -290,8 +350,8 @@ import haxeon.ui.properties.PropertyValue;
       default:
         return false;
     }
-    scene.setWorkerData(id,
-      copy(data, HumanJobSpec.parse(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(raw))).toJson()));
+    var updated = withField(raw, "steps", JsonValue.List(steps));
+    scene.setWorkerData(id, copy(data, HumanJobSpec.parse(Json.print(JsonValue.Object(updated))).toJson()));
     return true;
   }
 
@@ -408,11 +468,11 @@ import haxeon.ui.properties.PropertyValue;
       id).loop), (_,
       value) -> switch value {
         case PropertyValue.Bool(next):
-          var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(current(scene, id).job);
-          Reflect.setField(raw, "loop", next);
+          var raw = Json.parse(current(scene, id).job).unwrap().asObject();
+          if (raw == null) throw "Worker job must be a JSON object";
+          var updated = withField(raw, "loop", JsonValue.Bool(next));
           scene.setWorkerData(id,
-            copy(current(scene, id),
-            HumanJobSpec.parse(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(raw))).toJson()));
+            copy(current(scene, id), HumanJobSpec.parse(Json.print(JsonValue.Object(updated))).toJson()));
         default:
           throw "Loop requires a boolean";
       }, loop));
@@ -447,51 +507,59 @@ import haxeon.ui.properties.PropertyValue;
       id:String,
       prefix:String,
       index:Int,
-      step:Dynamic):Void {
+      step:HumanJobStep):Void {
     var category = 'Step ${index + 1}';
-    var action:String = Reflect.field(step, "action");
+    var action = step.action;
     var actionOptions = settings(category);
     actionOptions.options =
       [for (name in ["walkTo", "pick", "place", "press", "wait", "playClip"]) new PropertyOption(name,
       name)];
     result.push(new PropertyDescriptor(prefix + 'worker-step-$index-action',
-      "Action", PropertyType.Enum, () -> PropertyValue.Enum(Reflect.field(parsed(scene, id).steps[index],
-      "action")), (_,
+      "Action", PropertyType.Enum, () -> PropertyValue.Enum(parsed(scene, id).steps[index].action), (_,
       value) -> switch value {
         case PropertyValue.Enum(next):
-          editStep(scene, id, index, "action", next);
+          editStep(scene, id, index, "action", JsonValue.Text(next));
         default:
           throw "Action requires a choice";
       }, actionOptions));
     if (action == "walkTo" || action == "press") {
-      var target:Dynamic = Reflect.field(step, "target");
-      var objectId:Null<String> = Reflect.field(target, "object");
+      var target = step.target;
+      var objectId = target == null ? null : target.object;
       var mode = settings(category);
       mode.options = [new PropertyOption("object", "Object"), new PropertyOption("point", "Point")];
       result.push(new PropertyDescriptor(prefix + 'worker-step-$index-target-mode',
         "Target type", PropertyType.Enum,
-        () -> PropertyValue.Enum(Reflect.hasField(Reflect.field(parsed(scene, id).steps[index], "target"),
-        "object") ? "object" : "point"), (_,
-        value) -> switch value {
-          case PropertyValue.Enum("object"):
-            var records = scene.records();
-            editStep(scene, id, index, "target", {object: records.length == 0 ? "object" : records[0].id});
-          case PropertyValue.Enum("point"):
-            editStep(scene, id, index, "target", {point: action == "press" ? [0.0, 0.0, 1.0] : [0.0, 0.0]});
-          default:
-            throw "Target type requires object or point";
-        }, mode));
+        () -> {
+          var currentTarget = parsed(scene, id).steps[index].target;
+          return PropertyValue.Enum(currentTarget != null && currentTarget.object != null ? "object" : "point");
+        }, (_,
+          value) -> switch value {
+        case PropertyValue.Enum("object"):
+          var records = scene.records();
+          editStep(scene, id, index, "target", JsonValue.Object(JsonObject.of([
+            new JsonField("object", JsonValue.Text(records.length == 0 ? "object" : records[0].id))
+          ])));
+        case PropertyValue.Enum("point"):
+          editStep(scene, id, index, "target", JsonValue.Object(JsonObject.of([
+            new JsonField("point", jsonPoints(action == "press" ? [0.0, 0.0, 1.0] : [0.0, 0.0]))
+          ])));
+        default:
+          throw "Target type requires object or point";
+      }, mode));
       if (objectId != null) {
         result.push(new PropertyDescriptor(prefix + 'worker-step-$index-target-object',
           "Target object", PropertyType.Enum,
-          () -> PropertyValue.Enum(Reflect.field(Reflect.field(parsed(scene, id).steps[index], "target"),
-          "object")), (_,
-          value) -> switch value {
-            case PropertyValue.Enum(next):
-              editTarget(scene, id, index, "object", next);
-            default:
-              throw "Target object requires a choice";
-          }, objectOptions(scene, category, objectId)));
+          () -> {
+            var currentTarget = parsed(scene, id).steps[index].target;
+            var obj = currentTarget == null ? null : currentTarget.object;
+            return PropertyValue.Enum(obj == null ? "" : obj);
+          }, (_,
+            value) -> switch value {
+          case PropertyValue.Enum(next):
+            editTarget(scene, id, index, "object", JsonValue.Text(next));
+          default:
+            throw "Target object requires a choice";
+        }, objectOptions(scene, category, objectId)));
         if (action == "press") {
           var anchor = settings(category);
           anchor.options = [
@@ -501,11 +569,12 @@ import haxeon.ui.properties.PropertyValue;
           ];
           result.push(new PropertyDescriptor(prefix + 'worker-step-$index-anchor',
             "Anchor", PropertyType.Enum, () -> {
-              var value:Null<String> = Reflect.field(Reflect.field(parsed(scene, id).steps[index], "target"), "anchor");
+              var currentTarget = parsed(scene, id).steps[index].target;
+              var value = currentTarget == null ? null : currentTarget.anchor;
               return PropertyValue.Enum(value == null ? "center" : value);
             }, (_, value) -> switch value {
             case PropertyValue.Enum(next):
-              editTarget(scene, id, index, "anchor", next);
+              editTarget(scene, id, index, "anchor", JsonValue.Text(next));
             default:
               throw "Anchor requires a choice";
           }, anchor));
@@ -521,12 +590,12 @@ import haxeon.ui.properties.PropertyValue;
       if (action == "walkTo") {
         result.push(new PropertyDescriptor(prefix + 'worker-step-$index-via',
           "Via points JSON", PropertyType.Text, () -> {
-            var via:Dynamic = Reflect.field(parsed(scene, id).steps[index], "via");
+            var via = parsed(scene, id).steps[index].via;
             return PropertyValue.Text(via == null ? "[]"
-              : std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(via)));
+              : Json.print(JsonValue.List([for (pt in via) jsonPoints(pt)])));
           }, (_, value) -> switch value {
           case PropertyValue.Text(text):
-            editStep(scene, id, index, "via", cadkit.parametric.DocumentCodec.parseJson(text));
+            editStep(scene, id, index, "via", Json.parse(text).unwrap());
           default:
             throw "Via points require JSON";
         }, settings(category)));
@@ -534,17 +603,20 @@ import haxeon.ui.properties.PropertyValue;
     }
     if (action == "pick" || action == "place") {
       var field = action == "pick" ? "object" : "onto";
-      var chosen:String = Reflect.field(step, field);
+      var chosen = action == "pick" ? step.object : step.onto;
       result.push(new PropertyDescriptor(prefix + 'worker-step-$index-$field',
         action == "pick" ? "Pick object" : "Place onto",
-        PropertyType.Enum, () -> PropertyValue.Enum(Reflect.field(parsed(scene, id).steps[index],
-        field)), (_,
-        value) -> switch value {
-          case PropertyValue.Enum(next):
-            editStep(scene, id, index, field, next);
-          default:
-            throw "Object requires a choice";
-        }, objectOptions(scene, category, chosen)));
+        PropertyType.Enum, () -> {
+          var cur = parsed(scene, id).steps[index];
+          var val = action == "pick" ? cur.object : cur.onto;
+          return PropertyValue.Enum(val == null ? "" : val);
+        }, (_,
+          value) -> switch value {
+        case PropertyValue.Enum(next):
+          editStep(scene, id, index, field, JsonValue.Text(next));
+        default:
+          throw "Object requires a choice";
+      }, objectOptions(scene, category, chosen == null ? "" : chosen)));
       handProperty(result, scene, id, prefix, index, category);
       if (action == "place") for (axis in 0...2) pointProperty(result,
         scene,
@@ -561,25 +633,29 @@ import haxeon.ui.properties.PropertyValue;
       duration.step = 0.1;
       result.push(new PropertyDescriptor(prefix + 'worker-step-$index-seconds',
         "Seconds", PropertyType.Float,
-        () -> PropertyValue.Float(Reflect.field(parsed(scene, id).steps[index],
-        "seconds")), (_,
-        value) -> switch value {
-          case PropertyValue.Float(next):
-            editStep(scene, id, index, "seconds", next);
-          case PropertyValue.Int(next):
-            editStep(scene, id, index, "seconds", next);
-          default:
-            throw "Seconds require a number";
-        }, duration));
+        () -> {
+          var sec = parsed(scene, id).steps[index].seconds;
+          return PropertyValue.Float(sec == null ? 0.0 : sec);
+        }, (_,
+          value) -> switch value {
+        case PropertyValue.Float(next):
+          editStep(scene, id, index, "seconds", JsonValue.Number(next));
+        case PropertyValue.Int(next):
+          editStep(scene, id, index, "seconds", JsonValue.Number(next));
+        default:
+          throw "Seconds require a number";
+      }, duration));
     }
     if (action == "playClip") result.push(new PropertyDescriptor(prefix + 'worker-step-$index-clip',
-      "Clip", PropertyType.Text, () -> PropertyValue.Text(Reflect.field(parsed(scene, id).steps[index],
-      "clip")), (_,
-      value) -> switch value {
-        case PropertyValue.Text(next):
-          editStep(scene, id, index, "clip", next);
-        default:
-          throw "Clip requires text";
-      }, settings(category)));
+      "Clip", PropertyType.Text, () -> {
+        var clip = parsed(scene, id).steps[index].clip;
+        return PropertyValue.Text(clip == null ? "" : clip);
+      }, (_,
+        value) -> switch value {
+      case PropertyValue.Text(next):
+        editStep(scene, id, index, "clip", JsonValue.Text(next));
+      default:
+        throw "Clip requires text";
+    }, settings(category)));
   }
 }

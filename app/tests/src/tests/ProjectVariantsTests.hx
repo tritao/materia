@@ -61,9 +61,10 @@ import materia.project.SceneArtifact;
     rejects(() -> ProjectVariants.decode(bad), "missing entrypoint rejected");
     check(ProjectVariants.entrypoint({defaultEntrypoint: "old"}, null) == "old",
       "projects without variants remain valid");
-    var mill:Dynamic =
-      DocumentCodec.parseJson(std.fs.Files
-      .readText(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.json")).unwrap());
+    var mill = std.json.Json.parse(std.fs.Files
+      .readText(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.json")).unwrap()).unwrap()
+      .asObject();
+    if (mill == null) throw "expected mill manifest object";
     var millConfigs = ProjectVariants.decode(mill).filter(v -> v.kind == "configuration");
     check(millConfigs.length == 3 && millConfigs[0].id == "small" && millConfigs[1].id == "compact-vmc"
       && millConfigs[2].id == "drill-tap",
@@ -71,14 +72,14 @@ import materia.project.SceneArtifact;
     check(ProjectVariants.decode(mill).filter(v -> v.kind == "demo").length == 0, "mill has no demo scene category");
     check(ProjectVariants.decode(mill).filter(v -> v.id == "enclosed").length == 0,
       "enclosed bench mill is outside the Small/VMC chooser");
-    var bench:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(app.RepositoryFiles
-      .resolve("machinekit/examples/bench-mill/materia.bench.project.json")).unwrap());
+    var bench = std.json.Json.parse(std.fs.Files.readText(app.RepositoryFiles
+      .resolve("machinekit/examples/bench-mill/materia.bench.project.json")).unwrap()).unwrap().asObject();
     var benchVariants = ProjectVariants.decode(bench);
     check(benchVariants.length == 2 && benchVariants[0].id == "bench" && benchVariants[1].id == "enclosed",
       "bench project owns open and enclosed machines");
     check(ProjectVariants.entrypoint(bench, null) == "bench", "bench project defaults to the bench mill");
     rejects(() -> ProjectVariants.selected(bench, "small"), "bench project cannot select the Small/VMC design");
-    check(Reflect.field(mill, "jobs") == null, "mill no longer describes configurations as jobs");
+    check(mill.field("jobs") == null, "mill no longer describes configurations as jobs");
 
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(app.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));

@@ -3535,9 +3535,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       value) -> switch value {
         case Bool(next):
           var data = records();
-          for (item in data) if (item.id == id) Reflect.setField(item,
-            key == "collision" ? "collisionEnabled" : "dynamicBody",
-            next);
+          for (item in data) if (item.id == id) {
+            if (key == "collision") item.collisionEnabled = next;
+            else item.dynamicBody = next;
+          }
           replaceObjects(data, selectedId);
         default:
           throw label + " requires a boolean";

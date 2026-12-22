@@ -20,6 +20,9 @@ import robotkit.model.RobotModel;
 import robotkit.model.RobotModelCodec;
 import robotkit.model.Sensor;
 import robotkit.runtime.RobotRuntimeCompiler;
+import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Editable RobotKit sensor model used by Materia's sensor panel. */
 class SensorConfiguration implements Observable {
@@ -46,30 +49,33 @@ class SensorConfiguration implements Observable {
     active = new robotkit.model.RobotDefinition(new RobotModel("Materia robot"), new robotkit.profile.RobotProfile());
     var base = model.addLink(new Link("Base", "base"));
     model.addFrame(new Frame("Base sensor mount", base, "base/sensors"));
-    if (data == null && empty) {
+    var dataObj = asObject(data);
+    if (dataObj == null && empty) {
       this.empty = true;
       selectedIndex = -1;
-    } else if (data == null) {
+    } else if (dataObj == null) {
       addDirect("lidar");
-    } else if (Reflect.hasField(data, "robots")) {
-      var loaded = requiredArray(data, "robots");
+    } else if (dataObj.has("robots")) {
+      var loaded = requiredArray(dataObj, "robots");
       if (loaded.length == 0) {
         this.empty = true;
         selectedIndex = -1;
       }
-      for (record in loaded) {
+      for (entry in loaded) {
+        var record = entry.asObject();
+        if (record == null) throw "Invalid robot sensor configuration";
         var id = requiredString(record, "robotId");
         if (configurations.exists(id)) throw "Duplicate robot sensor configuration";
-        configurations.set(id, record);
+        configurations.set(id, entry);
       }
       if (!this.empty) {
-        var selected = requiredString(data, "selectedRobotId");
+        var selected = requiredString(dataObj, "selectedRobotId");
         var record = configurations.get(selected);
         if (record == null) throw "Selected robot has no sensor configuration";
         loadRobot(record);
       }
     } else {
-      loadRobot(data);
+      loadRobot(dataObj);
     }
     if (!this.empty) {
       configurations.set(robotId, singleRecord());
@@ -138,19 +144,6 @@ class SensorConfiguration implements Observable {
     var result = [for (id in configurations.keys()) id];
     for (id in liveModels.keys()) if (result.indexOf(id) < 0) result.push(id);
     std.Comparison.sort(result);
-    return result;
-  }
-  static function withoutNames(value:Dynamic):Dynamic {
-    if (value == null) return null;
-    if ((value is Array)) {
-      var values:Array<Dynamic> = cast value;
-      return [for (item in values) withoutNames(item)];
-    }
-    if ((value is String) || (value is Int) || (value is Float) || (value is Bool)) return value;
-    var result:Dynamic = {};
-    for (field in Reflect.fields(value)) if (field != "name") Reflect.setField(result,
-      field,
-      withoutNames(Reflect.field(value, field)));
     return result;
   }
   public function setReadOnlyRobots(ids:Array<String>):Void {
@@ -354,13 +347,27 @@ class SensorConfiguration implements Observable {
     }));
   }
 
+  static function asObject(value:Dynamic):Null<JsonObject> {
+    if (value == null) return null;
+    if ((value is JsonObject)) return cast value;
+    if ((value is JsonValue)) return (cast value:JsonValue).asObject();
+    return cadkit.parametric.DocumentCodec.toJsonValue(value).asObject();
+  }
+
   function loadRobot(data:Dynamic):Void {
-    robotId = requiredString(data, "robotId");
-    if (Reflect.field(data, "schemaVersion") != 1) throw "Unsupported robot authoring schema version";
+    var obj = asObject(data);
+    if (obj == null) throw "Invalid robot authoring record";
+    robotId = requiredString(obj, "robotId");
+    if (obj.int("schemaVersion") != 1) throw "Unsupported robot authoring schema version";
+    var modelField = obj.field("model");
+    if (modelField == null) throw "Invalid sensor document field model";
+    var profileField = obj.field("profile");
+    var profileValue:Dynamic = profileField == null ? null : cadkit.parametric.DocumentCodec.fromJson(profileField);
     active = new robotkit.model.RobotDefinition(RobotModelCodec.decode(std.bytes.Bytes
-      .ofString(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(Reflect.field(data, "model"))))),
-      robotkit.profile.RobotProfileCodec.fromRecord(Reflect.field(data, "profile")));
-    var pose:Dynamic = Reflect.field(data, "pose");
+      .ofString(Json.print(modelField))),
+      robotkit.profile.RobotProfileCodec.fromRecord(profileValue));
+    var pose = obj.object("pose");
+    if (pose == null) throw "Invalid sensor document field pose";
     var loadedPosition = vector(pose, "position", 3);
     var loadedRotation = vector(pose, "rotation", 4);
     var poseNorm = 0.0;
@@ -384,23 +391,23 @@ class SensorConfiguration implements Observable {
     nextIds.set(robotId, nextId);
   }
 
-  static function requiredArray(value:Dynamic, name:String):Array<Dynamic> {
-    var field = Reflect.field(value, name);
-    if (!(field is Array)) throw 'Invalid sensor document field $name';
-    return cast field;
+  static function requiredArray(value:JsonObject, name:String):Array<JsonValue> {
+    var field = value.array(name);
+    if (field == null) throw 'Invalid sensor document field $name';
+    return field;
   }
-  static function requiredString(value:Dynamic, name:String):String {
-    var field = Reflect.field(value, name);
-    if (!(field is String) || field.trim().length == 0) throw 'Invalid sensor document field $name';
-    return cast field;
+  static function requiredString(value:JsonObject, name:String):String {
+    var field = value.string(name);
+    if (field == null || field.trim().length == 0) throw 'Invalid sensor document field $name';
+    return field;
   }
-  static function vector(value:Dynamic, name:String, count:Int):Array<Float> {
+  static function vector(value:JsonObject, name:String, count:Int):Array<Float> {
     var items = requiredArray(value, name);
     if (items.length != count) throw 'Invalid sensor document vector $name';
     var result:Array<Float> = [];
     for (item in items) {
-      if (item == null || (item is String) || (item is Bool)) throw 'Invalid sensor document vector $name';
-      var number = Float.parse('$item'.trim()).unwrapOr(Math.NaN);
+      var number = item.asNumber();
+      if (number == null) throw 'Invalid sensor document vector $name';
       if (!Math.isFinite(number)) throw 'Non-finite sensor document vector $name';
       result.push(number);
     }

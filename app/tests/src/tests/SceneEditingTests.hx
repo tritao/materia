@@ -472,7 +472,7 @@ import materia.project.MaterialLibrary;
     var edits = 0;
     var context = scene.context();
     context.onPropertyEdit = edit -> {
-      if (Reflect.field(edit, "id") != null) edits++;
+      if (edit != null && edit.id != null) edits++;
     };
     var visibility = new PropertyBinding(property(scene.properties(), "visible"), context);
     visibility.apply(PropertyValue.Bool(false));

@@ -73,9 +73,16 @@ import std.json.Json;
     var directory = "build/mission-jobs-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
     // A source that can be inspected but cannot build exercises replacement failure without invoking a compiler.
-    Reflect.setField(root, "build", {system: "haxeon", manifest: "missing-haxeon.json"});
+    var rootObj = DocumentCodec.toJsonValue(root).asObject();
+    if (rootObj == null) throw "expected JSON object";
+    var brokenFields = [for (f in rootObj) if (f.name != "build") f];
+    brokenFields.push(new std.json.JsonField("build", std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("system", std.json.JsonValue.Text("haxeon")),
+      new std.json.JsonField("manifest", std.json.JsonValue.Text("missing-haxeon.json"))
+    ]))));
     var source = directory + "/materia.project.json";
-    std.fs.Files.writeText(source, Json.print(DocumentCodec.toJsonValue(root))).unwrap();
+    std.fs.Files.writeText(source,
+      Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(brokenFields)))).unwrap();
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json", null, null, null, null, null, null, true);
