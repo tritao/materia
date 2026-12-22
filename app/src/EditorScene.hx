@@ -189,6 +189,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Child nodes showing parts of objects' runtime geometry, by object then part. */
   final runtimeParts:Map<String, RuntimeGeometryParts> = new Map();
   @:allow(app.HxdPartProject) public var part(default, null):Null<HxdPartProject>;
+  /** Independently transformed runtime visuals, indexed on the UI for picking/highlights. */
+  final runtimeSources:Map<String, {node:NodeId, source:String}> = new Map();
   final generatedGeometry:Map<String, GeometryData>;
   /** Printed-pattern textures by geometry key, and the scene textures made from them. */
   final generatedTextures:Map<String, PrintedPatternTextures.PatternTexture>;
@@ -3279,6 +3281,25 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** The SceneKit scene, for runtime-only content that is not part of the document. */
   public function runtimeContentScene():Scene return scene;
+
+  /**
+   * UI-side picking identity for independently transformed runtime nodes.
+   * Their creator owns the native nodes and removes these mappings on retire.
+   */
+  public function setRuntimeNodeSource(node:NodeId, source:Null<String>):Void {
+    var key = SceneBridge.nodeKey(node);
+    if (source == null) {
+      bridge.unmapNode(node);
+      runtimeSources.remove(key);
+    } else {
+      runtimeFor(source);
+      bridge.mapNode(node, source);
+      runtimeSources.set(key, {node: node, source: source});
+    }
+  }
+
+  public function runtimeNodesForSource(source:String):Array<NodeId>
+    return [for (entry in runtimeSources) if (entry.source == source) entry.node];
 
   /**
    * Publishes per-frame changes to runtime-only nodes, such as an animated

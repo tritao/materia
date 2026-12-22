@@ -143,6 +143,8 @@ class ProjectDocumentSession implements Observable {
   public var signals(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
   /** The project's print job, run on its printer in the simulation. */
   public var printJob(default, null):Null<materia.project.SceneArtifact.SceneArtifactPrinting> = null;
+  /** The project's wire-cutting job, run on its hot-wire cutter in the simulation. */
+  public var wireJob(default, null):Null<WireCutJob> = null;
   var assemblyRuntime:Null<AssemblyState> = null;
   /** Mates authored over the generated assembly, and the face connectors they name (see `ProjectAssemblyMates`). */
   public var assemblyMates(default, null):ProjectAssemblyMates = ProjectAssemblyMates.empty();
@@ -512,7 +514,8 @@ class ProjectDocumentSession implements Observable {
       generated.controllers,
       generated.signals,
       generated.sheets,
-      generated.printJob);
+      generated.printJob,
+      generated.wireJob);
     projectVariant = generated.projectVariant;
     presentationGeometryFingerprint = generated.presentationGeometryFingerprint
       == null ? "" : generated.presentationGeometryFingerprint;
@@ -568,7 +571,8 @@ class ProjectDocumentSession implements Observable {
       ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
       ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
       ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
-      ?print:materia.project.SceneArtifact.SceneArtifactPrinting):Void {
+      ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
+      ?wire:WireCutJob):Void {
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
     // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
     var reference = manifestPath == null
@@ -621,6 +625,7 @@ class ProjectDocumentSession implements Observable {
     signals = cellSignals == null ? [] : cellSignals.copy();
     sheets = sheetStocks == null ? [] : sheetStocks.copy();
     printJob = print;
+    wireJob = wire;
     if (reference != null) {
       projectReference = reference;
       projectBaseline = data;
@@ -773,6 +778,7 @@ class ProjectDocumentSession implements Observable {
     signals = generated.signals == null ? [] : generated.signals.copy();
     sheets = generated.sheets == null ? [] : generated.sheets.copy();
     printJob = generated.printJob;
+    wireJob = generated.wireJob;
   }
 
   /** The source CAD frame, before generated preview centring, in millimetres. */
@@ -1765,6 +1771,7 @@ class ProjectDocumentSession implements Observable {
     signals = [];
     sheets = [];
     printJob = null;
+    wireJob = null;
     assemblyRuntime = null;
     assemblyLocalCentersByDefinition = null;
     assemblyMetresPerUnit = 1.0;

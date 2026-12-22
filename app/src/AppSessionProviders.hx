@@ -50,6 +50,7 @@ class AppSessionProviders {
     new CncSessionProvider(),
     new PressBrakeSessionProvider(),
     new PrintSessionProvider(),
+    new WireCutSessionProvider(),
     new MachineProgramSessionProvider(),
     new MachineDigitalProgramSessionProvider(),
     new RobotMotionSessionProvider(),

@@ -85,6 +85,11 @@ private typedef AssemblyVisual = {
  * people take part.
  */
 class ApplicationSimulation implements Observable implements SessionMembers {
+  /**
+   * Compound cut surfaces can legitimately generate tens of thousands of
+   * contacts. Keep their solver workspace explicit and bounded.
+   */
+  static inline final WIRE_SOLVER_WORKSPACE_BYTES = 256 * 1024 * 1024;
   public static inline var DETERMINISTIC:Int = 0;
   public static inline var MUJOCO:Int = 1;
   static inline final SIGNALS_ID = "signals";
@@ -329,7 +334,10 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         var rate = (cast provider:SessionTimestep).timestep(buildContext);
         if (rate != null) timestep = rate;
       }
-      var createdSpace = SimulationSpace.create(backend, timestep, 1, backend == MUJOCO ? {fidelity: fidelity} : null);
+      var cutsWire = session != null && session.wireJob != null;
+      var solver:Null<nativekit.sim.SimWorldOptions> = backend != MUJOCO ? null : cutsWire
+        ? {fidelity: fidelity, arenaMemoryBytes: WIRE_SOLVER_WORKSPACE_BYTES} : {fidelity: fidelity};
+      var createdSpace = SimulationSpace.create(backend, timestep, 1, solver);
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);
       if (session != null && session.signals.length > 0) {
@@ -1313,11 +1321,16 @@ class ApplicationSimulation implements Observable implements SessionMembers {
 
   function captureOwnerSnapshot():ApplicationPresentationSnapshot {
     var active = space, robotsInSession = simulation;
+    var wire = WireCutSessionProvider.player(this);
+    // Preview snapshots may publish the last buffered material slabs. Match
+    // their geometry/mass before capturing any of the bodies they split.
+    if (active != null && wire != null) wire.prepareMaterialPreview();
     var frame = active == null ? null : active.session.capture();
     var physics = frame == null || robotsInSession == null ? null : robotsInSession.presentFrame(frame);
     try {
       for (visual in beltVisuals) visual.present(physics);
       for (visual in cableChainVisuals) visual.present(physics);
+      if (wire != null && physics != null && frame != null) wire.preparePresentation(physics, frame);
     } catch (error:Exception) {
       if (physics != null) physics.dispose();
       if (frame != null) frame.dispose();

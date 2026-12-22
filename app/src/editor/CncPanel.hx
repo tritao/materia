@@ -65,8 +65,9 @@ class CncPanel implements Observable {
     var nextPlayer = CncSessionProvider.toolpath(simulation),
       nextHobbing = hobber.session.HobbingSessionProvider.player(simulation);
     var cnc = project == null ? null : project.cncJob, print = project == null ? null : project.printJob;
+    var wire = project == null ? null : project.wireJob;
     var text = nextPlayer != null ? nextPlayer.sourceText() : cnc != null ? cnc.source : print != null
-      ? print.source : null;
+      ? print.source : wire != null ? wire.specification.program.source : null;
     var nextGeneration = project == null ? -1 : project.generation;
     if (source != text || generation != nextGeneration) {
       source = text;
@@ -96,7 +97,7 @@ class CncPanel implements Observable {
     nextPresentation.started = nextPlayer != null && nextPlayer.hasStarted();
     nextPresentation.restart = nextPlayer != null && nextPlayer.canRestart();
     nextPresentation.speed = nextPlayer == null ? 1 : nextPlayer.speedOverride;
-    nextPresentation.title = nextPlayer == null ? null : nextPlayer.title();
+    nextPresentation.title = nextPlayer != null ? nextPlayer.title() : wire != null ? "WIRE PROGRAM" : null;
     nextPresentation.detail = nextPlayer == null ? null : nextPlayer.statusDetail();
     var reportChanged = false;
     var mask = std.Diff.mask(presentation, nextPresentation);
@@ -146,7 +147,7 @@ class CncPanel implements Observable {
     var heading = new Keyed("heading", new TrackedScope("heading", () -> {
       var props = headingState;
       return new EqualInputs<CncHeading>("label", props,
-        value -> new Text(value.live && value.title != null ? value.title
+        value -> new Text(value.title != null ? value.title
         : value.printing ? "PRINT PROGRAM" : "CNC PROGRAM",
         null, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8))));
     }));

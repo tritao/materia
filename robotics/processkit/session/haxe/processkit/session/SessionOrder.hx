@@ -24,17 +24,18 @@ class SessionOrder {
   public static inline final GUARD = 8;
   public static inline final HOBBING = 9;
   public static inline final PRINT = 10;
+  public static inline final WIRE_CUTTING = 11;
   /** A machine's axis program. */
-  public static inline final MACHINE_PROGRAM = 11;
-  public static inline final DIGITAL_PROGRAM = 12;
-  public static inline final PRESS = 13;
+  public static inline final MACHINE_PROGRAM = 12;
+  public static inline final DIGITAL_PROGRAM = 13;
+  public static inline final PRESS = 14;
   /** One program per robot controller. */
-  public static inline final MISSIONS = 14;
+  public static inline final MISSIONS = 15;
   /** The weld metal a welding program lays. */
-  public static inline final BEADS = 15;
+  public static inline final BEADS = 16;
   /** Rendered laser profilers that observe the plant after beads publish geometry. */
-  public static inline final LASERS = 16;
-  public static inline final WORKFORCE = 17;
+  public static inline final LASERS = 17;
+  public static inline final WORKFORCE = 18;
 
   /**
    * Retired on replace before the old robots leave the world: a mission finishes its planning while the
@@ -49,6 +50,7 @@ class SessionOrder {
     GUARD,
     HOBBING,
     PRINT,
+    WIRE_CUTTING,
     MACHINE_PROGRAM,
     DIGITAL_PROGRAM,
     PRESS,
@@ -70,6 +72,7 @@ class SessionOrder {
     GUARD,
     HOBBING,
     PRINT,
+    WIRE_CUTTING,
     BEADS,
     LASERS,
     MACHINE_PROGRAM,
@@ -78,5 +81,5 @@ class SessionOrder {
   ];
 
   /** Retired when a build fails after creating them: those that hold native resources of their own. */
-  public static final FAILED_BUILD:Array<Int> = [SHEETS, HOBBING, LASERS, WORKFORCE];
+  public static final FAILED_BUILD:Array<Int> = [SHEETS, HOBBING, WIRE_CUTTING, LASERS, WORKFORCE];
 }

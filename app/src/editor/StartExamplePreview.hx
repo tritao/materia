@@ -45,6 +45,12 @@ class StartExamplePreview {
             40).lineTo(135,
             26);
           path.moveTo(78, 72).lineTo(171, 72).moveTo(105, 72).lineTo(105, 62).lineTo(144, 62).lineTo(144, 72);
+        case "Foam cutting":
+          // Two vertical towers spanning a horizontal wire across a foam block on a table.
+          path.moveTo(52, 74).lineTo(52, 16).moveTo(197, 74).lineTo(197, 16);
+          path.moveTo(52, 42).lineTo(197, 42);
+          path.moveTo(78, 72).lineTo(171, 72);
+          path.moveTo(92, 72).lineTo(92, 34).lineTo(157, 34).lineTo(157, 72);
         case "CAD & design":
           path.moveTo(83, 34).lineTo(131, 15).lineTo(178, 34).lineTo(178, 64).lineTo(131, 81).lineTo(83, 64).close();
           path.moveTo(83, 34).lineTo(131, 52).lineTo(178, 34).moveTo(131, 52).lineTo(131, 81);
