@@ -7,7 +7,6 @@ import machinekit.pressbrake.planning.PressCollisionBody;
 import machinekit.pressbrake.planning.PressCollisionOwner;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
-import robotkit.kinematics.RobotKinematics;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 

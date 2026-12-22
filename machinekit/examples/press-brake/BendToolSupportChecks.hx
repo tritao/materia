@@ -17,7 +17,6 @@ import machinekit.pressbrake.ToolingCatalogue;
 import machinekit.pressbrake.planning.BendCandidates;
 import machinekit.pressbrake.planning.PressBendToolBounds;
 import machinekit.pressbrake.planning.PressBendToolSeparation;
-import machinekit.pressbrake.planning.PressGeometry;
 import spatialkit.Vec2;
 
 /** Independent extrema and interior witnesses constrain the exact separation certificate. */

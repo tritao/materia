@@ -1,10 +1,10 @@
 import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.MachineAssembly;
 import machinekit.fluid.CylinderPhaseSpeeds;
-import machinekit.milling.MillPanel;
 import machinekit.hydraulic.HydraulicCylinder;
 import machinekit.hydraulic.HydraulicSupply;
 import machinekit.hydraulic.HydraulicValve;
+import machinekit.milling.MillPanel;
 import materia.assembly.AssemblyDefinition.AssemblyCylinderControl;
 import materia.assembly.AssemblyDefinition.AssemblyCylinderDrive;
 import materia.assembly.AssemblyFrames;
