@@ -4394,6 +4394,13 @@
        "doc": "One channel per actuator; dual drives inherit their leader's stated racking tolerance."
       },
       {
+       "name": "withSwitchInputs",
+       "kind": "method",
+       "signature": "(model:RobotModel, directionSetupTicks:Int = 0):DeviceLayout",
+       "static": true,
+       "doc": "`forActuators`, plus one input per model switch, wired beside the motor on the switch's side of its axis: the one\nturning its drive joint, or with no drive joint the one moving its axis. A switch no single motor answers for, such\nas a CoreXY axis's, cannot be wired this way and is refused."
+      },
+      {
        "name": "encode",
        "kind": "method",
        "signature": "(layout:DeviceLayout):Bytes",
@@ -10556,9 +10563,16 @@
        "final": true
       },
       {
+       "name": "limitOnceReferenced",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A home switch that is also its end's limit once its coordinate is referenced, the way a Mach3-style machine wires one\ninput for both: during homing it is the home it seeks, after it a trip stops motion."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, joint:JointId, frameId:FrameId, role:String, side:Int, trip:Float, hysteresis:Float, repeatability:Float, seed:Int = 1, ?driveJoint:JointId, ?homeAfter:Array<String>)"
+       "signature": "(id:String, joint:JointId, frameId:FrameId, role:String, side:Int, trip:Float, hysteresis:Float, repeatability:Float, seed:Int = 1, ?driveJoint:JointId, ?homeAfter:Array<String>, limitOnceReferenced:Bool = false)"
       }
      ]
     },
@@ -20524,6 +20538,38 @@
      ]
     },
     {
+     "name": "LimitInputs",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/runtime/LimitInputs.hx",
+     "doc": "Which joints' limit inputs are active. A joint's input is active while any of its limit switches is tripped; a home\nswitch that is also its end's limit (`JointSwitch.limitOnceReferenced`, one input wired for both) counts only once its\njoint is referenced, so the homing cycle can seek it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(switches:Array<JointSwitch>, jointIndex:(String) -> Int)",
+       "doc": "`jointIndex` gives a switch's joint's index, or -1 when the robot has no such joint."
+      },
+      {
+       "name": "joint",
+       "kind": "method",
+       "signature": "(id:String):Null<Int>",
+       "doc": "The joint whose limit input switch `id` drives, or null when it drives none."
+      },
+      {
+       "name": "allowHomeRelease",
+       "kind": "method",
+       "signature": "(id:String):Void",
+       "doc": "A shared input is still pressed when its captured home edge is\nlatched. Permit that one input to pull off; it becomes a limit at its\nfirst released reading. Ordinary reference changes do not suppress it."
+      },
+      {
+       "name": "active",
+       "kind": "method",
+       "signature": "(joint:Int, tripped:(String) -> Bool, referenced:(Int) -> Bool):Bool",
+       "doc": "Whether `joint`'s limit input is active, with `tripped` saying which switches are tripped now."
+      }
+     ]
+    },
+    {
      "name": "NativeRuntimeEndpoint",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/runtime/NativeRuntimeEndpoint.hx",
@@ -23835,12 +23881,18 @@
        "kind": "var",
        "signature": ":String",
        "final": true,
-       "doc": "The analog channel the target (degrees Celsius) is set on, and the fan channel that blows on this heater, if any."
+       "doc": "Target channel: degrees Celsius, or output units for open loop."
       },
       {
        "name": "fanChannel",
        "kind": "var",
        "signature": ":Null<String>"
+      },
+      {
+       "name": "openLoopFullScale",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "doc": "Sensorless output: volts/fullScale is duty; the wire plant is external."
       },
       {
        "name": "extruder",
@@ -25625,6 +25677,12 @@
        "signature": "(name:String):HeaterReading"
       },
       {
+       "name": "outputFullScale",
+       "kind": "method",
+       "signature": "(name:String):Null<Float>",
+       "doc": "Output units at full duty, or null for a temperature controller."
+      },
+      {
        "name": "reset",
        "kind": "method",
        "signature": "():Void",
@@ -27030,7 +27088,7 @@
      "implements": [
       "ToolChannels"
      ],
-     "doc": "The channels a heater is worked by: its target, in degrees Celsius, and optionally the part-cooling fan that blows on\nit (a duty from 0 to 1). Both are zero when the outputs are made safe, so a fault or an emergency stop switches them\noff. The target keeps its value through a commanded stop or an aborted motion: pausing a print does not cool the\nhotend, and a held temperature is the controller's to hold. The fan keeps its duty too.",
+     "doc": "The channels a heater is worked by: its target, in degrees Celsius, and optionally the part-cooling fan that blows on\nit (a duty from 0 to 1). Both are zero when the outputs are made safe, so a fault or an emergency stop switches them\noff. With openLoopFullScale the target is in the output's physical units,\ncommand/full-scale is duty, and every stop drops the target to zero.\nA temperature target keeps its value through a commanded stop or an aborted motion: pausing a print does not cool the\nhotend, and a held temperature is the controller's to hold. The fan keeps its duty too.",
      "fields": [
       {
        "name": "TARGET_KEEPS_ON_STOP",
@@ -27057,9 +27115,16 @@
        "final": true
       },
       {
+       "name": "openLoopFullScale",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Null is a temperature controller; otherwise command/fullScale is duty.\nOpen-loop heat switches off on every stop, unlike a paused printer."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(target:String, ?fan:String)"
+       "signature": "(target:String, ?fan:String, ?openLoopFullScale:Float)"
       },
       {
        "name": "declarations",

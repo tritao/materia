@@ -749,17 +749,27 @@
        "final": true
       },
       {
+       "name": "initialConfiguration",
+       "kind": "var",
+       "signature": ":SimObjectConfiguration",
+       "final": true
+      },
+      {
        "name": "motion",
        "kind": "var",
-       "signature": ":MotionType",
-       "final": true
+       "signature": "(default, null):MotionType"
       },
       {
        "name": "shape",
        "kind": "var",
-       "signature": ":SimShape",
-       "final": true,
+       "signature": "(default, null):SimShape",
        "doc": "The collision shape the object was created with."
+      },
+      {
+       "name": "reconfigure",
+       "kind": "method",
+       "signature": "(motion:MotionType, shape:SimShape, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):Void",
+       "doc": "Replaces geometry and inertia while stopped, retaining native identity,\npose/twist, joints and reset pose. The description persists across reset."
       },
       {
        "name": "drive",
@@ -808,6 +818,59 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Removes the object while stopped."
+      }
+     ]
+    },
+    {
+     "name": "SimObjectConfiguration",
+     "kind": "class",
+     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimObjectConfiguration.hx",
+     "doc": "Creation-time physical description, independent of later geometry changes.\nApplying it restores properties, while native pose/twist and reset poses\nremain owned by the object. Contact arrays are copied on capture.",
+     "fields": [
+      {
+       "name": "motion",
+       "kind": "var",
+       "signature": ":MotionType",
+       "final": true
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":SimShape",
+       "final": true
+      },
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "restContactGroup",
+       "kind": "var",
+       "signature": ":Null<std.Int64>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(motion:MotionType, shape:SimShape, mass:Float, restContactGroup:Null<std.Int64>, surface:Null<SimContactSurface>, inertial:Null<SimInertialProperties>)"
+      },
+      {
+       "name": "restore",
+       "kind": "method",
+       "signature": "(object:SimObject):Void"
+      },
+      {
+       "name": "freeBody",
+       "kind": "method",
+       "signature": "(shape:SimShape, mass:Float, inertial:SimInertialProperties):SimObjectConfiguration",
+       "doc": "Remaining material is a free body. Retain contact response but remove\nthe assembly rest group that would otherwise filter out its supports."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(session:SimSession, pose:Transform3):SimObject"
       }
      ]
     },
@@ -951,6 +1014,12 @@
        "signature": "(motion:MotionType, shape:SimShape, pose:Transform3, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):SimObject"
       },
       {
+       "name": "reconfigureObject",
+       "kind": "method",
+       "signature": "(object:SimObject, motion:MotionType, shape:SimShape, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):Void",
+       "doc": "In-place native reconfiguration; other readers retain the same object,\nbody and node handles. Requires a stopped session outside topology edits."
+      },
+      {
        "name": "createFixedJoint",
        "kind": "method",
        "signature": "(parent:SimObject, child:SimObject):SimFixedJoint",
@@ -1014,6 +1083,12 @@
        "kind": "method",
        "signature": "(object:SimObject):nksim_body",
        "doc": "The physics body of this session's explicitly identified environment object."
+      },
+      {
+       "name": "setObjectVelocity",
+       "kind": "method",
+       "signature": "(object:SimObject, linear:Array<Float>, angular:Array<Float>):Void",
+       "doc": "Initialises a free body's twist between ticks without changing its pose\nor reset frame. Velocities refer to the body origin, in world axes."
       },
       {
        "name": "pushObject",

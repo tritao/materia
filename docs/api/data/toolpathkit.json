@@ -725,6 +725,54 @@
      "doc": "Extra encoder delay excludes delay already carried in the observation timestamp."
     },
     {
+     "name": "HeaterBinding",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/HeaterBinding.hx",
+     "doc": "Converts a typed heat request to the controller's analog output units.",
+     "fields": [
+      {
+       "name": "resistance",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "maxVolts",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxAmps",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wires",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?resistance:Float, maxVolts:Float = 0, maxAmps:Float = 0, wires:Int = 1)",
+       "doc": "No resistance: a temperature controller. Otherwise an open-loop voltage\nsupply, using resistance at the nominal cutting temperature."
+      },
+      {
+       "name": "command",
+       "kind": "method",
+       "signature": "(setpoint:HeatSetpoint):Float"
+      },
+      {
+       "name": "ready",
+       "kind": "method",
+       "signature": "(channels:ToolpathChannels, name:String):String"
+      }
+     ]
+    },
+    {
      "name": "MachineBinding",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/MachineBinding.hx",
@@ -769,6 +817,12 @@
        "final": true
       },
       {
+       "name": "heaters",
+       "kind": "var",
+       "signature": ":Map<String, HeaterBinding>",
+       "final": true
+      },
+      {
        "name": "frameId",
        "kind": "var",
        "signature": ":String",
@@ -796,7 +850,8 @@
        "name": "rapidSpeed",
        "kind": "var",
        "signature": ":Float",
-       "final": true
+       "final": true,
+       "doc": "Point-machine tip speed, or maximum guide speed for a wire machine."
       },
       {
        "name": "positionTolerance",
@@ -846,6 +901,12 @@
        "doc": "The extruder and heaters, when the machine prints."
       },
       {
+       "name": "wire",
+       "kind": "var",
+       "signature": "(default, null):Null<WireBinding>",
+       "doc": "Four tower axes instead of the XYZ controlled point."
+      },
+      {
        "name": "setBlendContinuity",
        "kind": "method",
        "signature": "(value:BlendContinuity):Void"
@@ -854,6 +915,12 @@
        "name": "new",
        "kind": "method",
        "signature": "(frameId:String, xAxisId:String, yAxisId:String, zAxisId:String, rapidSpeed:Float, channels:ToolpathChannels, positionTolerance:Float = 0.0005, orientationTolerance:Float = 0.02, maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0)"
+      },
+      {
+       "name": "forWire",
+       "kind": "method",
+       "signature": "(frameId:String, wire:WireBinding, rapidSpeed:Float, channels:ToolpathChannels, positionTolerance:Float = 0.0005, orientationTolerance:Float = 0.02):MachineBinding",
+       "static": true
       },
       {
        "name": "setTravel",
@@ -874,6 +941,11 @@
        "name": "setPrinter",
        "kind": "method",
        "signature": "(value:Null<PrinterBinding>):Void"
+      },
+      {
+       "name": "setWire",
+       "kind": "method",
+       "signature": "(value:Null<WireBinding>):Void"
       }
      ]
     },
@@ -1634,6 +1706,109 @@
      ]
     },
     {
+     "name": "RuledWirePrimitive",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/RuledWirePrimitive.hx",
+     "implements": [
+      "RuledPathPrimitive"
+     ],
+     "doc": "Retains exact paired curves and their physical station coordinates.\nCommon distance measures the faster face; this primitive never blends\none face independently of the other.",
+     "fields": [
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":PathGeometry",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":WireFrame",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "processContext",
+       "kind": "var",
+       "signature": ":Null<WireMotionContext>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, frame:WireFrame, origin:Vec3, feed:Float, positionTolerance:Float, orientationTolerance:Float, ?processContext:WireMotionContext)"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "speedLimit",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "orientationPolicy",
+       "kind": "method",
+       "signature": "():OrientationPolicy"
+      },
+      {
+       "name": "stationsLinear",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Both station trajectories are straight, including a stationary side."
+      },
+      {
+       "name": "startWaypoint",
+       "kind": "method",
+       "signature": "():PoseWaypoint"
+      },
+      {
+       "name": "endWaypoint",
+       "kind": "method",
+       "signature": "():PoseWaypoint"
+      },
+      {
+       "name": "stationCoordinatesAt",
+       "kind": "method",
+       "signature": "(distance:Float):Array<Float>"
+      },
+      {
+       "name": "stationRatesAt",
+       "kind": "method",
+       "signature": "(distance:Float):Array<Float>"
+      },
+      {
+       "name": "stationSecondAt",
+       "kind": "method",
+       "signature": "(distance:Float):Array<Float>"
+      },
+      {
+       "name": "waypointAt",
+       "kind": "method",
+       "signature": "(distance:Float):PoseWaypoint"
+      },
+      {
+       "name": "derivativesAt",
+       "kind": "method",
+       "signature": "(distance:Float):PoseDerivatives",
+       "doc": "Derivatives of the pose with respect to distance along this primitive."
+      }
+     ]
+    },
+    {
      "name": "SpindleDriveBinding",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/SpindleDriveBinding.hx",
@@ -1815,12 +1990,41 @@
        "doc": "The digital input that says a heater is within its band of a target above zero."
       },
       {
+       "name": "heaterSettled",
+       "kind": "method",
+       "signature": "(heater:String):String",
+       "doc": "Simulation input: an open-loop wire plant has settled."
+      },
+      {
        "name": "fan",
        "kind": "method",
        "signature": "(name:String):String",
        "doc": "The analog channel a fan's duty (0 to 1) is set on."
       }
      ]
+    },
+    {
+     "name": "ToolpathCompilation",
+     "kind": "typedef",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/ToolpathMotionBinding.hx",
+     "fields": [
+      {
+       "name": "compiled",
+       "kind": "var",
+       "signature": ":CompiledProgram"
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":MotionProgram"
+      },
+      {
+       "name": "sourceMap",
+       "kind": "var",
+       "signature": ":ToolpathSourceMap"
+      }
+     ],
+     "doc": "The exact lowering and owned plans that passed compilation and domain checks."
     },
     {
      "name": "ToolpathDiagnostic",
@@ -1873,7 +2077,7 @@
       {
        "name": "lower",
        "kind": "method",
-       "signature": "(ops:Array<ToolpathOp>):ToolpathLoweringResult"
+       "signature": "(ops:Array<ToolpathOp>, ?wireMoves:Map<Int, RuledWirePrimitive>, ?wireContexts:Map<Int, WireMotionContext>):ToolpathLoweringResult"
       }
      ]
     },
@@ -1923,7 +2127,7 @@
       {
        "name": "lower",
        "kind": "method",
-       "signature": "(program:ToolpathProgram, binding:MachineBinding):ToolpathLoweringResult",
+       "signature": "(program:ToolpathProgram, binding:MachineBinding, ?wireContexts:Map<Int, WireMotionContext>):ToolpathLoweringResult",
        "static": true
       }
      ]
@@ -1932,7 +2136,7 @@
      "name": "ToolpathMotionBinding",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/ToolpathMotionBinding.hx",
-     "doc": "Binds pure CncKit programs to the physical joints of a direct XYZ machine.",
+     "doc": "Binds authored point or ruled programs to a machine's physical joints.",
      "fields": [
       {
        "name": "machine",
@@ -1949,7 +2153,7 @@
       {
        "name": "solver",
        "kind": "var",
-       "signature": ":AxisKinematics",
+       "signature": ":KinematicsSolver",
        "final": true
       },
       {
@@ -1968,6 +2172,11 @@
        "name": "compile",
        "kind": "method",
        "signature": "(program:ToolpathProgram, initialJoints:Array<Float>, firstPlanId:std.Int64):CompiledProgram"
+      },
+      {
+       "name": "compileDetailed",
+       "kind": "method",
+       "signature": "(program:ToolpathProgram, initialJoints:Array<Float>, firstPlanId:std.Int64):ToolpathCompilation"
       }
      ]
     },
@@ -2211,7 +2420,7 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "(opIndex:Int, startDistance:Float, endDistance:Float, provenance:Provenance):Void"
+       "signature": "(opIndex:Int, startDistance:Float, endDistance:Float, provenance:Provenance, ?wire:WireMotionContext):Void"
       },
       {
        "name": "entriesFor",
@@ -2255,9 +2464,470 @@
        "final": true
       },
       {
+       "name": "wire",
+       "kind": "var",
+       "signature": ":Null<WireMotionContext>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(opIndex:Int, startDistance:Float, endDistance:Float, provenance:Provenance)"
+       "signature": "(opIndex:Int, startDistance:Float, endDistance:Float, provenance:Provenance, ?wire:WireMotionContext)"
+      }
+     ]
+    },
+    {
+     "name": "WireBinding",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireBinding.hx",
+     "doc": "The four tower axes and the installed wire's physical line/spring model.\nTravel is in logical tower metres, ordered left X/Y then right U/V.",
+     "fields": [
+      {
+       "name": "kinematics",
+       "kind": "var",
+       "signature": ":RuledKinematics",
+       "final": true
+      },
+      {
+       "name": "axisIds",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": "(default, null):Null<Array<Float>>"
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": "(default, null):Null<Array<Float>>"
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": "(default, null):Null<WireProcessSettings>"
+      },
+      {
+       "name": "setProcess",
+       "kind": "method",
+       "signature": "(value:WireProcessSettings):Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kinematics:RuledKinematics, ?axisIds:Array<String>)"
+      },
+      {
+       "name": "setTravel",
+       "kind": "method",
+       "signature": "(lower:Array<Float>, upper:Array<Float>):Void"
+      },
+      {
+       "name": "installedSet",
+       "kind": "method",
+       "signature": "(frame:WireFrame):WireSet",
+       "doc": "Derive job offsets from installed geometry; origins cancel from vectors."
+      },
+      {
+       "name": "validateSet",
+       "kind": "method",
+       "signature": "(setup:Setup):Int"
+      },
+      {
+       "name": "rapidFeed",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, frame:WireFrame, towerSpeed:Float):Float",
+       "doc": "Rapid speed is measured at the physical towers, independent of which\nmaterial stations describe the same line. Straight spans are exact;\narcs use a conservative bound on their affine derivative."
+      }
+     ]
+    },
+    {
+     "name": "WireCompiledClearance",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireCompiledClearance.hx",
+     "doc": "Actual timed motion, not nominal chords. Each polynomial's guide curves\nlie inside Bernstein hulls. Their distances from endpoint chords bound a\ntube around the four-corner wire sweep; subdivision proves clearance or\nreports refusal. Phase boundaries retain their own source/heat state.",
+     "fields": [
+      {
+       "name": "coldSegment",
+       "kind": "method",
+       "signature": "(power:Array<Array<Float>>, binding:WireBinding, boxes:Array<Fixture>, radius:Float, maxDepth:Int = 24, maxCells:Int = 100000):Int",
+       "static": true,
+       "doc": "Cold setup motion has no cutting permission. Certify the entire timed\npolynomial against every installed wire and every stock/fixture box.\nHoming may use declared overtravel, so its binding need not carry the\nordinary program travel bounds (the native homing validator owns those)."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding, sources:ToolpathSourceMap, ?initialJoints:Array<Float>):Int",
+       "static": true
+      },
+      {
+       "name": "validateDwells",
+       "kind": "method",
+       "signature": "(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding, sources:ToolpathSourceMap, initialJoints:Null<Array<Float>>):Int",
+       "static": true,
+       "doc": "A native dwell is a host barrier and can have no execution plan at all.\nCertify its exact held pose as well as any output packet before it."
+      },
+      {
+       "name": "isStationary",
+       "kind": "method",
+       "signature": "(sources:ToolpathSourceMap, op:Int):Bool",
+       "static": true
+      },
+      {
+       "name": "restrict",
+       "kind": "method",
+       "signature": "(control:Array<Array<Float>>, from:Float, to:Float):Array<Array<Float>>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WireKerfForecast",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireKerfForecast.hx",
+     "doc": "Sample actual compiled motion through the shared quasi-steady kerf law.\nSamples include both ends and an interior point of every cutting phase, with a bounded\ntime step and total count. Cold/rapid phases are excluded; incomplete\nphase metadata refuses. This is an explicit sampled forecast, not a\ncontinuous deviation certificate or a transient dwell melt-back model.\nThe caller supplies calibrated effective W/m for each phase/wire.",
+     "fields": [
+      {
+       "name": "sample",
+       "kind": "method",
+       "signature": "(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding, sources:ToolpathSourceMap, material:HotWireMaterial, powerPerLength:(WireMotionContext) -> Array<Float>, stepSeconds:Float = 0.05, maxSamples:Int = 100000, ?initialJoints:Array<Float>):Array<WireKerfObservation>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WireKerfObservation",
+     "kind": "typedef",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireKerfForecast.hx",
+     "fields": [
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": ":WireMotionContext"
+      },
+      {
+       "name": "planIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Provenance"
+      },
+      {
+       "name": "sourceDistance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wires",
+       "kind": "var",
+       "signature": ":Array<WireStationKerf>"
+      }
+     ]
+    },
+    {
+     "name": "WireMechanicalFailure",
+     "kind": "typedef",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireTrajectoryChecks.hx",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fraction",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "WireMechanicalReport",
+     "kind": "typedef",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireTrajectoryChecks.hx",
+     "fields": [
+      {
+       "name": "cells",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": ":Null<WireMechanicalFailure>"
+      }
+     ]
+    },
+    {
+     "name": "WireMotionContext",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireMotionContext.hx",
+     "doc": "Source phase carried to the actual timed trajectory. Boxes use machine\ncoordinates; repeated CAM provenance does not erase rapid/cut boundaries.",
+     "fields": [
+      {
+       "name": "dwell",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "An explicit timed hold, not a zero-length cutting move."
+      },
+      {
+       "name": "outputOnly",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A command packet held at one pose, rather than a cutting path."
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":MoveKind",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Provenance",
+       "final": true
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":Fixture",
+       "final": true
+      },
+      {
+       "name": "fixtures",
+       "kind": "var",
+       "signature": ":Array<Fixture>",
+       "final": true
+      },
+      {
+       "name": "watts",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ready",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "settlingRemaining",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "heatEpoch",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "authoredOpIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Original ToolpathProgram operation, independent of shared provenance."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:MoveKind, source:Provenance, stock:Fixture, fixtures:Array<Fixture>, watts:Float, ready:Bool, settlingRemaining:Float = 0, heatEpoch:Int = 0, authoredOpIndex:Int = -1, dwell:Bool = false, outputOnly:Bool = false)"
+      },
+      {
+       "name": "stationary",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "rapid",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "WireMotionKerf",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireMotionKerf.hx",
+     "doc": "Adapt an actual physical joint state to the shared kerf law. Accepts\nExecutionPlan.evaluate state or simulated joints; never substitutes\nauthored feed for velocity. Every installed wire uses its real guide\noffsets and its own effective cutting power per length. Results are\npoint queries, not a continuous trajectory/thermal certificate.\nmaterialPlanes selects two machine-Y stock faces independently of the\nsolver's task stations (which can be the guides in controller G-code).\nWithout it, queries use the solver's declared station planes.",
+     "fields": [
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(positions:Array<Float>, velocities:Array<Float>, solver:WireAxisKinematics, binding:WireBinding, material:HotWireMaterial, powerPerLength:Array<Float>, ?materialPlanes:Array<Float>):Array<WireStationKerf>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WireProcessChecks",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireProcessChecks.hx",
+     "doc": "Conservative authored preflight, followed by checks on actual compiled\nmotion. Readiness is established by a wait or explicit settling dwell;\nno temperature sensor or unmeasured warm-up is invented.",
+     "fields": [
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(program:ToolpathProgram, machine:MachineBinding):Map<Int, WireMotionContext>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WireProcessError",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireProcessError.hx",
+     "doc": "A fatal wire preflight diagnostic, retaining the authored source span.",
+     "fields": [
+      {
+       "name": "diagnostic",
+       "kind": "var",
+       "signature": ":ToolpathDiagnostic",
+       "final": true
+      },
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, source:Provenance, message:String, ?timeSeconds:Float)"
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "WireProcessSettings",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireProcessSettings.hx",
+     "doc": "Declared process envelope. Settling is output readiness, not a fictitious\ntemperature measurement. Kerf must bound the whole run, including cool\nretraction. Stock and fixtures are supplied by every placed setup.",
+     "fields": [
+      {
+       "name": "wireDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxKerf",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "settlingSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxDepth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "maxCells",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wireDiameter:Float, maxKerf:Float, settlingSeconds:Float, maxDepth:Int = 24, maxCells:Int = 100000)"
+      }
+     ]
+    },
+    {
+     "name": "WireStationKerf",
+     "kind": "typedef",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireMotionKerf.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":WireKerfSample"
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":WireKerfSample"
+      },
+      {
+       "name": "span",
+       "kind": "var",
+       "signature": ":WireKerfRange"
+      },
+      {
+       "name": "springId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "withinEnvelope",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "WireTrajectoryChecks",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireTrajectoryChecks.hx",
+     "doc": "Continuous certificates for actual timed tower polynomials. Bernstein\nhulls bound travel and guide separation; unresolved cells are subdivided,\nnever silently accepted. Floating-point slack is numerical, not a process\ntolerance. The native joint validator independently checks model limits.",
+     "fields": [
+      {
+       "name": "installedWires",
+       "kind": "method",
+       "signature": "(binding:WireBinding):Array<WireKinematics>",
+       "static": true
+      },
+      {
+       "name": "logicalSegment",
+       "kind": "method",
+       "signature": "(power:Array<Array<Float>>, binding:WireBinding, maxDepth:Int = 24, maxCells:Int = 100000):WireMechanicalReport",
+       "static": true,
+       "doc": "Four tower-coordinate power polynomials over normalized u in [0,1].\nPublic for independent synthetic-trajectory checks without a controller."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding, sources:ToolpathSourceMap, maxDepth:Int = 24, maxCells:Int = 100000):Int",
+       "static": true
+      },
+      {
+       "name": "normalizedPower",
+       "kind": "method",
+       "signature": "(coefficients:Array<Array<Float>>, seconds:Float, solver:WireAxisKinematics):Array<Array<Float>>",
+       "static": true
       }
      ]
     }

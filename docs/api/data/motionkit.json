@@ -493,10 +493,30 @@
    "name": "motionkit.kinematics",
    "types": [
     {
+     "name": "AffineCoordinates",
+     "kind": "enum",
+     "file": "motionkit/haxe/motionkit/kinematics/AffineJointMap.hx",
+     "doc": "The path coordinates an `AffineJointMap` is over.",
+     "fields": [
+      {
+       "name": "ToolPoint",
+       "kind": "case",
+       "signature": "",
+       "doc": "The tool's position (x, y, z): a point path."
+      },
+      {
+       "name": "RuledStations",
+       "kind": "case",
+       "signature": "",
+       "doc": "A ruled path's two stations' points (A's x, y, z, then B's): a hot wire's line through two faces (FC-D2)."
+      }
+     ]
+    },
+    {
      "name": "AffineJointMap",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/kinematics/AffineJointMap.hx",
-     "doc": "What a solver declares when its joint positions are an exact affine function of the tool position (a Cartesian,\nCoreXY or gantry machine): `joint[j] = offsets[j] + columns[0][j] * x + columns[1][j] * y + columns[2][j] * z`, with\nno tolerance of its own. The forward witness states tool position as an affine function of every joint vector,\nincluding independently rounded follower rows. It supplies the units and conditioning of a Cartesian lowering budget.\nJoints the position does not move (an extruder driven by path distance, the motor behind it) have zero columns.",
+     "doc": "What a solver declares when its joint positions are an exact affine function of the path's coordinates (a Cartesian,\nCoreXY or gantry machine's tool position; a hot-wire cutter's two stations' points):\n`joint[j] = offsets[j] + sum over c of columns[c][j] * coordinate[c]`, with no tolerance of its own. For tool-point\nmaps, the forward witness states tool position as an affine function of every joint vector, including independently\nrounded follower rows, supplying the units and conditioning of a Cartesian lowering budget. Joints the position does\nnot move (an extruder driven by path distance, the motor behind it) have zero columns.",
      "fields": [
       {
        "name": "offsets",
@@ -510,26 +530,33 @@
        "kind": "var",
        "signature": ":Array<Array<Float>>",
        "final": true,
-       "doc": "Per tool coordinate (x, y, z), each joint's position per metre."
+       "doc": "Per path coordinate, each joint's position per metre."
       },
       {
        "name": "forwardOrigin",
        "kind": "var",
        "signature": ":Array<Float>",
        "final": true,
-       "doc": "Tool position at the joint-space reference `offsets`; evaluation stays centered there."
+       "doc": "Tool position at the joint-space reference `offsets`; evaluation stays centered there (tool-point maps)."
       },
       {
        "name": "forwardRows",
        "kind": "var",
        "signature": ":Array<Array<Float>>",
        "final": true,
-       "doc": "Per tool coordinate, metres per joint unit, matching the solver's forward equations."
+       "doc": "Per tool coordinate, metres per joint unit, matching the solver's forward equations (tool-point maps)."
+      },
+      {
+       "name": "coordinates",
+       "kind": "var",
+       "signature": ":AffineCoordinates",
+       "final": true,
+       "doc": "What the columns are over: three for a tool point, six for a ruled path's stations."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(offsets:Array<Float>, columns:Array<Array<Float>>, forwardOrigin:Array<Float>, forwardRows:Array<Array<Float>>)"
+       "signature": "(offsets:Array<Float>, columns:Array<Array<Float>>, ?forwardOrigin:Array<Float>, ?forwardRows:Array<Array<Float>>, coordinates:AffineCoordinates = ToolPoint)"
       },
       {
        "name": "jointCount",
@@ -537,10 +564,16 @@
        "signature": "():Int"
       },
       {
+       "name": "mapCoordinates",
+       "kind": "method",
+       "signature": "(values:Array<Float>, positions:Bool = false):Array<Float>",
+       "doc": "Map coordinates, or their derivatives without position offsets."
+      },
+      {
        "name": "rate",
        "kind": "method",
        "signature": "(joint:Int, vx:Float, vy:Float, vz:Float):Float",
-       "doc": "The rate of joint `joint` for a tool velocity."
+       "doc": "The rate of joint `joint` for a tool velocity (a tool-point map)."
       },
       {
        "name": "forwardPosition",
@@ -613,7 +646,7 @@
        "name": "affineMap",
        "kind": "method",
        "signature": "():Null<AffineJointMap>",
-       "doc": "The exact affine map from tool position to joints when this solver is one (see `AffineJointMap`), else null. The\ncapability a planner reads to skip checks that exactness makes redundant and to bound motion in closed form."
+       "doc": "The exact affine map from the path's coordinates (a tool point, or a ruled path's stations) to joints when this\nsolver is one (see `AffineJointMap`), else null. The capability a planner reads to skip checks that exactness makes\nredundant and to bound motion in closed form."
       },
       {
        "name": "forward",
@@ -797,6 +830,33 @@
      ]
     },
     {
+     "name": "RuledKinematics",
+     "kind": "interface",
+     "file": "motionkit/haxe/motionkit/kinematics/RuledKinematics.hx",
+     "extends": [
+      "KinematicsSolver"
+     ],
+     "doc": "Kinematics that can certify both wire station points, in the motion frame.",
+     "fields": [
+      {
+       "name": "stationPoints",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Array<Float>"
+      },
+      {
+       "name": "ruledProblem",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Null<String>"
+      },
+      {
+       "name": "linearSpanProblem",
+       "kind": "method",
+       "signature": "(start:Array<Float>, end:Array<Float>):Null<String>",
+       "doc": "Check the whole straight paired-station span between these joint\nconfigurations, including interior spring slack."
+      }
+     ]
+    },
+    {
      "name": "SixAxisConfiguration",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/kinematics/SixAxisConfiguration.hx",
@@ -903,6 +963,271 @@
        "signature": "():Array<Float>"
       }
      ]
+    },
+    {
+     "name": "WireKinematics",
+     "kind": "class",
+     "file": "motionkit/haxe/motionkit/kinematics/WireKinematics.hx",
+     "implements": [
+      "RuledKinematics"
+     ],
+     "doc": "Closed-form kinematics of a four-axis hot-wire cutter (FC-D2). Joints [x, y, u, v], metres: the left tower's guide is\nat (x0 + x, plane, z0 + y), the right's at (x0 + u, plane, z0 + v), and the wire is the straight line through them. A\npose is that line where it crosses station A (y = `stationA`, a foam face): its position is the crossing and its tool\nZ points along the wire towards station B. The inverse intersects the target line with both towers' planes:\n`P = A + (y_t - wA) / (wB - wA) (B - A)`, so the joints are affine in the stations' points (`affineMap`).\n\nThe wire is held taut by a spring (`springId`) whose extension is the distance between the guides less the wire's\nlength (hot): a pose that would slacken the wire or stretch the spring past `springStroke` has no solution.",
+     "fields": [
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":WireTower",
+       "final": true
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":WireTower",
+       "final": true
+      },
+      {
+       "name": "stationA",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stationB",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wireLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "springStroke",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "springId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(left:WireTower, right:WireTower, stationA:Float, stationB:Float, wireLength:Float, springStroke:Float, springId:String = \"spring\")"
+      },
+      {
+       "name": "jointCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "fork",
+       "kind": "method",
+       "signature": "():KinematicsSolver",
+       "doc": "Immutable: a planner's thread may share it."
+      },
+      {
+       "name": "guides",
+       "kind": "method",
+       "signature": "(q:Array<Float>):{left:Array<Float>, right:Array<Float>}",
+       "doc": "The two guides' points for joints `q`."
+      },
+      {
+       "name": "springExtension",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Float",
+       "doc": "The spring's extension for joints `q`, metres: the guides' distance less the wire's length."
+      },
+      {
+       "name": "springProblem",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Null<String>",
+       "doc": "Null when `q` keeps the wire taut within the spring's stroke, else why not, naming the spring (the joint a planner\nreports)."
+      },
+      {
+       "name": "forward",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Transform3"
+      },
+      {
+       "name": "stationPoints",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Array<Float>"
+      },
+      {
+       "name": "ruledProblem",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Null<String>"
+      },
+      {
+       "name": "linearSpanProblem",
+       "kind": "method",
+       "signature": "(start:Array<Float>, end:Array<Float>):Null<String>",
+       "doc": "Check the whole straight paired-station span between these joint\nconfigurations, including interior spring slack."
+      },
+      {
+       "name": "stations",
+       "kind": "method",
+       "signature": "(target:Transform3, tolerance:Float):Null<{a:Array<Float>, b:Array<Float>}>",
+       "doc": "The stations' points of the line `target` names (its position on station A, its tool Z along the wire), or null when\nthat line runs parallel to the stations (it never reaches the towers) or its position is not on station A."
+      },
+      {
+       "name": "jointsThrough",
+       "kind": "method",
+       "signature": "(a:Array<Float>, b:Array<Float>):Array<Float>",
+       "doc": "The joints that put the wire through `a` (on station A) and `b` (on station B)."
+      },
+      {
+       "name": "solvePose",
+       "kind": "method",
+       "signature": "(target:Transform3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
+      },
+      {
+       "name": "sampleCandidates",
+       "kind": "method",
+       "signature": "(target:Transform3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>",
+       "doc": "One solution or none: the wire's line fixes all four axes."
+      },
+      {
+       "name": "solveDifferential",
+       "kind": "method",
+       "signature": "(q:Array<Float>, twist:Twist6, ?redundancyRate:Array<Float>, ?freedom:OrientationPolicy):Null<Array<Float>>",
+       "doc": "The joint rates for `twist` at `q`: station A's point moves with the linear velocity, the wire's direction turns\nwith the angular one, and B follows along the turned direction; the joints are affine in the two points."
+      },
+      {
+       "name": "solvePath",
+       "kind": "method",
+       "signature": "(request:PathRequest):Array<Null<Array<Float>>>",
+       "doc": "Each sample's joints, or the spring's or the geometry's diagnostic for the first that has none."
+      },
+      {
+       "name": "affineMap",
+       "kind": "method",
+       "signature": "():Null<AffineJointMap>",
+       "doc": "The joints as an affine map of the stations' points (A's x, y, z, then B's): each guide is\n`(1 - s) A + s B` with s its plane's share between the stations, exactly."
+      }
+     ]
+    },
+    {
+     "name": "WireSetKinematics",
+     "kind": "class",
+     "file": "motionkit/haxe/motionkit/kinematics/WireSetKinematics.hx",
+     "implements": [
+      "RuledKinematics"
+     ],
+     "doc": "Parallel installed wires share four tower axes. The selected base wire\ndefines authored station coordinates; every wire independently certifies\nits own spring, including the interior of a straight joint span.",
+     "fields": [
+      {
+       "name": "wires",
+       "kind": "var",
+       "signature": ":Array<WireKinematics>",
+       "final": true
+      },
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":WireKinematics",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wires:Array<WireKinematics>, baseIndex:Int = 0)"
+      },
+      {
+       "name": "jointCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "fork",
+       "kind": "method",
+       "signature": "():KinematicsSolver",
+       "doc": "This solver for another thread: the same kinematics and settings, sharing nothing that either\nchanges, so a planner can solve while its caller keeps using the original. A solver holding\nno mutable state returns itself."
+      },
+      {
+       "name": "affineMap",
+       "kind": "method",
+       "signature": "():Null<AffineJointMap>",
+       "doc": "The exact affine map from the path's coordinates (a tool point, or a ruled path's stations) to joints when this\nsolver is one (see `AffineJointMap`), else null. The capability a planner reads to skip checks that exactness makes\nredundant and to bound motion in closed form."
+      },
+      {
+       "name": "forward",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Transform3"
+      },
+      {
+       "name": "stationPoints",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Array<Float>"
+      },
+      {
+       "name": "allStationPoints",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Array<Array<Float>>"
+      },
+      {
+       "name": "ruledProblem",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Null<String>"
+      },
+      {
+       "name": "linearSpanProblem",
+       "kind": "method",
+       "signature": "(start:Array<Float>, end:Array<Float>):Null<String>",
+       "doc": "Check the whole straight paired-station span between these joint\nconfigurations, including interior spring slack."
+      },
+      {
+       "name": "solvePose",
+       "kind": "method",
+       "signature": "(target:Transform3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
+      },
+      {
+       "name": "sampleCandidates",
+       "kind": "method",
+       "signature": "(target:Transform3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
+      },
+      {
+       "name": "solveDifferential",
+       "kind": "method",
+       "signature": "(q:Array<Float>, twist:Twist6, ?redundancyRate:Array<Float>, ?freedom:OrientationPolicy):Null<Array<Float>>",
+       "doc": "Joint rates producing `twist` at `q`. A redundant solver has a family of them; given\n`redundancyRate` (d/ds of its redundancy values, e.g. `PathSolution.redundancyRates` at the sample)\nit returns the one moving its redundancy (a swivel, external axes) at exactly that rate; without\none, the smallest. Solvers with no redundancy ignore it."
+      },
+      {
+       "name": "solvePath",
+       "kind": "method",
+       "signature": "(request:PathRequest):Array<Null<Array<Float>>>",
+       "doc": "One configuration per sample of a path (see `PathRequest`): each solver\nsearches the way that suits it (an analytic arm across its branches, a\nredundant group across its redundancy, a plain one point by point).\nNull for a sample that cannot be reached; a search that finds no route\nmay throw its diagnostic instead."
+      }
+     ]
+    },
+    {
+     "name": "WireTower",
+     "kind": "typedef",
+     "file": "motionkit/haxe/motionkit/kinematics/WireKinematics.hx",
+     "fields": [
+      {
+       "name": "plane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x0",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z0",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One side of a hot-wire machine: where its wire guide's plane lies and where its two axes put the guide."
     }
    ]
   },
@@ -2711,6 +3036,38 @@
        "kind": "method",
        "signature": "(distance:Float):Float",
        "doc": "Signed planar curvature; zero denotes a straight primitive."
+      }
+     ]
+    },
+    {
+     "name": "RuledPathPrimitive",
+     "kind": "interface",
+     "file": "motionkit/haxe/motionkit/path/RuledPathPrimitive.hx",
+     "extends": [
+      "PosePrimitive"
+     ],
+     "doc": "A straight wire through two physical station points. Coordinates are\n[Ax,Ay,Az,Bx,By,Bz] in the motion frame; derivatives use common path\ndistance. Each side advances at constant arc-length fraction within a\nprimitive. The pose is A with tool Z along B-A, free about that axis.",
+     "fields": [
+      {
+       "name": "stationCoordinatesAt",
+       "kind": "method",
+       "signature": "(distance:Float):Array<Float>"
+      },
+      {
+       "name": "stationRatesAt",
+       "kind": "method",
+       "signature": "(distance:Float):Array<Float>"
+      },
+      {
+       "name": "stationSecondAt",
+       "kind": "method",
+       "signature": "(distance:Float):Array<Float>"
+      },
+      {
+       "name": "stationsLinear",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Both station trajectories are straight, including a stationary side."
       }
      ]
     },
@@ -5985,7 +6342,7 @@
        "name": "affineMap",
        "kind": "method",
        "signature": "():Null<AffineJointMap>",
-       "doc": "The exact affine map from tool position to joints when this solver is one (see `AffineJointMap`), else null. The\ncapability a planner reads to skip checks that exactness makes redundant and to bound motion in closed form."
+       "doc": "The exact affine map from the path's coordinates (a tool point, or a ruled path's stations) to joints when this\nsolver is one (see `AffineJointMap`), else null. The capability a planner reads to skip checks that exactness makes\nredundant and to bound motion in closed form."
       },
       {
        "name": "fork",
@@ -6528,6 +6885,9 @@
      "name": "HomingCycle",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/HomingCycle.hx",
+     "implements": [
+      "HomingProcedure"
+     ],
      "doc": "Sensor-driven homing with controlled stops between every change of direction.",
      "fields": [
       {
@@ -6574,6 +6934,21 @@
        "name": "cancel",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "HomingDatum",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/HomingDatum.hx",
+     "doc": "Absolute logical home at the wired end, with drive/switch uncertainty inside travel.",
+     "fields": [
+      {
+       "name": "forAxis",
+       "kind": "method",
+       "signature": "(model:RobotModel, axisId:String, lower:Float, upper:Float):Float",
+       "static": true,
+       "doc": "Put a switch-referenced stepper home inside the soft limit by its stated uncertainty."
       }
      ]
     },
@@ -6677,10 +7052,48 @@
      ]
     },
     {
+     "name": "HomingGroupDriver",
+     "kind": "interface",
+     "file": "motionkit/robot/haxe/motionkit/robot/HomingGroupDriver.hx",
+     "extends": [
+      "HomingDriver"
+     ],
+     "doc": "Finite coordinated homing plans and an owner-wide controlled stop.\nA group never moves one member alone until that stop has drained.",
+     "fields": [
+      {
+       "name": "moveGroup",
+       "kind": "method",
+       "signature": "(targets:Array<HomingGroupTarget>, velocity:Float, acceleration:Float):Void"
+      },
+      {
+       "name": "stopGroup",
+       "kind": "method",
+       "signature": "(joints:Array<Int>, acceleration:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "HomingGroupTarget",
+     "kind": "typedef",
+     "file": "motionkit/robot/haxe/motionkit/robot/HomingGroupDriver.hx",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "HomingObservation",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/HomingDriver.hx",
-     "doc": "Counter position before latch, calibrated logical position after latch.",
+     "doc": "Observed joint state and held controller target, with fresh switch readings.",
      "fields": [
       {
        "name": "calibrationReady",
@@ -6694,6 +7107,13 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
+      },
+      {
+       "name": "setpointPosition",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Coordinate held by the endpoint after its motion drains. Mechanical\nfollowing error remains in position; it must not change the reference."
       },
       {
        "name": "velocity",
@@ -6722,7 +7142,50 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(position:Float, velocity:Float, switches:Array<HomingSwitchObservation>, timestampNs:std.Int64, clockId:String, calibrationReady:Bool = true)"
+       "signature": "(position:Float, velocity:Float, switches:Array<HomingSwitchObservation>, timestampNs:std.Int64, clockId:String, calibrationReady:Bool = true, ?setpointPosition:Float)"
+      }
+     ]
+    },
+    {
+     "name": "HomingProcedure",
+     "kind": "interface",
+     "file": "motionkit/robot/haxe/motionkit/robot/HomingProcedure.hx",
+     "doc": "Owner-driven reference procedure; ordinary motion cannot interrupt it.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(dt:Float):Bool"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "axisId",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "isComplete",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isActive",
+       "kind": "method",
+       "signature": "():Bool"
       }
      ]
     },
@@ -6958,7 +7421,7 @@
        "name": "affineMap",
        "kind": "method",
        "signature": "():Null<AffineJointMap>",
-       "doc": "The exact affine map from tool position to joints when this solver is one (see `AffineJointMap`), else null. The\ncapability a planner reads to skip checks that exactness makes redundant and to bound motion in closed form."
+       "doc": "The exact affine map from the path's coordinates (a tool point, or a ruled path's stations) to joints when this\nsolver is one (see `AffineJointMap`), else null. The capability a planner reads to skip checks that exactness makes\nredundant and to bound motion in closed form."
       },
       {
        "name": "fork",
@@ -7546,7 +8009,7 @@
        "name": "affineMap",
        "kind": "method",
        "signature": "():Null<AffineJointMap>",
-       "doc": "The exact affine map from tool position to joints when this solver is one (see `AffineJointMap`), else null. The\ncapability a planner reads to skip checks that exactness makes redundant and to bound motion in closed form."
+       "doc": "The exact affine map from the path's coordinates (a tool point, or a ruled path's stations) to joints when this\nsolver is one (see `AffineJointMap`), else null. The capability a planner reads to skip checks that exactness makes\nredundant and to bound motion in closed form."
       },
       {
        "name": "fork",
@@ -8438,7 +8901,7 @@
       {
        "name": "configureRuntimeHoming",
        "kind": "method",
-       "signature": "(runtime:RobotRuntime, afterLatch:() -> Void, ?sides:HomingSideControl):Void",
+       "signature": "(runtime:RobotRuntime, afterLatch:() -> Void, ?sides:HomingSideControl, ?pairs:Array<Array<String>>, ?trajectoryCheck:(Trajectory) -> Void):Void",
        "doc": "Bind the runtime owner and its encoder/slip reset before sensor homing."
       },
       {
@@ -8884,6 +9347,62 @@
      ]
     },
     {
+     "name": "PairedHomingCycle",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/PairedHomingCycle.hx",
+     "implements": [
+      "HomingProcedure"
+     ],
+     "doc": "Independent coordinates sharing an installed tool (for example a tensioned\nwire). Long seeks and release moves preserve their relative displacement.\nEvery individual approach starts only after the entire owner has stopped.\nThis is not coupled-shaft squaring: each contact establishes its own datum.",
+     "fields": [
+      {
+       "name": "fault",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(driver:HomingGroupDriver, groups:Array<Array<HomingAxis>>)"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "axisId",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "isComplete",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isActive",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(dt:Float):Bool"
+      }
+     ]
+    },
+    {
      "name": "PathDifferential",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/PathDifferential.hx",
@@ -9147,6 +9666,33 @@
        "signature": "(path:PosePath, cartesianResolution:Float, angularResolution:Float, exact:Bool):Array<PathSample>",
        "static": true,
        "doc": "Where to sample a path in joint space: every primitive boundary, so that\neach span lies on one primitive, and inside each primitive at most\n`cartesianResolution` apart and a quarter radian of turning apart. A\nboundary sample also names the primitive arriving at it."
+      },
+      {
+       "name": "ruled",
+       "kind": "method",
+       "signature": "(path:PosePath):Bool",
+       "static": true,
+       "doc": "A path has one coordinate domain throughout."
+      },
+      {
+       "name": "stationValues",
+       "kind": "method",
+       "signature": "(values:Array<Float>):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "stationTurn",
+       "kind": "method",
+       "signature": "(before:PosePrimitive, after:PosePrimitive):Float",
+       "static": true,
+       "doc": "Velocity changes on either face require a stop, including a change in\nthe slower face's speed ratio with no change of its direction."
+      },
+      {
+       "name": "stationFeed",
+       "kind": "method",
+       "signature": "(primitive:PosePrimitive, distance:Float, feed:Float):Float",
+       "static": true,
+       "doc": "Feed bounds the faster station. This also covers an authored ruled\nprimitive using a different common-distance scale."
       }
      ]
     },
@@ -9688,7 +10234,7 @@
      "name": "PlanExecutor",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/PlanExecutor.hx",
-     "doc": "Submits a validated plan in bounded chunks and tracks its owner-clock progress.",
+     "doc": "Submits a validated plan (or exact-stop block) in bounded chunks and tracks its owner-clock progress.",
      "fields": [
       {
        "name": "robot",
@@ -9719,6 +10265,12 @@
        "final": true
       },
       {
+       "name": "planIndex",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Current authored plan in block streaming mode, derived from the scheduled owner clock."
+      },
+      {
        "name": "SETTLE_TIMEOUT_SECONDS",
        "kind": "var",
        "signature": ":Float",
@@ -9735,6 +10287,23 @@
        "name": "start",
        "kind": "method",
        "signature": "(plan:ExecutionPlan, endsAtRest:Bool = true):Void"
+      },
+      {
+       "name": "startBlock",
+       "kind": "method",
+       "signature": "(block:ProgramBlock, endsAtRest:Bool = true):Void",
+       "doc": "Retains an exact-stop block's immutable native plans on one owner clock; an open block may grow."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "needsPlans",
+       "kind": "method",
+       "signature": "(dt:Float):Bool",
+       "doc": "Wait for the planning worker before advancing simulation into an empty tail."
       },
       {
        "name": "restartHeld",
@@ -11181,18 +11750,87 @@
      ]
     },
     {
+     "name": "RuledJointPathPlanner",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/RuledJointPathPlanner.hx",
+     "implements": [
+      "JointPathPlanner"
+     ],
+     "doc": "Exact station-coordinate affine mapping. Both faces and their incoming\nderivatives stay explicit; a pose never substitutes for station B.",
+     "fields": [
+      {
+       "name": "solver",
+       "kind": "var",
+       "signature": ":RuledKinematics",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(solver:RuledKinematics)"
+      },
+      {
+       "name": "withConfiguration",
+       "kind": "method",
+       "signature": "(configuration:SixAxisConfiguration):JointPathPlanner"
+      },
+      {
+       "name": "withSolver",
+       "kind": "method",
+       "signature": "(worker:KinematicsSolver):JointPathPlanner"
+      },
+      {
+       "name": "allowsFreeStart",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "retreatTarget",
+       "kind": "method",
+       "signature": "():Null<Array<Float>>"
+      },
+      {
+       "name": "checkPathClearance",
+       "kind": "method",
+       "signature": "(path:JointPathSamples, tolerance:Array<Float>):Bool"
+      },
+      {
+       "name": "checkMotion",
+       "kind": "method",
+       "signature": "(trajectory:Trajectory):Null<ClearanceViolation>"
+      },
+      {
+       "name": "proveMotion",
+       "kind": "method",
+       "signature": "(trajectory:Trajectory, velocity:Array<Float>, events:Array<ClearanceEvent>, depthLimit:Int):Null<TrajectoryClearanceProof>",
+       "doc": "The conservative clearance check of a timed motion (`TrajectoryClearanceProof`), or null\nwithout a clearance world. `velocity` bounds each joint's speed over the motion."
+      },
+      {
+       "name": "clearanceWorld",
+       "kind": "method",
+       "signature": "():Null<ClearanceWorld>",
+       "doc": "The clearance world the planner checks with, or null."
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(path:PosePath, request:PathRequest, ?pinStart:Bool, ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>, ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>):JointPathSamples"
+      }
+     ]
+    },
+    {
      "name": "RuntimeHomingDriver",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/RuntimeHomingDriver.hx",
      "implements": [
-      "HomingDriver"
+      "HomingGroupDriver"
      ],
      "doc": "Execute seek/backoff/approach as bounded homing plans and native controlled stops.",
      "fields": [
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, runtime:RobotRuntime, homes:Array<HomingAxis>, motionAxes:Array<MotionAxis>, afterLatch:() -> Void, ?deviceStop:() -> Bool, ?derived:CouplingProjection)",
+       "signature": "(robot:Robot, runtime:RobotRuntime, homes:Array<HomingAxis>, motionAxes:Array<MotionAxis>, afterLatch:() -> Void, ?deviceStop:() -> Bool, ?derived:CouplingProjection, ?trajectoryCheck:(Trajectory) -> Void)",
        "doc": "afterLatch resets the caller-owned encoder and stepper-slip monitors."
       },
       {
@@ -11226,6 +11864,16 @@
        "name": "returnHome",
        "kind": "method",
        "signature": "(joint:Int, position:Float, velocity:Float, acceleration:Float):Void"
+      },
+      {
+       "name": "stopGroup",
+       "kind": "method",
+       "signature": "(joints:Array<Int>, acceleration:Float):Void"
+      },
+      {
+       "name": "moveGroup",
+       "kind": "method",
+       "signature": "(targets:Array<HomingGroupTarget>, velocity:Float, acceleration:Float):Void"
       }
      ]
     },
@@ -12805,6 +13453,12 @@
        "signature": "(segments:StreamSegments, durationSeconds:Float, ?previousTag:std.Int64):Void"
       },
       {
+       "name": "extendDuration",
+       "kind": "method",
+       "signature": "(seconds:Float):Void",
+       "doc": "An open program block can acquire more immutable plans while streaming."
+      },
+      {
        "name": "clear",
        "kind": "method",
        "signature": "():Void"
@@ -12867,7 +13521,7 @@
       {
        "name": "fill",
        "kind": "method",
-       "signature": "(session:MotionSession, build:(Int, Int, std.Int64, std.Int64, std.Int64) -> ExecutionPlanSubmission, describeFailure:(Int, Int, Dynamic) -> String, replacingHeldQueue:Bool = false):Void",
+       "signature": "(session:MotionSession, build:(Int, Int, std.Int64, std.Int64, std.Int64) -> ExecutionPlanSubmission, describeFailure:(Int, Int, Dynamic) -> String, replacingHeldQueue:Bool = false, ?chunkLimit:(Int) -> Int):Void",
        "doc": "Keeps a bounded window of motion submitted ahead of the robot, whatever\nthe transport and within the room left in its queue: one submission a\ncall, of `CHUNK_SECONDS` or as much as brings the robot's lead to\n`MIN_LEAD_SECONDS`, until `BUFFER_SECONDS` is ahead."
       },
       {
@@ -12924,6 +13578,105 @@
        "kind": "method",
        "signature": "<T>(executing:TimedJointTrajectory, observe:() -> RobotSnapshot, ownerPeriodSeconds:Float, marginPeriods:Int, planFromState:(TrajectoryState, std.Int64) -> T, submit:(T, TrajectoryState, RobotSnapshot, std.Int64) -> T, discard:(T) -> Void, requireOwnedPublication:Bool = false, ?queuedOrigin:(RobotSnapshot) -> Null<std.Int64>, ?sourceUntilNs:std.Int64):Null<T>",
        "doc": "Reobserve the committed horizon after a rejected replacement. The source\nclock is exact integer time in the executing motion, including streamed tag\noffsets. A path caller must generate from its retained law at that clock and\ncertify the candidate before submitting it. This helper owns only rejected\ncandidates; a successful submit transfers ownership to the caller."
+      }
+     ]
+    },
+    {
+     "name": "WireAxisKinematics",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/WireAxisKinematics.hx",
+     "implements": [
+      "RuledKinematics"
+     ],
+     "doc": "Four logical tower axes over the model's actual carriages, motors and\nfollowers. WireKinematics owns the line geometry and spring; this adapter\nowns the model's joint scales, offsets, limits and coupling consistency.",
+     "fields": [
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":MotionSystemBlueprint",
+       "final": true
+      },
+      {
+       "name": "wire",
+       "kind": "var",
+       "signature": ":RuledKinematics",
+       "final": true
+      },
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<MotionAxis>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(blueprint:MotionSystemBlueprint, wire:RuledKinematics, axisIds:Array<String>)"
+      },
+      {
+       "name": "jointCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "fork",
+       "kind": "method",
+       "signature": "():KinematicsSolver",
+       "doc": "This solver for another thread: the same kinematics and settings, sharing nothing that either\nchanges, so a planner can solve while its caller keeps using the original. A solver holding\nno mutable state returns itself."
+      },
+      {
+       "name": "affineMap",
+       "kind": "method",
+       "signature": "():Null<AffineJointMap>",
+       "doc": "The exact affine map from the path's coordinates (a tool point, or a ruled path's stations) to joints when this\nsolver is one (see `AffineJointMap`), else null. The capability a planner reads to skip checks that exactness makes\nredundant and to bound motion in closed form."
+      },
+      {
+       "name": "logical",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Array<Float>"
+      },
+      {
+       "name": "forward",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Transform3"
+      },
+      {
+       "name": "stationPoints",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Array<Float>"
+      },
+      {
+       "name": "ruledProblem",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Null<String>"
+      },
+      {
+       "name": "linearSpanProblem",
+       "kind": "method",
+       "signature": "(start:Array<Float>, end:Array<Float>):Null<String>",
+       "doc": "Check the whole straight paired-station span between these joint\nconfigurations, including interior spring slack."
+      },
+      {
+       "name": "solvePose",
+       "kind": "method",
+       "signature": "(target:Transform3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
+      },
+      {
+       "name": "sampleCandidates",
+       "kind": "method",
+       "signature": "(target:Transform3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
+      },
+      {
+       "name": "solvePath",
+       "kind": "method",
+       "signature": "(request:PathRequest):Array<Null<Array<Float>>>",
+       "doc": "One configuration per sample of a path (see `PathRequest`): each solver\nsearches the way that suits it (an analytic arm across its branches, a\nredundant group across its redundancy, a plain one point by point).\nNull for a sample that cannot be reached; a search that finds no route\nmay throw its diagnostic instead."
+      },
+      {
+       "name": "solveDifferential",
+       "kind": "method",
+       "signature": "(q:Array<Float>, twist:Twist6, ?redundancyRate:Array<Float>, ?freedom:OrientationPolicy):Null<Array<Float>>",
+       "doc": "Joint rates producing `twist` at `q`. A redundant solver has a family of them; given\n`redundancyRate` (d/ds of its redundancy values, e.g. `PathSolution.redundancyRates` at the sample)\nit returns the one moving its redundancy (a swivel, external axes) at exactly that rate; without\none, the smallest. Solvers with no redundancy ignore it."
       }
      ]
     }
