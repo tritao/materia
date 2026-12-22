@@ -33,6 +33,11 @@ import cadkit.parametric.features.UnionAllFeature;
  * packages register their own types explicitly.
  */
 class CadKitFeatureTypes {
+  /** Registers CadKit's built-in non-sheet-metal feature codecs lazily with `FeatureTypeRegistry`. */
+  public static function register():Void {
+    FeatureTypeRegistry.registerProvider("cadkit", codecs);
+  }
+
   public static function codecs():Array<FeatureCodec> {
     var list:Array<FeatureCodec> = [
       new PlaceCodec(),
@@ -50,7 +55,6 @@ class CadKitFeatureTypes {
     ];
     for (codec in ModelingFeatureTypes.codecs()) list.push(codec);
     for (codec in SolidFeatureTypes.codecs()) list.push(codec);
-    for (codec in cadkit.sheetmetal.SheetFeatureTypes.codecs()) list.push(codec);
     return list;
   }
 }

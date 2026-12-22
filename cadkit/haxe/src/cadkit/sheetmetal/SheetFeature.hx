@@ -6,6 +6,8 @@ import cadkit.parametric.Feature;
 
 /** A document feature whose graph and folded solid publish together after successful recompute. */
 class SheetFeature extends Feature {
+  static function __init__():Void SheetFeatureTypes.register();
+
   var committedSheet:Null<Sheet>;
   var stagedSheet:Null<Sheet>;
   var stagedContext:Null<EvaluationContext>;

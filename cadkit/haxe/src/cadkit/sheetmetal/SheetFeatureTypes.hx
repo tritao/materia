@@ -22,7 +22,12 @@ import std.wire.WireFailure;
  * Each payload is the typed `SheetFeatureRecord`, validated by `JsonWire` before a feature is constructed.
  */
 class SheetFeatureTypes {
-  /** The seven sheet feature types; `CadKitFeatureTypes` registers them with CadKit's other types. */
+  /** Registers the seven sheet feature types lazily with `FeatureTypeRegistry`. */
+  public static function register():Void {
+    cadkit.parametric.FeatureTypeRegistry.registerProvider("cadkit.sheetmetal", codecs);
+  }
+
+  /** The seven sheet feature types. */
   public static function codecs():Array<FeatureCodec> return [
     new SheetBaseCodec(),
     new SheetEdgeFlangeCodec(),
