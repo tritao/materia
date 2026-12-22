@@ -80,6 +80,8 @@ jobs:
       - uses: ./.github/actions/setup-haxeon
       - name: Check FFI ABI stamps
         run: haxeon/scripts/haxeon ffi sync --check --workspace materia.workspace.toml
+      - name: Type-check workspace projects
+        run: haxeon/scripts/haxeon workspace check --workspace materia.workspace.toml --jobs 4 --compilers 2
       - name: Run pure-Haxe test suites
         run: |
           set -euo pipefail

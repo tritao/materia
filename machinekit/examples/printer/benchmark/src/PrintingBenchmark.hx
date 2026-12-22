@@ -93,7 +93,8 @@ class PrinterAxes {
 
   /** Every joint's value with the nozzle at (x, y, z) of the bed's frame, each coupled joint where its leaders put it. */
   public function stateAt(x:Float, y:Float, z:Float):Array<Float> {
-    var axes = std.Type.downcast(binding.solver, motionkit.robot.AxisKinematics);
+    var axes = (cast motionkit.robot.AxisKinematics:Class<motionkit.robot.AxisKinematics>)
+      .downcast(binding.solver);
     if (axes == null)
       throw "Printing benchmark requires an AxisKinematics binding solver";
     var q = [for (_ in ids) 0.0];
