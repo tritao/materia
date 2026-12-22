@@ -23,6 +23,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 CACHE = ROOT / 'build/motedis-catalog/sources'
 OUTPUT = ROOT / 'machinekit/catalogs/motedis.json'
+DATA = ROOT / 'machinekit/haxe/src/machinekit/catalog/motedis-catalog.json'
 GENERATED = ROOT / 'machinekit/haxe/src/machinekit/catalog/MotedisCatalogData.hx'
 BASE = 'https://www.motedis.com/en/cad-database'
 OFFLINE = False
@@ -165,12 +166,19 @@ def main():
                 'unavailableProducts':unavailable, 'products':results}
     encoded = json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n'
     compact = json.dumps(snapshot, ensure_ascii=False, separators=(',', ':'))
-    chunks = [compact[i:i+12000] for i in range(0, len(compact), 12000)]
-    generated = 'package machinekit.catalog;\n\n/** Generated from the official Motedis technical catalog by tools/motedis/import_catalog.py. */\nclass MotedisCatalogData {\n  public static function json():String return [\n' + ',\n'.join('    ' + json.dumps(chunk, ensure_ascii=False) for chunk in chunks) + '\n  ].join("");\n}\n'
+    generated = (
+        'package machinekit.catalog;\n\n'
+        '/** Generated from the official Motedis technical catalog by tools/motedis/import_catalog.py. */\n'
+        'class MotedisCatalogData {\n'
+        '  public static function json():String return Embed.text("motedis-catalog.json");\n'
+        '}\n'
+    )
     if options.check:
-        if GENERATED.read_text() != generated: raise ValueError('Embedded catalog differs from source snapshot')
+        if GENERATED.read_text() != generated: raise ValueError('Embedded catalog wrapper differs from generator')
+        if DATA.read_text() != compact: raise ValueError('Embedded catalog data differs from source snapshot')
         if OUTPUT.read_text() != encoded: raise ValueError('Snapshot differs from cached source records')
     else:
+        data_temporary = DATA.with_suffix('.tmp'); data_temporary.write_text(compact); data_temporary.replace(DATA)
         generated_temporary = GENERATED.with_suffix('.tmp'); generated_temporary.write_text(generated); generated_temporary.replace(GENERATED)
         temporary = OUTPUT.with_suffix('.tmp'); temporary.write_text(encoded); temporary.replace(OUTPUT)
     print(f'Catalog verified: {len(results)} real products', flush=True)
