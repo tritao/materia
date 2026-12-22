@@ -1,3 +1,9 @@
+set(NKSIM_PHYSICS_BACKEND_SOURCES
+    src/physics_backend.cpp
+    src/physics_backend_kinematics.cpp
+    src/physics_backend_contacts.cpp
+    src/physics_backend_dynamics.cpp)
+
 add_library(nativekit_sim_core ${NK_LIBRARY_TYPE}
     src/world.cpp
     src/clock.cpp
@@ -6,7 +12,7 @@ add_library(nativekit_sim_core ${NK_LIBRARY_TYPE}
     src/shape.cpp
     src/snapshot.cpp
     src/scene_sync.cpp
-    src/physics_backend.cpp
+    ${NKSIM_PHYSICS_BACKEND_SOURCES}
     src/host.cpp
     src/session.cpp)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
@@ -60,7 +66,7 @@ endif()
 
 if(NK_BUILD_TESTS)
     # Direct backend tests cover analytical dynamics independently of the C ABI.
-    add_executable(nativekit_sim_effort_tests tests/effort.cpp src/physics_backend.cpp)
+    add_executable(nativekit_sim_effort_tests tests/effort.cpp ${NKSIM_PHYSICS_BACKEND_SOURCES})
     target_compile_features(nativekit_sim_effort_tests PRIVATE cxx_std_20)
     target_include_directories(nativekit_sim_effort_tests PRIVATE src include)
     target_link_libraries(nativekit_sim_effort_tests PRIVATE NativeKit::scene)
