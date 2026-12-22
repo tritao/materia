@@ -1,5 +1,3 @@
-import machinekit.milling.MillZAxisLayout;
-
 /** Tests physical datum motion before any FE discretization is introduced. */
 class MillFemChecks {
   static var assertions = 0;

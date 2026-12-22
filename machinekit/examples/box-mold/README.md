@@ -19,7 +19,7 @@ reconstructed casting STEP and an ordered procedure. The optional PNG renderer
 uses NumPy and Matplotlib and renders exported CAD triangles.
 
 `SinglePocketSetup` constructs a 240 x 180 x 100 mm foundation with a nominal
-100 x 80 x 60 mm open pocket and one 40 x 35 x 15 mm steel insert. The adapter
+100 x 80 x 60 mm open pocket and one 40 x 35 x 18 mm steel insert. The adapter
 supplies every casting dimension and source feature ID. The inverted setup puts
 the insert mounting face on the bed and the pocket at the open fill face.
 

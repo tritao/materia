@@ -26,12 +26,12 @@ class SinglePocketSetup {
       id: "seat",
       purpose: materia.casting.InsertSpec.InsertRole.GuideSeat,
       openings: [CastingPatterns.face("body.z-max")],
-      part: new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(40, 35, 15),
+      part: new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(40, 35, 18),
         machinekit.structural.InsertHoles.tappedBlind(machinekit.structural.InsertHoles
         .metricThread(machinekit.standard.FastenerThreads.coarse(6).mating()),
-        15)).setToken("role",
+        18)).setToken("role",
         "guide-seat")),
-      pose: F.translation(80, 0, 85)
+      pose: F.translation(80, 0, 82)
     }]);
 
   public static function document(thickness:Float = 18,

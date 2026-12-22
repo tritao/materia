@@ -2,8 +2,6 @@ import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
-import machinekit.milling.MillXYStageLayout;
-import machinekit.milling.MillZAxisLayout;
 import materia.assembly.AssemblyFrames as F;
 
 /** Independent physical records in the concept report for checking the FEM export. */

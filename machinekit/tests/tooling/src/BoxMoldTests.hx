@@ -156,7 +156,7 @@ class BoxMoldTests {
       materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(insertSize.width,
       insertSize.depth,
       20));
-    metricInsert.pose.z -= 5;
+    metricInsert.pose.z -= 20 - insertSize.height;
     for (feature in metric.input.features) if (feature.owner == metricInsert.id) {
       feature.geometry.solid = materia.casting.CastingFeature.CastingGeometrySolid.Insert(metricInsert.body);
       feature.geometry.pose.z = metricInsert.pose.z;
