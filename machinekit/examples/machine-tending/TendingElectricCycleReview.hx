@@ -15,15 +15,16 @@ class TendingElectricCycleReview {
   static function guardLimits(row:Dynamic, raw:Dynamic, clearanceFirst:Bool = false):Dynamic {
     var path:Array<Dynamic> = cast raw.path, approach = 0.0, withdrawal = 0.0;
     if (row.requiresGuardedContact
-      == true) for (i in Std.int(row.failedApproachEdge) + 1...path.length) approach += distance(path[i - 1],
+      == true) for (i in (cast row.failedApproachEdge:Float).toInt() + 1...path.length) approach +=
+      distance(path[i - 1],
       path[i]);
     var edges:Array<Dynamic> = cast row.withdrawal.guardedEdges;
     for (edge in edges) {
-      var i = Std.int(edge);
+      var i = (cast edge:Float).toInt();
       withdrawal += distance(path[i - 1], path[i]);
     }
     var expected:Array<String> = [];
-    if (Std.string(row.station).startsWith("vise-")) for (member in [
+    if ('${row.station}'.startsWith("vise-")) for (member in [
       "fixedJaw",
       "movingJaw",
       "parallel0",
@@ -31,16 +32,16 @@ class TendingElectricCycleReview {
       "endStop"
     ]) expected.push("mill/mill/vise/" + member);
     else {
-      var pieces = Std.string(row.station).split("-");
+      var pieces = '${row.station}'.split("-");
       for (x in [-1, 1]) for (y in [-1,
         1]) expected.push(pieces[0] + "/seat-r" + pieces[1] + "-c" + pieces[2] + "-x" + x + "-y" + y);
     }
-    var supports = Std.string(row.station).startsWith("vise-") ? [
+    var supports = '${row.station}'.startsWith("vise-") ? [
       "mill/mill/vise/parallel0",
       "mill/mill/vise/parallel1"
     ] : expected.copy();
     var supportSearch:Dynamic = null;
-    if (clearanceFirst && Std.string(row.station).startsWith("outfeedTray-") && row.activeStockOwner == "tool") {
+    if (clearanceFirst && '${row.station}'.startsWith("outfeedTray-") && row.activeStockOwner == "tool") {
       if (path.length < 2) throw "Support placement requires a final approach segment";
       var finalTravel = distance(path[path.length - 2], path[path.length - 1]);
       if (!Math.isFinite(finalTravel) || finalTravel <= 0) throw "Invalid final support approach distance";
@@ -142,7 +143,7 @@ class TendingElectricCycleReview {
       if (geometry != null && geometry != key) throw "Cycle review requires one current collision geometry";
       geometry = key;
       if (report.traySetbackMm != 50) throw "Cycle review requires the common 50 mm layout";
-      var proposal = std.fs.Files.readText(Std.string(report.sourceReport)).unwrap();
+      var proposal = std.fs.Files.readText('${report.sourceReport}').unwrap();
       if (std.crypto.Sha256.digest(std.bytes.Bytes.ofString(proposal)).toHex()
         != report.sourceReportSha256) throw "Proposal report changed after validation";
       sources.push({path: file, sha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex()});
@@ -157,12 +158,12 @@ class TendingElectricCycleReview {
       sources.push({path: processFile,
         sha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(processText)).toHex()});
       var processRows:Array<Dynamic> = cast process.results, processCases:Map<String, Dynamic> = [];
-      for (value in processRows) processCases.set(Std.string(value.station) + "/" + Std.string(value.side),
+      for (value in processRows) processCases.set('${value.station}' + "/" + '${value.side}',
         value.jawStroke);
       if (process.doorSweep.clear != true) throw "Door stroke collides with parked robot/tool";
       var rows:Array<Dynamic> = cast report.results;
       for (row in rows) {
-        var reference = Std.string(row.station) + "/" + Std.string(row.side);
+        var reference = '${row.station}' + "/" + '${row.side}';
         row.jawStroke = processCases.get(reference);
         if (row.jawStroke == null || row.jawStroke.clear != true) throw "Full jaw stroke is blocked: " + reference;
         var input = [for (value in rawRows) if (value.station == row.station
@@ -184,7 +185,7 @@ class TendingElectricCycleReview {
         row.runtimeProfile = TendingElectricRuntimeProfile.bind(row, input);
         if (clearanceFirst && row.station == "vise-load"
           && row.runtimeProfile.locating == null) throw "Clearance-first review requires both locating corridors";
-        cases.set(Std.string(row.station) + "/" + Std.string(row.side), row);
+        cases.set('${row.station}' + "/" + '${row.side}', row);
         if (row.transfer.found == true) {
           var path:Array<Array<Float>> = cast row.transfer.waypoints;
           if (path.length < 2) throw "Transfer needs entry and park";
@@ -213,10 +214,10 @@ class TendingElectricCycleReview {
       var station:Null<String> = null, tool:Null<String> = null, withdrawal = false;
       switch (operation) {
         case Collect(slot, selected, _, _):
-          station = "infeedTray-" + Std.int(slot / production.columns) + "-" + (slot % production.columns);
+          station = "infeedTray-" + (slot / production.columns).toInt() + "-" + (slot % production.columns);
           tool = selected;
         case Deliver(slot, selected, _, _):
-          station = "outfeedTray-" + Std.int(slot / production.columns) + "-" + (slot % production.columns);
+          station = "outfeedTray-" + (slot / production.columns).toInt() + "-" + (slot % production.columns);
           tool = selected;
         case Load(selected, _):
           station = "vise-load";
@@ -259,7 +260,7 @@ class TendingElectricCycleReview {
       }
       steps.push({
         index: steps.length,
-        operation: Std.string(operation),
+        operation: '$operation',
         caseReference: reference,
         phase: withdrawal ? "withdrawal" : station == null ? "machine handshake" : "access",
         guardedContact: row != null && row.requiresGuardedContact == true,

@@ -98,7 +98,7 @@ class SheetEdgeSmoke {
             "folded side maps to a straight segment");
           sides++;
         } catch (error:Dynamic) {
-          if (!Std.isOfType(error, SheetDiagnosis)) {
+          if (!(error is SheetDiagnosis)) {
             face.close();
             shape.close();
             throw error;

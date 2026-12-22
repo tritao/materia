@@ -115,7 +115,7 @@ class RackMountServiceChecks {
           occupied.close();
           return clashes;
         }
-        for (m in members) if (Std.isOfType(m.component, RectTubeMember)) {
+        for (m in members) if ((m.component is RectTubeMember)) {
           var tube:RectTubeMember = cast m.component;
           for (h in tube.drilling) if (h.id.endsWith("-cassette-entry")) {
             var raw = Part.cylinderSpan(11.82, -100, 0.2);
@@ -132,13 +132,13 @@ class RackMountServiceChecks {
         for (m in members) {
           if (!m.id.startsWith("rackMount") && !m.id.startsWith("pinion")) continue;
           var af:Float, driveTop:Float, maximum:Float;
-          if (Std.isOfType(m.component, SocketHeadCapScrew)) {
+          if ((m.component is SocketHeadCapScrew)) {
             var screw:SocketHeadCapScrew = cast m.component;
             if (screw.diameter == 3) continue; // cassette cover is serviced on the bench
             af = screw.spec.socketSize;
             driveTop = screw.spec.headHeight;
             maximum = driveTop - screw.spec.socketDepth + (m.id.indexOf("WebBolt") >= 0 ? 12 : 16);
-          } else if (Std.isOfType(m.component, SocketSetScrew)) {
+          } else if ((m.component is SocketSetScrew)) {
             var screw:SocketSetScrew = cast m.component;
             af = screw.socketSize;
             driveTop = 0;
@@ -233,7 +233,7 @@ class RackMountServiceChecks {
       throw e;
     }
     closeChains();
-    std.fs.Files.writeText('build/router-mount-implementation/service-' + Std.int(bed) + '.json',
+    std.fs.Files.writeText('build/router-mount-implementation/service-' + bed.toInt() + '.json',
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         bedMm: bed,
         toolTrials: tools,

@@ -19,7 +19,7 @@ class PersistentReference {
       || targetId.trim() == "") throw new ParametricError("persistent reference needs a target ID");
     if (targetType == FeatureTarget) {
       var featureId = Std.parseInt(targetId);
-      if (featureId == null || featureId < 1 || Std.string(featureId)
+      if (featureId == null || featureId < 1 || '$featureId'
         != targetId) throw new ParametricError("feature reference needs a positive canonical feature ID");
     }
     this.documentId = documentId;
@@ -40,7 +40,7 @@ class PersistentReference {
   public static function feature(document:Document,
       id:FeatureId):PersistentReference return new PersistentReference(document.id.value,
     FeatureTarget,
-    Std.string(id.toInt()));
+    '${id.toInt()}');
 
   public function equals(other:PersistentReference):Bool return other != null
     && documentId == other.documentId && targetType == other.targetType && targetId == other.targetId;

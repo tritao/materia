@@ -34,7 +34,8 @@ class WebSocketFrames {
   /** A fresh `Sec-WebSocket-Key`: sixteen random bytes in base64. */
   public static function newKey():String {
     var bytes = Bytes.alloc(16);
-    for (index in 0...16) bytes.set(index, Std.random(256));
+    var random = std.random.Random.fromEntropy();
+    for (index in 0...16) bytes.set(index, random.int(256));
     return Base64.encode(bytes);
   }
 
@@ -67,7 +68,8 @@ class WebSocketFrames {
   /** A client's text frame with a fresh random mask. */
   public static function clientText(text:String):Bytes {
     var mask = Bytes.alloc(4);
-    for (index in 0...4) mask.set(index, Std.random(256));
+    var random = std.random.Random.fromEntropy();
+    for (index in 0...4) mask.set(index, random.int(256));
     return encode(WebSocketMessage.TEXT, Bytes.ofString(text), mask);
   }
 }

@@ -45,11 +45,11 @@ class CncCompensator {
             for (op in section) output.push(op);
           } catch (error:CncDiagnostic) {
             diagnostics.push(error);
-            for (cursor in (index + 1)...Std.int(Math.min(end, ops.length))) output.push(path(ops[cursor]));
-            for (cursor in (end + 1)...Std.int(Math.min(after, ops.length))) output.push(path(ops[cursor]));
+            for (cursor in (index + 1)...Math.min(end, ops.length).toInt()) output.push(path(ops[cursor]));
+            for (cursor in (end + 1)...Math.min(after, ops.length).toInt()) output.push(path(ops[cursor]));
             if (after < ops.length) output.push(path(ops[after]));
           }
-          index = Std.int(Math.min(ops.length, after + 1));
+          index = Math.min(ops.length, after + 1).toInt();
         case CutterCompEnd(span):
           diagnostics.push(new CncDiagnostic(Error, "CNC_COMP", span, "G40 has no active cutter compensation"));
           index++;

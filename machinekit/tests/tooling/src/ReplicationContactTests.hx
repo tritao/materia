@@ -210,7 +210,7 @@ class ReplicationContactTests {
       var invalid = F.identity(), error = "";
       invalid.qw = 0;
       try machinekit.tooling.PlanarContactCad.coverage(master,
-        F.identity(), target, invalid) catch (failure:Dynamic) error = Std.string(failure);
+        F.identity(), target, invalid) catch (failure:Dynamic) error = '$failure';
       check(error.indexOf("finite position and unit rotation") >= 0,
         "invalid reference frames are rejected before native contact operations");
       check(master.valid() && target.valid(), "coverage borrows and preserves its source solids");

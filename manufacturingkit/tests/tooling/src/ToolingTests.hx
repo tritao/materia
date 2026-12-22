@@ -28,7 +28,7 @@ class ToolingTests {
 
   static function rejects(fn:Void->Void, expected:String):Void {
     var message:Null<String> = null;
-    try fn() catch (e:Dynamic) message = Std.string(e);
+    try fn() catch (e:Dynamic) message = '$e';
     check(message != null && message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
 
@@ -1102,7 +1102,7 @@ class ToolingTests {
     rejects(() -> ToolingCodec.decode("[]"), "Expected tooling object");
     rejects(() -> ToolingCodec.decode("{"), "");
     rejects(() -> ToolingCodec.decode("".padStart(ToolingCodec.MAX_TEXT_BYTES + 1, "x")), "exceeds size limit");
-    rejects(() -> ToolingCodec.decode("".padStart(Std.int(ToolingCodec.MAX_TEXT_BYTES / 2) + 1, "é")),
+    rejects(() -> ToolingCodec.decode("".padStart((ToolingCodec.MAX_TEXT_BYTES / 2).toInt() + 1, "é")),
       "exceeds size limit");
     var invalid = fixture();
     invalid.input.envelope[0].height = Math.NaN;

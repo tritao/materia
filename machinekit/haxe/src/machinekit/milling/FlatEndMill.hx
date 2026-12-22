@@ -45,7 +45,7 @@ class FlatEndMill extends MachineComponent {
     if (detail == Envelope) return blank;
     // Two assumed 30-degree helical gullets make orientation readable at preview fidelity; the envelope stays the blank.
     var helix = Math.tan(Math.PI / 6) / radius, twist = flute * helix;
-    var steps = Std.int(Math.min(96, Math.max(8, Math.ceil(twist / (Math.PI / 12)))));
+    var steps = Math.min(96, Math.max(8, Math.ceil(twist / (Math.PI / 12)))).toInt();
     var gullets:Array<Feature> = [for (phase in [0.0, Math.PI]) b.loft([for (i in 0...steps + 1) {
       var z = -0.02 + (flute + 0.04) * i / steps, a = phase + z * helix;
       b.wire(b.circle(radius * 0.48,

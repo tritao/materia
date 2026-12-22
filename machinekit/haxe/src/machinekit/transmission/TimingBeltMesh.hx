@@ -21,7 +21,7 @@ class TimingBeltMesh {
       var n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
       var length = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
       if (length <= 1e-12) return;
-      var base = Std.int(positions.length / 3);
+      var base = (positions.length / 3).toInt();
       for (point in points) {
         for (value in point) positions.push(value);
         for (value in n) normals.push(value / length);
@@ -42,7 +42,7 @@ class TimingBeltMesh {
     var distances:Array<Float> = [0.0];
     var first = Math.floor(-phase / toothPitch) - 1;
     var last = Math.ceil((belt.length - phase) / toothPitch) + 1;
-    for (tooth in Std.int(first)...Std.int(last) + 1) for (fraction in [0.0, 0.2, 0.35, 0.65, 0.8]) {
+    for (tooth in first...last + 1) for (fraction in [0.0, 0.2, 0.35, 0.65, 0.8]) {
       var distance = phase + (tooth + fraction) * toothPitch;
       if (distance > 1e-8 && distance < belt.length - 1e-8) distances.push(distance);
     }

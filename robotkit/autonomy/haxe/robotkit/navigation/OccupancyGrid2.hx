@@ -22,7 +22,7 @@ class OccupancyGrid2 {
       ?frameId:String = "map",
       ?initialValue:OccupancyCell = OccupancyCell.Unknown) {
     if (!Math.isFinite(resolutionMeters) || resolutionMeters <= 0.0 || origin == null
-      || width <= 0 || height <= 0 || width > Std.int(0x3fffffff / height) || frameId == null || frameId.length
+      || width <= 0 || height <= 0 || width > (0x3fffffff / height).toInt() || frameId == null || frameId.length
       == 0) throw "OccupancyGrid2 requires a finite resolution, origin, positive dimensions, and frame";
     if (initialValue != OccupancyCell.Unknown && initialValue != OccupancyCell.Free
       && initialValue != OccupancyCell.Occupied) throw "OccupancyGrid2 initial value is invalid";
@@ -53,8 +53,8 @@ class OccupancyGrid2 {
   public function worldToCell(pose:Pose2):Null<GridCell2> {
     if (pose == null) throw "OccupancyGrid2 pose cannot be null";
     var local = pose.relativeTo(origin);
-    var x = Std.int(Math.floor(local.x / resolutionMeters));
-    var y = Std.int(Math.floor(local.y / resolutionMeters));
+    var x = Math.floor(local.x / resolutionMeters);
+    var y = Math.floor(local.y / resolutionMeters);
     return contains(x, y) ? new GridCell2(x, y) : null;
   }
 
@@ -62,10 +62,10 @@ class OccupancyGrid2 {
   public function occupiedWithin(x:Float, y:Float, radiusMeters:Float):Bool {
     var local = new Pose2(x, y).relativeTo(origin);
     var reach = radiusMeters + resolutionMeters * 0.5;
-    var minX = Std.int(Math.floor((local.x - reach) / resolutionMeters));
-    var maxX = Std.int(Math.floor((local.x + reach) / resolutionMeters));
-    var minY = Std.int(Math.floor((local.y - reach) / resolutionMeters));
-    var maxY = Std.int(Math.floor((local.y + reach) / resolutionMeters));
+    var minX = Math.floor((local.x - reach) / resolutionMeters);
+    var maxX = Math.floor((local.x + reach) / resolutionMeters);
+    var minY = Math.floor((local.y - reach) / resolutionMeters);
+    var maxY = Math.floor((local.y + reach) / resolutionMeters);
     for (cy in (minY < 0 ? 0 : minY)...(maxY
       >= height ? height : maxY + 1)) for (cx in (minX < 0 ? 0 : minX)...(maxX >= width ? width : maxX + 1)) {
       if (values[cy * width + cx] != OccupancyCell.Occupied) continue;

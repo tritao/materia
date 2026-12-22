@@ -193,7 +193,7 @@ class TimingPulley extends MachineComponent {
       return values.setToken("material", materialSpec());
     }
     return new ComponentValues().setToken("profile",
-      Std.string(this.beltProfile)).setInteger("teeth", this.teeth).setNumber("boreDiameter",
+      '${this.beltProfile}').setInteger("teeth", this.teeth).setNumber("boreDiameter",
       this.boreDiameter).setNumber("thickness",
       this.thickness).setToken("material",
       materialSpec());

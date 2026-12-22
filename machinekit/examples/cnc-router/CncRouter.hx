@@ -266,7 +266,7 @@ class YNutBracket extends MachineComponent {
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
     drawingNumber,
     materialSpec(),
-    Std.string(side)
+    '$side'
   ].join("|"), 1);
   override public function hasGeometry():Bool return true;
 
@@ -368,7 +368,7 @@ class YBeltBracket extends MachineComponent {
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
     drawingNumber,
     materialSpec(),
-    Std.string(side),
+    '$side',
     machinekit.component.ComponentNumberKey.encode(upperZ)
   ].join("|"), 1);
   override public function hasGeometry():Bool return true;

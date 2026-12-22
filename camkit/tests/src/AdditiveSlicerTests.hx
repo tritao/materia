@@ -45,11 +45,11 @@ class AdditiveSlicerTests {
       case DepositOff(_):
         depositing = false;
       case Feature(kind, _):
-        feature = Std.string(kind);
+        feature = '$kind';
       case Move(Cut, geometry, _, _, _):
         if (!depositing) continue;
         var length = GeometryTools.length(geometry);
-        var steps = Std.int(Math.max(1, Math.ceil(length / 0.0005)));
+        var steps = Math.max(1, Math.ceil(length / 0.0005)).toInt();
         for (step in 0...steps + 1) {
           var point = GeometryTools.pointAt(geometry, Math.min(length, length * step / steps));
           points.push({x: point.x, y: point.y, z: point.z, feature: feature});
@@ -145,7 +145,7 @@ class AdditiveSlicerTests {
     var speeds = new Map<String, Bool>();
     for (op in program.ops) switch op {
       case Move(Cut, _, speed, _, _):
-        speeds.set(Std.string(Math.round(speed * 1e6)), true);
+        speeds.set('${Math.round(speed * 1e6)}', true);
       case _:
     }
     check(speeds.exists("20000"), "the first layer prints at its own speed");
@@ -242,7 +242,7 @@ class AdditiveSlicerTests {
     var features = new Map<String, Int>();
     for (op in program.ops) switch op {
       case Feature(kind, _):
-        var name = Std.string(kind);
+        var name = '$kind';
         var seen:Int = features.exists(name) ? features.get(name) : 0;
         features.set(name, seen + 1);
       case _:

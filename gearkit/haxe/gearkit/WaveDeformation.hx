@@ -28,7 +28,7 @@ class WaveDeformation {
 
   /** Integral of w from 0 to x, x in [0, pi/2]. */
   function accumulated(x:Float):Float {
-    var k = Std.int(Math.min(TABLE - 1, Math.floor(x / step)));
+    var k = Math.min(TABLE - 1, Math.floor(x / step)).toInt();
     return nodes[k] + Quadrature.integrate(x -> cam.w(x), k * step, x, breaks, step);
   }
 

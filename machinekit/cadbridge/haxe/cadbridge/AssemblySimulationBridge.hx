@@ -423,7 +423,7 @@ class AssemblySimulationBridge {
         var component = [for (entry in definition.definitions) if (entry.id == occurrence.definition) entry][0];
         for (hull in materia.assembly.AssemblyPhysical.collisionPieces(id, component, part)) {
           var vertices:Array<Float> = [];
-          for (vertex in 0...Std.int(hull.length / 3)) {
+          for (vertex in 0...(hull.length / 3).toInt()) {
             var x = hull[vertex * 3], y = hull[vertex * 3 + 1], z = hull[vertex * 3 + 2];
             var point = AssemblyFrames.transformPoint(offset, x, y, z);
             vertices.push(point.x * scale);

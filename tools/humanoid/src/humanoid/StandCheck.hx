@@ -57,7 +57,7 @@ class StandCheck {
     runtime.submitTargets(hold, 1);
 
     var startHeight = pose.rootPosition[2], lowest = startHeight, worstTilt = 0.0;
-    var ticks = Std.int(Math.round(seconds / period));
+    var ticks = Math.round(seconds / period);
     for (tick in 0...ticks) {
       harness.step(Int64.ofInt(tick));
       var base = simulation.robotPose(0);
@@ -66,7 +66,7 @@ class StandCheck {
       var q = base.rotation;
       var upZ = 1.0 - 2.0 * (q[0] * q[0] + q[1] * q[1]);
       worstTilt = Math.max(worstTilt, Math.acos(Math.max(-1.0, Math.min(1.0, upZ))));
-      if ((tick + 1) % Std.int(Math.round(1.0 / period))
+      if ((tick + 1) % Math.round(1.0 / period)
         == 0) println('t=${(tick + 1) * period}: base height ${base.position[2]}, tilt so far $worstTilt rad');
     }
     var finalHeight = simulation.robotPose(0).position[2];

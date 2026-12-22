@@ -230,7 +230,7 @@ class FillGeometryNativeTests {
     var fullCover = ToolingBlock.placedBox({x: 0, y: -30, z: 45, width: 10, depth: 30, height: 2});
     var message = "";
     try CastingFillAnalysis.analyze("sloped-ceiling",
-      slope, 40, s, [], [{id: "cover", part: fullCover}]) catch (error:Dynamic) message = Std.string(error);
+      slope, 40, s, [], [{id: "cover", part: fullCover}]) catch (error:Dynamic) message = '$error';
     check(message.indexOf("Fill face has zero open area") >= 0,
       "overhead tooling that closes the last opening is rejected");
     fullCover.close();

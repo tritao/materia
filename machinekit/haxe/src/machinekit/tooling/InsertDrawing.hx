@@ -123,7 +123,7 @@ class InsertDrawing {
         + frame.x + "," + frame.y + "," + frame.z + " / " + requirement.route + " / stock or layer="
         + requirement.allowanceMm + " / finishing error allocation=" + (switch requirement.finishingProcessErrorMm {
           case Known(value):
-            Std.string(value);
+            '$value';
           case Unresolved(_):
             "pending";
         }) + " / foundation datum=" + requirement.datumReference);

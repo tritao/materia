@@ -122,7 +122,7 @@ class RackMountTravelChecks {
               var own = cache.box(m.component, F.identity()), radius = 0.0;
               for (x in [own.minX, own.maxX]) for (y in [own.minY, own.maxY]) radius = Math.max(radius,
                 Math.sqrt(x * x + y * y));
-              if (Std.isOfType(m.component, machinekit.transmission.HelicalPinion)) {
+              if ((m.component is machinekit.transmission.HelicalPinion)) {
                 var pinion:machinekit.transmission.HelicalPinion = cast m.component;
                 // The diagonal of a gear's square bounding box is not its tip
                 // radius. Prove containment of the actual lofted teeth instead.
@@ -196,7 +196,7 @@ class RackMountTravelChecks {
                   });
                   pivotEnclosed = true;
                 }
-              } else if (Std.isOfType(m.component, machinekit.motion.SteppedShaft)) {
+              } else if ((m.component is machinekit.motion.SteppedShaft)) {
                 // Preserve actual shoulders; a single max-radius cylinder would fill
                 // the gearbox's smaller bore with an imaginary shaft collar.
                 var shaft:machinekit.motion.SteppedShaft = cast m.component, segments:Array<Part> = [], z0 = 0.0;
@@ -362,7 +362,7 @@ class RackMountTravelChecks {
       status: failures.length
         == 0 ? "continuous sweep passes; declared fits and mesh have separate qualifications" : "FAIL"
     };
-    std.fs.Files.writeText('build/router-mount-implementation/travel-' + Std.int(bed) + '.json',
+    std.fs.Files.writeText('build/router-mount-implementation/travel-' + bed.toInt() + '.json',
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ")).unwrap();
     println('Mount continuous sweep '
       + bed + ': ' + proofs + ' certified pairs, ' + nativeCalls + ' distances, ' + failures.length + ' failures');

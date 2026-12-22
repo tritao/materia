@@ -88,7 +88,7 @@ class MillProject {
 
   /** A motor mount without a published weight shows its drawing's steel volume; every other part its own mass. */
   static function displayMass(component:MachineComponent):MassProperties {
-    if (!Std.isOfType(component, MotorMount) || cast(component, MotorMount).spec.massKg != null)
+    if (!(component is MotorMount) || cast(component, MotorMount).spec.massKg != null)
       return component.massProperties();
     var geometry = component.geometry(), props = geometry.massProperties();
     geometry.close();

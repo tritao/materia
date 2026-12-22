@@ -264,7 +264,7 @@ class BoardEnvelope {
           continue;
         }
         var step = s.radius > spec.chord ? 2 * Math.acos(1 - spec.chord / s.radius) : Math.PI / 4;
-        var n = Std.int(Math.max(1, Math.ceil(Math.abs(s.sweep) / step)));
+        var n = Math.max(1, Math.ceil(Math.abs(s.sweep) / step)).toInt();
         for (i in 0...n) {
           var a = s.startAngle + s.sweep * i / n;
           points.push({x: s.cx + s.radius * Math.cos(a), y: s.cy + s.radius * Math.sin(a)});
@@ -316,8 +316,8 @@ class BoardEnvelope {
         var far = dir > 0 ? b.maxZ - surface : surface - b.minZ;
         if (far <= 0 || near >= spec.reach) continue;
         var part = posed.posed(component, pose);
-        var first = Std.int(Math.max(1, Math.ceil(Math.max(near, 0) / spec.step)));
-        var last = Std.int(Math.floor(Math.min(far, spec.reach) / spec.step));
+        var first = Math.max(1, Math.ceil(Math.max(near, 0) / spec.step)).toInt();
+        var last = Math.floor(Math.min(far, spec.reach) / spec.step);
         for (k in first...last + 1) {
           var cut = PlanarRegion.section(part.shape, surface + dir * k * spec.step);
           // Only material over the board itself: a wall around it or a post in a notch leaves the board all its room.

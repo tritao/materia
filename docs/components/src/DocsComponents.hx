@@ -69,7 +69,7 @@ class DocsComponents {
           family: family(type.id),
           category: registry.category(type.id),
           kind: registry.kind(type.id),
-          error: Std.string(error)
+          error: '$error'
         });
       }
     }
@@ -125,7 +125,7 @@ class DocsComponents {
       description: component.description,
       parameters: parameters,
       connectors: [for (connector in component.connectors()) {
-        name: connector.name, role: Std.string(connector.role)
+        name: connector.name, role: '${connector.role}'
       }],
       bom: {
         partNumber: component.bom.partNumber,
@@ -138,7 +138,7 @@ class DocsComponents {
     if (catalogs.length > 0) entry.catalogs = catalogs;
     try {
       var mass = component.massProperties();
-      entry.mass = {kg: round(mass.mass), source: Std.string(mass.source)};
+      entry.mass = {kg: round(mass.mass), source: '${mass.source}'};
     } catch (_:Dynamic) {}
     var model:Null<Bytes> = null;
     if (component.hasGeometry()) {
@@ -221,8 +221,8 @@ class DocsComponents {
           var row:Dynamic = {
             designation: designation,
             source: metadata.source,
-            dimensions: Std.string(metadata.dimensionKind),
-            conformance: Std.string(metadata.conformance)
+            dimensions: '${metadata.dimensionKind}',
+            conformance: '${metadata.conformance}'
           };
           if (metadata.standard != null) row.standard = metadata.standard;
           if (metadata.verifiedFields != null) row.verified = metadata.verifiedFields;
@@ -331,7 +331,7 @@ class DocsComponents {
     model.triangles(turn(outsidePoints, 0.001),
       turn(outsideNormals, 1),
       null,
-      [for (index in 0...Std.int(outsidePoints.length / 3)) index],
+      [for (index in 0...(outsidePoints.length / 3).toInt()) index],
       surface);
     // Edges contrast with the part, as in the editor: dark on light surfaces, light on dark ones.
     var edge = [for (channel in ViewportLook.edgeColor(visual.baseColor)) srgbToLinear(channel)];
@@ -360,7 +360,7 @@ class DocsComponents {
     return {theta: THETA, phi: phi, environment: '/components/environment/${environmentName(phi)}'};
   }
 
-  static function environmentName(phi:Float):String return 'studio-${Std.int(phi)}.hdr';
+  static function environmentName(phi:Float):String return 'studio-${phi.toInt()}.hdr';
 
   /** Six decimals; through `fround` (a Float), since `Math.round` returns an Int that large values overflow. */
   static function round(value:Float):Float return Math.fround(value * 1e6) / 1e6;

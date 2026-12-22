@@ -265,7 +265,7 @@ class ScrewHardwareTests {
       ownedProcess.prepare();
       await(ownedProcess.ready, "Owner explicit reprepare failed");
       check(owner.reading().speed == 0, "Owner reprepare does not replay start");
-    } catch (error:Dynamic) failure = Std.string(error);
+    } catch (error:Dynamic) failure = '$error';
     owner.close();
     if (failure != null) throw failure;
     check(!owner.ready(), "Closed owner is never ready");
@@ -285,7 +285,7 @@ class ScrewHardwareTests {
     var timeout = "";
     try {
       var invalid = OpenProtocolClient.connect("", 0, -1);
-    } catch (error:Dynamic) timeout = Std.string(error);
+    } catch (error:Dynamic) timeout = '$error';
     check(timeout.indexOf("response timeout") >= 0, "Invalid response timeout is rejected before the TCP constructor");
     var blueprint = new RobotRuntimeBlueprint(1, 1, 2);
     blueprint.addJoint(new RobotRuntimeJointBlueprint(0,
@@ -351,7 +351,7 @@ class ScrewHardwareTests {
           {start: "start", direction: "reverse", program: "vacuum", vacuum: "program"},
           1);
       });
-    } catch (error:Dynamic) failure = Std.string(error);
+    } catch (error:Dynamic) failure = '$error';
     binding.close();
     runtime.dispose();
     if (failure != null) throw failure;

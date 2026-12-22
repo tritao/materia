@@ -121,8 +121,8 @@ class WeldPathProgram {
         new WeldPathProgress(WaitingForArc, start);
       case Dwell(_):
         var welded = false;
-        for (block in 0...Std.int(Math.min(compiled.blocks.length,
-          current.block + 1))) for (op in compiled.blocks[block].opIndices) {
+        for (block in 0...Math.min(compiled.blocks.length,
+          current.block + 1).toInt()) for (op in compiled.blocks[block].opIndices) {
           var index = sectionOps.indexOf(op);
           if (index >= 0 && phases[index] == Weld) welded = true;
         }
@@ -185,7 +185,7 @@ class WeldPathProgram {
     var sectionOps = this.sectionOps.copy(), phases = this.phases.copy(), channel = channels.wireSpeed;
     // Cartesian corner paths retain drive-limited timing; redundant serial
     // paths must already sustain the process feed after drive-aware refinement.
-    var fixedProcessFeed = !Std.isOfType(motionkit.robot.BranchIk.of(group), motionkit.robot.CartesianAnalyticIk);
+    var fixedProcessFeed = !(motionkit.robot.BranchIk.of(group) is motionkit.robot.CartesianAnalyticIk);
     execution.requireFeasiblePath = op -> {
       var section = sectionOps.indexOf(op);
       return fixedProcessFeed && section >= 0 && phases[section] == Weld;
@@ -215,7 +215,7 @@ class WeldPathProgram {
         rows.push(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("op", std.json.JsonValue.Integer(std.Int64.ofInt(block.opIndices[i]))),
           new std.json.JsonField("phase",
-            std.json.JsonValue.Text(section < 0 ? "entry/dwell" : Std.string(phases[section]))),
+            std.json.JsonValue.Text(section < 0 ? "entry/dwell" : '${phases[section]}')),
           new std.json.JsonField("lengthMetres", std.json.JsonValue.Number(block.pathLengths[i])),
           new std.json.JsonField("durationSeconds", std.json.JsonValue.Number(block.plans[i].durationSeconds))
         ])));

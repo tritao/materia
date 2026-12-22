@@ -41,7 +41,7 @@ class SheetFeatureTypes {
 
   /** A sheet feature dependency of the expected class, or a named error. */
   public static function sheetSource(context:FeatureCodecContext, id:Int, what:String):SheetFeature {
-    var source = Std.downcast(context.feature(id), SheetFeature);
+    var source = (cast SheetFeature:Class<SheetFeature>).downcast(context.feature(id));
     if (source == null) throw new ParametricError('$what source must be a sheet feature');
     return source;
   }
@@ -156,7 +156,7 @@ private class SheetBaseCodec extends SheetCodec {
   override public function type():String return "sheet-base";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
-    var base = Std.downcast(feature, SheetBaseFeature);
+    var base = (cast SheetBaseFeature:Class<SheetBaseFeature>).downcast(feature);
     if (base == null) throw new ParametricError("sheet-base has the wrong feature class");
     var data:SheetBaseRecord = {
       source: context.featureId(base.source),
@@ -173,7 +173,7 @@ private class SheetBaseCodec extends SheetCodec {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
-    var source = Std.downcast(context.feature(data.source), ConstrainedSketchFeature);
+    var source = (cast ConstrainedSketchFeature:Class<ConstrainedSketchFeature>).downcast(context.feature(data.source));
     if (source == null) throw new ParametricError("sheet base source must be a constrained sketch");
     return new SheetBaseFeature(source,
       SheetFeatureTypes.decodeStock(data.material, data.thickness),
@@ -188,13 +188,13 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
   override public function type():String return "sheet-edge-flange";
 
   override public function ownedReferences(feature:Feature):Array<TopologyReference> {
-    var flange = Std.downcast(feature, SheetEdgeFeature);
+    var flange = (cast SheetEdgeFeature:Class<SheetEdgeFeature>).downcast(feature);
     if (flange == null) throw new ParametricError("sheet edge feature has the wrong feature class");
     return flange.faceReferences();
   }
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
-    var flange = Std.downcast(feature, SheetEdgeFlangeFeature);
+    var flange = (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(feature);
     if (flange == null) throw new ParametricError("sheet-edge-flange has the wrong feature class");
     var data:SheetFlangeRecord = {
       source: context.featureId(flange.source),
@@ -254,13 +254,13 @@ private class SheetHemCodec extends SheetCodec {
   override public function type():String return "sheet-hem";
 
   override public function ownedReferences(feature:Feature):Array<TopologyReference> {
-    var hem = Std.downcast(feature, SheetEdgeFeature);
+    var hem = (cast SheetEdgeFeature:Class<SheetEdgeFeature>).downcast(feature);
     if (hem == null) throw new ParametricError("sheet edge feature has the wrong feature class");
     return hem.faceReferences();
   }
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
-    var hem = Std.downcast(feature, SheetHemFeature);
+    var hem = (cast SheetHemFeature:Class<SheetHemFeature>).downcast(feature);
     if (hem == null) throw new ParametricError("sheet-hem has the wrong feature class");
     var data:SheetHemRecord = {
       source: context.featureId(hem.source),
@@ -298,7 +298,7 @@ private class SheetRipCodec extends SheetCodec {
   override public function type():String return "sheet-rip";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
-    var rip = Std.downcast(feature, SheetRipFeature);
+    var rip = (cast SheetRipFeature:Class<SheetRipFeature>).downcast(feature);
     if (rip == null) throw new ParametricError("sheet-rip has the wrong feature class");
     var data:SheetRipRecord = {source: context.featureId(rip.source), bend: rip.bend};
     return SheetFeatureTypes.payload(JsonWire.encode(data));
@@ -319,7 +319,7 @@ private class SheetCornerCodec extends SheetCodec {
   override public function type():String return "sheet-corner";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
-    var corner = Std.downcast(feature, SheetCornerFeature);
+    var corner = (cast SheetCornerFeature:Class<SheetCornerFeature>).downcast(feature);
     if (corner == null) throw new ParametricError("sheet-corner has the wrong feature class");
     var data:SheetCornerRecord = {
       source: context.featureId(corner.source),
@@ -358,7 +358,7 @@ private class SheetCutCodec extends SheetCodec {
   override public function type():String return "sheet-cut";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
-    var cut = Std.downcast(feature, SheetCutFeature);
+    var cut = (cast SheetCutFeature:Class<SheetCutFeature>).downcast(feature);
     if (cut == null) throw new ParametricError("sheet-cut has the wrong feature class");
     var data:SheetCutRecord = {
       source: context.featureId(cut.source),
@@ -374,8 +374,9 @@ private class SheetCutCodec extends SheetCodec {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
-    var source = Std.downcast(context.feature(data.source), SheetFeature);
-    var profile = Std.downcast(context.feature(data.profile), ConstrainedSketchFeature);
+    var source = (cast SheetFeature:Class<SheetFeature>).downcast(context.feature(data.source));
+    var profile =
+      (cast ConstrainedSketchFeature:Class<ConstrainedSketchFeature>).downcast(context.feature(data.profile));
     if (source == null
       || profile == null) throw new ParametricError("sheet cut requires a sheet source and constrained sketch");
     return new SheetCutFeature(source, profile, data.wall, data.side);
@@ -388,7 +389,7 @@ private class SheetHolesCodec extends SheetCodec {
   override public function type():String return "sheet-holes";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
-    var drilled = Std.downcast(feature, SheetHolesFeature);
+    var drilled = (cast SheetHolesFeature:Class<SheetHolesFeature>).downcast(feature);
     if (drilled == null) throw new ParametricError("sheet-holes has the wrong feature class");
     var specs:Array<cadkit.parametric.HoleSpec> = drilled.holes;
     return {source: context.featureId(drilled.source), holes: DocumentCodec.parseJson(JsonWire.encode(specs))};
@@ -400,7 +401,7 @@ private class SheetHolesCodec extends SheetCodec {
         case Ok(value): value;
         case Err(error): throw new WireFailure(error);
       };
-    return new SheetHolesFeature(SheetFeatureTypes.sheetSource(context, Std.int(context.number(data, "source")),
+    return new SheetHolesFeature(SheetFeatureTypes.sheetSource(context, context.number(data, "source").toInt(),
       "holes"), specs);
   }
 

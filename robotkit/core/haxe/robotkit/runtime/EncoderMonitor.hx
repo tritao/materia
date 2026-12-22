@@ -55,7 +55,7 @@ class EncoderFinding {
       : '$where: ${motor == "" ? "joint" : "motor " + motor} is ${format(error)} off its command, bound ${format(bound)}';
   }
 
-  static function format(value:Float):String return Std.string(Math.round(value * 1e6) / 1e6);
+  static function format(value:Float):String return '${Math.round(value * 1e6) / 1e6}';
 
   public function toString():String return '$kind: ' + describe();
 }
@@ -129,7 +129,7 @@ class EncoderMonitor {
   function defaultBound(encoder:Encoder, motor:Null<Actuator>):Float {
     if (motor != null) {
       var drive = motor.drive;
-      if (drive != null && Std.isOfType(drive, StepperDrive)) {
+      if (drive != null && (drive is StepperDrive)) {
         // A step of the rotor is 2 pi / full steps radians of the actuator, which the transmission scales to the joint.
         var ratio = switch motor.transmission {
           case SimpleTransmission(_, ratio, _):
@@ -163,9 +163,9 @@ class EncoderMonitor {
       faulted[index] = true;
       var encoder = readings[index].encoder;
       var drive = motor.drive;
-      var stepper = drive != null && Std.isOfType(drive, StepperDrive);
+      var stepper = drive != null && (drive is StepperDrive);
       var steps = 0.0;
-      if (drive != null && Std.isOfType(drive, StepperDrive)) {
+      if (drive != null && (drive is StepperDrive)) {
         var ratio = switch motor.transmission {
           case SimpleTransmission(_, ratio, _):
             Math.abs(ratio);

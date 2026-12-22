@@ -18,7 +18,7 @@ class JointSwitchFrame {
     capturesEdges = frame.values.length == 4;
     active = frame.values.get(0) == 1.0;
     closingEdgePosition = frame.values.length == 4 && frame.values.get(1) == 1.0 ? frame.values.get(2) : null;
-    closingEdges = frame.values.length == 4 ? Std.int(frame.values.get(3)) : 0;
+    closingEdges = frame.values.length == 4 ? frame.values.get(3).toInt() : 0;
   }
 
   /** Legacy digital-only frames carry no capture. Extended payload: active, valid, position, count. */
@@ -28,7 +28,7 @@ class JointSwitchFrame {
     if (values[0] != 0.0 && values[0] != 1.0) return false;
     if (values.length == 1) return true;
     if ((values[1] != 0.0 && values[1] != 1.0)
-      || values[3] < 0.0 || values[3] > 2147483647.0 || values[3] != Std.int(values[3])) return false;
+      || values[3] < 0.0 || values[3] > 2147483647.0 || values[3] != values[3].toInt()) return false;
     return values[1] == 1.0 ? values[3] > 0.0 : values[3] == 0.0 && values[2] == 0.0;
   }
 }

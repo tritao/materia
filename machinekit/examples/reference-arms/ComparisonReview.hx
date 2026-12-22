@@ -90,7 +90,7 @@ class ComparisonReview {
       sourceFingerprint: sourceHash,
       samples: samples,
       planningWindows: windows,
-      jointOrder: [for (j in arm.group.jointIds) Std.string(j)],
+      jointOrder: [for (j in arm.group.jointIds) '$j'],
       maxPositionError: maxPosition,
       maxOrientationError: maxAngle,
       maxJointJump: maxJump,
@@ -204,7 +204,7 @@ class ComparisonReview {
         check(part.vertices.length == part.vertexCount * 24 && merged.vertices.length == merged.vertexCount * 24,
           "Unexpected mesh stream size for " + part.id);
         check(part.vertexCount > 0, "Empty source geometry " + part.id);
-        for (vertex in [0, Std.int(part.vertexCount / 2), part.vertexCount - 1]) for (axis in 0...3)
+        for (vertex in [0, (part.vertexCount / 2).toInt(), part.vertexCount - 1]) for (axis in 0...3)
           check(Math.abs(merged.vertices.getDouble(vertex
           * 24 + axis * 8) - part.vertices.getDouble(vertex * 24 + axis * 8) * source.metresPerUnit) < 1e-10,
           "Merged mesh scale");

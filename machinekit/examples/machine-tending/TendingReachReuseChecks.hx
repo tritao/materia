@@ -95,7 +95,7 @@ class TendingReachReuseChecks {
     var caught = false;
     try TendingReach.revalidate(new EnclosedBenchMill(),
       TendingCyclePlan.bearingBlocks(), proposal) catch (error:Dynamic) {
-      var message = Std.string(error);
+      var message = '$error';
       if (message.indexOf("Saved reach cannot be reused:") < 0 || message.indexOf(reason) < 0) throw error;
       caught = true;
     }

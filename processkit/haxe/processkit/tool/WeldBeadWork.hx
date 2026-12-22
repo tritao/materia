@@ -44,7 +44,7 @@ class WeldBeadWork implements WeldWork {
   public function distance(x:Float, y:Float, z:Float):Float {
     var local = pose().inverse().transformPoint(x, y, z).toArray();
     var along = progress(local);
-    var nearest = Std.int(Math.max(0, Math.min(bead.count - 1, Math.floor(along / WeldBead.BIN))));
+    var nearest = Math.max(0, Math.min(bead.count - 1, Math.floor(along / WeldBead.BIN))).toInt();
     var result = Math.POSITIVE_INFINITY;
     result = stationDistance(nearest, local, along, result);
     for (offset in 1...bead.count) {

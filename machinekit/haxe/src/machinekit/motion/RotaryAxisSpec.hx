@@ -57,7 +57,7 @@ class RotaryAxisSpec {
   public function signature():String return materia.project.CanonicalJson.digest(report());
   public function report():Array<{name:String,
     value:Float, unit:String, basis:String, reason:String}> return [for (row in all()) {
-      name: row.name, value: row.value, unit: row.unit, basis: Std.string(row.basis), reason: row.reason
+      name: row.name, value: row.value, unit: row.unit, basis: '${row.basis}', reason: row.reason
     }];
   public function values():ComponentValues return data.copy();
   public static function parameters():Array<ComponentParameter> {
@@ -66,7 +66,7 @@ class RotaryAxisSpec {
       out.push(P.quantity(row.name, row.value, row.unit));
       out.push(P.choice(row.name + "Basis",
         ["Catalog", "Measured", "Assumed", "Derived", "Stated"],
-        Std.string(row.basis)));
+        '${row.basis}'));
       out.push(P.text(row.name + "Reason", row.reason));
     }
     return out;

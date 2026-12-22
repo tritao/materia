@@ -50,7 +50,7 @@ class HobbingStock {
     hob = new HobDesign(ConjugateRack.of(spec.profile()), config.starts, config.outside, config.gashes);
     stock = RingStock.fromGearBlank(spec, config.wall, config.radialStep, config.axialStep);
     stock.setThreads(1);
-    var span = Std.int(Math.ceil(config.length / (2 * hob.axialPitch))) + 2;
+    var span = Math.ceil(config.length / (2 * hob.axialPitch)) + 2;
     sweep = new HobbingSweep(hob, -span, span, config.tolerance);
     var distance = spec.pitchRadius() + hob.pitchDiameter / 2;
     var half = Math.acos(Math.max(-1,
@@ -116,7 +116,7 @@ class HobbingStock {
       if (diagnostic) measurement.warnings
         .push("Coarse app diagnostic: profile inspected from pitch to tip only; full active profile unchecked");
     } catch (e:Dynamic) {
-      measurementFailure = Std.string(e);
+      measurementFailure = '$e';
     }
     var m = measurement;
     report =
@@ -130,7 +130,7 @@ class HobbingStock {
     if (m == null) report += '\nInspection incomplete: ' + measurementFailure;
     else {
       report +=
-        '\nCandidate grade ${m.overallGrade==null?"worse than 11 / incomplete":Std.string(m.overallGrade)}; ISO class ${m.isoClass==null?"not qualified":Std.string(m.isoClass)}\n'
+        '\nCandidate grade ${m.overallGrade==null?"worse than 11 / incomplete":("" + m.overallGrade)}; ISO class ${m.isoClass==null?"not qualified":("" + m.isoClass)}\n'
         + m.warnings.concat(m.extrapolation).join("\n");
       for (trace in m.profiles.slice(0,
         2)) report += '\nProfile tooth ${trace.tooth} flank ${trace.flank} [um]: ' + traceText(trace);
@@ -140,10 +140,10 @@ class HobbingStock {
   }
   static function traceText(trace:GearTrace):String {
     var values:Array<String> = [];
-    var stride = Std.int(Math.max(1, Math.floor(trace.filtered.length / 16)));
+    var stride = Math.max(1, Math.floor(trace.filtered.length / 16)).toInt();
     var i = 0;
     while (i < trace.filtered.length) {
-      values.push(Std.string(Math.round(trace.filtered[i] * 1000) / 1000));
+      values.push('${Math.round(trace.filtered[i] * 1000) / 1000}');
       i += stride;
     }
     return values.join(" ");

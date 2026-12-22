@@ -16,7 +16,7 @@ import spatialkit.Transform3;
 
 /** Independent backend calibration and exact-CAD audit of one reported cable/arm clash. */
 class TendingElectricCollisionAudit {
-  static function value(v:Dynamic):Float return Std.parseFloat(Std.string(v));
+  static function value(v:Dynamic):Float return Std.parseFloat('$v');
   static function field(v:Dynamic, k:String):Float return value(Reflect.field(v, k));
   static function frame(v:Dynamic):AssemblyFrame return {
     x: field(v, "x"),
@@ -101,12 +101,12 @@ class TendingElectricCollisionAudit {
     var chosen:Dynamic = null, toolName = "", armName = "", reportedDistance = 0.0;
     for (row in rows) {
       if (chosen != null) break;
-      if (Std.string(Reflect.field(row, "profile")) != "tending-top-entry") continue;
+      if ('${Reflect.field(row, "profile")}' != "tending-top-entry") continue;
       var q:Array<Dynamic> = cast Reflect.field(row, "q");
       if (q.length != 6) continue;
       var hits:Array<Dynamic> = cast Reflect.field(row, "hits");
       for (hit in hits) {
-        var first = Std.string(Reflect.field(hit, "first")), second = Std.string(Reflect.field(hit, "second"));
+        var first = '${Reflect.field(hit, "first")}', second = '${Reflect.field(hit, "second")}';
         var tool = first.startsWith("tool/") ? first : second;
         var arm = first.startsWith("arm/") ? first : second;
         if (tool.indexOf("electrical-cable") < 0 || !arm.startsWith("arm/link")) continue;

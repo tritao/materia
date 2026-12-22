@@ -200,7 +200,7 @@ import materia.assembly.AssemblyFrames as F;
           neighbours,
           resin,
           HobberSkeleton.reference().foundationDimensions("column"),
-          cover) catch (error:Dynamic) message = Std.string(error);
+          cover) catch (error:Dynamic) message = '$error';
         try machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(site,
           neighbours,
           resin,

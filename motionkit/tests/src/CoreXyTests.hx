@@ -79,8 +79,8 @@ class CoreXyTests extends MotionKitTestSupport {
     var b = machinekit.transmission.TimingBeltMesh.build(belt, belt.pitch * 0.25);
     check(a.positions.length > 1000 && a.indices.length > 1000, "the display belt has a tooth mesh");
     var different = a.positions.length != b.positions.length;
-    for (i in 0...Std.int(Math.min(a.positions.length,
-      b.positions.length))) if (Math.abs(a.positions[i] - b.positions[i]) > 1e-8) different = true;
+    for (i in 0...Math.min(a.positions.length,
+      b.positions.length).toInt()) if (Math.abs(a.positions[i] - b.positions[i]) > 1e-8) different = true;
     check(different, "the driving pulley's material phase moves the tooth mesh");
     var cycle = machinekit.transmission.TimingBeltMesh.build(belt, belt.pitch);
     check(cycle.positions.length == a.positions.length, "one tooth pitch preserves mesh topology");

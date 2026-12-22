@@ -286,7 +286,7 @@ class ComponentType {
         case Number(number):
           ComponentNumberKey.encode(number);
         case Integer(value):
-          Std.string(value);
+          '$value';
         case Boolean(value):
           value ? "true" : "false";
         case Token(value):

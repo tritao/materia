@@ -30,7 +30,7 @@ class SheetRouterFemExport {
     var beams:Array<Dynamic> = [], plates:Array<Dynamic> = [];
     for (member in machine.components()) {
       var pose = state.worldPose(member.id), material = MaterialLibrary.require(member.component.materialId);
-      if (Std.isOfType(member.component, RectTubeMember)) {
+      if ((member.component is RectTubeMember)) {
         var tube:RectTubeMember = cast member.component;
         beams.push({
           id: member.id,
@@ -44,18 +44,18 @@ class SheetRouterFemExport {
           densityKgPerMm3: material.physical.density / 1e9
         });
       }
-      if (selected.indexOf(member.id) >= 0 && Std.isOfType(member.component, GantryPlate)) {
+      if (selected.indexOf(member.id) >= 0 && (member.component is GantryPlate)) {
         var plate:GantryPlate = cast member.component;
         plates.push({
           id: member.id,
           widthMm: plate.width,
           depthMm: plate.depth,
           thicknessMm: plate.height,
-          ribDepthMm: Std.isOfType(plate, machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(plate,
+          ribDepthMm: (plate is machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(plate,
             machinekit.gantry.GantryParts.GantryStiffenedPlate).ribDepth : 0,
-          ribWidthMm: Std.isOfType(plate, machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(plate,
+          ribWidthMm: (plate is machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(plate,
             machinekit.gantry.GantryParts.GantryStiffenedPlate).ribWidth : 0,
-          ribThicknessMm: Std.isOfType(plate, machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(plate,
+          ribThicknessMm: (plate is machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(plate,
             machinekit.gantry.GantryParts.GantryStiffenedPlate).ribWall : 0,
           poseMm: pose,
           youngsMPa: modulus(material.physical.youngsModulusPa, member.component.materialSpec())
@@ -63,7 +63,7 @@ class SheetRouterFemExport {
       }
     }
     for (member in machine.base.frame.analysisMembers()) {
-      if (!Std.isOfType(member.profile, RectTube)) throw "Router FEM expects RHS base stock";
+      if (!(member.profile is RectTube)) throw "Router FEM expects RHS base stock";
       var profile:RectTube = cast member.profile;
       var direction = member.end.subtract(member.start).normalized(),
         side = member.reference.cross(direction).normalized();
@@ -81,7 +81,7 @@ class SheetRouterFemExport {
     }
     function blocks():Array<Dynamic> {
       var result:Array<Dynamic> = [];
-      for (member in machine.components()) if (Std.isOfType(member.component, machinekit.motion.LinearRailBlock)) {
+      for (member in machine.components()) if ((member.component is machinekit.motion.LinearRailBlock)) {
         var axis = member.id.startsWith("blockX") ? "x" : member.id.startsWith("blockY") ? "y" : "z";
         result.push({
           id: member.id,
@@ -174,7 +174,7 @@ class SheetRouterFemExport {
     if (root == null) root = "build/sheet-router-sr6";
     if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     for (length in [2600.0, 3150.0]) {
-      var result = packet(new SheetRouter(new SheetRouterSpec(length)), root + "/y" + Std.int(length));
+      var result = packet(new SheetRouter(new SheetRouterSpec(length)), root + "/y" + length.toInt());
       var parts:Array<Dynamic> = result.parts, beams:Array<Dynamic> = result.beams;
       println("SR5 packet: Y=" + length + "; " + parts.length + " components; " + beams.length + " stock members");
     }

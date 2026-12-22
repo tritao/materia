@@ -31,20 +31,20 @@ class FeaturePartEquivalence {
 
   /** The parts this machine designs itself. */
   static function designed(component:MachineComponent):Null<String> {
-    if (Std.isOfType(component, HobberMadePart)) return "made";
-    if (Std.isOfType(component, machinekit.structural.MineralCasting)) return "casting";
-    if (Std.isOfType(component, machinekit.structural.CastInsert)) return "cast-insert";
-    if (Std.isOfType(component, HobberCarriageRib)) return "rib";
-    if (Std.isOfType(component, HobberChipCover)) return "chip-cover";
-    if (Std.isOfType(component, HobberYPart)) return "y-part";
-    if (Std.isOfType(component, HobberZBellowsPart)) return "z-bellows";
+    if ((component is HobberMadePart)) return "made";
+    if ((component is machinekit.structural.MineralCasting)) return "casting";
+    if ((component is machinekit.structural.CastInsert)) return "cast-insert";
+    if ((component is HobberCarriageRib)) return "rib";
+    if ((component is HobberChipCover)) return "chip-cover";
+    if ((component is HobberYPart)) return "y-part";
+    if ((component is HobberZBellowsPart)) return "z-bellows";
     return null;
   }
 
   static function n(v:Float):String {
     if (!Math.isFinite(v)) throw "non-finite value in snapshot";
     var r = Math.fround(v * 1e6) / 1e6;
-    return Std.string(r == 0 ? 0.0 : r);
+    return '${r == 0 ? 0.0 : r}';
   }
 
   static function frame(prefix:String, f:AssemblyFrame):String {
@@ -84,7 +84,7 @@ class FeaturePartEquivalence {
       placed.close();
       var i = props.inertia;
       lines.push('part\t${member.id}\tkind=$kind pn=${token(bom.partNumber)} material=${token(bom.material)} '
-        + 'mass=${n(mass.mass)} source=${token(Std.string(mass.source))} volume=${n(props.volume)} area=${n(props.surfaceArea)} '
+        + 'mass=${n(mass.mass)} source=${token(("" + mass.source))} volume=${n(props.volume)} area=${n(props.surfaceArea)} '
         + 'cx=${n(props.centerOfMass.x)} cy=${n(props.centerOfMass.y)} cz=${n(props.centerOfMass.z)} '
         + 'ixx=${n(i.xx)} ixy=${n(i.xy)} ixz=${n(i.xz)} iyy=${n(i.yy)} iyz=${n(i.yz)} izz=${n(i.zz)} '
         + 'lo=${n(box.minX)} lo=${n(box.minY)} lo=${n(box.minZ)} hi=${n(box.maxX)} hi=${n(box.maxY)} hi=${n(box.maxZ)} faces=$faces');
@@ -95,7 +95,7 @@ class FeaturePartEquivalence {
           + (h.slotLength == null ? "" : ' slot=${n(h.slotLength)} ' + vector("slotAxis", pose, h.slotAxis)));
       for (b in c.fasteningFaces()) {
         var holes = b.holes == null ? "holes=-" : [for (h in b.holes) 'hole=${n(h.x)},${n(h.y)}'].join(" ");
-        lines.push('face\t${member.id}#${b.id}\trole=${token(Std.string(b.role))} w=${n(b.width)} h=${n(b.height)} '
+        lines.push('face\t${member.id}#${b.id}\trole=${token(("" + b.role))} w=${n(b.width)} h=${n(b.height)} '
           + frame("f", F.compose(pose, b.frame)) + " " + holes);
       }
       for (p in c.pinnedFaces())

@@ -219,10 +219,10 @@ class SketchProfile {
         curve.close();
       if (result != null)
         result.close();
-      if (Std.isOfType(error, ProfileError))
+      if ((error is ProfileError))
         throw error;
       throw new ProfileError("invalid", [for (region in regions) region.name],
-        "native region construction failed: " + Std.string(error));
+        "native region construction failed: " + '$error');
     }
   }
 
@@ -462,9 +462,9 @@ class SketchProfile {
         curve.close();
       if (result != null)
         result.close();
-      if (Std.isOfType(error, ProfileError))
+      if ((error is ProfileError))
         throw error;
-      throw new ProfileError("invalid", allIds(boundaries), "native profile construction failed: " + Std.string(error));
+      throw new ProfileError("invalid", allIds(boundaries), "native profile construction failed: " + '$error');
     }
   }
 
@@ -692,7 +692,7 @@ class SketchProfile {
   private static function arcSteps(radius:Float, sweep:Float, tolerance:Float):Int {
     var target = Math.max(tolerance, radius * 1e-4);
     var step = Math.pow(8 * target / Math.max(radius, 1e-12), 0.5);
-    return Std.int(Math.max(8, Math.min(512, Math.ceil(sweep / Math.max(step, 0.01)))));
+    return Math.max(8, Math.min(512, Math.ceil(sweep / Math.max(step, 0.01)))).toInt();
   }
 
   private static function arcPoint(center:Array<Float>, radius:Float, angle:Float):Array<Float> {

@@ -136,7 +136,7 @@ class ClearanceMotionEnvelope {
       gains:Array<Array<Float>>,
       link:Int,
       corners:Array<Float>):Array<Float> {
-    var points = [for (i in 0...Std.int(corners.length / 3)) new Vec3(corners[3 * i],
+    var points = [for (i in 0...(corners.length / 3).toInt()) new Vec3(corners[3 * i],
       corners[3 * i + 1],
       corners[3 * i + 2])],
       radius = 0.0;

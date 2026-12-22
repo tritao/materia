@@ -284,7 +284,7 @@ class WallFinishingScenarioTests {
       // gets the same simulated-time budget to converge (the MuJoCo run
       // uses a smaller physicsTimestep, per the plan's `new SimulationHarness(0.01,
       // 2, 1)`, so it needs proportionally more ticks for the same 40s).
-      var maxNavSteps = Std.int(40.0 / timestep);
+      var maxNavSteps = (40.0 / timestep).toInt();
       while ((switch (status) {
         case SkillStatus.Running: true;
         default: false;
@@ -307,7 +307,7 @@ class WallFinishingScenarioTests {
         localization.update(latestSnapshot);
         stopSteps++;
       } while (latestSnapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY
-        && stopSteps < Std.int(2.0 / timestep));
+        && stopSteps < (2.0 / timestep).toInt());
       check(latestSnapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
         "Base stop finishes before the patch plan");
 
@@ -382,7 +382,7 @@ class WallFinishingScenarioTests {
       var timedEventsChecked = 0;
       var executeTicks = 0;
       var held = false, resumed = false, holdTicks = 0, paintedWhileHeld = false;
-      while (planRunner.running() && executeTicks < Std.int(180.0 / timestep)) {
+      while (planRunner.running() && executeTicks < (180.0 / timestep).toInt()) {
         var snapshot = plant.step(Int64.ofInt(tick++));
         latestSnapshot = snapshot;
         localization.update(snapshot);

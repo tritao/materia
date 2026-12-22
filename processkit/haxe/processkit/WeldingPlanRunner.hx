@@ -94,7 +94,7 @@ class WeldPlanning {
       var compiled = program.compile(compiler, group, start, std.Int64.ofInt(1), clearance, configuration);
       compiled.dispose();
       return selected;
-    } catch (error:Dynamic) reasons.push('view roll $roll: ${Std.string(error)}');
+    } catch (error:Dynamic) reasons.push('view roll $roll: ${error}');
     throw 'No checked welding view: ${reasons.join("; ")}';
   }
 
@@ -295,7 +295,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
 
   /** Up to three rotary drivers nearest the tool; work-positioner joints are excluded. */
   public static function wristJointIndices(manipulator:robotkit.manipulation.KinematicGroup):Array<Int> {
-    var ids = [for (id in manipulator.jointIds()) Std.string(id)];
+    var ids = [for (id in manipulator.jointIds()) '$id'];
     var path = robotkit.manipulation.KinematicGroup.walk(manipulator.robot,
       manipulator.rootLink,
       manipulator.flangeLink);
@@ -304,7 +304,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     for (joint in path) {
       if (joint.type != robotkit.model.JointType.Revolute
         && joint.type != robotkit.model.JointType.Continuous) continue;
-      var index = ids.indexOf(Std.string(joint.id));
+      var index = ids.indexOf('${joint.id}');
       if (index < 0) continue;
       indices.push(index);
       if (indices.length == 3) break;
@@ -380,7 +380,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           == 0 ? directions[index] : directions[index].withAirClearance(clearanceDistance);
         ranked.push({problem: alternative, index: index, cost: Math.POSITIVE_INFINITY, resolution: 0.0,
           settled: false});
-      } catch (error:Dynamic) reasons.push(Std.string(error));
+      } catch (error:Dynamic) reasons.push('$error');
       if (ranked.length == 0) continue;
       // Keep the physical jump limit. Each direction densifies on its own,
       // and only while a jump or sweep disconnects its sparse ladder: a
@@ -395,7 +395,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           direction.settled = Math.isFinite(coarse.cost) || coarse.unreachable;
         } catch (error:Dynamic) {
           direction.cost = Math.POSITIVE_INFINITY;
-          reasons.push(Std.string(error));
+          reasons.push('$error');
         }
       }
       var resolutions = [0.02, 0.01, 0.005, 0.0025, WeldPathPlanner.STEP];
@@ -434,13 +434,13 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           }
           if (!auditDirections) break;
         } catch (error:Dynamic) {
-          reasons.push(Std.string(error));
+          reasons.push('$error');
           if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
             == "1") println("PROCESS_PATH_ALTERNATIVE_REJECTED "
             + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
               new std.json.JsonField("reversed", std.json.JsonValue.Bool(direction.index == 1)),
               new std.json.JsonField("airClearance", std.json.JsonValue.Number(clearanceDistance)),
-              new std.json.JsonField("reason", std.json.JsonValue.Text(Std.string(error)))
+              new std.json.JsonField("reason", std.json.JsonValue.Text('$error'))
             ]))));
         }
       }
@@ -599,7 +599,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         sampling:motionkit.robot.CandidateProblem.CandidateSamplingOptions
       } {
     var solver = cast(compiler.solver, ManipulatorKinematics), group = solver.manipulator;
-    var cartesian = Std.isOfType(motionkit.robot.BranchIk.of(group), motionkit.robot.CartesianAnalyticIk);
+    var cartesian = (motionkit.robot.BranchIk.of(group) is motionkit.robot.CartesianAnalyticIk);
     var request = problem.request(start,
       compiler.ikTolerance,
       compiler.perJointMaxJump,
@@ -757,7 +757,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           else if (waiting > CLEAR_TIMEOUT) fail('the welder did not clear: ${WeldSensor.faultMessage(reading.fault)}');
       }
     } catch (error:Dynamic) {
-      fail(Std.string(error));
+      fail('$error');
     }
   }
 
@@ -911,7 +911,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         travelA:Vec3,
         travelB:Vec3,
         style:Int):Void {
-      var steps = Std.int(Math.max(1.0, Math.ceil(angle * (s1 - s0) / TURN_STEP)));
+      var steps = Math.max(1.0, Math.ceil(angle * (s1 - s0) / TURN_STEP)).toInt();
       for (step in 0...steps) {
         var f0 = step / steps, f1 = (step + 1) / steps;
         line(from.add(to.sub(from).scale(f0)),

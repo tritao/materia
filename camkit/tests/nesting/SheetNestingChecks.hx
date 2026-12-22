@@ -269,7 +269,7 @@ class SheetNestingChecks {
         "cabinet rectangles are no worse than guillotine candidate");
       check(a.plans.length == 1 && a.utilisation > 0.75, "cabinet set fills one sheet with useful material yield");
       CamSheetNester.validateBatch(a, [s]);
-      saveLayout(a, s, 'cabinet-${Std.int(length)}');
+      saveLayout(a, s, 'cabinet-${length.toInt()}');
       var projectJson = std.json.Json.parse(encodedA).unwrap().field("project");
       var plansJson = projectJson == null ? null : projectJson.field("plans");
       var reqsJson = projectJson == null ? null : projectJson.field("requirements");

@@ -215,7 +215,7 @@ class BenchMillGuideLoads {
           if (!overloadRejected) {
             try {
               var unused = support.requireCapacity(wrench, 1, SAFETY_FACTOR);
-            } catch (error:Dynamic) overloadRejected = Std.string(error).indexOf("static capacity exceeded") >= 0;
+            } catch (error:Dynamic) overloadRejected = '$error'.indexOf("static capacity exceeded") >= 0;
           }
         }
       }

@@ -38,7 +38,7 @@ class ToolLayoutTests {
     if (dieHulls == null || dieHulls.hulls.length < 2) throw "Die simulation needs separate convex material pieces";
     for (hull in dieHulls.hulls) {
       // The groove centre one millimetre below the shoulders must remain empty.
-      var count = Std.int(hull.length / 6);
+      var count = (hull.length / 6).toInt();
       var positive = false, negative = false;
       for (i in 0...count) {
         var next = (i + 1) % count;

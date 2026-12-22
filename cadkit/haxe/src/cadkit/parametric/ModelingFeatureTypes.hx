@@ -86,7 +86,7 @@ private class LoftCodec extends ModelingCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new LoftFeature([for (id in context.array(data, "sections")) context.feature(Std.int(id))],
+    return new LoftFeature([for (id in context.array(data, "sections")) context.feature((cast id:Float).toInt())],
       context.boolean(data, "ruled"));
 }
 

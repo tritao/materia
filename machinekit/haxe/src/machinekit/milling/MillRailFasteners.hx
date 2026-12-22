@@ -31,7 +31,7 @@ class MillRailFasteners {
       var target = prefix + "/" + location.id;
       for (requirement in manufacturing.mountingRequirements) {
         var part = members.get(requirement.componentPath);
-        if (!Std.isOfType(part, LinearRail)) throw "Source mounting rail is absent: " + requirement.componentPath;
+        if (!(part is LinearRail)) throw "Source mounting rail is absent: " + requirement.componentPath;
         var rail:LinearRail = cast part;
         var pathParts = requirement.componentPath.split("/");
         var localId = pathParts[pathParts.length - 1];

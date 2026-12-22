@@ -73,8 +73,8 @@ class HexNut extends MachineComponent {
         diameter: thread.majorDiameter,
         pitch: thread.pitch,
         starts: thread.starts,
-        hand: Std.string(thread.hand),
-        profile: Std.string(thread.profile),
+        hand: '${thread.hand}',
+        profile: '${thread.profile}',
         tolerance: thread.toleranceClass
       }
     }) : designation, 'Hex nut ${spec.size}', "steel 8", codeOnly);

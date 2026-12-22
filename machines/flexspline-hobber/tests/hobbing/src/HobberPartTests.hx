@@ -56,10 +56,10 @@ class HobberPartTests {
       if (role != "Xrear") {
         var form = sheetRoute.sheet;
         if (form == null) throw "missing formed-sheet specification";
-        check(Std.string(sheetRoute.kind) == "FoldedSheet", "formed sheet route " + role);
+        check('${sheetRoute.kind}' == "FoldedSheet", "formed sheet route " + role);
         near(form.thickness, 2, 0, "shield sheet thickness");
         near(form.insideRadius, 2, 0, "shield bend radius");
-      } else check(Std.string(sheetRoute.kind) == "CutPlate", "rear lid remains flat cut plate");
+      } else check('${sheetRoute.kind}' == "CutPlate", "rear lid remains flat cut plate");
       check(!HobberChipCover.recipeType().materialEditable, "guard steel fixed for stated mass " + role);
       shape.close();
     }
@@ -124,7 +124,7 @@ class HobberPartTests {
       check(type.key(p.values()) == type.key(rebuilt.values()), 'recipe roundtrip ${p.designation}');
       check(p.bom.quantity == 1 && p.bom.material != null && p.bom.typeId == type.id, 'BOM ${p.designation}');
       var errors = PrecisionErrors.of(p), copyErrors = PrecisionErrors.of(rebuilt);
-      if (Std.isOfType(p, MineralCasting) || Std.isOfType(p, CastInsert)) check(errors == null && copyErrors == null,
+      if ((p is MineralCasting) || (p is CastInsert)) check(errors == null && copyErrors == null,
         "structural parts have no motion error assumptions");
       else check(errors != null && copyErrors != null && errors.describe() == copyErrors.describe(),
         'error bounds roundtrip ${p.designation}');
@@ -164,7 +164,7 @@ class HobberPartTests {
       "compact swivel bearing has a distinct BOM size");
     for (p in parts) {
       var metadata = EngineeringMetadata.of(p);
-      check(metadata != null || Std.isOfType(p, MineralCasting) || Std.isOfType(p, CastInsert),
+      check(metadata != null || (p is MineralCasting) || (p is CastInsert),
         "engineering provenance optional on structural parts and present on rated motion parts");
       if (metadata != null) {
         var rebuilt = p.componentType().create(p.values());
@@ -449,7 +449,7 @@ class HobberPartTests {
         check(shape.solidCount() == 1, 'single valid envelope ${p.designation}');
         var bounds = shape.shape.bounds();
         check(bounds.get_max().get_z() > bounds.get_min().get_z(), 'nondegenerate envelope ${p.designation}');
-        if (Std.isOfType(p, MineralCasting)) near(p.massProperties().mass,
+        if ((p is MineralCasting)) near(p.massProperties().mass,
           shape.volume() * 1e-9 * 2400,
           1e-9,
           "mineral cast uses declared reference density");
@@ -470,7 +470,7 @@ class HobberPartTests {
           0,
           1e-6,
           'housing seat clears ${m.id}');
-        if (Std.isOfType(assembly, HobSpindle)) for (i in 0...members.length) for (j in i + 1...members.length)
+        if ((assembly is HobSpindle)) for (i in 0...members.length) for (j in i + 1...members.length)
           near(cache.overlap(members[i].component, poses.get(members[i].id), members[j].component,
           poses.get(members[j].id)),
           0,

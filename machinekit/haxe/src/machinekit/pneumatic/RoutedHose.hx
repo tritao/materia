@@ -244,8 +244,8 @@ class RoutedHose extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    RoutedHose) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast RoutedHose:Class<RoutedHose>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setToken("stock",
@@ -255,7 +255,7 @@ class RoutedHose extends MachineComponent {
     outerDiameterMm).setNumber("innerDiameterMm",
     innerDiameterMm).setNumber("massPerMetreKg",
     massPerMetreKg).setToken("service",
-    Std.string(serviceKind)).setToken("material",
+    '$serviceKind').setToken("material",
     materialSpec());
 
   override public function hasGeometry():Bool return true;

@@ -329,7 +329,7 @@ class SketchEditor {
     dimensionError = "";
     var value = constraint.value;
     var shown = constraint.kind == "angle" ? value * 180.0 / Math.PI : value;
-    dimensionText = Std.string(Math.round(shown * 1000.0) / 1000.0);
+    dimensionText = '${Math.round(shown * 1000.0) / 1000.0}';
     dimensionFresh = true;
     return true;
   }
@@ -457,7 +457,7 @@ class SketchEditor {
       hud.reset();
       return true;
     }
-    if (!Std.isOfType(activeTool, SelectTool)) {
+    if (!(activeTool is SelectTool)) {
       activeTool = new SelectTool();
       return true;
     }

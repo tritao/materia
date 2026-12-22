@@ -44,8 +44,7 @@ class RobotProfileCodec {
   }
   public static function fromRecord(value:Dynamic):RobotProfile {
     var version:Dynamic = value == null ? null : Reflect.field(value, "schemaVersion");
-    if (!Std.isOfType(version,
-      Int) || version != RobotProfile.CURRENT_VERSION) throw "Unsupported RobotProfile schema version";
+    if (!(version is Int) || version != RobotProfile.CURRENT_VERSION) throw "Unsupported RobotProfile schema version";
     for (key in Reflect.fields(value)) if (key != "schemaVersion"
       && key != "mobileBase" && key != "forkMechanism") throw "Invalid RobotProfile field";
     var mobile = required(value, "mobileBase"), fork = required(value, "forkMechanism");
@@ -93,11 +92,11 @@ class RobotProfileCodec {
           positive(source, "maxSteeringAngle"));
       case "holonomic":
         var raw:Dynamic = required(source, "wheelJointIds");
-        if (!Std.isOfType(raw, Array)) throw "Invalid RobotProfile wheels";
+        if (!(raw is Array)) throw "Invalid RobotProfile wheels";
         var wheels:Array<String> = [];
         for (item in (cast raw:Array<Dynamic>)) {
-          if (!Std.isOfType(item,
-            String) || item.trim().length == 0 || wheels.contains(item)) throw "Invalid RobotProfile wheels";
+          if (!(item is String) || item.trim().length == 0
+            || wheels.contains(item)) throw "Invalid RobotProfile wheels";
           wheels.push(item);
         }
         if (wheels.length != 3) throw "Invalid RobotProfile wheels";
@@ -136,7 +135,7 @@ class RobotProfileCodec {
   }
   static function text(value:Dynamic, name:String):String {
     var result:Dynamic = required(value, name);
-    if (!Std.isOfType(result, String) || result.trim().length == 0) throw "Invalid RobotProfile field";
+    if (!(result is String) || result.trim().length == 0) throw "Invalid RobotProfile field";
     return result;
   }
   static function optionalText(value:Dynamic,
@@ -144,8 +143,8 @@ class RobotProfileCodec {
     name);
   static function positive(value:Dynamic, name:String):Float {
     var result:Dynamic = required(value, name);
-    if ((!Std.isOfType(result, Int) && !Std.isOfType(result,
-      Float)) || !Math.isFinite(result) || result <= 0.0) throw "Invalid RobotProfile value";
+    if ((!(result is Int) && !(result is Float)) || !Math.isFinite(result)
+      || result <= 0.0) throw "Invalid RobotProfile value";
     return result;
   }
   static function optionalPositive(value:Dynamic,

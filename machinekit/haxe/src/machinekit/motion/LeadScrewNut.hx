@@ -88,7 +88,7 @@ class LeadScrewNut extends MachineComponent {
       || (flanged && (!(boltRadius > bodyDia / 2 + screw.clearanceMedium / 2) || !(flangeDia / 2 > boltRadius
       + screw.clearanceMedium / 2)))) throw "Nut dimensions must leave material around its bore and mounting holes";
     var diameterText = Dimension.format(screwDiameter), leadText = Dimension.format(lead);
-    super('LEADNUT-${thread.designation}${flanged ? "" : "-BARREL"}${kind == AntiBacklash ? "" : "-" + Std.string(kind)}',
+    super('LEADNUT-${thread.designation}${flanged ? "" : "-BARREL"}${kind == AntiBacklash ? "" : "-" + ("" + kind)}',
       'Lead screw nut, ${thread.designation}, $leadText mm lead',
       "bronze");
     this.thread = thread;
@@ -106,15 +106,15 @@ class LeadScrewNut extends MachineComponent {
     this.kind = kind;
     explicitDimensions = dimensions != null;
     mountScrew = mountScrewSize;
-    if (Std.isExactType(this, LeadScrewNut)) {
+    if ((cast LeadScrewNut:Class<LeadScrewNut>).isExactInstance(this)) {
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
       if (dimensions != null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
-        machinekit.component.Procurement.ProcurementCodec.choice("family", Std.string(thread.family)),
+        machinekit.component.Procurement.ProcurementCodec.choice("family", '${thread.family}'),
         machinekit.component.Procurement.ProcurementCodec.requirement("screwDiameter", "mm", null, null, screwDiameter),
         machinekit.component.Procurement.ProcurementCodec.requirement("pitch", "mm", null, null, thread.pitch),
         machinekit.component.Procurement.ProcurementCodec.requirement("starts", "1", null, null, thread.starts),
-        machinekit.component.Procurement.ProcurementCodec.choice("hand", Std.string(thread.hand)),
-        machinekit.component.Procurement.ProcurementCodec.choice("kind", Std.string(kind)),
+        machinekit.component.Procurement.ProcurementCodec.choice("hand", '${thread.hand}'),
+        machinekit.component.Procurement.ProcurementCodec.choice("kind", '$kind'),
         machinekit.component.Procurement.ProcurementCodec.requirement("bodyDiameter", "mm", null, null,
           dimensions.bodyDiameter),
         machinekit.component.Procurement.ProcurementCodec.requirement("bodyLength", "mm", null, null,
@@ -353,14 +353,14 @@ class LeadScrewNut extends MachineComponent {
         ]));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    LeadScrewNut) && !explicitDimensions ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast LeadScrewNut:Class<LeadScrewNut>)
+    .isExactInstance(this) && !explicitDimensions ? recipeType() : null;
 
   override public function values():ComponentValues {
     return ComponentRecipeSupport.threadValues(this.thread).setInteger("boltCount",
       this.boltCount).setBoolean("flanged",
       flanged).setToken("kind",
-      Std.string(kind)).setToken("material",
+      '$kind').setToken("material",
       materialSpec());
   }
 

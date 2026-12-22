@@ -18,7 +18,7 @@ class ProcurementIntent implements ComponentFacet {
   public function describe():String return "procurement: " + ProcurementCodec.document(value).kind;
   public static function of(component:MachineComponent):Null<ProcurementIntent> {
     var result:Null<ProcurementIntent> = null;
-    for (facet in component.facets()) if (Std.isOfType(facet, ProcurementIntent)) {
+    for (facet in component.facets()) if ((facet is ProcurementIntent)) {
       if (result != null) throw 'Duplicate procurement intent on "${component.designation}"';
       result = cast facet;
     }

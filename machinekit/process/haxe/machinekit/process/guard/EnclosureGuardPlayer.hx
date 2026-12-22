@@ -214,8 +214,8 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     if (nextOutput.fault != None && nextOutput.fault != previousFault
       && (#if wasm (null:Null<String>) #else std.process.Environment.variable("ENCLOSURE_GUARD_TRACE") #end)
       == "1") println("ENCLOSURE_GUARD " + materia.project.CanonicalJson.write({
-        phase: Std.string(logic.phase),
-        fault: Std.string(nextOutput.fault),
+        phase: '${logic.phase}',
+        fault: '${nextOutput.fault}',
         time: session.simulationTime(),
         safety: s.safety,
         faultCode: s.faultCode,
@@ -283,7 +283,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     var currentOutput = output;
     var fault = currentOutput != null && currentOutput.fault != None;
     return {
-      phase: Std.string(logic.phase),
+      phase: '${logic.phase}',
       message: message,
       position: position,
       closed: input.closed,

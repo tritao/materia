@@ -81,7 +81,7 @@ import materia.tooling.casting.CastingMoldPlanner;
       "Complete graph contains walls, fillers and cured casting");
     plan.formers.pop();
     var message = "";
-    try CastingMoldCad.review(plan) catch (error:Dynamic) message = Std.string(error);
+    try CastingMoldCad.review(plan) catch (error:Dynamic) message = '$error';
     check(message.indexOf("Casting reconstruction differs by") >= 0,
       "Missing envelope filler fails exact reconstruction: " + message);
   }

@@ -53,7 +53,7 @@ class AStarPlanner implements Planner {
       }
       closed[current.index] = true;
       var currentX = current.index % costmap.grid.width;
-      var currentY = Std.int(current.index / costmap.grid.width);
+      var currentY = (current.index / costmap.grid.width).toInt();
       // Only a cell still inside the start's blocked margin may step into
       // other blocked cells, and never into a lethal one.
       var escaping = !costmap.isTraversable(currentX, currentY);
@@ -115,7 +115,7 @@ class AStarPlanner implements Planner {
     for (offset in 1...cells.length) {
       var index = cells[offset];
       var x = index % costmap.grid.width;
-      var y = Std.int(index / costmap.grid.width);
+      var y = (index / costmap.grid.width).toInt();
       appendDistinct(positions, costmap.grid.cellCenter(x, y));
     }
     appendDistinct(positions, goal);
@@ -148,7 +148,7 @@ class AStarPlanner implements Planner {
     heap.push(node);
     var child = heap.length - 1;
     while (child > 0) {
-      var parent = Std.int((child - 1) / 2);
+      var parent = ((child - 1) / 2).toInt();
       if (!less(heap[child], heap[parent])) break;
       var swap = heap[parent];
       heap[parent] = heap[child];

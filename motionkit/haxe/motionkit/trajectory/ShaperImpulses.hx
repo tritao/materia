@@ -104,7 +104,7 @@ class ShaperImpulses {
     }
     var refinement = Math.ceil((upper - lower) * derivative / (2 * accuracy));
     if (!Math.isFinite(refinement) || refinement > 65536) throw "Residual band requires excessive refinement";
-    var steps = Std.int(Math.max(1, refinement));
+    var steps = Math.max(1, refinement).toInt();
     var measured = 0.0;
     for (index in 0...(steps + 1)) measured = Math.max(measured,
       residual(lower + (upper - lower) * index / steps, systemDamping));

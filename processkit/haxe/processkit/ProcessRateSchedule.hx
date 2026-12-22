@@ -57,10 +57,10 @@ class ProcessRateSchedule {
         || times[i] <= times[i - 1])) throw "A process rate schedule needs increasing distances and times";
     }
     var events:Array<PathEvent> = [];
-    var stride = Std.int(Math.ceil((distances.length - 1) / budget));
+    var stride = Math.ceil((distances.length - 1) / budget);
     var first = 0;
     while (first < distances.length - 1) {
-      var last = Std.int(Math.min(first + stride, distances.length - 1));
+      var last = Math.min(first + stride, distances.length - 1).toInt();
       var rate = quantity * (distances[last] - distances[first]) / (times[last] - times[first]);
       events.push(new PathEvent(distances[first], channel, EventValue.Analog(rate), 0.0, HoldPolicy.RestoreOnResume));
       first = last;

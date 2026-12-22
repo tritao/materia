@@ -136,7 +136,8 @@ class Pedestal extends MachineComponent {
     levelingFootDiameter = actualFootDiameter;
     levelingFootHeight = actualFootDiameter > 0 ? actualFootHeight : 0;
     cablePathDiameter = actualCablePath;
-    if (Std.isExactType(this, Pedestal)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast Pedestal:Class<Pedestal>).isExactInstance(this))
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     var floorZ = -levelingFootHeight;
     addConnector("floor", Face, AssemblyFrames.axial(0, 0, floorZ));
     // Match the flange's locating-pin datum while facing its boss downward.
@@ -295,8 +296,8 @@ class Pedestal extends MachineComponent {
       ]));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    Pedestal) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast Pedestal:Class<Pedestal>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():ComponentValues {
     return new ComponentValues().setNumber("flangePitchCircle",

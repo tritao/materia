@@ -20,7 +20,7 @@ class InsertStageTests {
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-6, message);
   static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
-    try fn() catch (e:Dynamic) error = Std.string(e);
+    try fn() catch (e:Dynamic) error = '$e';
     check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
   }
   public static function main():Void run();

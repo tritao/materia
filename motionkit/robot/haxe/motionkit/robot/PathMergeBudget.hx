@@ -46,7 +46,7 @@ class PathMergeBudget {
       curve:Null<JointPathSamples>,
       seconds:Float,
       projection:Null<CouplingProjection>):Null<MergeErrorBudget> {
-    if (path == null || curve == null || !Std.isOfType(timing, StreamingPathTimingBackend)) return null;
+    if (path == null || curve == null || !(timing is StreamingPathTimingBackend)) return null;
     var used = 0.0, allowed = Math.POSITIVE_INFINITY;
     if (path.authoredGeometry != null) {
       if (path.geometryDeviationBound == null) return null;
@@ -58,7 +58,7 @@ class PathMergeBudget {
     for (span in 0...curve.s.length - 1) {
       while (at + 1 < path.primitives.length && curve.s[span] >= path.startOf(at) + path.primitives[at].length()) at++;
       var primitive = path.primitives[at], length = primitive.length();
-      if (!Std.isOfType(primitive, PosePositionBound)) return null;
+      if (!(primitive is PosePositionBound)) return null;
       var local = curve.s[span] - path.startOf(at), end = curve.s[span + 1] - path.startOf(at);
       if (local < -1e-12 || end > length + 1e-12) return null;
       local = Math.max(0, local);

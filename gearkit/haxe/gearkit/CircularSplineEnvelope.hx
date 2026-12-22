@@ -36,8 +36,8 @@ class CircularSplineEnvelope {
         var ra = Math.sqrt(ax * ax + ay * ay), rb = Math.sqrt(xs[i + 1] * xs[i + 1] + ys[i + 1] * ys[i + 1]);
         var lo = Math.min(ra, rb), hi = Math.max(ra, rb);
         if (hi < rLo || lo > rHi) continue;
-        var kLo = Std.int(Math.max(0, Math.ceil((lo - rLo) / (rHi - rLo) * (bins - 1))));
-        var kHi = Std.int(Math.min(bins - 1, Math.floor((hi - rLo) / (rHi - rLo) * (bins - 1))));
+        var kLo = Math.max(0, Math.ceil((lo - rLo) / (rHi - rLo) * (bins - 1))).toInt();
+        var kHi = Math.min(bins - 1, Math.floor((hi - rLo) / (rHi - rLo) * (bins - 1))).toInt();
         var qa = dx * dx + dy * dy;
         if (qa == 0) continue;
         var qb = ax * dx + ay * dy, qc0 = ax * ax + ay * ay;

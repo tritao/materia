@@ -81,7 +81,7 @@ class BissMaster extends MachineComponent {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height,
       depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {
         vents: true,
-        terminals: Std.int(Math.min(16, channels))
+        terminals: Math.min(16, channels).toInt()
       });
   }
 

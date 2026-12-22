@@ -66,7 +66,7 @@ class SheetBendCutSmoke {
     try {
       var unused = source.evaluate(source.flat());
     } catch (error:Dynamic) {
-      var diagnosis = Std.downcast(error, SheetDiagnosis);
+      var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) refused = diagnosis.code == "sheet.cut-isolated-bend-patch";
     }
     check(refused, "material islands cannot masquerade as attached bend patches");
@@ -82,7 +82,7 @@ class SheetBendCutSmoke {
     try {
       var unused = divided.evaluate(divided.flat());
     } catch (error:Dynamic) {
-      var diagnosis = Std.downcast(error, SheetDiagnosis);
+      var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) detached = diagnosis.code == "sheet.cut-bend-disconnected";
     }
     check(detached, "an active bend requires a surviving material bridge");
@@ -200,7 +200,7 @@ class SheetBendCutSmoke {
     var originalNames = names(cut.currentShape());
     var originalVolume = cut.currentShape().volume(1e-10);
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var restored = Std.downcast(loaded.featureById(cut.id.toInt()), SheetCutFeature);
+    var restored = (cast SheetCutFeature:Class<SheetCutFeature>).downcast(loaded.featureById(cut.id.toInt()));
     if (restored == null) throw "unexpected saved hem cut";
     check(names(restored.currentShape()) == originalNames, "closed-hem cut codec identities");
     near(restored.currentShape().volume(1e-10), originalVolume, "closed-hem cut codec volume");
@@ -244,7 +244,7 @@ class SheetBendCutSmoke {
     var originalNames = names(cut.currentShape());
     var originalVolume = cut.currentShape().volume(1e-10);
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var restored = Std.downcast(loaded.featureById(cut.id.toInt()), SheetCutFeature);
+    var restored = (cast SheetCutFeature:Class<SheetCutFeature>).downcast(loaded.featureById(cut.id.toInt()));
     if (restored == null) throw "unexpected saved cross-bend cut";
     near(restored.currentShape().volume(1e-10), originalVolume, "cross-bend codec volume");
     check(names(restored.currentShape()) == originalNames, "cross-bend codec identities");
@@ -267,9 +267,9 @@ class SheetBendCutSmoke {
     try {
       document.recompute();
     } catch (error:Dynamic) {
-      var failure = Std.downcast(error, RecomputeError);
+      var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
       if (failure != null) {
-        var diagnosis = Std.downcast(failure.cause, SheetDiagnosis);
+        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
         if (diagnosis != null) refused = diagnosis.code == "sheet.cut-empty";
       }
     }

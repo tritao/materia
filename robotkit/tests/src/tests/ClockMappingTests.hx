@@ -14,7 +14,7 @@ class ClockMappingTests {
     message + ': got ' + Int64.toStr(value));
   static function throws(action:Void->Void, fragment:String):Void {
     var message = "";
-    try action() catch (error:Dynamic) message = Std.string(error);
+    try action() catch (error:Dynamic) message = '$error';
     check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
   }
 

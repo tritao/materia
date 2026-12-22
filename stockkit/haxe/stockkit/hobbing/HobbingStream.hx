@@ -42,12 +42,12 @@ class HobbingStream {
     }
     frames.push(new HobbingKeyframe(time, axes));
     lastTime = time;
-    peakFrames = Std.int(Math.max(peakFrames, frames.length));
+    peakFrames = Math.max(peakFrames, frames.length).toInt();
     if (frames.length > 20000) throw "Hobbing measured window exceeds allocation budget";
     if (frames.length < 2) return;
     var step = 2 * Math.PI / sweep.hob.gashes;
     if (!initialized) {
-      first = Std.int(Math.floor((frames[0].axes.b - halfAngle) / step));
+      first = Math.floor((frames[0].axes.b - halfAngle) / step);
       next = first;
       initialized = true;
     }
@@ -61,7 +61,7 @@ class HobbingStream {
   function drain(finalWindow:Bool):Void {
     var step = 2 * Math.PI / sweep.hob.gashes, last = frames[frames.length - 1], motion = new HobbingMotion(frames);
     var endK = finalWindow
-      ? Std.int(Math.ceil((last.axes.b + halfAngle) / step)) : Std.int(Math.floor((last.axes.b - halfAngle) / step));
+      ? Math.ceil((last.axes.b + halfAngle) / step) : Math.floor((last.axes.b - halfAngle) / step);
     while (next <= endK) {
       var phase = next * step;
       var start = Math.max(frames[0].time, motion.timeAtMaster(phase - halfAngle));

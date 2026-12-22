@@ -100,7 +100,7 @@ class MobileBaseChecks {
       != robot.components().length) throw "Mobile base preview has the wrong number of occurrences";
     for (part in scene.parts) if (part.volume == null
       || part.volume <= 0 || part.inertia == null) throw 'Mobile base part "${part.id}" has no mass properties';
-    var continuous = [for (joint in definition.joints) if (Std.string(joint.type) == "continuous") joint.id];
+    var continuous = [for (joint in definition.joints) if ('${joint.type}' == "continuous") joint.id];
     if (continuous.join(",")
       != "wheel_l,wheel_r") throw 'Mobile base should have wheel joints wheel_l, wheel_r, got $continuous';
     if (definition.joints.length

@@ -13,7 +13,7 @@ class StepTicks {
     if (tickHz <= 0) throw "Step ticks need a positive tick rate";
     if (stepsPerSecond == null || stepsPerSecond >= tickHz) return 1;
     if (!(stepsPerSecond > 0) || !Math.isFinite(stepsPerSecond)) throw "A step limit must be finite and positive";
-    return Std.int(Math.ceil(tickHz / stepsPerSecond));
+    return Math.ceil(tickHz / stepsPerSecond);
   }
 
   /** The rate, in units per second, a device stepping every `ticks` reaches with `stepsPerUnit` (already `wire`). */

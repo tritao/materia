@@ -160,7 +160,7 @@ class FakeModbusOwner {
         break;
       }
       try server.poll(clock()) catch (error:Dynamic) {
-        failure = Std.string(error);
+        failure = '$error';
         server.drop();
       }
       mutex.release();

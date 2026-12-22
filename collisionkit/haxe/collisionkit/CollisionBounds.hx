@@ -34,7 +34,7 @@ class CollisionBounds {
         Math.sqrt(r * r + h * h);
       case Convex(points) | Mesh(points, _):
         var far = 0.0;
-        for (i in 0...Std.int(points.length / 3)) {
+        for (i in 0...(points.length / 3).toInt()) {
           var x = points[3 * i], y = points[3 * i + 1], z = points[3 * i + 2];
           far = Math.max(far, Math.sqrt(x * x + y * y + z * z));
         }
@@ -106,7 +106,7 @@ class CollisionBounds {
         radius = r + h;
       case Convex(points), Mesh(points, _):
         if (points == null || points.length < 3 || points.length % 3 != 0) throw "Collision bounds need XYZ points";
-        for (i in 0...Std.int(points.length / 3)) {
+        for (i in 0...(points.length / 3).toInt()) {
           var x = points[3 * i], y = points[3 * i + 1], z = points[3 * i + 2];
           point(x, y, z);
           radius = Math.max(radius, Math.sqrt(x * x + y * y + z * z));

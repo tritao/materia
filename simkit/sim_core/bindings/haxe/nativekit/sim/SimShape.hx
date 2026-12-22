@@ -81,7 +81,7 @@ class SimShape {
       Math.sqrt(a * a + b * b * 0.25);
     case Convex | Compound:
       var radius = 0.0;
-      for (i in 0...Std.int(vertices.length / 3)) {
+      for (i in 0...(vertices.length / 3).toInt()) {
         var x = vertices[3 * i], y = vertices[3 * i + 1], z = vertices[3 * i + 2];
         radius = Math.max(radius, Math.sqrt(x * x + y * y + z * z));
       }

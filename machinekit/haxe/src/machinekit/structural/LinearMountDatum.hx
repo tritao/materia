@@ -114,10 +114,10 @@ class LinearMountDatum {
     var hostPart = require(hostMember());
     switch host {
       case RetainedInsert(_, reference):
-        if (!Std.isOfType(hostPart, CastInsert) || reference.trim()
+        if (!(hostPart is CastInsert) || reference.trim()
           == "") throw "Cast mount requires its retained source insert and anchorage reference";
       case RelievedWeldedPad(_, reference):
-        if (Std.isOfType(hostPart, CastInsert)
+        if ((hostPart is CastInsert)
           || reference.trim() == "") throw "Welded mount requires a real pad and relief operation reference";
     }
     for (id in [hostMember(), sideBar, receiver]) {
@@ -138,10 +138,10 @@ class LinearMountDatum {
       seen.set(id, true);
       require(id);
     }
-    for (id in pushes) if (!Std.isOfType(require(id),
-      machinekit.standard.SocketSetScrew)) throw "Linear-mount adjuster must be a real push screw: " + id;
-    for (id in locks) if (!Std.isOfType(require(id),
-      machinekit.standard.ScrewFastener)) throw "Linear-mount lock must be a real service fastener: " + id;
+    for (id in pushes) if (!(require(id) is machinekit.standard.SocketSetScrew))
+      throw "Linear-mount adjuster must be a real push screw: " + id;
+    for (id in locks) if (!(require(id) is machinekit.standard.ScrewFastener))
+      throw "Linear-mount lock must be a real service fastener: " + id;
   }
 
   /** Each actual member contributes mass once, even when the side bar also

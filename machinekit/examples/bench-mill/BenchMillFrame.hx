@@ -229,8 +229,8 @@ private class MillCastingSizing {
     for (size in sizes) try {
       return new MillCastingSizing(layout, details, zAxis, xyAxis, size);
     } catch (error:Dynamic) {
-      if (Std.isOfType(error, machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
-      failures.push(Std.string(size) + " mm: " + Std.string(error));
+      if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+      failures.push('$size' + " mm: " + '$error');
     }
     throw "No declared common mill anchor thread fits the source: " + failures.join("; ");
   }

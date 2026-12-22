@@ -27,8 +27,8 @@ class VirtualPendantTests {
     check(plainBodies == 1, "the module has a glass body");
     var layout = machinekit.pendant.ReferencePendant.layout();
     var oled:Null<machinekit.hmi.OledModule> = null;
-    for (placed in layout.controls) if (placed.id == "display" && Std.isOfType(placed.part,
-      machinekit.hmi.OledModule)) oled = cast placed.part;
+    for (placed in layout.controls) if (placed.id == "display"
+      && (placed.part is machinekit.hmi.OledModule)) oled = cast placed.part;
     if (oled == null) throw "the layout has a display";
     var found = 0;
     var oledBodies = oled.bodies();
@@ -72,7 +72,7 @@ class VirtualPendantTests {
 
   static function brightest(rgba:Bytes):Int {
     var most = 0;
-    for (i in 0...Std.int(rgba.length / 4)) most = Std.int(Math.max(most, rgba.get(i * 4 + 2)));
+    for (i in 0...(rgba.length / 4).toInt()) most = Math.max(most, rgba.get(i * 4 + 2)).toInt();
     return most;
   }
 

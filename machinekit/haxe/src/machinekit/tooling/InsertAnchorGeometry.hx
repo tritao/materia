@@ -556,7 +556,7 @@ class InsertAnchorGeometry {
         checkHoleClearance(spec);
         return null;
       } catch (error:Dynamic) {
-        if (Std.isOfType(error, String)) return Std.string(error);
+        if ((error is String)) return '$error';
         throw error;
       }
     });
@@ -753,8 +753,8 @@ class InsertAnchorGeometry {
       liftingShareN:Float):CastInsert {
     var known = derived.get(derivationKey(source, rule, context, liftingShareN), () -> {
       try return Built(build(source, rule, context, liftingShareN).values().copy()) catch (error:Dynamic) {
-        if (Std.isOfType(error, InsertAnchorScreenDefect)) throw error;
-        return Failed(Std.string(error));
+        if ((error is InsertAnchorScreenDefect)) throw error;
+        return Failed('$error');
       }
     });
     return switch known {
@@ -781,7 +781,7 @@ class InsertAnchorGeometry {
         ? null : bodyKey + "|" + materia.project.CanonicalJson.write(pose);
     };
     return where == null ? null : source.geometryKey() + "|" + materia.project.CanonicalJson.write(rule)
-      + "|" + where + "|" + Std.string(liftingShareN);
+      + "|" + where + "|" + '$liftingShareN';
   }
 
   static function build(source:CastInsert,
@@ -809,7 +809,7 @@ class InsertAnchorGeometry {
       if (rule.allowedNominalDiametersMm.indexOf(HexFlangeBolt.catalog().get(size).diameter) < 0) continue;
       var nominal = HexFlangeBolt.catalog().get(size), hole:materia.casting.InsertHole;
       try hole = holeForStock(size, stock.height, source.insertMaterial().grade) catch (error:Dynamic) {
-        failures.push(size + ": " + Std.string(error));
+        failures.push(size + ": " + '$error');
         continue;
       }
       var insertion = materia.casting.InsertHole.InsertHoleCodec.threadLimits(hole).minEngagement;
@@ -1143,7 +1143,7 @@ class InsertAnchorGeometry {
     for (row in rows) {
       var components:Array<InsertAnchorGeometry.InsertAnchorComponent>;
       try components = InsertAnchorGeometry.components(row.spec) catch (error:Dynamic) throw "Insert "
-        + row.owner + ": " + Std.string(error);
+        + row.owner + ": " + '$error';
       for (hardware in components) {
         var pose = F.compose(row.pose, hardware.pose), screw = hardware.part;
         result.push({key: "anchor|" + screw.geometryKey() + "|" + materia.project.CanonicalJson.write(pose),
@@ -1164,7 +1164,7 @@ class InsertAnchorGeometry {
       for (row in rows) {
         var components:Array<InsertAnchorGeometry.InsertAnchorComponent>;
         try components = InsertAnchorGeometry.components(row.spec) catch (error:Dynamic) throw "Insert "
-          + row.owner + ": " + Std.string(error);
+          + row.owner + ": " + '$error';
         for (hardware in components) {
           // Named by the insert and its role, so every anchor's faces are told apart on the casting.
           var occupancy = machinekit.component.Solids.named(cache.posed(hardware.part,

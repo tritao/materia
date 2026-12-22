@@ -77,7 +77,7 @@ class DumpAt implements Skill {
       planRunner.run(toolpath, seed);
       if (!planRunner.running()) lifecycle.fail('DumpAt plan failed: ${planRunner.failure()}');
     } catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
   }
 
@@ -88,7 +88,7 @@ class DumpAt implements Skill {
       return lifecycle.status();
     }
     try planRunner.update(durationSeconds) catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
       return lifecycle.status();
     }
     if (planRunner.completed()) {

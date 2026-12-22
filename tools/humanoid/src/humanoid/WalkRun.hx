@@ -151,7 +151,7 @@ class WalkRun {
       recording: scenario.record
     };
     var errSum = [0.0, 0.0, 0.0], errCount = 0;
-    var ticks = Std.int(Math.round(scenario.seconds / PHYSICS_STEP));
+    var ticks = Math.round(scenario.seconds / PHYSICS_STEP);
     var nextReport = scenario.report;
     for (tick in 0...ticks) {
       var t = tick * PHYSICS_STEP;

@@ -25,7 +25,7 @@ class SheetRouterServiceChecks {
       right = machine.zeroPose("frameRight").x,
       back = machine.zeroPose("frameBack").y;
     for (i in 0...6) {
-      var row = Std.int(i / 2), side = i % 2 == 0 ? -1 : 1, port = F.compose(table, machine.table.zoneFrame(i));
+      var row = (i / 2).toInt(), side = i % 2 == 0 ? -1 : 1, port = F.compose(table, machine.table.zoneFrame(i));
       var y = port.y + SheetRouterServiceTable.portOffsetY,
         valve = machine.zeroPose('zoneValve${i+1}'),
         crossZ = row == 1 ? 400.0 : 300.0;

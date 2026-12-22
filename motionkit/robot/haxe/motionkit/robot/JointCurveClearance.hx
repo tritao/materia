@@ -103,7 +103,7 @@ class JointCurveClearance implements JointPathClearanceProof {
     var span = 0, worstError = 0.0, worstRatio = 0.0, samples = 0;
     // The compiler's map is at controller resolution; use a bounded 100 ms
     // audit cadence plus both ends. The continuous proof remains analytical.
-    var stride = Std.int(Math.max(1, Math.floor(0.1 * (distances.length - 1) / trajectory.durationSeconds())));
+    var stride = Math.max(1, Math.floor(0.1 * (distances.length - 1) / trajectory.durationSeconds())).toInt();
     var indices = [for (i in 0...distances.length) if (i % stride == 0 || i == distances.length - 1) i];
     for (i in indices) {
       var distance = distances[i];

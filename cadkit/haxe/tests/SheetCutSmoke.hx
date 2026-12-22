@@ -104,7 +104,7 @@ class SheetCutSmoke {
       }, "cut holes carry explicit boundary purpose");
       var originalNames = names(cut);
       var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-      var restored = Std.downcast(loaded.featureById(cut.id.toInt()), SheetCutFeature);
+      var restored = (cast SheetCutFeature:Class<SheetCutFeature>).downcast(loaded.featureById(cut.id.toInt()));
       if (restored == null) throw "unexpected saved cut type";
       check(purpose(restored.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
         "cut purpose derives again after codec rebuild");
@@ -133,9 +133,9 @@ class SheetCutSmoke {
       try {
         document.recompute();
       } catch (error:Dynamic) {
-        var failure = Std.downcast(error, RecomputeError);
+        var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
         if (failure != null) {
-          var diagnosis = Std.downcast(failure.cause, SheetDiagnosis);
+          var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
           if (diagnosis != null) refused = diagnosis.code == "sheet.cut-empty";
         }
       }
@@ -191,9 +191,9 @@ class SheetCutSmoke {
     try {
       mismatch.recompute();
     } catch (error:Dynamic) {
-      var failure = Std.downcast(error, RecomputeError);
+      var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
       if (failure != null) {
-        var diagnosis = Std.downcast(failure.cause, SheetDiagnosis);
+        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
         if (diagnosis != null) planeRefused = diagnosis.code == "sheet.cut-plane";
       }
     }

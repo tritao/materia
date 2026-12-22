@@ -22,8 +22,8 @@ class PoseSampling {
       for (value in derivatives.angular.concat(derivatives.angularSecond)) turning = Math.max(turning, Math.abs(value));
     }
     if (exactAffine && curvature == 0.0 && turning == 0.0) return 1;
-    return Std.int(Math.max(1,
+    return Math.max(1,
       Math.max(Math.ceil(length * angularRate / angularResolution),
-      Math.max(Math.ceil(length / resolution), Math.ceil(length * curvature / 0.25)))));
+      Math.max(Math.ceil(length / resolution), Math.ceil(length * curvature / 0.25)))).toInt();
   }
 }

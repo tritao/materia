@@ -406,7 +406,7 @@ class CastabilityAnalysis {
       if (unsupported.length == 0) checks.push(FillAnalysis.check("process.level1.geometry",
         [d.input.id],
         Unsupported,
-        "Source-only box screening cannot represent this envelope: " + Std.string(error),
+        "Source-only box screening cannot represent this envelope: " + '$error',
         []));
     }
 

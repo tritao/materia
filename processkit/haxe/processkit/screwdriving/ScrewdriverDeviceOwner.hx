@@ -175,7 +175,7 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
       }
     } catch (error:Dynamic) {
       mutex.acquire();
-      failure = Std.string(error);
+      failure = '$error';
       inhibit();
       mutex.release();
       try device.safe() catch (_:Dynamic) {}

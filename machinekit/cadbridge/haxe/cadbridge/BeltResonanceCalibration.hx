@@ -59,8 +59,7 @@ class BeltResonanceCalibration {
     var selected = new Map<String, String>(), parts = new Map<String, TimingBelt>();
     for (belt in belts) {
       if (parts.exists(belt)) throw "Calibration belt group contains duplicates";
-      for (member in assembly.components()) if (member.id == belt && Std.isOfType(member.component,
-        TimingBelt)) parts.set(belt,
+      for (member in assembly.components()) if (member.id == belt && (member.component is TimingBelt)) parts.set(belt,
         cast member.component);
       if (!parts.exists(belt)) throw 'Unknown local timing belt "$belt"';
       for (coupling in model.couplings) {

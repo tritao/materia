@@ -73,7 +73,7 @@ class BendPrismProfile {
         for (region in regions) for (part in clipped(region, clip, id, i, left, right)) {
           var profile = SheetPrismProfile.of(id + ":cut:" + i, part, 1, maximumError / (3 * scale));
           for (piece in profile.pieces()) {
-            var vertices = piece.vertices(), size = Std.int(vertices.length / 2);
+            var vertices = piece.vertices(), size = (vertices.length / 2).toInt();
             for (j in 1...(size - 1)) {
               var source = [vertices[0], vertices[j], vertices[j + 1]];
               var low = source[0].x, high = source[0].x;

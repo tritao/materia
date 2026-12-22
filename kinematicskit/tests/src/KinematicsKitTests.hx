@@ -755,7 +755,7 @@ class KinematicsKitTests {
         snapshot.evaluate(sm);
         task.evaluate(sm, snapshot, layout, minus, scratch, 0);
         for (row in 0...exactRows) check(near(-(plus[row] - minus[row]) / (2 * eps), jacobian[row * n + dof], 1e-6),
-          'closure ${Std.string(kind)} row $row DOF $dof Jacobian matches central differences');
+          'closure ${kind} row $row DOF $dof Jacobian matches central differences');
       }
     }
   }

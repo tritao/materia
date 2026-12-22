@@ -250,7 +250,7 @@ class MillAxisSizing {
       status: powerPass ? "preliminary torque/speed screen passes; supplier qualification pending"
         : "preliminary screen fails or needs speed-dependent curve",
       motor: motor.designation,
-      ratingsBasis: Std.string(motor.ratingsBasis),
+      ratingsBasis: '${motor.ratingsBasis}',
       cadMovingMassKg: mass,
       payloadKg: data.vertical ? 0 : PAYLOAD_KG,
       totalTranslatingMassKg: loaded,
@@ -281,8 +281,7 @@ class MillAxisSizing {
       studyInertiaTargetPass: d.inertiaRatio <= INERTIA_RATIO_TARGET,
       zHolding: data.vertical ? {
         frictionlessHoldingNm: hold, requiredHoldingWithReserveNm: hold * RESERVE,
-        internalBrakePresent: Std.isOfType(motor,
-          LeadshineServo) && cast(motor,
+        internalBrakePresent: (motor is LeadshineServo) && cast(motor,
           LeadshineServo).spec.brake, holdingCapacityQualified: false,
         qualification: "Internal Leadshine brake torque and timing are unpublished locally; dynamic stopping, release sequencing and power-loss safety unqualified"
       }

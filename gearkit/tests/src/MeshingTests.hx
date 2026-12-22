@@ -16,7 +16,7 @@ class MeshingTests {
 
   static function f(x:Float, digits:Int = 4):String {
     var k = Math.pow(10, digits);
-    return Std.string(Math.round(x * k) / k);
+    return '${Math.round(x * k) / k}';
   }
 
   public static function row(r:MeshingReport, hob:Null<String>):String {

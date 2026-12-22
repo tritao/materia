@@ -351,7 +351,7 @@ class HumanKitTests {
     var pointError = "";
     try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"point":[0.8,0.2]}}]}')
     catch (error:Dynamic) pointError
-      = Std.string(error);
+      = '$error';
     if (pointError.indexOf("[x, y, z]") < 0) throw 'Press point error is unclear: $pointError';
     for (bad in [
       '{"version":2,"loop":false,"steps":[]}',
@@ -371,13 +371,13 @@ class HumanKitTests {
     var missingPickError = "";
     try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick"}]}') catch (error:Dynamic)
       missingPickError =
-      Std.string(error);
+      '$error';
     if (missingPickError.indexOf("step 0.object")
       < 0) throw 'Missing pick error lost its field path: $missingPickError';
     var unknownStepError = "";
     try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"wait","seconds":1,"unexpected":true}]}')
     catch (error:Dynamic) unknownStepError
-      = Std.string(error);
+      = '$error';
     if (unknownStepError.indexOf('step 0 has unknown field "unexpected"')
       < 0) throw 'Unknown step field error lost its field path: $unknownStepError';
     var warningSpec =

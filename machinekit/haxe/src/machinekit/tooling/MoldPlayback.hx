@@ -253,7 +253,7 @@ class MoldPlayback {
         }
         parts.push(part);
       }
-      var filename = (frame.phase:String) + "-" + Std.string(++index).padStart(3, "0") + ".mtrg";
+      var filename = (frame.phase:String) + "-" + '${++index}'.padStart(3, "0") + ".mtrg";
       std.fs.Files.write(folder + "/" + filename,
         SceneArtifact.encode(scene(parts, "playback-" + index, frame, liftedEPS))).unwrap();
       records.push({file: "sequence/" + filename, frame: frame});

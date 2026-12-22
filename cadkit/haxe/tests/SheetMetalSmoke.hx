@@ -22,12 +22,12 @@ class SheetMetalSmoke {
     try {
       action();
     } catch (error:Dynamic) {
-      if (Std.isOfType(error, SheetDiagnosis)) {
-        var failure = Std.downcast(error, SheetDiagnosis);
+      if ((error is SheetDiagnosis)) {
+        var failure = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
         if (failure == null) throw "unexpected error type";
         if (failure.code == code) return;
       }
-      throw "Expected " + code + ", got " + Std.string(error);
+      throw "Expected " + code + ", got " + '$error';
     }
     throw "Expected " + code;
   }

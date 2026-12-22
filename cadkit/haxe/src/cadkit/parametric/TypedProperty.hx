@@ -80,20 +80,16 @@ class TypedProperty {
     if (other == null || name != other.name
       || type != other.type || unit != other.unit || tokenDomain != other.tokenDomain || !dynamicEquals(metadata,
       other.metadata)) return false;
-    if (Std.isOfType(value, PersistentReference)) return cast(value, PersistentReference).equals(cast other.value);
-    if (Std.isOfType(value, Placement)) return placementEquals(cast value, cast other.value);
-    if (value == null || other.value == null || Std.isOfType(value,
-      String) || Std.isOfType(value, Bool) || Std.isOfType(value,
-      Int) || Std.isOfType(value,
-      Float)) return value == other.value;
+    if ((value is PersistentReference)) return cast(value, PersistentReference).equals(cast other.value);
+    if ((value is Placement)) return placementEquals(cast value, cast other.value);
+    if (value == null || other.value == null || (value is String) || (value is Bool) || (value is Int)
+      || (value is Float)) return value == other.value;
     return materia.project.CanonicalJson.write(value) == materia.project.CanonicalJson.write(other.value);
   }
 
   private static function dynamicEquals(first:Dynamic, second:Dynamic):Bool {
-    if (first == null || second == null || Std.isOfType(first, String) || Std.isOfType(first, Bool)
-      || Std.isOfType(first,
-      Int) || Std.isOfType(first,
-      Float)) return first == second;
+    if (first == null || second == null || (first is String) || (first is Bool)
+      || (first is Int) || (first is Float)) return first == second;
     return materia.project.CanonicalJson.write(first) == materia.project.CanonicalJson.write(second);
   }
 
@@ -112,18 +108,17 @@ class TypedProperty {
       value:Dynamic, unit:Null<String>, tokenDomain:Null<String>):Dynamic {
     return switch type {
       case TypeBoolean:
-        if (!Std.isOfType(value, Bool)) throw new ParametricError("boolean property value must be a bool");
+        if (!(value is Bool)) throw new ParametricError("boolean property value must be a bool");
         value;
       case TypeInteger:
-        if (!Std.isOfType(value,
-          Int) || !Math.isFinite(cast value)) throw new ParametricError("integer property value must be an integer");
+        if (!(value is Int)
+          || !Math.isFinite(cast value)) throw new ParametricError("integer property value must be an integer");
         value;
       case TypeText, TypeToken:
-        if (!Std.isOfType(value, String)) throw new ParametricError("text property value must be a string");
+        if (!(value is String)) throw new ParametricError("text property value must be a string");
         value;
       case QuantityKind.Scalar, QuantityKind.Length, QuantityKind.Angle, QuantityKind.Area, QuantityKind.Volume:
-        if (!Std.isOfType(value,
-          Int) && !Std.isOfType(value, Float)) throw new ParametricError("quantity property value must be numeric");
+        if (!(value is Int) && !(value is Float)) throw new ParametricError("quantity property value must be numeric");
         if (unit == null) throw new ParametricError("quantity property needs a unit");
         var numeric:Float = cast value;
         UnitConversion.validateUnit(type, unit);
@@ -136,7 +131,7 @@ class TypedProperty {
       case TypeFeatureReference:
         validateReference(value, PersistentReference.FeatureTarget);
       case TypePlacement:
-        if (!Std.isOfType(value, Placement)) throw new ParametricError("placement property value must be a placement");
+        if (!(value is Placement)) throw new ParametricError("placement property value must be a placement");
         value;
       default:
         // Unknown types remain inspectable and round-trip without a registered domain schema.
@@ -145,8 +140,8 @@ class TypedProperty {
   }
 
   private static function validateReference(value:Dynamic, expectedType:String):Dynamic {
-    if (!Std.isOfType(value,
-      PersistentReference)) throw new ParametricError("persistent reference property value must be a typed reference");
+    if (!(value is PersistentReference))
+      throw new ParametricError("persistent reference property value must be a typed reference");
     var reference:PersistentReference = cast value;
     if (reference.targetType
       != expectedType) throw new ParametricError("persistent reference property has the wrong target type");

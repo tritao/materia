@@ -226,7 +226,7 @@ class AggregateGate {
           region: gap.region,
           status: Pass,
           criterion: gap.kind == WithinAssembly ? "Open access to bulk resin; narrow recess criterion "
-            + (limits.maximumAggregateSizeMm == null ? "unresolved" : Std.string(limits.maximumAggregateSizeMm))
+            + (limits.maximumAggregateSizeMm == null ? "unresolved" : '${limits.maximumAggregateSizeMm}')
             + " mm; no spacing floor on an open assembly gap" : "Minimum finished-resin clearance"
         };
         grouped.set(key, group);

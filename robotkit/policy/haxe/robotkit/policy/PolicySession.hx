@@ -48,7 +48,7 @@ class PolicySession {
     var period = controller.spec.controlPeriod;
     this.tickSeconds = tickSeconds == null ? period : tickSeconds;
     var ratio = period / this.tickSeconds;
-    ticksPerControl = Std.int(Math.round(ratio));
+    ticksPerControl = Math.round(ratio);
     if (ticksPerControl < 1 || Math.abs(ratio - ticksPerControl)
       > 1e-6) throw 'the control period ($period s) must be a whole number of ticks of $tickSeconds s';
     var limits = controller.spec.command;
@@ -64,7 +64,7 @@ class PolicySession {
   public function start(?warmupSeconds:Float = 0.0):Void {
     controller.reset();
     ticks = 0;
-    warmupTicks = Std.int(Math.round(warmupSeconds / tickSeconds));
+    warmupTicks = Math.round(warmupSeconds / tickSeconds);
     send(controller.standTargets());
   }
 

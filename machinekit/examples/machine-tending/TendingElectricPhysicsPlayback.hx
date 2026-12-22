@@ -55,7 +55,7 @@ class TendingElectricPhysicsPlayback {
     var reader = new std.process.Command("python3").args([
       "-c",
       "import json,sys; r=json.load(open(sys.argv[1])); p=json.load(open(r['sourceReport'])); print(json.dumps({'path':r['sourceReport'],'sha':r['sourceReportSha256'],'armPlacement':p['armPlacement'],'millLoadPosition':p['millLoadPosition']}))",
-      Std.string(sources[0].path)
+      '${sources[0].path}'
     ]).output().unwrap();
     if (!reader.succeeded()) throw "Cannot read reviewed placement metadata";
     var proposalText = reader.stdoutText();
@@ -442,8 +442,8 @@ class TendingElectricPhysicsPlayback {
       } else {
         var plan = TendingCyclePlan.electricBearingBlocks(), placementComplete = false;
         for (operation in plan.operations()) {
-          activeOperation = Std.string(operation);
-          println("Physics operation: " + Std.string(operation));
+          activeOperation = '$operation';
+          println("Physics operation: " + '$operation');
           _ = std.io.Stdio.stdout().flush();
           switch (operation) {
             case Collect(slot, tool, _, _):
@@ -509,7 +509,7 @@ class TendingElectricPhysicsPlayback {
               throw 'Unexpected pneumatic camera/reorientation operation in electric tending playback: $operation';
           }
           events.push({
-            operation: Std.string(operation),
+            operation: '$operation',
             time: cell.harness.simulation.simulationTime(),
             heldA: held.get("a"),
             heldB: held.get("b"),
@@ -523,7 +523,7 @@ class TendingElectricPhysicsPlayback {
         if (!placementSmoke) passed = delivered == 4 && cuts == 4;
       }
     } catch (error:Dynamic) {
-      failure = Std.string(error);
+      failure = '$error';
       failureStack = std.StackTrace.toString(std.StackTrace.exceptionStack());
       println(failureStack);
       cell.driver.stopAndHold();

@@ -147,7 +147,7 @@ class DigTrench implements Skill {
       stage = PreparingCycle;
       beginNextCycle();
     } catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
   }
 
@@ -231,13 +231,13 @@ class DigTrench implements Skill {
       minObservedCutZ = Math.POSITIVE_INFINITY;
       stage = ExecutingCycle;
     } catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
   }
 
   function advanceExecution(snapshot:RobotSnapshot, durationSeconds:Float):Void {
     try planRunner.update(durationSeconds) catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
       return;
     }
     if (planRunner.cuttingMoveActive()) {

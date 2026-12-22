@@ -243,7 +243,7 @@ class SimulatedSheet {
         session.endTopologyUpdate();
       } catch (cleanup:Dynamic) {
         throw new SheetDiagnosis("press.sheet-topology",
-          "Topology edit failed: " + Std.string(failure) + "; closing the batch also failed: " + Std.string(cleanup));
+          "Topology edit failed: " + '$failure' + "; closing the batch also failed: " + '$cleanup');
       }
       throw failure;
     }

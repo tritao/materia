@@ -16,9 +16,9 @@ class ControllerWiring {
   public static function of(assembly:MachineAssembly, definition:AssemblyDefinition):Null<CellWiring> {
     var cabinets = new Map<String, ControllerCabinet>();
     var heads = new Map<String, DigitalSensor>();
-    for (member in assembly.components()) if (Std.isOfType(member.component, ControllerCabinet)) cabinets.set(member.id,
+    for (member in assembly.components()) if ((member.component is ControllerCabinet)) cabinets.set(member.id,
       cast member.component);
-    else if (Std.isOfType(member.component, DigitalSensor)) heads.set(member.id, cast member.component);
+    else if ((member.component is DigitalSensor)) heads.set(member.id, cast member.component);
     var ids = [for (id in cabinets.keys()) id];
     std.Comparison.sort(ids);
     if (ids.length == 0) return null;
@@ -71,7 +71,7 @@ class ControllerWiring {
       if (other != null) owned(cabinet).channels.push(cylinder.valve + "/coilB");
     }
     // Process equipment can drive its own joint through a discrete control service rather than a motor bus.
-    for (joint in definition.joints) if (Std.string(joint.role) == "tree" && Std.string(joint.type) != "fixed") {
+    for (joint in definition.joints) if ('${joint.role}' == "tree" && '${joint.type}' != "fixed") {
       var cabinet = terminal(joint.child, "control");
       if (cabinet != null) claim(joint.id, cabinet);
     }
@@ -95,23 +95,23 @@ class ControllerWiring {
     // the carrying arm's runtime. Motors and cylinders were required to have explicit wiring above;
     // only the remaining passive/process joints inherit their nearest driven ancestor's domain.
     var bodyOwner = new Map<String, String>();
-    for (joint in definition.joints) if (Std.string(joint.role) == "tree") {
+    for (joint in definition.joints) if ('${joint.role}' == "tree") {
       var cabinet = owner.get(joint.id);
       if (cabinet != null) bodyOwner.set(joint.child, cabinet);
     }
     changed = true;
     while (changed) {
       changed = false;
-      for (joint in definition.joints) if (Std.string(joint.role) == "tree" && !bodyOwner.exists(joint.child)) {
+      for (joint in definition.joints) if ('${joint.role}' == "tree" && !bodyOwner.exists(joint.child)) {
         var cabinet = bodyOwner.get(joint.parent);
         if (cabinet != null) {
           bodyOwner.set(joint.child, cabinet);
-          if (Std.string(joint.type) != "fixed") claim(joint.id, cabinet);
+          if ('${joint.type}' != "fixed") claim(joint.id, cabinet);
           changed = true;
         }
       }
     }
-    for (joint in definition.joints) if (Std.string(joint.role) == "tree" && Std.string(joint.type) != "fixed") {
+    for (joint in definition.joints) if ('${joint.role}' == "tree" && '${joint.type}' != "fixed") {
       var cabinet = owner.get(joint.id);
       if (cabinet == null) throw 'Joint "${joint.id}" has no controller';
       owned(cabinet).joints.push(joint.id);

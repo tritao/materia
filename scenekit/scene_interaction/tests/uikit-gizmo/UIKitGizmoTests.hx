@@ -19,7 +19,7 @@ class UIKitGizmoTests {
     var fonts = FontCollection.create(), overlay = new TransformGizmoOverlay(fonts);
     var camera = new GizmoCamera(new Vec3(10, 10, 10), new Vec3(0, 0, 0), new Vec3(0, 0, 1), 800, 600);
     for (tool in [Move, Rotate, Scale]) {
-      var key = Std.string(tool);
+      var key = '$tool';
       overlay.layout(key, tool, camera, new Vec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
       check(overlay.valid(key) && !overlay.valid("stale"), "Adapter admitted a stale generation");
       var shapes = overlay.shapes();

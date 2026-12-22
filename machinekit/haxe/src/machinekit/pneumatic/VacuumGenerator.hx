@@ -94,7 +94,7 @@ class VacuumGenerator extends MachineComponent {
       row == null ? "Generic pneumatic vacuum generator" : '${row.maker} ${row.label} ejector',
       "aluminium 6061",
       row == null);
-    if (Std.isExactType(this, VacuumGenerator))
+    if ((cast VacuumGenerator:Class<VacuumGenerator>).isExactInstance(this))
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", row == null ? "Assumed" : "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", row == null ? "" : catalog().metadata(row.designation).source)));
@@ -165,8 +165,8 @@ class VacuumGenerator extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    VacuumGenerator) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast VacuumGenerator:Class<VacuumGenerator>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues {
     var values = new machinekit.component.ComponentValues().set("ratedVacuumKpa",

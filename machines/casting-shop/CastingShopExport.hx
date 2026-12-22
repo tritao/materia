@@ -118,7 +118,7 @@ class CastingShopExport {
           board.programs.push(file);
         }
       } catch (error:Dynamic) {
-        var message = "Former " + board.id + " CAM rejected: " + Std.string(error);
+        var message = "Former " + board.id + " CAM rejected: " + '$error';
         board.reasons.push(message);
         var validation = formerShop.validation.filter(row -> row.rule
           == "fabrication.former-machining." + former.id)[0];
@@ -245,7 +245,7 @@ class CastingShopExport {
         checks.push(ToolingLoads.check("fabrication.cam." + panel.id,
           [panel.id],
           ToolingCheckStatus.Fail,
-          "CAM export rejected: " + Std.string(e),
+          "CAM export rejected: " + '$e',
           []));
       }
     }

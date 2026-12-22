@@ -74,7 +74,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       guardStopRequested = true;
       guardInterrupted = true;
       try motion.stop() catch (error:Dynamic) {
-        failure = "Guard stop: " + Std.string(error);
+        failure = "Guard stop: " + '$error';
         robot.robot.stop(robotkit.core.StopMode.Emergency);
       }
     }
@@ -397,7 +397,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         }
       } else if (handling != null) setCompleted(handling.unload(handlingClock - unloadStart));
     } catch (e:Dynamic) {
-      failure = Std.string(e);
+      failure = '$e';
       motion.abort();
     }
   }
@@ -459,7 +459,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       if (stock.maxBytes > 128 * 1024 * 1024
         || stock.stream.peakFrames > 4096) throw "Hobbing allocation budget exceeded";
     } catch (e:Dynamic) {
-      failure = Std.string(e);
+      failure = '$e';
       motion.abort();
     }
   }

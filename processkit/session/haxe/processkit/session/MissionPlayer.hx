@@ -230,7 +230,7 @@ private class MissionTimedSkill implements robotkit.skill.ResumableSkill {
       true;
     case _:
       false;
-  }) && Std.isOfType(inner, robotkit.skill.ResumableSkill) && cast(inner, robotkit.skill.ResumableSkill).canResume();
+  }) && (inner is robotkit.skill.ResumableSkill) && cast(inner, robotkit.skill.ResumableSkill).canResume();
 
   public function start():Void {
     elapsed = 0.0;
@@ -879,7 +879,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
             .compose(new Transform3(sensor.position.get(0), sensor.position.get(1), sensor.position.get(2),
             sensor.rotation.get(0), sensor.rotation.get(1), sensor.rotation.get(2),
             sensor.rotation.get(3)));
-          for (box in 0...Std.int(boxes.length / 6)) {
+          for (box in 0...(boxes.length / 6).toInt()) {
             var shape = collisionkit.CollisionGeometry.Box(boxes.get(6 * box + 3),
               boxes.get(6 * box + 4),
               boxes.get(6 * box + 5));
@@ -1049,7 +1049,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       phase: progressPhase(),
       stepIndex: stepIndex,
       completedInLoop: finished ? mission.steps.length : stepIndex,
-      loop: mission.loop == true ? Std.int(completed / mission.steps.length) + 1 : 1,
+      loop: mission.loop == true ? (completed / mission.steps.length).toInt() + 1 : 1,
       failure: failure
     };
   }
@@ -1123,7 +1123,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         try {
           skill = skillFor(activeStep);
         } catch (error:Dynamic) {
-          var message = Std.string(error);
+          var message = '$error';
           failMission('step $stepIndex (${activeStep.kind}) could not be planned: $message',
             alarmForFailure(activeStep));
           return;
@@ -1242,8 +1242,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var activeSkill = runner.activeSkill();
     runner.cancel();
     interruptedScrewSkill = code == RobotCellAlarm.EmergencyStop
-      && mission.steps[stepIndex].kind == "screw" && Std.isOfType(activeSkill,
-      robotkit.skill.ResumableSkill) && cast(activeSkill,
+      && mission.steps[stepIndex].kind == "screw" && (activeSkill is robotkit.skill.ResumableSkill) && cast(activeSkill,
       robotkit.skill.ResumableSkill).canResume() ? cast activeSkill : null;
     signals.deenergize();
     if (welding != null) welding.releaseLaser();
@@ -1257,8 +1256,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var picking = activeHandle;
     var looking = activeLook;
     var lookFailure:Null<PerceptionFailure> = null;
-    if (looking != null && Std.isOfType(looking, LookSkill)) lookFailure = (cast looking:LookSkill).failure;
-    if (looking != null && Std.isOfType(looking, SolveCameraSkill))
+    if (looking != null && (looking is LookSkill)) lookFailure = (cast looking:LookSkill).failure;
+    if (looking != null && (looking is SolveCameraSkill))
       lookFailure = (cast looking:SolveCameraSkill).failure;
     return MissionAlarmClassifier.classify(step,
       picking != null && picking.missedGrasp,
@@ -2124,7 +2123,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         if (placement == null || assembly == null) throw "Joint motion needs an assembly placement";
         var authored = [for (item in assembly.joints) if (item.id == target.joint) item];
         if (authored.length != 1) throw 'No mechanical joint "${target.joint}"';
-        var scale = Std.string(authored[0].type) == "prismatic" ? metres : 1.0;
+        var scale = '${authored[0].type}' == "prismatic" ? metres : 1.0;
         var requested = target.position - placement.joint(target.joint) * scale;
         var limits = context.arm.group.limitsOf(i);
         if (limits.lower < limits.upper) {
@@ -2405,7 +2404,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   /** What the navigator is doing about the current goal. */
-  public function navigating():String return navigator == null ? "idle" : Std.string(navigator.status);
+  public function navigating():String return navigator == null ? "idle" : '${navigator.status}';
 
   /** How many times the navigator has replanned the current goal. */
   public function replans():Int return navigator == null ? 0 : navigator.replanCount;

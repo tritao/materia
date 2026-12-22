@@ -43,13 +43,13 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
       true;
     case _:
       false;
-  }) && !recovering && Std.isOfType(active, ResumableSkill) && cast(active, ResumableSkill).canResume();
+  }) && !recovering && (active is ResumableSkill) && cast(active, ResumableSkill).canResume();
   public function start():Void {
     if (canResume()) {
       lifecycle.begin();
       report.resumeAfterStop();
       var selected:Skill = cast active;
-      try selected.start() catch (error:Dynamic) fail(Std.string(error));
+      try selected.start() catch (error:Dynamic) fail('$error');
       return;
     }
     lifecycle.begin();
@@ -72,7 +72,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
       runner = selected.runner;
       recovering = false;
       selected.skill.start();
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
   }
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
@@ -123,7 +123,7 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
         case _:
           {}
       }
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
     return lifecycle.status();
   }
   public function cancel():Void {

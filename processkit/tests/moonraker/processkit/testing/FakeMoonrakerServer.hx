@@ -540,7 +540,7 @@ class FakeMoonrakerServer {
         continue;
       }
       var colon = line.indexOf(":"), equals = line.indexOf("=");
-      var at = colon < 0 ? equals : (equals < 0 ? colon : Std.int(Math.min(colon, equals)));
+      var at = colon < 0 ? equals : (equals < 0 ? colon : Math.min(colon, equals).toInt());
       var own = section;
       if (own == null || at <= 0) continue;
       var key = line.substr(0, at).trim().toLowerCase();

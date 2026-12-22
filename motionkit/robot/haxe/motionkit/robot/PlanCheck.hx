@@ -192,7 +192,7 @@ class PlanCheckOptions {
   function observeAnchor(segments:StreamSegments, clock:Int64):Void {
     var lo = 0, hi = segments.count();
     while (lo + 1 < hi) {
-      var mid = lo + Std.int((hi - lo) / 2);
+      var mid = lo + ((hi - lo) / 2).toInt();
       if (Int64.compare(segments.startNs(mid), clock) <= 0) lo = mid;
       else hi = mid;
     }
@@ -303,7 +303,7 @@ class PlanCheckOptions {
       var length = Int64.toFloat(segments.durationNs(segment)) * 1e-9;
       var begin = Int64.toFloat(segments.startNs(segment)) * 1e-9;
       var degree = segments.degree(segment);
-      var steps = Std.int(Math.max(1.0, Math.ceil(length / options.sampleStep)));
+      var steps = Math.max(1.0, Math.ceil(length / options.sampleStep)).toInt();
       var step = length / steps;
       duration += length;
       for (axis in 0...loads.length) {
@@ -413,7 +413,7 @@ class PlanCheckOptions {
           var losing = load.motors.length > 0;
           for (index in 0...load.motors.length) {
             var slot = motorSlots[axis][index];
-            if (!slotOver[slot] || !Std.isOfType(slotActuators[slot].drive, StepperDrive)) losing = false;
+            if (!slotOver[slot] || !((slotActuators[slot].drive) is StepperDrive)) losing = false;
           }
           if (losing) {
             if (!wasLosing[axis]) {
@@ -449,7 +449,7 @@ class PlanCheckOptions {
         overallMotor = actuator.id;
       }
       if (over[slot] > 0) {
-        var servo = Std.isOfType(actuator.drive, ServoDrive);
+        var servo = (actuator.drive is ServoDrive);
         diagnostics.push(new PlanDiagnostic(servo
           ? PlanDiagnosticKind.ServoPeakTorque : PlanDiagnosticKind.StepperStall,
           opIndex,
@@ -460,7 +460,7 @@ class PlanCheckOptions {
           worstAvailable[slot],
           over[slot]));
       }
-      if (Std.isOfType(actuator.drive, ServoDrive) && duration > 0.0) {
+      if ((actuator.drive is ServoDrive) && duration > 0.0) {
         var drive:ServoDrive = cast actuator.drive;
         var rms = Math.sqrt(squares[slot] / duration);
         var rated = options.margin * drive.ratedTorque;

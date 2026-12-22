@@ -442,9 +442,9 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
       upper:Array<Float>):Void {
     var out = new StringBuilder();
     function line(label:String, values:Array<String>):Void out.append('$label ${values.length} ${values.join(" ")}\n');
-    function reals(values:Array<Float>):Array<String> return [for (v in values) Std.string(v)];
+    function reals(values:Array<Float>):Array<String> return [for (v in values) '$v'];
     var model = space.bodies.model, description = space.description;
-    line("ints", [for (v in kinematicskit.native.NativeKinematics.packInts(model)) Std.string(v)]);
+    line("ints", [for (v in kinematicskit.native.NativeKinematics.packInts(model)) '$v']);
     line("reals", reals(kinematicskit.native.NativeKinematics.packReals(model)));
     var reference = space.bodies.reference;
     var roots:Array<Float> = [];

@@ -154,7 +154,7 @@ class ReferenceArmsPreview {
           }
           numericFallbacks++;
         }
-        maxBranches = Std.int(Math.max(maxBranches, candidates.length));
+        maxBranches = Math.max(maxBranches, candidates.length).toInt();
         for (candidate in candidates) {
           var pose = numeric.forward(candidate.q);
           check(PoseMath.distance(target, pose) < 1e-6 && PoseMath.angle(target, pose) < 1e-6,

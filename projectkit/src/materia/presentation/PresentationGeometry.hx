@@ -15,7 +15,7 @@ class PresentationGeometry {
       bytes.addInt32(value.length);
       bytes.add(value);
     }
-    chunk(Bytes.ofString(Std.string(artifact.metresPerUnit)));
+    chunk(Bytes.ofString('${artifact.metresPerUnit}'));
     var definition = artifact.assemblyDefinition;
     chunk(Bytes.ofString(definition == null
       ? "" : materia.project.CanonicalJson.encodeText(AssemblyDefinitionCodec.encode(definition))));

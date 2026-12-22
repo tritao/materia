@@ -93,7 +93,7 @@ class TendingReleasedStockReturnCheck {
         predicted = AssemblyFrames.compose(frame(snapshot.bodyPose(flange)), offset);
       }
       var radius = 0.0;
-      for (i in 0...Std.int(vertices.length / 3)) radius = Math.max(radius,
+      for (i in 0...(vertices.length / 3).toInt()) radius = Math.max(radius,
         Math.sqrt(vertices[i
         * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2]
         * vertices[i * 3 + 2]));
@@ -186,7 +186,7 @@ class TendingReleasedStockReturnCheck {
       piece];
     if (selected.length == 0) throw "Return query control needs a moving tool hull";
     function centre(points:Array<Float>):Array<Float> {
-      var result = [0.0, 0, 0], count = Std.int(points.length / 3);
+      var result = [0.0, 0, 0], count = (points.length / 3).toInt();
       if (count < 4) throw "Return query control needs a solid convex hull";
       for (i in 0...count) for (j in 0...3) result[j] += points[i * 3 + j] / count;
       return result;
@@ -201,7 +201,7 @@ class TendingReleasedStockReturnCheck {
     var synthetic = new Transform3(world.x - offset[0], world.y - offset[1], world.z - offset[2]);
     var rejected = false;
     try check(scene, sim, stock, [], edges, synthetic) catch (error:Dynamic) {
-      var message = Std.string(error);
+      var message = '$error';
       if (message.indexOf("blocked or unproven") < 0 && message.indexOf("overlap exemptions") < 0) throw error;
       rejected = true;
     }

@@ -68,7 +68,7 @@ class ExtrusionMount {
     if (cap.series.id != member.section.series.id || cap.width != member.section.width
       || cap.height != member.section.height)
       throw "Choose the cap matching this profile section and series";
-    if (Std.isOfType(accessory, SupplierHardware) && member.section.spec.openFaces != 15)
+    if ((accessory is SupplierHardware) && member.section.spec.openFaces != 15)
       throw "Supplier cap locating tabs require an open-face profile";
     if (member.length < accessory.endPenetration()) throw "The profile is too short for the cap pegs";
     // The cap CAD origin is its end face: pegs extend along +Z into the stock.
@@ -122,11 +122,11 @@ class ExtrusionMount {
 
   public static function decode(text:String):ExtrusionSlotMate {
     var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    if (value == null || Reflect.field(value, "version") != 1 || !Std.isOfType(Reflect.field(value, "parent"), String)
-      || !Std.isOfType(Reflect.field(value, "face"), Int) || !Std.isOfType(Reflect.field(value, "slot"), Int))
+    if (value == null || Reflect.field(value, "version") != 1 || !(Reflect.field(value, "parent") is String)
+      || !(Reflect.field(value, "face") is Int) || !(Reflect.field(value, "slot") is Int))
       throw "Invalid extrusion slot mate";
     var distance:Dynamic = Reflect.field(value, "distance");
-    if (!Std.isOfType(distance, Float) && !Std.isOfType(distance, Int)) throw "Invalid slot distance";
+    if (!(distance is Float) && !(distance is Int)) throw "Invalid slot distance";
     var result:ExtrusionSlotMate = {
       parent: Reflect.field(value, "parent"),
       face: Reflect.field(value, "face"),
@@ -135,7 +135,7 @@ class ExtrusionMount {
     };
     var end:Dynamic = Reflect.field(value, "end");
     if (end != null) {
-      if (!Std.isOfType(end, Int)) throw "Invalid profile end";
+      if (!(end is Int)) throw "Invalid profile end";
       result.end = end;
     }
     validate(result);

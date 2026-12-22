@@ -36,9 +36,9 @@ class CornerBlender {
       ?continuity:BlendContinuity = Curvature):BlendedGeometry {
     if (path == null || !Math.isFinite(tolerance) || tolerance < 0.0) throw "Invalid corner blend request";
     return blendPerCorner(path,
-      [for (_ in 0...Std.int(Math.max(0, path.primitives.length - 1))) tolerance],
+      [for (_ in 0...Math.max(0, path.primitives.length - 1).toInt()) tolerance],
       maxTurnAngleRadians,
-      [for (_ in 0...Std.int(Math.max(0, path.primitives.length - 1))) minRadius],
+      [for (_ in 0...Math.max(0, path.primitives.length - 1).toInt()) minRadius],
       continuity);
   }
 

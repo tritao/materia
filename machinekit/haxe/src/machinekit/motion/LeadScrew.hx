@@ -103,15 +103,15 @@ class LeadScrew extends MachineComponent {
     this.thread = thread;
     hasCustomDesignation = designation != null;
     totalLength = length;
-    if (Std.isExactType(this, LeadScrew)) {
+    if ((cast LeadScrew:Class<LeadScrew>).isExactInstance(this)) {
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
       if (designation != null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
-        machinekit.component.Procurement.ProcurementCodec.choice("family", Std.string(thread.family)),
+        machinekit.component.Procurement.ProcurementCodec.choice("family", '${thread.family}'),
         machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null,
           thread.screwDiameter),
         machinekit.component.Procurement.ProcurementCodec.requirement("pitch", "mm", null, null, thread.pitch),
         machinekit.component.Procurement.ProcurementCodec.requirement("starts", "1", null, null, thread.starts),
-        machinekit.component.Procurement.ProcurementCodec.choice("hand", Std.string(thread.hand)),
+        machinekit.component.Procurement.ProcurementCodec.choice("hand", '${thread.hand}'),
         machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length)
       ]));
     }
@@ -203,8 +203,8 @@ class LeadScrew extends MachineComponent {
       .requiringInputs(["family", "screwDiameter", "pitch", "starts", "hand", "length"]));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    LeadScrew) && !hasCustomDesignation ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast LeadScrew:Class<LeadScrew>)
+    .isExactInstance(this) && !hasCustomDesignation ? recipeType() : null;
 
   override public function values():ComponentValues {
     return ComponentRecipeSupport.threadValues(this.thread).setNumber("length", this.totalLength).setToken("material",

@@ -23,10 +23,10 @@ class DrillTapScene {
   };
 
   static function joining(c:machinekit.component.MachineComponent):Bool
-    return Std.isOfType(c, machinekit.standard.ScrewFastener) || Std.isOfType(c, machinekit.standard.HexNut)
-      || Std.isOfType(c, machinekit.standard.FinePitchNut) || Std.isOfType(c, machinekit.standard.FlatWasher)
-      || Std.isOfType(c, machinekit.standard.SocketSetScrew) || Std.isOfType(c, machinekit.standard.ParallelKey)
-      || Std.isOfType(c, machinekit.standard.RetainingRing);
+    return (c is machinekit.standard.ScrewFastener) || (c is machinekit.standard.HexNut)
+      || (c is machinekit.standard.FinePitchNut) || (c is machinekit.standard.FlatWasher)
+      || (c is machinekit.standard.SocketSetScrew) || (c is machinekit.standard.ParallelKey)
+      || (c is machinekit.standard.RetainingRing);
 
   public static function scene():std.bytes.Bytes {
     var l = new DrillTapLayout(), assembly = DrillTapStudy.build(l);

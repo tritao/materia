@@ -119,7 +119,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       try contours = CastingSectionContours.section(local,
         F.translation(0, 0, (interval[0] + interval[1]) / 2),
         affectedId) catch (error:Dynamic) {
-          var message = Std.string(error);
+          var message = '$error';
           if (message.indexOf("Unsupported section curve") < 0
             && message.indexOf("Ambiguous section junction") < 0) throw error;
           scope.close();

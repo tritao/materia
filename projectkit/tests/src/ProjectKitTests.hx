@@ -34,7 +34,7 @@ class ProjectKitTests {
 
   /** The message of the error `action` throws, or empty when it does not throw. */
   static function refusal(action:Void->Void):String {
-    try action() catch (error:Dynamic) return Std.string(error);
+    try action() catch (error:Dynamic) return '$error';
     return "";
   }
 

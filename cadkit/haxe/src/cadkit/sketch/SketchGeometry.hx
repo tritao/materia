@@ -113,9 +113,9 @@ class SketchGeometry {
       if (spec.kind == 6) {
         // A spline's control points go in the shared list; the curve says where its own start and how many there are.
         curve.set_a(poles.length);
-        curve.set_b(Std.int(spec.poles.length / 2));
+        curve.set_b((spec.poles.length / 2).toInt());
         curve.set_c(spec.degree);
-        for (index in 0...Std.int(spec.poles.length / 2)) {
+        for (index in 0...(spec.poles.length / 2).toInt()) {
           var pole = new CadKit.Vec2();
           pole.set_x(spec.poles[2 * index]);
           pole.set_y(spec.poles[2 * index + 1]);
@@ -135,7 +135,7 @@ class SketchGeometry {
       return hits.copy();
     var bytes = CadKit.sketchCopyIntersectionsBytesChecked(native.borrow());
     var result:Array<SketchIntersection> = [];
-    for (index in 0...Std.int(bytes.length / BYTES_PER_HIT)) {
+    for (index in 0...(bytes.length / BYTES_PER_HIT).toInt()) {
       var at = index * BYTES_PER_HIT;
       result.push(new SketchIntersection(entityIds[bytes.getInt32(at)], entityIds[bytes.getInt32(at + 4)],
         bytes.getDouble(at + 8),
@@ -156,7 +156,7 @@ class SketchGeometry {
     var regionBytes = CadKit.sketchCopyRegionsBytesChecked(native.borrow());
     var pieceBytes = CadKit.sketchCopyRegionPiecesBytesChecked(native.borrow());
     var result:Array<SketchRegion> = [];
-    for (index in 0...Std.int(regionBytes.length / BYTES_PER_REGION)) {
+    for (index in 0...(regionBytes.length / BYTES_PER_REGION).toInt()) {
       var at = index * BYTES_PER_REGION;
       var first = regionBytes.getInt32(at), count = regionBytes.getInt32(at + 4);
       var pieces:Array<SketchRegionPiece> = [];
@@ -229,7 +229,7 @@ class SketchGeometry {
     var ranges = CadKit.sketchCopyPolylineRangesBytesChecked(native.borrow(), deflection);
     var points = CadKit.sketchCopyPolylinePointsBytesChecked(native.borrow(), deflection);
     var result:Array<Array<Float>> = [];
-    for (index in 0...Std.int(ranges.length / BYTES_PER_RANGE)) {
+    for (index in 0...(ranges.length / BYTES_PER_RANGE).toInt()) {
       var first = ranges.getInt32(index * BYTES_PER_RANGE), count = ranges.getInt32(index * BYTES_PER_RANGE + 4);
       var line:Array<Float> = [];
       for (point in first...first + count) {

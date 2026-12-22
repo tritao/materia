@@ -36,7 +36,7 @@ class TendingElectricRuntimeProfile {
     for (i in 1...transfer.length) incoming.push(edge(transfer[i - 1], transfer[i], false, false));
     for (i in 1...approach.length) incoming.push(edge(approach[i - 1],
       approach[i],
-      row.requiresGuardedContact == true && i - 1 >= Std.int(row.failedApproachEdge),
+      row.requiresGuardedContact == true && i - 1 >= (cast row.failedApproachEdge:Float).toInt(),
       false));
     var guarded:Array<Int> = cast row.withdrawal.guardedEdges;
     for (i in 1...approach.length) {
@@ -66,7 +66,7 @@ class TendingElectricRuntimeProfile {
     var placing:Dynamic = null;
     if (Reflect.hasField(row.guardLimits, "beforeRelease") && row.guardLimits.beforeRelease != null) {
       var policy:Dynamic = row.guardLimits.beforeRelease, t:Float = policy.entryFraction;
-      if (!Std.string(row.station).startsWith("outfeedTray-") || !Math.isFinite(t) || t < 0 || t >= 1
+      if (!'${row.station}'.startsWith("outfeedTray-") || !Math.isFinite(t) || t < 0 || t >= 1
         || policy.returnCorridorClear
         != true) throw "Support placement requires a reviewed final-segment subset and return";
       var last:Dynamic = incoming[incoming.length - 1], a:Array<Float> = cast last.from, b:Array<Float> = cast last.to;
@@ -78,7 +78,7 @@ class TendingElectricRuntimeProfile {
       placing = {limits: policy, samples: [entry, b], incoming: prefix, outgoing: returning};
     }
     return {
-      caseReference: Std.string(row.station) + "/" + Std.string(row.side),
+      caseReference: '${row.station}' + "/" + '${row.side}',
       incoming: incoming,
       outgoing: outgoing,
       jaw: {
@@ -92,7 +92,7 @@ class TendingElectricRuntimeProfile {
       placing: placing,
       registration: Reflect.hasField(row.guardLimits, "beforePickup") ? row.guardLimits.beforePickup : null,
       clamping: row.station == "vise-load" ? row.guardLimits.afterClamp : null,
-      doorPolicy: Std.string(row.station).startsWith("vise-") ? "confirmed open" : "confirmed closed",
+      doorPolicy: '${row.station}'.startsWith("vise-") ? "confirmed open" : "confirmed closed",
       park: transfer[0].copy(),
       simulationOnly: true,
       ordinaryMissionCompatible: false,

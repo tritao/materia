@@ -57,7 +57,7 @@ class SpindlePackageExport {
           section: [for (c in contours) {
             depth: c.depth,
             segments: [for (s in c.contour) {
-              kind: Std.string(s.kind),
+              kind: '${s.kind}',
               start: [s.start.x, s.start.y],
               end: [s.end.x, s.end.y],
               center: s.center == null ? null : [s.center.x, s.center.y],

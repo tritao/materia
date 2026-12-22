@@ -601,8 +601,8 @@ class RobotModelCodec {
         number(record, "holdingEffort"),
         number(record, "releaseDelay"),
         number(record, "applicationDelay"),
-        Std.int(timeout),
-        Std.int(age)));
+        timeout.toInt(),
+        age.toInt()));
     }
 
     var frames = new Map<String, Frame>();
@@ -630,11 +630,11 @@ class RobotModelCodec {
           text(record, "joint"),
           text(record, "frame"),
           text(record, "role"),
-          Std.int(side),
+          side.toInt(),
           number(record, "trip"),
           number(record, "hysteresis"),
           number(record, "repeatability"),
-          Std.int(seed),
+          seed.toInt(),
           record.has("driveJoint") ? text(record, "driveJoint") : null,
           record.has("homeAfter") ? [for (item in array(record, "homeAfter")) {
             var dep = item.asText();
@@ -1104,8 +1104,8 @@ class RobotModelCodec {
     if (value.has("microsteps")) {
       var microsteps = number(value, "microsteps");
       if (microsteps < 1 || microsteps > 1024
-        || microsteps != Std.int(microsteps)) throw "Actuator microsteps must be an integer from 1 to 1024";
-      actuator.microsteps = Std.int(microsteps);
+        || microsteps != microsteps.toInt()) throw "Actuator microsteps must be an integer from 1 to 1024";
+      actuator.microsteps = microsteps.toInt();
     }
     if (value.has("maxStepRate")) {
       var rate = number(value, "maxStepRate");

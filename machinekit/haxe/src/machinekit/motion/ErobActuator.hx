@@ -25,7 +25,7 @@ class ErobActuator extends MachineAssembly {
     super();
     jointId = joint;
     var values = overrides == null ? new ComponentValues() : overrides.copy();
-    values.setToken("ratio", Std.string(ratio)).setToken("encoderBits", Std.string(encoderBits)).setBoolean("brake",
+    values.setToken("ratio", '$ratio').setToken("encoderBits", '$encoderBits').setBoolean("brake",
       brake);
     housing = new ErobActuatorPart(values.copy().setToken("variant", ErobActuatorPart.HOUSING));
     output = new ErobActuatorPart(values.copy().setToken("variant", ErobActuatorPart.OUTPUT));

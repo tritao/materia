@@ -1175,7 +1175,7 @@ class HobberSkeleton {
         points[index] = nodes;
       }
       var best = Math.POSITIVE_INFINITY, shift = zScrewSide * a;
-      for (i in 0...Std.int(nodes.length / 3)) best = Math.min(best,
+      for (i in 0...(nodes.length / 3).toInt()) best = Math.min(best,
         envelopeDistance(o.lo, o.hi, 0, nodes[3 * i], nodes[3 * i + 1] + shift, nodes[3 * i + 2]));
       return best + zPointMargin;
     }

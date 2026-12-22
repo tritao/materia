@@ -16,7 +16,7 @@ class InsertAnchorTests {
   }
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
-    try fn() catch (error:Dynamic) message = Std.string(error);
+    try fn() catch (error:Dynamic) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
   static function bolts(spec:InsertSpec):Array<InsertBoltAnchor> return switch spec.anchorage {
@@ -603,7 +603,7 @@ class InsertAnchorTests {
     rule.allowedNominalDiametersMm = [];
     var message = "";
     try materia.casting.InsertAnchorage.InsertAnchorSelection.validateRule(rule) catch (error:Dynamic) message =
-      Std.string(error);
+      '$error';
     check(message.indexOf("Invalid anchor pattern rule") >= 0, "An empty allowed thread list is rejected");
   }
 
@@ -657,7 +657,7 @@ class InsertAnchorTests {
     }
     screwGeometry.close();
     check(parts.length == 2, "two real flange bolts, with no separate washer");
-    check(parts.filter(p -> Std.isOfType(p.part, machinekit.standard.HexFlangeBolt)).length == 2,
+    check(parts.filter(p -> (p.part is machinekit.standard.HexFlangeBolt)).length == 2,
       "anchors use standard BOM components");
     for (anchor in bolts(spec)) {
       var screw = parts.filter(p -> p.anchorId == anchor.id && p.kind == InsertAnchorComponentKind.Bolt)[0];

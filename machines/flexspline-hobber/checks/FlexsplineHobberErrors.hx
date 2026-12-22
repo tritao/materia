@@ -152,7 +152,7 @@ class FlexsplineHobberErrors {
       ?inspection:gearkit.GearInspection,
       ?motionKnots:Array<Float>,
       threads:Int = 8):gearkit.ErrorBudget {
-    var span = Std.int(Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch))) + 2;
+    var span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
     return new stockkit.hobbing.errors.HobbingErrorJob(machine.spec,
       machine.hob.design,
       at,

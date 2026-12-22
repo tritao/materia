@@ -45,7 +45,7 @@ class ScrewEscapePlanner implements MotionPlanner {
     if (startProblem != null) return failed('retreat starts without identified escape clearance: $startProblem', began);
     var from = solver.forward(start), to = solver.forward(goal);
     var dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
-    var count = Std.int(Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / 0.001));
+    var count = Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / 0.001);
     if (count < 1) count = 1;
     var path = [start.copy()], edges:Array<Float> = [], previous = start.copy();
     var tolerance = new IkTolerance(0.00005, 0.001, 300, 0.03);

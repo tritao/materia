@@ -75,7 +75,7 @@ class CamContour {
           }
           if (entity.clockwise && sweep > 0.0) sweep -= 2.0 * Math.PI;
           if (!entity.clockwise && sweep < 0.0) sweep += 2.0 * Math.PI;
-          var count = Std.int(Math.max(16, Math.ceil(Math.abs(sweep) * 32.0)));
+          var count = Math.max(16, Math.ceil(Math.abs(sweep) * 32.0)).toInt();
           for (step in 0...(count + 1)) {
             var angle = start + sweep * step / count;
             sampled.push(sketchPoint(authored,

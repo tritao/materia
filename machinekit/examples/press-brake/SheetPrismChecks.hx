@@ -37,7 +37,7 @@ class SheetPrismChecks {
   static function prismVolume(profile:SheetPrismProfile):Float {
     var volume = 0.0;
     for (piece in profile.pieces()) {
-      var vertices = piece.vertices(), count = Std.int(vertices.length / 2), area = 0.0;
+      var vertices = piece.vertices(), count = (vertices.length / 2).toInt(), area = 0.0;
       for (i in 0...count) {
         var next = vertices[(i + 1) % count];
         area += vertices[i].x * next.y - next.x * vertices[i].y;

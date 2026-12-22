@@ -403,7 +403,7 @@ class AnalyticPathRefiner {
             if (rate != null) failed = i;
           }
         } catch (error:Dynamic) {
-          geometry = Std.string(error);
+          geometry = '$error';
           failed = i;
           break;
         }

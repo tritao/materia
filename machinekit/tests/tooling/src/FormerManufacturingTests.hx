@@ -64,9 +64,9 @@ class FormerManufacturingTests {
       pitch * 0.293,
       base + pitch * 0.419,
       pitch,
-      Std.int(Math.ceil(width / pitch)),
-      Std.int(Math.ceil(depth / pitch)),
-      Std.int(Math.ceil(height / pitch)));
+      Math.ceil(width / pitch),
+      Math.ceil(depth / pitch),
+      Math.ceil(height / pitch));
     var target = stockkit.Stock.fromTriangles(lattice, positions, indices);
     var actual = stockkit.Stock.box(lattice, 0, 0, base, width, depth, base + height);
     actual.setThreads(1);

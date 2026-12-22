@@ -64,10 +64,10 @@ class LaserCaptureReplay {
     var cal = reqObject(data.field("calibration"), "calibration");
     var normal = reqFloats(cal, "normal");
     var axis = reqFloats(cal, "axis");
-    var calibration = new LaserCalibration(Std.int(reqNumber(cal, "width")), Std.int(reqNumber(cal, "height")),
+    var calibration = new LaserCalibration(reqNumber(cal, "width").toInt(), reqNumber(cal, "height").toInt(),
       reqNumber(cal, "fovY"), reqNumber(cal, "nearMeters"), reqNumber(cal, "farMeters"), point(normal),
       reqNumber(cal, "offset"), point(axis), reqNumber(cal, "maxSurfaceStepMeters"));
-    var sequence = Std.int(reqNumber(data, "sequence"));
+    var sequence = reqNumber(data, "sequence").toInt();
     var captureTime = reqNumber(data, "captureTime");
     var deliveryTime = reqNumber(data, "deliveryTime");
     var clock = reqString(data, "clock");

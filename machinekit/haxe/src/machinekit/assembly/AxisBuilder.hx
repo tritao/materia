@@ -175,7 +175,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
 	 */
   public function slideOn(spec:AxisSpec, rail:String, id:String, block:LinearRailBlock, at:Float, sense:Int = 1):Void {
     var guide = component(rail);
-    if (!Std.isOfType(guide, LinearRail)) throw 'Axis ${spec.id} must slide on a rail';
+    if (!(guide is LinearRail)) throw 'Axis ${spec.id} must slide on a rail';
     if (sense != 1 && sense != -1) throw 'Axis ${spec.id} slides towards one end of its rail or the other';
     var length = cast(guide, LinearRail).length, railSpec = cast(guide, LinearRail).spec;
     var reach = railSpec.railEndMargin + railSpec.blockLength / 2;
@@ -237,7 +237,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       ?additionalBlockPoses:Array<AssemblyFrame>,
       ?overtravelLimit:Float):Void {
     var rail = [for (entry in components()) if (entry.id == parent) entry.component][0];
-    if (!Std.isOfType(rail, LinearRail)) throw 'Axis ${spec.id} must slide on a rail';
+    if (!(rail is LinearRail)) throw 'Axis ${spec.id} must slide on a rail';
     var guide:LinearRail = cast rail;
     var railFrame = AssemblyFrames.inverse(zeroPose(parent));
     function alongRail(coordinate:Float):Float return AssemblyFrames.transformPoint(railFrame,
@@ -590,8 +590,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       if (preload.n("shaftClearance") < mount.shaftDiameter + 0.5) throw "Preloaded mount does not clear pinion shaft";
       if (preload.parameterToken("layout") == "radial-fork") {
         var bound = component(id + "Preload");
-        if (!Std.isOfType(bound,
-          machinekit.transmission.RadialPinionCarrier)) throw "Radial preload must carry the actual motor on a pivot";
+        if (!(bound is machinekit.transmission.RadialPinionCarrier))
+          throw "Radial preload must carry the actual motor on a pivot";
         var carrier:machinekit.transmission.RadialPinionCarrier = cast bound;
         if (carrier.motor != component(motor)) throw "Preload carrier belongs to a different motor";
         var actual = AssemblyFrames.compose(zeroPose(id + "Preload"), carrier.connector("pinion").frame);
@@ -604,8 +604,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
         attach(id + "Preload", preload, location, motor);
       }
     }
-    if (Std.isOfType(pinion, machinekit.transmission.HelicalPinion) && (preload != null || Std.isOfType(reducer,
-      machinekit.motion.PlanetaryReducer))) setRackDriveParts(id + "-rack",
+    if ((pinion is machinekit.transmission.HelicalPinion)
+      && (preload != null || (reducer is machinekit.motion.PlanetaryReducer))) setRackDriveParts(id + "-rack",
       stage.id,
       preload == null ? null : id + "Preload");
   }

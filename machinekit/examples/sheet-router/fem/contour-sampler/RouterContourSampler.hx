@@ -70,14 +70,14 @@ private typedef SamplerConfig = {
 class RouterContourSampler {
   static function number(raw:Dynamic, name:String):Float {
     var value:Dynamic = Reflect.field(raw, name);
-    if (!Std.isOfType(value, Float) && !Std.isOfType(value, Int)) throw 'Numeric field required: $name';
+    if (!(value is Float) && !(value is Int)) throw 'Numeric field required: $name';
     var result:Float = value;
     if (!Math.isFinite(result)) throw 'Finite field required: $name';
     return result;
   }
   static function text(raw:Dynamic, name:String):String {
     var value:Dynamic = Reflect.field(raw, name);
-    if (!Std.isOfType(value, String)) throw 'Text field required: $name';
+    if (!(value is String)) throw 'Text field required: $name';
     return value;
   }
   static function peakRssKiB():Int {
@@ -251,7 +251,7 @@ class RouterContourSampler {
     if (plans.length == 0) throw "Contour compiler emitted no plans";
     var output = new StringBuilder();
     output.append("t,x,y,vx,vy,ax,ay,jx,jy\n");
-    var planIndex = 0, begin = 0.0, count = Std.int(Math.ceil(duration / config.dt));
+    var planIndex = 0, begin = 0.0, count = Math.ceil(duration / config.dt);
     var processStart = 0.0, foundEntry = config.entry == "none";
     function positionAt(time:Float):Array<Float> {
       var index = 0, offset = 0.0;
@@ -355,14 +355,14 @@ class RouterContourSampler {
 
   static function toJsonValue(value:Dynamic):JsonValue {
     if (value == null) return JsonValue.Null;
-    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
-    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if (Std.isOfType(value, Float)) {
+    if ((value is Bool)) return JsonValue.Bool(cast value);
+    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if ((value is Float)) {
       var n:Float = cast value;
       return Math.isFinite(n) ? JsonValue.Number(n) : JsonValue.Null;
     }
-    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
-    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+    if ((value is String)) return JsonValue.Text(cast value);
+    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
       toJsonValue(item)]);
     return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
       new JsonField(key, toJsonValue(Reflect.field(value, key)))]));

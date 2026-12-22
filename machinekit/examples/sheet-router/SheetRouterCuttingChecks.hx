@@ -29,7 +29,7 @@ class SheetRouterCuttingChecks {
       overload.torqueNm,
       4500,
       6000 / (24000 * 2 * Math.PI / 60)) catch (e:Dynamic) {
-      refused = Std.string(e).indexOf("deep acrylic slot") >= 0;
+      refused = '$e'.indexOf("deep acrylic slot") >= 0;
     }
     check(refused, "named spindle overload refused");
     var clamped = RouterCut.evaluate("clamped",
@@ -46,7 +46,7 @@ class SheetRouterCuttingChecks {
     check(clamped.rpm == 24000 && clamped.feedMPerMinute == 4, "rpm/feed machine clamps");
     var tooHeavy = false;
     try SheetRouterCutting.cut("acrylic", 18, 6) catch (e:Dynamic) {
-      tooHeavy = Std.string(e).indexOf("acrylic profile") >= 0;
+      tooHeavy = '$e'.indexOf("acrylic profile") >= 0;
     }
     check(tooHeavy, "full-depth acrylic rejected by process force limit");
     var output = materia.project.CanonicalJson.write({

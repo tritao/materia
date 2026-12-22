@@ -18,7 +18,8 @@ class PneumaticManifold extends MachineComponent {
     if (outlets < 1) throw "Pneumatic manifold needs at least one outlet";
     super('MANIFOLD-$outlets', 'Generic $outlets-outlet pneumatic manifold', "aluminium 6061", true);
     this.outlets = outlets;
-    if (Std.isExactType(this, PneumaticManifold)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast PneumaticManifold:Class<PneumaticManifold>).isExactInstance(this))
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "input", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
     for (i in 1...outlets + 1) {
@@ -40,8 +41,8 @@ class PneumaticManifold extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    PneumaticManifold) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast PneumaticManifold:Class<PneumaticManifold>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setInteger("outlets",

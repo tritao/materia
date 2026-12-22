@@ -114,7 +114,7 @@ class AssemblyDesignChecks {
             throw error;
           }
           for (p in obstacles) p.part.close();
-      } catch (error:Dynamic) out.error("design.invalid-requirement", id, Std.string(error));
+      } catch (error:Dynamic) out.error("design.invalid-requirement", id, '$error');
     }
   }
 
@@ -259,7 +259,7 @@ class AssemblyDesignChecks {
       state:AssemblyState,
       cache:PosedParts):Void {
     var component = members.get(screwId);
-    if (!Std.isOfType(component, ScrewFastener)) throw 'Unsupported screw "$screwId"';
+    if (!(component is ScrewFastener)) throw 'Unsupported screw "$screwId"';
     var screw:ScrewFastener = cast component, h = facet(target, members).hole(target.feature), t = h.thread;
     if (t == null) throw "Fastener target is not a tapped hole";
     if (!screw.threadSpec().matches(t.spec) || screw.threadSpec().internal) out.error("design.fastener-size",

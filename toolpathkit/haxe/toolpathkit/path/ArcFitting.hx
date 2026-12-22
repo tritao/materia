@@ -81,8 +81,8 @@ class ArcFitting {
     // refer to those exact points. Closed runs have coincident ends, so use thirds.
     var a = points[from], end = points[to];
     var closed = a.distanceTo(end) <= 1e-12;
-    var b = points[from + Std.int((to - from) / (closed ? 3 : 2))];
-    var c = closed ? points[from + Std.int(2 * (to - from) / 3)] : end;
+    var b = points[from + ((to - from) / (closed ? 3 : 2)).toInt()];
+    var c = closed ? points[from + (2 * (to - from) / 3).toInt()] : end;
     var d = 2.0 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
     if (Math.abs(d) < 1e-18) return null;
     var aa = a.x * a.x + a.y * a.y, bb = b.x * b.x + b.y * b.y, cc = c.x * c.x + c.y * c.y;

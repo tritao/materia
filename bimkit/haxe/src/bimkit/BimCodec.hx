@@ -17,7 +17,7 @@ class BimCodec {
       case Ok(value):
         value.asObject();
       case Err(error):
-        throw new BimError("CadKit BIM document decode failed: " + Std.string(error));
+        throw new BimError("CadKit BIM document decode failed: " + '$error');
     };
     var versionField = root == null ? null : root.field("version");
     var version = root == null ? null : root.int("version");
@@ -45,6 +45,6 @@ class BimCodec {
 
   private static function errorText(error:Dynamic):String {
     var detail:Dynamic = Reflect.field(error, "message");
-    return detail == null ? Std.string(error) : Std.string(detail);
+    return detail == null ? '$error' : '$detail';
   }
 }

@@ -87,7 +87,8 @@ class TimelineModel {
       var feature = document.featureAt(index);
       if (!feature.active) continue;
       // A multi-tool cut's tools are its sub-steps, as a boolean's are.
-      var cutAll = Std.downcast(feature, cadkit.parametric.features.CutAllFeature);
+      var cutAll = (cast cadkit.parametric.features.CutAllFeature:Class<cadkit.parametric.features.CutAllFeature>)
+        .downcast(feature);
       if (cutAll != null) {
         var base = new Map<Int, Bool>();
         collect(cutAll.target, base);
@@ -97,14 +98,15 @@ class TimelineModel {
         continue;
       }
       // A union is made of its parts: they are its sub-steps, so the union's row carries their faces.
-      var union = Std.downcast(feature, cadkit.parametric.features.UnionAllFeature);
+      var union = (cast cadkit.parametric.features.UnionAllFeature:Class<cadkit.parametric.features.UnionAllFeature>)
+        .downcast(feature);
       if (union != null) {
         var parts = new Map<Int, Bool>();
         for (part in union.parts) if (part.active) collectTool(part, parts);
         for (id in parts.keys()) if (!owners.exists(id)) owners.set(id, union.id.toInt());
         continue;
       }
-      var boolean = Std.downcast(feature, BooleanFeature);
+      var boolean = (cast BooleanFeature:Class<BooleanFeature>).downcast(feature);
       if (boolean == null) continue;
       var base = new Map<Int, Bool>();
       collect(boolean.first, base);
@@ -116,7 +118,7 @@ class TimelineModel {
   }
 
   static function collectTool(feature:Feature, into:Map<Int, Bool>):Void {
-    if (Std.isOfType(feature, BooleanFeature)) return;
+    if ((feature is BooleanFeature)) return;
     var id = feature.id.toInt();
     if (into.exists(id)) return;
     into.set(id, true);

@@ -126,7 +126,7 @@ class Conformance {
           + 'joints ${jointError} rad (worst ${header[8 + worstColumn]} at '
           + '${snapshot.q.get(jointColumns[worstColumn])}, reference ${expected[8 + worstColumn]})');
       }
-      if (tick < 3 || (tick + 1) % Std.int(Math.max(1, Math.round(0.25 / period)))
+      if (tick < 3 || (tick + 1) % Math.max(1, Math.round(0.25 / period)).toInt()
         == 0) println('t=${expected[0]}: base ${positionError} m, ${angleError} rad; joints ${jointError} rad'
         + ' (worst ${header[8 + worstColumn]})');
     }

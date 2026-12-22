@@ -48,7 +48,7 @@ class RobotWorldTestSupport {
   }
 
   public static function equal(actual:Dynamic, expected:Dynamic, message:String):Void check(actual == expected,
-    '$message (expected ${Std.string(expected)}, got ${Std.string(actual)})');
+    '$message (expected ${expected}, got ${actual})');
 
   public static function throws(action:Void->Void, message:String):Void {
     var didThrow = false;
@@ -180,7 +180,7 @@ class RobotWorldTestSupport {
 
   public static function commandSummary(command:RobotCommand):String return switch command {
     case JointTargets(targets, _):
-      [for (target in targets) '${target.joint}:${Std.string(target.mode)}:${target.target}'].join(",");
+      [for (target in targets) '${target.joint}:${target.mode}:${target.target}'].join(",");
     case ExecutionPlan(plan):
       'plan:${Int64.toStr(plan.planId)}';
     case Hold:

@@ -11,7 +11,7 @@ class ParameterRoleSmoke {
 
   static function throws(action:() -> Void, expected:String, what:String):Void {
     var message:Null<String> = null;
-    try action() catch (error:Dynamic) message = Std.string(error);
+    try action() catch (error:Dynamic) message = '$error';
     if (message == null) throw "ParameterRoleSmoke: " + what + " did not throw";
     check(message.indexOf(expected) >= 0, what + ' threw "$message", expected "$expected"');
   }

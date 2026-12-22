@@ -115,8 +115,9 @@ class GantryClearanceChecks {
       for (i in 1...4) if (Math.abs(rotation[i]) > Math.abs(rotation[largest])) largest = i;
       if (rotation[largest] < 0) rotation = [for (value in rotation) -value];
       var values = [relative.x, relative.y, relative.z].concat(rotation);
-      return a + "|" + b + "|" + [for (value in values) Std.string(Math.ffloor(value
-        * 1e12 + 0.5))].join(",") + "|" + Std.string(chainPositions.get(a)) + "|" + Std.string(chainPositions.get(b));
+      return a + "|" + b + "|" + [for (value in values) '${Math.ffloor(value
+        * 1e12 + 0.5)}'].join(",") + "|"
+        + '${chainPositions.get(a)}' + "|" + '${chainPositions.get(b)}';
     }
     function overlap(a:String, b:String):Float {
       var first = at(a), second = at(b);
@@ -197,7 +198,7 @@ class GantryClearanceChecks {
           relative.y,
           periodic(relative.z, Math.PI * wheel.moduleSize),
           periodic(state.joint(joint), 2 * Math.PI / wheel.teeth)
-        ]) Std.string(Math.ffloor(value * 1e9 + 0.5))].join(",");
+        ]) '${Math.ffloor(value * 1e9 + 0.5)}'].join(",");
         if (clearMeshPhases.exists(key)) continue;
         var volume = overlap(pair.pinion, pair.rack);
         if (volume <= 0.05) clearMeshPhases.set(key, true);

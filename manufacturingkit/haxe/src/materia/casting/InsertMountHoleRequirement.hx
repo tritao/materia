@@ -34,7 +34,7 @@ class InsertMountHoleRequirements {
   public static function copy(rows:Array<InsertMountHoleRequirement>):Array<InsertMountHoleRequirement> return snapshot(records(rows));
 
   public static function snapshot(raw:Dynamic):Array<InsertMountHoleRequirement> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid mounting-hole requirements";
+    if (!(raw is Array)) throw "Invalid mounting-hole requirements";
     var rows:Array<Dynamic> = cast raw;
     if (rows.length > 256) throw "Too many mounting-hole requirements";
     var result:Array<InsertMountHoleRequirement> = [], seen:Map<String, Bool> = [];
@@ -70,7 +70,7 @@ class InsertMountHoleRequirements {
       }
       var routes:Array<InsertHoleRoute> = [];
       for (value in CastingRecordCodec.array(row, "permittedRoutes")) {
-        if (!Std.isOfType(value, String)) throw "Invalid permitted mounting-hole route: " + id;
+        if (!(value is String)) throw "Invalid permitted mounting-hole route: " + id;
         var route:InsertHoleRoute = cast value;
         if (route != InsertHoleRoute.BeforeCasting
           && route != InsertHoleRoute.TransferAfterCasting) throw "Unknown permitted mounting-hole route: " + id;

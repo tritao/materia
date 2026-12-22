@@ -15,7 +15,7 @@ class PackedCableChainMeshTests {
       mesh.update(chain, position, 1, [0.0, 0.0, 0.0]);
       check(mesh.positions == positions && mesh.normals == normals, "vertex and normal storage reused");
       var volume = 0.0;
-      for (i in 0...Std.int(mesh.indexCount / 3)) {
+      for (i in 0...(mesh.indexCount / 3).toInt()) {
         var a = mesh.indices.getInt32(i * 12) * 12,
           b = mesh.indices.getInt32(i * 12 + 4) * 12,
           c = mesh.indices.getInt32(i * 12 + 8) * 12;
@@ -53,7 +53,7 @@ class PackedCableChainMeshTests {
     var routed = new machinekit.gantry.GantryCableChain(chain, "host", "carrier", "y");
     var registry = machinekit.component.MachineKitComponents.standard();
     var rebuilt = registry.byId(machinekit.gantry.GantryCableChain.recipeType().id).create(routed.values());
-    check(Std.isOfType(rebuilt, machinekit.gantry.GantryCableChain), "routed chain recipe survives reload");
+    check((rebuilt is machinekit.gantry.GantryCableChain), "routed chain recipe survives reload");
     var copy:machinekit.gantry.GantryCableChain = cast rebuilt;
     check(copy.fixedHost == "host" && copy.movingHost == "carrier" && copy.axis == "y",
       "end bindings survive recipe reload");

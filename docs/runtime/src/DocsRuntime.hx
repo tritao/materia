@@ -65,7 +65,7 @@ class DocsRuntime {
     for (op in result.program.ops) switch op {
       case Move(kind, geometry, _, _, provenance):
         moves.push(Object(JsonObject.of([
-          new JsonField("kind", Text(Std.string(kind).toLowerCase())),
+          new JsonField("kind", Text('$kind'.toLowerCase())),
           new JsonField("line", Integer(Int64.ofInt(provenance.line))),
           new JsonField("points",
             List([for (p in polyline(geometry)) List([for (c in p) Number(c)])]))
@@ -136,7 +136,7 @@ class DocsRuntime {
       case Arc(_, _, _, sweepAngle) | Circular(_, _, _, sweepAngle, _, _):
         sweepAngle;
     };
-    var steps = sweep == 0 ? 1 : Std.int(Math.max(2, Math.ceil(Math.abs(sweep) / (Math.PI / 36))));
+    var steps = sweep == 0 ? 1 : Math.max(2, Math.ceil(Math.abs(sweep) / (Math.PI / 36))).toInt();
     var length = GeometryTools.length(geometry);
     var points:Array<Array<Float>> = [];
     for (i in 0...steps + 1) {

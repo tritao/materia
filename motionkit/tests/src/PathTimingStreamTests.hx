@@ -436,7 +436,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       return result;
     }
     var candidate = compiler(null);
-    check(Std.isOfType(candidate.timing, motionkit.planner.AffinePathTiming),
+    check((candidate.timing is motionkit.planner.AffinePathTiming),
       "an exactly affine solver selects jerk-limited path timing by default");
     candidate.maximumPathPlanSeconds = 0.1;
     var compiled = candidate.compile(program, [for (_ in 0...6) 0.0], Int64.ofInt(500));
@@ -453,7 +453,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     try {
       var unexpected = invalid.compile(program, [for (_ in 0...6) 0.0], Int64.ofInt(600));
       unexpected.dispose();
-    } catch (error:Dynamic) rejection = Std.string(error);
+    } catch (error:Dynamic) rejection = '$error';
     check(rejection.indexOf("jerk") >= 0,
       "final certification rejects an acceleration-step candidate even if its producer claims bounded jerk");
   }
@@ -556,7 +556,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       var shaped = pressure.shape([[0.0, 0.02]], [[0.5, 0.5]]);
       pressure.dispose();
       raw.dispose();
-      var first = range == 0 ? 0 : 40, last = range == 2 ? 1520 : Std.int((end - begin - 0.04) * 1000);
+      var first = range == 0 ? 0 : 40, last = range == 2 ? 1520 : ((end - begin - 0.04) * 1000).toInt();
       for (i in first...(last + 1)) {
         var reference = whole.evaluate(begin + i / 1000), actual = shaped.evaluate(i / 1000);
         near(actual.positions[0], reference.positions[0], "pressure and shaping retain neighboring context", 1e-10);

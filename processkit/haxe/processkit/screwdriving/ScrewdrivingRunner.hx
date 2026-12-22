@@ -461,7 +461,7 @@ class ScrewdrivingRunner {
           if (motion.completed()) phase = Recovered;
         case _:
       }
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
   }
   public function abort():Void {
     interruptedDriving = phase == Driving && tighteningResult == null;

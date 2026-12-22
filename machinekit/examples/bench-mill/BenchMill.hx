@@ -413,7 +413,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
 
   /** The cover skins, flanges and their mounting plates, all fitted after the enclosed hardware. */
   public function coverMembers():Array<String> return [for (entry in components())
-    if (Std.isOfType(entry.component, WayCoverMount) || Std.isOfType(entry.component, WayCoverSection)) entry.id];
+    if ((entry.component is WayCoverMount) || (entry.component is WayCoverSection)) entry.id];
 
   /** A rail is unbolted with its cover off; a cover's own host remains present for its fastener checks. */
   public function coverInstallationOrder():Array<machinekit.assembly.AssemblyIntegrity.FastenerFitOrder> {

@@ -168,7 +168,7 @@ import std.Int64;
       if (held == null) throw "Serial fixture lost its Held source";
       check(Int64.compare(held.plan.planId, requestId) > 0, "serial braking crosses to the queued successor owner");
       var owned = held.plan.retainContext();
-      check(owned != null && Std.isOfType(owned, PathExecutionContext), "serial Held preserves flat geometry history");
+      check(owned != null && (owned is PathExecutionContext), "serial Held preserves flat geometry history");
       if (owned != null) {
         check(cast(owned, PathExecutionContext).shaped == shaped, "serial Held preserves shaping ownership");
         owned.dispose();
@@ -390,8 +390,7 @@ import std.Int64;
       var held = motion.executor.heldSource();
       if (held == null) throw "Published rapid lost its Held owner";
       var owned = held.plan.retainContext();
-      check(owned != null && Std.isOfType(owned,
-        PathExecutionContext), "rapid retains its materialized geometry owner");
+      check(owned != null && (owned is PathExecutionContext), "rapid retains its materialized geometry owner");
       if (owned != null) {
         var context:PathExecutionContext = cast owned;
         check(context.path == null && context.retimingBudget != null,

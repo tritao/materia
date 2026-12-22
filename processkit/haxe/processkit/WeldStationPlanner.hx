@@ -286,9 +286,9 @@ private class StationSearch {
           }
           if (!covered && covers[index][seam]) gain++;
         }
-        maximumGain = Std.int(Math.max(maximumGain, gain));
+        maximumGain = Math.max(maximumGain, gain).toInt();
       }
-      if (maximumGain == 0 || selected.length + Std.int(Math.ceil(uncovered / maximumGain)) > size) return;
+      if (maximumGain == 0 || selected.length + Math.ceil(uncovered / maximumGain) > size) return;
 
       // Cover the seam with the fewest remaining choices first. The visited set removes
       // duplicate subsets reached through overlapping seam coverage.

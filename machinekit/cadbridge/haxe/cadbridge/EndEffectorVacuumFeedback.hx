@@ -48,7 +48,7 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
     var configuration = set.configuration(configurationId);
     var collision = EndEffectorCollision.pieces(configuration, state);
     var cups:Array<String> = [];
-    for (member in configuration.components()) if (Std.isOfType(member.component, SuctionCup)) cups.push(member.id);
+    for (member in configuration.components()) if ((member.component is SuctionCup)) cups.push(member.id);
     if (cups.length != 1) throw "Simulation vacuum feedback needs exactly one suction cup";
     var cupIndex = -1;
     for (index in 0...collision.pieces.length) if (collision.pieces[index].memberIds.indexOf(cups[0]) >= 0) {

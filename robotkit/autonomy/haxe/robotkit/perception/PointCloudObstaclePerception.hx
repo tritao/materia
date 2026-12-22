@@ -54,7 +54,7 @@ class PointCloudObstaclePerception implements Perception {
     for (frame in frames) {
       if (frame == null || frame.kind != sensorKind || frame.values.length == 0) continue;
       if (frame.values.length % 3 != 0) throw 'Point-cloud sensor "${frame.sensorId}" must provide XYZ triples';
-      var count = Std.int(frame.values.length / 3);
+      var count = (frame.values.length / 3).toInt();
       if (count > maxPointCount) throw 'Point-cloud sensor "${frame.sensorId}" exceeds the configured point limit';
       var points:Array<CloudPoint> = [];
       var cellSize = clusterDistanceMeters;
@@ -92,8 +92,8 @@ class PointCloudObstaclePerception implements Perception {
           var currentIndex = queue[cursor++];
           cluster.push(currentIndex);
           var current = points[currentIndex];
-          var cellX = Std.int(Math.floor(current.x / cellSize));
-          var cellY = Std.int(Math.floor(current.y / cellSize));
+          var cellX = Math.floor(current.x / cellSize);
+          var cellY = Math.floor(current.y / cellSize);
           for (neighborX in (cellX - 1)...(cellX + 2)) for (neighborY in (cellY - 1)...(cellY + 2)) {
             var neighbors = buckets.get('$neighborX,$neighborY');
             if (neighbors == null) continue;
@@ -131,7 +131,7 @@ class PointCloudObstaclePerception implements Perception {
         }
         var point = new Pose2(centerX, centerY);
         var outputFrame = frame.frameId;
-        var detection = new Detection('${frame.sensorId}:${Std.string(frame.sequence)}:$firstIndex',
+        var detection = new Detection('${frame.sensorId}:${frame.sequence}:$firstIndex',
           "obstacle",
           minConfidence,
           point,
@@ -149,7 +149,7 @@ class PointCloudObstaclePerception implements Perception {
   }
 
   static function bucketKey(cellSize:Float,
-      x:Float, y:Float):String return '${Std.int(Math.floor(x / cellSize))},${Std.int(Math.floor(y / cellSize))}';
+      x:Float, y:Float):String return '${Math.floor(x / cellSize)},${Math.floor(y / cellSize)}';
 }
 
 private class CloudPoint {

@@ -208,7 +208,7 @@ class DhExpertToolPreview {
     add("expert-saddle-pad", "Soft splitter pad, 1 mm planning envelope", box(-25, 65, 19, 36, 44, 1), dark);
     for (y in [56.0, 76.0]) {
       var band = machinekit.component.Solids.cut(box(-25, y, 15, 44, 10, 26), [box(-25, y, 16, 42, 12, 24)]);
-      add("expert-strap-" + Std.int(y), "Reusable splitter retention strap: estimated envelope", band, dark);
+      add("expert-strap-" + y.toInt(), "Reusable splitter retention strap: estimated envelope", band, dark);
     }
     var def = model.definition("dh-dual-expert-layout");
     def.exposedConnectors = source.exposedConnectors;

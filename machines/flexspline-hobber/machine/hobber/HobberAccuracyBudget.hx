@@ -633,7 +633,7 @@ class HobberAccuracyBudget {
     for (p in 0...PARAMETERS.length) {
       var c = result.classRss[p];
       if (c == null || c > TARGET_CLASS) out.push(PARAMETERS[p] + ": predicted class " + (c == null
-        ? "worse than 11" : Std.string(c)) + " (" + r2(result.rss[p]) + " um against the class " + TARGET_CLASS
+        ? "worse than 11" : '$c') + " (" + r2(result.rss[p]) + " um against the class " + TARGET_CLASS
         + " limit " + result.limitTarget[p] + " um)");
     }
     return out;
@@ -706,7 +706,7 @@ class HobberAccuracyBudget {
       amp = tv(inputs, "interpolationError");
     var t = new TrackingTerm("C.trk.interpolation", "interpolation", inputs.tableBasis.get("interpolationError"),
       amp / ARC, amp * tr, order, f, 0, "encoder interpolation " + r2(amp / ARC) + "\" at the 4096th harmonic ("
-      + r2(f) + " Hz) x loop transmission " + Std.string(Math.round(tr * 1e4) / 1e4) + " there",
+      + r2(f) + " Hz) x loop transmission " + '${Math.round(tr * 1e4) / 1e4}' + " there",
       "Encoder with a stated, low interpolation error; two read heads", false);
     out.push(t);
     return out;
@@ -725,7 +725,7 @@ class HobberAccuracyBudget {
     var room = limit * limit - others;
     lines.push("C table smoothness spec (Fp class " + TARGET_CLASS + " limit " + r2(limit)
       + " um; every row outside the C smoothness terms uses " + r2(Math.sqrt(others)) + " um RSS, room "
-      + (room > 0 ? Std.string(r2(Math.sqrt(room))) : "none") + " um):");
+      + (room > 0 ? '${r2(Math.sqrt(room))}' : "none") + " um):");
     for (fv in bandwidths) {
       var terms = trackingTerms(inputs, fv),
         total = 0.0,
@@ -746,7 +746,7 @@ class HobberAccuracyBudget {
           left = room - rest;
         if (left <= 0) return name + " none";
         var first = got(amps, kind);
-        return name + " <= " + Std.string(Math.round(first * Math.sqrt(left) / own / unit * 1000) / 1000);
+        return name + " <= " + '${Math.round(first * Math.sqrt(left) / own / unit * 1000) / 1000}';
       }
       var k = room > 0 ? Math.sqrt(room / total) : 0.0;
       lines.push("  velocity loop " + fv + " Hz (position " + r2(fv / inputs.cPositionRatio)
@@ -780,10 +780,10 @@ class HobberAccuracyBudget {
         + " rpm integrated to angle is " + r2(open) + " um of Fp (2 r x " + rho
         + " rad), the open-loop (velocity mode) figure.",
       "  In position mode with the B encoder as reference the position loop corrects it: sensitivity |s / (s + Kp)| = "
-        + Std.string(Math.round(sp * 1e4) / 1e4) + " at " + r3(fC) + " Hz (Kp " + r2(kp) + " 1/s), leaving "
+        + '${Math.round(sp * 1e4) / 1e4}' + " at " + r3(fC) + " Hz (Kp " + r2(kp) + " 1/s), leaving "
         + r2(open * sp)
         + " um; a vendor's speed ripple is measured in velocity mode, so it overstates what a position-controlled table does. The same torque, seen as a disturbance, is "
-        + Std.string(Math.round(equivalentTorque * 1e6) / 1e6)
+        + '${Math.round(equivalentTorque * 1e6) / 1e6}'
         + " N m (J w^2 x ripple) at that frequency, far below the cogging and ripple torques that now decide."
     ];
   }
@@ -793,9 +793,9 @@ class HobberAccuracyBudget {
     return s;
   }
 
-  static function f(v:Float):String return v == 0 ? "-" : Std.string(Math.round(v * 100) / 100);
+  static function f(v:Float):String return v == 0 ? "-" : '${Math.round(v * 100) / 100}';
 
-  public static function classText(c:Null<Int>):String return c == null ? ">11" : Std.string(c);
+  public static function classText(c:Null<Int>):String return c == null ? ">11" : '$c';
 
   /** The printed report of one result: a table per group, totals, class, ranking. */
   public static function report(inputs:HobberAccuracyInputs, result:AccuracyResult, rows:Bool = true):Array<String> {
@@ -834,9 +834,9 @@ class HobberAccuracyBudget {
     var overall = 0, unknown = false;
     for (c in result.classRss) {
       if (c == null) unknown = true;
-      else overall = Std.int(Math.max(overall, c));
+      else overall = Math.max(overall, c).toInt();
     }
-    lines.push('predicted ISO 1328 class (RSS, worst parameter): ${unknown ? "worse than 11" : Std.string(overall)}; target class $TARGET_CLASS');
+    lines.push('predicted ISO 1328 class (RSS, worst parameter): ${unknown ? "worse than 11" : ("" + overall)}; target class $TARGET_CLASS');
     return lines;
   }
 
@@ -844,7 +844,7 @@ class HobberAccuracyBudget {
   public static function limiting(result:AccuracyResult, count:Int = 3):Array<String> {
     var lines = [];
     var rows = ranked(result);
-    for (i in 0...Std.int(Math.min(count, rows.length))) {
+    for (i in 0...Math.min(count, rows.length).toInt()) {
       var c = rows[i], s = share(c, result.limitTarget);
       lines.push((i + 1) + ". " + c.id + " (" + c.basis + "): " + f(c.impact[PARAMETERS.indexOf(s.parameter)])
         + " um on " + s.parameter + " = " + Math.round(s.fraction * 100) + " % of the class "

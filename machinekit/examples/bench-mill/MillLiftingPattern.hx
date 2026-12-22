@@ -25,7 +25,7 @@ class MillLiftingPattern {
       || mass.unaccounted.length > 0) throw "Lifting layout needs the source foundation mass and centre of mass";
     var servicePolicy = machinekit.design.ThreadedHolePolicy.resolve(details.liftingThread.thread, C45Bright);
     var minimumWidth = Math.ceil(details.liftingThread.thread.majorDiameter + 2 * servicePolicy.minWall);
-    var footprints = [for (width in Std.int(minimumWidth)...Std.int(Math.floor(details.liftingPlateWidthMm)) + 1) {
+    var footprints = [for (width in minimumWidth...Math.floor(details.liftingPlateWidthMm) + 1) {
       width: (width: Float), depth: details.liftingPlateDepthMm
     }];
     if (footprints.length == 0) throw "Lifting stock cannot retain the policy thread wall";
@@ -39,7 +39,7 @@ class MillLiftingPattern {
     if (details.liftingLandStepMm <= 0
       || details.liftingMaximumLandMm < details.liftingLandStepMm) throw "Invalid lifting land search rule";
     var seeds:Array<{x:Float, y:Float, turn:Int}> = [];
-    var count = Std.int(Math.floor(details.liftingMaximumLandMm / details.liftingLandStepMm));
+    var count = Math.floor(details.liftingMaximumLandMm / details.liftingLandStepMm);
     for (ix in 1...count + 1) for (iy in 1...count + 1) for (turn in [0,
       1]) if (ix * details.liftingLandStepMm >= CastingShopRecipe.minimumSteelCoverMm()
       && iy * details.liftingLandStepMm >= CastingShopRecipe.minimumSteelCoverMm()) seeds.push({
@@ -71,7 +71,7 @@ class MillLiftingPattern {
         InsertAnchorGeometry.derive(trial.id, trial.part, rule, FootprintOnly, share);
         admissible.push(footprint);
       } catch (error:Dynamic) {
-        if (Std.isOfType(error, machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
       }
     }
     footprints = admissible;
@@ -146,9 +146,9 @@ class MillLiftingPattern {
               chosen = candidate;
               break;
             } catch (error:Dynamic) {
-              if (Std.isOfType(error, machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+              if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
               failures.push(footprint.width
-                + "x" + footprint.depth + " @ " + seed.x + "," + seed.y + ": " + Std.string(error));
+                + "x" + footprint.depth + " @ " + seed.x + "," + seed.y + ": " + '$error');
             }
           }
           if (chosen != null) break;

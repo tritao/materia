@@ -242,7 +242,7 @@ class InsertAnchorageCodec {
           if ((back != null && Math.abs(hole.frame.z - back) > 1e-8) || Math.abs(normal.x) > 1e-10 || Math.abs(normal.y)
             > 1e-10 || normal.z < 1 - 1e-10) throw "Anchor source hole must enter the insert back face: " + anchor.id;
           if (stock != null) try InsertStages.validateServiceHole(hole,
-            stock) catch (error:Dynamic) throw "Anchor " + anchor.id + ": " + Std.string(error);
+            stock) catch (error:Dynamic) throw "Anchor " + anchor.id + ": " + '$error';
           var internal = hole.thread;
           if (internal == null) throw "Missing anchor thread";
           var external = anchor.screw.thread;
@@ -408,7 +408,7 @@ class EmbeddedAnchors {
   }
 
   public static function snapshot(raw:Dynamic):Array<EmbeddedInsertAnchors> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid embedded anchor list";
+    if (!(raw is Array)) throw "Invalid embedded anchor list";
     var rows:Array<Dynamic> = cast raw, result:Array<EmbeddedInsertAnchors> = [], seen:Map<String, Bool> = [];
     if (rows.length > 512) throw "Too many embedded anchor owners";
     for (row in rows) {
@@ -498,7 +498,7 @@ class InsertAnchorageChecks {
             };
             var message = item.model + ": " + item.area
               + " mm2 x " + strengthText + "; demand " + load + " N per anchor; required strength " + (item.area
-              > 0 ? Std.string(load / item.area) : "undefined") + " MPa.";
+              > 0 ? '${load / item.area}' : "undefined") + " MPa.";
             var finding = status == ToolingCheckStatus.Pending ? ToolingReadiness.pending(prefix + item.name,
               [insert.id],
               message) : record(prefix + item.name,
@@ -789,8 +789,8 @@ class InsertAnchorSelection {
           continue;
         }
         var spacing = rule.spacingDiameters * diameter, step = nominal.flangeDiameter + spacing;
-        var nxMax = Std.int(Math.min(rule.maximumCount, Math.floor(sx / step) + 1));
-        var nyMax = Std.int(Math.min(rule.maximumCount, Math.floor(sy / step) + 1));
+        var nxMax = Math.min(rule.maximumCount, Math.floor(sx / step) + 1).toInt();
+        var nyMax = Math.min(rule.maximumCount, Math.floor(sy / step) + 1).toInt();
         var pitch = rule.maximumPitchInShortWidths * Math.min(stock.width, stock.depth);
         var limit = choice.assemblyPreloadN;
         var rules:InsertAnchorRules = {

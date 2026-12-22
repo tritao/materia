@@ -109,7 +109,7 @@ class SweptRemoval {
           face.close();
         } catch (e:Dynamic) {
           face.close();
-          throw 'Boundary face $i ($kind): ' + Std.string(e);
+          throw 'Boundary face $i ($kind): ' + '$e';
         }
       }
       var result = Solids.union(pieces);
@@ -197,7 +197,7 @@ class SweptRemoval {
       if (candidates.length == 0) continue;
       var swept:{part:Part, complete:Bool};
       try swept = boundarySweep(a.part,
-        delta, false) catch (error:Dynamic) throw 'Removal sweep ${a.id}: ' + Std.string(error);
+        delta, false) catch (error:Dynamic) throw 'Removal sweep ${a.id}: ' + '$error';
       var outer:Null<Part> = null;
       try {
         if (!swept.complete) {

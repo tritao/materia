@@ -17,7 +17,7 @@ class MachineAssemblyMassBridge {
   static function complete(assembly:MachineAssembly,
       state:Null<AssemblyState>, needInertia:Bool):MachineAssemblyMassProperties {
     if (assembly == null) throw "Machine assembly is required";
-    var mounted = Std.isOfType(assembly, EndEffector);
+    var mounted = (assembly is EndEffector);
     var properties = mounted
       ? (cast assembly:EndEffector).massPropertiesAtMount(state) : assembly.massProperties(state);
     if (properties.unaccounted.length

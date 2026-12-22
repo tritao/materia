@@ -163,7 +163,7 @@ class RobotServer {
         _ = std.io.Stdio.stderr().writeText('robotd: failed to stop runtime during startup cleanup: $cleanupError\n');
       }
       nativeRuntime.dispose();
-      if (stopError != null) throw '${Std.string(error)} (cleanup stop failed: ${Std.string(stopError)})';
+      if (stopError != null) throw '${error} (cleanup stop failed: ${stopError})';
       throw error;
     };
     try {
@@ -179,7 +179,7 @@ class RobotServer {
         _ = std.io.Stdio.stderr().writeText('robotd: failed to stop runtime during startup cleanup: $cleanupError\n');
       }
       nativeRuntime.dispose();
-      if (stopError != null) throw '${Std.string(error)} (cleanup stop failed: ${Std.string(stopError)})';
+      if (stopError != null) throw '${error} (cleanup stop failed: ${stopError})';
       throw error;
     }
   }

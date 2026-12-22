@@ -122,7 +122,7 @@ class SimulationSpace {
   /** Steps the world at least this finely (a spring integrated explicitly, a stiff cushion), and implicitly. */
   public function requireInterval(interval:Float):Void {
     if (!Math.isFinite(interval) || !(interval > 0.0)) return;
-    requiredSubsteps = Std.int(Math.max(requiredSubsteps, Math.ceil(timestep / interval)));
+    requiredSubsteps = Math.max(requiredSubsteps, Math.ceil(timestep / interval)).toInt();
     integrator = NativeKitSimConstants.NKSIM_INTEGRATOR_IMPLICIT_FAST;
     configureWorld(requiredSubsteps, integrator);
   }
@@ -146,7 +146,7 @@ class SimulationSpace {
     var requested = 2.0 * timestep / timeConstant;
     if (!Math.isFinite(requested) || requested
       > 2147483647.0) throw "Simulation constraint time constant needs an unrepresentable number of physics substeps";
-    var substeps = Std.int(Math.ceil(requested));
+    var substeps = Math.ceil(requested);
     if (substeps <= requiredSubsteps) return;
     requiredSubsteps = substeps;
     configureWorld(requiredSubsteps, integrator);

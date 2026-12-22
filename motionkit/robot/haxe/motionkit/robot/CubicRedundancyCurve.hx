@@ -58,7 +58,7 @@ class CubicRedundancyCurve implements RedundancyCurve {
       || distance > distances[distances.length - 1]) throw "Constrained curve evaluation is outside its path range";
     var lo = 0, hi = distances.length - 1;
     while (hi - lo > 1) {
-      var mid = Std.int((lo + hi) / 2);
+      var mid = ((lo + hi) / 2).toInt();
       if (distance < distances[mid]) hi = mid;
       else lo = mid;
     }

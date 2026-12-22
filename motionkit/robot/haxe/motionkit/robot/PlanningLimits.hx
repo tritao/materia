@@ -48,7 +48,7 @@ class PlanningLimits {
       ?calibrationRevision:Int64):PlanningLimits {
     if (group == null) throw "Planning limits need a kinematic group";
     return of(group.robot,
-      [for (id in group.jointIds()) Std.string(id)],
+      [for (id in group.jointIds()) '$id'],
       steady,
       defaultAcceleration,
       jointJerk,
@@ -111,7 +111,7 @@ class PlanningLimits {
   }
 
   public function requireGroup(group:KinematicGroup):Void {
-    var ids = [for (id in group.jointIds()) Std.string(id)];
+    var ids = [for (id in group.jointIds()) '$id'];
     if (ids.length != jointIds.length) throw "Planning limits do not match the group's joints";
     for (index in 0...ids.length) if (ids[index]
       != jointIds[index]) throw "Planning limits do not match the group's joint order";

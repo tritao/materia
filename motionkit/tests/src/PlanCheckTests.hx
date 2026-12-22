@@ -249,7 +249,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     directCheck.options.rejects = true;
     var rejected = false;
     try machine.moveAxes([new motionkit.AxisTarget("x", 0.07)],
-      new MotionOptions(0.05, 0.2)) catch (error:Dynamic) rejected = Std.string(error).indexOf("plan check") >= 0;
+      new MotionOptions(0.05, 0.2)) catch (error:Dynamic) rejected = '$error'.indexOf("plan check") >= 0;
     check(rejected, "a direct move rejects a predicted stall");
     check(machine.planChecks.flagged == 1, "the direct rejection retains its findings");
     for (command in recording.commands) switch command {
@@ -309,7 +309,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       session.nowNs() + Int64.ofInt(100000000)) == null,
       "a live servo command is accepted");
     var rejected = false;
-    try session.update() catch (error:Dynamic) rejected = Std.string(error).indexOf("plan check") >= 0;
+    try session.update() catch (error:Dynamic) rejected = '$error'.indexOf("plan check") >= 0;
     check(rejected && session.planChecks.flagged == 1, "a live servo chunk rejects a predicted overload");
     check(recording.commands.length == 0, "an overloaded servo chunk never reaches the runtime");
     session.dispose();
@@ -429,7 +429,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     check(coupledJerk.copy().jerkSource == coupledJerk.jerkSource, "limit snapshots retain jerk provenance");
     arm.limits.velocity = null;
     var message = "";
-    try PlanningLimits.of(model, ["arm"]) catch (error:Dynamic) message = Std.string(error);
+    try PlanningLimits.of(model, ["arm"]) catch (error:Dynamic) message = '$error';
     check(message.indexOf("arm") >= 0 && message.indexOf("velocity") >= 0,
       "an unknown speed is rejected by joint name rather than invented");
     model.materializeLimits();
@@ -446,7 +446,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       .decode(std.bytes.Bytes
       .ofString(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(updatedFields)))))
     catch (error:Dynamic) previousRefused =
-      Std.string(error).indexOf("Unsupported RobotModel schema version") >= 0;
+      '$error'.indexOf("Unsupported RobotModel schema version") >= 0;
     check(previousRefused, "the previous model format cannot silently acquire or discard jerk provenance");
     near(stored.joints[0].limits.requireJerk(),
       coupledJerk.requireJerk(),
@@ -539,7 +539,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       0.02,
       0.02,
       0.001);
-    check(Std.isOfType(runner.motion.compiler.jointPathPlanner, motionkit.robot.StructuredJointPathPlanner),
+    check((runner.motion.compiler.jointPathPlanner is motionkit.robot.StructuredJointPathPlanner),
       "handling uses geometric ladder planning instead of legacy path solving");
     for (index in 0...3) {
       near(runner.motion.compiler.maxVelocity[index],
@@ -1136,7 +1136,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       "a compiler with no check leaves its plans unchecked");
     var rejected = false;
     try compiler(true).compile(moving,
-      start, Int64.ofInt(3)) catch (error:Dynamic) rejected = Std.string(error).indexOf("plan check") >= 0;
+      start, Int64.ofInt(3)) catch (error:Dynamic) rejected = '$error'.indexOf("plan check") >= 0;
     check(rejected, "a compiler set to reject refuses the plan");
   }
 }

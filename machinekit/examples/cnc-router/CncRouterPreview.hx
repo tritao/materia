@@ -33,7 +33,7 @@ class CncRouterPreview {
     var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
       physical, scene.assemblyState).model;
     var motors = new Map<String, machinekit.motion.NemaStepper>();
-    for (row in router.components()) if (Std.isOfType(row.component, machinekit.motion.NemaStepper)) motors.set(row.id,
+    for (row in router.components()) if ((row.component is machinekit.motion.NemaStepper)) motors.set(row.id,
       cast row.component);
     cadbridge.StepperJerkAssumptions.apply(scene.assemblyDefinition,
       model,
@@ -116,7 +116,7 @@ class CncRouterChecks {
       != router.components().length) throw "CNC router preview has the wrong number of occurrences";
     for (part in scene.parts) if (part.volume == null
       || part.volume <= 0 || part.inertia == null) throw 'CNC router part "${part.id}" has no mass properties';
-    var prismatic = [for (joint in definition.joints) if (Std.string(joint.type) == "prismatic") joint.id];
+    var prismatic = [for (joint in definition.joints) if ('${joint.type}' == "prismatic") joint.id];
     if (prismatic.join(",") != "y,x,z") throw 'CNC router should have prismatic joints y, x, z, got $prismatic';
 
     var model = new AssemblyModel("mm");
@@ -264,7 +264,7 @@ class CncRouterChecks {
       block - plate.removedVolume(), "the motor plate is the block less its recesses and holes", 1.0);
     solid.close();
     var bom = router.billOfMaterials().lines();
-    var motors = [for (entry in router.components()) if (Std.isOfType(entry.component, NemaStepper)) entry.id];
+    var motors = [for (entry in router.components()) if ((entry.component is NemaStepper)) entry.id];
     if (motors.length != 4) throw 'CNC router should have four stepper motors, got $motors';
     var mass = router.massProperties().mass;
     println('cnc router: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
@@ -285,9 +285,9 @@ class CncRouterChecks {
     var definition = scene.assemblyDefinition;
     if (definition == null || definition.occurrences.length
       != router.components().length) throw "belt router preview has the wrong number of occurrences";
-    var prismatic = [for (joint in definition.joints) if (Std.string(joint.type) == "prismatic") joint.id];
+    var prismatic = [for (joint in definition.joints) if ('${joint.type}' == "prismatic") joint.id];
     if (prismatic.join(",") != "y,x,z") throw 'belt router should have prismatic joints y, x, z, got $prismatic';
-    var motors = [for (entry in router.components()) if (Std.isOfType(entry.component, NemaStepper)) entry.id];
+    var motors = [for (entry in router.components()) if ((entry.component is NemaStepper)) entry.id];
     if (motors.length != 4) throw 'belt router should have four stepper motors, got $motors';
 
     var model = new AssemblyModel("mm");

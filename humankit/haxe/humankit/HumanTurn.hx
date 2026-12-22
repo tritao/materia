@@ -61,7 +61,7 @@ class HumanTurn {
       previous += step;
       turned.push(previous);
     }
-    var total = turned[Std.int(SAMPLES * 0.95)];
+    var total = turned[(SAMPLES * 0.95).toInt()];
     if (Math.abs(total) < 1.0 || Math.abs(total) > 2.1) return null;
     var done = SAMPLES - 1;
     for (sample in 0...SAMPLES) if (Math.abs(turned[sample] - total) < SETTLED) {

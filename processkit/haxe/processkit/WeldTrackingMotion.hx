@@ -170,7 +170,7 @@ class WeldTrackingMotion {
       return new WeldTrackingTick(packet, measured.correction, error.norm(), rotation.norm(),
         error.norm() <= POSITION_TOLERANCE && rotation.norm() <= ORIENTATION_TOLERANCE);
     } catch (error:Dynamic) {
-      abort(Std.string(error));
+      abort('$error');
       return null;
     }
   }

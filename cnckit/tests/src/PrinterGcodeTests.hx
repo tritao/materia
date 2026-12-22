@@ -327,16 +327,16 @@ class PrinterGcodeTests {
       new ToolLibrary(),
       [new Setup("1", new Vec3(0, 0, 0))]);
     var message = "";
-    try PrinterWriter.write(cncOnly, controller()) catch (error:Dynamic) message = Std.string(error);
+    try PrinterWriter.write(cncOnly, controller()) catch (error:Dynamic) message = '$error';
     check(message.indexOf("no spindle") >= 0, "the printer writer refuses a spindle: " + message);
     message = "";
-    try PrinterWriter.write(cncOnly, new CncController(LinuxCnc)) catch (error:Dynamic) message = Std.string(error);
+    try PrinterWriter.write(cncOnly, new CncController(LinuxCnc)) catch (error:Dynamic) message = '$error';
     check(message.indexOf("printer controller") >= 0, "and a CNC controller");
     message = "";
     var heater = new ToolpathProgram([ToolpathOp.Heat("tank", 40, false, span)],
       new ToolLibrary(),
       [new Setup("1", new Vec3(0, 0, 0))]);
-    try PrinterWriter.write(heater, controller(), Marlin) catch (error:Dynamic) message = Std.string(error);
+    try PrinterWriter.write(heater, controller(), Marlin) catch (error:Dynamic) message = '$error';
     check(message.indexOf("no heater") >= 0, "Marlin has no generic heater: " + message);
     check(PrinterWriter.write(heater, controller(), Klipper).indexOf("SET_HEATER_TEMPERATURE HEATER=tank TARGET=40")
       >= 0,
@@ -391,7 +391,7 @@ class PrinterGcodeTests {
     for (flavour in [Klipper, Marlin]) {
       var text = PrinterWriter.write(program, controller(), flavour);
       var back = compile(text);
-      var label = Std.string(flavour);
+      var label = '$flavour';
       check(errors(back).length == 0, '$label: the written file reads back without errors: ${errors(back)}\n$text');
       relative(back.program.depositedVolume(), original, "deposited volume survives IR -> G-code -> IR", 0.001);
       var layers = back.program.layerVolumes();

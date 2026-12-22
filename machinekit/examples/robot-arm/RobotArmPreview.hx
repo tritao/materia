@@ -79,7 +79,7 @@ class RobotArmChecks {
       != robot.components().length) throw "Robot arm preview has the wrong number of occurrences";
     for (part in scene.parts) if (part.volume == null
       || part.volume <= 0 || part.inertia == null) throw 'Robot arm part "${part.id}" has no mass properties';
-    var revolutes = [for (joint in definition.joints) if (Std.string(joint.type) == "revolute") joint.id];
+    var revolutes = [for (joint in definition.joints) if ('${joint.type}' == "revolute") joint.id];
     if (revolutes.join(",") != "j1,j2,j3,j4,j5,j6") throw "Robot arm should have joints j1 to j6";
 
     // Every joint is driven by a servo through a gearbox, and its limits are what that drive gives: the servo's maximum

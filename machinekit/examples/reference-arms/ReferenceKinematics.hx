@@ -18,7 +18,7 @@ class ReferenceKinematics extends ManipulatorKinematics {
     super(group);
     var solver:Null<EaikKinematics> = null, diagnostic:Null<String> = null;
     try solver = new EaikKinematics(group) catch (error:Dynamic) {
-      var message = Std.string(error);
+      var message = '$error';
       if (!message.startsWith("EAIK has no supported decomposition")) throw error;
       diagnostic = message;
     }

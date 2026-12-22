@@ -160,7 +160,7 @@ class SketchCheck {
     return Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 
   private static function format(value:Float):String
-    return Std.string(SketchNumbers.toPlaces(value, 3));
+    return '${SketchNumbers.toPlaces(value, 3)}';
 
   private static function freshId(sketch:ConstrainedSketch, prefix:String):String {
     var taken = new Map<String, Bool>();

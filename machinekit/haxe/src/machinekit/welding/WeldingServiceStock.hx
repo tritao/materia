@@ -43,7 +43,7 @@ class WeldingServiceStock {
   public static function controlLead(length:Float, cores:Int):BomItem {
     if (cores <= 0) throw "Control lead needs a positive core count";
     return line("CABLE-CONTROL-" + cores + "-" + Dimension.format(positive(length)) + "M", "Welder control cable",
-      ["control-lead", ComponentNumberKey.encode(length), Std.string(cores)], [
+      ["control-lead", ComponentNumberKey.encode(length), '$cores'], [
         ProcurementCodec.requirement("length", "m", null, null, length),
         ProcurementCodec.requirement("cores", "1", null, null, cores)
       ]);

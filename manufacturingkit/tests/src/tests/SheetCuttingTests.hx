@@ -31,7 +31,7 @@ class SheetCuttingTests {
       run();
       return 0;
     } catch (error:Dynamic) {
-      _ = std.io.Stdio.stderr().writeText("Sheet cutting tests failed: " + Std.string(error) + "\n");
+      _ = std.io.Stdio.stderr().writeText("Sheet cutting tests failed: " + '$error' + "\n");
       return 1;
     }
   }
@@ -465,7 +465,7 @@ class SheetCuttingTests {
       action();
     } catch (error:Dynamic) {
       thrown = true;
-      if (Std.string(error).indexOf(text) < 0) throw 'Expected "$text", got: ' + Std.string(error);
+      if ('$error'.indexOf(text) < 0) throw 'Expected "$text", got: ' + '$error';
     }
     check(thrown, 'operation throws "$text"');
   }

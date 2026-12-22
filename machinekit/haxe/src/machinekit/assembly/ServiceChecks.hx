@@ -50,11 +50,11 @@ class ServiceChecks {
         try removal(flat, state, posed, diagnostics, overlapLimit, runningGap, rest, id, members, steps, prerequisites,
           pose, allowed) catch (error:Dynamic)
           diagnostics.error("integrity.service." + id, id,
-          'Service removal "$id" could not be checked: ' + Std.string(error));
+          'Service removal "$id" could not be checked: ' + '$error');
       case GuardedChannel(id, channel, covers, drain):
         try channelDrain(flat, state, posed, diagnostics, id, channel, covers, drain) catch (error:Dynamic)
           diagnostics.error("integrity.drain." + id, id,
-          'Guarded channel "$id" could not be checked: ' + Std.string(error));
+          'Guarded channel "$id" could not be checked: ' + '$error');
       case _:
     }
   }
@@ -78,8 +78,8 @@ class ServiceChecks {
     for (name in members) moving.set(name, true);
     for (joint in flat.definition.joints) if (joint.role == AssemblyJointRole.Tree
       && joint.type == AssemblyJointType.Fixed) {
-      var parentScrew = Std.isOfType(flat.member(joint.parent), machinekit.standard.ScrewFastener);
-      var childScrew = Std.isOfType(flat.member(joint.child), machinekit.standard.ScrewFastener);
+      var parentScrew = (flat.member(joint.parent) is machinekit.standard.ScrewFastener);
+      var childScrew = (flat.member(joint.child) is machinekit.standard.ScrewFastener);
       if (childScrew && (away.exists(joint.parent) || moving.exists(joint.parent))) away.set(joint.child, true);
       if (parentScrew && (away.exists(joint.child) || moving.exists(joint.child))) away.set(joint.parent, true);
     }

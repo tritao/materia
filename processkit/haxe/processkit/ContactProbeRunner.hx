@@ -185,8 +185,7 @@ class ContactProbeRunner {
     this.channels = channels;
     this.sensor = sensor;
     this.makeServo = makeServo;
-    clearanceScene = planner.clearance != null && Std.isOfType(planner.clearance,
-      ClearanceScene) ? cast planner.clearance : null;
+    clearanceScene = planner.clearance != null && (planner.clearance is ClearanceScene) ? cast planner.clearance : null;
     this.mappings = mappings;
     this.sensorKind = sensorKind;
     this.coordinateFrame = coordinateFrame;
@@ -224,7 +223,7 @@ class ContactProbeRunner {
       // These records precede every movement; stop policy also keeps them safe through servo ownership.
       motion.run(new MotionProgram(safeOutputs.concat(move.program.ops)));
       phase = Approaching;
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
   }
 
   function beginSearch(speed:Float, distance:Float):Void {
@@ -372,7 +371,7 @@ class ContactProbeRunner {
           }
         case Idle | Done | Failed:
       }
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
   }
 
   public function cancel():Void if (running()) fail("contact probe cancelled");
@@ -409,7 +408,7 @@ class ContactProbeRunner {
     try motion.abort() catch (_:Dynamic) {}
     var cleanup = "";
     try closeContactWindow(positions()) catch (error:Dynamic) cleanup =
-      '; contact-window cleanup failed: ${Std.string(error)}';
+      '; contact-window cleanup failed: ${error}';
     releaseSearch();
     contact = null;
     failure = '$phase: $reason$cleanup';

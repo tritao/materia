@@ -239,7 +239,7 @@ class ToolingReleaseExport {
         var local = scope.own(row.component.geometry()), pose = poses.get(row.id);
         if (pose == null) throw 'Missing solved pose for "${row.id}"';
         var part = scope.own(machinekit.assembly.PosedParts.moved(local, pose));
-        if (Std.isOfType(row.component, ToolingSourceCasting)) {
+        if ((row.component is ToolingSourceCasting)) {
           if (resin != null) throw "Release fixture has more than one source casting";
           resin = part;
           continue;
@@ -248,7 +248,7 @@ class ToolingReleaseExport {
           item.id) == row.id);
         var kind:ReleaseSubstrate = insert.length > 0 ? BondingSteel : ToolingMetal;
         var stock:Null<ReleaseStockFrame> = null;
-        if (Std.isOfType(row.component, ToolingPanel)) {
+        if ((row.component is ToolingPanel)) {
           var panel:ToolingPanel = cast row.component;
           stock = {stock: panel.plan().stock, pose: pose};
           kind = Board;
@@ -280,7 +280,7 @@ class ToolingReleaseExport {
     var value:materia.casting.CastingInput = cast input;
     return switch value {
       case Known(seconds):
-        Std.string(seconds) + " s";
+        '$seconds' + " s";
       case Unresolved(reason):
         "Pending: " + reason;
     };
@@ -346,10 +346,10 @@ class ToolingReleaseExport {
     for (index in 0...release.steps.length) {
       var step = release.steps[index], time = timing(step.seconds);
       rows.push([
-        Std.string(index + 1),
+        '${index + 1}',
         step.partId,
         (step.action:String),
-        step.coat == 0 ? "" : Std.string(step.coat),
+        step.coat == 0 ? "" : '${step.coat}',
         time,
         step.faceIds.join(";")
       ]);

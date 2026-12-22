@@ -229,7 +229,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       if (rejected != null) throw 'screw entry servo command rejected: $rejected';
       servo.update();
     } catch (error:Dynamic) {
-      requestStop(Std.string(error));
+      requestStop('$error');
       brake(snapshot);
     }
   }

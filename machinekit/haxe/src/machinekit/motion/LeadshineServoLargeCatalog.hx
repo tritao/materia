@@ -46,7 +46,7 @@ class LeadshineServoLargeCatalog {
     function family(frame:LargeFrame,
         variants:Array<LargeVariant>):Void {
       for (v in variants) for (brake in [false, true]) result.push({
-        designation: '${frame.prefix}-${Std.string(v.watts).padStart(4, "0")}${frame.windingFrame}${brake ? "E" : "F"}${frame.suffix}',
+        designation: '${frame.prefix}-${("" + v.watts).padStart(4, "0")}${frame.windingFrame}${brake ? "E" : "F"}${frame.suffix}',
         series: "ELM2",
         brake: brake,
         watts: v.watts,

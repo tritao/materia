@@ -73,7 +73,7 @@ class TendingReachLayout {
     var document = {
       format: FORMAT,
       fingerprint: fingerprint,
-      cls: Std.string(result.cls),
+      cls: '${result.cls}',
       riser: result.riser,
       armPlacement: frame(result.armPlacement),
       armBaseFlange: frame(result.armBaseFlange),
@@ -94,13 +94,13 @@ class TendingReachLayout {
       ],
       transfers: [
         for (transfer in result.transfers) {
-          role: Std.string(transfer.request.role),
+          role: '${transfer.request.role}',
           site: siteName(transfer.request.site),
           tool: transfer.request.tool,
           fromTool: transfer.request.fromTool,
           fromPose: TendingPoses.name(transfer.request.from),
           toPose: TendingPoses.name(transfer.request.to),
-          door: Std.string(transfer.request.door),
+          door: '${transfer.request.door}',
           positions: transfer.positions
         }
       ],
@@ -223,18 +223,18 @@ class TendingReachLayout {
   }
 
   static function cobotClass(name:String):CobotClass {
-    for (value in [Reach500, Reach850, Reach900, Reach1300]) if (Std.string(value) == name) return value;
+    for (value in [Reach500, Reach850, Reach900, Reach1300]) if ('$value' == name) return value;
     throw 'Tending reach certificate names an unknown cobot class "$name"';
   }
 
   static function door(name:String):TendingTransferDoor {
-    for (value in [TendingTransferDoor.Open, TendingTransferDoor.Closed]) if (Std.string(value) == name) return value;
+    for (value in [TendingTransferDoor.Open, TendingTransferDoor.Closed]) if ('$value' == name) return value;
     throw 'Tending reach certificate names an unknown door state "$name"';
   }
 
   static function role(name:String):TendingTransferRole {
     for (value in [Inventory, TrayApproach, Startup, ViseEntry, Exchange, TrayLook, Calibration, Reorientation])
-      if (Std.string(value) == name) return value;
+      if ('$value' == name) return value;
     throw 'Tending reach certificate names an unknown transfer role "$name"';
   }
 
@@ -245,27 +245,27 @@ class TendingReachLayout {
 
   static function list(record:Dynamic, name:String):Array<Dynamic> {
     var value:Dynamic = field(record, name);
-    if (!Std.isOfType(value, Array)) throw 'Tending reach certificate field "$name" is not a list';
+    if (!(value is Array)) throw 'Tending reach certificate field "$name" is not a list';
     return value;
   }
 
   static function integer(record:Dynamic, name:String):Int {
     var value:Dynamic = field(record, name);
-    if (!Std.isOfType(value, Int)) throw 'Tending reach certificate field "$name" is not an integer';
+    if (!(value is Int)) throw 'Tending reach certificate field "$name" is not an integer';
     return value;
   }
 
   static function number(record:Dynamic, name:String):Float {
     var value:Dynamic = field(record, name);
-    if (!(Std.isOfType(value, Float) || Std.isOfType(value, Int)))
+    if (!((value is Float) || (value is Int)))
       throw 'Tending reach certificate field "$name" is not a number';
     return value;
   }
 
   static function numbers(value:Dynamic):Array<Float> {
-    if (!Std.isOfType(value, Array)) throw "Tending reach certificate has a malformed number list";
+    if (!(value is Array)) throw "Tending reach certificate has a malformed number list";
     return [
-      for (entry in (value:Array<Dynamic>)) if (Std.isOfType(entry, Float) || Std.isOfType(entry, Int))
+      for (entry in (value:Array<Dynamic>)) if ((entry is Float) || (entry is Int))
         (entry:Float) else throw "Tending reach certificate has a malformed number list"
     ];
   }

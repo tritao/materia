@@ -101,7 +101,7 @@ class PrintTimeEstimate {
             1;
           case Arc(_, radius, _, sweep), Circular(_, radius, _, sweep, _, _):
             var step = 2.0 * Math.acos(Math.max(0.0, 1.0 - CHORD_SAGITTA / radius));
-            Std.int(Math.max(1, Math.ceil(Math.abs(sweep) / Math.max(step, 1e-3))));
+            Math.max(1, Math.ceil(Math.abs(sweep) / Math.max(step, 1e-3))).toInt();
         };
         var previous = GeometryTools.pointAt(geometry, 0.0);
         for (piece in 1...(pieces + 1)) {

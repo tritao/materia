@@ -81,7 +81,7 @@ class BatteryPack extends MachineComponent implements ElectricalSource {
       number(height),
       number(massKg)
     ];
-    inputs.push(Std.string(outlets));
+    inputs.push('$outlets');
     return machinekit.component.BomRevision.fingerprint(inputs.join("|"), 1);
   }
   override public function hasGeometry():Bool return true;

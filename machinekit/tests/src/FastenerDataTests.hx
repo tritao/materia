@@ -67,17 +67,17 @@ class FastenerDataTests {
     var absent = false;
     try {
       var row = FastenerTightening.forThread(fine, Steel129);
-    } catch (error:Dynamic) absent = Std.string(error).indexOf("No published tightening row") >= 0;
+    } catch (error:Dynamic) absent = '$error'.indexOf("No published tightening row") >= 0;
     check(absent, "absent fine row reports instead of inventing a torque");
     var oldInputRejected = false;
     try {
       var wrong = SocketHeadCapScrew.recipeType().create(new ComponentValues().setToken("material", "steel C45"));
-    } catch (error:Dynamic) oldInputRejected = Std.string(error).indexOf("Unknown component input") >= 0;
+    } catch (error:Dynamic) oldInputRejected = '$error'.indexOf("Unknown component input") >= 0;
     check(oldInputRejected, "obsolete free-text material recipe input is rejected");
     var inconsistentMaterialRejected = false;
     try SocketHeadCapScrew.metric("M6",
       25).setMaterial("aluminium 6061") catch (error:Dynamic) inconsistentMaterialRejected =
-      Std.string(error).indexOf("determined by property class") >= 0;
+      '$error'.indexOf("determined by property class") >= 0;
     check(inconsistentMaterialRejected, "mechanical class cannot contradict physical material");
     var saved = new machinekit.assembly.MachineAssembly();
     saved.addComponent("screw", SocketHeadCapScrew.metric("M6", 25, Steel109));

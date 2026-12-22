@@ -83,7 +83,7 @@ class BenchMillPreview {
       physical,
       scene.assemblyState).model;
     var drivers = new Map<String, machinekit.motion.MotorDriver>();
-    for (entry in assembly.components()) if (Std.isOfType(entry.component, machinekit.motion.MotorDriver)) {
+    for (entry in assembly.components()) if ((entry.component is machinekit.motion.MotorDriver)) {
       for (axis in ["X", "Y", "Z"]) {
         var actuatorId = prefix + "motor" + axis;
         if (entry.id == actuatorId + "Driver") drivers.set(actuatorId, cast entry.component);

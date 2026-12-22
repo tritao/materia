@@ -154,8 +154,8 @@ private class Ifc4Document {
     var result = "";
     do {
       var quotient = Math.floor(remaining / 10);
-      var digit = Std.int(remaining - quotient * 10);
-      result = Std.string(digit) + result;
+      var digit = (remaining - quotient * 10).toInt();
+      result = '$digit' + result;
       remaining = quotient;
     } while (remaining >= 1);
     return negative ? "-" + result : result;
@@ -380,7 +380,7 @@ private class Ifc4Document {
 
     var instancesByDefinition = new Map<String, Array<Int>>();
     for (element in document.allElements()) {
-      var instance:Null<InstanceElement> = Std.isOfType(element, InstanceElement) ? cast element : null;
+      var instance:Null<InstanceElement> = (element is InstanceElement) ? cast element : null;
       if (instance == null || !productIds.exists(element.id.value)) continue;
       var definition = document.definition(instance.definitionId);
       var classification = definitionClass(definition);
@@ -583,7 +583,7 @@ private class Ifc4Document {
 
   function propertySetFor(property:TypedProperty):String {
     var fromMetadata = property.metadata == null ? null : Reflect.field(property.metadata, "propertySet");
-    if (Std.isOfType(fromMetadata, String)) {
+    if ((fromMetadata is String)) {
       var name:String = cast fromMetadata;
       if (name.trim() != "") return name;
     }
@@ -609,18 +609,18 @@ private class Ifc4Document {
     if (value != null && Reflect.isObject(value)
       && Reflect.hasField(value, "wrappedValue")) value = Reflect.field(value,
       "wrappedValue");
-    if (Std.isOfType(sourceType, String)
+    if ((sourceType is String)
       && std.regex.Regex.compile("^Ifc[A-Za-z0-9]+$").unwrap().isMatch(cast sourceType)) return cast(sourceType,
       String).toUpperCase() + "(" + rawStepValue(value) + ")";
     return switch property.type {
       case TypedProperty.TypeBoolean:
         "IFCBOOLEAN(" + (value == true ? ".T." : ".F.") + ")";
       case TypedProperty.TypeInteger:
-        "IFCINTEGER(" + Std.string(value) + ")";
+        "IFCINTEGER(" + '$value' + ")";
       case TypedProperty.TypeText:
-        "IFCTEXT(" + IfcStepWriter.string(Std.string(value)) + ")";
+        "IFCTEXT(" + IfcStepWriter.string('$value') + ")";
       case TypedProperty.TypeToken:
-        "IFCLABEL(" + IfcStepWriter.string(Std.string(value)) + ")";
+        "IFCLABEL(" + IfcStepWriter.string('$value') + ")";
       case QuantityKind.Scalar:
         "IFCREAL(" + real(cast value) + ")";
       case QuantityKind.Length:
@@ -647,9 +647,9 @@ private class Ifc4Document {
 
   function rawStepValue(value:Dynamic):String {
     if (value == null) return "$";
-    if (Std.isOfType(value, Bool)) return value == true ? ".T." : ".F.";
-    if (Std.isOfType(value, Int) || Std.isOfType(value, Float)) return real(cast value);
-    if (Std.isOfType(value, String)) return IfcStepWriter.string(cast value);
+    if ((value is Bool)) return value == true ? ".T." : ".F.";
+    if ((value is Int) || (value is Float)) return real(cast value);
+    if ((value is String)) return IfcStepWriter.string(cast value);
     return IfcStepWriter.string(jsonString(value));
   }
 
@@ -657,12 +657,12 @@ private class Ifc4Document {
 
   static function toJsonValue(value:Dynamic):JsonValue {
     if (value == null) return JsonValue.Null;
-    if (Std.isOfType(value, JsonValue)) return cast value;
-    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
-    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if (Std.isOfType(value, Float)) return JsonValue.Number(cast value);
-    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
-    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+    if ((value is JsonValue)) return cast value;
+    if ((value is Bool)) return JsonValue.Bool(cast value);
+    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if ((value is Float)) return JsonValue.Number(cast value);
+    if ((value is String)) return JsonValue.Text(cast value);
+    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
       toJsonValue(item)]);
     return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
       new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
@@ -735,13 +735,13 @@ private class Ifc4Document {
   }
 
   function featureDimensions(feature:Feature):Null<IfcBoxDimensions> {
-    if (Std.isOfType(feature, BlockFeature)) {
+    if ((feature is BlockFeature)) {
       var box:BlockFeature = cast feature;
       // An IFC box extrudes from the element's origin, so only a block that starts there is one.
       if (box.align.join(",") != [BlockFeature.MIN, BlockFeature.MIN, BlockFeature.MIN].join(",")) return null;
       return new IfcBoxDimensions(box.x.value, box.y.value, box.z.value);
     }
-    if (Std.isOfType(feature, LevelBoxFeature)) {
+    if ((feature is LevelBoxFeature)) {
       var box:LevelBoxFeature = cast feature;
       return new IfcBoxDimensions(box.width.value, box.depth.value, box.height(document));
     }
@@ -749,8 +749,8 @@ private class Ifc4Document {
   }
 
   function instanceDimension(element:Element, name:String):Float {
-    if (!Std.isOfType(element,
-      InstanceElement)) throw new BimError("IFC " + name + " requires a typed BIM instance: " + element.id.value);
+    if (!(element is InstanceElement))
+      throw new BimError("IFC " + name + " requires a typed BIM instance: " + element.id.value);
     var instance:InstanceElement = cast element;
     try {
       return instance.resolved(name);
@@ -843,9 +843,9 @@ private class Ifc4Document {
   function rootGlobalId(key:String, properties:Array<TypedProperty>):String {
     for (property in properties) if (property.name == BimSchema.GlobalId) {
       if ((property.type != TypedProperty.TypeText && property.type != TypedProperty.TypeToken)
-        || !validIfcGuid(Std.string(property.value)))
+        || !validIfcGuid('${property.value}'))
         throw new BimError("bim.globalId must be a valid 22-character IFC GUID");
-      return registerGuid(Std.string(property.value));
+      return registerGuid('${property.value}');
     }
     return derivedGlobalId(key);
   }
@@ -900,7 +900,7 @@ private class Ifc4Document {
 
   static function real(value:Float):String {
     if (!Math.isFinite(value)) throw new BimError("IFC numeric value must be finite");
-    var result = Std.string(value);
+    var result = '$value';
     if (result.indexOf(".") < 0 && result.indexOf("e") < 0 && result.indexOf("E") < 0) result += ".";
     return result.replace("e", "E").replace("e+", "E+");
   }

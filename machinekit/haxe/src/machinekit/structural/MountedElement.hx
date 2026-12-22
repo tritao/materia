@@ -50,18 +50,18 @@ class MountedElement {
   }
 
   public static function of(component:MachineComponent):MountedElement {
-    if (Std.isOfType(component, machinekit.motion.LinearRail)) {
+    if ((component is machinekit.motion.LinearRail)) {
       var rail:machinekit.motion.LinearRail = cast component;
       return new MountedElement(rail, rail.mountingConnectors(), rail.mountingHole(), rail.mountingThread());
     }
-    if (Std.isOfType(component, machinekit.transmission.GearRackRun)) {
+    if ((component is machinekit.transmission.GearRackRun)) {
       var run:machinekit.transmission.GearRackRun = cast component;
       return new MountedElement(run,
         [for (i in 0...run.count) for (c in run.section.mountingConnectors()) run.connector('section${i+1}-' + c.name)],
         run.section.mountingHole(),
         run.section.mountingThread());
     }
-    if (Std.isOfType(component, machinekit.transmission.GearRack)) {
+    if ((component is machinekit.transmission.GearRack)) {
       var rack:machinekit.transmission.GearRack = cast component;
       return new MountedElement(rack, rack.mountingConnectors(), rack.mountingHole(), rack.mountingThread());
     }

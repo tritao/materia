@@ -53,7 +53,8 @@ class CacheGateTests {
     var root = std.process.Environment.variable("TMPDIR");
     if (root == null || root == "") root = "/tmp";
     var store =
-      new DiskStore(root + "/materia-cache-gate-" + std.process.Environment.id() + "-" + Std.random(1000000000), 1e9);
+      new DiskStore(root + "/materia-cache-gate-" + std.process.Environment.id() + "-"
+      + std.random.Random.fromEntropy().int(1000000000), 1e9);
     store.clear();
     return store;
   }

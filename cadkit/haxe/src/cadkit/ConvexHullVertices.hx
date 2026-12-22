@@ -60,7 +60,7 @@ class ConvexHullVertices {
       }
       if (!inside) continue;
       var duplicate = false;
-      for (index in 0...Std.int(result.length / 3)) {
+      for (index in 0...(result.length / 3).toInt()) {
         var at = index * 3;
         if (Math.abs(result[at] - point[0]) <= scale * 1e-8 && Math.abs(result[at + 1] - point[1]) <= scale * 1e-8
           && Math.abs(result[at + 2] - point[2]) <= scale * 1e-8) {
@@ -71,7 +71,7 @@ class ConvexHullVertices {
       if (!duplicate) for (axis in 0...3) result.push(point[axis]);
     }
     if (result.length < 12
-      || result.length > MAX_VERTICES * 3) throw 'Enclosing k-DOP has ${Std.int(result.length / 3)} vertices';
+      || result.length > MAX_VERTICES * 3) throw 'Enclosing k-DOP has ${(result.length / 3).toInt()} vertices';
     return {
       vertices: result,
       warning: flat ? "Thin collision mesh was thickened" : null,
@@ -176,7 +176,7 @@ class ConvexHullVertices {
         meshSupport = Math.max(meshSupport,
           x * mesh.getDouble(at) + y * mesh.getDouble(at + 8) + z * mesh.getDouble(at + 16));
       }
-      for (index in 0...Std.int(hull.length / 3)) {
+      for (index in 0...(hull.length / 3).toInt()) {
         var at = index * 3;
         hullSupport = Math.max(hullSupport, x * hull[at] + y * hull[at + 1] + z * hull[at + 2]);
       }

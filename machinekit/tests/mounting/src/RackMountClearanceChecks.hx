@@ -30,8 +30,8 @@ class RackMountClearanceChecks {
     }
     for (mount in machine.rackMounts) {
       var racks =
-        [for (j in definition.joints) if (j.parent == mount.attachment && Std.isOfType(machine.component(j.child),
-        machinekit.transmission.GearRackRun)) j.child];
+        [for (j in definition.joints) if (j.parent == mount.attachment
+        && (machine.component(j.child) is machinekit.transmission.GearRackRun)) j.child];
       if (racks.length != 1) throw "Rack contact graph lost its installed element";
       for (edge in mount.contacts) allow(edge.first == "$rack" ? racks[0] : edge.first,
         edge.second == "$rack" ? racks[0] : edge.second);
@@ -77,11 +77,10 @@ class RackMountClearanceChecks {
         }
         // Whole-run booleans otherwise revisit thousands of remote tooth faces.
         // The rack is a non-overlapping compound of these exact source sections.
-        var volume = Std.isOfType(a.component, machinekit.transmission.GearRackRun) ? sectionOverlap(cast a.component,
+        var volume = (a.component is machinekit.transmission.GearRackRun) ? sectionOverlap(cast a.component,
           pa,
           b.component,
-          pb) : Std.isOfType(b.component,
-          machinekit.transmission.GearRackRun) ? sectionOverlap(cast b.component,
+          pb) : (b.component is machinekit.transmission.GearRackRun) ? sectionOverlap(cast b.component,
           pb,
           a.component,
           pa) : cache.overlap(a.component,
@@ -108,7 +107,7 @@ class RackMountClearanceChecks {
         }
       }
     });
-    std.fs.Files.writeText('build/router-mount-implementation/clearance-zero-' + Std.int(bed) + '.json',
+    std.fs.Files.writeText('build/router-mount-implementation/clearance-zero-' + bed.toInt() + '.json',
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         bedMm: bed,
         tested: tested,

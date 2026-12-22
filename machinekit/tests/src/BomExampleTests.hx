@@ -87,12 +87,12 @@ class BomExampleTests {
       var included = countIncluded(document.assembly, owner);
       if (included != 27) throw 'The brake engineering tree must retain its disc and sectors, got $included';
       var railHoles = 0;
-      for (entry in machine.components()) if (Std.isOfType(entry.component, machinekit.motion.LinearRail)) {
+      for (entry in machine.components()) if ((entry.component is machinekit.motion.LinearRail)) {
         var rail:machinekit.motion.LinearRail = cast entry.component;
         railHoles += rail.holePositions.length;
       }
       var blocks = 0;
-      for (entry in machine.components()) if (Std.isOfType(entry.component, machinekit.motion.LinearRailBlock))
+      for (entry in machine.components()) if ((entry.component is machinekit.motion.LinearRailBlock))
         blocks++;
       // Four screws per carriage block join the rail screws in the same M4 x 16 line.
       // The six covers add 16 M5x12 and 56 M5x10 flange screws, each with a washer.
@@ -106,7 +106,7 @@ class BomExampleTests {
       for (drive in mill.axisDrives) {
         var id = 'motor${drive.spec.id.toUpperCase()}Plate';
         var matches = [for (entry in machine.components()) if (entry.id == id) entry.component];
-        if (matches.length != 1 || !Std.isOfType(matches[0], BenchMill.MillMotorPlate)) throw 'Missing $id';
+        if (matches.length != 1 || !(matches[0] is BenchMill.MillMotorPlate)) throw 'Missing $id';
         var plate:BenchMill.MillMotorPlate = cast matches[0];
         var motorFlange = drive.motor.mounting();
         if (plate.flange == null || motorFlange == null || plate.flange.holeDiameter != motorFlange.holeDiameter

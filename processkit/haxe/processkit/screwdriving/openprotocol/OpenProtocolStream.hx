@@ -13,7 +13,7 @@ class OpenProtocolStream {
     if (buffered.length < 4) return null;
     var header = Bytes.alloc(4);
     for (i in 0...4) header.set(i, buffered[i]);
-    var length = Std.int(OpenProtocolFrame.number(header, 0, 4));
+    var length = OpenProtocolFrame.number(header, 0, 4).toInt();
     if (length < 20) throw "Open Protocol message is shorter than its header";
     if (buffered.length <= length) return null;
     var bytes = Bytes.alloc(length + 1);

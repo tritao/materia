@@ -8,13 +8,13 @@ import machinekit.catalog.MotedisCatalog.MotedisProperty;
 class MotedisProductCodec {
   static function text(value:Dynamic, key:String):String {
     var field:Dynamic = Reflect.field(value, key);
-    if (!Std.isOfType(field, String)) throw "Invalid Motedis product field: " + key;
+    if (!(field is String)) throw "Invalid Motedis product field: " + key;
     return cast field;
   }
 
   static function array(value:Dynamic, key:String):Array<Dynamic> {
     var field:Dynamic = Reflect.field(value, key);
-    if (!Std.isOfType(field, Array)) throw "Invalid Motedis product array: " + key;
+    if (!(field is Array)) throw "Invalid Motedis product array: " + key;
     return cast field;
   }
 
@@ -23,7 +23,7 @@ class MotedisProductCodec {
     if (id != "motedis:" + sku || sku == "") throw "Invalid Motedis supplier identity";
     var categories:Array<String> = [];
     for (category in array(value, "categories")) {
-      if (!Std.isOfType(category, String)) throw "Invalid Motedis category";
+      if (!(category is String)) throw "Invalid Motedis category";
       categories.push(cast category);
     }
     var properties:Array<MotedisProperty> = [];

@@ -118,9 +118,9 @@ class FormerShopExport {
             job.machining = machining;
             job.pose = machining.stockToMold;
           } catch (error:Dynamic) {
-            job.reasons.push(Std.string(error));
+            job.reasons.push('$error');
             status = ToolingCheckStatus.Unsupported;
-            message = Std.string(error);
+            message = '$error';
           }
           job.sealingFaces = sealingFaces(job);
           item.boards.push(job);
@@ -136,7 +136,7 @@ class FormerShopExport {
               var span = seat.memberLength - 2 * screw.edgeDistanceMm;
               if (span < 0) throw "Former joint lacks pocket-screw spacing: " + joint.id;
               var sites:Array<Float>;
-              var intervals = Std.int(Math.ceil(span / screw.maximumPitchMm));
+              var intervals = Math.ceil(span / screw.maximumPitchMm);
               if (intervals < 1) intervals = 1;
               sites = span < 2 * screw.diameterMm ? [seat.memberLength / 2]
                 : [for (index in 0...intervals + 1) screw.edgeDistanceMm + span * index / intervals];
@@ -306,12 +306,12 @@ class FormerShopExport {
         item.id,
         board.id,
         board.stock.materialSpec,
-        Std.string(board.stock.measuredThickness),
-        machining == null ? "unsupported" : Std.string(machining.widthMm),
-        machining == null ? "unsupported" : Std.string(machining.depthMm),
-        machining == null ? "unsupported" : Std.string(machining.heightMm),
-        Std.string(item.boards.length),
-        Std.string(board.sealingFaces.length)
+        '${board.stock.measuredThickness}',
+        machining == null ? "unsupported" : '${machining.widthMm}',
+        machining == null ? "unsupported" : '${machining.depthMm}',
+        machining == null ? "unsupported" : '${machining.heightMm}',
+        '${item.boards.length}',
+        '${board.sealingFaces.length}'
       ]);
       if (machining == null) continue;
       var part = machinekit.structural.CastingRegionCad.part(board.region),
@@ -358,11 +358,11 @@ class FormerShopExport {
       fixing.jointId,
       fixing.fixedBoard,
       fixing.movingBoard,
-      Std.string(fixing.choice.diameterMm),
-      Std.string(fixing.choice.lengthMm),
-      Std.string(fixing.sitesMm.length),
-      fixing.sitesMm.map(value -> Std.string(value)).join(" / "),
-      Std.string(fixing.choice.jigAngleDegrees),
+      '${fixing.choice.diameterMm}',
+      '${fixing.choice.lengthMm}',
+      '${fixing.sitesMm.length}',
+      fixing.sitesMm.map(value -> '$value').join(" / "),
+      '${fixing.choice.jigAngleDegrees}',
       fixing.access,
       fixing.qualification
     ]);

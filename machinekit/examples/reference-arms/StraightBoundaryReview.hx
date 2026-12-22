@@ -22,14 +22,14 @@ class StraightBoundaryReview {
     var stem = directory + "/build/straight/" + (label == "baseline"
       ? "clearance-baseline/" : "") + "zeroerr5-straight80" + (label == "baseline" ? "" : "-geometry") + ".mtrg";
     var bytes = std.fs.Files.read(stem).unwrap();
-    if (label == "baseline" && digest(bytes) != Std.string(config.baselineArtifactSha256)) throw "Changed baseline arm";
+    if (label == "baseline" && digest(bytes) != '${config.baselineArtifactSha256}') throw "Changed baseline arm";
     var scene = SceneArtifact.decode(bytes);
     var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
     var current:Dynamic = cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(directory + "/build/straight/current.json").unwrap());
-    var layoutHash = label == "baseline" ? Std.string(config.baselineLayoutSha256)
+    var layoutHash = label == "baseline" ? '${config.baselineLayoutSha256}'
       : std.crypto.Sha256
-      .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(Std.string(current.layoutPath)).unwrap())).toHex();
+      .digest(std.bytes.Bytes.ofString(std.fs.Files.readText('${current.layoutPath}').unwrap())).toHex();
     // Mapping probes deliberately extend outside the proposed planning window.
     for (joint in definition.joints) if (joint.type == "revolute") {
       joint.limits.lower = null;
@@ -50,7 +50,7 @@ class StraightBoundaryReview {
         var seed:Array<Float> = scan.seedRad, pairs:Array<Array<String>> = scan.pairs, index:Int = scan.joint;
         var samples:Array<Dynamic> = [], boundaries:Array<Dynamic> = [], cache:Map<String, Dynamic> = [];
         function at(angle:Float):Dynamic {
-          var key = Std.string(angle);
+          var key = '$angle';
           if (cache.exists(key)) return cache.get(key);
           var q = seed.copy();
           q[index] = angle * Math.PI / 180;
@@ -67,7 +67,7 @@ class StraightBoundaryReview {
           return row;
         }
         var range:Array<Float> = config.rangeDeg,
-          count = Std.int(Math.round((range[1] - range[0]) / config.coarseStepDeg));
+          count = Math.round((range[1] - range[0]) / config.coarseStepDeg);
         for (i in 0...count + 1) {
           var angle = range[0] + i * config.coarseStepDeg, row = at(angle);
           samples.push({angleDeg: angle, observation: row});

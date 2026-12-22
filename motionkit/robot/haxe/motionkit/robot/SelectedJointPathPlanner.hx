@@ -160,7 +160,7 @@ class SelectedJointPathPlanner implements JointPathPlanner {
       new std.json.JsonField("orientationTolerance", std.json.JsonValue.Number(w.orientationTolerance))
     ]));
   static function geometryPrimitive(primitive:motionkit.path.PosePrimitive):std.json.JsonValue {
-    if (Std.isOfType(primitive, motionkit.path.PoseSlice)) {
+    if ((primitive is motionkit.path.PoseSlice)) {
       var slice = cast(primitive, motionkit.path.PoseSlice);
       return std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("type", std.json.JsonValue.Text("slice")),
@@ -169,30 +169,30 @@ class SelectedJointPathPlanner implements JointPathPlanner {
         new std.json.JsonField("source", geometryPrimitive(slice.source))
       ]));
     }
-    if (Std.isOfType(primitive, motionkit.path.PoseLine)) {
+    if ((primitive is motionkit.path.PoseLine)) {
       var line = cast(primitive, motionkit.path.PoseLine);
       return std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("type", std.json.JsonValue.Text("line")),
         new std.json.JsonField("start", waypointJson(line.start)),
         new std.json.JsonField("end", waypointJson(line.end)),
-        new std.json.JsonField("policy", std.json.JsonValue.Text(Std.string(line.policy))),
+        new std.json.JsonField("policy", std.json.JsonValue.Text('${line.policy}')),
         new std.json.JsonField("rotationWeight", std.json.JsonValue.Number(line.rotationWeight)),
         new std.json.JsonField("feed", std.json.JsonValue.Number(line.feed))
       ]));
     }
-    if (Std.isOfType(primitive, motionkit.path.PoseArc)) {
+    if ((primitive is motionkit.path.PoseArc)) {
       var arc = cast(primitive, motionkit.path.PoseArc);
       return std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("type", std.json.JsonValue.Text("arc")),
         new std.json.JsonField("start", waypointJson(arc.start)),
         new std.json.JsonField("via", waypointJson(arc.via)),
         new std.json.JsonField("end", waypointJson(arc.end)),
-        new std.json.JsonField("policy", std.json.JsonValue.Text(Std.string(arc.policy))),
+        new std.json.JsonField("policy", std.json.JsonValue.Text('${arc.policy}')),
         new std.json.JsonField("feed", std.json.JsonValue.Number(arc.feed)),
         new std.json.JsonField("radius", std.json.JsonValue.Number(arc.radius))
       ]));
     }
-    if (Std.isOfType(primitive, motionkit.path.PoseWeave)) {
+    if ((primitive is motionkit.path.PoseWeave)) {
       var weave = cast(primitive, motionkit.path.PoseWeave);
       return @:privateAccess std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("type", std.json.JsonValue.Text("weave")),
@@ -200,7 +200,7 @@ class SelectedJointPathPlanner implements JointPathPlanner {
         new std.json.JsonField("from", std.json.JsonValue.Number(weave.from)),
         new std.json.JsonField("to", std.json.JsonValue.Number(weave.to)),
         new std.json.JsonField("offset", std.json.JsonValue.Number(weave.offset)),
-        new std.json.JsonField("pattern", std.json.JsonValue.Text(Std.string(weave.profile.pattern))),
+        new std.json.JsonField("pattern", std.json.JsonValue.Text('${weave.profile.pattern}')),
         new std.json.JsonField("amplitude", std.json.JsonValue.Number(weave.profile.amplitude)),
         new std.json.JsonField("period", std.json.JsonValue.Number(weave.profile.period)),
         new std.json.JsonField("hold", std.json.JsonValue.Number(weave.profile.hold)),

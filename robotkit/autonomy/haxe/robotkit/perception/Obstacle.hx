@@ -36,7 +36,7 @@ class Obstacle {
    */
   public function disks(spacingMeters:Float):Array<Pose2> {
     if (halfLengthMeters <= 0.0) return [detection.pose];
-    var count = Std.int(Math.ceil(2.0 * halfLengthMeters / Math.max(1e-6, spacingMeters))) + 1;
+    var count = Math.ceil(2.0 * halfLengthMeters / Math.max(1e-6, spacingMeters)) + 1;
     var pose = detection.pose;
     return [for (index in 0...count) {
       var along = (count == 1 ? 0.0 : (index / (count - 1) * 2.0 - 1.0)) * halfLengthMeters;

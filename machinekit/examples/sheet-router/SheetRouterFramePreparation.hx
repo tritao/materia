@@ -188,7 +188,7 @@ class SheetRouterFramePreparation {
           endMm: point(s.stop),
           legMm: leg,
           lengthMm: len,
-          type: Std.string(s.joint)
+          type: '${s.joint}'
         });
       }
       joints.push({

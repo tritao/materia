@@ -59,7 +59,7 @@ class RegisterSurface implements Skill {
       if (value.accepted) lifecycle.succeed("registration accepted");
       else lifecycle.fail(value.rejectionReason == null ? "registration rejected" : value.rejectionReason);
     } catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
   }
 

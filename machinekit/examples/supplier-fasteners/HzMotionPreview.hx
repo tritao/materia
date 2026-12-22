@@ -28,7 +28,7 @@ class HzMotionPreview {
       ];
     for (m in assembly.components()) {
       var geometry = m.component.geometry(), mass:MassProperties;
-      if (Std.isOfType(m.component, MotorMount)) {
+      if ((m.component is MotorMount)) {
         var supplier = cast(m.component, MotorMount);
         if (supplier.spec.massKg == null) {
           var physical = geometry.massProperties();

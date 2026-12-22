@@ -16,7 +16,7 @@ class WallRole {
     this.elementId = elementId;
     this.uncutOutput = uncutOutput;
     // A straight wall's body is a block from its own origin (length, thickness, height).
-    var block = Std.downcast(uncutOutput, BlockFeature);
+    var block = (cast BlockFeature:Class<BlockFeature>).downcast(uncutOutput);
     this.body = block != null
       && block.align.join(",") == [BlockFeature.MIN, BlockFeature.MIN, BlockFeature.MIN].join(",") ? block : null;
     this.levelBody = uncutOutput.serializationType() == "level-box" ? cast uncutOutput : null;

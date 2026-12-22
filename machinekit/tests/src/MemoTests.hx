@@ -97,7 +97,7 @@ class MemoTests {
       var sum = 0;
       for (i in 0...4000) {
         var key = (i * 7 + t) % 97;
-        var value = counted.get(Std.string(key), () -> key * key);
+        var value = counted.get('$key', () -> key * key);
         if (value != key * key) throw "wrong value for " + key;
         sum += value;
         var shared = once.get(() -> {
@@ -150,7 +150,7 @@ class MemoTests {
     }, () -> {
       ran[2] = true;
       throw "third";
-    }]) catch (error:Dynamic) message = Std.string(error);
+    }]) catch (error:Dynamic) message = '$error';
     check(message == "second" && ran[0] && ran[1] && ran[2],
       "the first error in task order, after all tasks: " + message);
     // A speculative search finds the same index as the serial scan.

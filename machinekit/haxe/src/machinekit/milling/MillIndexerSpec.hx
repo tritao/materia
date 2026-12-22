@@ -56,7 +56,7 @@ class MillIndexerSpec {
       name: row.name,
       value: row.value,
       unit: row.unit,
-      basis: Std.string(row.basis),
+      basis: '${row.basis}',
       reason: row.reason
     }];
 
@@ -74,7 +74,7 @@ class MillIndexerSpec {
     for (row in defaults()) {
       out.push(P.quantity(row.name, row.value, row.unit));
       out.push(P.choice(row.name + "Basis", ["Catalog", "Measured", "Assumed", "Derived", "Stated"],
-        Std.string(row.basis)));
+        '${row.basis}'));
       out.push(P.text(row.name + "Reason", row.reason));
     }
     return out;

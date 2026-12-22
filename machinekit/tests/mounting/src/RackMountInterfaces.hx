@@ -39,13 +39,12 @@ class RackMountInterfaces {
     }
     if (!sameFitAssembly(machine, a, b)) return null;
     var reducerId:String, shaftId:String;
-    if (Std.isOfType(machine.component(a), machinekit.motion.PlanetaryReducer) && Std.isOfType(machine.component(b),
-      machinekit.motion.SteppedShaft)) {
+    if ((machine.component(a) is machinekit.motion.PlanetaryReducer)
+      && (machine.component(b) is machinekit.motion.SteppedShaft)) {
       reducerId = a;
       shaftId = b;
-    } else if (Std.isOfType(machine.component(b), machinekit.motion.PlanetaryReducer)
-      && Std.isOfType(machine.component(a),
-      machinekit.motion.SteppedShaft)) {
+    } else if ((machine.component(b) is machinekit.motion.PlanetaryReducer)
+      && (machine.component(a) is machinekit.motion.SteppedShaft)) {
       reducerId = b;
       shaftId = a;
     } else return null;
@@ -92,11 +91,11 @@ class RackMountInterfaces {
   }
   public static function clearanceBore(machine:AxisBuilder, hostId:String, screwId:String):Bool {
     var host = machine.component(hostId), screw = machine.component(screwId), holes:Array<InsertHole>;
-    if (!Std.isOfType(screw, SocketHeadCapScrew)) return false;
+    if (!(screw is SocketHeadCapScrew)) return false;
     var bolt:SocketHeadCapScrew = cast screw;
-    if (Std.isOfType(host, MountDrilledPlate)) holes = cast(host, MountDrilledPlate).holes();
-    else if (Std.isOfType(host, RectTubeMember)) holes = cast(host, RectTubeMember).drilling;
-    else if (Std.isOfType(host, LinearMountReplication)) holes = InsertHoles.records(host.values().token("holes"));
+    if ((host is MountDrilledPlate)) holes = cast(host, MountDrilledPlate).holes();
+    else if ((host is RectTubeMember)) holes = cast(host, RectTubeMember).drilling;
+    else if ((host is LinearMountReplication)) holes = InsertHoles.records(host.values().token("holes"));
     else return false;
     var relative = F.compose(F.inverse(machine.zeroPose(hostId)), machine.zeroPose(screwId));
     for (h in holes) if (h.thread == null && h.diameter >= bolt.diameter + 0.2) {
@@ -110,8 +109,8 @@ class RackMountInterfaces {
   public static function validateThreadSolid(machine:AxisBuilder,
       cache:machinekit.assembly.PosedParts, fit:Dynamic):Void {
     var host = machine.component(fit.host), screw = machine.component(fit.screw);
-    var holes = Std.isOfType(host, MountDrilledPlate) ? cast(host, MountDrilledPlate).holes() : Std.isOfType(host,
-      LinearMountNutCassette) ? cast(host,
+    var holes = (host is MountDrilledPlate) ? cast(host, MountDrilledPlate).holes() : (host is LinearMountNutCassette)
+      ? cast(host,
       LinearMountNutCassette).serviceThreads() : InsertHoles.records(host.values().token("holes"));
     var matches = [for (h in holes) if (h.id == fit.hole) h];
     if (matches.length != 1) throw "Thread identity lost";
@@ -138,18 +137,18 @@ class RackMountInterfaces {
   }
   public static function threadFit(machine:AxisBuilder, hostId:String, screwId:String):Null<Dynamic> {
     var host = machine.component(hostId), screw = machine.component(screwId), holes:Array<InsertHole>;
-    if (Std.isOfType(host, MountDrilledPlate)) holes = cast(host, MountDrilledPlate).holes();
-    else if (Std.isOfType(host, LinearMountNutCassette)) holes = cast(host, LinearMountNutCassette).serviceThreads();
-    else if (Std.isOfType(host, LinearMountSteel)) holes = InsertHoles.records(host.values().token("holes"));
+    if ((host is MountDrilledPlate)) holes = cast(host, MountDrilledPlate).holes();
+    else if ((host is LinearMountNutCassette)) holes = cast(host, LinearMountNutCassette).serviceThreads();
+    else if ((host is LinearMountSteel)) holes = InsertHoles.records(host.values().token("holes"));
     else return null;
     var diameter:Float, pitch:Float, length:Float, threadLength:Float;
-    if (Std.isOfType(screw, SocketHeadCapScrew)) {
+    if ((screw is SocketHeadCapScrew)) {
       var s:SocketHeadCapScrew = cast screw;
       diameter = s.diameter;
       pitch = s.pitch;
       length = s.length;
       threadLength = s.threadLength;
-    } else if (Std.isOfType(screw, SocketSetScrew)) {
+    } else if ((screw is SocketSetScrew)) {
       var s:SocketSetScrew = cast screw;
       diameter = s.thread.majorDiameter;
       pitch = s.thread.pitch;

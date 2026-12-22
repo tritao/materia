@@ -205,7 +205,7 @@ class ZeroErrArmPreview {
           while (index > 0) {
             factor /= b;
             h += factor * (index % b);
-            index = Std.int(index / b);
+            index = (index / b).toInt();
           }
           q.push((2 * h - 1) * Math.PI / 2);
         }
@@ -228,7 +228,7 @@ class ZeroErrArmPreview {
           while (index > 0) {
             factor /= b;
             h += factor * (index % b);
-            index = Std.int(index / b);
+            index = (index / b).toInt();
           }
           q.push((2 * h - 1) * 170 * Math.PI / 180);
         }
@@ -351,7 +351,7 @@ class ZeroErrArmPreview {
                 throw error;
               }
             } catch (error:Dynamic) {
-              indeterminate.push({a: entries[i].id, b: entries[j].id, error: Std.string(error)});
+              indeterminate.push({a: entries[i].id, b: entries[j].id, error: '$error'});
               continue;
             }
             if (fixedPair) fixedVolumes.set(key, v);
@@ -502,10 +502,10 @@ class ZeroErrArmPreview {
     var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
     for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     var layout = StraightArmPreparation.paths().layoutPath;
-    if (Std.string(record.artifactSha256) != hex.toString()
-      || Std.string(record.layoutSha256)
+    if ('${record.artifactSha256}' != hex.toString()
+      || '${record.layoutSha256}'
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layout).unwrap())).toHex()
-      || Std.string(record.exporterSha256)
+      || '${record.exporterSha256}'
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
       + "/ZeroErrArmPreview.hx").unwrap())).toHex()) throw "Geometry review export is stale";
     var scene = SceneArtifact.decode(bytes);
@@ -525,9 +525,9 @@ class ZeroErrArmPreview {
     std.fs.Files.writeText(directory + ".provenance.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         artifactSha256: hex.toString(),
-        layoutSha256: Std.string(record.layoutSha256),
+        layoutSha256: '${record.layoutSha256}',
         planningWindowSha256: planningHash,
-        exporterSha256: Std.string(record.exporterSha256)
+        exporterSha256: '${record.exporterSha256}'
       }),
       "  ")).unwrap();
     std.fs.Files.write(directory + ".mesh.json",

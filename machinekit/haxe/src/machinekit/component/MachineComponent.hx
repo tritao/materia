@@ -126,7 +126,7 @@ class MachineComponent {
           axis = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
         var values = [p.x, p.y, p.z, axis.x, axis.y, axis.z, cut.diameter, cut.from, cut.to];
         out.push(values.map(v -> ComponentNumberKey.encode(Math.fround(v * 1e12) / 1e12)).join(",") + "|"
-          + Std.string(kind) + "|" + Std.string(screw) + "|" + Std.string(fit) + "|" + Std.string(through));
+          + '$kind' + "|" + '$screw' + "|" + '$fit' + "|" + '$through');
       }
     }
     if (!forGeometry) std.Comparison.sort(out);
@@ -181,8 +181,7 @@ class MachineComponent {
   function addFacet(facet:ComponentFacet):Void {
     if (facet == null) throw 'Null facet on "$designation"';
     facet.check(this);
-    if (Std.isOfType(facet,
-      CouplingFacet) && coupling() != null) throw 'Duplicate coupling capability on "$designation"';
+    if ((facet is CouplingFacet) && coupling() != null) throw 'Duplicate coupling capability on "$designation"';
     facetList.push(facet);
     cachedBom = null;
   }
@@ -279,7 +278,7 @@ class MachineComponent {
     var procurement = intent != null ? intent.value : recipe == null ? null : recipe.procurement(values());
     var requirements = intent != null ? intent.requirements() : recipe == null ? [] : recipe.requirements(values());
     var basis = engineeringMaturity();
-    var maturity:Null<String> = basis == null ? null : Std.string(basis);
+    var maturity:Null<String> = basis == null ? null : '$basis';
     var bom:BomItem = {
       partNumber: recipe == null ? (drawingNumber == null ? designation : drawingNumber) : recipe.partNumber(this),
       description: description,
@@ -368,11 +367,11 @@ class MachineComponent {
 
   /** What this part records at `detail`: the hash of its recording, saved before evaluation, and the datums it declares. */
   function recordedContent(detail:ComponentDetail):PartRecordings.RecordedContent {
-    var known = recordedContents.get(Std.string(detail));
+    var known = recordedContents.get('$detail');
     if (known != null) return known;
     var content = PartRecordings.content(this, detail);
     if (content == null) throw new NoGeometry(designation);
-    recordedContents.set(Std.string(detail), content);
+    recordedContents.set('$detail', content);
     return content;
   }
 
@@ -443,7 +442,7 @@ class MachineComponent {
   public function geometryKey(detail:ComponentDetail = Preview):String {
     // The material goes with the geometry for the caches that carry it (scene parts, masses).
     if (isRecorded()) return "recorded|" + recordingKey(detail) + "|" + materialId;
-    var recipe = type, suffix = materialId + "|" + Std.string(detail);
+    var recipe = type, suffix = materialId + "|" + '$detail';
     return recipe
       == null ? "instance|" + instanceId + "|" + suffix + machinedSuffix(true) : recipe.id + "|" + recipe.key(values())
       + "|" + suffix

@@ -31,7 +31,7 @@ class WeldingSupplyFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<WeldingSupplyFacet> {
-    for (facet in component.facets()) if (Std.isOfType(facet, WeldingSupplyFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is WeldingSupplyFacet)) return cast facet;
     return null;
   }
 }

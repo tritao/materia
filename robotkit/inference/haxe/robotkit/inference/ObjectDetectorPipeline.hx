@@ -233,7 +233,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
       transform:InferenceResult, scoreThreshold:Float, iouThreshold:Float):Array<ImageDetection> {
     if (output.length % 24 != 0 || transform.imageScale <= 0) throw "Detector output or letterbox transform is invalid";
     var candidates:Array<ImageDetection> = [];
-    for (i in 0...Std.int(output.length / 24)) {
+    for (i in 0...(output.length / 24).toInt()) {
       var base = i * 24;
       var score = output.getFloat(base + 16);
       if (!Math.isFinite(score) || score < scoreThreshold || score > 1) continue;

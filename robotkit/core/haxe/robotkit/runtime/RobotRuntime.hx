@@ -940,7 +940,7 @@ class RobotRuntime {
     if (values == null || values.length != 6) return false;
     for (value in values) if (!Math.isFinite(value)) return false;
     return (values[0] == 0.0 || values[0] == 1.0) && (values[3] == 0.0 || values[3] == 1.0) && values[1] >= 0.0
-      && values[5] >= 0.0 && values[4] == Std.int(values[4]) && values[4] >= 0.0 && values[4] <= 3.0;
+      && values[5] >= 0.0 && values[4] == values[4].toInt() && values[4] >= 0.0 && values[4] <= 3.0;
   }
 
 }

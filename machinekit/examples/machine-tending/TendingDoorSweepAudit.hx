@@ -78,7 +78,7 @@ class TendingDoorSweepAudit {
       if (pieces == null || pieces.length == 0) throw "Moving door member has no collision geometry";
       for (piece in pieces) {
         var sweep = piece.copy();
-        for (i in 0...Std.int(piece.length / 3)) {
+        for (i in 0...(piece.length / 3).toInt()) {
           sweep.push(piece[i * 3] + delta.x);
           sweep.push(piece[i * 3 + 1] + delta.y);
           sweep.push(piece[i * 3 + 2] + delta.z);

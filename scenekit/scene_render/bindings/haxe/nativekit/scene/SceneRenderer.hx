@@ -72,7 +72,7 @@ class SceneRenderer {
       clearBlue:Float = 0.055,
       clearAlpha:Float = 1.0):Bytes {
     ensureLive();
-    if (width <= 0 || height <= 0 || width > Std.int(536870911 / height)) throw "Scene capture dimensions are invalid";
+    if (width <= 0 || height <= 0 || width > (536870911 / height).toInt()) throw "Scene capture dimensions are invalid";
     var plan = prepare(snapshot, view, null);
     var pixels = Bytes.alloc(width * height * 4);
     var captured = NativeKitSceneRender.nkscene_render_executor_capture_rgba8(executor.borrow(),
@@ -101,7 +101,7 @@ class SceneRenderer {
    */
   public function captureDepth(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int):Bytes {
     ensureLive();
-    if (width <= 0 || height <= 0 || width > Std.int(536870911 / height)) throw "Depth capture dimensions are invalid";
+    if (width <= 0 || height <= 0 || width > (536870911 / height).toInt()) throw "Depth capture dimensions are invalid";
     var plan = prepare(snapshot, view, null);
     var depth = Bytes.alloc(width * height * 4);
     var captured = NativeKitSceneRender.nkscene_render_executor_capture_depth(executor.borrow(),
@@ -130,7 +130,7 @@ class SceneRenderer {
       faces:Bytes):Void {
     ensureLive();
     if (width <= 0 || height <= 0
-      || width > Std.int(536870911 / height)) throw "Surface capture dimensions are invalid";
+      || width > (536870911 / height).toInt()) throw "Surface capture dimensions are invalid";
     if (objects.length != width * height * 4
       || faces.length != width * height * 4) throw "Surface capture buffers have the wrong size";
     var plan = prepare(snapshot, view, null);

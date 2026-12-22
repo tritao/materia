@@ -153,7 +153,7 @@ import std.Int64;
         [0.0],
         0,
         0.003,
-        1) catch (error:Dynamic) corridorRejected = Std.string(error).indexOf("corridor") >= 0;
+        1) catch (error:Dynamic) corridorRejected = '$error'.indexOf("corridor") >= 0;
       check(corridorRejected, "A reachable nominal contact cannot hide an unreachable uncertainty corridor");
       var approach = probePlanner.approach(Transform3.from(new Vec3(0, 0, 0.03), Quat.identity()), [0.0], 32);
       check(Math.abs(approach.endJoints[0] - 0.03) < 5e-5,
@@ -166,11 +166,11 @@ import std.Int64;
       check(forbidden, "Probe approach rejects a target outside the mechanical travel");
       var badStart = false;
       try probePlanner.approachJoints([0.01],
-        [0.11]) catch (error:Dynamic) badStart = Std.string(error).indexOf("start joint probe=0.11") >= 0;
+        [0.11]) catch (error:Dynamic) badStart = '$error'.indexOf("start joint probe=0.11") >= 0;
       check(badStart, "Probe approach identifies an observed start outside its finite joint bounds");
       var badGoal = false;
       try probePlanner.approachJoints([0.11],
-        [0.0]) catch (error:Dynamic) badGoal = Std.string(error).indexOf("IK goal joint probe=0.11") >= 0;
+        [0.0]) catch (error:Dynamic) badGoal = '$error'.indexOf("IK goal joint probe=0.11") >= 0;
       check(badGoal, "Probe approach identifies a discovered IK goal outside its finite joint bounds");
       var roundoffGoal = probePlanner.approachJoints([0.1000000000000005], [0.0]);
       check(Math.abs(roundoffGoal.endJoints[0] - 0.1) < 1e-12,
@@ -301,7 +301,7 @@ import std.Int64;
         source.perJointMaxJump);
       var boundedFailure = false;
       try new ProbeMotionPlanner(arm, unreachableCompiler).sensingSpeed([0.0], new Vec3(0, 0, 1), 0.004, 0.02,
-        0.0005) catch (error:Dynamic) boundedFailure = Std.string(error).indexOf("minimum continuation step") >= 0;
+        0.0005) catch (error:Dynamic) boundedFailure = '$error'.indexOf("minimum continuation step") >= 0;
       check(boundedFailure, "Sensing speed fails closed when bounded local IK continuation cannot advance");
       check(wireGuarded.sensingSpeed([0.0], new Vec3(0, 0, 1), 0.04, 0.02, 0.0005, 0.08) < safeSpeed,
         "A longer command deadline reduces safe sensing speed");
@@ -523,7 +523,7 @@ import std.Int64;
         snapshot.sourceClockId);
       if (registration) registrationRunner.update(0.01);
       else probe.update(0.01);
-      if (!registration && !fineRangeChecked && Std.string(Reflect.field(probe, "phase")) == "Fine") {
+      if (!registration && !fineRangeChecked && '${Reflect.field(probe, "phase")}' == "Fine") {
         var fine:ContactSearchRunner = cast Reflect.field(probe, "search");
         check(fine != null && Math.abs(fine.search.distance - requested.backoff) < 1e-12,
           "Fine search reaches the corrected material point without adding the calibrated contact offset twice");
@@ -596,7 +596,7 @@ import std.Int64;
       var search = new ContactSearchRunner(servo, "torch", new Vec3(0, 0, -1), 0.04, 0.005);
       harness.resetRobot(0);
       var rejected = false;
-      try search.update() catch (error:Dynamic) rejected = Std.string(error).indexOf("changed epoch") >= 0;
+      try search.update() catch (error:Dynamic) rejected = '$error'.indexOf("changed epoch") >= 0;
       check(rejected && search.search.contact == null, "Search aborts a reset even when numeric joint time repeats");
       servo.dispose();
       harness.dispose();

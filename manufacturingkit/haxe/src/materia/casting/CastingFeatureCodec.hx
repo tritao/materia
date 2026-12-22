@@ -35,7 +35,7 @@ class CastingFeatureCodec {
   }
 
   public static function snapshot(raw:Dynamic):Array<CastingFeature> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid casting feature list";
+    if (!(raw is Array)) throw "Invalid casting feature list";
     var rows:Array<Dynamic> = cast raw;
     if (rows.length > 512) throw "Invalid casting feature list";
     var copy:Array<CastingFeature> = [];
@@ -57,7 +57,7 @@ class CastingFeatureCodec {
       }
       var adjustable:Array<CastingDimension> = [];
       for (value in CastingRecordCodec.array(row, "adjustable")) {
-        if (!Std.isOfType(value, String)) throw "Invalid adjustable dimension";
+        if (!(value is String)) throw "Invalid adjustable dimension";
         adjustable.push(cast value);
       }
       copy.push({
@@ -150,7 +150,7 @@ class CastingFeatureCodec {
       id:String):Array<CastingFeature> return features.filter(feature -> feature.id == id);
 
   public static function fields(raw:Dynamic, names:Array<String>):Void {
-    if (raw == null || Std.isOfType(raw, Array) || Std.isOfType(raw, String)) throw "Invalid casting record";
+    if (raw == null || (raw is Array) || (raw is String)) throw "Invalid casting record";
     var actual = Reflect.fields(raw);
     if (actual.length != names.length) throw "Unexpected casting record fields";
     for (name in names) if (!Reflect.hasField(raw, name)) throw "Missing casting field: " + name;

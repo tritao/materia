@@ -108,7 +108,7 @@ class TendingElectricEdgeExecutor {
           observed.forceN,
           observed.speedMmPerSecond);
         if (active.stopped) {
-          stop(Std.string(active.failure)
+          stop('${active.failure}'
             + "; contacts=" + observed.contacts.join(", ") + "; penetrationMm=" + observed.penetrationMm);
           return;
         }
@@ -136,6 +136,6 @@ class TendingElectricEdgeExecutor {
         started = false;
         if (index == edges.length) complete = true;
       }
-    } catch (error:Dynamic) stop("Runtime feedback/driver failure: " + Std.string(error));
+    } catch (error:Dynamic) stop("Runtime feedback/driver failure: " + '$error');
   }
 }

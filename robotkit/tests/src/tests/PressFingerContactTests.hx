@@ -81,9 +81,9 @@ class PressFingerContactTests {
     contact.hysteresis = 0.0001;
     var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
     var harness = new SimulationHarness(timestep, 1, 1);
-    var periodNs = Std.int(timestep * 1e9);
-    var restTicks = Std.int(1.0 / timestep);
-    var advanceTicks = Std.int(0.02 / timestep);
+    var periodNs = (timestep * 1e9).toInt();
+    var restTicks = (1.0 / timestep).toInt();
+    var advanceTicks = (0.02 / timestep).toInt();
     var tick = 0;
     try {
       var runtime = harness.simulation.addRobotAtPose(blueprint,

@@ -75,7 +75,7 @@ class MobileBase {
       config.maxLinearAcceleration,
       config.maxAngularAcceleration),
       footprint);
-    if (Std.isOfType(drive, DifferentialDrive)) {
+    if ((drive is DifferentialDrive)) {
       var differential:DifferentialDrive = cast drive;
       var left = blueprint.joints[differential.leftWheelJoint].maxRate;
       var right = blueprint.joints[differential.rightWheelJoint].maxRate;
@@ -167,7 +167,7 @@ class MobileBase {
         if (target.joint >= capabilities.jointCount)
           throw 'Drive model targets joint ${target.joint}, but robot has ${capabilities.jointCount} joints';
         var supported = capabilities.accepts(target.mode);
-        if (!supported) throw 'Robot does not support ${Std.string(target.mode)} joint targets';
+        if (!supported) throw 'Robot does not support ${target.mode} joint targets';
       }
     }
     // copyBatch validates indices, values, and duplicate joint targets before submission.

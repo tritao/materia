@@ -32,8 +32,8 @@ class GantryChecks {
     var thread = new LeadScrewThread(MetricTrapezoidal, 12, 3);
     var drives:Array<GantryDrive> = [Screw(thread), Belt(TimingBeltProfile.GT2, 20, 9), Rack(1, 20, 8)];
     var failures:Array<String> = [];
-    for (drive in drives) try runDrive(drive) catch (error:Dynamic) failures.push(Std.string(drive)
-      + ": " + Std.string(error));
+    for (drive in drives) try runDrive(drive) catch (error:Dynamic) failures.push('$drive'
+      + ": " + '$error');
     if (failures.length > 0) throw failures.join("\n");
     var table = new Gantry(new GantrySpec(200,
       150,
@@ -87,13 +87,13 @@ class GantryChecks {
     for (joint in definition.joints) if (joint.type
       == materia.assembly.AssemblyDefinition.AssemblyJointType.Continuous) {
       var parent = gantry.component(joint.parent);
-      if (!Std.isOfType(parent, NemaStepper)) continue;
+      if (!(parent is NemaStepper)) continue;
       var child = gantry.component(joint.child);
       var width:Float;
-      if (Std.isOfType(child, TimingPulley)) {
+      if ((child is TimingPulley)) {
         var pulley:TimingPulley = cast child;
         width = pulley.thickness;
-      } else if (Std.isOfType(child, SpurGear)) {
+      } else if ((child is SpurGear)) {
         var gear:SpurGear = cast child;
         width = gear.faceWidth;
       } else continue;

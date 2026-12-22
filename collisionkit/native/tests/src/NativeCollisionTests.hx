@@ -404,8 +404,8 @@ class NativeCollisionTests {
       for (object in [sphere, box, hull, capsule]) world.setInflation(object, radius);
       var found = world.distances(10.0);
       function of(object:Int):Float {
-        for (d in found) if (d.a == Std.int(Math.min(sphere,
-          object)) && d.b == Std.int(Math.max(sphere, object))) return d.distance;
+        for (d in found) if (d.a == Math.min(sphere,
+          object).toInt() && d.b == Math.max(sphere, object).toInt()) return d.distance;
         throw 'pair with $object not found';
       }
       // Exact distances: centre gaps minus the radii and inflations of both.

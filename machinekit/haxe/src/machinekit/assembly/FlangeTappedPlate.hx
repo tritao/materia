@@ -38,9 +38,9 @@ class FlangeTappedPlate extends MachineComponent {
       housing.designation,
       screw.designation,
       nominal.designation,
-      Std.string(nominal.starts),
-      Std.string(nominal.hand),
-      Std.string(nominal.profile),
+      '${nominal.starts}',
+      '${nominal.hand}',
+      '${nominal.profile}',
       nominal.toleranceClass,
       [
         housing.face,
@@ -114,9 +114,9 @@ class FlangeTappedPlate extends MachineComponent {
       thread.designation,
       number(thread.majorDiameter),
       number(thread.pitch),
-      Std.string(thread.starts),
-      Std.string(thread.hand),
-      Std.string(thread.profile),
+      '${thread.starts}',
+      '${thread.hand}',
+      '${thread.profile}',
       thread.toleranceClass,
       number(screw.spec.tapDrill)
     ].join("|"), 1);

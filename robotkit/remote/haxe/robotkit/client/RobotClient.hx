@@ -413,7 +413,7 @@ class RobotClient {
       sessionId = value.sessionId;
       resetLeaseRenewal();
       if (value.controlGranted && value.leaseTimeoutMs > 0) {
-        var intervalMs = Std.int(value.leaseTimeoutMs / 3);
+        var intervalMs = (value.leaseTimeoutMs / 3).toInt();
         if (intervalMs < 1) intervalMs = 1;
         leaseRenewalIntervalNs = Int64.fromFloat(intervalMs * 1000000.0);
         nextLeaseRenewalNs = Int64.add(NativeKit.nk_time_now_ns(), leaseRenewalIntervalNs);

@@ -59,7 +59,7 @@ class ScrewdriverProcessDevice implements processkit.ProcessDevice {
   public static function programSlot(value:Float, allowIdle:Bool = false):Int {
     if (!Math.isFinite(value) || value < (allowIdle ? 0 : 1) || value > 2147483647
       || value != Math.floor(value)) throw "Screwdriver selection needs a representable integer program slot";
-    return Std.int(value);
+    return value.toInt();
   }
   public function apply(records:Array<FiredProcessEvent>):Void {
     for (record in records) {

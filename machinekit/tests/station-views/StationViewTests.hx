@@ -113,8 +113,8 @@ class StationViewTests {
         found++;
         println('CAD station view: $id $name roll=$roll transverse=$transverse, complete checked route passed');
       } catch (error:Dynamic) {
-        if (!diagnostic) throw 'CAD production view rejected: roll=$roll ${Std.string(error)}';
-        println('CAD production view rejected: roll=$roll ${Std.string(error)}');
+        if (!diagnostic) throw 'CAD production view rejected: roll=$roll ${error}';
+        println('CAD production view rejected: roll=$roll ${error}');
       }
     }
     if (found == 0) throw "No checked production viewing pose for the CAD fillet";

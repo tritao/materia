@@ -112,7 +112,7 @@ class TypedPropertySmoke {
     var clonedTypeRef:PersistentReference = cast property(clonedSource, "domain.type").value;
     var clonedFeatureRef:PersistentReference = cast property(clonedSource, "domain.authored").value;
     check(clonedTypeRef.documentId == clone.id.value && clonedTypeRef.targetId == definition.id.value
-      && clonedFeatureRef.documentId == clone.id.value && clonedFeatureRef.targetId == Std.string(feature.id.toInt()),
+      && clonedFeatureRef.documentId == clone.id.value && clonedFeatureRef.targetId == '${feature.id.toInt()}',
       "definition and feature references clone with their document");
     var opaque = property(clonedSource, "ifc.Pset_Custom.UnknownMeasure");
     check(opaque.type == "ifc.positive-length" && Reflect.field(opaque.metadata,

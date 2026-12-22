@@ -65,7 +65,7 @@ class HomingCycle {
     }
   }
 
-  public function status():String return Std.string(phase);
+  public function status():String return '$phase';
   public function axisId():Null<String> return index < axes.length ? axes[index].id : null;
   public function isComplete():Bool return phase == Complete;
   public function isActive():Bool return phase != Idle && phase != Complete && phase != Fault;
@@ -74,7 +74,7 @@ class HomingCycle {
     if (phase != Idle) throw "Homing cycle has already started";
     try beginAxis() catch (error:Dynamic) {
       var detail = failAndStop(axes[index], error);
-      throw detail != Std.string(error) ? detail : error;
+      throw detail != '$error' ? detail : error;
     }
   }
 
@@ -203,19 +203,19 @@ class HomingCycle {
       return isActive();
     } catch (error:Dynamic) {
       var detail = failAndStop(axis, error);
-      throw detail != Std.string(error) ? detail : error;
+      throw detail != '$error' ? detail : error;
     }
   }
 
   function failAndStop(axis:HomingAxis, error:Dynamic):String {
-    var message = Std.string(error);
+    var message = '$error';
     var stopFailures:Array<String> = [];
     phase = Fault;
     try driver.stop(axis.joint, axis.acceleration) catch (stopError:Dynamic) {
-      stopFailures.push('stop failed: ${Std.string(stopError)}');
+      stopFailures.push('stop failed: ${stopError}');
     }
     try releaseSides() catch (releaseError:Dynamic) {
-      stopFailures.push('releaseSides failed: ${Std.string(releaseError)}');
+      stopFailures.push('releaseSides failed: ${releaseError}');
     }
     var detail = stopFailures.length == 0 ? message : '$message (${stopFailures.join("; ")})';
     fault = detail;
@@ -227,10 +227,10 @@ class HomingCycle {
     phase = Fault;
     var failures:Array<String> = [];
     try driver.stop(axes[index].joint, axes[index].acceleration) catch (error:Dynamic) {
-      failures.push('stop failed: ${Std.string(error)}');
+      failures.push('stop failed: ${error}');
     }
     try releaseSides() catch (error:Dynamic) {
-      failures.push('releaseSides failed: ${Std.string(error)}');
+      failures.push('releaseSides failed: ${error}');
     }
     var detail = failures.length == 0 ? "Homing cancelled" : 'Homing cancelled (${failures.join("; ")})';
     fault = detail;
@@ -244,7 +244,7 @@ class HomingCycle {
   }
 
   function controlsReady():Bool {
-    if (sides == null || !Std.isOfType(sides, robotkit.runtime.HomingControlReadiness)) return true;
+    if (sides == null || !(sides is robotkit.runtime.HomingControlReadiness)) return true;
     var asynchronous:robotkit.runtime.HomingControlReadiness = cast sides;
     return asynchronous.controlsReady();
   }
@@ -275,7 +275,7 @@ class HomingCycle {
 
   function releaseSides():Void {
     if (sides == null) return;
-    if (Std.isOfType(sides, robotkit.runtime.HomingCancellation)) {
+    if ((sides is robotkit.runtime.HomingCancellation)) {
       var cancellation:robotkit.runtime.HomingCancellation = cast sides;
       cancellation.cancelSquaring();
     } else sides.endSquaring();

@@ -15,7 +15,7 @@ class HzMotionCadAudit {
       .parseJson(std.fs.Files.readText(root + "/tools/suppliers/hzmotion-cad.json").unwrap()).assets;
     var out:Array<Dynamic> = [];
     for (r in records) {
-      var path = root + "/build/suppliers/hzmotion/cad/assets/" + Std.string(r.sha256) + ".step";
+      var path = root + "/build/suppliers/hzmotion/cad/assets/" + '${r.sha256}' + ".step";
       var digest = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
       for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
       if (hex.toString() != r.sha256) throw "Pinned STEP hash mismatch";

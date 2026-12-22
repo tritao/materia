@@ -31,8 +31,8 @@ class VisionKitRobotKitTests {
     // OpenCV 4.14's DICT_4X4_50 marker 7, including its one-cell black border.
     var rows = ["000000", "011000", "001000", "011110", "000100", "000000"];
     for (y in 0...120) for (x in 0...120) {
-      var row = rows[Std.int(y / 20)];
-      if (row.charAt(Std.int(x / 20)) == "0") {
+      var row = rows[(y / 20).toInt()];
+      if (row.charAt((x / 20).toInt()) == "0") {
         var offset = ((180 + y) * width + 260 + x) * 3;
         pixels.set(offset, 0);
         pixels.set(offset + 1, 0);
@@ -66,8 +66,8 @@ class VisionKitRobotKitTests {
       || snapshot.detections()[0].frameId != "cam-frame") throw "FiducialPerception did not consume VisionKit marker";
     detector.dispose();
     for (y in 0...120) for (x in 0...120) {
-      var row = rows[Std.int(y / 20)];
-      if (row.charAt(Std.int(x / 20)) == "0") {
+      var row = rows[(y / 20).toInt()];
+      if (row.charAt((x / 20).toInt()) == "0") {
         var offset = ((180 + y) * width + 80 + x) * 3;
         pixels.set(offset, 0);
         pixels.set(offset + 1, 0);
@@ -152,7 +152,7 @@ class VisionKitRobotKitTests {
       lifter.observe([rgb, stale]);
       throw "Stale depth was accepted";
     } catch (error:Dynamic) {
-      if (Std.string(error) == "Stale depth was accepted") throw error;
+      if ('$error' == "Stale depth was accepted") throw error;
     }
     var wrongTime = new SensorFrame("depth",
       "camera",
@@ -171,7 +171,7 @@ class VisionKitRobotKitTests {
       lifter.observe([rgb, wrongTime]);
       throw "Mismatched timestamp was accepted";
     } catch (error:Dynamic) {
-      if (Std.string(error) == "Mismatched timestamp was accepted") throw error;
+      if ('$error' == "Mismatched timestamp was accepted") throw error;
     }
     var pitch = Math.PI / 4;
     var mount = new Transform3(0, 0, 1, 0, Math.sin(pitch / 2), 0, Math.cos(pitch / 2));

@@ -15,13 +15,13 @@ class RackMesh {
     a[0] * b[1] - a[1] * b[0]
   ];
   public static function backDepth(rack:MachineComponent):Float {
-    if (Std.isOfType(rack, GearRackRun)) return cast(rack, GearRackRun).section.spec.pitchHeightMm;
-    if (Std.isOfType(rack, GearRack)) return cast(rack, GearRack).spec.pitchHeightMm;
-    if (Std.isOfType(rack, Rack)) {
+    if ((rack is GearRackRun)) return cast(rack, GearRackRun).section.spec.pitchHeightMm;
+    if ((rack is GearRack)) return cast(rack, GearRack).spec.pitchHeightMm;
+    if ((rack is Rack)) {
       var r:Rack = cast rack;
       return 1.25 * r.moduleSize + r.barHeight;
     }
-    if (Std.isOfType(rack, HelicalRack)) {
+    if ((rack is HelicalRack)) {
       var r:HelicalRack = cast rack;
       return 1.25 * r.n("normalModule") + r.n("barHeight");
     }

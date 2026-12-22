@@ -74,8 +74,8 @@ class StudioEnvironment {
       scale *= 2;
     }
     var factor = 256 / scale;
-    for (channel in 0...3) out.set(offset + channel, Std.int(Math.min(255, rgb[channel] * factor)));
-    out.set(offset + 3, Std.int(exponent) + 128);
+    for (channel in 0...3) out.set(offset + channel, Math.min(255, rgb[channel] * factor).toInt());
+    out.set(offset + 3, exponent + 128);
   }
 
   static function cross(a:Array<Float>, b:Array<Float>):Array<Float> return [

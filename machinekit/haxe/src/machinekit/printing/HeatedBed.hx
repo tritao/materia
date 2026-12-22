@@ -64,10 +64,11 @@ class HeatedBed extends MachineComponent {
   public function new(designation:String = "BED-ALU-235-24V-300W") {
     var row = catalog().get(designation);
     super(designation,
-      'Heated bed, ${Std.string(Math.round(row.width))} mm, ${Std.string(Math.round(row.volts))} V, ${Std.string(Math.round(row.watts))} W',
+      'Heated bed, ${Math.round(row.width)} mm, ${Math.round(row.volts)} V, ${Math.round(row.watts)} W',
       "aluminium 6061");
     spec = row;
-    if (Std.isExactType(this, HeatedBed)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast HeatedBed:Class<HeatedBed>).isExactInstance(this))
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("surface", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, -row.plateThickness - row.padThickness));
     addPort({name: "heater", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
@@ -92,8 +93,8 @@ class HeatedBed extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    HeatedBed) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast HeatedBed:Class<HeatedBed>)
+    .isExactInstance(this) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());

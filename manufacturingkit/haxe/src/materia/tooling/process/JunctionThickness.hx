@@ -176,7 +176,7 @@ class JunctionThickness {
     heap.push(c);
     var i = heap.length - 1;
     while (i > 0) {
-      var parent = Std.int((i - 1) / 2);
+      var parent = ((i - 1) / 2).toInt();
       if (!better(heap[i], heap[parent])) break;
       var temp = heap[i];
       heap[i] = heap[parent];

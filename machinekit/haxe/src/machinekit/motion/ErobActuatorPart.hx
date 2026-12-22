@@ -62,7 +62,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   public static function parameters():Array<ComponentParameter> return [
     P.choice("variant", [HOUSING, OUTPUT], HOUSING),
-    P.choice("ratio", [for (r in D.ratios()) Std.string(r.ratio)], "100"),
+    P.choice("ratio", [for (r in D.ratios()) '${r.ratio}'], "100"),
     P.choice("encoderBits", ["19", "20"], "20"),
     P.flag("brake", true),
     P.choice("bus", ["EtherCAT", "CANopen"], "EtherCAT"),

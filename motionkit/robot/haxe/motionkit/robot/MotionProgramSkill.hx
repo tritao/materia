@@ -24,7 +24,7 @@ class MotionProgramSkill implements Skill {
     try {
       motion.run(program);
       settle();
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
   }
 
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
@@ -36,7 +36,7 @@ class MotionProgramSkill implements Skill {
     try {
       motion.update(durationSeconds);
       settle();
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
     return lifecycle.status();
   }
 

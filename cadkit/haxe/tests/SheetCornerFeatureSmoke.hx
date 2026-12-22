@@ -97,7 +97,8 @@ class SheetCornerFeatureSmoke {
         var saved = DocumentCodec.encode(document);
         var loaded = DocumentCodec.decode(saved);
         try {
-          var restored = Std.downcast(loaded.featureById(corner.id.toInt()), SheetCornerFeature);
+          var restored =
+            (cast SheetCornerFeature:Class<SheetCornerFeature>).downcast(loaded.featureById(corner.id.toInt()));
           if (restored == null) throw "Wrong restored corner feature type";
           check(restored.join == join && restored.relief == relief,
             "wire enums retain corner arrangement and relief shape");
@@ -134,7 +135,7 @@ class SheetCornerFeatureSmoke {
         try {
           document.recompute();
         } catch (failure:RecomputeError) {
-          var diagnosis = Std.downcast(failure.cause, SheetDiagnosis);
+          var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
           refused = diagnosis != null && diagnosis.code == "sheet.invalid-corner-dimension";
         }
         check(refused, "invalid gap names its failed corner dimension");

@@ -294,7 +294,7 @@ class SheetSolid {
             zone.allowance,
             zone.curvedInnerRadius()));
         } catch (error:Dynamic) {
-          throw new SheetDiagnosis("sheet.bend-cut-solid", "Mapped bend region failed: " + Std.string(error), [prefix]);
+          throw new SheetDiagnosis("sheet.bend-cut-solid", "Mapped bend region failed: " + '$error', [prefix]);
         }
       }
       raw = operation.resultShape();

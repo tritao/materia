@@ -48,8 +48,8 @@ class RbkAxisConnectionChecks {
     var axis = new RbkSfuAxis(), saved = axis.encode(), loaded = MachineAssembly.decode(saved, RbkSfuAxis.registry());
     var blocks = 0, nuts = 0;
     for (entry in loaded.components()) {
-      if (Std.isOfType(entry.component, HexNut)) nuts++;
-      if (Std.isOfType(entry.component, LinearRailBlock)) {
+      if ((entry.component is HexNut)) nuts++;
+      if ((entry.component is LinearRailBlock)) {
         blocks++;
         var restored:LinearRailBlock = cast entry.component, p = restored.geometry();
         check(restored.drawing == LinearRailBlock.SUPPLIER && p.valid() && p.shape.bounds().get_min().get_y() < -10,

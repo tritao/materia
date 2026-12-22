@@ -145,5 +145,5 @@ class PanelLayout {
     b.x,
     b.y);
 
-  static function fmt(v:Float):String return Std.string(Math.round(v * 10) / 10);
+  static function fmt(v:Float):String return '${Math.round(v * 10) / 10}';
 }

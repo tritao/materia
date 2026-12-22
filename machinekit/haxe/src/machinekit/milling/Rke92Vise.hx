@@ -93,7 +93,7 @@ class Rke92Vise extends MachineAssembly {
     var washer = FlatWasher.metric("M6");
     var clampIndex = 0;
     for (side in [-1, 1]) for (y in [30.0, 200.0]) {
-      var tag = Std.string(++clampIndex),
+      var tag = '${++clampIndex}',
         flip = side < 0 ? [-1.0, 0, 0, 0, -1, 0, 0, 0, 1] : [
           1.0,
           0,

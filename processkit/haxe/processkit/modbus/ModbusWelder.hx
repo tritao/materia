@@ -33,8 +33,8 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
     if (map.job != null) outputs.push(map.job.address);
     var first = outputs[0], last = outputs[0];
     for (address in outputs) {
-      first = Std.int(Math.min(first, address));
-      last = Std.int(Math.max(last, address));
+      first = Math.min(first, address).toInt();
+      last = Math.max(last, address).toInt();
     }
     // Never overwrite an unmapped vendor register to fill a gap.
     if (last - first + 1 != outputs.length) throw "Modbus welder outputs and lease must form one atomic register block";
@@ -44,8 +44,8 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
     first = inputs[0];
     last = inputs[0];
     for (address in inputs) {
-      first = Std.int(Math.min(first, address));
-      last = Std.int(Math.max(last, address));
+      first = Math.min(first, address).toInt();
+      last = Math.max(last, address).toInt();
     }
     if (last - first + 1 > 125) throw "Modbus feedback must fit one coherent read";
     inputStart = first;

@@ -231,10 +231,10 @@ class ToolServicePreview {
         world.close();
       }
       for (p in all) {
-        p.part.exportStep(directory + "/" + Std.string(cls) + "-" + p.id + ".step");
+        p.part.exportStep(directory + "/" + '$cls' + "-" + p.id + ".step");
         p.part.close();
       }
-      checks.push({cls: Std.string(cls), minHousingGapMm: minGap, serviceMassKg: mass});
+      checks.push({cls: '$cls', minHousingGapMm: minGap, serviceMassKg: mass});
       if (cls == Reach1300) {
         var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(arm,
           "cobot-tool-service-prototype");

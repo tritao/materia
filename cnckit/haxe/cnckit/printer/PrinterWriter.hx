@@ -121,7 +121,7 @@ class PrinterWriter {
                     0.0;
                 };
                 var step = radius > 4e-6 ? 2.0 * Math.acos(1.0 - 2e-6 / radius) : Math.PI / 2.0;
-                var count = Std.int(Math.max(1.0, Math.ceil(sweepAngle / step)));
+                var count = Math.max(1.0, Math.ceil(sweepAngle / step)).toInt();
                 var previous = begin;
                 for (piece in 1...count + 1) {
                   var point = GeometryTools.pointAt(geometry, total * piece / count);
@@ -198,7 +198,7 @@ class PrinterWriter {
   }
 
   static function fanLine(fan:String, duty:Float, flavour:PrinterFlavour):String {
-    var value = Std.int(Math.round(duty * 255.0));
+    var value = Math.round(duty * 255.0);
     if (fan == "part") return duty <= 0.0 ? "M107" : 'M106 S$value';
     if (fan.startsWith("fan") && Std.parseInt(fan.substr(3)) != null
       && flavour == Marlin) return duty <= 0.0 ? 'M107 P${fan.substr(3)}' : 'M106 P${fan.substr(3)} S$value';

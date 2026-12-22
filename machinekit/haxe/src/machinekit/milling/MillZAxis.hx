@@ -90,7 +90,7 @@ class MillZAxis extends AxisBuilder {
       []));
     // Support the head at its upper stop, disconnect the nut flange and adapter-to-column anchors,
     // and lift the complete upper drive. Keeping the adapter with the nut avoids cutting the M80E seat.
-    if (Std.isOfType(l.drive, MillScrewDrive)) {
+    if ((l.drive is MillScrewDrive)) {
       var driveBolts = [for (m in components()) if (m.id.startsWith("motorBolt")
         || m.id.startsWith("mountBolt")) m.id];
       var lowerBolts = [for (m in components()) if (m.id.startsWith("floatingBolt")) m.id];

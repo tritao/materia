@@ -118,7 +118,7 @@ class MillMoldSuite {
       review.assembly,
       review.assemblyMotions,
       review.assemblyGroups.concat(review.permanentGroups)) catch (error:Dynamic) rejected =
-      Std.string(error).indexOf("Missing hardware attachment relationship") >= 0;
+      '$error'.indexOf("Missing hardware attachment relationship") >= 0;
     p.hardware.pop();
     if (!rejected) throw "Unclassified hardware received a fallback assembly step";
     println("Casting presentation: planner step order and artifact validation passed");

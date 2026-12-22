@@ -9,7 +9,7 @@ class CastingInputTests {
   }
   static function rejects(raw:Dynamic):Void {
     var error = "";
-    try I.number(raw) catch (e:Dynamic) error = Std.string(e);
+    try I.number(raw) catch (e:Dynamic) error = '$e';
     check(error.length > 0, "Only explicit known/unresolved input records decode");
   }
   public static function run():Void {
@@ -30,7 +30,7 @@ class CastingInputTests {
     rejects({kind: "unresolved", reason: " "});
     rejects({kind: "known", value: 1, reason: "extra"});
     var error = "";
-    try I.require(missing) catch (e:Dynamic) error = Std.string(e);
+    try I.require(missing) catch (e:Dynamic) error = '$e';
     check(error.indexOf("RM0 placement allocation") >= 0, "Unresolved arithmetic names its missing input");
     println('CastingInputTests: $assertions assertions passed');
   }

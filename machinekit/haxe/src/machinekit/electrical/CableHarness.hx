@@ -51,18 +51,18 @@ class CableHarness {
   }
 
   static function checkId(id:Dynamic, ids:Map<String, Bool>):Void {
-    if (!Std.isOfType(id, String) || id == "" || ids.exists(id)) throw "Missing or duplicate cable geometry ID";
+    if (!(id is String) || id == "" || ids.exists(id)) throw "Missing or duplicate cable geometry ID";
     ids.set(id, true);
   }
   static function positive(value:Dynamic):Void {
-    if ((!Std.isOfType(value, Float) && !Std.isOfType(value,
-      Int)) || !Math.isFinite(value) || value <= 0) throw "Expected finite positive cable dimension";
+    if ((!(value is Float) && !(value is Int)) || !Math.isFinite(value)
+      || value <= 0) throw "Expected finite positive cable dimension";
   }
   static function point(raw:Dynamic):Vector {
     var values:Array<Dynamic> = raw;
     if (values == null || values.length != 3) throw "Expected cable 3-vector";
-    for (value in values) if ((!Std.isOfType(value,
-      Float) && !Std.isOfType(value, Int)) || !Math.isFinite(value)) throw "Expected finite cable coordinates";
+    for (value in values) if ((!(value is Float) && !(value is Int))
+      || !Math.isFinite(value)) throw "Expected finite cable coordinates";
     return new Vector(values[0], values[1], values[2]);
   }
 

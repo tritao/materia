@@ -43,7 +43,7 @@ class ContactRegistrationRunner {
       sourceClock = snapshot.sourceClockId;
       startJoints = [for (index in probe.motion.jointIndices) snapshot.positions.get(index)];
       beginStage(sequence.start());
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
     if (probe.failure != null) fail(cast probe.failure);
   }
 
@@ -146,7 +146,7 @@ class ContactRegistrationRunner {
           returning = true;
         }
       }
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
   }
   function beginStage(request:ContactProbeRequest):Void {
     var stage = sequence.activeStage();

@@ -53,7 +53,7 @@ class FeatureCodecContext {
   /** A required finite number field of a payload object. */
   public function number(record:Dynamic, name:String):Float {
     var value:Dynamic = Reflect.field(record, name);
-    if (value == null || !(Std.isOfType(value, Float) || Std.isOfType(value, Int)))
+    if (value == null || !((value is Float) || (value is Int)))
       throw new ParametricError('document field is not a number: $name');
     var result:Float = cast value;
     if (!Math.isFinite(result)) throw new ParametricError('document field is not finite: $name');
@@ -64,7 +64,7 @@ class FeatureCodecContext {
   public function string(record:Dynamic, name:String):String {
     var value:Dynamic = Reflect.field(record, name);
     if (value == null
-      || !Std.isOfType(value, String)) throw new ParametricError('document field is not a string: $name');
+      || !(value is String)) throw new ParametricError('document field is not a string: $name');
     return cast value;
   }
 
@@ -73,14 +73,14 @@ class FeatureCodecContext {
     var value = number(record, name);
     if (Math.ffloor(value) != value
       || Math.abs(value) > 2147483647) throw new ParametricError('document field is not an integer: $name');
-    return Std.int(value);
+    return value.toInt();
   }
 
   /** A required boolean field of a payload object. */
   public function boolean(record:Dynamic, name:String):Bool {
     var value:Dynamic = Reflect.field(record, name);
     if (value == null
-      || !Std.isOfType(value, Bool)) throw new ParametricError('document field is not a boolean: $name');
+      || !(value is Bool)) throw new ParametricError('document field is not a boolean: $name');
     return cast value;
   }
 

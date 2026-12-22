@@ -271,7 +271,7 @@ class NativeCollisionWorld implements CollisionWorld {
 
   public function violations(poses:Array<Float>, margins:CollisionMargins, ?inflation:Array<Float>):Array<Bool> {
     requireLive();
-    var sets = bodies == 0 ? 0 : Std.int(poses.length / (7 * bodies));
+    var sets = bodies == 0 ? 0 : (poses.length / (7 * bodies)).toInt();
     var result = CollisionKitNative.ck_violation_sets(owner.borrow(),
       poses,
       inflation == null ? none : inflation,

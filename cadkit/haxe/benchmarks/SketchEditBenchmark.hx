@@ -29,13 +29,13 @@ class SketchEditBenchmark {
 
   static function summarize(label:String, values:Array<Float>):Void {
     values.sort((first, second) -> first < second ? -1 : first > second ? 1 : 0);
-    var p50 = values[Std.int((values.length - 1) * 0.50)];
-    var p95 = values[Std.int((values.length - 1) * 0.95)];
+    var p50 = values[((values.length - 1) * 0.50).toInt()];
+    var p95 = values[((values.length - 1) * 0.95).toInt()];
     println(label + "_ms p50="
       + milliseconds(p50) + " p95=" + milliseconds(p95) + " max=" + milliseconds(values[values.length - 1]));
   }
 
-  static function milliseconds(seconds:Float):String return Std.string(Math.round(seconds * 100000) / 100);
+  static function milliseconds(seconds:Float):String return '${Math.round(seconds * 100000) / 100}';
 
   public static function main():Void {
     var model = new ConstrainedSlottedBracket();
@@ -129,9 +129,9 @@ class SketchEditBenchmark {
       + milliseconds(std.time.Clock.unixTime() - denseStarted) + " diagnostic=" + denseSolved.diagnostic.status);
     for (entry in cases) {
       var points = entry.points, chained = entry.chained;
-      var sketch = rectangles(Std.int(points / 4), chained, 10);
+      var sketch = rectangles((points / 4).toInt(), chained, 10);
       if (entry.redundant) {
-        var middle = Std.int(points / 8);
+        var middle = (points / 8).toInt();
         sketch.addConstraint(SketchConstraint.distance('r$middle.top-length', 'r$middle.p2', 'r$middle.p3', 10));
       }
       var started = std.time.Clock.unixTime();

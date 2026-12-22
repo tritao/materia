@@ -142,8 +142,8 @@ class CandidateProblem {
       // seed is the start, so a pinned start is a lattice point. The limits
       // bound it.
       var step = jump[joint] * 0.5, from = seed[joint];
-      var below = Std.int(Math.floor((from - lower) / step + 1e-9)),
-        above = Std.int(Math.floor((upper - from) / step + 1e-9));
+      var below = Math.floor((from - lower) / step + 1e-9),
+        above = Math.floor((upper - from) / step + 1e-9);
       if (below < 0) below = 0;
       if (above < 0) above = 0;
       result.push(below + above == 0 ? new ExternalAxisRange(joint, from, from, 1) : new ExternalAxisRange(joint,
@@ -203,12 +203,12 @@ class CandidateProblem {
       || request.velocity[i] <= 0) throw "Candidate path requires finite joints and positive jump/speed limits";
     var backend = BranchIk.of(group, request.tolerance);
     family = backend.family();
-    externalJoints = Std.isOfType(backend,
-      CartesianAnalyticIk) ? [] : [for (i in 0...group.group.count()) if (group.external[i]) i];
-    var fallback:Null<NumericBranchIk> = Std.isOfType(backend, NumericBranchIk) ? cast backend : null;
+    externalJoints = (backend is CartesianAnalyticIk)
+      ? [] : [for (i in 0...group.group.count()) if (group.external[i]) i];
+    var fallback:Null<NumericBranchIk> = (backend is NumericBranchIk) ? cast backend : null;
     diagnostic = fallback == null ? null : fallback.diagnostic;
-    var cart:Null<CartesianCandidateSampler> = Std.isOfType(backend,
-      CartesianAnalyticIk) ? new CartesianCandidateSampler(group) : null;
+    var cart:Null<CartesianCandidateSampler> = (backend is CartesianAnalyticIk)
+      ? new CartesianCandidateSampler(group) : null;
     var serial:Null<SerialCandidateSampler> = cart == null
       && fallback == null ? new SerialCandidateSampler(group) : null;
     var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
@@ -424,7 +424,7 @@ class CandidateProblem {
         if (neighbours.length == 0) neighbours = [planningStart.copy()];
       }
     }
-    for (e in 0...radius.length) if (radius[e] > maxPoints[e] - 1) radius[e] = Std.int(Math.max(1, maxPoints[e] - 1));
+    for (e in 0...radius.length) if (radius[e] > maxPoints[e] - 1) radius[e] = Math.max(1, maxPoints[e] - 1).toInt();
     externalRadius = radius;
     var budget = 0.0, indices = group.jointIndices();
     for (i in 0...indices.length) {
@@ -432,16 +432,16 @@ class CandidateProblem {
       if (type == robotkit.model.JointType.Revolute || type == robotkit.model.JointType.Continuous)
         budget += request.maxJump[i];
     }
-    rollRadius = rollCount > 1 ? Std.int(Math.max(1,
-      Math.min(rollCount, Math.ceil(budget / (2 * Math.PI / rollCount) - 1e-9)))) : 1;
-    tiltRadius = Math.isFinite(firstRing) && firstRing > 0 ? Std.int(Math.max(1,
-      Math.min(tiltCount, Math.ceil(budget / firstRing - 1e-9)))) : 1;
+    rollRadius = rollCount > 1 ? Math.max(1,
+      Math.min(rollCount, Math.ceil(budget / (2 * Math.PI / rollCount) - 1e-9))).toInt() : 1;
+    tiltRadius = Math.isFinite(firstRing) && firstRing > 0 ? Math.max(1,
+      Math.min(tiltCount, Math.ceil(budget / firstRing - 1e-9))).toInt() : 1;
     // Axes on one ring at colatitude t, d cells apart, are 2 asin(sin t sin(pi d/A))
     // apart; the first ring is the tightest. Past a right angle, use every azimuth.
     var azimuths = 1;
     if (azimuthCount > 1 && Math.isFinite(firstRing) && firstRing > 0) {
       if (wideCone) azimuths = azimuthCount;
-      else for (d in 1...Std.int(azimuthCount / 2) + 1)
+      else for (d in 1...(azimuthCount / 2).toInt() + 1)
         if (2 * Math.asin(Math.min(1, Math.sin(firstRing) * Math.sin(Math.PI * d / azimuthCount))) <= budget + 1e-12)
           azimuths = d;
     }
@@ -548,6 +548,6 @@ class ExternalSpacing {
     if (!(step > 0)) return 1;
     var spread = points > 1
       && previous.points > 1 ? Math.abs(cell - previous.cell) * (Math.max(points, previous.points) - 1) : 0.0;
-    return Std.int(Math.max(1, Math.floor((jump + Math.abs(lower - previous.lower) + spread) / step + 1e-9)));
+    return Math.max(1, Math.floor((jump + Math.abs(lower - previous.lower) + spread) / step + 1e-9)).toInt();
   }
 }

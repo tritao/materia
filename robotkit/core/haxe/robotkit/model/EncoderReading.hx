@@ -33,6 +33,6 @@ class EncoderReading {
 
   function pulses(position:Float):Int {
     var period = encoder.indexPeriod();
-    return Std.int(Math.abs(Math.floor(position / period) - Math.floor(power / period)));
+    return Math.abs(Math.floor(position / period) - Math.floor(power / period)).toInt();
   }
 }

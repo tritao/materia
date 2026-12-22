@@ -366,9 +366,9 @@ class HobberEnclosureChecks {
         var panel:machinekit.enclosure.EnclosurePanel = cast p.component;
         cuts.push([
           p.id,
-          Std.string(panel.width),
-          Std.string(panel.height),
-          Std.string(panel.construction.thicknessMm()),
+          '${panel.width}',
+          '${panel.height}',
+          '${panel.construction.thicknessMm()}',
           panel.construction.id
         ].join(","));
       }

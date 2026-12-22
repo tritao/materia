@@ -161,7 +161,7 @@ class ProgramPlanner {
     var planners = live.copy();
     registry.release();
     for (planner in planners) planner.dispose();
-    var polls = Std.int(Math.ceil(timeoutSeconds / 0.005));
+    var polls = Math.ceil(timeoutSeconds / 0.005);
     while (active() > 0 && polls-- > 0) std.time.Clock.sleep(0.005);
     return active();
   }
@@ -261,7 +261,7 @@ class ProgramPlanner {
         if (!more) break;
       }
     } catch (error:Dynamic) {
-      deliver(Failed(Std.string(error)));
+      deliver(Failed('$error'));
     }
     finishCompilation(compilation);
   }
@@ -283,8 +283,7 @@ class ProgramPlanner {
   /** Both schedulers advance the same compilation and account for the same planning work. */
   function advanceCompilation(compilation:ProgramPlanningWork):Bool {
     var compiler = compilation.workerCompiler();
-    var numeric:Null<ManipulatorKinematics> = Std.isOfType(compiler.solver,
-      ManipulatorKinematics) ? cast compiler.solver : null;
+    var numeric:Null<ManipulatorKinematics> = (compiler.solver is ManipulatorKinematics) ? cast compiler.solver : null;
     var before = numeric == null ? 0 : numeric.manipulator.numericSolveCount();
     var began = std.time.Clock.unixTime();
     var more = compilation.step();
@@ -310,7 +309,7 @@ class ProgramPlanner {
     try {
       if (!advanceCompilation(compilation)) finishCompilation(compilation);
     } catch (error:Dynamic) {
-      deliver(Failed(Std.string(error)));
+      deliver(Failed('$error'));
       finishCompilation(compilation);
     }
   }

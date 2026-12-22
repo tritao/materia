@@ -95,7 +95,7 @@ class RobotArmAnalyticTests {
       }
       check(original, 'Industrial inverse lost authored joints at sample $sample');
       var count = [for (slot in slots) if (slot) slot].length;
-      maximum = Std.int(Math.max(maximum, count));
+      maximum = Math.max(maximum, count).toInt();
       if (count == 8) {
         complete++;
         if (!pinsChecked) {
@@ -134,14 +134,14 @@ class RobotArmAnalyticTests {
     check(complete > 0, "An authored target must expose all eight labelled solutions within real limits");
   }
   public static function main():Void {
-    for (cls in [Reach700, Reach900, Reach1300]) runAssembly(new RobotArm(false, null, cls), Std.string(cls));
+    for (cls in [Reach700, Reach900, Reach1300]) runAssembly(new RobotArm(false, null, cls), '$cls');
     for (cls in [
       machinekit.robotics.CobotClass.Reach500,
       machinekit.robotics.CobotClass.Reach850,
       machinekit.robotics.CobotClass.Reach900,
       machinekit.robotics.CobotClass.Reach1300
     ]) runAssembly(new machinekit.robotics.CobotArm(cls),
-      Std.string(cls));
+      '$cls');
     println("Production EAIK all-size RobotArm/Cobot acceptance passed");
   }
 }

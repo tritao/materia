@@ -130,7 +130,7 @@ class RrtConnect implements MotionPlanner {
     var aIsStart = true;
     for (iteration in 0...maxIterations) {
       var sample = guided.length > 0 && iteration % 4 == 0
-        ? guided[Std.int(iteration / 4) % guided.length]
+        ? guided[(iteration / 4).toInt() % guided.length]
         : [for (k in 0...n) lower[k] + (upper[k] - lower[k]) * rng.next()];
       var near = a.nearest(sample);
       var from = a.node(near);
@@ -163,11 +163,11 @@ class RrtConnect implements MotionPlanner {
     var near = tree.nearest(target);
     var from = tree.node(near);
     var total = PlannerTree.distance(from, target);
-    var steps = Std.int(Math.max(1, Math.ceil(total / step)));
+    var steps = Math.max(1, Math.ceil(total / step)).toInt();
     var parent = near;
     var advanced = 0;
     while (advanced < steps) {
-      var end = Std.int(Math.min(steps, advanced + 8));
+      var end = Math.min(steps, advanced + 8).toInt();
       var points = [tree.node(parent)];
       // Keep the original interpolation so batching changes neither nodes nor rounding.
       for (i in advanced + 1...end + 1) {
@@ -218,8 +218,8 @@ class RrtConnect implements MotionPlanner {
     while (rounds < shortcutRounds && path.length > 2) {
       var tries:Array<Array<Int>> = [];
       for (_ in 0...8) {
-        var i = Std.int(rng.next() * (path.length - 2));
-        var j = i + 2 + Std.int(rng.next() * (path.length - i - 2));
+        var i = (rng.next() * (path.length - 2)).toInt();
+        var j = i + 2 + (rng.next() * (path.length - i - 2)).toInt();
         if (j >= path.length) j = path.length - 1;
         tries.push([i, j]);
       }

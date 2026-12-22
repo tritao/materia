@@ -132,7 +132,7 @@ private class SliceRun {
       -low.get_z()));
     placed = placedShape;
     var height = (high.get_z() - low.get_z()) / millimetres;
-    var layers = Std.int(Math.max(1, Math.round((height - settings.firstLayerHeight) / settings.layerHeight) + 1));
+    var layers = Math.max(1, Math.round((height - settings.firstLayerHeight) / settings.layerHeight) + 1).toInt();
     report.layers = layers;
 
     var s = settings;
@@ -435,9 +435,9 @@ private class SliceRun {
     for (segment in loop.segments) {
       points.push([segment.x0 * scale, segment.y0 * scale]);
       if (!segment.arc) continue;
-      var steps = Std.int(Math.max(2,
+      var steps = Math.max(2,
         Math.ceil(Math.abs(segment.sweep) / (2.0 * Math.acos(Math.max(0.0,
-        1.0 - tolerance / (segment.radius * scale)))))));
+        1.0 - tolerance / (segment.radius * scale)))))).toInt();
       for (step in 1...steps) {
         var angle = segment.startAngle + segment.sweep * step / steps;
         points.push([
@@ -466,7 +466,7 @@ private class SliceRun {
   function contains(px:Float, py:Float):Bool {
     var odd = false;
     for (polygon in inside) {
-      var count = Std.int(polygon.length / 2);
+      var count = (polygon.length / 2).toInt();
       var j = count - 1;
       for (i in 0...count) {
         var xi = polygon[2 * i], yi = polygon[2 * i + 1], xj = polygon[2 * j], yj = polygon[2 * j + 1];
@@ -513,7 +513,7 @@ private class SliceRun {
   /** Does the straight travel from the nozzle to (tx, ty) leave the printed section? */
   function leavesPart(tx:Float, ty:Float):Bool {
     var length = Math.sqrt((tx - x) * (tx - x) + (ty - y) * (ty - y));
-    var steps = Std.int(Math.max(2, Math.ceil(length / 0.0005)));
+    var steps = Math.max(2, Math.ceil(length / 0.0005)).toInt();
     for (step in 0...steps + 1) {
       var t = step / steps;
       if (!contains(x + (tx - x) * t, y + (ty - y) * t)) return true;

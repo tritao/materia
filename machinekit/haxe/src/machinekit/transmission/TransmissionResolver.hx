@@ -20,17 +20,17 @@ class TransmissionResolver {
     var alignment = SenseTools.sign(record.sense);
     function gear(id:String):SpurGear {
       var part = member(id);
-      if (!Std.isOfType(part,
-        SpurGear)) throw new TransmissionDesignError('Transmission "${record.coupling}": "$id" is not a spur gear');
+      if (!(part is SpurGear))
+        throw new TransmissionDesignError('Transmission "${record.coupling}": "$id" is not a spur gear');
       return cast part;
     }
     var relation = switch record.source {
       case LeadScrew(screwId, nutId):
         var screw = member(screwId);
-        if (!Std.isOfType(screw,
-          machinekit.motion.LeadScrew)) throw new TransmissionDesignError("Transmission needs a lead screw");
-        if (!Std.isOfType(member(nutId),
-          machinekit.motion.LeadScrewNut)) throw new TransmissionDesignError("Transmission needs a lead screw nut");
+        if (!(screw is machinekit.motion.LeadScrew))
+          throw new TransmissionDesignError("Transmission needs a lead screw");
+        if (!(member(nutId) is machinekit.motion.LeadScrewNut))
+          throw new TransmissionDesignError("Transmission needs a lead screw nut");
         var result = machinekit.motion.LeadScrew.relation(cast screw, cast member(nutId), alignment);
         if (record.near != null && record.far != null) result.followerSpeedCap = (cast(screw,
           machinekit.motion.LeadScrew)).criticalSpeed(record.near,
@@ -46,9 +46,8 @@ class TransmissionResolver {
         RackGeometry.relation(member(pinion), rack == null ? null : member(rack), alignment);
       case TimingBelt(beltId, pulleyId) | BeltIdler(beltId, pulleyId):
         var belt = member(beltId), pulley = member(pulleyId);
-        if (!Std.isOfType(belt, TimingBelt)) throw new TransmissionDesignError("Transmission needs a timing belt");
-        if (!Std.isOfType(pulley,
-          TimingPulley)) throw new TransmissionDesignError("Transmission needs a timing pulley");
+        if (!(belt is TimingBelt)) throw new TransmissionDesignError("Transmission needs a timing belt");
+        if (!(pulley is TimingPulley)) throw new TransmissionDesignError("Transmission needs a timing pulley");
         var loop:TimingBelt = cast belt;
         TimingBelt.relation(loop, cast pulley, alignment, switch record.source {
           case BeltIdler(_, _):
@@ -58,17 +57,16 @@ class TransmissionResolver {
         });
       case BeltReduction(beltId, driverId, drivenId):
         var belt = member(beltId), driver = member(driverId), driven = member(drivenId);
-        if (!Std.isOfType(belt, TimingBelt) || !Std.isOfType(driver, TimingPulley) || !Std.isOfType(driven,
-          TimingPulley)) throw new TransmissionDesignError("Belt reduction needs a timing belt and two timing pulleys");
+        if (!(belt is TimingBelt) || !(driver is TimingPulley) || !(driven is TimingPulley))
+          throw new TransmissionDesignError("Belt reduction needs a timing belt and two timing pulleys");
         TimingBelt.reduction(cast belt, cast driver, cast driven, alignment);
       case RollerChain(chain, sprocketId):
         var sprocket = member(sprocketId);
-        if (!Std.isOfType(sprocket, Sprocket)) throw new TransmissionDesignError("Transmission needs a sprocket");
+        if (!(sprocket is Sprocket)) throw new TransmissionDesignError("Transmission needs a sprocket");
         var wheel:Sprocket = cast sprocket;
         if (chain != null) {
           var part = member(chain);
-          if (!Std.isOfType(part,
-            RollerChainSource))
+          if (!(part is RollerChainSource))
             throw new TransmissionDesignError('Transmission "${record.coupling}": "$chain" is not a roller chain; use a chain matching the sprocket');
           var source:RollerChainSource = cast part;
           var spec = source.chainSpec();

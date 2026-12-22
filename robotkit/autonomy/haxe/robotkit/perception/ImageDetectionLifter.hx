@@ -80,10 +80,10 @@ class ImageDetectionLifter implements Perception {
         var depthImage = depth.image;
         if (depthImage == null) throw "Aligned depth frame has no depth image";
         var values:Array<Float> = [];
-        var left = Std.int(Math.max(0, Math.floor(box.x)));
-        var top = Std.int(Math.max(0, Math.floor(box.y)));
-        var right = Std.int(Math.min(camera.width, Math.ceil(box.x + box.width)));
-        var bottom = Std.int(Math.min(camera.height, Math.ceil(box.y + box.height)));
+        var left = Math.max(0, Math.floor(box.x)).toInt();
+        var top = Math.max(0, Math.floor(box.y)).toInt();
+        var right = Math.min(camera.width, Math.ceil(box.x + box.width)).toInt();
+        var bottom = Math.min(camera.height, Math.ceil(box.y + box.height)).toInt();
         for (y in top...bottom) for (x in left...right) {
           var value = depthImage.depthAt(x, y);
           if (Math.isFinite(value) && value > 0) values.push(value);
@@ -93,7 +93,7 @@ class ImageDetectionLifter implements Perception {
           continue;
         }
         values.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
-        var metres = values[Std.int(values.length / 2)];
+        var metres = values[(values.length / 2).toInt()];
         point = {x: metres, y: metres * ray.y / ray.x, z: metres * ray.z / ray.x};
         frameId = source.frameId;
       } else {
@@ -110,7 +110,7 @@ class ImageDetectionLifter implements Perception {
         point = {x: mount.x + scale * rotated.x, y: mount.y + scale * rotated.y, z: 0};
         frameId = parentFrame;
       }
-      result.push(new Detection(observation.pipelineId + "/" + Std.string(index),
+      result.push(new Detection(observation.pipelineId + "/" + '$index',
         box.label,
         box.score,
         new Pose2(point.x, point.y, 0),

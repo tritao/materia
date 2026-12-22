@@ -110,7 +110,7 @@ class DiagnosisAgreementSmoke {
   /** Rectangles and triangles, some chained by a shared corner, then random extra constraints. */
   static function randomSketch(trial:Int):ConstrainedSketch {
     var sketch = new ConstrainedSketch();
-    var shapes = 1 + Std.int(random() * 4), previous:Null<String> = null;
+    var shapes = 1 + (random() * 4).toInt(), previous:Null<String> = null;
     var widths:Array<{shape:String, a:String, b:String, top:String, topEnd:String, length:Float}> = [];
     for (k in 0...shapes) {
       var prefix = 's$k.', x0 = k * 25.0 + random(), y0 = random() * 3;
@@ -168,9 +168,9 @@ class DiagnosisAgreementSmoke {
       }
     }
     // Extra constraints: implied or duplicated (redundant), or contradicting (conflicting).
-    for (extra in 0...Std.int(random() * 3)) {
+    for (extra in 0...(random() * 3).toInt()) {
       if (widths.length == 0) break;
-      var target = widths[Std.int(random() * widths.length)], id = target.shape + "extra" + extra, roll = random();
+      var target = widths[(random() * widths.length).toInt()], id = target.shape + "extra" + extra, roll = random();
       if (roll < 0.35) sketch.addConstraint(SketchConstraint.distance(id, target.top, target.topEnd, target.length));
       else if (roll < 0.55) sketch.addConstraint(SketchConstraint.distance(id, target.a, target.b, target.length));
       else if (roll < 0.75) sketch.addConstraint(SketchConstraint.parallel(id,

@@ -21,7 +21,7 @@ class CamCastingContours {
       context:String = "Casting CAM"):CamContour {
     if (!Math.isFinite(tolerance) || tolerance <= 0) throw context + " needs positive chord tolerance";
     if (!Math.isFinite(z)) throw context + " needs a finite work plane";
-    try CastingProfileGeometry.validate(profile) catch (error:Dynamic) throw context + ": " + Std.string(error);
+    try CastingProfileGeometry.validate(profile) catch (error:Dynamic) throw context + ": " + '$error';
     var points:Array<Vec3> = [];
     var exact:Array<cadkit.sheetmetal.Segment> = [];
     function map(p:materia.casting.CastingPrism.CastingPoint2):spatialkit.Vec2 {
@@ -44,7 +44,7 @@ class CamCastingContours {
         var radius = CastingProfiles.distance(centerPt, s.start) * 0.001;
         var angle = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - tolerance / radius)));
         if (angle <= 0) throw context + " chord tolerance is below numeric resolution";
-        count = Std.int(Math.ceil(Math.abs(s.sweep) / Math.min(Math.PI / 2, angle)));
+        count = Math.ceil(Math.abs(s.sweep) / Math.min(Math.PI / 2, angle));
       }
       if (count > 10000 || points.length + count > 50000) throw context + " contour exceeds sampling limit";
       for (i in 0...count) {

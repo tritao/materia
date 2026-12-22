@@ -80,7 +80,7 @@ class CamSheetNester {
       p.y * scale)]];
     shape = SheetPolygon.normalized(shape);
     var angles:Array<Float> = req.allowedAngles
-      == null ? [for (i in 0...Std.int(Math.ceil(360 / step))) i * step] : req.allowedAngles.copy();
+      == null ? [for (i in 0...Math.ceil(360 / step)) i * step] : req.allowedAngles.copy();
     if (req.directionConstraint == "width-aligned") angles = [for (a in angles) if (a == 0) a];
     if (angles.length == 0) throw 'Nesting grain lock conflicts with rotations for ${req.id}';
     return {
@@ -236,7 +236,7 @@ class CamSheetNester {
       var unique:Array<Float> = [];
       for (v in values) if (unique.length == 0 || v != unique[unique.length - 1]) unique.push(v);
       if (unique.length <= 64) return unique;
-      return [for (i in 0...64) unique[Std.int((unique.length - 1) * i / 63)]];
+      return [for (i in 0...64) unique[((unique.length - 1) * i / 63).toInt()]];
     }
     xs = axis(xs);
     ys = axis(ys);

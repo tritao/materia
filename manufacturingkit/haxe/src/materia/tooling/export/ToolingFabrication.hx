@@ -285,7 +285,7 @@ class ToolingFabrication {
       p.document.recipe.panel.width,
       p.document.recipe.panel.height,
       f.spec.blankKerfMm);
-    for (placement in layout) sheets = Std.int(Math.max(sheets, placement.sheet));
+    for (placement in layout) sheets = Math.max(sheets, placement.sheet).toInt();
     for (c in p.cores) for (job in materia.tooling.casting.MoldCores.cuttingJobs(c)) {
       var blank = job.cutting.block;
       eps += blank.width * blank.depth * blank.height;

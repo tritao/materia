@@ -157,7 +157,7 @@ class PlanarRegion {
   public function loops(?chordTolerance:Float = 0.00001):Array<PlanarLoop> {
     if (isEmpty()) return [];
     var bytes = shape.planarBoundary(chordTolerance);
-    var count = Std.int(bytes.length / 112);
+    var count = (bytes.length / 112).toInt();
     var result:Array<PlanarLoop> = [];
     var current:Array<PlanarSegment> = [];
     var key = -1, face = 0, outer = false, z = 0.0;
@@ -171,7 +171,7 @@ class PlanarRegion {
     for (index in 0...count) {
       var at = index * 112;
       function value(slot:Int):Float return bytes.getDouble(at + slot * 8);
-      var segmentFace = Std.int(value(0)), wire = Std.int(value(1));
+      var segmentFace = value(0).toInt(), wire = value(1).toInt();
       var wireKey = segmentFace * 100000 + wire;
       if (wireKey != key) {
         finish();

@@ -46,7 +46,8 @@ class CasterWheel extends MachineComponent {
     this.height = height;
     this.trail = trail;
     this.plateSize = plateSize;
-    if (Std.isExactType(this, CasterWheel)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast CasterWheel:Class<CasterWheel>).isExactInstance(this))
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("swivel", Axis, AssemblyFrames.axial(0, 0, -PLATE_THICKNESS));
     addConnector("floor", Mount, AssemblyFrames.axial(-trail, 0, -height));
@@ -77,8 +78,8 @@ class CasterWheel extends MachineComponent {
       .requiringInputs(["wheelDiameter", "wheelWidth", "height", "trail", "plateSize"]));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    CasterWheel) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast CasterWheel:Class<CasterWheel>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("wheelDiameter",
     wheelDiameter).setNumber("wheelWidth",

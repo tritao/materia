@@ -9,7 +9,7 @@ class PressPrismSection {
   public static function of(prism:ConvexPrism, first:Float, last:Float, tolerance:Float = 1e-8):Null<WallOutline> {
     if (!Math.isFinite(first)
       || !Math.isFinite(last) || last <= first) throw "Prism section needs a finite positive bed interval";
-    var vertices = prism.vertices(), count = Std.int(vertices.length / 2), points:Array<Vec2> = [];
+    var vertices = prism.vertices(), count = (vertices.length / 2).toInt(), points:Array<Vec2> = [];
     var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
     for (point in vertices) {
       low = Math.min(low, point.x);

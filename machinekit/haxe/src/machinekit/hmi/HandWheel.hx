@@ -366,13 +366,13 @@ class HandWheel extends HmiPart {
       }
     }
     // The tens, upright from outside: the baseline on the outer side, the top toward the centre.
-    var tens = divisions >= 10 ? Std.int(divisions / 10) : 0;
+    var tens = divisions >= 10 ? (divisions / 10).toInt() : 0;
     if (tens > 0) {
       var skin = band(0.40, 0.96).turned(b);
       var z0 = flange - 1.0, z1 = flange + rise + 1.0;
       var numerals:Array<Feature> = [for (k in 0...tens) {
         var a = Math.PI + 2 * Math.PI * (k * 10) / divisions, baseline = radius(0.46);
-        b.strokeText(Std.string(k * 10), 2.2, 0.24, z0, z1, false, baseline * Math.cos(a), baseline * Math.sin(a),
+        b.strokeText('${k * 10}', 2.2, 0.24, z0, z1, false, baseline * Math.cos(a), baseline * Math.sin(a),
           a + Math.PI / 2);
       }];
       pieces.push(b.label(b.intersect(skin, b.unionAll(numerals)), "Numerals"));

@@ -26,5 +26,5 @@ class AdjustableFoot extends MachineComponent {
     Solids.named(Part.cylinderSpan(diameter * 0.22, Math.min(7, height - 1), height), "stem")
   ]);
 
-  static function fmt(value:Float):String return Std.string(Math.round(value * 10) / 10);
+  static function fmt(value:Float):String return '${Math.round(value * 10) / 10}';
 }

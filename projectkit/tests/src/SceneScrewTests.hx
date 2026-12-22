@@ -56,7 +56,7 @@ class SceneScrewTests {
     change(candidate);
     var error = "";
     try SceneScrewDefinition.validate(candidate,
-      ["screw1", "work", "clamp", "nest"]) catch (value:Dynamic) error = Std.string(value);
+      ["screw1", "work", "clamp", "nest"]) catch (value:Dynamic) error = '$value';
     check(error.indexOf(diagnostic) >= 0, 'Expected "$diagnostic", got "$error"');
   }
   public static function namedFace(data:SceneArtifactData, thread:ThreadRenderData):Void {
@@ -86,7 +86,7 @@ class SceneScrewTests {
     check(true, "Named thread resolves its own millimetre origin, hand and multi-start lead");
     function refused(diagnostic:String):Void {
       var error = "";
-      try SceneScrewDefinition.validateScene(candidate, flat, data) catch (value:Dynamic) error = Std.string(value);
+      try SceneScrewDefinition.validateScene(candidate, flat, data) catch (value:Dynamic) error = '$value';
       check(error.indexOf(diagnostic) >= 0, 'Expected "$diagnostic", got "$error"');
     }
     candidate.threadFace = "other:cyl.side";
@@ -163,7 +163,7 @@ class SceneScrewTests {
     bad(s -> s.simulation.prevailingTorque = -1, "prevailing torque");
     for (value in [1.5, 2147483648.0]) {
       var encoded = std.wire.JsonWire.encode(job());
-      var malformed = encoded.replace('["14:slot",1]', '["14:slot",' + Std.string(value) + ']');
+      var malformed = encoded.replace('["14:slot",1]', '["14:slot",' + '$value' + ']');
       if (malformed == encoded) throw "Wire slot mutation did not find its explicit field ID";
       var refused = false;
       try {

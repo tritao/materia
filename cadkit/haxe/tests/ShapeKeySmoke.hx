@@ -293,7 +293,7 @@ class ShapeKeySmoke {
     var planted = Shape.box(7, 7, 7).toBytes();
     for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
     var message = "";
-    try shank().cut(cutter(-10)) catch (error:Dynamic) message = Std.string(error);
+    try shank().cut(cutter(-10)) catch (error:Dynamic) message = '$error';
     DiskStore.forceVerify(null);
     check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong entry for an attributed cut: " + message);
     DiskStore.useProcess(null);
@@ -335,7 +335,7 @@ class ShapeKeySmoke {
       "a hit returns what is stored (so the key must be right)");
     DiskStore.forceVerify(true);
     var message = "";
-    try block(10) catch (error:Dynamic) message = Std.string(error);
+    try block(10) catch (error:Dynamic) message = '$error';
     DiskStore.forceVerify(null);
     check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong entry: " + message);
     store.clear();
@@ -544,7 +544,7 @@ class ShapeKeySmoke {
       var planted = Shape.box(7, 7, 7).toBytes();
       for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
       var message = "";
-      try loftKeptBytes(0.1) catch (error:Dynamic) message = Std.string(error);
+      try loftKeptBytes(0.1) catch (error:Dynamic) message = '$error';
       check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong loft entry: " + message);
     } catch (error:Dynamic) {
       DiskStore.forceVerify(null);
@@ -629,13 +629,13 @@ class ShapeKeySmoke {
       store.write(kmass, c.massProperties().toBytes());
       DiskStore.forceVerify(true);
       var message = "";
-      try block(10).massProperties() catch (error:Dynamic) message = Std.string(error);
+      try block(10).massProperties() catch (error:Dynamic) message = '$error';
       DiskStore.forceVerify(null);
       check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong mass entry: " + message);
       store.write(kfaces, std.bytes.Bytes.ofString("[]"));
       DiskStore.forceVerify(true);
       message = "";
-      try GeometricConnectors.describeFaces(block(10)) catch (error:Dynamic) message = Std.string(error);
+      try GeometricConnectors.describeFaces(block(10)) catch (error:Dynamic) message = '$error';
       DiskStore.forceVerify(null);
       check(message.indexOf("stale") >= 0, "verify mode refuses planted wrong descriptors: " + message);
       // Damaged bytes are a miss, recomputed and rewritten.
@@ -702,7 +702,7 @@ class ShapeKeySmoke {
     check(fine.faceRanges.length == s.subshapeCount(CadKit.ShapeKind.Face) && worst < 0.01,
       "mesh face ranges map to the shape's faces by area: " + worst);
     var edgeCount = s.subshapeCount(CadKit.ShapeKind.Edge), badEdge = false;
-    for (i in 0...Std.int(fine.edgeIds.length / 4)) {
+    for (i in 0...(fine.edgeIds.length / 4).toInt()) {
       var id = fine.edgeIds.getInt32(i * 4);
       if (id < 0 || id >= edgeCount) badEdge = true;
     }
@@ -763,7 +763,7 @@ class ShapeKeySmoke {
       store.write(key, c.tessellate(0.05, 0.5).toBytes());
       DiskStore.forceVerify(true);
       var message = "";
-      try block(10).tessellate(0.05, 0.5) catch (error:Dynamic) message = Std.string(error);
+      try block(10).tessellate(0.05, 0.5) catch (error:Dynamic) message = '$error';
       DiskStore.forceVerify(null);
       check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong mesh: " + message);
       store.write(key, Bytes.ofString("junk"));

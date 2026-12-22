@@ -203,7 +203,7 @@ class PolicyRuntimeTests {
     var moving = new GravityEstimator();
     moving.update([0.0, 0.5, 0.0], [0.0, g * Math.sin(0.3), g * Math.cos(0.3)], 0.0);
     var unmoved = [0.0, 0.0, -1.0];
-    for (step in 0...200) unmoved = moving.update([0.0, Std.int(step / 25) % 2 == 0 ? 0.5 : -0.5, 0.0],
+    for (step in 0...200) unmoved = moving.update([0.0, (step / 25).toInt() % 2 == 0 ? 0.5 : -0.5, 0.0],
       leaning,
       0.002 * 5.0); // swings out and back
     if (!near(unmoved[1], 0.0, 0.05)) throw 'a turning robot was pulled towards a misread gravity';

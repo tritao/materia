@@ -71,7 +71,7 @@ class DiagnosisReport {
     for (group in dependencyGroups) {
       var owners = shown(group.owners);
       if (owners.length > 0)
-        groups.push(new DependencyGroup(owners, Std.int(Math.min(group.deficiency, owners.length)), group.satisfied));
+        groups.push(new DependencyGroup(owners, Math.min(group.deficiency, owners.length).toInt(), group.satisfied));
     }
     var subsystemList = [for (subsystem in subsystems) new DiagnosisSubsystem(shown(subsystem.owners),
       subsystem.variables, subsystem.rank)];

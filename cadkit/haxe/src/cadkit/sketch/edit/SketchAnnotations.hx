@@ -26,7 +26,7 @@ class SketchAnnotations {
     for (constraint in sketch.viewConstraints()) {
       var made = annotate(constraint, entities, solved, pixel, centre, moved == null ? null : moved.get(constraint.id));
       if (made == null) continue;
-      var key = Std.string(Math.round(made.x / pixel / 4)) + "," + Std.string(Math.round(made.y / pixel / 4));
+      var key = '${Math.round(made.x / pixel / 4)}' + "," + '${Math.round(made.y / pixel / 4)}';
       var slot = used.exists(key) ? used.get(key) : 0;
       used.set(key, slot + 1);
       result.push(finish(constraint, made, slot));
@@ -288,7 +288,7 @@ class SketchAnnotations {
     }
     var shown = constraint.kind == "angle" ? value * 180.0 / Math.PI : value;
     var scaled = Math.round(shown * 1000.0) / 1000.0;
-    var text = Std.string(scaled);
+    var text = '$scaled';
     if (constraint.kind == "angle") text += "°";
     return constraint.reference ? "(" + text + ")" : text;
   }

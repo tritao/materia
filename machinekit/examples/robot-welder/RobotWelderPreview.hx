@@ -249,7 +249,7 @@ class RobotWelderChecks {
     if (!cell.upstream("arm/tool/torch", "control").external) throw "Torch control should come from the controller";
     if (!cell.upstream("source", "mains").external) throw "The power source should run from the wall";
     if (cell.port("mains").instanceId != "source") throw "The cell should expose the power source's mains";
-    var supplies = [for (entry in cell.components()) if (Std.isOfType(entry.component, WeldingPowerSource)) entry.id];
+    var supplies = [for (entry in cell.components()) if ((entry.component is WeldingPowerSource)) entry.id];
     if (supplies.join(",") != "source") throw 'Expected one power source, got $supplies';
 
     // The effector derives its arc channel from the torch, to drive the arc through the feeder and source.
@@ -428,7 +428,7 @@ class RobotWelderChecks {
     if (!rejected.diagnostics.hasErrors()
       || rejected.steps.length != 0) throw "A seam that cannot be welded should stop the mission";
     var message = "";
-    try rejected.require() catch (error:Dynamic) message = Std.string(error);
+    try rejected.require() catch (error:Dynamic) message = '$error';
     if (message.indexOf(refused) < 0
       || message.indexOf("out of reach") < 0) throw 'The error should name the seam and why: $message';
 
@@ -436,7 +436,7 @@ class RobotWelderChecks {
     var broken = cell.weldment().join("work/basePlate", "work/beam", 5);
     var missing = RobotWelderPreview.mission(cell, 0.001, null, broken);
     var text = "";
-    try missing.require() catch (error:Dynamic) text = Std.string(error);
+    try missing.require() catch (error:Dynamic) text = '$error';
     if (text.indexOf("work/beam") < 0
       || missing.steps.length != 0) throw 'A joint with no seam should stop the mission, naming the members: $text';
     println('robot welder: the default mission welds ${found.length} seams (${Math.round(expected)} mm) in ${generated.runs.length} runs; '

@@ -112,7 +112,7 @@ class GantryPlate extends MachineComponent {
     this.motor = motor;
     this.motorFace = motorFace;
     if (drawing != null) declareDrawingNumber(drawing);
-    if (Std.isExactType(this, GantryPlate)) {
+    if ((cast GantryPlate:Class<GantryPlate>).isExactInstance(this)) {
       addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
@@ -326,7 +326,7 @@ class GantryBoredBracket extends GantryPlate {
     this.clearanceDiameter = clearanceDiameter;
     this.sections = sections == null ? [[-width / 2,
       -depth / 2, 0.0, width / 2, depth / 2, height]] : [for (section in sections) section.copy()];
-    if (Std.isExactType(this, GantryBoredBracket)) {
+    if ((cast GantryBoredBracket:Class<GantryBoredBracket>).isExactInstance(this)) {
       addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));

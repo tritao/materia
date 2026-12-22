@@ -168,11 +168,11 @@ class PathPlanner {
         var count = 1;
         if (primitive.kind() == PathPrimitiveKind.Arc) {
           var arc:ArcSegment = cast primitive;
-          count = Std.int(Math.ceil(Math.abs(arc.sweepAngle) * 16.0));
+          count = Math.ceil(Math.abs(arc.sweepAngle) * 16.0);
         }
         if (primitive.kind() == PathPrimitiveKind.Circular) {
           var circular:motionkit.path.CircularSegment = cast primitive;
-          count = Std.int(Math.ceil(Math.abs(circular.sweepAngle) * 16.0));
+          count = Math.ceil(Math.abs(circular.sweepAngle) * 16.0);
         }
         if (primitive.kind() == PathPrimitiveKind.Blend) count = 32;
         for (index in (distances.length == 0 ? 0 : 1)...(count + 1)) {
@@ -220,7 +220,7 @@ class PathPlanner {
       var loweringTolerance = options.exactStop ? 1e-6 : Math.min(1e-6, options.blendTolerance * 0.01);
       var timed = new ToppraPathTiming(loweringTolerance).time(jointPath, limits);
       var pieceDuration = timed.trajectory.durationSeconds();
-      var sampleCount = Std.int(Math.ceil(pieceDuration / 0.001));
+      var sampleCount = Math.ceil(pieceDuration / 0.001);
       for (sampleIndex in 0...(sampleCount + 1)) {
         var localTime = pieceDuration * sampleIndex / sampleCount;
         var normalizedActual = timed.trajectory.evaluate(localTime).positions;

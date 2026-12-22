@@ -62,8 +62,8 @@ class ParallelGripperJaw extends MachineComponent {
       true));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    ParallelGripperJaw) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast ParallelGripperJaw:Class<ParallelGripperJaw>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setInteger("size",
     spec.size).setNumber("expectedPartWidth",

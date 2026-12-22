@@ -21,7 +21,7 @@ class ReviewContractTests {
 
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
-    try fn() catch (error:Dynamic) message = Std.string(error);
+    try fn() catch (error:Dynamic) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
 

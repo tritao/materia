@@ -20,7 +20,7 @@ class ReferenceHousingChecks {
   static function near(a:Float, b:Float, tolerance:Float, label:String):Void check(Math.abs(a - b) <= tolerance,
     '$label ($a vs $b)');
 
-  static function fmt(value:Float):String return Std.string(Math.round(value * 100) / 100);
+  static function fmt(value:Float):String return '${Math.round(value * 100) / 100}';
 
   /** The feature's cutter beyond `depth` below its entry, so walls are measured without the entry face. */
   static function clipped(feature:HousingFeature, depth:Float):Part {

@@ -32,7 +32,7 @@ class SheetRouterRackMountExport {
     // Some machined hardware has no reconstructible catalogue recipe. Its
     // posed mass/bounds remain mandatory; explicit stock/bores are added below.
     try return parameters(part.values()) catch (error:Dynamic) {
-      if (Std.string(error) != 'Component "' + part.designation + '" has no recipe values') throw error;
+      if ('$error' != 'Component "' + part.designation + '" has no recipe values') throw error;
       return {recipeAvailable: false, designation: part.designation};
     }
   }
@@ -113,7 +113,7 @@ class SheetRouterRackMountExport {
           pose.qw),
         inertiaSource: mass.inertia == null ? "not declared; excluded from frame model" : "component tensor",
         representation: "independent-floor-mass",
-        massSource: Std.string(mass.source)
+        massSource: '${mass.source}'
       });
     }
     var bodies = AssemblyFemExport.bodies(new RouterFrameMassView(machine,
@@ -135,10 +135,8 @@ class SheetRouterRackMountExport {
     }
     for (member in machine.components()) {
       var part = member.component;
-      if (!member.id.startsWith("rackMount") && !member.id.startsWith("pinion") && !Std.isOfType(part,
-        RectTubeMember) && !Std.isOfType(part,
-        MountDrilledPlate) && !Std.isOfType(part,
-        GearRackRun)) continue;
+      if (!member.id.startsWith("rackMount") && !member.id.startsWith("pinion") && !(part is RectTubeMember)
+        && !(part is MountDrilledPlate) && !(part is GearRackRun)) continue;
       var row:Dynamic = {
         id: member.id,
         designation: part.designation,
@@ -147,14 +145,14 @@ class SheetRouterRackMountExport {
         parameters: inputParameters(part),
         pose: state.worldPose(member.id)
       };
-      if (Std.isOfType(part, PinionPivotAnchor)) {
+      if ((part is PinionPivotAnchor)) {
         var anchor:PinionPivotAnchor = cast part;
         Reflect.setField(row,
           "pivotAnchor",
           {hostZMm: anchor.hostZ, topMount: anchor.topMount, stockBoxBounds: anchor.stockRegions(),
           bores: anchor.bores});
       }
-      if (Std.isOfType(part, LinearMountCleat)) {
+      if ((part is LinearMountCleat)) {
         var cleat:LinearMountCleat = cast part;
         Reflect.setField(row,
           "cleat",
@@ -165,7 +163,7 @@ class SheetRouterRackMountExport {
             connection: cleat.connection(1000, 400, 400)
           });
       }
-      if (Std.isOfType(part, RadialPinionCarrier)) {
+      if ((part is RadialPinionCarrier)) {
         var carrier:RadialPinionCarrier = cast part;
         Reflect.setField(row, "carrierMotorFlange", machinekit.motion.AxisMotor.of(carrier.motor).flange);
         Reflect.setField(row,
@@ -226,6 +224,6 @@ class SheetRouterRackMountExport {
     if (bed != 2600 && bed != 3150) throw "Choose bed 2600 or 3150";
     var machine = new SheetRouter(new SheetRouterSpec(bed));
     machine.check().throwIfErrors();
-    write(machine, 'build/router-mount-implementation/model-' + Std.int(bed));
+    write(machine, 'build/router-mount-implementation/model-' + bed.toInt());
   }
 }

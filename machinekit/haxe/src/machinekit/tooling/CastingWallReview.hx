@@ -262,7 +262,7 @@ class CastingWallReview {
             var swept:Part;
             try swept = local.own(SweptRemoval.sweep(local.own(new Part(missing.shape.cloneShape())),
               vector(lower.axis, -2 * delta))) catch (error:Dynamic) {
-                if (Std.string(error).indexOf("Unsupported removal boundary surface") < 0) throw error;
+                if ('$error'.indexOf("Unsupported removal boundary surface") < 0) throw error;
                 var owner = ownership(missing), region = bounds(prism);
                 var id = ToolingCodec.digest({
                   source: sourceId,
@@ -274,7 +274,7 @@ class CastingWallReview {
                   owner.ids,
                   materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
                   "Exact opposing-plane gap coverage is unavailable across this lofted boundary: "
-                  + ToolingCodec.canonical(region) + ". " + Std.string(error)
+                  + ToolingCodec.canonical(region) + ". " + '$error'
                   + ". Exact closest-segment checks continue; no bound or sampled replacement is credited.",
                   []);
                 var coverageList = coverage;

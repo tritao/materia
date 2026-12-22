@@ -42,7 +42,8 @@ class DriveWheel extends MachineComponent {
     this.boreDiameter = boreDiameter;
     this.hubDiameter = hubDiameter;
     this.hubLength = hubLength;
-    if (Std.isExactType(this, DriveWheel)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast DriveWheel:Class<DriveWheel>).isExactInstance(this))
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("bore", Shaft, AssemblyFrames.axial(0, 0, 0));
     addConnector("centre", Axis, AssemblyFrames.axial(0, 0, hubLength + width / 2));
   }
@@ -69,8 +70,8 @@ class DriveWheel extends MachineComponent {
       .requiringInputs(["diameter", "width", "boreDiameter", "hubDiameter", "hubLength", "material"]));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    DriveWheel) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast DriveWheel:Class<DriveWheel>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("diameter",
     diameter).setNumber("width",

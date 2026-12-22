@@ -13,7 +13,7 @@ import spatialkit.Transform3;
 
 /** Independent fine-mesh coverage and exact-solid audit at the previously flagged self-clearance. */
 class TendingArmCollisionAudit {
-  static function number(value:Dynamic):Float return Std.parseFloat(Std.string(value));
+  static function number(value:Dynamic):Float return Std.parseFloat('$value');
   static function frame(v:Dynamic):AssemblyFrame return {
     x: number(v.x),
     y: number(v.y),
@@ -37,8 +37,8 @@ class TendingArmCollisionAudit {
     var bytes = std.fs.Files.read(sourceFile).unwrap(),
       report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(bytes.toString());
     var rows:Array<Dynamic> = cast report.results;
-    var chosen = [for (row in rows) if (Std.string(row.ikStatus) == "endpoint solved; conservative clearance flag"
-      || Std.string(row.ikStatus) == "sampled route solved and clear") row][0];
+    var chosen = [for (row in rows) if ('${row.ikStatus}' == "endpoint solved; conservative clearance flag"
+      || '${row.ikStatus}' == "sampled route solved and clear") row][0];
     if (chosen == null) throw "No solved adapter posture";
     var model = new AssemblyModel("mm");
     source.addTo(model, "");
@@ -118,7 +118,7 @@ class TendingArmCollisionAudit {
         common.close();
       }
       checks.push({
-        station: Std.string(row.station),
+        station: '${row.station}',
         side: "a",
         failedEdge: row.failedEdge,
         proxyGapMm: proxy,
@@ -190,7 +190,7 @@ class TendingArmCollisionAudit {
         var planes:Array<Float> = [];
         for (d in directions) {
           var most = Math.NEGATIVE_INFINITY;
-          for (i in 0...Std.int(hull.length / 3)) most = Math.max(most,
+          for (i in 0...(hull.length / 3).toInt()) most = Math.max(most,
             d[0] * hull[i * 3] + d[1] * hull[i * 3 + 1] + d[2] * hull[i * 3 + 2]);
           planes.push(most);
         }
@@ -217,14 +217,14 @@ class TendingArmCollisionAudit {
         membership.push(mask);
       }
       var common = 0;
-      for (i in 0...Std.int(mesh.indexCount / 3)) {
+      for (i in 0...(mesh.indexCount / 3).toInt()) {
         var a = mesh.indices.getInt32(i * 12),
           b = mesh.indices.getInt32(i * 12 + 4),
           c = mesh.indices.getInt32(i * 12 + 8);
         if ((membership[a] & membership[b] & membership[c]) != 0) common++;
       }
       if (common
-        != Std.int(mesh.indexCount / 3)) throw 'Collision pieces do not cover every fine CAD triangle of ${entry.id}';
+        != (mesh.indexCount / 3).toInt()) throw 'Collision pieces do not cover every fine CAD triangle of ${entry.id}';
       coverage.push({
         part: entry.id,
         pieces: pieces.length,
@@ -238,7 +238,7 @@ class TendingArmCollisionAudit {
     var rows:Array<Dynamic> = cast prior.results, checks:Array<Dynamic> = [];
     for (row in rows) if (row.side == "b") {
       var route:Array<Dynamic> = cast row.routeQ,
-        values:Array<Dynamic> = cast route[Std.int(number(row.failedApproachEdge)) + 1];
+        values:Array<Dynamic> = cast route[number(row.failedApproachEdge).toInt() + 1];
       for (j in 0...6) state.setJoint("j" + (j + 1), number(values[j]));
       var world = new NativeCollisionWorld(), a = world.addBody(0), b = world.addBody(1);
       var first = AssemblyFrames.compose(placement, state.worldPose("link3")),
@@ -272,7 +272,7 @@ class TendingArmCollisionAudit {
       world.dispose();
       if (gap > exact + 0.001) throw "Refined proxy is not conservative at flagged arm pose";
       checks.push({
-        station: Std.string(row.station),
+        station: '${row.station}',
         side: "b",
         q: [for (v in values) number(v)],
         oldProxyGapMm: 4.98353484484348,

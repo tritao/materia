@@ -176,8 +176,7 @@ class MillXYStageIntegrity {
   static function checkedRunningPair(axis:MillXYStage,
       blockId:String, railId:String, out:Diagnostics, cache:PosedParts):Bool {
     var block = axis.component(blockId), railComponent = axis.component(railId);
-    if (!Std.isOfType(block, machinekit.motion.LinearRailBlock) || !Std.isOfType(railComponent,
-      machinekit.motion.LinearRail)) return false;
+    if (!(block is machinekit.motion.LinearRailBlock) || !(railComponent is machinekit.motion.LinearRail)) return false;
     var carriage = cast(block, machinekit.motion.LinearRailBlock),
       rail = cast(railComponent,
         machinekit.motion.LinearRail);

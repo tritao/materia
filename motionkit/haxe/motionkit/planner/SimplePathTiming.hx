@@ -71,7 +71,7 @@ class SimplePathTiming implements PathTimingBackend {
     if (!Math.isFinite(totalDuration) || totalDuration <= 0.0) throw "Path timing produced an invalid duration";
 
     var times:Array<Float> = [0.0, totalDuration];
-    var regularCount = Std.int(Math.ceil(totalDuration / samplePeriodSeconds));
+    var regularCount = Math.ceil(totalDuration / samplePeriodSeconds);
     for (sample in 0...(regularCount + 1)) times.push(Math.min(totalDuration, sample * samplePeriodSeconds));
     for (profile in profiles) {
       times.push(profile.startTime);

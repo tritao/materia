@@ -807,7 +807,7 @@ class Gantry extends AxisBuilder {
 
   /** The shared bus is explicit; winding and peak torque determine phase current. */
   function driverPart(part:MachineComponent):MotorDriver {
-    if (Std.isOfType(part, NemaStepper)) {
+    if ((part is NemaStepper)) {
       var motor:NemaStepper = cast part, rating = motor.rating();
       if (rating == null) throw "Gantry stepper needs rated drive data";
       var family = rating.ratedCurrent <= 2 && spec.supplyVoltage.volts() <= 29 ? "GENERIC-TMC2209" : "GENERIC-DM542";
@@ -875,15 +875,15 @@ class Gantry extends AxisBuilder {
   /** World bounds of an extrusion or mounting plate at its zero pose. */
   static function mountBounds(member:MachineComponent, pose:AssemblyFrame):GantryBox {
     var min:Array<Float>, max:Array<Float>;
-    if (Std.isOfType(member, GantryExtrusion)) {
+    if ((member is GantryExtrusion)) {
       var extrusion:GantryExtrusion = cast member;
       min = [-extrusion.profile.size / 2, -extrusion.profile.height / 2, 0.0];
       max = [extrusion.profile.size / 2, extrusion.profile.height / 2, extrusion.length];
-    } else if (Std.isOfType(member, GantryPlate)) {
+    } else if ((member is GantryPlate)) {
       var plate:GantryPlate = cast member;
       min = [-plate.width / 2, -plate.depth / 2, 0.0];
       max = [plate.width / 2, plate.depth / 2, plate.height];
-    } else if (Std.isOfType(member, NemaStepper)) {
+    } else if ((member is NemaStepper)) {
       var motor:NemaStepper = cast member;
       min = [-motor.variant.bodyFace / 2, -motor.variant.bodyFace / 2, -motor.bodyLength];
       max = [motor.variant.bodyFace / 2, motor.variant.bodyFace / 2, motor.variant.shaftLength];
@@ -1174,7 +1174,7 @@ class Gantry extends AxisBuilder {
         // A ball screw is a rolled SFU screw with its maker's standard ends: the coupling grips the turned coupling
         // end and the fixed BK support sits on the fixed journal, whose bore it matches.
         var model =
-          'SFU${Math.round(thread.screwDiameter)}${Std.string(Math.round(thread.lead)).padStart(2, "0")}';
+          'SFU${Math.round(thread.screwDiameter)}${("" + Math.round(thread.lead)).padStart(2, "0")}';
         if (ball && machinekit.motion.SfuDrawingScrew.models().indexOf(model)
           < 0) throw 'Ball screw $model has no published standard ends';
         var ends = ball ? machinekit.motion.SfuFamilyData.ends(model) : null;
@@ -1421,7 +1421,7 @@ class Gantry extends AxisBuilder {
         var rackPitch = Math.PI * wheel.moduleSize;
         var rackMargin = Math.ceil(Math.max(railMargin,
           axisOvertravel(axis.id) + 2 * rackPitch) / rackPitch) * rackPitch;
-        var rackTeeth = Std.int(Math.ceil((axis.upper + 2 * rackMargin) / rackPitch));
+        var rackTeeth = Math.ceil((axis.upper + 2 * rackMargin) / rackPitch);
 
         var rackPart:MachineComponent = helix == null ? new Rack(moduleSize,
           rackTeeth, width) : new machinekit.transmission.HelicalRack(new ComponentValues().setNumber("normalModule",
@@ -1433,8 +1433,8 @@ class Gantry extends AxisBuilder {
         if (spec.catalogueRackMount) {
           if (helix == null
             || Math.abs(moduleSize - 1.5) > 1e-9) throw "Router mount requires its reviewed module-1.5 catalogue rack";
-          var sections = Std.int(Math.ceil((axis.upper
-            - axis.lower + 2 * axisOvertravel(axis.id) + 4 * rackPitch) / 500));
+          var sections = Math.ceil((axis.upper
+            - axis.lower + 2 * axisOvertravel(axis.id) + 4 * rackPitch) / 500);
           var run = new machinekit.transmission.GearRackRun(new ComponentValues().setInteger("sections",
             sections).setNumber("finishPinDiameter",
             6));
@@ -1473,11 +1473,11 @@ class Gantry extends AxisBuilder {
           rackMount = built.mount;
         } else {
           var host = component(fixed), hostWidth:Float, hostHeight:Float;
-          if (Std.isOfType(host, GantryExtrusion)) {
+          if ((host is GantryExtrusion)) {
             var p:GantryExtrusion = cast host;
             hostWidth = p.profile.size;
             hostHeight = p.profile.height;
-          } else if (Std.isOfType(host, machinekit.structural.RectTubeMember)) {
+          } else if ((host is machinekit.structural.RectTubeMember)) {
             var p:machinekit.structural.RectTubeMember = cast host;
             hostWidth = p.profile.width;
             hostHeight = p.profile.height;

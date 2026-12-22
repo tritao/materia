@@ -135,7 +135,7 @@ class ReleaseSystems {
   static function coats(raw:Dynamic):Int {
     var count = CastingRecordCodec.number(raw, "coats");
     if (count != Math.floor(count) || count < 1 || count > 100) throw "Invalid release coat count";
-    return Std.int(count);
+    return count.toInt();
   }
 
   static function seconds(raw:Dynamic, key:String):CastingInput {

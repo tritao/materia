@@ -139,7 +139,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
   public function completed():Bool return phase == Done;
   public function failure():Null<String> return failureMessage;
   public function restarts():Int return restartCount;
-  public function phaseName():String return Std.string(phase);
+  public function phaseName():String return '$phase';
 
   public function run(plan:WeldPlan):Void {
     if (running() || motion.running || !tracking.atRest()) {
@@ -245,7 +245,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
         case Igniting:
           track(distance, 0.0);
           try sequence.update(eventSource()) catch (error:Dynamic) {
-            if (Std.string(error).indexOf(WeldEngagementPolicy.ARC_ESTABLISHED) >= 0) {
+            if ('$error'.indexOf(WeldEngagementPolicy.ARC_ESTABLISHED) >= 0) {
               process.interruptNow(distance, "the arc did not establish");
               interrupt();
               return;
@@ -329,7 +329,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
         case Idle | Done | Failed:
       }
     } catch (error:Dynamic) {
-      fail(Std.string(error));
+      fail('$error');
     }
   }
 

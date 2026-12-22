@@ -186,7 +186,7 @@ class MissionPerception {
     var registration = MarkerLayoutRegistration.register(model,
       layout,
       seen,
-      Std.int(Math.min(MINIMUM_MARKERS, layout.length)));
+      Math.min(MINIMUM_MARKERS, layout.length).toInt());
     if (registration == null)
       return new PerceptionFailure('camera "${view.camera}" saw ${seen.length} markers, too few of target "${view.target}"');
     if (registration.rmsPixels > REGISTRATION_RMS_PIXELS)
@@ -383,7 +383,7 @@ class LookSkill implements Skill {
       && Int64.compare(colour.sourceTimestampNs, depth.sourceTimestampNs) == 0
       && Int64.compare(colour.sourceTimestampNs, triggeredAtNs) >= 0) {
       var registered:Dynamic = perception.register(view, colour);
-      if (Std.isOfType(registered, PerceptionFailure)) {
+      if ((registered is PerceptionFailure)) {
         fail(cast registered);
         return lifecycle.status();
       }

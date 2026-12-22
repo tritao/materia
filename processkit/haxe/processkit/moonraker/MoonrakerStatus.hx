@@ -88,7 +88,7 @@ class MoonrakerStatus {
       case Text(s): s;
       case Bool(b): b ? "true" : "false";
       case Integer(i): '$i';
-      case Number(n): Std.string(n);
+      case Number(n): '$n';
       case _: value.toString();
     };
   }
@@ -99,7 +99,7 @@ class MoonrakerStatus {
     if (raw == null || raw == JsonValue.Null) return result;
     var list = raw.asList();
     if (list == null) throw 'Moonraker field "$name" is not a list';
-    for (index in 0...Std.int(Math.min(4, list.length))) {
+    for (index in 0...Math.min(4, list.length).toInt()) {
       var n = list[index].asNumber();
       if (n == null) throw 'Moonraker field "$name" holds a non-number';
       result[index] = n;

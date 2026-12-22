@@ -90,7 +90,7 @@ class WeldBead {
     this.legA = unit(minus(this.normalB, scale(this.normalA, dot(this.normalB, this.normalA))));
     this.legB = unit(minus(this.normalA, scale(this.normalB, dot(this.normalA, this.normalB))));
     this.wireArea = Math.PI * wireDiameterMm * wireDiameterMm / 4.0 * 1.0e-6;
-    this.count = Std.int(Math.ceil(seamLength / BIN - 1e-9));
+    this.count = Math.ceil(seamLength / BIN - 1e-9);
     this.volume = [for (_ in 0...count) 0.0];
     this.lastEpisode = [for (_ in 0...count) 0];
     this.episodes = [for (_ in 0...count) 0];
@@ -131,7 +131,7 @@ class WeldBead {
       stray += melted;
       return;
     }
-    var index = Std.int(Math.min(count - 1, Math.max(0, Math.floor(s / BIN))));
+    var index = Math.min(count - 1, Math.max(0, Math.floor(s / BIN))).toInt();
     volume[index] += melted;
     deposited += melted;
     if (lastEpisode[index] != episode) {
@@ -206,7 +206,7 @@ class WeldBead {
 
   /** Mean leg over the stretch from `from` to `to` (fractions of the seam), in metres: the achieved leg of a weld. */
   public function meanLeg(from:Float, to:Float):Float {
-    var low = Std.int(Math.max(0, Math.floor(from * count))), high = Std.int(Math.min(count, Math.ceil(to * count)));
+    var low = Math.max(0, Math.floor(from * count)).toInt(), high = Math.min(count, Math.ceil(to * count)).toInt();
     if (high <= low) return 0.0;
     var sum = 0.0;
     for (i in low...high) sum += leg(i);
@@ -215,7 +215,7 @@ class WeldBead {
 
   /** Smallest and largest leg over the same stretch, in metres. */
   public function legRange(from:Float, to:Float):{min:Float, max:Float} {
-    var low = Std.int(Math.max(0, Math.floor(from * count))), high = Std.int(Math.min(count, Math.ceil(to * count)));
+    var low = Math.max(0, Math.floor(from * count)).toInt(), high = Math.min(count, Math.ceil(to * count)).toInt();
     var smallest = Math.POSITIVE_INFINITY, largest = 0.0;
     for (i in low...high) {
       smallest = Math.min(smallest, leg(i));

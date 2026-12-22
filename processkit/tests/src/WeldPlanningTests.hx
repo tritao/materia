@@ -715,7 +715,7 @@ class WeldPlanningTests {
     check(!air.contact(air.approach) && !air.contact(air.retreat), "air route retains air collision margin");
     var rejected = false;
     try new processkit.WeldPathProblem(base, WRIST, [WeldCorner.AROUND],
-      "weld-task").withAirClearance(0.12) catch (error:Dynamic) rejected = Std.string(error).indexOf("open side") >= 0;
+      "weld-task").withAirClearance(0.12) catch (error:Dynamic) rejected = '$error'.indexOf("open side") >= 0;
     check(rejected, "air entry cannot invent a missing material open side");
   }
 
@@ -734,7 +734,7 @@ class WeldPlanningTests {
     }
     var flange = model.addFrame(new Frame("flange", parent));
     var group = new Manipulator(model, base.id, flange.id);
-    var ids = [for (id in group.jointIds()) Std.string(id)];
+    var ids = [for (id in group.jointIds()) '$id'];
     var selected = [for (index in processkit.WeldingPlanRunner.wristJointIndices(group)) ids[index]];
     check(selected.join(",") == "a,c", "a CA wrist uses both rotary joints and no linear velocity as an angular cap");
     var z = [for (link in model.links) if (link.id == "z-link") link][0];
@@ -743,7 +743,7 @@ class WeldPlanningTests {
     check(processkit.WeldingPlanRunner.wristJointIndices(xyz).length == 0,
       "a fixed XYZ torch has no rotary wrist limits");
     var fixture = arm();
-    ids = [for (id in fixture.arm.jointIds()) Std.string(id)];
+    ids = [for (id in fixture.arm.jointIds()) '$id'];
     selected = [for (index in processkit.WeldingPlanRunner.wristJointIndices(fixture.arm)) ids[index]];
     check(selected.join(",") == "j5,j4,j3", "a six-axis arm retains its nearest three rotary wrist joints");
   }
@@ -942,7 +942,7 @@ class WeldPlanningTests {
     // A wall right at the seam's end: no roll takes the neck and the torch clear of it, nor any way in or out.
     var tight = cell(0.452);
     var message:Null<String> = null;
-    try tight.planner.plan(seam(), tight.start) catch (error:Dynamic) message = Std.string(error);
+    try tight.planner.plan(seam(), tight.start) catch (error:Dynamic) message = '$error';
     check(message != null, "a weld that cannot be done clear of the wall is refused");
     var text = message == null ? "" : message;
     check(text.indexOf("wall") >= 0 && (text.indexOf("torch") >= 0 || text.indexOf("neck") >= 0),
@@ -975,7 +975,7 @@ class WeldPlanningTests {
   static function testBranchJumpIsRefused():Void {
     var planner = new WeldPathPlanner(new BranchJumpFixture(), new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
     var message = "";
-    try planner.plan(seam(), [0.0]) catch (error:Dynamic) message = Std.string(error);
+    try planner.plan(seam(), [0.0]) catch (error:Dynamic) message = '$error';
     check(message.indexOf("IK branch discontinuity") >= 0,
       "reachable individual poses with a joint branch jump are refused before welding");
   }
@@ -1190,8 +1190,8 @@ private class EntryTrajectoryClearance implements robotkit.manipulation.Clearanc
       ?contactAt:Array<Float>->Bool,
       ?endpointsChecked:Bool):Null<robotkit.manipulation.ClearanceViolation> {
     var step:Float = maxJointStep == null ? 0.02 : maxJointStep, steps = 1, inner = endpointsChecked == true;
-    for (joint in 0...from.length) steps = Std.int(Math.max(steps,
-      Math.ceil(Math.abs(to[joint] - from[joint]) / step)));
+    for (joint in 0...from.length) steps = Math.max(steps,
+      Math.ceil(Math.abs(to[joint] - from[joint]) / step)).toInt();
     for (k in (inner ? 1 : 0)...(inner ? steps : steps + 1)) {
       var found = violation([for (joint in 0...from.length) from[joint] + (to[joint] - from[joint]) * k / steps]);
       if (found != null) return found;

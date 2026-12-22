@@ -49,7 +49,7 @@ class HzMotionDrawingScrew extends LeadScrew {
     if (machinekit.component.EngineeringMetadata.of(this) == null)
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
-      machinekit.component.Procurement.ProcurementCodec.choice("family", Std.string(thread.family)),
+      machinekit.component.Procurement.ProcurementCodec.choice("family", '${thread.family}'),
       machinekit.component.Procurement.ProcurementCodec.requirement("diameter", "mm", null, null, thread.screwDiameter),
       machinekit.component.Procurement.ProcurementCodec.requirement("pitch", "mm", null, null, thread.pitch),
       machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length),

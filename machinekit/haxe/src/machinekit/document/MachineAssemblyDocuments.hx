@@ -61,7 +61,7 @@ class MachineAssemblyDocuments {
   }
 
   public static function describeDocument(assembly:MachineAssembly):MachineDocumentRecord {
-    if (Std.isOfType(assembly, EndEffectorSet)) {
+    if ((assembly is EndEffectorSet)) {
       var set:EndEffectorSet = cast assembly;
       var description = set.describeSet();
       return {
@@ -69,7 +69,7 @@ class MachineAssemblyDocuments {
         kind: MachineDocumentKind.EffectorSet(description.base.endEffector, description.changer, description.tools)
       };
     }
-    if (Std.isOfType(assembly, EndEffector)) {
+    if ((assembly is EndEffector)) {
       var effector:EndEffector = cast assembly;
       var description = effector.describeEndEffector();
       return {assembly: description.assembly, kind: MachineDocumentKind.Effector(description.endEffector)};
@@ -111,7 +111,7 @@ class MachineAssemblyDocuments {
         kind;
     }
     };
-    root.setProperty(TypedProperty.text(PREFIX + "schemaVersion", Std.string(MachineAssembly.SCHEMA_VERSION)));
+    root.setProperty(TypedProperty.text(PREFIX + "schemaVersion", '${MachineAssembly.SCHEMA_VERSION}'));
     root.setProperty(TypedProperty.text(PREFIX + "side", JsonWire.encode(stored)));
     var endpoints = new Map<String, Element>();
     for (element in document.allElements()) if (element.kind == "instance" && belongsToCadKit(element, root)) {
@@ -290,7 +290,7 @@ class MachineAssemblyDocuments {
   /** The document's assembly as data, with members and port connections read from the document. */
   public static function describeAssembly(root:Element):MachineDocumentRecord {
     var version = propertyText(root, PREFIX + "schemaVersion");
-    if (version != Std.string(MachineAssembly.SCHEMA_VERSION))
+    if (version != '${MachineAssembly.SCHEMA_VERSION}')
       throw 'schema v$version is unsupported; expected v${MachineAssembly.SCHEMA_VERSION}';
     var property = root.property(PREFIX + "side");
     if (property == null) throw "Assembly document has no MachineKit side record";

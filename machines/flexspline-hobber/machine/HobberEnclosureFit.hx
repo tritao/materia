@@ -85,7 +85,7 @@ class HobberEnclosureFit {
       if (aj.limits.lower == null || aj.limits.upper == null) throw "Enclosure needs bounded swivel travel";
       var lower:Float = aj.limits.lower,
         upper:Float = aj.limits.upper,
-        steps = Std.int(Math.ceil((upper - lower) / (Math.PI / 180)));
+        steps = Math.ceil((upper - lower) / (Math.PI / 180));
       if (steps < 1) throw "Enclosure needs nonzero swivel travel";
       var step = (upper - lower) / steps;
       for (x in ranges[0]) for (y in ranges[1]) for (z in ranges[2]) for (a in 0...steps + 1) {
@@ -97,7 +97,7 @@ class HobberEnclosureFit {
         var pivot = state.worldConnector(aj.parent, aj.parentConnector);
         for (m in members) if (!external(m.id)) {
           var pose = state.worldPose(m.id);
-          var box = Std.isOfType(m.component, machinekit.structural.MineralCasting)
+          var box = (m.component is machinekit.structural.MineralCasting)
             ? castingBox(cast(m.component, machinekit.structural.MineralCasting), pose)
             : cache.box(m.component, pose);
           var r = rotor(m.id);

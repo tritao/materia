@@ -66,7 +66,7 @@ class DhGripperPreview {
       try {
         meshes.push(face.tessellate(0.15));
       } catch (error:Dynamic) {
-        if (Std.string(error).indexOf("shape produced no triangles") < 0) throw error;
+        if ('$error'.indexOf("shape produced no triangles") < 0) throw error;
         empty++;
       }
     }

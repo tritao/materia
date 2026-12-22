@@ -112,7 +112,7 @@ class FiducialPerception implements Perception {
       if (frame == null || frame.sensorId != sensorId || (frame.kind != "camera_detections" && frame.kind != "camera")
         || (sensorFrameId != null && frame.frameId != sensorFrameId) || frame.values.length == 0) continue;
       if (frame.values.length % 5 != 0) throw 'Camera sensor "$sensorId" must provide five-value fiducial records';
-      var records = Std.int(frame.values.length / 5);
+      var records = (frame.values.length / 5).toInt();
       for (index in 0...records) {
         var markerValue = frame.values.get(index * 5);
         if (!Math.isFinite(markerValue)
@@ -122,10 +122,10 @@ class FiducialPerception implements Perception {
         var yaw = frame.values.get(index * 5 + 3);
         var confidence = frame.values.get(index * 5 + 4);
         if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(yaw) || !Math.isFinite(confidence) || confidence
-          < minConfidence || confidence > 1.0 || !targetsByMarkerId.exists(Std.int(markerValue))) continue;
+          < minConfidence || confidence > 1.0 || !targetsByMarkerId.exists(markerValue.toInt())) continue;
         appendObservation(frame,
           index,
-          new FiducialMarkerObservation(Std.int(markerValue), new Pose2(x, y, yaw), confidence),
+          new FiducialMarkerObservation(markerValue.toInt(), new Pose2(x, y, yaw), confidence),
           detections,
           pallets,
           dockingTargets);
@@ -177,7 +177,7 @@ class FiducialPerception implements Perception {
       var transforms:FrameTree2 = cast frameTree;
       pose = transforms.lookup(outputFrame, sourceFrame).compose(pose);
     }
-    var detection = new Detection('${sensorId}:${Std.string(frame.sequence)}:$index',
+    var detection = new Detection('${sensorId}:${frame.sequence}:$index',
       target.targetKind,
       observation.confidence,
       pose,

@@ -454,10 +454,11 @@ private class ToolCollectionCodec extends SolidCodec {
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
     var labels:Array<String> = [];
     for (label in context.array(data, "labels")) {
-      if (!Std.isOfType(label, String)) throw new ParametricError("document tool label is not a string");
+      if (!(label is String)) throw new ParametricError("document tool label is not a string");
       labels.push(cast label);
     }
-    return new ToolCollectionFeature([for (id in context.array(data, "tools")) context.feature(Std.int(id))], labels);
+    return new ToolCollectionFeature([for (id in context.array(data, "tools"))
+      context.feature((cast id:Float).toInt())], labels);
   }
 }
 
@@ -570,7 +571,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
   static function optionalString(record:Dynamic, name:String):Null<String> {
     var value:Dynamic = Reflect.field(record, name);
     if (value == null) return null;
-    if (!Std.isOfType(value, String)) throw new ParametricError('document field is not a string: $name');
+    if (!(value is String)) throw new ParametricError('document field is not a string: $name');
     return cast value;
   }
 
@@ -596,7 +597,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
         context.boolean(value, "construction"));
       case "spline":
         var controlRecords = context.array(value, "controls");
-        SketchEntity.spline(context.string(value, "id"), [for (control in controlRecords) Std.string(control)],
+        SketchEntity.spline(context.string(value, "id"), [for (control in controlRecords) '$control'],
           context.integer(value, "degree"), context.boolean(value, "construction"));
       case "conic": SketchEntity.conic(context.string(value, "id"), context.string(value, "first"),
         context.string(value, "second"), context.string(value, "third"), context.number(value, "radius"),
@@ -633,7 +634,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
     var regionRecords:Null<Array<Dynamic>> = Reflect.field(data, "regions");
     if (regionRecords != null) {
       var names:Array<String> = [];
-      for (name in regionRecords) names.push(Std.string(name));
+      for (name in regionRecords) names.push('$name');
       feature.restoreRegionSelection(names);
     }
     var externalRecords:Null<Array<Dynamic>> = Reflect.field(data, "externals");

@@ -48,7 +48,7 @@ class Quadrature {
     cuts.push(b);
     var sum = 0.0;
     for (i in 0...cuts.length - 1) {
-      var lo = cuts[i], hi = cuts[i + 1], pieces = Std.int(Math.max(1, Math.ceil((hi - lo) / maxPanel)));
+      var lo = cuts[i], hi = cuts[i + 1], pieces = Math.max(1, Math.ceil((hi - lo) / maxPanel)).toInt();
       for (k in 0...pieces) sum += panel(f, lo + (hi - lo) * k / pieces, lo + (hi - lo) * (k + 1) / pieces);
     }
     return sum;

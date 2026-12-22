@@ -51,7 +51,7 @@ class FlexsplineHobberChecks {
         b.partNumber,
         b.description,
         b.material,
-        Std.string(b.quantity),
+        '${b.quantity}',
         b.familyId,
         b.manufacturingVariant,
         b.manufacturingProcess
@@ -528,7 +528,7 @@ class FlexsplineHobberChecks {
     }
     // X compensation concerns the material-engaged mean. Retain the whole-stroke
     // mean separately for energy/global comparison, including entry/exit air.
-    var thicknessMean:Dynamic = mean, thicknessMeanBasis = Std.string(report.meanBasis);
+    var thicknessMean:Dynamic = mean, thicknessMeanBasis = '${report.meanBasis}';
     if (history != null) {
       var activeMean:Dynamic = Reflect.field(history, "activeMeanRadialN");
       if (activeMean == null || !Math.isFinite(activeMean) || activeMean < 0) throw "invalid active radial mean";

@@ -84,7 +84,7 @@ class PlanDiagnostic {
         '$where: motor $subject on $axis runs at ${round(value)} N m RMS against ${round(limit)} N m rated';
       case _:
         '$where: motor $subject on $axis needs ${round(value)} N m against ${round(limit)} N m available'
-          + ' (${Std.int(Math.round(100.0 * (ratio() - 1.0)))}% over, $samples samples)';
+          + ' (${Math.round(100.0 * (ratio() - 1.0))}% over, $samples samples)';
     };
     return description + (assumed.length == 0 ? "" : ' (assumed: ${assumed.join(", ")})');
   }

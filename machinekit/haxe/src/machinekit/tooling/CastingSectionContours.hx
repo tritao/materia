@@ -88,7 +88,7 @@ class CastingSectionContours {
       return result;
     } catch (error:Dynamic) {
       scope.close();
-      throw "Casting section " + sourceId + ": " + Std.string(error);
+      throw "Casting section " + sourceId + ": " + '$error';
     }
   }
 

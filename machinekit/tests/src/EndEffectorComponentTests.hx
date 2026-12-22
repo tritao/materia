@@ -76,7 +76,7 @@ class EndEffectorComponentTests {
     mismatch.connectPorts("bad-fit", "fitting", "thread", "hose", "input");
     mismatch.validateStructure();
     var rejectedFit = false;
-    try mismatch.validate() catch (error:Dynamic) rejectedFit = Std.string(error).indexOf("mismatched interfaces") >= 0;
+    try mismatch.validate() catch (error:Dynamic) rejectedFit = '$error'.indexOf("mismatched interfaces") >= 0;
     if (!rejectedFit) throw "Mismatched physical service interfaces must fail validation";
     if (!PortInterfaces.compatible(vendorCup.port("vacuum").iface,
       vendorFitting.port("thread").iface) || PortInterfaces.compatible(Thread("G1/4-F"),
@@ -106,8 +106,7 @@ class EndEffectorComponentTests {
     var fingerRecipe = gripperFinger.componentType();
     if (fingerRecipe == null) throw "A replaceable finger must have a saved component recipe";
     var rebuiltFinger = fingerRecipe.create(gripperFinger.values());
-    if (!Std.isOfType(rebuiltFinger,
-      ParallelGripperFinger)) throw "Saved gripper fingers must rebuild as physical finger parts";
+    if (!(rebuiltFinger is ParallelGripperFinger)) throw "Saved gripper fingers must rebuild as physical finger parts";
     var rebuiltFingerSpec = (cast rebuiltFinger:ParallelGripperFinger).spec;
     if (rebuiltFingerSpec.expectedPartWidth != 50
       || rebuiltFingerSpec.openingTravel != 12 || rebuiltFingerSpec.fingerDepth != gripper.spec.fingerDepth)
@@ -179,8 +178,8 @@ class EndEffectorComponentTests {
     var restoredBody:ParallelGripperBody = cast customRecipe.create(customBody.values());
     if (restoredBody.spec.fingerWidth != 6 || restoredBody.spec.fingerDepth != 46)
       throw "Gripper housing reconstruction must preserve the custom contact-pad dimensions";
-    var restoredGrips = [for (facet in restoredBody.facets()) if (Std.isOfType(facet,
-      machinekit.robotics.GripFacet)) cast(facet, machinekit.robotics.GripFacet)];
+    var restoredGrips = [for (facet in restoredBody.facets()) if ((facet is machinekit.robotics.GripFacet)) cast(facet,
+      machinekit.robotics.GripFacet)];
     if (restoredGrips.length != 1 || restoredGrips[0].fingerPadTorsionalFrictionMm != 4.5)
       throw "A saved 6 mm pad must retain its 1.5-times-half-width torsional friction, not the 8 mm default";
     var gripperTool = new ArmGripperTool(32, 50, 60, 12).build(new RobotFlange(50));

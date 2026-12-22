@@ -34,16 +34,16 @@ class SupplierRecipeLibrary {
         var raw:Dynamic = Reflect.field(entry.values, name);
         switch parameter.type {
           case Scalar, Length, Angle:
-            if (!Std.isOfType(raw, Float) && !Std.isOfType(raw, Int)) throw 'Invalid numeric binding "$name"';
+            if (!(raw is Float) && !(raw is Int)) throw 'Invalid numeric binding "$name"';
             values.setNumber(name, raw);
           case Choice(_), CatalogDesignation(_), Text:
-            if (!Std.isOfType(raw, String)) throw 'Invalid token binding "$name"';
+            if (!(raw is String)) throw 'Invalid token binding "$name"';
             values.setToken(name, raw);
           case Bool:
-            if (!Std.isOfType(raw, Bool)) throw 'Invalid boolean binding "$name"';
+            if (!(raw is Bool)) throw 'Invalid boolean binding "$name"';
             values.setBoolean(name, raw);
           case Count:
-            if (!Std.isOfType(raw, Int)) throw 'Invalid count binding "$name"';
+            if (!(raw is Int)) throw 'Invalid count binding "$name"';
             values.setInteger(name, raw);
           case Optional(_):
             throw "Optional supplier-bound inputs require an explicit codec";

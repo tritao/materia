@@ -27,7 +27,7 @@ class ModifiedInvoluteStudy {
 
   static function f(x:Float, digits:Int = 3):String {
     var k = Math.pow(10, digits);
-    return Std.string(Math.round(x * k) / k);
+    return '${Math.round(x * k) / k}';
   }
 
   static function parseTip(tip:String):{rounding:Null<Float>, relief:Null<TipRelief>} {
@@ -102,7 +102,7 @@ class ModifiedInvoluteStudy {
       if (r.unresolved > 0) issues.push('unresolved${r.unresolved}');
       println('ROW\t$spec\t$tag\tflexK=${flexK}\tamp=${f(amp * 1000, 0)}\tTE=${f(r.tePeakToPeakArcsec(), 2)}\tbl=${f(r.backlashMean * um, 1)}\tblmin=${f(r.backlashMin * um, 1)}\tblmax=${f(r.backlashMax * um, 1)}\tflank=${f(r.meanFlankContacts, 1)}\ttip=${f(r.meanTipContacts, 1)}\tissues=${issues.length == 0 ? "none" : issues.join("+")}\ts=${f(std.time.Clock.unixTime() - t1, 1)}');
     } catch (e:Dynamic)
-      println('ROW\t$spec\t$tag\tflexK=${flexK}\tamp=${f(amp * 1000, 0)}\tFAILED\t${Std.string(e)}');
+      println('ROW\t$spec\t$tag\tflexK=${flexK}\tamp=${f(amp * 1000, 0)}\tFAILED\t${e}');
   }
 
   /** Minimum root-fillet curvature radius over the profile (mm). */
@@ -158,7 +158,7 @@ class ModifiedInvoluteStudy {
       println('GEOM\t$spec\ttipR=${f(g.tipRadius(), 4)}\trootR=${f(g.rootRadius(), 4)}\ttipLand=${f(land * 1000, 1)}um (${f(land / M, 3)}m)\tthickAtTipJoin=${f(joinThick * 1000, 1)}um\tpitchThick=${f(g.pitchToothThickness() / M, 3)}m\t'
         + 'rootToothThick=${f(rootThick / M, 3)}m\trootSpace=${f(space / M, 3)}m\trootFilletRmin(0.38m corner)=${f(minRootCurvatureRadius(p) * 1000, 1)}um\tmaxHobCorner=${f(maxCorner / M, 3)}m\t'
         + 'rackFlankHeights=${f(fl[0].y / M, 3)}..${f(fl[fl.length - 1].y / M, 3)}m\track20degDeviation=${f((hi - lo) / 2 * 1000, 2)}um\track20degStraightUpTo=${f(straightTo / M, 3)}m (flank top ${f(fl[fl.length - 1].y / M, 3)}m)\trackMaxDepartureFromLine=${f(worst * 1000, 1)}um\trackDatumHalfThick=${f((hi + lo) / 2, 4)}mm\trackRootFold=${rack.hasRootFold}\thobbable=${hob == null ? "yes" : "NO " + hob}');
-    } catch (e:Dynamic) println('GEOM\t$spec\tINVALID\t${Std.string(e)}');
+    } catch (e:Dynamic) println('GEOM\t$spec\tINVALID\t${e}');
   }
 
   /** Geometry of the nominal internal spline for a variant: tip land, tooth thickness, root fillet. */
@@ -169,7 +169,7 @@ class ModifiedInvoluteStudy {
       var tj = p.flankAtRadius(p.tipJoinRadius());
       println('CSGEOM\t$spec\tdelta=$delta\ttipR=${f(g.tipRadius(), 4)}\trootR=${f(g.rootRadius(), 4)}\ttipLand=${f(land * 1000, 1)}um (${f(land / M, 3)}m)\tthickAtTipJoin=${f(2 * tj.x * 1000, 1)}um\tpitchThick=${f(g.pitchToothThickness() / M, 3)}m\t'
         + 'rootFilletRmin(0.38m corner)=${f(minRootCurvatureRadius(p) * 1000, 1)}um\tmaxToothHeight=${f((g.rootRadius() - g.tipRadius()) / M, 3)}m');
-    } catch (e:Dynamic) println('CSGEOM\t$spec\tdelta=$delta\tINVALID\t${Std.string(e)}');
+    } catch (e:Dynamic) println('CSGEOM\t$spec\tdelta=$delta\tINVALID\t${e}');
   }
 
   static function search(specs:Array<String>):Void {
@@ -181,7 +181,7 @@ class ModifiedInvoluteStudy {
       for (kd in [1.0, 1.1]) {
         var cs:Null<CircularSpline> = null;
         try cs = CircularSpline.derived('derived kd $kd', flexPair(spec, kd)) catch (e:Dynamic)
-          println('ROW\t$spec\tderived kd=$kd\tNOTDERIVABLE\t${Std.string(e)}');
+          println('ROW\t$spec\tderived kd=$kd\tNOTDERIVABLE\t${e}');
         if (cs == null) continue;
         println('CS\t$spec\tderived kd=$kd\ttip=${f(cs.tipRadius, 4)}\troot=${f(cs.rootRadius, 4)}');
         for (dk in [0.1, 0.05]) row('derived kd=$kd', spec, cs, kd - dk, 0.0);
@@ -189,7 +189,7 @@ class ModifiedInvoluteStudy {
       for (delta in [0.05, 0.15]) {
         var cs:Null<CircularSpline> = null;
         try cs = nominalSpline(spec,
-          delta) catch (e:Dynamic) println('ROW\t$spec\tnominal delta=$delta\tINVALIDSPLINE\t${Std.string(e)}');
+          delta) catch (e:Dynamic) println('ROW\t$spec\tnominal delta=$delta\tINVALIDSPLINE\t${e}');
         if (cs == null) continue;
         for (k in [0.9, 1.0, 1.1]) row('nominal delta=$delta', spec, cs, k, 0.0);
       }
@@ -201,7 +201,7 @@ class ModifiedInvoluteStudy {
     for (spec in specs) {
       var cs:Null<CircularSpline> = null;
       try cs = nominalSpline(spec,
-        0.05) catch (e:Dynamic) println('ROW\t$spec\tnominal delta=0.05\tINVALIDSPLINE\t${Std.string(e)}');
+        0.05) catch (e:Dynamic) println('ROW\t$spec\tnominal delta=0.05\tINVALIDSPLINE\t${e}');
       if (cs == null) continue;
       for (k in [0.9, 1.0, 1.1]) row('nominal delta=0.05', spec, cs, k, 0.0);
     }
@@ -214,14 +214,14 @@ class ModifiedInvoluteStudy {
       for (kd in [0.9, 1.0, 1.1, 1.2]) {
         var cs:Null<CircularSpline> = null;
         try cs = CircularSpline.derived('derived kd $kd', flexPair(spec, kd)) catch (e:Dynamic)
-          println('ROW\t$spec\tderived kd=$kd\tNOTDERIVABLE\t${Std.string(e)}');
+          println('ROW\t$spec\tderived kd=$kd\tNOTDERIVABLE\t${e}');
         if (cs == null) continue;
         for (dk in [0.1, 0.05, 0.0]) for (amp in [-0.002, 0.0, 0.002]) row('derived kd=$kd', spec, cs, kd - dk, amp);
       }
       for (delta in [0.0, 0.05, 0.1, 0.15, 0.25]) {
         var cs:Null<CircularSpline> = null;
         try cs = nominalSpline(spec,
-          delta) catch (e:Dynamic) println('ROW\t$spec\tnominal delta=$delta\tINVALIDSPLINE\t${Std.string(e)}');
+          delta) catch (e:Dynamic) println('ROW\t$spec\tnominal delta=$delta\tINVALIDSPLINE\t${e}');
         if (cs == null) continue;
         for (k in [0.8, 0.9, 1.0, 1.1, 1.2]) for (amp in [-0.002, 0.0, 0.002]) row('nominal delta=$delta', spec, cs, k,
           amp);

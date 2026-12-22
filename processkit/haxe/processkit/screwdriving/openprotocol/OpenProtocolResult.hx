@@ -68,10 +68,10 @@ class OpenProtocolResult {
         var value = OpenProtocolFrame.number(bytes, offset + field[0], field[1]);
       }
     }
-    program = Std.int(OpenProtocolFrame.number(bytes, 90, 3));
-    var status = Std.int(OpenProtocolFrame.number(bytes, 107, 1));
-    torqueStatus = Std.int(OpenProtocolFrame.number(bytes, 110, 1));
-    angleStatus = Std.int(OpenProtocolFrame.number(bytes, 113, 1));
+    program = OpenProtocolFrame.number(bytes, 90, 3).toInt();
+    var status = OpenProtocolFrame.number(bytes, 107, 1).toInt();
+    torqueStatus = OpenProtocolFrame.number(bytes, 110, 1).toInt();
+    angleStatus = OpenProtocolFrame.number(bytes, 113, 1).toInt();
     if (program < 1
       || status > 1 || torqueStatus > 2 || angleStatus > 2) throw "Open Protocol result has invalid status or program";
     ok = status == 1;

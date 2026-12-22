@@ -19,7 +19,7 @@ class CamSheetProfiles {
     function contour(loop:Array<cadkit.sheetmetal.Segment>):CamContour {
       var boundary:Array<cadkit.sheetmetal.Segment> = [], points:Array<Vec3> = [];
       for (s in loop) {
-        var count = s.isLine() ? 1 : Std.int(Math.max(1, Math.ceil(Math.abs(s.sweep) / Math.PI)));
+        var count = s.isLine() ? 1 : Math.max(1, Math.ceil(Math.abs(s.sweep) / Math.PI)).toInt();
         for (i in 0...count) {
           var segment = s.isLine()
             ? cadkit.sheetmetal.Segment.line(new spatialkit.Vec2(LengthUnit.mmToMetres(s.start.x),
@@ -35,7 +35,7 @@ class CamSheetProfiles {
           var steps = 1;
           if (!segment.isLine()) {
             var angle = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - chordToleranceMetres / segment.radius)));
-            steps = Std.int(Math.max(2, Math.ceil(Math.abs(segment.sweep) / angle)));
+            steps = Math.max(2, Math.ceil(Math.abs(segment.sweep) / angle)).toInt();
           }
           if (steps > 1000000 || points.length + steps > 1000000) throw "DXF CAM contour exceeds sampling limit";
           for (j in 0...steps) {

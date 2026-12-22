@@ -1035,7 +1035,7 @@ typedef MachineAssemblyMassProperties = {
       ?driveJoint:String):Void {
     if (trigger == null) throw "Switch registration requires a trigger connector";
     var member = requireMember(part);
-    if (!Std.isOfType(member, machinekit.motion.SwitchPart)) throw 'Part "$part" is not a switch';
+    if (!(member is machinekit.motion.SwitchPart)) throw 'Part "$part" is not a switch';
     var source:machinekit.motion.SwitchPart = cast member;
     requireConnector(trigger.instanceId, trigger.connectorName);
     requireMember(part).connector(source.tripConnector());

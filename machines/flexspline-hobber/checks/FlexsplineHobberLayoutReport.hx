@@ -141,8 +141,8 @@ class FlexsplineHobberLayoutReport {
       machine.hob.connector("centre").frame),
       offsets:Map<String, Float> = [];
     for (axis in ["X", "Y", "Z"]) {
-      var rail = members.filter(m -> Std.isOfType(m.component,
-        machinekit.motion.LinearRail) && m.id == HobberDrives.railMember(axis, "Left"))[0];
+      var rail = members.filter(m -> (m.component is machinekit.motion.LinearRail)
+        && m.id == HobberDrives.railMember(axis, "Left"))[0];
       var frame:materia.assembly.AssemblyRecord.AssemblyFrame = poses.get(rail.id);
       var normal = F.transformVector(frame, 0, 1, 0);
       offsets.set(axis,

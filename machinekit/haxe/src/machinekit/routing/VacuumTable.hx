@@ -79,7 +79,7 @@ class VacuumTable extends AssumedCatalogComponent {
     if (detail == Preview) for (i in 0...zoneCount()) {
       var f = zoneFrame(i), gw = n("grooveWidth"), pitch = n("gridPitch"), floor = height - n("grooveDepth");
       var hx = w / 2 - wall, hy = l / 2 - wall;
-      var nx = Std.int((w - 2 * wall) / pitch), ny = Std.int((l - 2 * wall) / pitch);
+      var nx = ((w - 2 * wall) / pitch).toInt(), ny = ((l - 2 * wall) / pitch).toInt();
       if (nx + ny > 0) {
         var islands:Array<cadkit.parametric.Feature> =
           [for (x in between(f.x - hx, f.x + hx, [for (k in 0...nx) f.x + (k - (nx - 1) / 2) * pitch], gw))
@@ -123,7 +123,7 @@ class VacuumTable extends AssumedCatalogComponent {
   public function zoneCount():Int return parameterCount("columns") * parameterCount("rows");
   public function zoneFrame(index:Int):materia.assembly.AssemblyRecord.AssemblyFrame {
     require(index >= 0 && index < zoneCount(), "zone index outside table");
-    var c = index % parameterCount("columns"), r = Std.int(index / parameterCount("columns"));
+    var c = index % parameterCount("columns"), r = (index / parameterCount("columns")).toInt();
     return F.axial((c + 0.5) * n("width") / parameterCount("columns") - n("width") / 2,
       (r + 0.5) * n("length") / parameterCount("rows") - n("length") / 2,
       n("height"));

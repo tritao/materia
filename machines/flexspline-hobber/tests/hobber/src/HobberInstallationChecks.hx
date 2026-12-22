@@ -61,7 +61,7 @@ class HobberInstallationChecks {
     var report = {
       assertions: assertions,
       occurrences: definition.occurrences.length,
-      hobTriangles: Std.int(tool.indexCount / 3),
+      hobTriangles: (tool.indexCount / 3).toInt(),
       hobMaxRadiusMm: maxRadius,
       hobMinZMm: minZ,
       hobMaxZMm: maxZ,
@@ -141,7 +141,7 @@ class HobberInstallationChecks {
         near(axis.z, expected[6 + i], "CAM/setup rotation Z");
       }
       var touches = 0, minR = 1e30, minZ = 1e30, maxZ = -1e30;
-      var turns = Std.int(Math.ceil(hob.parameterNumber("height") / (2 * hob.design.lead))) + 2;
+      var turns = Math.ceil(hob.parameterNumber("height") / (2 * hob.design.lead)) + 2;
       for (g in 0...hob.design.gashes) for (turn in -turns...turns + 1) for (p in hob.design.rakeFaceRegion(g,
         0, turn)) {
         if (Math.abs(p.z) > hob.parameterNumber("height") / 2) continue;

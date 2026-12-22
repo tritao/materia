@@ -24,14 +24,14 @@ class FoundationAssemblyContext {
     var parts:Map<String, MachineComponent> = [];
     for (part in assembly.components()) parts.set(part.id, part.component);
     var body = parts.get(bodyMember);
-    if (body == null || !Std.isOfType(body,
-      machinekit.structural.MineralCasting)) throw "Interface context body binding needs a source casting: "
-      + bodyMember;
+    if (body == null || !(body is machinekit.structural.MineralCasting))
+      throw "Interface context body binding needs a source casting: "
+        + bodyMember;
     var local:Map<String, Bool> = [bodyMember => true];
     for (binding in inserts) {
       var part = parts.get(binding.member);
-      if (part == null || !Std.isOfType(part,
-        machinekit.structural.CastInsert)) throw "Interface context insert binding needs a source insert: "
+      if (part == null
+        || !(part is machinekit.structural.CastInsert)) throw "Interface context insert binding needs a source insert: "
         + binding.member;
       local.set(binding.member, true);
     }

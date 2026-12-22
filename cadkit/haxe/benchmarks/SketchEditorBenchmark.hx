@@ -13,9 +13,9 @@ import cadkit.sketch.edit.SketchPointerEvent;
 class SketchEditorBenchmark {
   static function grid(rectangles:Int):ConstrainedSketch {
     var s = new SketchBuilder();
-    var columns = Std.int(Math.ceil(Math.sqrt(rectangles)));
+    var columns = Math.ceil(Math.sqrt(rectangles));
     for (index in 0...rectangles) {
-      var x = (index % columns) * 12.0, y = Std.int(index / columns) * 12.0;
+      var x = (index % columns) * 12.0, y = (index / columns).toInt() * 12.0;
       var lines = s.rectangle(x, y, x + 8, y + 6);
       s.horizontal(lines[0]).vertical(lines[1]).horizontal(lines[2]).vertical(lines[3]);
     }

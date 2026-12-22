@@ -17,7 +17,7 @@ class ToothDesignInputTests {
   }
   static function rejects(f:Void->Void, fragment:String):Void {
     var error = "";
-    try f() catch (e:Dynamic) error = Std.string(e);
+    try f() catch (e:Dynamic) error = '$e';
     check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
   }
 

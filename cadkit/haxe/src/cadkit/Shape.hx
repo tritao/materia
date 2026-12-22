@@ -290,7 +290,7 @@ class Shape {
     return derived(copiedAttributes(new Shape(CadKit.shapeSeedNamesChecked(native.borrow(), kind, ids.join("\n"))),
       true),
       "names",
-      Std.string(kind) + "\n" + ids.join("\n"),
+      '$kind' + "\n" + ids.join("\n"),
       [this]);
   }
 

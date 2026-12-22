@@ -30,8 +30,8 @@ class PendantBoard extends PanelSolid {
   public static function links(face:PanelLayout):Array<PendantLink> {
     var result:Array<PendantLink> = [];
     for (c in face.controls) {
-      if (Std.isOfType(c.part, EmergencyStop)) continue;
-      var device:Null<HmiPart> = Std.isOfType(c.part, HmiPart) ? cast c.part : null;
+      if ((c.part is EmergencyStop)) continue;
+      var device:Null<HmiPart> = (c.part is HmiPart) ? cast c.part : null;
       var bodies = device == null ? null : device.bodies();
       for (port in c.part.ports()) {
         var body:Null<String> = null;

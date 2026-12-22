@@ -6,13 +6,13 @@ class SheetRouterFabrication {
     if (root == null) root = "build/sheet-router-work/sr6/native";
     if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     for (length in [2600.0, 3150.0]) {
-      var report = root + '/y' + Std.int(length) + '.json';
+      var report = root + '/y' + length.toInt() + '.json';
       if (std.fs.Files.metadata(report).isOk()) std.fs.Files.delete(report).unwrap();
       var machine = new SheetRouter(new SheetRouterSpec(length)), base = machine.base;
       var prep = new SheetRouterFramePreparation(machine);
       prep.findSeams();
       var service = SheetRouterServiceChecks.check(machine, prep);
-      var folder = root + '/y' + Std.int(length);
+      var folder = root + '/y' + length.toInt();
       if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
       var members:Array<Dynamic> = [];
       for (piece in prep.pieces) {

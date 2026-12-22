@@ -45,7 +45,7 @@ class BomDocumentTests {
     undrawn.include("axis", nestedUndrawn);
     var drawingError = "";
     try undrawn.bomDocument("test", "abc",
-      "2026-01-01T00:00:00Z") catch (error:Dynamic) drawingError = Std.string(error);
+      "2026-01-01T00:00:00Z") catch (error:Dynamic) drawingError = '$error';
     if (drawingError.indexOf("axis/bracket") < 0) throw "Missing drawing must identify its assembly path";
     var child = new MachineAssembly();
     var source = new machinekit.standard.Bushing(8, 12, 10);

@@ -76,7 +76,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     try {
       scene.build(world);
       var groups = 1;
-      for (body in scene.bodies) groups = Std.int(Math.max(groups, body.group + 1));
+      for (body in scene.bodies) groups = Math.max(groups, body.group + 1).toInt();
       var clear = world.violation(new collisionkit.CollisionMargins(groups, clearance)) == null;
       world.dispose();
       return clear;
@@ -368,8 +368,8 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     if (from == null || to == null || from.length != to.length
       || !(maxJointStep > 0.0)) throw "A clearance sweep needs matching joint values and a positive step";
     var steps = 1;
-    for (joint in 0...from.length) steps = Std.int(Math.max(steps,
-      Math.ceil(Math.abs(to[joint] - from[joint]) / maxJointStep)));
+    for (joint in 0...from.length) steps = Math.max(steps,
+      Math.ceil(Math.abs(to[joint] - from[joint]) / maxJointStep)).toInt();
     var samples = [for (step in (endpointsChecked ? 1 : 0)...(endpointsChecked ? steps : steps + 1)) {
       var t = step / steps;
       [for (joint in 0...from.length) from[joint] + (to[joint] - from[joint]) * t];
@@ -400,7 +400,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     var steps = 1;
     for (joint in 0...from.length) {
       if (!Math.isFinite(from[joint]) || !Math.isFinite(to[joint])) throw "Clearance sweep joints must be finite";
-      steps = Std.int(Math.max(steps, Math.ceil(Math.abs(to[joint] - from[joint]) / maxJointStep)));
+      steps = Math.max(steps, Math.ceil(Math.abs(to[joint] - from[joint]) / maxJointStep)).toInt();
     }
     var best:Null<ClearanceViolation> = null;
     for (step in 0...steps + 1) {
@@ -468,7 +468,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       var at = 7 * i;
       var a = placed(corners[i], Transform3.fromArrays(first.slice(at, at + 3), first.slice(at + 3, at + 7)));
       var b = placed(corners[i], Transform3.fromArrays(poses.slice(at, at + 3), poses.slice(at + 3, at + 7)));
-      for (j in 0...Std.int(a.length / 3)) {
+      for (j in 0...(a.length / 3).toInt()) {
         var dx = a[3 * j] - b[3 * j], dy = a[3 * j + 1] - b[3 * j + 1], dz = a[3 * j + 2] - b[3 * j + 2];
         var moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (moved > bounds[i] + 1e-10) throw 'Hull displacement exceeds described bound for ${names[i]}';
@@ -565,7 +565,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   public static function placed(points:Array<Float>, pose:Transform3):Array<Float> {
     var out:Array<Float> = [];
-    for (i in 0...Std.int(points.length / 3)) {
+    for (i in 0...(points.length / 3).toInt()) {
       var p = pose.transformPointVec(new spatialkit.Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));
       out.push(p.x);
       out.push(p.y);

@@ -31,7 +31,7 @@ class SfuFamilyChecks {
       var s = SfuFamilyData.nut(model),
         root = s.diameter - 4,
         nut = new SfuNut(model, root),
-        housingModel = "DSG" + Std.int(s.diameter) + "H",
+        housingModel = "DSG" + s.diameter.toInt() + "H",
         housing = new DsgNutHousing(housingModel,
           10,
           10);

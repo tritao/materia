@@ -55,10 +55,11 @@ class Thermistor extends MachineComponent {
   public function new(designation:String = "NTC-100K-B3950") {
     var row = catalog().get(designation);
     super(designation,
-      'NTC thermistor, ${Std.string(Math.round(row.ohmsAt25 / 1000))}k beta ${Std.string(Math.round(row.beta))}',
+      'NTC thermistor, ${Math.round(row.ohmsAt25 / 1000)}k beta ${Math.round(row.beta)}',
       "plastic");
     spec = row;
-    if (Std.isExactType(this, Thermistor)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast Thermistor:Class<Thermistor>).isExactInstance(this))
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("sense", Face, AssemblyFrames.axial(0, 0, row.length));
     addPort({name: "signal", kind: Signal, role: Supply, iface: Unspecified, required: false});
@@ -90,8 +91,8 @@ class Thermistor extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    Thermistor) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast Thermistor:Class<Thermistor>)
+    .isExactInstance(this) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());

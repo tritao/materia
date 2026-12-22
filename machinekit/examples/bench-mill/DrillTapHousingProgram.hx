@@ -381,7 +381,7 @@ class DrillTapHousingProgram {
         case other: throw 'No toolpath for $other';
       }
     }
-    var program = job.finish(new Setup(Std.string(code - 53),
+    var program = job.finish(new Setup('${code - 53}',
       new Vec3(offset[0] / 1000, offset[1] / 1000, offset[2] / 1000)));
     var controller = controllerFor(l, library);
     return {

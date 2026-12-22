@@ -171,14 +171,14 @@ class ExtrusionStockPlan {
     for (i in 0...bars.length) {
       var bar = bars[i], reusable = bar.remaining + EPS >= reusableMinimum;
       rows.push([
-        Std.string(i + 1),
+        '${i + 1}',
         cell(bar.profile),
         bar.reused ? "offcut" : "purchase",
-        Std.string(bar.length),
-        cell([for (cut in bar.cuts) Std.string(cut)].join(" + ")),
-        Std.string(bar.kerfLoss),
-        Std.string(reusable ? bar.remaining : 0),
-        Std.string(reusable ? 0 : bar.remaining)
+        '${bar.length}',
+        cell([for (cut in bar.cuts) '$cut'].join(" + ")),
+        '${bar.kerfLoss}',
+        '${reusable ? bar.remaining : 0}',
+        '${reusable ? 0 : bar.remaining}'
       ].join(","));
     }
     return rows.join("\r\n") + "\r\n";

@@ -121,7 +121,7 @@ class MachinedPackageExport {
   }
 
   static function routeJson(route:ManufacturingRoute):Dynamic return {
-    kind: Std.string(route.kind),
+    kind: '${route.kind}',
     process: route.process(),
     supplier: route.supplier(),
     setups: route.setups,
@@ -243,11 +243,11 @@ class MachinedPackageExport {
       var item = grouped.get(key);
       if (item == null) throw "Missing routed part: " + key;
       var part = item.component, holes = part.derivedRouteHoles();
-      if (Std.isOfType(part, HobberMadePart)) holes = cast(part, HobberMadePart).holes();
-      else if (Std.isOfType(part, NutBlock)) holes = cast(part, NutBlock).holes();
-      else if (Std.isOfType(part, hobber.HobberChipCover)) holes = holes.concat(cast(part,
+      if ((part is HobberMadePart)) holes = cast(part, HobberMadePart).holes();
+      else if ((part is NutBlock)) holes = cast(part, NutBlock).holes();
+      else if ((part is hobber.HobberChipCover)) holes = holes.concat(cast(part,
         hobber.HobberChipCover).toolHoles());
-      else if (Std.isOfType(part, machinekit.motion.ScrewLinearModulePart)) {
+      else if ((part is machinekit.motion.ScrewLinearModulePart)) {
         var modulePart = cast(part, machinekit.motion.ScrewLinearModulePart), s = modulePart.spec;
         if (modulePart.role == "nutCarrier") {
           var diameter = new BallNut().screwDiameter + 2 * (machinekit.motion.ScrewLinearModuleSpec.GAP + 0.2);

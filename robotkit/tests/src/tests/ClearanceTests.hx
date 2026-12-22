@@ -332,7 +332,7 @@ class ClearanceTests {
         var poses = group.linkPoses(q, [moving.id, obstacle.id]);
         function placed(points:Array<Float>, pose:Transform3):Array<Float> {
           var result:Array<Float> = [];
-          for (i in 0...Std.int(points.length / 3)) {
+          for (i in 0...(points.length / 3).toInt()) {
             var point = pose.transformPointVec(new Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));
             result.push(point.x);
             result.push(point.y);

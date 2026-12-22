@@ -88,11 +88,11 @@ class HoleClearanceBudgetTests {
     var error = "";
     source = budget();
     source.cureBowMm = Known(-0.1);
-    try HoleClearanceBudgets.assess(source) catch (e:Dynamic) error = Std.string(e);
+    try HoleClearanceBudgets.assess(source) catch (e:Dynamic) error = '$e';
     check(error.indexOf("cureBowMm") >= 0, "negative error bounds are rejected by field name");
     error = "";
     try HoleClearanceBudgets.choose(budget(),
-      [InsertHoleRoute.BeforeCasting, InsertHoleRoute.BeforeCasting]) catch (e:Dynamic) error = Std.string(e);
+      [InsertHoleRoute.BeforeCasting, InsertHoleRoute.BeforeCasting]) catch (e:Dynamic) error = '$e';
     check(error.indexOf("Duplicate") >= 0, "route permissions are unique");
     var requirement:materia.casting.InsertMountHoleRequirement = {
       holeId: "rail-mount-1",
@@ -143,24 +143,24 @@ class HoleClearanceBudgetTests {
     holes[0].frame.x = 1;
     holes[0].frame.y = Math.sqrt(200 * 200 - 1);
     error = "";
-    try InsertMountHoleRequirements.references(copied, holes) catch (e:Dynamic) error = Std.string(e);
+    try InsertMountHoleRequirements.references(copied, holes) catch (e:Dynamic) error = '$e';
     check(error.indexOf("not coaxial") >= 0,
       "a shifted hole breaks only the connector line, preserving its datum distance");
     holes[0].frame.x = 0;
     holes[0].frame.y = 200;
     holes[0].frame = F.alongY(0, 200, 20, 0, 0, 1);
     error = "";
-    try InsertMountHoleRequirements.references(copied, holes) catch (e:Dynamic) error = Std.string(e);
+    try InsertMountHoleRequirements.references(copied, holes) catch (e:Dynamic) error = '$e';
     check(error.indexOf("axis differs") >= 0, "a rotated hole breaks connector lineage independently");
     error = "";
     try InsertMountHoleRequirements.snapshot(InsertMountHoleRequirements.records([requirement,
-      requirement])) catch (e:Dynamic) error = Std.string(e);
+      requirement])) catch (e:Dynamic) error = '$e';
     check(error.indexOf("Duplicate mounting-hole") >= 0, "one requirement per source hole");
     var changed:Dynamic = materia.casting.CastingRecordCodec
       .parseJson(materia.project.CanonicalJson.write(InsertMountHoleRequirements.records([requirement])[0]));
     Reflect.setField(changed, "future", true);
     error = "";
-    try InsertMountHoleRequirements.snapshot([changed]) catch (e:Dynamic) error = Std.string(e);
+    try InsertMountHoleRequirements.snapshot([changed]) catch (e:Dynamic) error = '$e';
     check(error.length > 0, "unknown mounting requirement fields are rejected");
     holes = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole]);
     var material =
@@ -191,7 +191,7 @@ class HoleClearanceBudgetTests {
     manufacturing.mountingRequirements[0].budget.requiredMarginMm = Unresolved("requiredMarginMm");
     error = "";
     try materia.casting.InsertManufacturing.InsertManufacturingCodec.references(manufacturing,
-      holes, []) catch (e:Dynamic) error = Std.string(e);
+      holes, []) catch (e:Dynamic) error = '$e';
     check(error.indexOf("differs from clearance budget") >= 0,
       "stale pre-cast route cannot survive missing budget inputs");
     manufacturing.holeRoutes = [{holeId: hole.id, route: InsertHoleRoute.TransferAfterCasting}];
@@ -217,7 +217,7 @@ class HoleClearanceBudgetTests {
     Reflect.deleteField(raw, "mountingRequirements");
     error = "";
     try materia.casting.InsertManufacturing.InsertManufacturingCodec.snapshot(raw) catch (e:Dynamic) error =
-      Std.string(e);
+      '$e';
     check(error.length > 0, "old manufacturing encoding has no compatibility default");
     println('HoleClearanceBudgetTests: $assertions assertions passed');
   }

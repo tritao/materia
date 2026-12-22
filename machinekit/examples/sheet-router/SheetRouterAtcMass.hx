@@ -58,7 +58,7 @@ class SheetRouterAtcMass {
           throw error;
         }
       }
-      std.fs.Files.writeText('build/sheet-router-work/sr7/mass-y${Std.int(bed)}.json',
+      std.fs.Files.writeText('build/sheet-router-work/sr7/mass-y${bed.toInt()}.json',
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({workY: bed, parts: rows, guideAllowanceKg: 3}),
         "  ") + "\n").unwrap();
       fixture.close();

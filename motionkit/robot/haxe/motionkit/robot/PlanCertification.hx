@@ -57,7 +57,7 @@ class PlanCertification {
         && (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_VERIFY_CLEARANCE") #end)
         == "1") {
         var curve:JointPathSamples = cast pending.geometryCurve;
-        if (Std.isOfType(curve.clearanceProof, JointCurveClearance)) {
+        if ((curve.clearanceProof is JointCurveClearance)) {
           var proof:JointCurveClearance = cast curve.clearanceProof;
           proof.auditTrajectory(curve, pending.trajectory, pending.taskSampleDistances);
         }
@@ -95,7 +95,7 @@ class PlanCertification {
             context.startTolerances.acceleration,
             pending.events);
         } catch (error:Dynamic) {
-          context.mergeRefused(Std.string(error));
+          context.mergeRefused('$error');
           transforms.dropMerged();
         }
       }
@@ -116,12 +116,10 @@ class PlanCertification {
       var geometryPath = pending.path, geometryCurve = pending.geometryCurve;
       if (geometryPath != null
         && pending.geometryRefined && geometryCurve != null && pending.authoredPolyline == null
-        && Std.isOfType(context.timing,
-        StreamingPathTimingBackend) && context.projection == null && context.motorSpace == null) {
+        && (context.timing is StreamingPathTimingBackend) && context.projection == null && context.motorSpace == null) {
         var arm:Null<robotkit.manipulation.KinematicGroup> = null;
-        if (Std.isOfType(context.solver,
-          ManipulatorKinematics)) arm = cast(context.solver, ManipulatorKinematics).manipulator;
-        else if (Std.isOfType(context.solver, EaikKinematics)) arm = cast(context.solver, EaikKinematics).manipulator;
+        if ((context.solver is ManipulatorKinematics)) arm = cast(context.solver, ManipulatorKinematics).manipulator;
+        else if ((context.solver is EaikKinematics)) arm = cast(context.solver, EaikKinematics).manipulator;
         if (arm != null) {
           var nativeTiming:StreamingPathTimingBackend = cast context.timing;
           taskProof = JointCurveTask.prove(arm,
@@ -212,8 +210,8 @@ class PlanCertification {
           shaped,
           context.retimingBudget);
         try {
-          if (history != null && Std.isOfType(owned,
-            PathExecutionContext)) cast(owned, PathExecutionContext).attachCheckHistory(history);
+          if (history != null && (owned is PathExecutionContext)) cast(owned,
+            PathExecutionContext).attachCheckHistory(history);
           completedPlan.attachContext(owned);
         } catch (error:Dynamic) {
           owned.dispose();

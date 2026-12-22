@@ -235,9 +235,9 @@ class CncProgramPlayer extends ToolpathPlayer {
     if (jobSetupJoints != null) for (condition in jobSetupJoints) {
       var matches = [for (joint in definition.joints) if (joint.id == condition.joint) joint];
       var index = -1;
-      for (i in 0...robot.model.joints.length) if (Std.string(robot.model.joints[i].id) == condition.joint) index = i;
+      for (i in 0...robot.model.joints.length) if ('${robot.model.joints[i].id}' == condition.joint) index = i;
       if (matches.length != 1 || index < 0) throw 'Missing CNC setup joint "${condition.joint}"';
-      var factor = Std.string(matches[0].type) == "prismatic" ? metresPerUnit : 1.0;
+      var factor = '${matches[0].type}' == "prismatic" ? metresPerUnit : 1.0;
       setupCoordinates.set(condition.joint, {index: index, initial: placement.joint(condition.joint) * factor});
     }
 
@@ -253,7 +253,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     for (id in job.axes) {
       var joint = [for (joint in definition.joints) if (joint.id == id) joint];
       if (joint.length != 1
-        || Std.string(joint[0].type) != "prismatic") throw 'CNC axis "$id" must be a prismatic joint of the machine';
+        || '${joint[0].type}' != "prismatic") throw 'CNC axis "$id" must be a prismatic joint of the machine';
       var limits = joint[0].limits;
       var lower = limits.lower, upper = limits.upper;
       if (lower == null || upper == null) throw 'CNC axis "$id" needs travel limits';
@@ -847,7 +847,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     if (job.targets == null) return job.target;
     var positions:Array<Float> = [], indices:Array<Int> = [];
     for (target in job.targets) if (target.stock == occurrence) {
-      var base = Std.int(positions.length / 3);
+      var base = (positions.length / 3).toInt();
       for (value in target.positions) positions.push(value);
       for (index in target.indices) indices.push(base + index);
     }
@@ -981,7 +981,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     return result;
   }
 
-  static function machineMillimetres(metres:Float):String return Std.string(Math.round(metres * 1000.0 * 1e6) / 1e6);
+  static function machineMillimetres(metres:Float):String return '${Math.round(metres * 1000.0 * 1e6) / 1e6}';
 
   /** A held cut may restart inside the enclosure, with the work still clamped. */
   function restartInterlocksReady():Bool {
@@ -1199,7 +1199,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     for (slot in 0...axes.length) {
       var id = axes[slot];
       var index = -1;
-      for (candidate in 0...model.joints.length) if (Std.string(model.joints[candidate].id) == id) index = candidate;
+      for (candidate in 0...model.joints.length) if ('${model.joints[candidate].id}' == id) index = candidate;
       if (index < 0) throw 'CNC axis "$id" is not a joint of the machine';
       var source = model.joints[index];
       var child = planning.addLink(new Link(id + ".carriage"));

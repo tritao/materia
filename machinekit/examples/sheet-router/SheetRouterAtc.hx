@@ -333,7 +333,7 @@ class SheetRouterAtc {
       action = queue.shift();
       actionStartedS = now;
       actionSerial++;
-      trace.push(Std.string(action));
+      trace.push('$action');
       switch action {
         case Set(name, value):
           switch name {

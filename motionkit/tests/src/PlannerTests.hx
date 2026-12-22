@@ -508,7 +508,7 @@ class PlannerTests extends MotionKitTestSupport {
     function brute(point:PathPoint):Float {
       var best = Math.POSITIVE_INFINITY;
       for (primitive in primitives) {
-        if (Std.isOfType(primitive, LineSegment)) {
+        if ((primitive is LineSegment)) {
           var line:LineSegment = cast primitive;
           var dx = line.end.x - line.start.x, dy = line.end.y - line.start.y, dz = line.end.z - line.start.z;
           var length2 = dx * dx + dy * dy + dz * dz;

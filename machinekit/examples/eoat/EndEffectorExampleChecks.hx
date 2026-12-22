@@ -75,7 +75,7 @@ class EndEffectorExampleChecks {
     cell.exposePort("robotSignal", "tool/robot/master", "signalIn");
     cell.exposePort("lock", "tool/robot/master", "lock");
     var problems = cell.validate();
-    check(problems.length == 0, "Cell with an air source validates: " + Std.string(problems.slice(0, 3)));
+    check(problems.length == 0, "Cell with an air source validates: " + '${problems.slice(0, 3)}');
     var supplied = cell.upstream("tool/tool/cup", "vacuum");
     check(!supplied.external && supplied.port.instanceId == "airSource" && supplied.port.portName == "air",
       "Cell vacuum trace reaches its air source");
@@ -85,7 +85,7 @@ class EndEffectorExampleChecks {
     unfed.exposePort("robotSignal", "tool/robot/master", "signalIn");
     unfed.exposePort("lock", "tool/robot/master", "lock");
     var failure = "";
-    try unfed.validate() catch (error:Dynamic) failure = Std.string(error);
+    try unfed.validate() catch (error:Dynamic) failure = '$error';
     check(failure.indexOf("tool/tool/cup/vacuum") >= 0
       && failure.indexOf("tool/robot/master/airIn1") >= 0 && failure.indexOf("is not supplied") >= 0,
       "Unfed cell reports the complete cup service chain");

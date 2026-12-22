@@ -19,7 +19,7 @@ class BomLintReport {
         number = type.create().bom.partNumber;
       } catch (error:Dynamic) {
         unavailable++;
-        println('recipe ${type.id}: default unavailable: ${Std.string(error)}');
+        println('recipe ${type.id}: default unavailable: ${error}');
         continue;
       }
       checked++;

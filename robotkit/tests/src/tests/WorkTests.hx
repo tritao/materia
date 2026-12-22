@@ -80,7 +80,7 @@ class WorkTests {
     var simulated = new CoverageMap(surface, 0.01);
     var path = ToolpathPosePath.convert(toolpath, "surface.process");
     var eventIndex = 0, processOn = false;
-    var steps = Std.int(Math.ceil(path.length() / 0.005));
+    var steps = Math.ceil(path.length() / 0.005);
     for (step in 0...steps) {
       var fromDistance = path.length() * step / steps;
       var toDistance = path.length() * (step + 1) / steps;

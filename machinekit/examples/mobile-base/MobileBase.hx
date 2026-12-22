@@ -185,7 +185,7 @@ class LidarPuck extends MachineComponent {
       number(DIAMETER),
       number(HEIGHT),
       number(SCAN_HEIGHT),
-      Std.string(RAYS),
+      '$RAYS',
       number(RANGE),
       number(RATE)
     ];

@@ -41,8 +41,8 @@ class TravelEnvelope {
       var distances = [0.0, GeometryTools.length(geometry)];
       switch geometry {
         case Arc(_, _, start, turn), Circular(_, _, start, turn, _, _):
-          var first = Std.int(Math.ceil(Math.min(start, start + turn) / (Math.PI * 0.5)));
-          var last = Std.int(Math.floor(Math.max(start, start + turn) / (Math.PI * 0.5)));
+          var first = Math.ceil(Math.min(start, start + turn) / (Math.PI * 0.5));
+          var last = Math.floor(Math.max(start, start + turn) / (Math.PI * 0.5));
           for (quadrant in first...(last + 1)) {
             var fraction = ((quadrant * Math.PI * 0.5) - start) / turn;
             if (fraction > 0.0 && fraction < 1.0) distances.push(GeometryTools.length(geometry) * fraction);

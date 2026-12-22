@@ -40,7 +40,7 @@ class InspectionRingStock implements GearRings {
     // Fall back to dense computation if a compact exact slice is unavailable.
     function ulp(v:Float):Float return v == 0 ? 0 : Math.pow(2, Math.floor(Math.log(Math.abs(v)) / Math.log(2)) - 52);
     for (padding in 0...9) {
-      var lo = Std.int(Math.max(0, first - padding)), hi = Std.int(Math.min(values.length - 1, last + padding));
+      var lo = Math.max(0, first - padding).toInt(), hi = Math.min(values.length - 1, last + padding).toInt();
       var baseLow = min + lo * step, baseHigh = hi == values.length - 1 ? max : min + (hi + 1) * step;
       // Rounded domain bounds can otherwise move a retained centre by one ULP.
       // Search nearby bounds, accepting ONLY exact original sample coordinates.
@@ -64,7 +64,7 @@ class InspectionRingStock implements GearRings {
     var r = bracket(rs, cfg.measurementRadius), a = bracket(zs, cfg.profileZ), b = bracket(zs, cfg.pitchZ);
     if (r < 0 || a < 0 || b < 0) return null;
     var radial = slice(grid.radiusMin, grid.radiusMax, grid.radialStep, rs, r, r + 1);
-    var axial = slice(grid.zMin, grid.zMax, grid.axialStep, zs, Std.int(Math.min(a, b)), Std.int(Math.max(a, b)) + 1);
+    var axial = slice(grid.zMin, grid.zMax, grid.axialStep, zs, Math.min(a, b).toInt(), Math.max(a, b).toInt() + 1);
     if (radial == null || axial == null) return null;
     var pg = new RingGrid(grid.radiusMin,
       grid.radiusMax,

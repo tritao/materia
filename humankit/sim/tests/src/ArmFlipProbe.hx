@@ -87,10 +87,10 @@ class ArmFlipProbe {
     println('PROBE ${spec}: job done=${worker.currentJobDone()} failure=${worker.currentJobFailure()} worst plane turn ${f(worstRate)} rad/s at row $worstAt of ${rows.length}');
     var parsedCentre = parts.length > 4 ? Std.parseInt(parts[4]) : null;
     var centre = parsedCentre != null ? parsedCentre - 1 : worstAt;
-    for (row in (std.process.Environment.variable("PROBE_ALL") != null ? 0 : Std.int(Math.max(0,
-      centre - 60)))...(std.process.Environment.variable("PROBE_ALL") != null
-      ? rows.length : Std.int(Math.min(rows.length,
-      centre + 8)))) println(rows[row]);
+    for (row in (std.process.Environment.variable("PROBE_ALL") != null ? 0 : Math.max(0,
+      centre - 60).toInt())...(std.process.Environment.variable("PROBE_ALL") != null
+      ? rows.length : Math.min(rows.length,
+      centre + 8).toInt())) println(rows[row]);
   }
 
   static function bonePos(pose:haxeon.animation.rig.HumanPose, bone:HumanBone):Array<Float> {

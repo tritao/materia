@@ -57,7 +57,7 @@ typedef InterfaceRequirement = {
  */
 class InterfaceRequirements {
   public static function snapshot(raw:Dynamic):Array<InterfaceRequirement> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid interface requirement list";
+    if (!(raw is Array)) throw "Invalid interface requirement list";
     var rows:Array<Dynamic> = cast raw;
     if (rows.length > 512) throw "Too many interface requirements";
     var result:Array<InterfaceRequirement> = [];
@@ -93,7 +93,7 @@ class InterfaceRequirements {
       var route = readRoute(CastingRecordCodec.string(row, "route"));
       var finishes:Array<InterfaceFinish> = [];
       for (value in CastingRecordCodec.array(row, "permittedFinishes")) {
-        if (!Std.isOfType(value, String)) throw "Invalid permitted interface finish: " + id;
+        if (!(value is String)) throw "Invalid permitted interface finish: " + id;
         var finish = readFinish(cast value);
         if (finishes.indexOf(finish) >= 0) throw "Duplicate permitted interface finish: " + id;
         if (!permits(route, finish)) throw "Interface finish conflicts with its route: " + id;

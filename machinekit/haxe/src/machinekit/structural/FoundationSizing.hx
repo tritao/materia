@@ -16,10 +16,10 @@ class FoundationSizing {
     for (member in foundation.components()) {
       if (members.indexOf(member.id) < 0) continue;
       var part = member.component;
-      if (Std.isOfType(part, MineralCasting)) {
+      if ((part is MineralCasting)) {
         part = new MineralCasting(part.values().copy().setToken("buildStage",
           materia.casting.InsertStages.InsertStage.BeforeCasting));
-      } else if (Std.isOfType(part, CastInsert)) {
+      } else if ((part is CastInsert)) {
         var steel:CastInsert = cast part;
         part = new CastInsert(steel.values().copy().setToken("buildStage",
           materia.casting.InsertStages.InsertStage.BeforeCasting));
@@ -56,7 +56,7 @@ class FoundationSizing {
       increment:Float,
       rule:materia.casting.InsertAnchorage.InsertAnchorPatternRule):Float {
     if (increment <= 0 || maximum < minimum) throw "No source pad width remains inside the casting: " + id;
-    var count = Std.int(Math.floor((maximum - minimum) / increment));
+    var count = Math.floor((maximum - minimum) / increment);
     var last = "";
     for (index in 0...count + 1) {
       var width = minimum + index * increment;
@@ -66,8 +66,8 @@ class FoundationSizing {
         machinekit.tooling.InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, 0);
         return width;
       } catch (error:Dynamic) {
-        if (Std.isOfType(error, machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
-        last = Std.string(error);
+        if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        last = '$error';
       }
     }
     throw "No demand-sized source pad fits " + id + ": " + last;
@@ -84,8 +84,8 @@ class FoundationSizing {
       for (size in sizes) {
         var single = singleThreadRule(rule, size);
         try return anchors(rows, single, castingValues, false, liftingPoints) catch (error:Dynamic) {
-          if (Std.isOfType(error, machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
-          failures.push(Std.string(size) + " mm: " + Std.string(error));
+          if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+          failures.push('$size' + " mm: " + '$error');
         }
       }
       throw "No shared declared anchor thread fits the casting: " + failures.join("; ");

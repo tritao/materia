@@ -26,7 +26,7 @@ class UnitConversion {
     var factor = factorFor(kind, unit);
     var result = value * factor;
     if (kind == QuantityKind.Count
-      && result != Std.int(result)) throw new ParametricError("count parameter must be an integer");
+      && result != result.toInt()) throw new ParametricError("count parameter must be an integer");
     return result;
   }
 

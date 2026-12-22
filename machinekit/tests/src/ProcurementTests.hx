@@ -86,7 +86,7 @@ class ProcurementTests {
     for (recipe in machinekit.component.MachineKitComponents.standard().all()) {
       var candidate:MachineComponent;
       try candidate = recipe.create() catch (_:Dynamic) continue;
-      if (!Std.isOfType(candidate, AssumedCatalogComponent)) continue;
+      if (!(candidate is AssumedCatalogComponent)) continue;
       assumedRecipes++;
       var item = candidate.bom;
       var requirementTerms = item.requirements;

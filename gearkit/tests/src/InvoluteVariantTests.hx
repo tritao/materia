@@ -18,7 +18,7 @@ class InvoluteVariantTests {
       message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b');
   static function rejects(f:Void->Void, fragment:String):Void {
     var error = "";
-    try f() catch (e:Dynamic) error = Std.string(e);
+    try f() catch (e:Dynamic) error = '$e';
     check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
   }
 
@@ -76,7 +76,7 @@ class InvoluteVariantTests {
     check(HobCheck.problem(relieved) == null, "relieved tooth is hobbable");
     var rack = ConjugateRack.of(relieved.profile(), 256), flank = rack.flankSamples();
     var slope = -Math.tan(a), first = flank[0];
-    near(flank[Std.int(flank.length / 2)].x - first.x, slope * (flank[Std.int(flank.length / 2)].y - first.y), 1e-9,
+    near(flank[(flank.length / 2).toInt()].x - first.x, slope * (flank[(flank.length / 2).toInt()].y - first.y), 1e-9,
       "rack flank straight 20 degrees below the relief");
     // Strain-wave inputs carry the variant; the default input builds the default tooth.
     var input = new StrainWaveInput("v", "involute", m, 200, 202, 1, "cosine", a, 0.7, 0.5, new TipRelief(0.01, 0.1));

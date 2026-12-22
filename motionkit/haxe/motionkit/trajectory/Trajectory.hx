@@ -461,17 +461,17 @@ import std.Int64;
     if (!Math.isFinite(seconds)
       || seconds < 0.0 || seconds > 2e9) throw "Trajectory time must be finite and non-negative";
     // Round only the fractional second as a 32-bit value. Rounding the full
-    // nanosecond Float can overflow Std.int at 2.147 s and can misround a
+    // nanosecond Float can overflow 32-bit Int at 2.147 s and can misround a
     // decimal time such as 2.21 s by one nanosecond.
-    var whole = Std.int(seconds);
-    var fraction = Std.int((seconds - whole) * 1e9 + 0.5);
+    var whole = seconds.toInt();
+    var fraction = ((seconds - whole) * 1e9 + 0.5).toInt();
     if (fraction == 1000000000) {
       whole++;
       fraction = 0;
     }
-    var digits = Std.string(fraction);
+    var digits = '$fraction';
     while (digits.length < 9) digits = "0" + digits;
-    return Int64.parseString(Std.string(whole) + digits);
+    return Int64.parseString('$whole' + digits);
   }
 
   static function check(status:Int, operation:String):Void {

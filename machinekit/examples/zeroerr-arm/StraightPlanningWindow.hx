@@ -6,9 +6,9 @@ class StraightPlanningWindow {
     var text = std.fs.Files.readText(path).unwrap(), config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     if (config.schema != 1 || config.status != "simulation_planning_restriction_only"
       || config.hardwareQualified != false || config.requiresPoseAndContinuousCollisionChecks != true
-      || Std.string(config.layoutSha256)
+      || '${config.layoutSha256}'
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath).unwrap())).toHex()
-      || Std.string(config.reviewConfigSha256)
+      || '${config.reviewConfigSha256}'
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
       + "/clearance-review-config.json").unwrap())).toHex())
       throw "Straight planning restriction needs review for the current geometry";

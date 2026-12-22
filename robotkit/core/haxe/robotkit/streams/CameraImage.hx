@@ -34,7 +34,7 @@ class CameraImage {
       || encoding == null) throw "Camera image requires positive dimensions, an encoding, and pixel bytes";
     var bytesPerPixel = bytesPerPixelFor(encoding);
     if (byteLength == 0 || byteLength > MAX_BYTES) throw "Camera image byte length is outside the supported range";
-    if (bytesPerPixel != 0 && (width > Std.int(MAX_BYTES / bytesPerPixel / height) || byteLength
+    if (bytesPerPixel != 0 && (width > (MAX_BYTES / bytesPerPixel / height).toInt() || byteLength
       != width * height * bytesPerPixel)) throw 'Camera image "$encoding" byte length does not match its dimensions';
   }
 

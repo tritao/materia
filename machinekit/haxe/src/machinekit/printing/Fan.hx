@@ -53,10 +53,10 @@ class Fan extends MachineComponent {
   public function new(designation:String = "FAN-4010-24V") {
     var row = catalog().get(designation);
     super(designation,
-      '${row.blower ? "Blower" : "Fan"}, ${Std.string(Math.round(row.width))} x ${Std.string(Math.round(row.height))} mm, ${Std.string(Math.round(row.volts))} V',
+      '${row.blower ? "Blower" : "Fan"}, ${Math.round(row.width)} x ${Math.round(row.height)} mm, ${Math.round(row.volts)} V',
       "plastic");
     spec = row;
-    if (Std.isExactType(this, Fan)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast Fan:Class<Fan>).isExactInstance(this)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     if (row.blower) addConnector("outlet", Face, AssemblyFrames.axial(row.width / 2, 0, row.height / 2));
     addPort({name: "power", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
@@ -77,7 +77,8 @@ class Fan extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return Std.isExactType(this, Fan) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast Fan:Class<Fan>).isExactInstance(this)
+    ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());

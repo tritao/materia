@@ -123,7 +123,7 @@ class CollisionHullFacet implements ComponentFacet {
     var mesh = part.shape.tessellate(linearDeflection, angularDeflection), hulls:Array<Array<Float>> = [];
     var vertices:Array<Vector> = [], vertexIds = new Map<String, Int>();
     var regions:Array<Array<Int>> = [];
-    for (i in 0...Std.int(mesh.indices.length / 12)) {
+    for (i in 0...(mesh.indices.length / 12).toInt()) {
       var triangle:Array<Vector> = [];
       for (j in 0...3) {
         var offset = mesh.indices.getInt32((i * 3 + j) * 4) * 24;
@@ -160,7 +160,7 @@ class CollisionHullFacet implements ComponentFacet {
   }
 
   static function collisionVertex(point:Vector, vertices:Array<Vector>, ids:Map<String, Int>):Int {
-    var key = Std.string(Math.round(point.x * 1e6)) + ":" + Std.string(Math.round(point.y * 1e6));
+    var key = '${Math.round(point.x * 1e6)}' + ":" + '${Math.round(point.y * 1e6)}';
     var existing = ids.get(key);
     if (existing != null) return existing;
     var index = vertices.length;
@@ -256,7 +256,7 @@ class CollisionHullFacet implements ComponentFacet {
   }
   public function describe():String return '${hulls.length} convex collision pieces';
   public static function of(component:MachineComponent):Null<CollisionHullFacet> {
-    for (facet in component.facets()) if (Std.isOfType(facet, CollisionHullFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is CollisionHullFacet)) return cast facet;
     return null;
   }
 }

@@ -47,7 +47,7 @@ class GearRackCatalog {
         holeHeightMm: 8,
         holePitchMm: 125,
         holeEndMm: 62.5,
-        holeCount: Std.int(length / 125),
+        holeCount: (length / 125).toInt(),
         boreMm: 7,
         counterboreMm: 11,
         counterboreDepthMm: 7,

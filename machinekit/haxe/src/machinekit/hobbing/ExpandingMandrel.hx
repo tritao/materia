@@ -132,7 +132,7 @@ class ExpandingMandrel extends MachineComponent {
             h = CollisionHullFacet.cylinder(15,
               0,
               baseHeight);
-          for (j in 0...Std.int(h.length / 3)) {
+          for (j in 0...(h.length / 3).toInt()) {
             h[j * 3] += d * Math.cos(a);
             h[j * 3 + 1] += d * Math.sin(a);
           }

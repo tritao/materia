@@ -42,7 +42,7 @@ class ConfigReadback {
       case Null: "null";
       case Bool(b): b ? "true" : "false";
       case Integer(i): '$i';
-      case Number(n): Std.string(n);
+      case Number(n): '$n';
       case Text(s): s;
       case _: value.toString();
     };

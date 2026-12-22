@@ -58,7 +58,7 @@ class StancePlanner {
     standingBelly = worker.standingBone(bellyBone);
     root = worker.rootTransform();
 
-    var levels = worker.canCrouch() ? Std.int(Math.max(1.0, worker.posture.crouchLevels)) : 1;
+    var levels = worker.canCrouch() ? Math.max(1.0, worker.posture.crouchLevels).toInt() : 1;
     var chosen:Null<Stance> = null;
     var failure:Null<String> = null;
     // Whether the point is within comfortable reach below the shoulder standing: then no way down helps, and a surface that

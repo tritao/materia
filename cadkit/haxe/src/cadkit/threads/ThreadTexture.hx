@@ -18,7 +18,7 @@ class ThreadTexture {
     var side = SIZE, count = 0;
     while (side > 0) {
       count += side * side * 4;
-      side = Std.int(side / 2);
+      side = (side / 2).toInt();
     }
     var result = Bytes.alloc(count);
     var flank = Math.tan((spec.profile == Metric ? 60.0 : spec.profile == Acme ? 75.5 : 75.0) * Math.PI / 180);
@@ -46,7 +46,7 @@ class ThreadTexture {
         result.set(offset + 1, channel(ny / length));
         result.set(offset + 2, channel(nz / length));
       } else {
-        var color = Std.int(Math.round(255 * (0.96 + 0.04 * height)));
+        var color = Math.round(255 * (0.96 + 0.04 * height));
         result.set(offset, color);
         result.set(offset + 1, color);
         result.set(offset + 2, color);
@@ -54,7 +54,7 @@ class ThreadTexture {
       result.set(offset + 3, 255);
     }
     var previous = 0, next = SIZE * SIZE * 4;
-    side = Std.int(SIZE / 2);
+    side = (SIZE / 2).toInt();
     while (side > 0) {
       for (y in 0...side) for (x in 0...side) {
         var value = [0.0, 0.0, 0.0];
@@ -69,15 +69,15 @@ class ThreadTexture {
           // levels. The shader normalizes its direction and filters roughness
           // from its length; renormalizing here loses subpixel flank detail.
           for (axis in 0...3) result.set(offset + axis, channel(value[axis] / 4));
-        } else for (axis in 0...3) result.set(offset + axis, Std.int(Math.round(value[axis] / 4)));
+        } else for (axis in 0...3) result.set(offset + axis, Math.round(value[axis] / 4));
         result.set(offset + 3, 255);
       }
       previous = next;
       next += side * side * 4;
-      side = Std.int(side / 2);
+      side = (side / 2).toInt();
     }
     return result;
   }
 
-  static function channel(value:Float):Int return Std.int(Math.round((value * 0.5 + 0.5) * 255));
+  static function channel(value:Float):Int return Math.round((value * 0.5 + 0.5) * 255);
 }

@@ -46,7 +46,7 @@ class RobotMotionTrack {
 
   public static function decode(raw:Dynamic):Array<RobotMotionTrack> {
     if (raw == null) return [];
-    if (!Std.isOfType(raw, Array)) throw "Robot motions must be an array";
+    if (!(raw is Array)) throw "Robot motions must be an array";
     var result:Array<RobotMotionTrack> = [];
     var seen = new Map<String, Bool>();
     for (item in (cast raw:Array<Dynamic>)) {
@@ -58,12 +58,10 @@ class RobotMotionTrack {
       if (joint == null && jointId != null) joint = 0;
       var loop:Dynamic = Reflect.field(item, "loop");
       var rawKeys:Dynamic = Reflect.field(item, "keys");
-      if (!Std.isOfType(robotId,
-        String) || robotId == "" || !Std.isOfType(joint, Int) || joint < 0 || joint >= 64 || !Std.isOfType(loop,
-        Bool) || !Std.isOfType(rawKeys,
-        Array) || (jointId != null && (!Std.isOfType(jointId,
-        String) || jointId == ""))) throw "Invalid robot motion header";
-      var identity = robotId + ":" + (jointId != null ? jointId : Std.string(joint));
+      if (!(robotId is String) || robotId == "" || !(joint is Int) || joint < 0 || joint >= 64 || !(loop is Bool)
+        || !(rawKeys is Array)
+        || (jointId != null && (!(jointId is String) || jointId == ""))) throw "Invalid robot motion header";
+      var identity = robotId + ":" + (jointId != null ? jointId : '$joint');
       if (seen.exists(identity)) throw 'Duplicate robot motion "$identity"';
       seen.set(identity, true);
       var keys:Array<{time:Float, position:Float}> = [];
@@ -71,9 +69,8 @@ class RobotMotionTrack {
         fields(rawKey, ["time", "position"]);
         var rawTime:Dynamic = Reflect.field(rawKey, "time");
         var rawPosition:Dynamic = Reflect.field(rawKey, "position");
-        if ((!Std.isOfType(rawTime,
-          Int) && !Std.isOfType(rawTime, Float)) || (!Std.isOfType(rawPosition, Int) && !Std.isOfType(rawPosition,
-          Float))) throw "Robot motion keys need numeric time and position";
+        if ((!(rawTime is Int) && !(rawTime is Float)) || (!(rawPosition is Int) && !(rawPosition is Float)))
+          throw "Robot motion keys need numeric time and position";
         var time:Float = cast rawTime, position:Float = cast rawPosition;
         if (!Math.isFinite(time) || !Math.isFinite(position)
           || time < 0 || (keys.length == 0 && time != 0) || (keys.length > 0 && time <= keys[keys.length
@@ -90,8 +87,7 @@ class RobotMotionTrack {
   }
 
   static function fields(value:Dynamic, allowed:Array<String>):Void {
-    if (value == null || Std.isOfType(value,
-      Array) || Std.isOfType(value, String)) throw "Robot motion needs an object";
+    if (value == null || (value is Array) || (value is String)) throw "Robot motion needs an object";
     for (name in Reflect.fields(value)) if (allowed.indexOf(name) < 0) throw 'Unknown robot motion field "$name"';
   }
 }

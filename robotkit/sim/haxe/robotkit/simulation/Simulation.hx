@@ -419,7 +419,7 @@ class Simulation {
           if (points.length < 12
             || points.length > 192 || points.length % 3 != 0) throw "Simulation convex shape needs 4..64 vertices";
           native.set_type(RobotKitSimKitConstants.RK_LINK_SHAPE_CONVEX);
-          native.set_vertex_count(Std.int(points.length / 3));
+          native.set_vertex_count((points.length / 3).toInt());
           for (i in 0...points.length) native.set_vertices(i, points[i]);
           [];
         case _:
@@ -499,7 +499,7 @@ class Simulation {
         var native = nativeShape(source.shape, source.link);
         robotDesc.set_link_shapes(index, native);
       }
-      var inlineHullCount = Std.int(Math.min(packed.hulls.length, RobotKitSimKitConstants.RK_MAX_LINK_HULLS));
+      var inlineHullCount = Math.min(packed.hulls.length, RobotKitSimKitConstants.RK_MAX_LINK_HULLS).toInt();
       robotDesc.set_link_hull_count(inlineHullCount);
       for (index in 0...packed.hulls.length) {
         var source = shapes[packed.hulls[index]], shape = source.shape;
@@ -507,7 +507,7 @@ class Simulation {
         if (invalid != null) throw invalid;
         var hull = new rk_simulation_link_hull(), vertices = shape.convexVertices();
         hull.set_link(source.link);
-        hull.set_vertex_count(Std.int(vertices.length / 3));
+        hull.set_vertex_count((vertices.length / 3).toInt());
         for (coordinate in 0...vertices.length) hull.set_vertices(coordinate, vertices[coordinate]);
         var surface = shape.surface;
         if (surface != null) {
@@ -564,7 +564,7 @@ class Simulation {
       var desc = requireRobotDescription(robotDesc);
       for (link in linkExcludes) if (link < 0
         || link >= blueprint.linkCount) throw "Simulation link exclude names an unknown link";
-      desc.set_link_exclude_count(Std.int(linkExcludes.length / 2));
+      desc.set_link_exclude_count((linkExcludes.length / 2).toInt());
       for (index in 0...linkExcludes.length) desc.set_link_excludes(index, linkExcludes[index]);
       desc.set_flags(desc.get_flags() | RobotKitSimKitConstants.RK_SIMULATION_ROBOT_EXPLICIT_EXCLUDES);
     }

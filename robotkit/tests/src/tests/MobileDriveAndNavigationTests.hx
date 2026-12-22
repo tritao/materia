@@ -999,7 +999,7 @@ class MobileDriveAndNavigationTests {
         false;
     }
       && Math.abs(base.currentCommand().linear) < 1e-9 && Math.abs(base.currentCommand().angular) > 0.1,
-      'MotionGuard lets a stopped base turn away from an obstacle it cannot drive at (${Std.string(corridorGuard.state)}, ${base.currentCommand().linear}, ${base.currentCommand().angular})');
+      'MotionGuard lets a stopped base turn away from an obstacle it cannot drive at (${corridorGuard.state}, ${base.currentCommand().linear}, ${base.currentCommand().angular})');
     // Held short of it but asked to curve away, it pivots instead of stopping dead.
     driving.cancel();
     driving.follow(new Path([new Pose2(0.0, 0.0, -0.46), new Pose2(3.0, -1.5, -0.46)], "map"));
@@ -1011,7 +1011,7 @@ class MobileDriveAndNavigationTests {
         false;
     }
       && Math.abs(base.currentCommand().linear) < 1e-9 && base.currentCommand().angular < -0.05,
-      'MotionGuard lets a base held short of an obstacle pivot away along its route (${Std.string(corridorGuard.state)}, ${base.currentCommand().linear}, ${base.currentCommand().angular})');
+      'MotionGuard lets a base held short of an obstacle pivot away along its route (${corridorGuard.state}, ${base.currentCommand().linear}, ${base.currentCommand().angular})');
     var touching = new Obstacle(new Detection("touching",
       "obstacle",
       1.0,
@@ -1557,7 +1557,7 @@ class MobileDriveAndNavigationTests {
     var finalPath:Null<Path> = navigator.activePath;
     if (finalPath != null) {
       var routePoints = finalPath.poses();
-      for (index in 0...Std.int(Math.min(12, routePoints.length))) {
+      for (index in 0...Math.min(12, routePoints.length).toInt()) {
         var point = routePoints[index];
         routeSummary.push('${point.x},${point.y},${point.yaw}');
       }
@@ -1569,7 +1569,7 @@ class MobileDriveAndNavigationTests {
       case NavigatorStatus.Succeeded: true;
       default: false;
     }),
-      'GoTo reaches its goal through SkillRunner after replanning (state: ${Std.string(status)}, pose: ${finalState.pose.x},${finalState.pose.y},${finalState.pose.yaw}, goal: ${goalPose.x},${goalPose.y}, replans: ${navigator.replanCount}, guard: ${Std.string(guard.state)}, command: ${Std.string(base.currentCommand().linear)},${Std.string(base.currentCommand().angular)}, path: ${routeSummary.join(";")})');
+      'GoTo reaches its goal through SkillRunner after replanning (state: ${status}, pose: ${finalState.pose.x},${finalState.pose.y},${finalState.pose.yaw}, goal: ${goalPose.x},${goalPose.y}, replans: ${navigator.replanCount}, guard: ${guard.state}, command: ${base.currentCommand().linear},${base.currentCommand().angular}, path: ${routeSummary.join(";")})');
     var finalDx = finalState.pose.x - goalPose.x;
     var finalDy = finalState.pose.y - goalPose.y;
     check(Math.sqrt(finalDx * finalDx + finalDy * finalDy) <= 0.16,

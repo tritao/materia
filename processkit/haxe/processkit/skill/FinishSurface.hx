@@ -166,7 +166,7 @@ class FinishSurface implements Skill {
       patchIndex = 0;
       beginPatch(patchIndex);
     } catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
   }
 
@@ -198,7 +198,7 @@ class FinishSurface implements Skill {
             lifecycle.fail("navigation returned to idle");
         }
       case ExecutingPatch:
-        try advanceExecution(snapshot, durationSeconds) catch (error:Dynamic) lifecycle.fail(Std.string(error));
+        try advanceExecution(snapshot, durationSeconds) catch (error:Dynamic) lifecycle.fail('$error');
       case AwaitingBaseStop:
         if (snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_READY) beginExecution();
     }
@@ -254,7 +254,7 @@ class FinishSurface implements Skill {
       toolOn = false;
       stage = ExecutingPatch;
     } catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
   }
 

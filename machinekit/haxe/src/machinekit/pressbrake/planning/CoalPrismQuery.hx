@@ -70,7 +70,7 @@ class CoalPrismQuery implements SheetCollisionQuery {
     } catch (failure:Dynamic) {
       world.dispose();
       throw new SheetDiagnosis("press.collision-query",
-        "CollisionKit convex query failed: " + Std.string(failure),
+        "CollisionKit convex query failed: " + '$failure',
         [a.id, b.id]);
     }
     world.dispose();

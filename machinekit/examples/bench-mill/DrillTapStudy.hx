@@ -139,7 +139,7 @@ class DrillTapStudy {
     }
   }
 
-  static function fmt(v:Float):String return Std.string(Math.round(v * 10) / 10);
+  static function fmt(v:Float):String return '${Math.round(v * 10) / 10}';
 
   public static function main():Void {
     var l = new DrillTapLayout(), c = l.capacity, h = l.indexer.number("centreHeight");
@@ -433,7 +433,7 @@ class DrillTapStudy {
         holder: t.holder,
         length: t.length,
         stickout: t.stickout,
-        basis: Std.string(t.basis)
+        basis: '${t.basis}'
       }],
       reaches: [for (r in reaches) {
         feature: r.feature.id,

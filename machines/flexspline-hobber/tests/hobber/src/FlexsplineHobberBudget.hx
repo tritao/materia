@@ -133,7 +133,7 @@ class FlexsplineHobberBudget {
       for (part in a.stocks.concat(b.stocks)) part.setThreads(threads);
       var previous = std.process.Environment.variable("STOCKKIT_RAKE_BATCH_DOMAINS");
       std.process.Environment.setVariable("STOCKKIT_RAKE_BATCH_DOMAINS", "1");
-      var span = Std.int(Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch))) + 2;
+      var span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
       var seed = new HobbingSweep(machine.hob.design,
         -span, span, 0.002),
         first = 30000,
@@ -243,7 +243,7 @@ class FlexsplineHobberBudget {
       var leadGrid = cross.stocks[1].grid;
       cross.dispose();
       blank.dispose();
-      var span = Std.int(Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch))) + 2;
+      var span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
       var endJob = new HobbingErrorJob(s,
         machine.hob.design,
         motion.axesAt,
@@ -307,7 +307,7 @@ class FlexsplineHobberBudget {
       // a substitute for the complete HB8 history or a metrology acceptance.
       var stock = RingStock.fromGearBlank(s, wall.wall, radialStep, axialStep);
       stock.setThreads(threads);
-      var span = Std.int(Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch))) + 2;
+      var span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
       var seed = new HobbingSweep(machine.hob.design, -span, span, 0.002);
       var cross = mode == "engaged-cross" ? InspectionRingStock.create(stock.grid, inspection) : null;
       if (mode == "engaged-cross" && cross == null) throw "reference grid has no exact inspection cross";
@@ -432,7 +432,7 @@ class FlexsplineHobberBudget {
       stock.dispose();
       return;
     }
-    var span = Std.int(Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch))) + 2;
+    var span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;
     var useCross = std.process.Environment.variable("HOBBER_BUDGET_DENSE") != "1";
     var job = new HobbingErrorJob(s,
       machine.hob.design,

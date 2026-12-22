@@ -83,7 +83,7 @@ class ClearanceMotionBounds {
     var m = model, body = link, radius = 0.0;
     if (body < 0 || body >= m.bodyCount()) throw "Motion bound link is not in the compiled model";
     var points = [
-      for (i in 0...Std.int(corners.length / 3)) new Vec3(corners[3 * i], corners[3 * i + 1], corners[3 * i + 2])
+      for (i in 0...(corners.length / 3).toInt()) new Vec3(corners[3 * i], corners[3 * i + 1], corners[3 * i + 2])
     ];
     for (p in points) radius = Math.max(radius, Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z));
     var bound = point(link, radius);

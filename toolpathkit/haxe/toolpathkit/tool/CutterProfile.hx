@@ -267,7 +267,7 @@ class CutterProfile {
   static function segment(row:Array<Float>):CutterSegment {
     if (row == null || row.length < 2) throw "cutter profile row is too short";
     for (value in row) if (!Math.isFinite(value)) throw "cutter profile row is not finite";
-    var code = Std.int(row[1]), kind = Std.int(row[0]);
+    var code = row[1].toInt(), kind = row[0].toInt();
     if (code != row[1] || kind != row[0]) throw "cutter profile codes must be whole numbers";
     var zone = switch code {
       case 0:

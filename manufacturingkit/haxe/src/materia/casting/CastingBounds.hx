@@ -19,7 +19,7 @@ class CastingBounds {
 
   public static function feature(feature:CastingFeature):Box3 {
     try return box(feature.geometry) catch (error:Dynamic) throw "Unsupported casting feature: "
-      + feature.id + ": " + Std.string(error);
+      + feature.id + ": " + '$error';
   }
 
   public static function box(g:CastingGeometry):Box3 {

@@ -93,7 +93,7 @@ class PartRecordings {
       final recordedBody = body;
       var result = recordedBody;
       // A sheet part's holes are cut in its blank, so its flat pattern carries them.
-      var sheet = Std.downcast(recordedBody, cadkit.sheetmetal.SheetFeature);
+      var sheet = (cast cadkit.sheetmetal.SheetFeature:Class<cadkit.sheetmetal.SheetFeature>).downcast(recordedBody);
       if (cuts.length > 0) builder.group("Fasteners", () -> {
         var target = sheet;
         result = builder.label(target != null ? builder.sheetHoles(target, cuts)

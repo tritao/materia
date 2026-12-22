@@ -39,7 +39,7 @@ class StrainWavePair {
       nominal full-depth mate (1 and 1.25 modules for an involute, whatever the flexspline's own addendum or shift), or
       the flexspline form's own for a form that defines them. */
   public function circularTipRadius():Float {
-    var inv = Std.isOfType(flex.form, Involute);
+    var inv = (flex.form is Involute);
     return circularPitchRadius() - (inv ? input.module : flex.form.addendum(input.module));
   }
   public function circularRootRadius():Float return circularPitchRadius() + flex.form.dedendum(input.module);

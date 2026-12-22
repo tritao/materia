@@ -22,7 +22,7 @@ class CastingDraftSections {
   static inline var EPS = 1e-7;
   public static function derive(body:Array<CastingPrism>, feature:CastingFeature):DraftedCastingSections {
     try return build(body,
-      feature) catch (error:Dynamic) throw "Casting feature " + feature.id + ": " + Std.string(error);
+      feature) catch (error:Dynamic) throw "Casting feature " + feature.id + ": " + '$error';
   }
   public static function sections(featureId:String,
       profile:Array<CastingSegment>,
@@ -39,7 +39,7 @@ class CastingDraftSections {
       depth: depth,
       opening: opening,
       inner: CastingProfileOffsets.inward(opening, depth * Math.tan(degrees * Math.PI / 180))
-    } catch (error:Dynamic) throw "Casting feature " + featureId + ": " + Std.string(error);
+    } catch (error:Dynamic) throw "Casting feature " + featureId + ": " + '$error';
   }
 
   /** Capability only: invalid reached depths and collapsing offsets remain

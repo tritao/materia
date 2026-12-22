@@ -19,7 +19,7 @@ class RadialPinionTests {
       for (suffix in ["YLeft", "YRight", "X"]) {
         var id = "pinion" + suffix, carrierId = id + "Preload", anchorId = id + "Anchor", motorId = "motor" + suffix;
         var carrier:RadialPinionCarrier = cast machine.component(carrierId);
-        check(Std.isOfType(carrier, RadialPinionCarrier), "physical lever owns the preload allowance");
+        check((carrier is RadialPinionCarrier), "physical lever owns the preload allowance");
         check(carrier.motor == machine.component(motorId), "lever carries the actual selected motor");
         var motorJoint = [for (j in definition.joints) if (j.child == motorId) j];
         var pivotJoint = [for (j in definition.joints) if (j.id == id + "-preload-pivot") j];
@@ -44,7 +44,7 @@ class RadialPinionTests {
           for (member in machine.components()) if (member.id.startsWith(id)) {
             var solid:cadkit.modeling.Part;
             try solid = cache.local(member.component) catch (e:Dynamic) {
-              throw "Pivot part " + member.id + ": " + Std.string(e);
+              throw "Pivot part " + member.id + ": " + '$e';
             }
             check(solid.valid(), "valid physical part " + member.id);
             if (member.id == carrierId || member.id == anchorId) check(solid.solidCount() == 1,

@@ -39,7 +39,7 @@ class OutlineSmoke {
   }
 
   static function profileOf(swept:Feature):ProfileFeature {
-    var source = Std.isOfType(swept, RevolveFeature)
+    var source = (swept is RevolveFeature)
       ? (cast swept:RevolveFeature).source : (cast swept:ExtrudeFeature).source;
     return cast source;
   }

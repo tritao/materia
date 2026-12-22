@@ -60,7 +60,7 @@ class BrakedReferencePreview {
       var members = [for (o in definition.occurrences) if (o.definition == part.id) o.id];
       if (members.length == 0) throw "Unplaced reference part";
       for (row in occurrences) if (row.statorSolid != null
-        && members[0].startsWith(Std.string(row.id) + "-")) module = row;
+        && members[0].startsWith('${row.id}' + "-")) module = row;
       if (module != null) {
         part.physicalMassKg = 0;
         part.physicalMassDeclared = true;

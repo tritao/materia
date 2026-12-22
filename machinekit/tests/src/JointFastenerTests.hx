@@ -646,13 +646,13 @@ class JointFastenerTests {
     var derivation = machine.derivedFasteners();
     if (derivation == null) throw "Joint fasteners: the bench mill derives its fasteners";
     var railHoles = 0;
-    for (entry in machine.components()) if (Std.isOfType(entry.component, LinearRail)) {
+    for (entry in machine.components()) if ((entry.component is LinearRail)) {
       var rail:LinearRail = cast entry.component;
       railHoles += rail.holePositions.length;
     }
     // Every carriage block is bolted by its four top threads from the casting it carries, with the same M4 x 16.
     var blocks = 0;
-    for (entry in machine.components()) if (Std.isOfType(entry.component, machinekit.motion.LinearRailBlock)) blocks++;
+    for (entry in machine.components()) if ((entry.component is machinekit.motion.LinearRailBlock)) blocks++;
     check(blocks == 12, "the mill has twelve carriage blocks, got " + blocks);
     var count = new Map<String, Int>();
     for (line in derivation.lines()) count.set(line.item.partNumber, line.quantity);
@@ -733,11 +733,11 @@ class JointFastenerTests {
     var cut = 0;
     for (entry in machine.components()) {
       var cuts = entry.component.machinedCuts();
-      if (cuts.length > 0) check(Std.isOfType(entry.component, machinekit.milling.MillCasting)
+      if (cuts.length > 0) check((entry.component is machinekit.milling.MillCasting)
         || entry.id.startsWith("screwXNearBridge") || entry.id.startsWith("screwXFarBridge")
         || entry.id.startsWith("screwYStand") || entry.id.startsWith("screwZStand")
-        || Std.isOfType(entry.component, machinekit.cover.WayCoverMount) || Std.isOfType(entry.component,
-        machinekit.cover.WayCoverSection), entry.id + " is machined but is not a casting, support stand or cover part");
+        || (entry.component is machinekit.cover.WayCoverMount) || (entry.component is machinekit.cover.WayCoverSection),
+        entry.id + " is machined but is not a casting, support stand or cover part");
       for (hole in cuts) cut += hole.recess == null ? 1 : 2;
     }
     // Each block screw cuts its clearance hole and its counterbored pocket into the casting it is bolted through.

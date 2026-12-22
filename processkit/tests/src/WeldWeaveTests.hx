@@ -54,7 +54,7 @@ class WeldWeaveTests {
     var speed = (8.0 / 60.0) * Math.PI * 0.0012 * 0.0012 / 4.0 * 0.95 / area;
     var woven = path(Quat.identity(), speed);
     var bead = new WeldBead([0.0, 0.0, 0.0], [0.18, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0], 1.2, 0.95);
-    var steps = Std.int(Math.ceil(woven.length() / (speed * 0.002)));
+    var steps = Math.ceil(woven.length() / (speed * 0.002));
     var dt = woven.length() / speed / steps;
     for (i in 0...steps) {
       var p = woven.poseAt(woven.length() * (i + 0.5) / steps);

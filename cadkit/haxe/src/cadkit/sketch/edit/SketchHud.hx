@@ -22,7 +22,7 @@ class SketchHud {
 
   private function tool():Null<SketchHudTool> {
     var active = editor.tool();
-    return Std.isOfType(active, SketchHudTool) ? cast active : null;
+    return (active is SketchHudTool) ? cast active : null;
   }
 
   /** The fields to show, with what has been typed in each and any complaint. */

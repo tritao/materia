@@ -58,7 +58,7 @@ class PushInFitting extends MachineComponent {
     var row = catalog().get(designation);
     super(row.designation, '${row.maker} ${row.label} vacuum fitting', "brass");
     this.spec = row;
-    if (Std.isExactType(this, PushInFitting))
+    if ((cast PushInFitting:Class<PushInFitting>).isExactInstance(this))
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", catalog().metadata(designation).source)));
@@ -84,8 +84,8 @@ class PushInFitting extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    PushInFitting) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast PushInFitting:Class<PushInFitting>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setToken("designation",

@@ -85,8 +85,8 @@ class CamSurface {
     cell = 2 * radius;
     minX = lowX - radius;
     minY = lowY - radius;
-    columns = Std.int((highX + radius - minX) / cell) + 1;
-    rows = Std.int((highY + radius - minY) / cell) + 1;
+    columns = ((highX + radius - minX) / cell).toInt() + 1;
+    rows = ((highY + radius - minY) / cell).toInt() + 1;
     buckets = [for (_ in 0...columns * rows)[]];
     var t = 0;
     while (t < triangles.length) {
@@ -100,9 +100,9 @@ class CamSurface {
     }
   }
 
-  inline function column(x:Float):Int return Std.int(Math.max(0, Math.min(columns - 1, Math.floor((x - minX) / cell))));
+  inline function column(x:Float):Int return Math.max(0, Math.min(columns - 1, Math.floor((x - minX) / cell))).toInt();
 
-  inline function row(y:Float):Int return Std.int(Math.max(0, Math.min(rows - 1, Math.floor((y - minY) / cell))));
+  inline function row(y:Float):Int return Math.max(0, Math.min(rows - 1, Math.floor((y - minY) / cell))).toInt();
 
   /** The cutter's tip height over (`x`, `y`) resting on the part, millimetres; negative infinity where nothing is under it. */
   public function tip(x:Float, y:Float):Float return drop(x, y).tip;
@@ -266,7 +266,7 @@ class CamSurface {
       var from = points[k],
         to = points[k + 1],
         length = Math.sqrt(Math.pow(to.x - from.x, 2) + Math.pow(to.y - from.y, 2));
-      var n = Std.int(Math.max(1, Math.ceil(length / step)));
+      var n = Math.max(1, Math.ceil(length / step)).toInt();
       for (i in (k == 0 ? 0 : 1)...n + 1) {
         var x = from.x + (to.x - from.x) * i / n, y = from.y + (to.y - from.y) * i / n, z = tip(x, y);
         if (z < floor) {

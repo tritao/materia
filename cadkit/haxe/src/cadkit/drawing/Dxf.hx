@@ -11,14 +11,14 @@ class Dxf {
     .DxfDocument return DxfReader.read(source,
     options);
   static function pair(output:StringBuilder, code:Int, value:String):Void {
-    output.append(Std.string(code));
+    output.append('$code');
     output.append("\n");
     output.append(value);
     output.append("\n");
   }
   static function number(output:StringBuilder, code:Int, value:Float):Void {
     if (!Math.isFinite(value)) throw "DXF coordinate must be finite";
-    pair(output, code, Std.string(value == 0 ? 0.0 : value));
+    pair(output, code, '${value == 0 ? 0.0 : value}');
   }
   static function degrees(angle:Float):Float {
     var result = angle * 180 / Math.PI % 360;
@@ -70,7 +70,7 @@ class Dxf {
     pair(output, 2, "TABLES");
     pair(output, 0, "TABLE");
     pair(output, 2, "LAYER");
-    pair(output, 70, Std.string(drawing.usedLayers().length));
+    pair(output, 70, '${drawing.usedLayers().length}');
     for (layer in drawing.usedLayers()) {
       pair(output, 0, "LAYER");
       pair(output, 2, Drawing2D.layerName(layer));

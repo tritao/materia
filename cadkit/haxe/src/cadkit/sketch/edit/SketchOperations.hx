@@ -358,7 +358,7 @@ class SketchOperations {
       geometry.close();
     } catch (error:Dynamic) {
       geometry.close();
-      return SketchActionResult.failure(Std.string(error));
+      return SketchActionResult.failure('$error');
     }
     if (specs.length == 0)
       return SketchActionResult.failure("nothing is left of the offset");

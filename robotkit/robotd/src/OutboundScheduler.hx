@@ -58,7 +58,7 @@ class OutboundScheduler {
     this.transport = transport;
     var capacity = Int64.toInt(TransportInterop.sendQueue(transport).capacity);
     capacityBytes = capacity;
-    this.budgetBytes = budgetBytes == 0 ? Std.int(capacity / 2) : budgetBytes;
+    this.budgetBytes = budgetBytes == 0 ? (capacity / 2).toInt() : budgetBytes;
     if (capacity <= MIN_ESSENTIAL_RESERVE || this.budgetBytes <= 0 || this.budgetBytes
       > capacity - MIN_ESSENTIAL_RESERVE) throw "bulk send budget must leave the minimum essential reserve";
   }

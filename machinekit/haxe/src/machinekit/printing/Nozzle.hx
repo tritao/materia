@@ -45,9 +45,10 @@ class Nozzle extends MachineComponent {
 
   public function new(designation:String = "BRASS-M6-0.4") {
     var row = catalog().get(designation);
-    super(designation, 'Nozzle, ${Std.string(row.orifice)} mm', "brass");
+    super(designation, 'Nozzle, ${row.orifice} mm', "brass");
     spec = row;
-    if (Std.isExactType(this, Nozzle)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast Nozzle:Class<Nozzle>).isExactInstance(this))
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("tip", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, row.coneHeight + row.hexHeight));
   }
@@ -68,8 +69,8 @@ class Nozzle extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    Nozzle) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast Nozzle:Class<Nozzle>).isExactInstance(this)
+    ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());

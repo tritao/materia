@@ -199,7 +199,7 @@ class WeldProbePatterns {
           var last = candidates.length - 1;
           var unique = new Map<Int, Bool>();
           for (sample in 0...8) {
-            var index = Std.int(last * sample / 7);
+            var index = (last * sample / 7).toInt();
             if (unique.exists(index)) continue;
             unique.set(index, true);
             var point = candidates[index];

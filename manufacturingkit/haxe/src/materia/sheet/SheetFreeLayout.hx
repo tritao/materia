@@ -38,7 +38,7 @@ class SheetFreeLayout {
   static function xml(text:String):String return text.replace("&", "&amp;").replace("<", "&lt;").replace(">",
     "&gt;").replace('"', "&quot;");
   public static function csv(plan:SheetCutPlan):String {
-    function quote(value:Dynamic):String return '"' + Std.string(value).replace('"', '""') + '"';
+    function quote(value:Dynamic):String return '"' + '$value'.replace('"', '""') + '"';
     function row(values:Array<Dynamic>):String return [for (v in values) quote(v)].join(",");
     function loopsJson(loops:materia.sheet.SheetPolygon.SheetShape):String return std.json.Json.print(std.json.JsonValue
       .List([for (loop in loops)
@@ -207,7 +207,7 @@ class SheetFreeLayout {
       result.discardedAreaMm2 = Math.max(0, result.discardedAreaMm2);
       result.areaBalanceErrorMm2 = result.sourceAreaMm2
         - result.partAreaMm2 - result.retainedAreaMm2 - result.discardedAreaMm2;
-    } catch (error:Dynamic) errors.push(Std.string(error));
+    } catch (error:Dynamic) errors.push('$error');
     result.valid = errors.length == 0;
     return result;
   }

@@ -83,7 +83,7 @@ class HobberDesignChecks {
       var motor = F.compose(canonical, poses.get("Xmotor"));
       count++;
       if (motor.x < screw.x) throw "X motor must be at rear end of central drive";
-      for (m in members) if (Std.isOfType(m.component, HobberMadePart)) {
+      for (m in members) if ((m.component is HobberMadePart)) {
         count++;
         if (["A-yoke", "Y-saddle", "X-bridge",
           "Z-saddle"].indexOf((cast m.component:HobberMadePart).designId) >= 0)
@@ -105,11 +105,11 @@ class HobberDesignChecks {
         count++;
         if (gap > 0.000001) throw 'unsupported mount ${first.id}/${second.id}: $gap mm gap';
       }
-      for (m in members) if (Std.isOfType(m.component, HobberMadePart)) {
+      for (m in members) if ((m.component is HobberMadePart)) {
         count++;
         if (cache.local(m.component).solidCount() != 1) throw 'disconnected designed weldment ${m.id}';
       }
-      for (m in members) if (Std.isOfType(m.component, machinekit.motion.LinearRailBlock)) {
+      for (m in members) if ((m.component is machinekit.motion.LinearRailBlock)) {
         var axis = m.id.startsWith("Ymodule/") ? "Y" : m.id.substr(5, 1),
           railId = HobberDrives.railMember(axis, m.id.indexOf("Left") >= 0 ? "Left" : "Right");
         var rail:machinekit.motion.LinearRail = cast members.filter(p -> p.id == railId)[0].component;

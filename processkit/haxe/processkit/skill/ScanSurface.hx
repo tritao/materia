@@ -65,7 +65,7 @@ class ScanSurface implements Skill {
       cloud = value;
       lifecycle.succeed('captured ${value.size()} points');
     } catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
   }
 }

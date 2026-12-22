@@ -90,7 +90,7 @@ class CamToolingFormers {
           band.topMm - band.bottomMm,
           LengthUnit.metresToMm(tipDiameter(finish)));
         try materia.tooling.panel.PanelCodec.cutterFit(operation,
-          []) catch (error:Dynamic) throw "Former " + plan.id + ": " + Std.string(error);
+          []) catch (error:Dynamic) throw "Former " + plan.id + ": " + '$error';
       }
       clear(roughing, plan, band, rough, settings, plan.finishingStockMm, width, depth, margin, base);
       if (plan.draftDegrees == 0) clear(roughing, plan, band, rough, settings, 0, width, depth, margin, base);

@@ -9,14 +9,14 @@ class HobCheck {
     try {
       rack = ConjugateRack.of(spec.profile());
     } catch (e:Dynamic) {
-      return Std.string(e);
+      return '$e';
     }
     if (rack.hasRootFold) return "conjugate rack root folds; the hob tooth cannot be single-valued";
     try {
       var hob = new HobDesign(rack, 1, hobOutsideDiameter, gashes);
       hob.rakeFaceRegion(0);
     } catch (e:Dynamic) {
-      return Std.string(e);
+      return '$e';
     }
     return null;
   }

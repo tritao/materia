@@ -36,16 +36,16 @@ class ShapeBytesSmoke {
       parts.push([
         attribute.faceName,
         spec.designation,
-        Std.string(spec.majorDiameter),
-        Std.string(spec.pitch),
-        Std.string(spec.starts),
-        Std.string(spec.hand),
-        Std.string(spec.internal),
+        '${spec.majorDiameter}',
+        '${spec.pitch}',
+        '${spec.starts}',
+        '${spec.hand}',
+        '${spec.internal}',
         spec.toleranceClass,
-        Std.string(spec.profile),
-        Std.string(attribute.start),
-        Std.string(attribute.direction),
-        Std.string(attribute.length),
+        '${spec.profile}',
+        '${attribute.start}',
+        '${attribute.direction}',
+        '${attribute.length}',
         describe(attribute.detail)
       ].join("|"));
     }
@@ -64,7 +64,7 @@ class ShapeBytesSmoke {
   /** Doubles equal as numbers: a signed zero is the same value as a plain one. */
   static function sameDoubles(a:Bytes, b:Bytes, tolerance:Float = 0):Bool {
     if (a.length != b.length) return false;
-    for (index in 0...Std.int(a.length / 8)) {
+    for (index in 0...(a.length / 8).toInt()) {
       var x = a.getDouble(index * 8), y = b.getDouble(index * 8);
       if (x != y && Math.abs(x - y) > tolerance) return false;
     }
@@ -74,8 +74,8 @@ class ShapeBytesSmoke {
   /** The distinct vertices of a mesh to a micron, sorted, as one text. */
   static function vertexSet(vertices:Bytes):String {
     var keys:Map<String, Bool> = [];
-    for (i in 0...Std.int(vertices.length / 24))
-      keys.set([for (k in 0...3) Std.string(Math.round(vertices.getDouble(i * 24 + k * 8) * 1e6) + 0.0)].join(","),
+    for (i in 0...(vertices.length / 24).toInt())
+      keys.set([for (k in 0...3) '${Math.round(vertices.getDouble(i * 24 + k * 8) * 1e6) + 0.0}'].join(","),
         true);
     var list = [for (key in keys.keys()) key];
     std.Comparison.sort(list);
@@ -350,7 +350,7 @@ class ShapeBytesSmoke {
       fails(() -> Shape.fromBytes(Bytes.view(bytes, 0, cut)),
         'truncation to $cut of ${bytes.length} bytes');
     // A flipped bit anywhere is caught: by the container, the native checksum, or the attribute checksum.
-    var step = Std.int(Math.max(1, bytes.length / 60));
+    var step = Math.max(1, bytes.length / 60).toInt();
     var position = 0;
     var flips = 0;
     while (position < bytes.length) {
@@ -376,7 +376,7 @@ class ShapeBytesSmoke {
 
   static function negativeZeros(bytes:Bytes):Int {
     var count = 0;
-    for (index in 0...Std.int(bytes.length / 8)) {
+    for (index in 0...(bytes.length / 8).toInt()) {
       var value = bytes.getDouble(index * 8);
       if (value == 0 && 1 / value < 0) count++;
     }

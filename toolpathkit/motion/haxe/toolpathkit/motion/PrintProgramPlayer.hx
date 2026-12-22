@@ -536,7 +536,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
         features.push(kind);
       case Move(Cut, geometry, _, _, _) if (depositing):
         var length = GeometryTools.length(geometry);
-        for (step in 0...Std.int(Math.ceil(length / 0.0005)) + 1) include(GeometryTools.pointAt(geometry,
+        for (step in 0...Math.ceil(length / 0.0005) + 1) include(GeometryTools.pointAt(geometry,
           Math.min(length, step * 0.0005)));
       case _:
     }

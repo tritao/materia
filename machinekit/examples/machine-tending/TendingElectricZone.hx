@@ -31,7 +31,7 @@ class TendingElectricZone {
     zone = world.addBody(0);
     world.setBodyStatic(zone, true);
     world.setBodyPose(zone, pose(frame));
-    for (i in 0...Std.int(boxes.length / 6)) world.add(zone,
+    for (i in 0...(boxes.length / 6).toInt()) world.add(zone,
       new Transform3(boxes[i * 6] * 0.001, boxes[i * 6 + 1] * 0.001, boxes[i * 6 + 2] * 0.001, 0, 0, 0, 1),
       Box(boxes[i * 6 + 3] * 0.001, boxes[i * 6 + 4] * 0.001, boxes[i * 6 + 5] * 0.001));
     var bodies:Array<Int> = [];

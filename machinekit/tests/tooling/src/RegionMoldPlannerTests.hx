@@ -65,7 +65,7 @@ class RegionMoldPlannerTests {
         40));
       feature.geometry.pose.x = 100.5;
       document.setup.sourceFingerprint = ToolingCodec.inputFingerprint(document.input);
-      try machinekit.tooling.CastingMoldCad.plan(document, authored) catch (error:Dynamic) failure = Std.string(error);
+      try machinekit.tooling.CastingMoldCad.plan(document, authored) catch (error:Dynamic) failure = '$error';
       check(failure.indexOf("side-window") >= 0 && failure.indexOf("Cutter exceeds internal radius") >= 0,
         "uncuttable side opening fails with its source feature ID");
     }

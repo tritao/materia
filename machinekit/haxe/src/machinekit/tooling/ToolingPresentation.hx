@@ -30,8 +30,8 @@ class ToolingPresentation {
       if (visiting.exists(id)) throw "Cyclic tooling withdrawal dependencies";
       visiting.set(id, true);
       var value = 1;
-      for (edge in review.removal.blocking) if (edge.movingId == id) value = Std.int(Math.max(value,
-        1 + depth(edge.blockerId)));
+      for (edge in review.removal.blocking) if (edge.movingId == id) value = Math.max(value,
+        1 + depth(edge.blockerId)).toInt();
       visiting.remove(id);
       depths.set(id, value);
       return value;
@@ -184,8 +184,8 @@ class ToolingPresentation {
       if (visiting.exists(member)) throw "Cyclic tooling withdrawal dependencies";
       visiting.set(member, true);
       var value = 1;
-      for (edge in report.blocking) if (edge.movingId == member) value = Std.int(Math.max(value,
-        1 + depth(edge.blockerId)));
+      for (edge in report.blocking) if (edge.movingId == member) value = Math.max(value,
+        1 + depth(edge.blockerId)).toInt();
       visiting.remove(member);
       depths.set(member, value);
       return value;

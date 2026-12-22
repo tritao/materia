@@ -73,7 +73,7 @@ class PickingStationWorkflow {
       }
       return 0;
     } catch (error:Dynamic) {
-      _ = std.io.Stdio.stderr().writeText("Picking-station sheet workflow: " + Std.string(error) + "\n");
+      _ = std.io.Stdio.stderr().writeText("Picking-station sheet workflow: " + '$error' + "\n");
       return 1;
     }
   }
@@ -206,7 +206,7 @@ class PickingStationWorkflow {
     if (args.length <= index || args[index] == null || args[index].length == 0) throw "Missing command argument";
     return args[index];
   }
-  static function round(value:Float):String return Std.string(Math.round(value * 100) / 100);
+  static function round(value:Float):String return '${Math.round(value * 100) / 100}';
   static function usage():Int {
     println("Commands:");
     println("  init <project.json>");

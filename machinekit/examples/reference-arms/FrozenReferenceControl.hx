@@ -79,7 +79,7 @@ class FrozenReferenceControl {
         quantity: "position",
         label: "Diagnostic simulation window; vendor assembled/harness limits pending"
       });
-      joints[i].limits.assumptions.push({quantity: "velocity", label: Std.string(profile.velocityBasis)});
+      joints[i].limits.assumptions.push({quantity: "velocity", label: '${profile.velocityBasis}'});
       rates.push({
         velocity: joints[i].limits.requireVelocity(),
         acceleration: joints[i].limits.requireAcceleration(),
@@ -93,7 +93,7 @@ class FrozenReferenceControl {
       var path:Array<Array<Float>> = task.path;
       for (q in path) for (i in 0...6) check(q[i] >= window[0] && q[i] <= window[1], "Path outside diagnostic window");
       var timing = new JointPathTiming(rates), trajectory = timing.trajectory(path), samples:Array<Dynamic> = [];
-      var duration = trajectory.durationSeconds(), count = Std.int(Math.ceil(duration / profile.commandPeriodSeconds));
+      var duration = trajectory.durationSeconds(), count = Math.ceil(duration / profile.commandPeriodSeconds);
       for (n in 0...count + 1) {
         var t = Math.min(duration, n * profile.commandPeriodSeconds), state = trajectory.evaluate(t);
         samples.push({t: t, q: state.positions, velocity: state.velocities, acceleration: state.accelerations});

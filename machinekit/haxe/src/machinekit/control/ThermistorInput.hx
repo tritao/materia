@@ -39,7 +39,8 @@ class ThermistorInput extends MachineComponent {
     this.width = width;
     this.depth = depth;
     this.height = height;
-    if (Std.isExactType(this, ThermistorInput)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast ThermistorInput:Class<ThermistorInput>).isExactInstance(this))
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     for (slot in 0...channels) addPort({
       name: inputName(slot),
@@ -83,8 +84,8 @@ class ThermistorInput extends MachineComponent {
       .numbered(v -> 'NTC-ADC-ASSUMED-${v.integer("channels")}CH-${Dimension.format(v.number("pullupOhm"))}R-${Dimension.format(v.number("referenceVolts"))}V')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["pullupOhm", "referenceVolts"], ["channels"]));
   }
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    ThermistorInput) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast ThermistorInput:Class<ThermistorInput>)
+    .isExactInstance(this) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setNumber("pullupOhm",
     pullupOhm).setNumber("referenceVolts",
     reference.volts()).setInteger("channels",
@@ -100,7 +101,7 @@ class ThermistorInput extends MachineComponent {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, depth,
       height) : machinekit.power.DeviceHousing.panelModule(b, width, depth, height, {
         vents: true,
-        terminals: Std.int(Math.min(16, 2 * channels))
+        terminals: Math.min(16, 2 * channels).toInt()
       });
   }
   override public function massGeometry():Null<Part> return geometry(Envelope);

@@ -63,8 +63,8 @@ class ParallelGripperFinger extends MachineComponent {
       true));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    ParallelGripperFinger) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast ParallelGripperFinger:Class<ParallelGripperFinger>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setInteger("size",
     spec.size).setNumber("expectedPartWidth",

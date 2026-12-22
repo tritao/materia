@@ -122,7 +122,7 @@ class ToolingProcessExport {
         region.x + region.width,
         region.y + region.depth,
         region.z + region.height
-      ]) Std.string(value)];
+      ]) '$value'];
     }
     for (group in report.groups) {
       var row = [
@@ -130,9 +130,9 @@ class ToolingProcessExport {
         (group.kind:String),
         group.featurePair[0],
         group.featurePair[1],
-        Std.string(group.minimumMeasuredMm),
-        group.requiredMm == null ? "" : Std.string(group.requiredMm),
-        Std.string(group.witnessCount),
+        '${group.minimumMeasuredMm}',
+        group.requiredMm == null ? "" : '${group.requiredMm}',
+        '${group.witnessCount}',
         (group.status:String)
       ];
       row = row.concat(location(group.region));
@@ -153,8 +153,8 @@ class ToolingProcessExport {
         gap.featurePair[0],
         gap.featurePair[1],
         gap.sourceIds.join(" | "),
-        Std.string(gap.measuredMm),
-        required == null ? "" : Std.string(required),
+        '${gap.measuredMm}',
+        required == null ? "" : '$required',
         (status:String)
       ];
       row = row.concat(location(gap.region));
@@ -162,7 +162,7 @@ class ToolingProcessExport {
       if (witness == null) for (_ in 0...6) row.push("");
       else for (point in [witness.first, witness.second]) {
         var source = materia.assembly.AssemblyFrames.transformPoint(inverse, point.x, point.y, point.z);
-        for (value in [source.x, source.y, source.z]) row.push(Std.string(value));
+        for (value in [source.x, source.y, source.z]) row.push('$value');
       }
       row.push(gap.method);
       witnesses.push(row);
@@ -299,7 +299,7 @@ class ToolingProcessExport {
     }
     std.fs.Files.writeText(dir + "/pour-plan.json", ToolingCodec.canonical(pour) + "\n").unwrap();
     var quantities:Array<Array<String>> = [["ingredient_id", "material_reference", "mass_kg"]];
-    for (q in pour.quantities) quantities.push([q.ingredientId, q.materialReference, Std.string(q.massKg)]);
+    for (q in pour.quantities) quantities.push([q.ingredientId, q.materialReference, '${q.massKg}']);
     std.fs.Files.writeText(dir + "/pour-quantities.csv",
       materia.tooling.export.ToolingFabrication.csv(quantities)).unwrap();
     var batches:Array<Array<String>> = [[
@@ -328,19 +328,19 @@ class ToolingProcessExport {
     else {
       for (batch in schedule.batches) {
         batches.push([
-          Std.string(batch.index),
-          Std.string(batch.massKg),
-          Std.string(batch.lowerHeightMm),
-          Std.string(batch.upperHeightMm),
-          Std.string(batch.mixingStartSeconds),
-          Std.string(batch.pourStartSeconds),
-          Std.string(batch.pourEndSeconds)
+          '${batch.index}',
+          '${batch.massKg}',
+          '${batch.lowerHeightMm}',
+          '${batch.upperHeightMm}',
+          '${batch.mixingStartSeconds}',
+          '${batch.pourStartSeconds}',
+          '${batch.pourEndSeconds}'
         ]);
         for (q in batch.quantities) batchQuantities.push([
-          Std.string(batch.index),
+          '${batch.index}',
           q.ingredientId,
           q.materialReference,
-          Std.string(q.massKg)
+          '${q.massKg}'
         ]);
       }
       text.push("Batch sequence: pour-batches.csv. "

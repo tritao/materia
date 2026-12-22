@@ -66,7 +66,7 @@ class CircularSegment implements PathPrimitive {
   public function distanceTo(point:PathPoint):Float {
     if (point == null) throw "Circular distance needs a point";
     var best = Math.POSITIVE_INFINITY;
-    var count = Std.int(Math.max(16, Math.ceil(Math.abs(sweepAngle) * 8.0 / Math.PI)));
+    var count = Math.max(16, Math.ceil(Math.abs(sweepAngle) * 8.0 / Math.PI)).toInt();
     for (index in 0...(count + 1)) {
       var t = index / count;
       for (_ in 0...6) {

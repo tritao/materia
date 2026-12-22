@@ -27,7 +27,7 @@ class GearRackRun extends MachineComponent {
     length = count * section.spec.lengthMm;
     // Each section owns its source mounting and two pilot connectors,
     // plus two run datums. The 1000 mm rows have more mounting holes.
-    var maximum = Std.int(98 / (section.spec.holeCount + 2));
+    var maximum = (98 / (section.spec.holeCount + 2)).toInt();
     if (count > maximum) throw "Rack run exceeds the assembly connector limit for " + section.spec.designation;
     finishPinDiameter = v.number("finishPinDiameter");
     if (finishPinDiameter != 0

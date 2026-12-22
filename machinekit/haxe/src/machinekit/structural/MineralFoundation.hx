@@ -102,7 +102,7 @@ class MineralFoundation extends MachineAssembly {
     for (row in inserts) {
       var anchors:Array<InsertAnchorGeometry.InsertAnchorComponent>;
       try anchors = InsertAnchorGeometry.components(row.part.insertSpec()) catch (error:Dynamic) throw "Insert "
-        + row.id + ": " + Std.string(error);
+        + row.id + ": " + '$error';
       // An insert with anchor hardware gets its own folder inside its purpose group, so its bolts sit with it.
       var group = anchors.length == 0 ? purposeGroup(row.purpose) : purposeGroup(row.purpose) + "/" + row.id;
       withGroup(group, () -> addComponent(row.id, row.part, row.pose));
@@ -273,9 +273,9 @@ class MineralFoundation extends MachineAssembly {
     return machinekit.component.Solids.building([], owned -> {
       for (member in members) if (ids.indexOf(member.id) >= 0) {
         var part = member.component;
-        if (Std.isOfType(part, MineralCasting)) part = new MineralCasting(part.values().copy().setToken("buildStage",
+        if ((part is MineralCasting)) part = new MineralCasting(part.values().copy().setToken("buildStage",
           materia.casting.InsertStages.InsertStage.BeforeCasting));
-        else if (Std.isOfType(part, CastInsert)) part = new CastInsert(part.values().copy().setToken("buildStage",
+        else if ((part is CastInsert)) part = new CastInsert(part.values().copy().setToken("buildStage",
           materia.casting.InsertStages.InsertStage.BeforeCasting));
         var local = part.geometry();
         var memberPose = poses.get(member.id);

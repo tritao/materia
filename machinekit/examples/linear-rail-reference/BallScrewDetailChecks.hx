@@ -24,11 +24,11 @@ class BallScrewDetailChecks {
     var retainers = 0, genericNuts = 0, supplierNuts = 0;
     try {
       for (member in members) {
-        if (Std.isOfType(member.component, BallScrewRetainer)) {
+        if ((member.component is BallScrewRetainer)) {
           retainers++;
           additions.push(member);
         }
-          else if (Std.isOfType(member.component, BallNut)) {
+          else if ((member.component is BallNut)) {
           genericNuts++;
           var nut:BallNut = cast member.component;
           var baseline = new LeadScrewNut(nut.thread,
@@ -48,7 +48,7 @@ class BallScrewDetailChecks {
           baseline.close();
           owned.push(added);
           additions.push({id: member.id, component: new AddedMaterial(added, nut.designation)});
-        } else if (Std.isOfType(member.component, SfuNut)) {
+        } else if ((member.component is SfuNut)) {
           // The integrated BK15 Z drive has no separate generic retainer or BallNut.
           // Check the complete supplier nut, including its flange and pilot, against every other member.
           supplierNuts++;

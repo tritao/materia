@@ -100,7 +100,7 @@ class SampledInternalProfile implements ToothProfile {
   public function profileCoordinate(radius:Float):Float {
     if (!(radius >= tipR - 1e-12 && radius <= reachR + 1e-12)) throw "radius is outside the sampled flank";
     var x = (Math.max(tipR, Math.min(reachR, radius)) - tipR) / (reachR - tipR) * TABLE;
-    var k = Std.int(Math.min(TABLE - 1, Math.floor(x)));
+    var k = Math.min(TABLE - 1, Math.floor(x)).toInt();
     return arc[k] + (x - k) * (arc[k + 1] - arc[k]);
   }
 

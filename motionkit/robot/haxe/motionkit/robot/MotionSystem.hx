@@ -517,7 +517,7 @@ class MotionSystem {
     if (isMoving()) throw "Cannot replace a homing driver during motion";
     if (homingAxes.length == 0) throw "Machine has no physical home switches";
     var scopedStop:Null<Void->Bool> = null;
-    if (sides != null && Std.isOfType(sides, robotkit.runtime.HomingStopControl)) {
+    if (sides != null && (sides is robotkit.runtime.HomingStopControl)) {
       var stopControl:robotkit.runtime.HomingStopControl = cast sides;
       scopedStop = () -> stopControl.controlledStop();
     }

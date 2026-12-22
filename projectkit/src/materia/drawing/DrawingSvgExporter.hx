@@ -67,5 +67,5 @@ class DrawingSvgExporter {
     var escaped = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     return escaped.replace('"', "&quot;");
   }
-  static function fmt(value:Float):String return Std.string(Math.round(value * 1000) / 1000);
+  static function fmt(value:Float):String return '${Math.round(value * 1000) / 1000}';
 }

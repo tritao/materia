@@ -79,7 +79,7 @@ class StockComponents {
       a = root(a);
       b = root(b);
       if (a == b) return a;
-      var keep = Std.int(Math.min(a, b)), lose = Std.int(Math.max(a, b));
+      var keep = Math.min(a, b).toInt(), lose = Math.max(a, b).toInt();
       nodes[keep].absorb(nodes[lose]);
       nodes[lose].parent = keep;
       return keep;

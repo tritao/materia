@@ -35,34 +35,33 @@ typedef HardwareDimensions = {
 /** Lists and shop-review drawings from neutral records. No alternative SVG/DXF writers. */
 class ToolingFabricationExport {
   public static function classify(component:machinekit.component.MachineComponent):HardwareDimensions {
-    if (Std.isOfType(component, ToolingPanel) || Std.isOfType(component, ToolingVolume) || Std.isOfType(component,
-      ToolingBlock) || Std.isOfType(component,
-      machinekit.structural.CastInsert)) return {
+    if ((component is ToolingPanel) || (component is ToolingVolume) || (component is ToolingBlock)
+      || (component is machinekit.structural.CastInsert)) return {
         classification: NonHardware,
         lengthMm: null,
         diameterMm: null
       };
-    if (Std.isOfType(component, machinekit.standard.SocketHeadCapScrew)) {
+    if ((component is machinekit.standard.SocketHeadCapScrew)) {
       var screw:machinekit.standard.SocketHeadCapScrew = cast component;
       return {classification: SupportedHardware, lengthMm: screw.length, diameterMm: screw.diameter};
     }
-    if (Std.isOfType(component, machinekit.standard.HexFlangeBolt)) {
+    if ((component is machinekit.standard.HexFlangeBolt)) {
       var bolt:machinekit.standard.HexFlangeBolt = cast component;
       return {classification: SupportedHardware, lengthMm: bolt.length, diameterMm: bolt.thread.majorDiameter};
     }
-    if (Std.isOfType(component, machinekit.standard.FlatWasher)) {
+    if ((component is machinekit.standard.FlatWasher)) {
       var washer:machinekit.standard.FlatWasher = cast component;
       return {classification: SupportedHardware, lengthMm: washer.thickness, diameterMm: washer.outerDiameter};
     }
-    if (Std.isOfType(component, machinekit.standard.HexNut)) {
+    if ((component is machinekit.standard.HexNut)) {
       var nut:machinekit.standard.HexNut = cast component;
       return {classification: SupportedHardware, lengthMm: nut.height, diameterMm: null};
     }
-    if (Std.isOfType(component, machinekit.standard.SocketSetScrew)) {
+    if ((component is machinekit.standard.SocketSetScrew)) {
       var plug:machinekit.standard.SocketSetScrew = cast component;
       return {classification: SupportedHardware, lengthMm: plug.length, diameterMm: plug.thread.majorDiameter};
     }
-    if (Std.isOfType(component, ToolingPin)) return {
+    if ((component is ToolingPin)) return {
       classification: SupportedHardware,
       lengthMm: component.parameterNumber("length"),
       diameterMm: Math.max(component.parameterNumber("diameter"), component.parameterNumber("headDiameter"))
@@ -129,7 +128,7 @@ class ToolingFabricationExport {
       "missing_inputs",
       "clearance_reference"
     ]];
-    function optional(value:Null<Float>):String return value == null ? "" : Std.string(value);
+    function optional(value:Null<Float>):String return value == null ? "" : '$value';
     function inputText(value:materia.casting.CastingInput.CastingTextInput):String return switch value {
       case Known(text):
         text;
@@ -138,7 +137,7 @@ class ToolingFabricationExport {
     };
     function input(value:materia.casting.CastingInput):String return switch value {
       case Known(number):
-        Std.string(number);
+        '$number';
       case Unresolved(_):
         "";
     };
@@ -194,7 +193,7 @@ class ToolingFabricationExport {
               stage).filter(hole -> operation.sourceIds.indexOf(hole.id) >= 0);
             operationRows.push([
               insert.id,
-              Std.string(index + 1),
+              '${index + 1}',
               operation.id,
               operation.stage,
               operation.kind,
@@ -215,8 +214,8 @@ class ToolingFabricationExport {
               report.route == null ? "" : report.route,
               report.status,
               input(budget.clearanceDiameterMm),
-              Std.string(budget.boltDiameterMm),
-              Std.string(budget.distanceFromDatumMm),
+              '${budget.boltDiameterMm}',
+              '${budget.distanceFromDatumMm}',
               input(budget.placementOffsetMm),
               input(budget.placementAngleRad),
               input(budget.assemblyAdjustmentMm),
@@ -236,8 +235,8 @@ class ToolingFabricationExport {
               inspection.kind,
               inspection.sourceIds.join(";"),
               inspection.stage,
-              Std.string(inspection.declared),
-              inspection.toleranceMm == null ? "" : Std.string(inspection.toleranceMm),
+              '${inspection.declared}',
+              inspection.toleranceMm == null ? "" : '${inspection.toleranceMm}',
               "pending"
             ]);
           }
@@ -375,8 +374,8 @@ class ToolingFabricationExport {
           joint.lowerBody,
           joint.upperBody,
           (joint.route:String),
-          Std.string(joint.gapMm),
-          Std.string(joint.gapToleranceMm),
+          '${joint.gapMm}',
+          '${joint.gapToleranceMm}',
           "cure-before-final-torque",
           "pending"
         ]);
@@ -387,17 +386,17 @@ class ToolingFabricationExport {
           "Record the required cure evidence before releasing final torque.",
           "Apply and inspect the approved final torque after cure release."
         ];
-        for (i in 0...operations.length) sequence.push([instance.id, Std.string(i + 1), operations[i], "pending"]);
+        for (i in 0...operations.length) sequence.push([instance.id, '${i + 1}', operations[i], "pending"]);
       }
       for (screw in context.jointSources.screws) hardware.push([
         screw.member,
         screw.partNumber,
         (screw.kind:String),
         screw.thread.designation,
-        Std.string(screw.thread.majorDiameter),
-        Std.string(screw.thread.pitch),
-        Std.string(screw.shankLength),
-        Std.string(screw.threadedLength),
+        '${screw.thread.majorDiameter}',
+        '${screw.thread.pitch}',
+        '${screw.shankLength}',
+        '${screw.threadedLength}',
         "pending"
       ]);
     }
@@ -597,15 +596,15 @@ class ToolingFabricationExport {
       var b = CastingProfileGeometry.bounds(PanelContours.outside(panel));
       blankRows.push([
         panel.id,
-        Std.string(panel.revision),
+        '${panel.revision}',
         "1",
         panel.stock.materialSpec,
-        Std.string(panel.stock.measuredThickness),
-        Std.string(requirement.blankWidth),
-        Std.string(requirement.blankHeight),
-        Std.string(b.x),
-        Std.string(b.y),
-        Std.string(f.spec.blankMarginMm)
+        '${panel.stock.measuredThickness}',
+        '${requirement.blankWidth}',
+        '${requirement.blankHeight}',
+        '${b.x}',
+        '${b.y}',
+        '${f.spec.blankMarginMm}'
       ]);
       var rows = [operations[0]];
       var sorted = panel.operations.copy();
@@ -617,9 +616,9 @@ class ToolingFabricationExport {
           (op.kind:String),
           (op.side:String),
           op.setupId,
-          Std.string(op.depth),
-          Std.string(op.through),
-          Std.string(op.toolDiameter),
+          '${op.depth}',
+          '${op.through}',
+          '${op.toolDiameter}',
           op.accessVia == null ? "" : op.accessVia
         ];
         operations.push(row);
@@ -646,7 +645,7 @@ class ToolingFabricationExport {
     }
     var sheets = [for (v in f.blankPlacements) v.sheet];
     var count = 0;
-    for (n in sheets) count = Std.int(Math.max(count, n));
+    for (n in sheets) count = Math.max(count, n).toInt();
     for (sheet in 1...(count + 1)) {
       var entities:Array<DrawingEntity> = [];
       function rectangle(x:Float, y:Float, w:Float, h:Float):Void {
@@ -683,12 +682,12 @@ class ToolingFabricationExport {
         coreRows.push([
           c.id,
           c.featureId,
-          index < c.layers.length ? Std.string(index + 1) : "foot",
-          Std.string(b.width),
-          Std.string(b.depth),
-          Std.string(b.height),
-          Std.string(c.support.adhesiveThickness),
-          Std.string(c.coveringThickness),
+          index < c.layers.length ? '${index + 1}' : "foot",
+          '${b.width}',
+          '${b.depth}',
+          '${b.height}',
+          '${c.support.adhesiveThickness}',
+          '${c.coveringThickness}',
           "per-casting"
         ]);
       }
@@ -704,10 +703,10 @@ class ToolingFabricationExport {
         volumeRows.push([
           volume.id,
           (volume.material:String),
-          Std.string(index + 1),
-          Std.string(b.width),
-          Std.string(b.depth),
-          Std.string(b.height),
+          '${index + 1}',
+          '${b.width}',
+          '${b.depth}',
+          '${b.height}',
           "true"
         ]);
       }
@@ -738,8 +737,8 @@ class ToolingFabricationExport {
           "Unclassified hardware type is retained in the BOM; dimensions and procurement require an explicit handler.",
           []));
       }
-      var length = dimensions.lengthMm == null ? "" : Std.string(dimensions.lengthMm),
-        diameter = dimensions.diameterMm == null ? "" : Std.string(dimensions.diameterMm);
+      var length = dimensions.lengthMm == null ? "" : '${dimensions.lengthMm}',
+        diameter = dimensions.diameterMm == null ? "" : '${dimensions.diameterMm}';
       var planned = p.hardware.filter(h -> h.id == member.id), item = component.bom;
       bill.addComponent(component);
       hardwareRows.push([
@@ -748,8 +747,8 @@ class ToolingFabricationExport {
         item.typeId == null ? "" : item.typeId,
         diameter,
         length,
-        planned.length == 0 ? "" : Std.string(planned[0].length),
-        Std.string(item.quantity),
+        planned.length == 0 ? "" : '${planned[0].length}',
+        '${item.quantity}',
         "true"
       ]);
     }
@@ -766,7 +765,7 @@ class ToolingFabricationExport {
       line.partNumber,
       line.description,
       line.material == null ? "" : line.material,
-      Std.string(line.quantity)
+      '${line.quantity}'
     ]);
     text(dir, "hardware-bom.csv", ToolingFabrication.csv(bomRows));
 
@@ -793,9 +792,9 @@ class ToolingFabricationExport {
         i.id,
         (i.role:String),
         (i.finish:String),
-        Std.string(dimensions.width),
-        Std.string(dimensions.depth),
-        Std.string(dimensions.height),
+        '${dimensions.width}',
+        '${dimensions.depth}',
+        '${dimensions.height}',
         ToolingCodec.canonical(i.holes),
         "1",
         "per-casting"
@@ -824,9 +823,9 @@ class ToolingFabricationExport {
     for (clearance in f.coupon.clearances) trial.push([
       f.fingerprint,
       p.document.recipe.id,
-      Std.string(p.document.recipe.revision),
+      '${p.document.recipe.revision}',
       "",
-      Std.string(clearance),
+      '$clearance',
       "",
       "",
       "",

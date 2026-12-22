@@ -211,10 +211,10 @@ class NutBlock extends MachineComponent {
       .requiringInputs(["centreHeight", "width", "thickness"]));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isOfType(nut, BallNut) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (nut is BallNut) ? recipeType() : null;
 
   override public function values():ComponentValues {
-    if (!Std.isOfType(nut, BallNut)) return super.values();
+    if (!(nut is BallNut)) return super.values();
     var values = new ComponentValues()
       .setToken("drawing", drawingNumber ?? "NUT-BLOCK")
       .setBoolean("preloaded", cast(nut, BallNut).preloaded)
@@ -242,7 +242,7 @@ class NutBlock extends MachineComponent {
       number(nut.bodyDiameter),
       number(nut.boltCircleDiameter),
       nut.mountScrew,
-      Std.string(nut.boltCount)
+      '${nut.boltCount}'
     ].concat(baseEdge == BASE_EDGE ? [] : [number(baseEdge)]).concat(baseDepth == BASE_DEPTH
       ? [] : [number(baseDepth)]).concat(pinned ? ["pinned"] : []).join("|"), 1);
   }

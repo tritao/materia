@@ -73,8 +73,8 @@ class CornerDrillCodec implements FeatureCodec {
   }
 
   public function decode(data:Dynamic,
-      context:FeatureCodecContext):Feature return new CornerDrillFeature(context.feature(Std.int(context.number(data,
-    "source"))),
+      context:FeatureCodecContext):Feature return new CornerDrillFeature(context.feature(context.number(data,
+    "source").toInt()),
     context.number(data, "radius"),
     context.number(data, "depth"),
     context.string(data, "note"));
@@ -109,7 +109,7 @@ class FeatureRegistrySmoke {
 
   static function throws(action:() -> Void, expected:String, what:String):Void {
     var message:Null<String> = null;
-    try action() catch (error:Dynamic) message = Std.string(error);
+    try action() catch (error:Dynamic) message = '$error';
     if (message == null) throw "FeatureRegistrySmoke: " + what + " did not throw";
     check(message.indexOf(expected) >= 0, what + ' threw "$message", expected "$expected"');
   }
@@ -177,7 +177,7 @@ class FeatureRegistrySmoke {
     document.close();
 
     var restored = DocumentCodec.decode(text);
-    var restoredDrill = Std.downcast(restored.outputFeature(), CornerDrillFeature);
+    var restoredDrill = (cast CornerDrillFeature:Class<CornerDrillFeature>).downcast(restored.outputFeature());
     if (restoredDrill == null) throw "FeatureRegistrySmoke: not restored as the registered class";
     check(restoredDrill.note == "keeps its own data", "payload restored");
     check(restoredDrill.source == restored.featureAt(0), "dependency restored by id");

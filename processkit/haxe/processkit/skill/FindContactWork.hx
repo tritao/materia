@@ -24,7 +24,7 @@ class FindContactWork implements Skill {
     try {
       runner = make();
       cast(runner, ContactRegistrationRunner).start();
-    } catch (error:Dynamic) lifecycle.fail(Std.string(error));
+    } catch (error:Dynamic) lifecycle.fail('$error');
   }
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
@@ -39,7 +39,7 @@ class FindContactWork implements Skill {
     } catch (error:Dynamic) {
       var active = runner;
       if (active != null) active.cancel();
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
     return lifecycle.status();
   }

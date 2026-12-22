@@ -81,8 +81,8 @@ class ProfileMember extends MachineComponent {
     : "-" + materia.project.MaterialLibrary.fromSpec(v.token("material")).toUpperCase();
 
   override public function componentType():Null<ComponentType> {
-    if (Std.isOfType(profile, DrawingExtrusionProfile)) return drawingRecipeType();
-    if (Std.isOfType(profile, TSlotExtrusion)) {
+    if ((profile is DrawingExtrusionProfile)) return drawingRecipeType();
+    if ((profile is TSlotExtrusion)) {
       var slot:TSlotExtrusion = cast profile;
       if (portableSlot(slot)) return tslotRecipeType();
     }
@@ -90,8 +90,8 @@ class ProfileMember extends MachineComponent {
   }
 
   static function hasPortableRecipe(profile:StructuralProfile):Bool {
-    if (Std.isOfType(profile, DrawingExtrusionProfile)) return true;
-    if (Std.isOfType(profile, TSlotExtrusion)) {
+    if ((profile is DrawingExtrusionProfile)) return true;
+    if ((profile is TSlotExtrusion)) {
       var slot:TSlotExtrusion = cast profile;
       return portableSlot(slot);
     }
@@ -100,11 +100,11 @@ class ProfileMember extends MachineComponent {
 
   override public function values():ComponentValues {
     var values = new ComponentValues().setNumber("length", length).setToken("material", materialSpec());
-    if (Std.isOfType(profile, DrawingExtrusionProfile)) {
+    if ((profile is DrawingExtrusionProfile)) {
       var drawing:DrawingExtrusionProfile = cast profile;
       return values.setToken("section", drawing.sectionText());
     }
-    if (Std.isOfType(profile, TSlotExtrusion)) {
+    if ((profile is TSlotExtrusion)) {
       var slot:TSlotExtrusion = cast profile;
       if (portableSlot(slot)) {
         var systemId = slot.systemId;

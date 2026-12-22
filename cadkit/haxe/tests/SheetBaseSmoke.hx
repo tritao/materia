@@ -63,7 +63,7 @@ class SheetBaseSmoke {
       near(bounds.get_max().get_x(), side == SheetSide.A ? 7 : 8.5, "solid ends on the correct side of the profile");
       var encoded = DocumentCodec.encode(document);
       var loaded = DocumentCodec.decode(encoded);
-      var decoded = Std.downcast(loaded.featureById(base.id.toInt()), SheetBaseFeature);
+      var decoded = (cast SheetBaseFeature:Class<SheetBaseFeature>).downcast(loaded.featureById(base.id.toInt()));
       if (decoded == null) throw "unexpected loaded feature type";
       check(decoded.side == side && decoded.materialId == "mild-steel", "base side and material identity round trip");
       check(decoded.currentShape().elementNames(CadKit.ShapeKind.Face).join("\n")
@@ -109,7 +109,7 @@ class SheetBaseSmoke {
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
     loaded.parameter("plate.thickness").set(3);
     loaded.recompute();
-    var restored = Std.downcast(loaded.featureById(base.id.toInt()), SheetBaseFeature);
+    var restored = (cast SheetBaseFeature:Class<SheetBaseFeature>).downcast(loaded.featureById(base.id.toInt()));
     if (restored == null) throw "unexpected loaded feature type";
     near(restored.sheet().thickness(), 3, "loaded named thickness binding");
     check(restored.stock().mechanical == null, "optional mechanical data stays absent");
@@ -140,11 +140,11 @@ class SheetBaseSmoke {
     try {
       bad.recompute();
     } catch (error:Dynamic) {
-      if (Std.isOfType(error, RecomputeError)) {
-        var failure = Std.downcast(error, RecomputeError);
+      if ((error is RecomputeError)) {
+        var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
         if (failure == null) throw "unexpected error type";
-        if (Std.isOfType(failure.cause, SheetDiagnosis)) {
-          var diagnosis = Std.downcast(failure.cause, SheetDiagnosis);
+        if ((failure.cause is SheetDiagnosis)) {
+          var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
           if (diagnosis == null) throw "unexpected error type";
           diagnosed = diagnosis.code == "sheet.base-region-count";
         }

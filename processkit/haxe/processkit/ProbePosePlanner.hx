@@ -82,7 +82,7 @@ class ProbePosePlanner {
     // the selected point, not every lattice candidate.
     var screenTolerance = new IkTolerance(fullTolerance.position,
       fullTolerance.orientation,
-      Std.int(Math.min(64, fullTolerance.maxIterations)),
+      Math.min(64, fullTolerance.maxIterations).toInt(),
       fullTolerance.damping,
       fullTolerance.candidateSeparation);
     for (lift in [0.0, 0.005, 0.01, 0.02, 0.04]) {
@@ -104,7 +104,7 @@ class ProbePosePlanner {
       start:Array<Float>, discover:Bool, maxCandidates:Int = 12, ?tolerance:IkTolerance):Array<Array<Float>> {
     // EAIK solves fixed orientations. The shared roll grid below supplies
     // that freedom; do not route a supported arm back through numeric IK.
-    if (Std.isOfType(motion.inverse, motionkit.robot.EaikKinematics)) return [];
+    if ((motion.inverse is motionkit.robot.EaikKinematics)) return [];
     var solveTolerance = tolerance == null ? motion.compiler.ikTolerance : tolerance;
     if (discover) return motion.inverse.sampleCandidates(target,
       maxCandidates,
@@ -163,7 +163,7 @@ class ProbePosePlanner {
     var candidates = orientations(outward, current, rolls);
     var reasons:Array<String> = [];
     function note(error:Dynamic):Void {
-      var reason = Std.string(error);
+      var reason = '$error';
       if (reasons.length < 8 && reasons.indexOf(reason) < 0) reasons.push(reason);
     }
     // The CAD uncertainty sets the farthest possible contact plane. A low

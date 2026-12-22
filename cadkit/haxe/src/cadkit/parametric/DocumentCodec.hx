@@ -35,18 +35,18 @@ class DocumentCodec {
 
   /** Serialize a decoded JSON wire envelope in `JsonWire`'s required `format`, `version`, `value` key order. */
   public static function wireText(raw:Dynamic):String {
-    if (Std.isOfType(raw, JsonValue)) return Json.print(cast raw);
+    if ((raw is JsonValue)) return Json.print(cast raw);
     return Json.print(toJsonValue(raw));
   }
 
   public static function toJsonValue(value:Dynamic):JsonValue {
     if (value == null) return JsonValue.Null;
-    if (Std.isOfType(value, JsonValue)) return cast value;
-    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
-    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if (Std.isOfType(value, Float)) return JsonValue.Number(cast value);
-    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
-    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+    if ((value is JsonValue)) return cast value;
+    if ((value is Bool)) return JsonValue.Bool(cast value);
+    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if ((value is Float)) return JsonValue.Number(cast value);
+    if ((value is String)) return JsonValue.Text(cast value);
+    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
       toJsonValue(item)]);
     var keys = Reflect.fields(value);
     if (keys.length == 3 && Reflect.hasField(value, "format") && Reflect.hasField(value, "version")
@@ -335,8 +335,7 @@ class DocumentCodec {
       for (record in parameterRecords) {
         var rawExpression:Dynamic = Reflect.field(record, "expression");
         if (rawExpression != null) {
-          if (!Std.isOfType(rawExpression,
-            String)) throw new ParametricError("document field is not a string: expression");
+          if (!(rawExpression is String)) throw new ParametricError("document field is not a string: expression");
           document.installExpression(stringField(record, "name"), cast rawExpression);
         }
       }
@@ -459,8 +458,8 @@ class DocumentCodec {
         document.worldPlacement(loaded);
       }
       var rawRelationshipRecords:Dynamic = Reflect.field(root, "relationships");
-      if (rawRelationshipRecords != null && !Std.isOfType(rawRelationshipRecords,
-        Array)) throw new ParametricError("document relationships field is not an array");
+      if (rawRelationshipRecords != null && !(rawRelationshipRecords is Array))
+        throw new ParametricError("document relationships field is not an array");
       var relationshipRecords:Array<Dynamic> = rawRelationshipRecords == null ? [] : cast rawRelationshipRecords;
       for (relationshipRecord in relationshipRecords) {
         var relationship = document.installRelationship(new RelationshipId(stringField(relationshipRecord, "id")),
@@ -479,7 +478,7 @@ class DocumentCodec {
     } catch (error:Dynamic) {
       if (document != null) document.close();
       var detail:Dynamic = Reflect.field(error, "message");
-      throw new ParametricError("document decode failed: " + (detail == null ? Std.string(error) : Std.string(detail)));
+      throw new ParametricError("document decode failed: " + (detail == null ? '$error' : '$detail'));
     }
   }
 
@@ -530,10 +529,10 @@ class DocumentCodec {
     var result:Array<Dynamic> = [];
     for (property in values) {
       var value:Dynamic = property.value;
-      if (Std.isOfType(value, PersistentReference)) {
+      if ((value is PersistentReference)) {
         var reference:PersistentReference = cast value;
         value = {document: reference.documentId, targetType: reference.targetType, targetId: reference.targetId};
-      } else if (Std.isOfType(value, Placement)) {
+      } else if ((value is Placement)) {
         value = encodePlacement(cast value);
       }
       result.push({
@@ -551,7 +550,7 @@ class DocumentCodec {
   private static function optionalPropertyRecords(record:Dynamic):Array<Dynamic> {
     var raw:Dynamic = Reflect.field(record, "properties");
     if (raw == null) return [];
-    if (!Std.isOfType(raw, Array)) throw new ParametricError("document properties field is not an array");
+    if (!(raw is Array)) throw new ParametricError("document properties field is not an array");
     return cast raw;
   }
 
@@ -565,12 +564,12 @@ class DocumentCodec {
     var rawValue:Dynamic = Reflect.field(record, "value");
     var value:Dynamic = switch type {
       case TypedProperty.TypeBoolean:
-        if (!Std.isOfType(rawValue, Bool)) throw new ParametricError("boolean property value is malformed: " + name);
+        if (!(rawValue is Bool)) throw new ParametricError("boolean property value is malformed: " + name);
         rawValue;
       case TypedProperty.TypeInteger:
         integerValue(cast rawValue, name);
       case TypedProperty.TypeText, TypedProperty.TypeToken:
-        if (!Std.isOfType(rawValue, String)) throw new ParametricError("text property value is malformed: " + name);
+        if (!(rawValue is String)) throw new ParametricError("text property value is malformed: " + name);
         rawValue;
       case QuantityKind.Scalar, QuantityKind.Length, QuantityKind.Angle, QuantityKind.Area, QuantityKind.Volume:
         finiteNumber(rawValue, name);
@@ -607,14 +606,14 @@ class DocumentCodec {
     var scheme:Dynamic = Reflect.field(record, "naming");
     if (name == null || scheme == null) return null;
     var schemeValue:Float = cast scheme;
-    if (Std.int(schemeValue) != cadkit.Shape.namingScheme()) return null;
+    if (schemeValue.toInt() != cadkit.Shape.namingScheme()) return null;
     return name;
   }
 
   private static function optionalString(record:Dynamic, name:String):Null<String> {
     var value:Dynamic = Reflect.field(record, name);
     if (value == null) return null;
-    if (!Std.isOfType(value, String)) throw new ParametricError("document field is not a string: " + name);
+    if (!(value is String)) throw new ParametricError("document field is not a string: " + name);
     return cast value;
   }
 
@@ -649,14 +648,14 @@ class DocumentCodec {
 
   private static function boolField(record:Dynamic, name:String):Bool {
     var value:Dynamic = requiredField(record, name);
-    if (!Std.isOfType(value, Bool)) throw new ParametricError("document field is not a boolean: " + name);
+    if (!(value is Bool)) throw new ParametricError("document field is not a boolean: " + name);
     return cast value;
   }
 
   private static function optionalBool(record:Dynamic, name:String, fallback:Bool):Bool {
     var value:Dynamic = Reflect.field(record, name);
     if (value == null) return fallback;
-    if (!Std.isOfType(value, Bool)) throw new ParametricError("document field is not a boolean: " + name);
+    if (!(value is Bool)) throw new ParametricError("document field is not a boolean: " + name);
     return cast value;
   }
 
@@ -769,7 +768,7 @@ class DocumentCodec {
 
   private static function stringField(value:Dynamic, name:String):String {
     var result:Dynamic = requiredField(value, name);
-    if (!Std.isOfType(result, String)) throw new ParametricError("document field is not a string: " + name);
+    if (!(result is String)) throw new ParametricError("document field is not a string: " + name);
     return cast result;
   }
 
@@ -792,7 +791,7 @@ class DocumentCodec {
 
   private static function integerValue(result:Float, name:String):Int {
     if (!Math.isFinite(result)) throw new ParametricError("document field is not finite: " + name);
-    var integer = Std.int(result);
+    var integer = result.toInt();
     if (result != integer) throw new ParametricError("document field is not an integer: " + name);
     return integer;
   }

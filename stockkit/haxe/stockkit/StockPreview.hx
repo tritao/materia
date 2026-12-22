@@ -24,8 +24,8 @@ class StockPreview {
     this.stock = stock;
     this.coloring = coloring;
     this.chunkTiles = chunkTiles;
-    chunksX = Std.int((stock.tilesX() + chunkTiles - 1) / chunkTiles);
-    chunksY = Std.int((stock.tilesY() + chunkTiles - 1) / chunkTiles);
+    chunksX = ((stock.tilesX() + chunkTiles - 1) / chunkTiles).toInt();
+    chunksY = ((stock.tilesY() + chunkTiles - 1) / chunkTiles).toInt();
     meshes = [for (_ in 0...chunksX * chunksY) null];
   }
 
@@ -57,11 +57,12 @@ class StockPreview {
     var rebuilt:Array<Int> = [];
     for (cy in 0...chunksY) for (cx in 0...chunksX) {
       var x0 = cx * chunkTiles, y0 = cy * chunkTiles;
-      var x1 = Std.int(Math.min(tilesX, x0 + chunkTiles)), y1 = Std.int(Math.min(tilesY, y0 + chunkTiles));
+      var x1 = Math.min(tilesX, x0 + chunkTiles).toInt(), y1 = Math.min(tilesY, y0 + chunkTiles).toInt();
       var dirty = false;
       // The chunk's tiles plus one more column and row for its walls.
-      for (ty in y0...Std.int(Math.min(tilesY,
-        y1 + 1))) for (tx in x0...Std.int(Math.min(tilesX, x1 + 1))) if (changedTile[ty * tilesX + tx]) dirty = true;
+      for (ty in y0...Math.min(tilesY,
+        y1 + 1).toInt()) for (tx in x0...Math.min(tilesX, x1 + 1).toInt()) if (changedTile[ty * tilesX + tx]) dirty =
+        true;
       if (!dirty && meshes[cy * chunksX + cx] != null) continue;
       meshes[cy * chunksX + cx] = switch coloring {
         case _ if (contoured):

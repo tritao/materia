@@ -34,7 +34,7 @@ class BendPrismChecks {
   static function volume(profile:BendPrismProfile):Float {
     var result = 0.0;
     for (piece in profile.pieces()) {
-      var vertices = piece.vertices(), count = Std.int(vertices.length / 2), area = new Vector();
+      var vertices = piece.vertices(), count = (vertices.length / 2).toInt(), area = new Vector();
       for (i in 0...count) area = area.add(vertices[i].subtract(vertices[0]).cross(vertices[(i
         + 1) % count].subtract(vertices[0])));
       result += Math.abs(area.dot(piece.extrusion)) / 2;

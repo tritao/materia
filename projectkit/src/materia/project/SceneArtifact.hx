@@ -1437,28 +1437,28 @@ class SceneArtifact {
   public static function decodeProject(raw:Dynamic):SceneArtifactProject {
     var parts:Dynamic = Reflect.field(raw, "dynamicParts"), motions:Dynamic = Reflect.field(raw, "motions");
     var variant:Dynamic = Reflect.field(raw, "variant");
-    if (variant != null && (!Std.isOfType(variant, String)
+    if (variant != null && (!(variant is String)
       || variant.trim().length == 0 || variant.length > 500)) throw "Invalid artifact project variant";
     if (variant != null) {
       var variantText:String = variant;
       for (i in 0...variantText.length) if (variantText.charCodeAt(i) == 0) throw "Invalid artifact project variant";
     }
-    if (!Std.isOfType(parts, Array) || !Std.isOfType(motions, Array)) throw "Invalid artifact project settings";
+    if (!(parts is Array) || !(motions is Array)) throw "Invalid artifact project settings";
     var dynamicParts:Array<String> = [];
     for (id in (cast parts:Array<Dynamic>)) {
-      if (!Std.isOfType(id, String)) throw "Invalid project dynamic part";
+      if (!(id is String)) throw "Invalid project dynamic part";
       dynamicParts.push(id);
     }
     var tracks:Array<SceneArtifactProjectMotion> = [];
     for (motion in (cast motions:Array<Dynamic>)) {
       var joint:Dynamic = Reflect.field(motion, "joint"), loop:Dynamic = Reflect.field(motion, "loop");
-      if (!Std.isOfType(joint, String) || !Std.isOfType(loop, Bool) || !Std.isOfType(Reflect.field(motion, "keys"),
-        Array)) throw "Invalid project motion";
+      if (!(joint is String) || !(loop is Bool)
+        || !(Reflect.field(motion, "keys") is Array)) throw "Invalid project motion";
       var keys:Array<{time:Float, position:Float}> = [];
       for (key in (cast Reflect.field(motion, "keys"):Array<Dynamic>)) {
         var time:Dynamic = Reflect.field(key, "time"), position:Dynamic = Reflect.field(key, "position");
         for (value in [time,
-          position]) if (!Std.isOfType(value, Int) && !Std.isOfType(value, Float)) throw "Invalid project motion key";
+          position]) if (!(value is Int) && !(value is Float)) throw "Invalid project motion key";
         keys.push({time: time, position: position});
       }
       tracks.push({joint: joint, loop: loop, keys: keys});
@@ -1474,14 +1474,14 @@ class SceneArtifact {
     var histories:Null<Array<SceneArtifactHistory>> = null;
     if (Reflect.field(raw, "histories") != null) {
       var rawHistories:Dynamic = Reflect.field(raw, "histories");
-      if (!Std.isOfType(rawHistories,
-        Array) || (cast rawHistories:Array<Dynamic>).length > 256) throw "Invalid project histories";
+      if (!(rawHistories is Array)
+        || (cast rawHistories:Array<Dynamic>).length > 256) throw "Invalid project histories";
       histories = [];
       for (entry in (cast rawHistories:Array<Dynamic>)) {
         var occurrence:Dynamic = Reflect.field(entry,
           "occurrence"),
           document:Dynamic = Reflect.field(entry, "document");
-        if (!Std.isOfType(occurrence, String) || !Std.isOfType(document, String) || occurrence.length == 0
+        if (!(occurrence is String) || !(document is String) || occurrence.length == 0
           || document.length == 0 || document.length > 1000000) throw "Invalid project history";
         histories.push({occurrence: occurrence, document: document});
       }
@@ -1878,8 +1878,8 @@ class SceneArtifact {
       || data.assemblyDefinition == null) throw "Scene artifact cell needs controllers and an assembly";
     var flat = AssemblyDefinitionFlattener.flatten(data.assemblyDefinition);
     var validJoints = new Map<String, Bool>();
-    for (joint in flat.joints) if (Std.string(joint.role) == "tree"
-      && Std.string(joint.type) != "fixed") validJoints.set(joint.id,
+    for (joint in flat.joints) if ('${joint.role}' == "tree"
+      && '${joint.type}' != "fixed") validJoints.set(joint.id,
       true);
     var validSensors = new Map<String, Bool>();
     if (flat.sensors != null) for (sensor in flat.sensors) validSensors.set(sensor.id, true);
@@ -2136,7 +2136,7 @@ class SceneArtifact {
           < 0 || driver.bit.size == null || driver.bit.size.length == 0) driverProblem("has an invalid bit drive");
         if (driver.bit.kind != "hexalobular") {
           var size = Std.parseFloat(driver.bit.size);
-          if (!finite(size) || Std.string(size) != driver.bit.size || (driver.bit.kind == "cross" ? size < 0
+          if (!finite(size) || '$size' != driver.bit.size || (driver.bit.kind == "cross" ? size < 0
             || size != Math.floor(size) : size <= 0)) driverProblem("has an invalid numeric bit size");
         }
         for (value in [driver.maxTorque, driver.maxSpeed, driver.strokeMm, driver.springRate]) if (!finite(value)
@@ -2289,7 +2289,7 @@ class SceneArtifact {
         ]) if (!finite(value) || value < 0) fail('"${sensor.id}" needs finite, non-negative noise');
       }
       if (laser != null) {
-        if (laser.width < 2 || laser.height < 2 || laser.width > Std.int(536870911 / laser.height)
+        if (laser.width < 2 || laser.height < 2 || laser.width > (536870911 / laser.height).toInt()
           || !finite(laser.fovY) || laser.fovY <= 0 || laser.fovY >= Math.PI
           || !finite(laser.nearMeters) || laser.nearMeters <= 0 || !finite(laser.farMeters)
           || laser.farMeters <= laser.nearMeters || !finite(laser.sheetOffsetMeters)
@@ -2332,7 +2332,7 @@ class SceneArtifact {
     }
     function integer(value:JsonObject, name:String):Int {
       var item = number(value, name);
-      return item == Math.ffloor(item) && Math.abs(item) < 2147483648.0 ? Std.int(item) : fail();
+      return item == Math.ffloor(item) && Math.abs(item) < 2147483648.0 ? item.toInt() : fail();
     }
     function optionalNumber(value:JsonObject, name:String):Null<Float> {
       var item = value.field(name);
@@ -2431,7 +2431,7 @@ class SceneArtifact {
     }
     function integer(value:JsonObject, name:String):Int {
       var result = field(value, name);
-      return result == Math.floor(result) ? Std.int(result) : fail();
+      return result == Math.floor(result) ? result.toInt() : fail();
     }
     var decoded = object(decodedValue);
     var controller = object(decoded.field("controller"));
@@ -2511,7 +2511,7 @@ class SceneArtifact {
     if (data.assemblyDefinition == null) fail("needs the printer's assembly definition");
     var definition = AssemblyDefinitionFlattener.flattenView(cast data.assemblyDefinition);
     var joints = new Map<String, String>();
-    for (joint in definition.joints) joints.set(joint.id, Std.string(joint.type));
+    for (joint in definition.joints) joints.set(joint.id, '${joint.type}');
     var occurrences = [for (item in definition.occurrences) item.id];
     if (job.source == null || job.source.length == 0) fail("has no program");
     if (job.axes == null || job.axes.length != 3) fail("needs three axes");
@@ -3055,11 +3055,11 @@ class SceneArtifact {
             seen.set(target.joint, true);
             var mechanism:AssemblyDefinition = cast flat;
             var found = [for (joint in mechanism.joints) if (joint.id == target.joint) joint];
-            if (found.length != 1 || Std.string(found[0].role) != "tree" || (Std.string(found[0].type) != "revolute"
-              && Std.string(found[0].type) != "continuous" && Std.string(found[0].type)
+            if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
+              && '${found[0].type}' != "continuous" && '${found[0].type}'
               != "prismatic")) fail('step $index names no movable joint "${target.joint}"');
             var joint = found[0];
-            var scale = Std.string(joint.type) == "prismatic" ? data.metresPerUnit : 1.0;
+            var scale = '${joint.type}' == "prismatic" ? data.metresPerUnit : 1.0;
             if ((joint.limits.lower != null
               && target.position < joint.limits.lower * scale) || (joint.limits.upper != null && target.position
               > joint.limits.upper * scale)) fail('step $index targets joint "${target.joint}" past its limits');
@@ -3127,11 +3127,11 @@ class SceneArtifact {
                   < 0) fail('step $index targets joint "${target.joint}" outside its controller');
                 var mechanism:AssemblyDefinition = cast flat;
                 var found = [for (joint in mechanism.joints) if (joint.id == target.joint) joint];
-                if (found.length != 1 || Std.string(found[0].role) != "tree" || (Std.string(found[0].type) != "revolute"
-                  && Std.string(found[0].type) != "continuous" && Std.string(found[0].type)
+                if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
+                  && '${found[0].type}' != "continuous" && '${found[0].type}'
                   != "prismatic")) fail('step $index names no movable joint "${target.joint}"');
                 else {
-                  var joint = found[0], scale = Std.string(joint.type) == "prismatic" ? data.metresPerUnit : 1.0;
+                  var joint = found[0], scale = '${joint.type}' == "prismatic" ? data.metresPerUnit : 1.0;
                   if ((joint.limits.lower != null
                     && target.position < joint.limits.lower * scale) || (joint.limits.upper != null && target.position
                     > joint.limits.upper * scale)) fail('step $index targets joint "${target.joint}" past its limits');
@@ -3630,7 +3630,7 @@ class SceneArtifact {
       if (flat.switches != null) for (contact in flat.switches) if (contact.id == entry.homeSwitch
         && contact.role == "home" && contact.driveJoint != contact.joint) {
         for (joint in flat.joints) if (joint.id == contact.joint
-          && Std.string(joint.type) == "prismatic") drive = contact.driveJoint;
+          && '${joint.type}' == "prismatic") drive = contact.driveJoint;
       }
       if (drive == null || seen.exists(drive)) throw "Power-up sides require distinct home motor drives";
       seen.set(drive, true);
@@ -3647,7 +3647,7 @@ class SceneArtifact {
         || !finite(entry.offset)) throw "Power-up offsets require distinct joints and finite SI displacements";
       seen.set(entry.joint, true);
       var found = false, home = false;
-      for (joint in flat.joints) if (joint.id == entry.joint && Std.string(joint.type) == "prismatic") found = true;
+      for (joint in flat.joints) if (joint.id == entry.joint && '${joint.type}' == "prismatic") found = true;
       if (flat.switches != null) for (contact in flat.switches) if (contact.joint == entry.joint
         && contact.role == "home") home = true;
       if (!found || !home) throw 'Power-up joint "${entry.joint}" requires a prismatic home axis';
@@ -3827,7 +3827,7 @@ class SceneArtifact {
           pin.turns = [for (turn in turns) {
             switch turn {
               case Integer(v) if (v >= -2147483648 && v <= 2147483647): v.toInt();
-              case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && Math.floor(v) == v): Std.int(v);
+              case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && Math.floor(v) == v): v.toInt();
               case _: fail();
             }
           }];
@@ -3941,14 +3941,14 @@ class SceneArtifact {
         var retryValue = waitFor.field("retryStep");
         if (retryValue != null && retryValue != JsonValue.Null) {
           var retry = number(waitFor, "retryStep");
-          if (retry < 0 || retry != Std.int(retry)) return fail();
-          wait.retryStep = Std.int(retry);
+          if (retry < 0 || retry != retry.toInt()) return fail();
+          wait.retryStep = retry.toInt();
         }
         var alarmValue = waitFor.field("alarm");
         if (alarmValue != null && alarmValue != JsonValue.Null) {
           var code = number(waitFor, "alarm");
-          if (code <= 0 || code != Std.int(code)) fail();
-          wait.alarm = Std.int(code);
+          if (code <= 0 || code != code.toInt()) fail();
+          wait.alarm = code.toInt();
         }
       }
       var posesValue = raw.field("poses");
@@ -4037,7 +4037,7 @@ class SceneArtifact {
     for (wheel in [base.leftWheel, base.rightWheel]) {
       var joint = [for (joint in flat.joints) if (joint.id == wheel) joint];
       if (joint.length != 1) fail('wheel "$wheel" is not a joint');
-      var type = Std.string(joint[0].type);
+      var type = '${joint[0].type}';
       if (type != "continuous" && type != "revolute") fail('wheel "$wheel" is a $type joint, not a rotary one');
       if (!joint[0].child.startsWith(prefix)) fail('wheel "$wheel" is not part of the robot');
     }
@@ -4294,7 +4294,7 @@ class SceneArtifact {
       if (value == null) return fail();
       return switch value {
         case Integer(v) if (v >= -2147483648 && v <= 2147483647): v.toInt();
-        case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && Math.floor(v) == v): Std.int(v);
+        case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && Math.floor(v) == v): v.toInt();
         case _: fail();
       };
     }
@@ -4415,12 +4415,12 @@ class SceneArtifact {
     if (edgeSegments != null) {
       if (edgeSegments.length % 48 != 0
         || edgeSegments.length > MAX_BYTES) throw 'Scene artifact part "${part.id}" has invalid edge segments';
-      for (offset in 0...Std.int(edgeSegments.length / 8)) if (!finite(edgeSegments.getDouble(offset
+      for (offset in 0...(edgeSegments.length / 8).toInt()) if (!finite(edgeSegments.getDouble(offset
         * 8))) throw 'Scene artifact part "${part.id}" has a non-finite edge endpoint';
     }
     if ((requireEdgeIds && edgeSegments != null && edgeSegments.length > 0 && part.edgeIds == null)
-      || (part.edgeIds != null && (edgeSegments == null || part.edgeIds.length != Std.int(edgeSegments.length
-      / 48) * 4))) throw 'Scene artifact part "${part.id}" has inconsistent edge identities';
+      || (part.edgeIds != null && (edgeSegments == null || part.edgeIds.length != (edgeSegments.length
+      / 48).toInt() * 4))) throw 'Scene artifact part "${part.id}" has inconsistent edge identities';
     for (color in [part.red, part.green, part.blue]) if (!finite(color)
       || color < 0.0 || color > 1.0) throw 'Scene artifact part "${part.id}" has an invalid color';
     var appearance = part.appearance;
@@ -4543,7 +4543,7 @@ private class SceneArtifactReader {
         normals = readStream(vertexCount * 24),
         indices = readStream(indexCount * 4),
         edgeSegments = readStream(edgeByteCount);
-      var edgeIds = readStream(Std.int(edgeByteCount / 48) * 4);
+      var edgeIds = readStream((edgeByteCount / 48).toInt() * 4);
       var faceRanges:Array<SceneArtifactFaceRange> = [];
       for (_ in 0...rangeCount) faceRanges.push({faceIndex: readInt(), firstIndex: readInt(), indexCount: readInt()});
       var faceDescriptors = readOpaqueText(16000000, 'part "$id" face descriptors');

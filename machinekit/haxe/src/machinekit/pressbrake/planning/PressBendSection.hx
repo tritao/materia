@@ -22,7 +22,7 @@ class PressBendSection {
     var result:Array<WallOutline> = [], query = new PressSectionQuery();
     for (region in record.materialRegions(zone.allowance)) {
       var intervals = record.hasCuts() ? query.projection(region, low, high) : [0.0, zone.allowance];
-      for (i in 0...Std.int(intervals.length / 2)) result.push(cap(zone,
+      for (i in 0...(intervals.length / 2).toInt()) result.push(cap(zone,
         placement,
         intervals[2 * i] / zone.allowance,
         intervals[2 * i + 1] / zone.allowance));

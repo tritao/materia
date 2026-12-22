@@ -68,8 +68,8 @@ class LinearPatternFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var copies:Array<Shape> = [];
-    var firstCount = Std.int(count.value);
-    var otherCount = Std.int(secondCount.value);
+    var firstCount = count.value.toInt();
+    var otherCount = secondCount.value.toInt();
     var otherDirection:Vector = secondDirection == null ? new Vector() : secondDirection;
     try {
       for (other in 0...otherCount) {

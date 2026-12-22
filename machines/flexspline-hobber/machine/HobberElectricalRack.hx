@@ -38,7 +38,7 @@ class HobberElectricalRack extends HobberUnit {
       var id = ids[i];
       fixedPart(id + "-driver", new MotorDriver("GENERIC-400V-SERVO-AMP",
         new PhaseRmsCurrent(id == "table-drive" ? tableSpec.number("peakCurrent") : 20)),
-        layout.electricalDevicePose(-140 + (i % 3) * 140, 300 + Std.int(i / 3) * 250), "electricalPanel");
+        layout.electricalDevicePose(-140 + (i % 3) * 140, 300 + (i / 3).toInt() * 250), "electricalPanel");
       connectPorts(id + "-power", "powerSupply", "power" + (i + 1), id + "-driver", "power");
     }
 

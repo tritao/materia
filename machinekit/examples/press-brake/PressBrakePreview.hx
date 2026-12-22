@@ -66,7 +66,7 @@ class PressBrakePreview {
     var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
       physical, scene.assemblyState).model;
     var drivers = new Map<String, machinekit.motion.MotorDriver>();
-    for (entry in press.components()) if (Std.isOfType(entry.component, machinekit.motion.MotorDriver)) {
+    for (entry in press.components()) if ((entry.component is machinekit.motion.MotorDriver)) {
       for (id in ["depth", "gaugeX", "gaugeR"]) if (entry.id == id + "-driver") drivers.set(id + "-drive",
         cast entry.component);
     }

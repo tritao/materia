@@ -34,7 +34,7 @@ class DxfReader {
     return fallback;
   }
   static function number(e:Entity, code:Int, ?fallback:Float):Float {
-    var raw = value(e, code, fallback == null ? null : Std.string(fallback));
+    var raw = value(e, code, fallback == null ? null : '$fallback');
     return numeric(raw, e.line);
   }
   static function numeric(raw:String, line:Int):Float {
@@ -47,7 +47,7 @@ class DxfReader {
   static function integer(e:Entity, code:Int, fallback:Int):Int {
     var n = number(e, code, fallback);
     if (n != Math.floor(n) || Math.abs(n) > 2147483647) throw 'DXF invalid integer at line ${e.line}';
-    return Std.int(n);
+    return n.toInt();
   }
   static function point(e:Entity, base:Int):Vec2 {
     if (Math.abs(number(e, base + 20, 0)) > 1e-9) throw 'DXF nonplanar coordinate at line ${e.line}';
@@ -88,8 +88,8 @@ class DxfReader {
     } else {
       // ||C''|| <= radius * ||A||F; linear interpolation error <= bound * dt²/8.
       var bound = segment.radius * Math.sqrt(u + v);
-      var count = Std.int(Math.ceil(Math.abs(segment.sweep) * Math.sqrt(bound / (8 * out.tolerance))));
-      count = Std.int(Math.max(2, count));
+      var count = Math.ceil(Math.abs(segment.sweep) * Math.sqrt(bound / (8 * out.tolerance)));
+      count = Math.max(2, count).toInt();
       if (count > 1000000) throw "DXF ellipse subdivision limit exceeded";
       var previous = apply(t, segment.start);
       for (i in 1...count + 1) {
@@ -247,7 +247,7 @@ class DxfReader {
     var lines = source.split("\n"), pairs:Array<Pair> = [];
     while (lines.length > 0 && lines[lines.length - 1].trim() == "") lines.pop();
     if (lines.length % 2 != 0) throw "DXF must contain code/value pairs";
-    for (i in 0...Std.int(lines.length / 2)) {
+    for (i in 0...(lines.length / 2).toInt()) {
       var codeText = lines[i * 2].trim(), code = Std.parseInt(codeText);
       if (code == null
         || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(codeText)) throw 'Invalid DXF group at line ${i*2+1}';

@@ -97,7 +97,7 @@ class MeshFeatureEdges {
       ?strokeFaces:Array<Int>):Array<Float> {
     var strokes = edgeSegments;
     if (strokes == null) return [];
-    var count = Std.int(strokes.length / 48), triangleCount = Std.int(indexCount / 3);
+    var count = (strokes.length / 48).toInt(), triangleCount = (indexCount / 3).toInt();
     if (triangleFaces.length != triangleCount) throw "Step analysis needs one face per triangle";
     var points:Array<String> = [for (i in 0...vertexCount) pointKey(vertices.getDouble(i * 24),
       vertices.getDouble(i * 24 + 8),
@@ -346,17 +346,17 @@ class MeshFeatureEdges {
   /** Each triangle's B-rep face from face ranges (first index and index count per face); -1 outside every range. */
   public static function triangleFaces(indexCount:Int, faceIndices:Array<Int>, firstIndices:Array<Int>,
       indexCounts:Array<Int>):Array<Int> {
-    var result = [for (_ in 0...Std.int(indexCount / 3)) -1];
+    var result = [for (_ in 0...(indexCount / 3).toInt()) -1];
     for (r in 0...faceIndices.length)
-      for (t in Std.int(firstIndices[r] / 3)...Std.int((firstIndices[r] + indexCounts[r]) / 3))
+      for (t in (firstIndices[r] / 3).toInt()...((firstIndices[r] + indexCounts[r]) / 3).toInt())
         if (t >= 0 && t < result.length) result[t] = faceIndices[r];
     return result;
   }
 
   // Source CAD units are mm; keep distinct features above OCCT's nominal modelling tolerance.
   static function pointKey(x:Float, y:Float, z:Float):String
-    return Std.string(Math.ffloor(x / 1e-7 + 0.5)) + ":" + Std.string(Math.ffloor(y / 1e-7 + 0.5)) + ":"
-      + Std.string(Math.ffloor(z / 1e-7 + 0.5));
+    return '${Math.ffloor(x / 1e-7 + 0.5)}' + ":" + '${Math.ffloor(y / 1e-7 + 0.5)}' + ":"
+      + '${Math.ffloor(z / 1e-7 + 0.5)}';
 
   static function pairKey(a:String, b:String):String return a < b ? a + "/" + b : b + "/" + a;
   public static function ofMesh(mesh:Mesh):Array<Bool> return classify(mesh.vertices,
@@ -377,11 +377,12 @@ class MeshFeatureEdges {
       edgeIds:Null<Bytes>):Array<Bool> {
     var strokes = edgeSegments;
     if (strokes == null) return [];
-    var count = Std.int(strokes.length / 48), keys:Array<String> = [], requested:Map<String, EdgeSides> = [];
+    var count = (strokes.length / 48).toInt(), keys:Array<String> = [], requested:Map<String, EdgeSides> = [];
     function point(x:Float, y:Float, z:Float):String {
       // Source CAD units are mm; keep distinct features above OCCT's nominal modelling tolerance.
-      return Std.string(Math.ffloor(x
-        / 1e-7 + 0.5)) + ":" + Std.string(Math.ffloor(y / 1e-7 + 0.5)) + ":" + Std.string(Math.ffloor(z / 1e-7 + 0.5));
+      return '${Math.ffloor(x
+        / 1e-7 + 0.5)}' + ":" + '${Math.ffloor(y / 1e-7 + 0.5)}' + ":"
+        + '${Math.ffloor(z / 1e-7 + 0.5)}';
     }
     function pair(a:String, b:String):String return a < b ? a + "/" + b : b + "/" + a;
     for (i in 0...count) {
@@ -395,7 +396,7 @@ class MeshFeatureEdges {
     for (i in 0...vertexCount) points.push(point(vertices.getDouble(i * 24),
       vertices.getDouble(i * 24 + 8),
       vertices.getDouble(i * 24 + 16)));
-    for (i in 0...Std.int(indexCount / 3)) {
+    for (i in 0...(indexCount / 3).toInt()) {
       var triangle = [indices.getInt32(i * 12), indices.getInt32(i * 12 + 4), indices.getInt32(i * 12 + 8)];
       for (j in 0...3) {
         var a = triangle[j], b = triangle[(j + 1) % 3];

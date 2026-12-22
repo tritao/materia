@@ -154,7 +154,7 @@ class MoldRegions {
         && (first.x != 0 || first.y != 0 || first.z != 0))) throw "Invalid empty/material region moments";
       return result;
     } catch (error:Dynamic) {
-      throw "Tooling geometry " + affectedId + ": " + Std.string(error);
+      throw "Tooling geometry " + affectedId + ": " + '$error';
     }
   }
 
@@ -185,7 +185,7 @@ class MoldRegions {
       try {
         return [materia.casting.CastingBounds.box(candidate)];
       } catch (error:Dynamic) {
-        if (Std.string(error) != "Non-axis-aligned casting box") throw error;
+        if ('$error' != "Non-axis-aligned casting box") throw error;
         return null;
       }
     case Drafted(_, _, _, _, _):
@@ -238,22 +238,21 @@ class MoldVolumeRecords {
   public static function snapshot(raw:Dynamic):MoldVolume return read(raw);
 
   static function object(r:Dynamic, keys:Array<String>):Void {
-    if (r == null || !Reflect.isObject(r) || Std.isOfType(r,
-      Array) || Std.isOfType(r, String)) throw "Invalid mold volume object";
+    if (r == null || !Reflect.isObject(r) || (r is Array) || (r is String)) throw "Invalid mold volume object";
     for (k in Reflect.fields(r)) if (keys.indexOf(k) < 0) throw "Unknown mold volume field: " + k;
     for (k in keys) if (!Reflect.hasField(r, k)) throw "Missing mold volume field: " + k;
   }
 
   static function number(r:Dynamic, k:String):Float {
     var v:Dynamic = Reflect.field(r, k);
-    if ((!Std.isOfType(v, Int) && !Std.isOfType(v,
-      Float)) || !Math.isFinite(v) || Math.abs(v) > 1000000) throw "Invalid mold volume number";
+    if ((!(v is Int) && !(v is Float)) || !Math.isFinite(v)
+      || Math.abs(v) > 1000000) throw "Invalid mold volume number";
     return v;
   }
 
   static function text(r:Dynamic, k:String):String {
     var v:Dynamic = Reflect.field(r, k);
-    if (!Std.isOfType(v, String)) throw "Invalid mold volume text";
+    if (!(v is String)) throw "Invalid mold volume text";
     var result:String = cast v;
     PanelCodec.identifier(result);
     return result;
@@ -261,7 +260,7 @@ class MoldVolumeRecords {
 
   static function array(r:Dynamic, k:String, limit:Int):Array<Dynamic> {
     var v:Dynamic = Reflect.field(r, k);
-    if (!Std.isOfType(v, Array)) throw "Invalid mold volume array";
+    if (!(v is Array)) throw "Invalid mold volume array";
     var result:Array<Dynamic> = cast v;
     if (result.length > limit) throw "Mold volume count exceeded";
     return result;

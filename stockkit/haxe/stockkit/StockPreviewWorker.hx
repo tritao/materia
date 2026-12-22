@@ -138,7 +138,7 @@ class StockPreviewWorker {
         }
         update = new StockPreviewUpdate(chunks, meshes, contoured.chunksX, contoured.chunksY);
       } catch (error:Dynamic) {
-        problem = Std.string(error);
+        problem = '$error';
       }
       taken.dispose();
       condition.acquire();

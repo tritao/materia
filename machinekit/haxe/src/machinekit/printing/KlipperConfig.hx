@@ -91,7 +91,7 @@ class KlipperConfig {
     // Rounded to six decimals in floating point: Math.round returns an Int, which a limit in mm/s^2 times 1e6 overflows.
     var magnitude = Math.abs(value) * 1e6 + 0.5;
     var rounded = (value < 0.0 ? -1.0 : 1.0) * (magnitude - magnitude % 1.0) / 1e6;
-    var text = Std.string(rounded == 0.0 ? 0.0 : rounded);
+    var text = '${rounded == 0.0 ? 0.0 : rounded}';
     return text.endsWith(".0") ? text.substr(0, text.length - 2) : text;
   }
 
@@ -160,7 +160,7 @@ class KlipperConfig {
         ["step_pin", 'PIN_${upper}_STEP'],
         ["dir_pin", 'PIN_${upper}_DIR'],
         ["enable_pin", '!PIN_${upper}_ENABLE'],
-        ["microsteps", Std.string(stepper.microsteps)],
+        ["microsteps", '${stepper.microsteps}'],
         ["rotation_distance", number(stepper.rotationDistance)]
       ];
       if (stepper.leads) {
@@ -181,7 +181,7 @@ class KlipperConfig {
         ["step_pin", "PIN_EXTRUDER_STEP"],
         ["dir_pin", "PIN_EXTRUDER_DIR"],
         ["enable_pin", "!PIN_EXTRUDER_ENABLE"],
-        ["microsteps", Std.string(extruder.microsteps)],
+        ["microsteps", '${extruder.microsteps}'],
         ["rotation_distance", number(extruder.rotationDistance)],
         ["gear_ratio", extruder.gearRatio],
         ["nozzle_diameter", number(extruder.nozzleDiameter)],
@@ -258,7 +258,7 @@ class KlipperConfig {
       var section = current;
       if (section == null) throw 'Config line "$line" is outside any section';
       var colon = line.indexOf(":"), equals = line.indexOf("=");
-      var at = colon < 0 ? equals : (equals < 0 ? colon : Std.int(Math.min(colon, equals)));
+      var at = colon < 0 ? equals : (equals < 0 ? colon : Math.min(colon, equals).toInt());
       if (at <= 0) throw 'Config line "$line" has no key';
       section.set(line.substr(0, at).trim(), line.substr(at + 1).trim());
     }

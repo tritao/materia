@@ -146,7 +146,7 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
     [])]);
   function fails(action:Void->Void, fragment:String):Void {
     var failure = "";
-    try action() catch (error:Dynamic) failure = Std.string(error);
+    try action() catch (error:Dynamic) failure = '$error';
     check(failure.indexOf(fragment) >= 0, 'expected "$fragment", got "$failure"');
   }
 

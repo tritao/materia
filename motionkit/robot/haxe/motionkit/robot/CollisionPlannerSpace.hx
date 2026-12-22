@@ -127,7 +127,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     var worldBodies = build.bodies.length;
     var all = bodies.all();
     // Respect the native per-array limit even for unusually large worlds.
-    var batchLimit = Std.int(Math.max(1, Math.min(EDGE_BATCH_STATES, MAX_BATCH_POSES / (7 * worldBodies))));
+    var batchLimit = Math.max(1, Math.min(EDGE_BATCH_STATES, MAX_BATCH_POSES / (7 * worldBodies))).toInt();
     while (pending.length > 0) {
       var live:Array<PendingCollisionEdge> = [];
       while (pending.length > 0 && live.length < batchLimit) {

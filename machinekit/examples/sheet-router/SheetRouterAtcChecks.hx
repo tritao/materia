@@ -128,7 +128,7 @@ class SheetRouterAtcChecks {
     for (bed in [2600.0, 3150.0]) {
       if (selectedBed != 0 && selectedBed != bed) continue;
       var machine = new SheetRouter(new SheetRouterSpec(bed)), inventory = tools();
-      var controller = new CncController(), statePath = 'build/sheet-router-work/sr7/state-y${Std.int(bed)}.json';
+      var controller = new CncController(), statePath = 'build/sheet-router-work/sr7/state-y${bed.toInt()}.json';
       var atc = new SheetRouterAtc(machine, inventory, 1, SheetRouterAtcState.checkpoint(statePath, controller));
       var physical = new SheetRouterAtcAssembly(machine, inventory), state = new AssemblyState(physical.definition);
       var clearance = new GantryClearanceChecks(machine, physical.definition, physical.interfaces);
@@ -192,7 +192,7 @@ class SheetRouterAtcChecks {
         }
         var empty = new SheetRouterAtc(machine, inventory, 0, json -> {});
         for (cover in [0.0, 150.0, 300.0, 450.0, 600.0]) pose(empty, [0, 0, 0], "filled-rack cover", cover);
-        std.fs.Files.writeText('build/sheet-router-work/sr7/pocket-poses-y${Std.int(bed)}.json',
+        std.fs.Files.writeText('build/sheet-router-work/sr7/pocket-poses-y${bed.toInt()}.json',
           std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({status: "PASS", poses: poses}),
           "  ") + "\n").unwrap();
         println('SR7 Y=$bed: ' + poses.length + ' filled-rack/pocket poses pass');

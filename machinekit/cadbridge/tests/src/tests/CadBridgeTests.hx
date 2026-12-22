@@ -200,7 +200,7 @@ class CadBridgeTests {
         meshSupport = Math.max(meshSupport,
           x * mesh.getDouble(at) + y * mesh.getDouble(at + 8) + z * mesh.getDouble(at + 16));
       }
-      for (index in 0...Std.int(hull.vertices.length / 3)) {
+      for (index in 0...(hull.vertices.length / 3).toInt()) {
         var at = index * 3;
         hullSupport = Math.max(hullSupport,
           x * hull.vertices[at] + y * hull.vertices[at + 1] + z * hull.vertices[at + 2]);
@@ -227,7 +227,7 @@ class CadBridgeTests {
         if (x == 0 && y == 0 && z == 0) continue;
         var length = Math.sqrt(x * x + y * y + z * z);
         var support = Math.NEGATIVE_INFINITY;
-        for (vertex in 0...Std.int(cylinderHull.vertices.length / 3)) {
+        for (vertex in 0...(cylinderHull.vertices.length / 3).toInt()) {
           var at = vertex * 3;
           support = Math.max(support,
             (x * cylinderHull.vertices[at]
@@ -273,13 +273,13 @@ class CadBridgeTests {
     missingTensor.addComponent("declared", new BridgeMassPart(false));
     var rejected = false;
     try MachineAssemblyMassBridge.applyToLink(missingTensor,
-      new Link("missing")) catch (error:Dynamic) rejected = Std.string(error).indexOf("declared") >= 0;
+      new Link("missing")) catch (error:Dynamic) rejected = '$error'.indexOf("declared") >= 0;
     check(rejected, "missing declared inertia identifies the member");
 
     assembly.addBomItem({partNumber: "UNMODELLED-LINE", description: "line", quantity: 1, material: "steel"});
     rejected = false;
     try MachineAssemblyMassBridge.payloadViolation(assembly,
-      limits, 0.5, 0.2, 0.2, 0.2) catch (error:Dynamic) rejected = Std.string(error).indexOf("UNMODELLED-LINE") >= 0;
+      limits, 0.5, 0.2, 0.2, 0.2) catch (error:Dynamic) rejected = '$error'.indexOf("UNMODELLED-LINE") >= 0;
     check(rejected, "unaccounted BOM mass prevents a payload decision");
   }
 
@@ -322,7 +322,7 @@ class CadBridgeTests {
       "suction bridge follows the actual vacuum service chain");
     var rejected = false;
     try SuctionCapacityBridge.toGrip(effector,
-      "cup", 70, 0.5, 2) catch (error:Dynamic) rejected = Std.string(error).indexOf("rating") >= 0;
+      "cup", 70, 0.5, 2) catch (error:Dynamic) rejected = '$error'.indexOf("rating") >= 0;
     check(rejected, "cup vacuum cannot exceed upstream generator rating");
   }
 
@@ -689,7 +689,7 @@ class CadBridgeTests {
       Int64.ofInt(11),
       Int64.ofInt(10),
       null,
-      staleLock) catch (error:Dynamic) staleRejected = Std.string(error).indexOf("stale") >= 0;
+      staleLock) catch (error:Dynamic) staleRejected = '$error'.indexOf("stale") >= 0;
     check(staleRejected, "CAD changer factory rejects stale initial lock and identity feedback");
     var changer = EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(set,
       "contact",
@@ -722,7 +722,7 @@ class CadBridgeTests {
     independentSelection.select(independentShort, Int64.ofInt(5));
     var rejected = false;
     try independentSelection.select(independentLong,
-      Int64.ofInt(6)) catch (error:Dynamic) rejected = Std.string(error).indexOf("share one changer lock") >= 0;
+      Int64.ofInt(6)) catch (error:Dynamic) rejected = '$error'.indexOf("share one changer lock") >= 0;
     check(rejected && independentSelection.active() == independentShort,
       "separate per-configuration lock simulations cannot masquerade as one changer");
 
@@ -737,7 +737,7 @@ class CadBridgeTests {
     var foreignClockSelection = new ToolRuntimeSelection();
     rejected = false;
     try foreignClockSelection.select(foreignClockTool,
-      Int64.ofInt(5)) catch (error:Dynamic) rejected = Std.string(error).indexOf("does not match selection clock") >= 0;
+      Int64.ofInt(5)) catch (error:Dynamic) rejected = '$error'.indexOf("does not match selection clock") >= 0;
     check(rejected, "tool selection rejects changer feedback from another clock");
 
     var selection = new ToolRuntimeSelection();
@@ -753,7 +753,7 @@ class CadBridgeTests {
       1));
     rejected = false;
     try selection.select(longTool,
-      Int64.ofInt(12)) catch (error:Dynamic) rejected = Std.string(error).indexOf("state reports engagement") >= 0;
+      Int64.ofInt(12)) catch (error:Dynamic) rejected = '$error'.indexOf("state reports engagement") >= 0;
     check(rejected && selection.active() == shortTool && !lock.observation().locked,
       "unlocked changer state prevents premature TCP and capability selection");
     lock.detachTool(Int64.ofInt(12));
@@ -766,7 +766,7 @@ class CadBridgeTests {
       1));
     rejected = false;
     try selection.select(longTool,
-      Int64.ofInt(15)) catch (error:Dynamic) rejected = Std.string(error).indexOf("selection requested") >= 0;
+      Int64.ofInt(15)) catch (error:Dynamic) rejected = '$error'.indexOf("selection requested") >= 0;
     check(rejected && selection.active() == shortTool,
       "locked changer with the wrong measured identity cannot select another TCP");
     selection.apply(new FiredProcessEvent(Int64.ofInt(3),
@@ -785,7 +785,7 @@ class CadBridgeTests {
       1));
     rejected = false;
     try selection.select(longTool,
-      Int64.ofInt(18)) catch (error:Dynamic) rejected = Std.string(error).indexOf("newer than the tool selection event")
+      Int64.ofInt(18)) catch (error:Dynamic) rejected = '$error'.indexOf("newer than the tool selection event")
       >= 0;
     check(rejected, "tool selection rejects changer feedback newer than its event time");
     selection.select(longTool, Int64.ofInt(20));
@@ -1337,8 +1337,8 @@ class CadBridgeTests {
     check(Math.abs(tip.offset.x - 0.1) < 1e-12 && tip.link == 1, "the tip rides the slider's link 100 mm out");
     var tipHull = [for (hull in cadbridge.AssemblySimulationBridge.shapes(body.model)) if (hull.shape.name
       == "tip") hull][0];
-    var xs = [for (index in 0...Std.int(tipHull.shape.convexVertices().length
-      / 3)) tipHull.shape.convexVertices()[index * 3]];
+    var xs = [for (index in 0...(tipHull.shape.convexVertices().length
+      / 3).toInt()) tipHull.shape.convexVertices()[index * 3]];
     var lowX = xs[0], highX = xs[0];
     for (x in xs) {
       lowX = Math.min(lowX, x);

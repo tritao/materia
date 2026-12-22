@@ -83,7 +83,7 @@ class DraftedCorePlannerTests {
     var shortStock = ToolingCodec.copy(document);
     shortStock.recipe.coreWireAxis = materia.tooling.ToolingRecipe.CoreWireAxis.Y;
     var message = "";
-    try machinekit.tooling.CastingMoldCad.plan(shortStock, options) catch (error:Dynamic) message = Std.string(error);
+    try machinekit.tooling.CastingMoldCad.plan(shortStock, options) catch (error:Dynamic) message = '$error';
     check(message.indexOf("EPS core pocket: Unsupported drafted EPS cross-profile tiling") >= 0,
       "impossible cross-profile stock splitting fails with the source feature ID");
     println("DraftedCorePlannerTests: " + assertions + " assertions passed");

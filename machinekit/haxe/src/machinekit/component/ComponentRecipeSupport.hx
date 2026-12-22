@@ -44,7 +44,7 @@ class ComponentRecipeSupport {
     var names = values.names();
     std.Comparison.sort(names);
     var key = materia.project.CanonicalJson.write([for (name in names) {
-      name: name, value: Std.string(values.get(name))
+      name: name, value: '${values.get(name)}'
     }]);
     return id.toUpperCase() + "-" + tag.toUpperCase() + "-"
       + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 12);
@@ -88,11 +88,11 @@ class ComponentRecipeSupport {
   }
 
   public static function threadValues(t:LeadScrewThread):ComponentValues return new ComponentValues().setToken("family",
-    Std.string(t.family)).setNumber("screwDiameter",
+    '${t.family}').setNumber("screwDiameter",
     t.screwDiameter).setNumber("pitch",
     t.pitch).setInteger("starts",
     t.starts).setToken("hand",
-    Std.string(t.hand)).setNumber("raceRootDiameter",
+    '${t.hand}').setNumber("raceRootDiameter",
     t.raceRootDiameter == null ? 0 : t.raceRootDiameter);
 
   public static function fit(value:String):BearingHousingFit return switch value {

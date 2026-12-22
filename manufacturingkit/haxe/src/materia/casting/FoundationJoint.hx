@@ -87,7 +87,7 @@ class FoundationJoints {
     if (result.lowerBody == result.upperBody) throw "Foundation joint needs two distinct casting bodies";
     if (result.gapMm <= 0 || result.gapToleranceMm < 0 || result.gapToleranceMm
       >= result.gapMm) throw "Foundation joint requires a positive gap throughout its declared tolerance";
-    if (!Std.isOfType(Reflect.field(raw, "cureBeforeTorque"), Bool) || Reflect.field(raw,
+    if (!(Reflect.field(raw, "cureBeforeTorque") is Bool) || Reflect.field(raw,
       "cureBeforeTorque") != true) throw "Foundation joint requires cure before final torque";
     var ids:Map<String, Bool> = [], pairs:Map<String, Bool> = [];
     for (row in bounded(raw, "seats")) {

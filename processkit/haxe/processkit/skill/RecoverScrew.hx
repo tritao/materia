@@ -30,7 +30,7 @@ class RecoverScrew implements Skill {
       var state = localization.state();
       if (state == null) throw "Screw recovery has no robot pose";
       runner.recover(SpatialOps.fromPose2(state.pose).inverse().compose(reject()));
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
   }
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
@@ -42,7 +42,7 @@ class RecoverScrew implements Skill {
         if (failure != null) fail(failure);
         else if (runner.recoveryCompleted()) lifecycle.succeed("failed screw recovered and tool retracted");
       }
-    } catch (error:Dynamic) fail(Std.string(error));
+    } catch (error:Dynamic) fail('$error');
     return lifecycle.status();
   }
   public function cancel():Void {

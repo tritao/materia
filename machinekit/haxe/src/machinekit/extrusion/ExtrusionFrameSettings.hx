@@ -18,12 +18,12 @@ class ExtrusionFrameSettings {
 
   public static function decode(text:String):ExtrusionFrameBuilder {
     var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    if (value == null || Reflect.field(value, "version") != 1 || !Std.isOfType(Reflect.field(value, "profile"), String))
+    if (value == null || Reflect.field(value, "version") != 1 || !(Reflect.field(value, "profile") is String))
       throw "Invalid frame settings";
     var numbers:Array<Float> = [];
     for (name in ["width", "depth", "height"]) {
       var number:Dynamic = Reflect.field(value, name);
-      if (!Std.isOfType(number, Float) && !Std.isOfType(number, Int)) throw "Invalid frame dimension: " + name;
+      if (!(number is Float) && !(number is Int)) throw "Invalid frame dimension: " + name;
       numbers.push(number);
     }
     return new ExtrusionFrameBuilder(Reflect.field(value, "profile"), numbers[0], numbers[1], numbers[2]);
@@ -46,7 +46,7 @@ class ExtrusionFrameSettings {
     for (element in document.allElements()) if (element.kind == "instance") {
       instances++;
       var part = MachineKitRecipes.component(cast element);
-      if (Std.isOfType(part, ExtrusionMember)) members.set(element.name, cast part);
+      if ((part is ExtrusionMember)) members.set(element.name, cast part);
     }
     if (instances != 100 || !members.exists("post-0-0") || !members.exists("rail-0-0-0")
       || !members.exists("rail-0-1-0")) return null;

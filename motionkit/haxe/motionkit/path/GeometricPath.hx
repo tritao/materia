@@ -120,22 +120,22 @@ class GeometricPath implements MotionPath {
       // Cut the primitive into pieces of at most half a cell and file each piece by its own box, so a primitive
       // touches only the cells along it: the work and the entries grow with its length, not with the volume of its
       // bounding box (a long three-axis rapid would otherwise fill every cell of the box it spans).
-      var pieces = Std.int(Math.max(1, Math.ceil(length / (CELL * 0.5))));
+      var pieces = Math.max(1, Math.ceil(length / (CELL * 0.5))).toInt();
       var step = length / pieces;
       // A piece of a line is its chord; a piece of an arc bulges past its chord's box by less than the step.
-      var pad = Std.isOfType(primitive, LineSegment) ? 1e-9 : Math.max(step, 1e-9);
+      var pad = (primitive is LineSegment) ? 1e-9 : Math.max(step, 1e-9);
       var previous = primitive.pointAt(0.0);
       for (piece in 1...(pieces + 1)) {
         var at = primitive.pointAt(piece == pieces ? length : length * piece / pieces);
-        var x0 = Std.int(Math.floor((Math.min(previous.x, at.x) - pad) / CELL)),
-          x1 = Std.int(Math.floor((Math.max(previous.x,
-            at.x) + pad) / CELL));
-        var y0 = Std.int(Math.floor((Math.min(previous.y, at.y) - pad) / CELL)),
-          y1 = Std.int(Math.floor((Math.max(previous.y,
-            at.y) + pad) / CELL));
-        var z0 = Std.int(Math.floor((Math.min(previous.z, at.z) - pad) / CELL)),
-          z1 = Std.int(Math.floor((Math.max(previous.z,
-            at.z) + pad) / CELL));
+        var x0 = Math.floor((Math.min(previous.x, at.x) - pad) / CELL),
+          x1 = Math.floor((Math.max(previous.x,
+            at.x) + pad) / CELL);
+        var y0 = Math.floor((Math.min(previous.y, at.y) - pad) / CELL),
+          y1 = Math.floor((Math.max(previous.y,
+            at.y) + pad) / CELL);
+        var z0 = Math.floor((Math.min(previous.z, at.z) - pad) / CELL),
+          z1 = Math.floor((Math.max(previous.z,
+            at.z) + pad) / CELL);
         for (x in x0...(x1 + 1)) for (y in y0...(y1 + 1)) for (z in z0...(z1 + 1)) {
           var key = cellKey(x, y, z);
           var list = cells.get(key);
@@ -154,11 +154,11 @@ class GeometricPath implements MotionPath {
   }
 
   static function distanceToPrimitive(primitive:PathPrimitive, point:PathPoint):Float {
-    if (Std.isOfType(primitive, LineSegment)) {
+    if ((primitive is LineSegment)) {
       var line:LineSegment = cast primitive;
       return segmentDistance(point, line.start, line.end);
     }
-    if (Std.isOfType(primitive, ArcSegment)) {
+    if ((primitive is ArcSegment)) {
       var arc:ArcSegment = cast primitive;
       var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
       var delta = angle - arc.startAngle;
@@ -174,7 +174,7 @@ class GeometricPath implements MotionPath {
       return Math.sqrt((point.x
         - at.x) * (point.x - at.x) + (point.y - at.y) * (point.y - at.y) + (point.z - at.z) * (point.z - at.z));
     }
-    if (Std.isOfType(primitive, CircularSegment)) {
+    if ((primitive is CircularSegment)) {
       var circular:CircularSegment = cast primitive;
       return circular.distanceTo(point);
     }

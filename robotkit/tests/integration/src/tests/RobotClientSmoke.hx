@@ -34,7 +34,7 @@ class RobotClientSmoke {
       if (stateCount < 3) throw "robotd TCP smoke exchange did not receive periodic snapshots";
       println('robotd client: received state q0=0.5 over TCP ($stateCount snapshots)');
     } catch (error:Dynamic) {
-      println('robotd client error: ${Std.string(error)}');
+      println('robotd client error: ${error}');
       client.close();
       throw error;
     }

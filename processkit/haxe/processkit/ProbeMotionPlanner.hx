@@ -51,8 +51,7 @@ class ProbeMotionPlanner {
     // Sensor-corridor witnesses use the same compiled geometric backend as
     // Cartesian path candidates; unsupported chains retain explicit numeric IK.
     var family = motionkit.robot.BranchIk.of(arm, compiler.ikTolerance);
-    inverse = Std.isOfType(family,
-      motionkit.robot.EaikAnalyticIk) ? new motionkit.robot.EaikKinematics(arm) : compiler.solver;
+    inverse = (family is motionkit.robot.EaikAnalyticIk) ? new motionkit.robot.EaikKinematics(arm) : compiler.solver;
     this.wire = wire;
     var zero = [for (_ in 0...arm.group.count()) 0.0];
     airPoseReserve = compiler.ikTolerance.position + (wire == null ? 0.0 : wire.extentFrom(zero,
@@ -82,7 +81,7 @@ class ProbeMotionPlanner {
       var last = start.copy();
       if (violation(last, contact) != null) throw "Probe motion starts in collision";
       for (block in compiled.blocks) for (trajectory in block.plans) {
-        var samples = Std.int(Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)));
+        var samples = Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)).toInt();
         for (sample in 0...samples + 1) {
           var q = trajectory.evaluate(trajectory.durationSeconds * sample / samples).positions;
           var hit = sweep(last, q, contact);
@@ -172,7 +171,7 @@ class ProbeMotionPlanner {
       throw 'Probe approach has no checked observed IK configuration: ${hit.a} against ${hit.b}, clearance ${hit.distance} m (required ${hit.required} m)';
     try return new CheckedProbeMove(program, inspect(program, boundedStart,
       false)) catch (error:Dynamic)
-      throw 'Probe approach has no checked observed IK configuration: ${Std.string(error)}';
+      throw 'Probe approach has no checked observed IK configuration: ${error}';
   }
 
   function goalsFor(target:Transform3, start:Array<Float>):Array<Array<Float>> {
@@ -243,7 +242,7 @@ class ProbeMotionPlanner {
         var program = new MotionProgram(ops);
         var end = inspect(program, boundedStart, false);
         return new CheckedProbeMove(program, end);
-      } catch (error:Dynamic) reasons.push(Std.string(error));
+      } catch (error:Dynamic) reasons.push('$error');
     }
     throw goals.length == 0 ? "Probe approach has no reachable IK configuration"
       : 'Probe approach exhausted its checked candidates: ${reasons.join("; ")}';
@@ -280,8 +279,8 @@ class ProbeMotionPlanner {
   /** Continue locally along a bounded Cartesian ray, refining only where the current IK branch needs it. */
   function continuationCorridor(start:Array<Float>, direction:Vec3, distance:Float):Null<Array<Array<Float>>> {
     var from = arm.tcpPose(start), q = start.copy(), traveled = 0.0;
-    var analytic:Null<motionkit.robot.EaikKinematics> = Std.isOfType(inverse,
-      motionkit.robot.EaikKinematics) ? cast inverse : null;
+    var analytic:Null<motionkit.robot.EaikKinematics> = (inverse is motionkit.robot.EaikKinematics)
+      ? cast inverse : null;
     var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
     function closest(target:Transform3, seed:Array<Float>):Null<Array<Float>> {
       var analyticSolver = analytic;
@@ -310,7 +309,7 @@ class ProbeMotionPlanner {
     // same pose on another branch is not evidence that the servo can get there.
     if (analytic != null && closest(from, start) == null) return null;
     var step = Math.min(CORRIDOR_STEP, distance), attempts = 0;
-    var maxAttempts = Std.int(Math.ceil(distance / MIN_CORRIDOR_STEP)) * 4 + 4;
+    var maxAttempts = Math.ceil(distance / MIN_CORRIDOR_STEP) * 4 + 4;
     var samples:Array<Array<Float>> = [q.copy()];
     while (traveled < distance) {
       if (++attempts > maxAttempts) return null;
@@ -437,7 +436,7 @@ class ProbeMotionPlanner {
     // each sample once is equivalent to sweeping every adjacent pair, whose
     // only samples would be those same endpoints.
     var samplePeriod = maximumRate > 0 ? Math.min(interval, jointStep / maximumRate) : interval;
-    var samples = Std.int(Math.max(1.0, Math.ceil(horizon / samplePeriod)));
+    var samples = Math.max(1.0, Math.ceil(horizon / samplePeriod)).toInt();
     for (sample in 0...samples + 1) {
       var time = horizon * sample / samples;
       var hold = Math.min(time, keepaliveSeconds);
@@ -485,7 +484,7 @@ class ProbeMotionPlanner {
           throw 'Probe joint retreat ends blocked: ${hit.a} against ${hit.b}, ${hit.distance} m < ${hit.required} m';
         return checked;
       } catch (jointError:Dynamic) {
-        throw 'Probe retreat cannot compile its axial withdrawal (${Std.string(axialError)}) or checked joint return (${Std.string(jointError)})';
+        throw 'Probe retreat cannot compile its axial withdrawal (${axialError}) or checked joint return (${jointError})';
       }
     }
     var correction = false;

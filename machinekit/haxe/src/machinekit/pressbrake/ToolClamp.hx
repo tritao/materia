@@ -77,7 +77,7 @@ class ToolClamp extends MachineComponent {
 
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setToken("mode",
-    Std.string(mode)).setNumber("width",
+    '$mode').setNumber("width",
     width).setNumber("depth",
     depth).setNumber("height",
     height).setToken("material",

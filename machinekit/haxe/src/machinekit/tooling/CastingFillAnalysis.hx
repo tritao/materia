@@ -144,7 +144,7 @@ class CastingFillAnalysis {
       return {report: report, validation: report.validation.copy()};
     } catch (error:Dynamic) {
       for (resource in resources) resource.close();
-      var message = Std.string(error);
+      var message = '$error';
       if (!message.startsWith("Unsupported fill critical-height curve:")
         && !message.startsWith("Unsupported exact fill ceiling point:")
         && message != "Unsupported removal boundary surface") throw error;
@@ -336,7 +336,7 @@ class CastingFillAnalysis {
             "Conservative projected ceiling widths compared with the declared limit after same-domain face merging; non-axial curved patches use their full projection.",
             [settings.processFingerprint]));
         } catch (error:Dynamic) {
-          var message = Std.string(error);
+          var message = '$error';
           if (!message.startsWith("Unsupported fill ceiling surface:")) throw error;
           checks.push(FillAnalysis.check("process.fill.air-escape-width", [sourceId], Unsupported, message, []));
         }

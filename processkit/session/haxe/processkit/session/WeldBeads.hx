@@ -123,7 +123,7 @@ class WeldBeads implements SessionMember {
       for (bead in path.beads) welder.addWork(new processkit.tool.WeldBeadWork(bead, () -> frameOf(entry)));
       for (number in 0...path.beads.length) {
         var bead = path.beads[number];
-        var chunks = Std.int(Math.ceil(bead.count / CHUNK));
+        var chunks = Math.ceil(bead.count / CHUNK);
         var seam = new SeamBead(index, number, weld, bead, host.parts, chunks);
         host.parts += chunks;
         host.beads.push(seam);
@@ -144,7 +144,7 @@ class WeldBeads implements SessionMember {
           var points = work.vertices(station);
           if (points.length == 0) continue;
           var world:Array<Float> = [];
-          for (index in 0...Std.int(points.length / 3)) {
+          for (index in 0...(points.length / 3).toInt()) {
             var point = frame.transformPoint(points[3 * index], points[3 * index + 1], points[3 * index + 2]);
             world.push(point.x);
             world.push(point.y);
@@ -199,8 +199,8 @@ class WeldBeads implements SessionMember {
     for (seam in beads) if (seam.step == index) {
       var changed = seam.bead.takeChanges();
       if (changed != null) {
-        seam.dirtyFrom = Std.int(Math.min(seam.dirtyFrom, changed.first));
-        seam.dirtyTo = Std.int(Math.max(seam.dirtyTo, changed.last));
+        seam.dirtyFrom = Math.min(seam.dirtyFrom, changed.first).toInt();
+        seam.dirtyTo = Math.max(seam.dirtyTo, changed.last).toInt();
       }
     }
   }
@@ -239,8 +239,8 @@ class WeldBeads implements SessionMember {
       for (seam in host.beads) if (seam.dirtyTo >= seam.dirtyFrom) {
         var frame = frameOf([for (entry in paths) if (entry.step == seam.step) entry][0]);
         // A station's mesh depends on its neighbours' legs, so the chunks beside the changed stretch change too.
-        var first = Std.int(Math.max(0, seam.dirtyFrom - 1) / CHUNK);
-        var last = Std.int(Math.min(seam.bead.count - 1, seam.dirtyTo + 1) / CHUNK);
+        var first = (Math.max(0, seam.dirtyFrom - 1) / CHUNK).toInt();
+        var last = (Math.min(seam.bead.count - 1, seam.dirtyTo + 1) / CHUNK).toInt();
         for (chunk in first...last + 1) changed.set(seam.firstPart + chunk,
           chunkGeometry(seam.bead, chunk, frame, pose, host.part.center));
         seam.dirtyFrom = seam.bead.count;
@@ -270,7 +270,7 @@ class WeldBeads implements SessionMember {
       frame:Transform3,
       pose:{position:Array<Float>, rotation:Array<Float>},
       center:Array<Float>):GeometryData {
-    var first = chunk * CHUNK, end = Std.int(Math.min(bead.count, first + CHUNK));
+    var first = chunk * CHUNK, end = Math.min(bead.count, first + CHUNK).toInt();
     var relative = Transform3.fromArrays(pose.position, pose.rotation).inverse().compose(frame);
     function local(point:Array<Float>):Array<Float> {
       var turned = relative.transformPoint(point[0], point[1], point[2]);
@@ -293,7 +293,7 @@ class WeldBeads implements SessionMember {
         (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0])
       ];
       var flip = cross[0] * normal[0] + cross[1] * normal[1] + cross[2] * normal[2] < 0;
-      var base = Std.int(positions.length / 3);
+      var base = (positions.length / 3).toInt();
       for (point in p) {
         for (axis in 0...3) positions.push(point[axis]);
         for (axis in 0...3) normals.push(normal[axis]);
@@ -321,7 +321,7 @@ class WeldBeads implements SessionMember {
       if (!(leg(station - 1) > 0)) triangle([local(p0), a0, b0], [-along[0], -along[1], -along[2]]);
       if (!(leg(station + 1) > 0)) triangle([local(p1), a1, b1], along);
     }
-    var vertices = Std.int(positions.length / 3);
+    var vertices = (positions.length / 3).toInt();
     var data = new GeometryData();
     var positionBytes = Bytes.alloc(vertices * 12),
       normalBytes = Bytes.alloc(vertices * 12),

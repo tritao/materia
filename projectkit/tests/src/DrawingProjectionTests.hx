@@ -244,10 +244,10 @@ class DrawingProjectionTests {
       && threaded.callouts[0].text.indexOf("6H") >= 0 && threaded.callouts[0].text.indexOf("8 mm deep") >= 0,
       "thread callouts derive size, pitch, tolerance and depth from the named thread data");
     var meterPart = cube();
-    for (offset in 0...Std.int(meterPart.vertices.length / 8)) meterPart.vertices.setDouble(offset * 8,
+    for (offset in 0...(meterPart.vertices.length / 8).toInt()) meterPart.vertices.setDouble(offset * 8,
       meterPart.vertices.getDouble(offset * 8) * 0.001);
     var edgeSegments = meterPart.edgeSegments;
-    if (edgeSegments != null) for (offset in 0...Std.int(edgeSegments.length / 8)) edgeSegments.setDouble(offset * 8,
+    if (edgeSegments != null) for (offset in 0...(edgeSegments.length / 8).toInt()) edgeSegments.setDouble(offset * 8,
       edgeSegments.getDouble(offset * 8) * 0.001);
     var meterThread:ThreadRenderData = {
       faceName: thread.faceName,

@@ -254,13 +254,14 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
     this.ratingsBasis = ratingsBasis;
     switch ratingsBasis {
       case Assumed | Stated | Derived:
-        var basis = Std.string(ratingsBasis);
+        var basis = '$ratingsBasis';
         addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
           .setToken("ratingsBasis", basis).setToken("errorsBasis", basis).setToken("source", "")));
       default:
     }
-    if (Std.isExactType(this, ServoMotor)) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null),
-      requirementsForRating(rating)));
+    if ((cast ServoMotor:Class<ServoMotor>).isExactInstance(this))
+      addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null),
+        requirementsForRating(rating)));
     addConnector("mountFace", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaftEnd", Axis, AssemblyFrames.axial(0, 0, rating.shaftLength));

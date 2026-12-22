@@ -116,8 +116,7 @@ class ProcessSpecs {
   static function inputNumber(raw:Dynamic, key:String):Null<Float> {
     var value:Dynamic = Reflect.field(raw, key);
     if (value == null) return null;
-    if ((!Std.isOfType(value,
-      Float) && !Std.isOfType(value, Int)) || !Math.isFinite(value)) throw "Invalid casting process number";
+    if ((!(value is Float) && !(value is Int)) || !Math.isFinite(value)) throw "Invalid casting process number";
     return value;
   }
   public static function fromRecord(raw:Dynamic):CastingProcessSpec {
@@ -161,7 +160,7 @@ class ProcessSpecs {
     var limits:Dynamic = Reflect.field(raw, "castability");
     var evidence:Array<String> = [];
     for (value in materia.casting.CastingRecordCodec.array(limits, "evidence")) {
-      if (!Std.isOfType(value, String)) throw "Invalid casting process evidence";
+      if (!(value is String)) throw "Invalid casting process evidence";
       var text:String = cast value;
       evidence.push(text);
     }

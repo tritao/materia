@@ -103,8 +103,7 @@ class MillFrameCovers {
     var clamped = [for (entry in result.components()) if (entry.id.startsWith("xyStage/cover")) entry.id];
     result.deriveFasteners({clampedMembers: clamped});
     var wipers = 0;
-    for (entry in result.components()) if (Std.isOfType(entry.component,
-      machinekit.motion.LinearRailBlock)) wipers += 2;
+    for (entry in result.components()) if ((entry.component is machinekit.motion.LinearRailBlock)) wipers += 2;
     result.addBomItem(machinekit.cover.WayWiperCatalog.bomItem("WIPER-HG15-SCRAPER", wipers));
   }
 }

@@ -102,7 +102,7 @@ class HttpFrameStream {
 
   /** The header block's end (the index after the blank line), or -1 while it is incomplete. */
   function headerEnd():Int {
-    var limit = Std.int(Math.min(buffer.length, MAX_HEADERS + 4));
+    var limit = Math.min(buffer.length, MAX_HEADERS + 4).toInt();
     for (i in 3...limit) if (buffer.get(i - 3) == 13
       && buffer.get(i - 2) == 10 && buffer.get(i - 1) == 13 && buffer.get(i) == 10) return i + 1;
     if (buffer.length > MAX_HEADERS) throw "HTTP header block is too large";

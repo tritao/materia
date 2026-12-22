@@ -16,8 +16,9 @@ class MeshClosure {
       scale = Math.max(scale, Math.abs(value));
     }
     var tolerance = Math.max(1e-9, scale * 1e-9), points:Array<String> = [];
-    for (i in 0...part.vertexCount) points.push([for (a in 0...3) Std.string(Math.round(part.vertices.getDouble(i
-      * 24 + a * 8) / tolerance))].join(","));
+    for (i in 0...part.vertexCount) points.push([for (a in 0...3)
+      '${Math.round(part.vertices.getDouble(i
+      * 24 + a * 8) / tolerance)}'].join(","));
     var edges = new Map<String, Int>(), uses = new Map<String, Int>(), triangles = 0, signedVolume = 0.0;
     function edge(a:String, b:String):Void {
       var forward = std.Comparison.compare(a, b) < 0, key = forward ? a + "|" + b : b + "|" + a;
@@ -25,7 +26,7 @@ class MeshClosure {
       edges.set(key, (n == null ? 0 : n) + (forward ? 1 : -1));
       uses.set(key, (count == null ? 0 : count) + 1);
     }
-    for (t in 0...Std.int(part.indexCount / 3)) {
+    for (t in 0...(part.indexCount / 3).toInt()) {
       var ids = [for (a in 0...3) part.indices.getInt32(t * 12 + a * 4)];
       for (id in ids) if (id < 0 || id >= part.vertexCount) throw "Closed mesh has an invalid index";
       var a = points[ids[0]], b = points[ids[1]], c = points[ids[2]];

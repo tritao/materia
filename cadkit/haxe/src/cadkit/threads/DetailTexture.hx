@@ -57,7 +57,7 @@ class DetailTexture {
         base.set(offset + 1, channel(0.0));
         base.set(offset + 2, channel(nz / length));
       } else {
-        var color = Std.int(Math.round(255 * (0.88 + 0.12 * height)));
+        var color = Math.round(255 * (0.88 + 0.12 * height));
         base.set(offset, color);
         base.set(offset + 1, color);
         base.set(offset + 2, color);
@@ -87,7 +87,7 @@ class DetailTexture {
     if (every > 0) {
       var k = 0;
       while (k < divisions) {
-        var text = Std.string(k);
+        var text = '$k';
         var scale = NUMBER_HEIGHT / StrokeText.CELL_HEIGHT;
         var total = StrokeText.width(text, NUMBER_HEIGHT);
         var u = perMmU(NUMBER_BASELINE);
@@ -98,7 +98,7 @@ class DetailTexture {
           if (strokes == null) continue;
           var left = index * (StrokeText.CELL_WIDTH + StrokeText.GAP) * scale - total / 2;
           for (points in strokes) {
-            for (i in 0...Std.int(points.length / 2) - 1) stroke(ink,
+            for (i in 0...(points.length / 2).toInt() - 1) stroke(ink,
               width,
               height,
               centre + (left + points[2 * i] * scale) * u,
@@ -117,15 +117,15 @@ class DetailTexture {
       if (normal) {
         // Engraved: the surface falls where there is ink, so its slope follows the ink's gradient.
         var left = ink[y * width + (x + width - 1) % width], right = ink[y * width + (x + 1) % width];
-        var up = ink[Std.int(Math.max(0,
-          y - 1)) * width + x],
-          down = ink[Std.int(Math.min(height - 1, y + 1)) * width + x];
+        var up = ink[Math.max(0,
+          y - 1).toInt() * width + x],
+          down = ink[Math.min(height - 1, y + 1).toInt() * width + x];
         var nx = (right - left) * 0.8, ny = (down - up) * 0.8, length = Math.sqrt(nx * nx + ny * ny + 1.0);
         base.set(offset, channel(nx / length));
         base.set(offset + 1, channel(ny / length));
         base.set(offset + 2, channel(1.0 / length));
       } else {
-        var color = Std.int(Math.round(255 * (1.0 - 0.82 * ink[y * width + x])));
+        var color = Math.round(255 * (1.0 - 0.82 * ink[y * width + x]));
         base.set(offset, color);
         base.set(offset + 1, color);
         base.set(offset + 2, color);
@@ -138,9 +138,9 @@ class DetailTexture {
   /** Draws a capsule from (x0, y0) to (x1, y1) of half width `half` texels into `ink`, wrapping round in x. */
   static function stroke(ink:Array<Float>,
       width:Int, height:Int, x0:Float, y0:Float, x1:Float, y1:Float, half:Float):Void {
-    var minX = Std.int(Math.floor(Math.min(x0, x1) - half - 1)), maxX = Std.int(Math.ceil(Math.max(x0, x1) + half + 1));
-    var minY = Std.int(Math.max(0, Math.floor(Math.min(y0, y1) - half - 1)));
-    var maxY = Std.int(Math.min(height - 1, Math.ceil(Math.max(y0, y1) + half + 1)));
+    var minX = Math.floor(Math.min(x0, x1) - half - 1), maxX = Math.ceil(Math.max(x0, x1) + half + 1);
+    var minY = Math.max(0, Math.floor(Math.min(y0, y1) - half - 1)).toInt();
+    var maxY = Math.min(height - 1, Math.ceil(Math.max(y0, y1) + half + 1)).toInt();
     var dx = x1 - x0, dy = y1 - y0, length2 = dx * dx + dy * dy;
     for (y in minY...maxY + 1) for (x in minX...maxX + 1) {
       var px = x + 0.5 - x0, py = y + 0.5 - y0;
@@ -153,15 +153,15 @@ class DetailTexture {
     }
   }
 
-  static function channel(value:Float):Int return Std.int(Math.round((value * 0.5 + 0.5) * 255));
+  static function channel(value:Float):Int return Math.round((value * 0.5 + 0.5) * 255);
 
   /** Every mip level below `base`, each half the size (at least one texel) of the last, appended after it. */
   public static function mipChain(base:Bytes, width:Int, height:Int, normal:Bool):DetailImage {
     var levels:Array<{w:Int, h:Int, offset:Int}> = [{w: width, h: height, offset: 0}];
     var total = width * height * 4, w = width, h = height;
     while (w > 1 || h > 1) {
-      w = Std.int(Math.max(1, w / 2));
-      h = Std.int(Math.max(1, h / 2));
+      w = Math.max(1, w / 2).toInt();
+      h = Math.max(1, h / 2).toInt();
       levels.push({w: w, h: h, offset: total});
       total += w * h * 4;
     }
@@ -173,7 +173,7 @@ class DetailTexture {
         var value = [0.0, 0.0, 0.0];
         var samples = 0;
         for (dy in 0...2) for (dx in 0...2) {
-          var sx = Std.int(Math.min(source.w - 1, x * 2 + dx)), sy = Std.int(Math.min(source.h - 1, y * 2 + dy));
+          var sx = Math.min(source.w - 1, x * 2 + dx).toInt(), sy = Math.min(source.h - 1, y * 2 + dy).toInt();
           var at = source.offset + (sy * source.w + sx) * 4;
           samples++;
           for (axis in 0...3) value[axis] += normal ? result.get(at + axis) / 127.5 - 1 : result.get(at + axis) * 1.0;
@@ -181,7 +181,7 @@ class DetailTexture {
         var out = target.offset + (y * target.w + x) * 4;
         // The mean vector is kept, with the variance of the finer levels, so the shader can filter roughness from its length.
         for (axis in 0...3) result.set(out + axis,
-          normal ? channel(value[axis] / samples) : Std.int(Math.round(value[axis] / samples)));
+          normal ? channel(value[axis] / samples) : Math.round(value[axis] / samples));
         result.set(out + 3, 255);
       }
     }

@@ -18,7 +18,7 @@ class AxisJointPathPlanner implements JointPathPlanner {
   public function withConfiguration(configuration:motionkit.kinematics
     .SixAxisConfiguration):JointPathPlanner throw "Configuration pin requires a labelled six-axis geometric backend";
   public function withSolver(worker:KinematicsSolver):JointPathPlanner {
-    if (!Std.isOfType(worker, AxisKinematics)) throw "Axis planner worker requires axis kinematics";
+    if (!(worker is AxisKinematics)) throw "Axis planner worker requires axis kinematics";
     return new AxisJointPathPlanner(cast worker);
   }
   public function allowsFreeStart():Bool return false;

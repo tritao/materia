@@ -17,7 +17,7 @@ class LevelingFootTests {
   }
   static function rejects(fn:Void->Void, message:String):Void {
     var caught = "";
-    try fn() catch (error:Dynamic) caught = Std.string(error);
+    try fn() catch (error:Dynamic) caught = '$error';
     check(caught.indexOf(message) >= 0, 'Expected "$message", got "$caught"');
   }
   static function equivalent(label:String, spec:LevelingFootSpec, expected:Part):Void {

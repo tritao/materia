@@ -123,10 +123,10 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   }
   public function withSolver(solver:motionkit.kinematics.KinematicsSolver):JointPathPlanner {
     var workerGroup:KinematicGroup;
-    if (Std.isOfType(solver, ManipulatorKinematics)) {
+    if ((solver is ManipulatorKinematics)) {
       var adapter:ManipulatorKinematics = cast solver;
       workerGroup = adapter.manipulator;
-    } else if (Std.isOfType(solver, EaikKinematics)) {
+    } else if ((solver is EaikKinematics)) {
       var adapter:EaikKinematics = cast solver;
       workerGroup = adapter.manipulator;
     } else throw "Structured planner worker requires compiled group kinematics";
@@ -140,8 +140,8 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       retreat,
       weights,
       rollWeight,
-      preferenceSource == null ? null : Std.isOfType(solver,
-      ManipulatorKinematics) ? cast solver : throw "Planner preference worker requires manipulator kinematics",
+      preferenceSource == null ? null : (solver is ManipulatorKinematics)
+      ? cast solver : throw "Planner preference worker requires manipulator kinematics",
       contactPose,
       contactGuard);
   }
@@ -184,7 +184,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     if (clearance == null) return true;
     if (contactPose != null && contactGuard == null) return false;
     var retained = path.clearanceProof;
-    if (Std.isOfType(retained, JointCurveClearance)) {
+    if ((retained is JointCurveClearance)) {
       var proof:JointCurveClearance = cast retained;
       if (proof.samePolicy(clearance, contact, contactPose, contactGuard) && proof.covers(path, tolerance)) return true;
     }

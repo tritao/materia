@@ -64,7 +64,7 @@ class HelicalRack extends AssumedCatalogComponent {
       var copies:Array<Part> = [];
       var offset = 0, span = 0;
       while (offset < total) {
-        var count = Std.int(Math.min(80, total - offset));
+        var count = Math.min(80, total - offset).toInt();
         var piece = count == 80 ? prototype : new HelicalRack(values().setInteger("teeth", count)).geometry(detail);
         if (piece != prototype) parts.push(piece);
         // Copies of one prototype carry a name of their place along the rack, so their faces do not collide.

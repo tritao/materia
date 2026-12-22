@@ -41,9 +41,9 @@ class PanelLayoutSvg {
 
   public static function render(layout:PanelLayout, scale:Float = 4.0, ?marks:Array<SvgMark>):String {
     var w = layout.width * scale, h = layout.height * scale;
-    function px(x:Float):String return Std.string(Math.round((x + layout.width / 2) * scale * 10) / 10);
-    function py(y:Float):String return Std.string(Math.round((layout.height / 2 - y) * scale * 10) / 10);
-    function len(v:Float):String return Std.string(Math.round(v * scale * 10) / 10);
+    function px(x:Float):String return '${Math.round((x + layout.width / 2) * scale * 10) / 10}';
+    function py(y:Float):String return '${Math.round((layout.height / 2 - y) * scale * 10) / 10}';
+    function len(v:Float):String return '${Math.round(v * scale * 10) / 10}';
     var out = [
       '<svg xmlns="http://www.w3.org/2000/svg" width="$w" height="$h" viewBox="0 0 $w $h" font-family="sans-serif" font-size="10">',
       '<rect width="$w" height="$h" fill="#f4f4f4" stroke="#222"/>',

@@ -41,7 +41,7 @@ class FormerManufacturing {
         work = MoldRegions.moved(region, F.inverse(pose));
         try bands = machiningBands(work,
           bounds.width, bounds.depth, bounds.height, id) catch (second:Dynamic) throw "Former "
-          + id + " has no accessible single-face 2.5D setup: " + Std.string(first) + "; " + Std.string(second);
+          + id + " has no accessible single-face 2.5D setup: " + '$first' + "; " + '$second';
       }
     }
     return {
@@ -157,7 +157,7 @@ class FormerManufacturing {
           recipe);
         boxEvidence(former, result, recipe.minimumLigament, resin);
         return result;
-      } catch (error:Dynamic) reasons.push(Std.string(error));
+      } catch (error:Dynamic) reasons.push('$error');
     }
     result.build = Unsupported("No declared sheet can construct the panel box: " + reasons.join("; "));
     return result;

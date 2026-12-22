@@ -185,7 +185,7 @@ class CamJob {
       || !Math.isFinite(p.y) || !Math.isFinite(p.z)) throw "Surfacing bounds must be finite";
     checkReach(tool, low.z - depth);
     var entryFeed = checkedEntryFeed(feed, plungeFeed), span = nextSpan(featureRef);
-    var levels = depthLevels(low.z, depth, stepDown), rows = Std.int(Math.ceil((high.y - low.y) / stepOver));
+    var levels = depthLevels(low.z, depth, stepDown), rows = Math.ceil((high.y - low.y) / stepOver);
     if (rows > 100000) throw "Surfacing row limit exceeded";
     selectTool(tool, span);
     for (i in 0...levels.length) {
@@ -330,7 +330,7 @@ class CamJob {
     while (rounds < 10000) {
       var path:CamContour;
       try path = contour.inset(inset) catch (error:Dynamic) {
-        var message = Std.string(error);
+        var message = '$error';
         if (message.indexOf("exhausted") >= 0 || message.indexOf("zero area") >= 0
           || message.indexOf("distinct vertices") >= 0 || message.indexOf("self-intersects") >= 0) break;
         throw error;
@@ -936,7 +936,7 @@ class CamJob {
 
   static function depthLevels(surface:Float, depth:Float, stepDown:Float):Array<Float> {
     if (!Math.isFinite(stepDown) || stepDown <= 0.0) throw "CAM step-down must be positive";
-    var count = Std.int(Math.ceil((surface - depth) / stepDown));
+    var count = Math.ceil((surface - depth) / stepDown);
     if (count < 1 || count > 10000) throw "CAM cut needs 1..10000 depth levels";
     return [for (level in 1...(count + 1)) Math.max(depth, surface - level * stepDown)];
   }

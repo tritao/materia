@@ -192,7 +192,7 @@ class ManipulatorMotion {
       session.begin();
       advance(0.0);
     } catch (error:Dynamic) {
-      fail(Std.string(error), false);
+      fail('$error', false);
     }
   }
 
@@ -223,7 +223,7 @@ class ManipulatorMotion {
       session.begin();
       advance(0.0);
     } catch (error:Dynamic) {
-      fail(Std.string(error), false);
+      fail('$error', false);
     }
   }
 
@@ -301,7 +301,7 @@ class ManipulatorMotion {
       if (!ready || session.isHolding()) return;
       advance(dtSeconds);
     } catch (error:Dynamic) {
-      fail(Std.string(error), !session.isFaulted());
+      fail('$error', !session.isFaulted());
     }
   }
 
@@ -341,7 +341,7 @@ class ManipulatorMotion {
       return true;
     } catch (error:Dynamic) {
       starting = false;
-      fail(Std.string(error), false);
+      fail('$error', false);
       return false;
     }
   }
@@ -407,14 +407,14 @@ class ManipulatorMotion {
         var candidate = compiler.forWorker().restartPublished(sources, observed.timeNs, settings, source.planId);
         if (candidate == null) continue;
         var context = candidate.retainContext();
-        if (context == null || !Std.isOfType(context, PathExecutionContext)) {
+        if (context == null || !(context is PathExecutionContext)) {
           if (context != null) context.dispose();
           candidate.dispose();
           throw "Held restart lost its progress metadata";
         }
         var progress:PathExecutionContext = cast context;
         var duration = candidate.durationSeconds;
-        var steps = Std.int(Math.max(1, Math.ceil(duration / 0.001)));
+        var steps = Math.max(1, Math.ceil(duration / 0.001)).toInt();
         var times = [for (i in 0...steps + 1) duration * i / steps];
         var distances = [for (time in times) progress.distanceOffset
           + progress.distanceAt(motionkit.trajectory.Trajectory.nanoseconds(time))];
@@ -462,7 +462,7 @@ class ManipulatorMotion {
     }
     try executor.abort() catch (error:Dynamic) {
       session.reject();
-      fail('Controlled stop rejected: ${Std.string(error)}', false);
+      fail('Controlled stop rejected: ${error}', false);
     }
   }
   public function abort():Void {
@@ -494,7 +494,7 @@ class ManipulatorMotion {
       || timeoutSeconds < 0.0) throw "Planning shutdown timeout must be finite and nonnegative";
     abort();
     release();
-    var polls = Std.int(Math.ceil(timeoutSeconds / 0.005));
+    var polls = Math.ceil(timeoutSeconds / 0.005);
     while (true) {
       retiringPlanners = [for (worker in retiringPlanners) if (!worker.isStopped()) worker];
       if (retiringPlanners.length == 0 || polls-- <= 0) return retiringPlanners.length;
@@ -507,7 +507,7 @@ class ManipulatorMotion {
   }
   function sourceProgress(source:ExecutionPlan, elapsed:Float):Null<ManipulatorProgress> {
     var owned = source.retainContext();
-    if (owned == null || !Std.isOfType(owned, PathExecutionContext)) {
+    if (owned == null || !(owned is PathExecutionContext)) {
       if (owned != null) owned.dispose();
       return null;
     }
@@ -670,7 +670,7 @@ class ManipulatorMotion {
     if (stop && running && !session.isFaulted()) {
       try executor.abort() catch (error:Dynamic) {
         session.reject();
-        message += ': ' + Std.string(error);
+        message += ': ' + '$error';
       }
     }
     failure = message;

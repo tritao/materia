@@ -94,7 +94,7 @@ class DimensionInput {
       var stored:Null<String> = expression.dependencies.length > 0 ? source : null;
       return new DimensionInput(canonical, shown, stored, name, expression.dependencies.copy(), null);
     } catch (error:Dynamic) {
-      return failure(Std.string(error));
+      return failure('$error');
     }
   }
 
@@ -120,7 +120,7 @@ class DimensionInput {
       return new DimensionInput(value.value, value.value, expression.dependencies.length > 0 ? source : null, null,
         expression.dependencies.copy(), null);
     } catch (error:Dynamic) {
-      return failure(Std.string(error));
+      return failure('$error');
     }
   }
 

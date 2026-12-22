@@ -109,6 +109,6 @@ class PickingStationConfig {
     binIndex,
     prefix) + "/indicator";
 
-  static function twoDigits(value:Int):String return value < 10 ? "0" + value : Std.string(value);
+  static function twoDigits(value:Int):String return value < 10 ? "0" + value : '$value';
   static function finitePositive(value:Float):Bool return Math.isFinite(value) && value > 0;
 }

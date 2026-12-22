@@ -19,7 +19,7 @@ class PinnedAssetSmoke {
   public static function run():Void {
     var directory =
       std.fs.Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp").join("cadkit-pinned-asset-"
-      + Std.random(1000000000)).toString();
+      + std.random.Random.fromEntropy().int(1000000000)).toString();
     std.fs.Files.createDirectory(directory).unwrap();
     // A two-solid file: a 10 mm cube beside a 2 mm cube, as a supplier's model with a loose part beside the unit.
     var big = Shape.box(10, 10, 10),

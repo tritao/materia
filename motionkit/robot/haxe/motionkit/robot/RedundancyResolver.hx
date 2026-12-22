@@ -116,7 +116,7 @@ class RedundancyResolver {
         }
       }
       if (parent < 0) continue;
-      var key = [for (d in 0...dimension) Std.string(steps[d] > 0.0 ? Math.round(reached[d] / steps[d]) : 0)].join(",");
+      var key = [for (d in 0...dimension) '${steps[d] > 0.0 ? Math.round(reached[d] / steps[d]) : 0}'].join(",");
       var existing = cells.get(key);
       if (existing != null) {
         var index:Int = existing;
@@ -180,10 +180,10 @@ class RedundancyResolver {
       }
       values.push(row);
     }
-    var radius = Std.int(Math.max(3, Math.round(count / 8)));
+    var radius = Math.max(3, Math.round(count / 8)).toInt();
     var sigma = radius / 2.0;
     // Out to four sigma, where the Gaussian is spent (3e-4): cut earlier, the window's edge would show in its derivative.
-    var reach = Std.int(Math.ceil(4.0 * sigma));
+    var reach = Math.ceil(4.0 * sigma);
     // Beyond each end the values are reflected through it (v(-k) = 2·v(0) - v(k)), so a window
     // cut short by an end does not bend a steady trend there.
     function at(j:Int, d:Int):Float {

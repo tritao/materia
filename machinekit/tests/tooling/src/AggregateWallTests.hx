@@ -266,7 +266,7 @@ class AggregateWallTests {
       check(Math.abs(a.subtract(b).length() - 7) < 1e-9, "witness points reproduce the measured distance");
       var message = "";
       try left.shape.distanceWitness(right.shape,
-        witness.get_count()) catch (error:Dynamic) message = Std.string(error);
+        witness.get_count()) catch (error:Dynamic) message = '$error';
       check(message.indexOf("index out of range") >= 0, "native witness rejects an invalid solution index");
       var contact = left.shape.distanceWitness(left.shape);
       check(contact.get_count() == 0 && contact.get_distance() == 0, "contact has no positive-gap witness");

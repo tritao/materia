@@ -373,8 +373,8 @@ class Document implements Observable {
   private function instanceKey(instance:InstanceElement, output:String):String {
     var definition = definition(instance.definitionId);
     definition.output(output);
-    var parts = [definition.id.value, Std.string(definition.revision), output];
-    for (input in definition.inputs()) parts.push(input.name + "=" + Std.string(instance.resolvedValue(input.name)));
+    var parts = [definition.id.value, '${definition.revision}', output];
+    for (input in definition.inputs()) parts.push(input.name + "=" + '${instance.resolvedValue(input.name)}');
     if (definition.recipe == AssemblyMemberEvaluator.NESTED_RECIPE) {
       var scopeProperty = definition.property("cadkit.assembly.subdefinition");
       var ownerProperty = instance.property("cadkit.assembly.owner");
@@ -1078,7 +1078,7 @@ class Document implements Observable {
   }
 
   private function validatePropertyReferences(property:TypedProperty):Void {
-    if (!Std.isOfType(property.value, PersistentReference)) return;
+    if (!(property.value is PersistentReference)) return;
     var reference:PersistentReference = cast property.value;
     if (reference.documentId != id.value) return;
     switch reference.targetType {
@@ -1152,7 +1152,7 @@ class Document implements Observable {
   }
 
   private function propertyReferencesElement(property:TypedProperty, elementId:String):Bool {
-    if (!Std.isOfType(property.value, PersistentReference)) return false;
+    if (!(property.value is PersistentReference)) return false;
     var reference:PersistentReference = cast property.value;
     return reference.documentId == id.value
       && reference.targetType == PersistentReference.ElementTarget && reference.targetId == elementId;
@@ -1678,7 +1678,7 @@ class Document implements Observable {
       }
       for (update in stagedTopologyUpdates) try update.dispose() catch (_:Dynamic) {}
       recordRecomputeMetrics(started, evaluatedFeatureCount, context);
-      if (Std.isOfType(error, EvaluationCancelled)) throw error;
+      if ((error is EvaluationCancelled)) throw error;
       if (recomputeError != null) throw recomputeError;
       throw error;
     }
@@ -1742,7 +1742,7 @@ class Document implements Observable {
       if (result.kind != named.kind) throw new ParametricError("expression for "
         + named.name + " produces " + result.kind + ", expected " + named.kind);
       if (named.kind == ParameterKind.Count && result.value
-        != Std.int(result.value)) throw new ParametricError("count expression must produce an integer: " + named.name);
+        != result.value.toInt()) throw new ParametricError("count expression must produce an integer: " + named.name);
     }
     visiting.remove(named.name);
     cached.set(named.name, result);

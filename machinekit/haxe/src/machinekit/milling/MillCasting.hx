@@ -52,7 +52,7 @@ class MillCasting extends MachineComponent {
   public static inline var SLOT_SPACING:Float = 40;
 
   public function new(kind:MillCastingKind, ?bosses:Array<ColumnBoss>) {
-    super('MILL-${Std.string(kind).toUpperCase()}', 'Bench mill ${Std.string(kind).toLowerCase()}', "cast iron");
+    super('MILL-${("" + kind).toUpperCase()}', 'Bench mill ${("" + kind).toLowerCase()}', "cast iron");
     if (bosses != null && bosses.length > 0 && kind != Column) throw "Only the column carries cast-in bosses";
     this.bosses = bosses == null ? [] : bosses.copy();
     this.kind = kind;
@@ -449,7 +449,7 @@ class MillCasting extends MachineComponent {
   }
 
   override public function values():ComponentValues {
-    var out = new ComponentValues().setToken("kind", Std.string(kind)).setToken("material", materialSpec());
+    var out = new ComponentValues().setToken("kind", '$kind').setToken("material", materialSpec());
     if (bosses.length == 0) out.setUnset("bosses");
     else out.setToken("bosses", materia.project.CanonicalJson.write(bosses));
     return out;

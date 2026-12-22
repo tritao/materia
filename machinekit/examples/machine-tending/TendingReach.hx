@@ -269,7 +269,7 @@ class TendingReach {
     previous.trays[0].width += 1;
     try study(inputs.cell,
       TendingCyclePlan.bearingBlocks(), previous.armPlacement, previous, inputs, true) catch (error:Dynamic) {
-      if (!Std.isOfType(error, ReachProfileComplete)) throw error;
+      if (!(error is ReachProfileComplete)) throw error;
       memory("setup probe complete");
       return;
     }
@@ -541,7 +541,7 @@ class TendingReach {
           if (hull == null) throw 'Tray sizing lost the hull for ${occurrence.id}';
           var pose = AssemblyFrames.compose(placement, state.worldPose(occurrence.id));
           var minimumZ = Math.POSITIVE_INFINITY, projected = 0.0;
-          for (vertex in 0...Std.int(hull.length / 3)) {
+          for (vertex in 0...(hull.length / 3).toInt()) {
             var point = AssemblyFrames.transformPoint(pose, hull[3 * vertex], hull[3 * vertex + 1],
               hull[3 * vertex + 2]);
             minimumZ = Math.min(minimumZ, point.z);
@@ -782,7 +782,7 @@ class TendingReach {
         normal: new Vec3(face.normal.x, face.normal.y, face.normal.z)
       }
     ], [
-      for (i in 0...Std.int(stockHull.length / 3)) new Vec3(stockHull[3 * i],
+      for (i in 0...(stockHull.length / 3).toInt()) new Vec3(stockHull[3 * i],
         stockHull[3 * i + 1],
         stockHull[3 * i + 2])
     ], new Vec3(0, 0, 1),
@@ -806,7 +806,7 @@ class TendingReach {
       var rolled = graspFrame([graspWorld.x, graspWorld.y, graspWorld.z], graspWorld, yaw);
       var inStock = AssemblyFrames.inverse(AssemblyFrames.compose(AssemblyFrames.inverse(blank), rolled));
       var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
-      for (index in 0...Std.int(stockHull.length / 3)) {
+      for (index in 0...(stockHull.length / 3).toInt()) {
         var point = AssemblyFrames.transformPoint(inStock,
           stockHull[3 * index],
           stockHull[3 * index + 1],
@@ -823,7 +823,7 @@ class TendingReach {
     // +Z points into the stock, opposite the outward approach direction.
     var graspInverse = AssemblyFrames.inverse(graspLocal);
     var minimumAxial = Math.POSITIVE_INFINITY, maximumAxial = Math.NEGATIVE_INFINITY;
-    for (i in 0...Std.int(stockHull.length / 3)) {
+    for (i in 0...(stockHull.length / 3).toInt()) {
       var point = AssemblyFrames.transformPoint(graspInverse,
         stockHull[i * 3],
         stockHull[i * 3 + 1],
@@ -980,7 +980,7 @@ class TendingReach {
     var fixtureBack = Math.NEGATIVE_INFINITY, fixtureLow = Math.POSITIVE_INFINITY, fixtureHigh = Math.NEGATIVE_INFINITY;
     for (index in fixtureStart...environment.length) {
       var vertices = posedVertices(environment[index]);
-      for (point in 0...Std.int(vertices.length / 3)) {
+      for (point in 0...(vertices.length / 3).toInt()) {
         fixtureBack = Math.max(fixtureBack, vertices[3 * point + 1]);
         fixtureLow = Math.min(fixtureLow, vertices[3 * point + 2]);
         fixtureHigh = Math.max(fixtureHigh, vertices[3 * point + 2]);
@@ -990,7 +990,7 @@ class TendingReach {
     for (body in doorSweeps) {
       var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY, front = Math.POSITIVE_INFINITY;
       var vertices = posedVertices(body);
-      for (point in 0...Std.int(vertices.length / 3)) {
+      for (point in 0...(vertices.length / 3).toInt()) {
         front = Math.min(front, vertices[3 * point + 1]);
         low = Math.min(low, vertices[3 * point + 2]);
         high = Math.max(high, vertices[3 * point + 2]);
@@ -1066,7 +1066,7 @@ class TendingReach {
       if (holder == null) throw "Exchange envelope lost its physical gripper carrier";
       var payloadFrame = AssemblyFrames.compose(holder.offset, tcpLocal);
       var vertices:Array<Float> = [];
-      for (vertex in 0...Std.int(stockHull.length / 3)) {
+      for (vertex in 0...(stockHull.length / 3).toInt()) {
         var local = AssemblyFrames.transformPoint(graspInverse,
           stockHull[3 * vertex],
           stockHull[3 * vertex + 1],
@@ -1312,7 +1312,7 @@ class TendingReach {
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--max-placements=")) {
       var limit = Std.parseInt(argument.substr("--max-placements=".length));
       if (limit == null || limit < 1) throw "--max-placements needs a positive count";
-      placementLimit = Std.int(Math.min(placementLimit, limit));
+      placementLimit = Math.min(placementLimit, limit).toInt();
     }
     var searchCandidates = candidates.slice(0, placementLimit);
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--placement-index=")) {
@@ -2403,8 +2403,8 @@ class TendingReach {
         var failure = 'base X ${baseXOffset} mm / Y ${baseYOffset} mm at '
           + (failedAt == "ready" ? "ready pose" : failedAt) + ': $failedReason';
         // One failure per lateral base offset says why each column of candidates failed.
-        if (!reportedBaseX.exists(Std.string(baseXOffset))) {
-          reportedBaseX.set(Std.string(baseXOffset), true);
+        if (!reportedBaseX.exists('$baseXOffset')) {
+          reportedBaseX.set('$baseXOffset', true);
           failures.push(failure);
         }
       }
@@ -2441,7 +2441,7 @@ class TendingReach {
     var poses = arm.linkPoses(q, links);
     for (i in 0...moving.length) {
       var world = placement.compose(poses[i]).compose(moving[i].pose), hull = moving[i].vertices, r = world.rotation();
-      for (v in 0...Std.int(hull.length / 3)) {
+      for (v in 0...(hull.length / 3).toInt()) {
         var x = hull[3 * v], y = hull[3 * v + 1], z = hull[3 * v + 2];
         var tx = 2.0 * (r.y * z - r.z * y), ty = 2.0 * (r.z * x - r.x * z), tz = 2.0 * (r.x * y - r.y * x);
         if ((world.translation().y + (y + r.w * ty + r.z * tx - r.x * tz)) * 1000 > frontMm) return false;
@@ -2480,7 +2480,7 @@ class TendingReach {
         var poses = arm.linkPoses(q, links), outside = true;
         for (index in 0...moving.length) {
           var world = placement.compose(poses[index]).compose(moving[index].pose), hull = moving[index].vertices;
-          for (vertex in 0...Std.int(hull.length / 3)) {
+          for (vertex in 0...(hull.length / 3).toInt()) {
             var x = hull[3 * vertex], y = hull[3 * vertex + 1], z = hull[3 * vertex + 2], r = world.rotation();
             // Same operations as transformPoint().y without temporary vectors.
             var tx = 2.0 * (r.y * z - r.z * y), ty = 2.0 * (r.z * x - r.x * z), tz = 2.0 * (r.x * y - r.y * x);
@@ -2694,7 +2694,7 @@ class TendingReach {
         case _: throw "Envelope must be convex";
       };
       var original = vertices.copy();
-      for (i in 0...Std.int(original.length / 3)) {
+      for (i in 0...(original.length / 3).toInt()) {
         var point = AssemblyFrames.transformPoint(shift, original[3 * i], original[3 * i + 1], original[3 * i + 2]);
         vertices.push(point.x);
         vertices.push(point.y);
@@ -2813,7 +2813,7 @@ class TendingReach {
     try {
       var curve = new StructuredJointPathPlanner(arm).plan(path, request, true);
       for (q in curve.q) if (!withinMargins(arm, q)) return "Cartesian insertion loses joint or wrist margin";
-    } catch (error:Dynamic) return Std.string(error);
+    } catch (error:Dynamic) return '$error';
     return null;
   }
 

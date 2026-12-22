@@ -71,21 +71,20 @@ class DefinitionInput implements Observable {
 
   public function normalize(value:Dynamic, ?sourceUnit:String):Dynamic {
     if (isNumeric()) {
-      if (!Std.isOfType(value,
-        Int) && !Std.isOfType(value, Float)) throw new ParametricError("numeric input requires a number: " + name);
+      if (!(value is Int) && !(value is Float)) throw new ParametricError("numeric input requires a number: " + name);
       return UnitConversion.toCanonical(cast value, kind, sourceUnit == null ? unit : sourceUnit);
     }
     if (sourceUnit != null && sourceUnit != unit) throw new ParametricError("unit is not valid for input: " + name);
     switch kind {
       case TypedProperty.TypeBoolean:
-        if (!Std.isOfType(value, Bool)) throw new ParametricError("boolean input requires a bool: " + name);
+        if (!(value is Bool)) throw new ParametricError("boolean input requires a bool: " + name);
       case TypedProperty.TypeInteger:
-        if (!Std.isOfType(value, Int)) throw new ParametricError("integer input requires an integer: " + name);
+        if (!(value is Int)) throw new ParametricError("integer input requires an integer: " + name);
       case TypedProperty.TypeText:
-        if (!Std.isOfType(value, String)) throw new ParametricError("text input requires a string: " + name);
+        if (!(value is String)) throw new ParametricError("text input requires a string: " + name);
       case TypedProperty.TypeToken:
         var allowed = allowedValues;
-        if (!Std.isOfType(value, String) || allowed == null || allowed.indexOf(cast(value,
+        if (!(value is String) || allowed == null || allowed.indexOf(cast(value,
           String)) < 0) throw new ParametricError("token is outside allowed values: " + name);
     }
     return value;

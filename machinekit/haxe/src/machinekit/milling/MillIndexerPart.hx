@@ -130,7 +130,7 @@ class MillIndexerPart extends MachineComponent {
   /** The generic catalogue servo of the spec's power, standing for the unpublished vendor motor. */
   public function servo():machinekit.motion.ServoMotor {
     if (servoMotor == null) servoMotor =
-      machinekit.motion.ServoMotor.model('GENERIC-SERVO-${Std.int(spec.number("servoPower"))}W');
+      machinekit.motion.ServoMotor.model('GENERIC-SERVO-${spec.number("servoPower").toInt()}W');
     return servoMotor;
   }
 

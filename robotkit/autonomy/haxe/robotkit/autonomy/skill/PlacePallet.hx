@@ -119,7 +119,7 @@ class PlacePallet implements Skill {
         forks.command(liftHeightMeters, tiltRadians, spreadMeters);
         stage = WaitForReleaseConfirmation;
       } catch (error:Dynamic) {
-        lifecycle.fail(Std.string(error));
+        lifecycle.fail('$error');
       }
     case Cancelled:
       lifecycle.cancel();

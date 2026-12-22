@@ -52,10 +52,11 @@ class HeaterCartridge extends MachineComponent {
   public function new(designation:String = "CARTRIDGE-6x20-24V-40W") {
     var row = catalog().get(designation);
     super(designation,
-      'Heater cartridge, ${Std.string(Math.round(row.volts))} V, ${Std.string(Math.round(row.watts))} W',
+      'Heater cartridge, ${Math.round(row.volts)} V, ${Math.round(row.watts)} W',
       "steel");
     spec = row;
-    if (Std.isExactType(this, HeaterCartridge)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast HeaterCartridge:Class<HeaterCartridge>).isExactInstance(this))
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "power", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
   }
@@ -83,8 +84,8 @@ class HeaterCartridge extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    HeaterCartridge) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast HeaterCartridge:Class<HeaterCartridge>)
+    .isExactInstance(this) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());

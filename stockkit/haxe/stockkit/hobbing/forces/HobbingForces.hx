@@ -85,7 +85,7 @@ class HobbingForces {
       if (active[i].pass.end <= pass.start) active.splice(i, 1);
     }
     active.push(sample);
-    peakActiveWindows = Std.int(Math.max(peakActiveWindows, active.length));
+    peakActiveWindows = Math.max(peakActiveWindows, active.length).toInt();
     if (active.length > 4096) throw "force window budget exceeded";
     var force = 0.0, radial = 0.0, torque = 0.0, table = 0.0, power = 0.0;
     for (window in active) {

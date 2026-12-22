@@ -142,8 +142,8 @@ class HobberAssemblyTooling {
       r.category,
       r.id,
       r.description,
-      Std.string(r.quantity),
-      Std.string(r.unitPriceEur),
+      '${r.quantity}',
+      '${r.unitPriceEur}',
       r.basis,
       [for (s in declarations) if (s.tools.contains(r.id)) s.id].join("; ")
     ].map(csv).join(","));

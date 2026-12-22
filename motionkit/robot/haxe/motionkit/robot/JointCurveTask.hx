@@ -59,8 +59,7 @@ class JointCurveTask {
       || path.authoredGeometry != null || curve.s[0] != 0 || curve.end() != path.length()) return null;
     var allowed = path.primitives[0].startWaypoint().positionTolerance;
     for (primitive in path.primitives) {
-      if (!Std.isOfType(primitive,
-        motionkit.path.PoseLine) && !Std.isOfType(primitive, motionkit.path.PoseArc)) return null;
+      if (!(primitive is motionkit.path.PoseLine) && !(primitive is motionkit.path.PoseArc)) return null;
       if (primitive.startWaypoint().positionTolerance != allowed
         || primitive.endWaypoint().positionTolerance != allowed) return null;
     }
@@ -116,8 +115,7 @@ class JointCurveTask {
       }
       residual = Math.max(residual, Math.sqrt(sum));
     }
-    var curvature = Std.isOfType(primitive,
-      motionkit.path.PoseArc) ? Math.sqrt(rates.linearSecond[0] * rates.linearSecond[0]
+    var curvature = (primitive is motionkit.path.PoseArc) ? Math.sqrt(rates.linearSecond[0] * rates.linearSecond[0]
       + rates.linearSecond[1] * rates.linearSecond[1] + rates.linearSecond[2] * rates.linearSecond[2]) : 0.0;
     // Reserve endpoint-grid roundoff plus scale-dependent FK/Jacobian
     // arithmetic error. Large numerical scales fall back to dense checks.

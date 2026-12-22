@@ -66,7 +66,7 @@ class PolarPatternFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var copies:Array<Shape> = [];
-    var instanceCount = Std.int(count.value);
+    var instanceCount = count.value.toInt();
     var span = angularSpan.value;
     var fullCircle = Math.abs(Math.abs(span) - 2 * Math.PI) < 1e-10;
     var divisor = fullCircle ? instanceCount : (instanceCount > 1 ? instanceCount - 1 : 1);

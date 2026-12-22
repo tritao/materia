@@ -20,7 +20,7 @@ typedef CastingSegment = {
 /** Strict neutral records. The containing feature owns schema versioning. */
 class CastingProfileCodec {
   public static function snapshot(raw:Dynamic):Array<CastingSegment> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid casting profile";
+    if (!(raw is Array)) throw "Invalid casting profile";
     var rows:Array<Dynamic> = cast raw, result:Array<CastingSegment> = [];
     for (row in rows) {
       CastingFeatureCodec.fields(row, ["kind", "start", "end", "center", "sweep"]);

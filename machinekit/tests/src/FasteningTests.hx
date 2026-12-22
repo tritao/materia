@@ -145,7 +145,7 @@ class FasteningTests {
   static function hullContainsAt(hull:Array<Float>, x:Float, y:Float, z:Float):Bool {
     if (hull == null || hull.length % 3 != 0) return false;
     var points:Array<Vector> = [], lower = Math.POSITIVE_INFINITY, upper = Math.NEGATIVE_INFINITY;
-    for (index in 0...Std.int(hull.length / 3)) {
+    for (index in 0...(hull.length / 3).toInt()) {
       var px = hull[index * 3], py = hull[index * 3 + 1], pz = hull[index * 3 + 2];
       if (pz < lower) lower = pz;
       if (pz > upper) upper = pz;
@@ -196,7 +196,7 @@ class FasteningTests {
         Math.NEGATIVE_INFINITY,
         Math.NEGATIVE_INFINITY
       ];
-      for (i in 0...Std.int(hull.length / 3)) for (axis in 0...3) {
+      for (i in 0...(hull.length / 3).toInt()) for (axis in 0...3) {
         bounds[axis] = Math.min(bounds[axis], hull[i * 3 + axis]);
         bounds[axis + 3] = Math.max(bounds[axis + 3], hull[i * 3 + axis]);
       }

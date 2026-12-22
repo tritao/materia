@@ -78,13 +78,12 @@ class CoreXyPlotterChecks {
       != plotter.components().length) throw "CoreXY plotter preview has the wrong number of occurrences";
     for (part in scene.parts) if (part.volume == null
       || part.volume <= 0 || part.inertia == null) throw 'CoreXY plotter part "${part.id}" has no mass properties';
-    var prismatic = [for (joint in definition.joints) if (Std.string(joint.type) == "prismatic") joint.id];
+    var prismatic = [for (joint in definition.joints) if ('${joint.type}' == "prismatic") joint.id];
     if (prismatic.join(",") != "y,x") throw 'CoreXY plotter should have prismatic joints y, x, got $prismatic';
-    var turning = [for (joint in definition.joints) if (Std.string(joint.type) == "continuous") joint.id];
+    var turning = [for (joint in definition.joints) if ('${joint.type}' == "continuous") joint.id];
     if (turning.length
       != TERMS.length) throw 'CoreXY plotter should have ${TERMS.length} turning pulleys, got $turning';
-    var motors = [for (entry in plotter.components()) if (Std.isOfType(entry.component,
-      machinekit.motion.NemaStepper)) entry.id];
+    var motors = [for (entry in plotter.components()) if ((entry.component is machinekit.motion.NemaStepper)) entry.id];
     if (motors.join(",") != "motorA,motorB") throw 'CoreXY plotter should have motors A and B, got $motors';
 
     // Every pulley follows its belt: one coupling per axis it sees, of the pulley's pitch radius.

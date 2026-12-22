@@ -57,7 +57,7 @@ class SocketSetScrew extends MachineComponent {
     // Preferred nominal lengths in the cited ISO 4026 manufacturer table.
     if ([2.0, 2.5, 3, 4, 5, 6, 8, 10, 12,
       16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80].indexOf(length) < 0) throw "Unsupported ISO 4026 nominal length";
-    socketSize = switch Std.int(diameter) {
+    socketSize = switch diameter.toInt() {
       case 3:
         1.5;
       case 4:

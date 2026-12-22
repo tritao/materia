@@ -254,7 +254,7 @@ class WayCoverTests {
     // A box cover is refused where it cannot fold into the space, with the numbers.
     var thrown = false;
     try new WayCoverPlan(WayCoverCatalog.get("TELESCOPIC-SS-150"), 60, 25, 250, 60,
-      WayCoverPlan.boxCover()) catch (e:Dynamic) thrown = Std.string(e).indexOf("only 60") >= 0;
+      WayCoverPlan.boxCover()) catch (e:Dynamic) thrown = '$e'.indexOf("only 60") >= 0;
     check(thrown, "a telescopic box cover that cannot fold into 60 mm is refused");
   }
 
@@ -265,7 +265,7 @@ class WayCoverTests {
     check(plan.body * 8 >= 420 - 2 * 3 - 1e-9, "the folds extend as far as the stroke needs: " + plan.folds);
     var thrown = false;
     try new WayCoverPlan(WayCoverCatalog.get("BELLOWS-PU-6x8"), 40, 40, 3000,
-      60) catch (e:Dynamic) thrown = Std.string(e).indexOf("only 60") >= 0;
+      60) catch (e:Dynamic) thrown = '$e'.indexOf("only 60") >= 0;
     check(thrown, "a cover that cannot fold into the space at the end stop is refused, with the numbers");
   }
 

@@ -65,7 +65,7 @@ class Carriage extends MachineComponent {
     this.railMountY = railMountY == null ? 0 : railMountY;
     this.hasRailMount = railMountY != null;
     this.nut = nut;
-    if (Std.isExactType(this, Carriage))
+    if ((cast Carriage:Class<Carriage>).isExactInstance(this))
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("bore", Axis, AssemblyFrames.axial(0, 0, length / 2));
@@ -92,7 +92,7 @@ class Carriage extends MachineComponent {
         nut.boltCircleDiameter
       ]
         .map(machinekit.component.ComponentNumberKey.encode).join(":"),
-      Std.string(nut.boltCount), nut.mountScrew, Std.string(fit),
+      '${nut.boltCount}', nut.mountScrew, '$fit',
       railY == null ? "absent" : machinekit.component.ComponentNumberKey.encode(railY)
     ]);
     return machinekit.component.PartNumbers.geometry("CARRIAGE", "LEAD-SCREW", key);
@@ -129,8 +129,8 @@ class Carriage extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    Carriage) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast Carriage:Class<Carriage>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues {
     var values = ComponentRecipeSupport.threadValues(nut.thread);
@@ -138,7 +138,7 @@ class Carriage extends MachineComponent {
       length).setNumber("guideSpacing",
       guideSpacing).setNumber("guideSeatDiameter",
       guideSeatDiameter).setToken("guideSeatFit",
-      Std.string(guideSeatFit)).setBoolean("hasRailMount",
+      '$guideSeatFit').setBoolean("hasRailMount",
       hasRailMount).setNumber("railMountY",
       railMountY).setInteger("nutBoltCount",
       nut.boltCount);

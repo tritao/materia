@@ -81,7 +81,7 @@ class PackedTimingBeltMesh {
     // GeometryData requires an exact-sized index stream. Reuse it while the seam topology is unchanged.
     if (indices.length != indexCount * 4) {
       indices = Bytes.alloc(indexCount * 4);
-      for (quad in 0...Std.int(vertexCount / 4)) for (corner in 0...6) {
+      for (quad in 0...(vertexCount / 4).toInt()) for (corner in 0...6) {
         var offset = switch corner {
           case 0, 3:
             0;

@@ -78,7 +78,7 @@ class InsertHoleCodec {
   }
 
   public static function snapshot(raw:Dynamic):Array<InsertHole> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid insert hole list";
+    if (!(raw is Array)) throw "Invalid insert hole list";
     var normalized:Dynamic = CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(raw)),
       rows:Array<Dynamic> = cast normalized;
     if (rows.length > 256) throw "Too many insert holes";
@@ -210,7 +210,7 @@ class InsertHoleCodec {
       var value:Float = Reflect.field(result, name);
       if (!Math.isFinite(value) || value <= 0) throw "Invalid insert hole limit: " + name;
     }
-    if (!Std.isOfType(raw.overrides, Array)) throw "Invalid insert hole limit overrides";
+    if (!(raw.overrides is Array)) throw "Invalid insert hole limit overrides";
     var rows:Array<Dynamic> = cast raw.overrides, seen = new Map<String, Bool>();
     for (row in rows) {
       CastingFeatureCodec.fields(row, ["name", "value"]);

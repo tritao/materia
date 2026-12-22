@@ -16,7 +16,7 @@ class MeshMassProperties {
     var volume = 0.0;
     var first = [0.0, 0.0, 0.0];
     var second = [for (_ in 0...9) 0.0];
-    for (triangle in 0...Std.int(indices.length / 12)) {
+    for (triangle in 0...(indices.length / 12).toInt()) {
       var points:Array<Array<Float>> = [];
       for (corner in 0...3) {
         var index = indices.getInt32(triangle * 12 + corner * 4);

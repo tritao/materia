@@ -59,7 +59,7 @@ class SketchPicker {
     var lines = geometry.polylines(Math.max(pixel * 0.25, 1e-9));
     for (index in 0...geometry.entityIds.length) {
       var line = lines[index];
-      var inside = 0, count = Std.int(line.length / 2), touches = false;
+      var inside = 0, count = (line.length / 2).toInt(), touches = false;
       for (k in 0...count) {
         var px = line[2 * k], py = line[2 * k + 1];
         if (px >= left && px <= right && py >= bottom && py <= top)

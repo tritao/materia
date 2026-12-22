@@ -86,7 +86,7 @@ class DraftGeometryTests {
       try {
         var oblique = machinekit.tooling.SweptRemoval.sweep(rounded, new Vector(100, 0, 100));
         oblique.close();
-      } catch (error:Dynamic) failure = Std.string(error);
+      } catch (error:Dynamic) failure = '$error';
       check(failure.indexOf("Boundary face ") == 0 && failure.indexOf("Unsupported removal boundary surface") > 0,
         "unimplemented oblique cone sweeps remain explicit: " + failure);
       return rounded;
@@ -115,7 +115,7 @@ class DraftGeometryTests {
         "twisted bilinear patches cannot be classified as planes from corner normals");
       var failure = "";
       try scope.own(machinekit.tooling.SweptRemoval.sweep(twisted,
-        new Vector(0, 0, 100))) catch (error:Dynamic) failure = Std.string(error);
+        new Vector(0, 0, 100))) catch (error:Dynamic) failure = '$error';
       check(failure.indexOf("Unsupported removal boundary surface") >= 0,
         "unsupported curved sweep still rejects a twisted loft");
       return twisted;

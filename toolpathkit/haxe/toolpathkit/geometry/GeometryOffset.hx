@@ -115,7 +115,7 @@ class GeometryOffset {
           for (i in 0...count) if (segmentDistance(start, end,
             points[i], points[(i + 1) % count]) < radius - 1e-8) throw "CAM profile offset gouges a nonadjacent edge";
         case Arc(_, _, _, sweep):
-          var samples = Std.int(Math.max(32, Math.ceil(Math.abs(sweep) * 128.0)));
+          var samples = Math.max(32, Math.ceil(Math.abs(sweep) * 128.0)).toInt();
           for (sample in 0...(samples + 1)) {
             // Preserve the exact endpoint; multiply/divide can round past it.
             var point = GeometryTools.pointAt(geometry, sample == samples ? length : length * sample / samples);

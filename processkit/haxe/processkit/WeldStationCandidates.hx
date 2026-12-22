@@ -37,7 +37,7 @@ class WeldStationCandidates {
       var site = sites[siteIndex];
       var armMap = site.pose.compose(new Pose2(chassis_T_arm.x, chassis_T_arm.y));
       var armWork = armMap.relativeTo(map_T_work);
-      var position = Std.int(siteIndex / radialSteps);
+      var position = (siteIndex / radialSteps).toInt();
       var radial = siteIndex % radialSteps;
       for (heading in 0...headingSamples) {
         var yaw = 2 * Math.PI * heading / headingSamples;

@@ -108,8 +108,8 @@ class Gearbox extends MachineComponent {
       : "-" + materia.project.MaterialLibrary.fromSpec(v.token("material")).toUpperCase()))
       .procured(_ -> Buy(null, null, null)).requiringInputs(["ratio", "diameter", "length", "bore"], ["efficiency"]));
   }
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    Gearbox) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast Gearbox:Class<Gearbox>)
+    .isExactInstance(this) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setNumber("ratio",
     ratio).setNumber("efficiency",
     efficiency).setNumber("diameter",

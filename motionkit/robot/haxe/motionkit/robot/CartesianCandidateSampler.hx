@@ -73,8 +73,8 @@ class CartesianCandidateSampler {
   public static function compactLengths(count:Int, joints:Int, externals:Int):{joints:Int, coordinates:Int} {
     if (count < 0
       || joints < 1 || joints > 64 || externals < 0 || externals > joints
-      || count > Std.int(268435456 / Math.max(joints * 8,
-      (externals + 5) * 4)))
+      || count > (268435456 / Math.max(joints * 8,
+      (externals + 5) * 4)).toInt())
       throw "Native candidate layer exceeds compact FFI array dimensions; streaming sampling is required";
     return {joints: count * joints, coordinates: count * (externals + 5)};
   }

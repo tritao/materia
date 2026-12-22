@@ -25,7 +25,7 @@ class PresentationTests {
     for (id in ids) {
       var item = frame.poses.get(id);
       if (item == null) throw "Missing pose";
-      values.push(id + ":" + item.x + ":" + item.y + ":" + item.z + ":" + Std.string(frame.visibility.get(id)));
+      values.push(id + ":" + item.x + ":" + item.y + ":" + item.z + ":" + '${frame.visibility.get(id)}');
     }
     return values.join("|") + ":" + frame.highlight.join(",") + ":" + frame.evidence;
   }

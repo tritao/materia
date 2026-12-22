@@ -144,7 +144,7 @@ class SketchSpline {
 	*/
   public static function nearest(xs:Array<Float>, ys:Array<Float>, p:Int, px:Float, py:Float, hint:Float = -1):Float {
     var n = xs.length, knotList = knots(n, p);
-    var samples = Std.int(Math.max(16, 8 * n));
+    var samples = Math.max(16, 8 * n).toInt();
     var best = 0.0, bestDistance = 1e300;
     var consider = function(u:Float):Void {
       var at = point(xs, ys, p, u);
@@ -236,7 +236,7 @@ class SketchSpline {
       var d = tangent(xs, ys, p, u);
       return d[0] * uy - d[1] * ux;
     };
-    var samples = Std.int(Math.max(32, 16 * n));
+    var samples = Math.max(32, 16 * n).toInt();
     var best = 0.0, bestMiss = 1e300;
     var previous = slope(0);
     for (i in 0...samples + 1) {

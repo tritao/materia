@@ -262,7 +262,7 @@ class MillZAxisChecks {
     check(MillZCarriage.nutModel(compactZ.nut) == "SFU2005"
       && cast(compactZ.drive, MillScrewDrive).drive.endProfile == "BK15",
       "default Z drive is the SFU2005 / BK15 set");
-    check(Std.isOfType(compactZ.spindle, MillBeltSpindle), "default spindle package is the belt-driven BT30");
+    check((compactZ.spindle is MillBeltSpindle), "default spindle package is the belt-driven BT30");
     near(compact.headBottom - compact.gaugeZ,
       compact.spindle.seat(), "head sits the package seat above the gauge line");
     var explicit = new MillCapacityLayout(400,

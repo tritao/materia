@@ -251,9 +251,9 @@ class WorldCoreAndRecordingTests {
     world.attach(robot);
     var command = RobotCommand.JointTargets([robotkit.core.JointTarget.position(3, 1.25)], Int64.ofInt(99));
     world.submit("arm", command);
-    equal(Std.string(robot.lastCommand), Std.string(command), "command forwarded to selected robot");
+    equal('${robot.lastCommand}', '$command', "command forwarded to selected robot");
     world.stop("arm", StopMode.Emergency);
-    equal(Std.string(robot.lastStop), Std.string(StopMode.Emergency), "stop forwarded to selected robot");
+    equal('${robot.lastStop}', '${StopMode.Emergency}', "stop forwarded to selected robot");
     world.resetSafety("arm");
     equal(robot.resetCount, 1, "safety reset acknowledgement forwarded to selected robot");
     throws(() -> world.attach(new FakeRobot("arm")), "duplicate logical ID rejected");
@@ -396,11 +396,11 @@ class WorldCoreAndRecordingTests {
       case JointTargets(targets, _):
         equal(targets.length, 3, "recording owns the full command batch");
         equal(targets[0].target, 0.4, "recording copies immutable target values");
-        equal(Std.string(targets[1].mode),
-          Std.string(robotkit.core.JointTargetMode.Velocity),
+        equal('${targets[1].mode}',
+          '${robotkit.core.JointTargetMode.Velocity}',
           "recording preserves velocity interpretation");
-        equal(Std.string(targets[2].mode),
-          Std.string(robotkit.core.JointTargetMode.Effort),
+        equal('${targets[2].mode}',
+          '${robotkit.core.JointTargetMode.Effort}',
           "recording preserves effort interpretation");
       case _:
         check(false, "recording retains a joint target batch");
@@ -410,8 +410,8 @@ class WorldCoreAndRecordingTests {
     switch decoded.event {
       case Command(JointTargets(targets, _)):
         equal(targets.length, 3, "recording codec round-trips every target in a batch");
-        equal(Std.string(targets[0].mode),
-          Std.string(robotkit.core.JointTargetMode.Position),
+        equal('${targets[0].mode}',
+          '${robotkit.core.JointTargetMode.Position}',
           "recording codec preserves position mode");
         equal(targets[1].target, -0.25, "recording codec preserves velocity values");
         equal(targets[2].target, 3.5, "recording codec preserves effort values");
@@ -428,8 +428,8 @@ class WorldCoreAndRecordingTests {
     switch replay.generatedCommands.commands[0] {
       case JointTargets(targets, _):
         equal(targets.length, 2, "replay captures generated commands as one batch");
-        equal(Std.string(targets[1].mode),
-          Std.string(robotkit.core.JointTargetMode.Velocity),
+        equal('${targets[1].mode}',
+          '${robotkit.core.JointTargetMode.Velocity}',
           "replay preserves generated target modes");
       case _:
         check(false, "replay generated command keeps batch form");
@@ -476,13 +476,13 @@ class WorldCoreAndRecordingTests {
     corruptSensor.mountPosition = [0.0, 0.0];
     var decodeError = "";
     try robotkit.recording.RobotRecordingCodec.readSensor(corruptSensor) catch (error:Dynamic) decodeError =
-      Std.string(error);
+      '$error';
     check(decodeError.indexOf("mount dimensions") >= 0, "recorded sensor mount position requires three finite values");
     corruptSensor.mountPosition = [0.0, 0.0, 0.0];
     corruptSensor.mountRotation = [0.0, 0.0, 0.0, 2.0];
     decodeError = "";
     try robotkit.recording.RobotRecordingCodec.readSensor(corruptSensor) catch (error:Dynamic) decodeError =
-      Std.string(error);
+      '$error';
     check(decodeError.indexOf("unit quaternion") >= 0, "recorded sensor mount rotation requires unit length");
     var first = new RobotSnapshot("robot-a",
       Int64.parseString("9007199254740995"),
@@ -501,7 +501,7 @@ class WorldCoreAndRecordingTests {
     corruptSnapshot.positions = [Math.sqrt(-1.0)];
     decodeError = "";
     try robotkit.recording.RobotRecordingCodec.readSnapshot(corruptSnapshot) catch (error:Dynamic) decodeError =
-      Std.string(error);
+      '$error';
     check(decodeError.indexOf("not finite") >= 0, "recorded snapshot rejects non-finite joint values");
     var second = new RobotSnapshot("robot-b",
       Int64.ofInt(3),
@@ -545,13 +545,13 @@ class WorldCoreAndRecordingTests {
     if (!std.fs.Files.metadata(v5Path).isOk()) v5Path = std.fs.Files.workingDirectory().toString()
       + "/fixtures/recording-v5.mcap";
     var v5Error = "";
-    try McapRecordingReader.load(v5Path) catch (error:Dynamic) v5Error = Std.string(error);
+    try McapRecordingReader.load(v5Path) catch (error:Dynamic) v5Error = '$error';
     check(v5Error.indexOf("schema version is not 9") >= 0, "Haxe reader rejects a pre-v7 MCAP file");
     var fixtureRoot = v5Path.substr(0, v5Path.lastIndexOf("/") + 1);
     var mismatchPath = fixtureRoot + "recording-schema-mismatch.mcap";
     var mismatch = new McapRecordingReader(mismatchPath, null, true);
     var schemaError = "";
-    try mismatch.next() catch (error:Dynamic) schemaError = Std.string(error);
+    try mismatch.next() catch (error:Dynamic) schemaError = '$error';
     mismatch.close();
     check(schemaError.indexOf("schema mismatch") >= 0, "strict Haxe reader rejects an embedded schema mismatch");
     mismatch = new McapRecordingReader(mismatchPath);
@@ -569,8 +569,8 @@ class WorldCoreAndRecordingTests {
     switch loaded.commands[0] {
       case JointTargets(targets, expiry):
         equal(targets.length, 3, "MCAP preserves batched target count");
-        equal(Std.string(targets[1].mode),
-          Std.string(robotkit.core.JointTargetMode.Velocity),
+        equal('${targets[1].mode}',
+          '${robotkit.core.JointTargetMode.Velocity}',
           "MCAP preserves velocity mode");
         equal(targets[2].target, 3.5, "MCAP preserves effort target value");
         equal(expiry, Int64.parseString("9223372036854775003"), "MCAP preserves command deadline integer");

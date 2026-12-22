@@ -67,7 +67,7 @@ class SourcingPlan {
       if (selected != null && selected.unitPriceMinor != null) {
         var estimate:Float = 1.0 * item.quantity.value * selected.unitPriceMinor;
         if (estimate > 2147483647 || estimate < 0) throw "Sourcing estimate exceeds integer range";
-        cost = Std.int(estimate);
+        cost = estimate.toInt();
       }
       result.push({
         requirement: item,

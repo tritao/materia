@@ -521,7 +521,7 @@ class TimingBelt extends MachineComponent {
       number(pitch),
       number(width),
       number(thickness),
-      Std.string(teeth),
+      '$teeth',
       number(statedCordRigidity),
       number(statedDampingRatio)
     ];
@@ -618,7 +618,7 @@ class TimingBelt extends MachineComponent {
   override public function values():ComponentValues {
     var layout = pair;
     if (layout == null) throw 'Belt "$designation" has no recipe values';
-    return new ComponentValues().setToken("profile", Std.string(beltProfile)).setInteger("driverTeeth",
+    return new ComponentValues().setToken("profile", '$beltProfile').setInteger("driverTeeth",
       layout.driverTeeth).setInteger("idlerTeeth",
       layout.idlerTeeth).setNumber("centreDistance",
       layout.centreDistance).setNumber("width",

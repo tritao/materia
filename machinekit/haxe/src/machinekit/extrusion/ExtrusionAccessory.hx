@@ -202,7 +202,7 @@ class ExtrusionAccessory extends MachineComponent {
     var values = new ComponentValues().setToken("material", materialSpec());
     return switch kind {
       case "nut": values.setToken("series", series.id).setToken("thread", thread);
-      case "bracket": values.setToken("series", series.id).setToken("width", Std.string(units));
+      case "bracket": values.setToken("series", series.id).setToken("width", '$units');
       default: values.setToken("profile", profile);
     };
   }

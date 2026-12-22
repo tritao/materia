@@ -49,7 +49,7 @@ class ThreadSurface {
 
   public var vertexCount(get, never):Int;
 
-  function get_vertexCount():Int return Std.int(positions.length / 3);
+  function get_vertexCount():Int return (positions.length / 3).toInt();
 
   /** A stable texture phase per face name, so neighbouring threads do not line up. */
   public static function phase(name:String):Float {
@@ -78,7 +78,7 @@ class ThreadSurface {
     var phaseOffset = phase(faceName);
     var starts = spec.starts;
     var hand = spec.hand == LeftHand ? -1 : 1;
-    for (triangle in 0...Std.int(faceTriangles.length / 3)) {
+    for (triangle in 0...(faceTriangles.length / 3).toInt()) {
       var polygon:Array<ThreadVertex> = [];
       for (corner in 0...3) {
         var index = faceTriangles[triangle * 3 + corner];

@@ -6,7 +6,7 @@ import sourcing.SupplierOffer;
 /** Tray proposal BOM through the normal BOM/sourcing overlay; not added to the installed machine twice. */
 class HobberTrayBom {
   static function csv(value:Dynamic):String {
-    var s = value == null ? "" : Std.string(value);
+    var s = value == null ? "" : '$value';
     return '"' + s.split('"').join('""') + '"';
   }
   public static function main():Void {
@@ -114,13 +114,13 @@ class HobberTrayBom {
       table.push([for (v in [
         item.partNumber,
         item.description,
-        Std.string(item.quantity.value),
-        Std.string(notes.unit),
+        '${item.quantity.value}',
+        '${notes.unit}',
         materials.get(item.partNumber),
         row.status,
         [for (o in row.offers) o.supplierId + ":" + o.supplierSku].join(" | "),
         [for (o in row.offers) o.productUrl].join(" | "),
-        Std.string(notes.status)
+        '${notes.status}'
       ]) csv(v)].join(","));
     }
     std.fs.Files.writeText(out + "/tray-bom.csv", table.join("\n") + "\n").unwrap();

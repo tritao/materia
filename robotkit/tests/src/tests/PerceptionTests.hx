@@ -61,7 +61,7 @@ class PerceptionTests {
     var trueOffset = 0.02;
     for (i in 0...80) {
       var x = -1.0 + (i % 10) * (2.0 / 9.0);
-      var y = -1.0 + Std.int(i / 10) * (2.0 / 4.0);
+      var y = -1.0 + (i / 10).toInt() * (2.0 / 4.0);
       var z = trueOffset + (rng.next() - 0.5) * 0.002;
       points.push(new Vec3(x, y, z));
     }

@@ -97,7 +97,7 @@ class EndEffectorSetTests {
 
   static function fails(action:() -> Void, fragment:String):Void {
     try action() catch (e:Dynamic) {
-      if (Std.string(e).indexOf(fragment) < 0) throw 'Expected "$fragment", got $e';
+      if ('$e'.indexOf(fragment) < 0) throw 'Expected "$fragment", got $e';
       return;
     }
     throw 'Expected failure containing "$fragment"';

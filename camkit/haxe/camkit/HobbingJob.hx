@@ -148,7 +148,7 @@ class HobbingJob {
       ops.push(FeedPerRevolution(s.tableJoint, s.zAxis, LengthUnit.mmToMetres(s.feedPerRevolution), span));
       var stations = [pass.zStart];
       if (s.crown > 0) {
-        var segments = Std.int(Math.max(2, Math.ceil(Math.sqrt(2 * s.crown / s.crownChordTolerance))));
+        var segments = Math.max(2, Math.ceil(Math.sqrt(2 * s.crown / s.crownChordTolerance))).toInt();
         if (segments > 10000) throw "Crown chord tolerance needs too many segments";
         for (j in 0...segments + 1) stations.push(s.faceBottom + spec.faceWidth * j / segments);
       }

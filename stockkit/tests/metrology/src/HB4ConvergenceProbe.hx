@@ -183,7 +183,7 @@ class HB4ConvergenceProbe {
       save(Object(JsonObject.of([
         new JsonField("phase", Text("result")),
         new JsonField("converged", Bool(false)),
-        new JsonField("error", Text(Std.string(error))),
+        new JsonField("error", Text('$error')),
         new JsonField("seconds", Number(std.time.Clock.unixTime() - began))
       ])));
       dispose(stocks, sweep);

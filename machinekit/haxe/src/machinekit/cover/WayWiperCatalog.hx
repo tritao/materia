@@ -78,7 +78,7 @@ class WayWiperCatalog {
       procurement: Buy(null, null, null), maturity: "Assumed",
       requirements: [
         ProcurementCodec.choice("profile", row.profile),
-        ProcurementCodec.choice("kind", Std.string(row.kind))
+        ProcurementCodec.choice("kind", '${row.kind}')
       ]
     };
   }

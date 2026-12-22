@@ -58,7 +58,7 @@ private class WeldRunSearch {
         for (value in end) if (!Math.isFinite(value)) throw "Checker returned a nonfinite joint posture";
         end = end.copy();
       } catch (error:Dynamic) {
-        if (reasons.length < 8) reasons.push('segments $from..$to: ${Std.string(error)}');
+        if (reasons.length < 8) reasons.push('segments $from..$to: ${error}');
         continue;
       }
       var part = new CheckedWeldRun(from, to, end);

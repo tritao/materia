@@ -181,7 +181,7 @@ class HomingTests {
     cycle.start();
     driver.failStop = true;
     var cancelError:Null<String> = null;
-    try cycle.cancel() catch (error:Dynamic) cancelError = Std.string(error);
+    try cycle.cancel() catch (error:Dynamic) cancelError = '$error';
     check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0
       && cancelError != null && cancelError.indexOf("stop failed") >= 0
       && cycle.fault != null && cycle.fault.indexOf("stop failed") >= 0,
@@ -195,7 +195,7 @@ class HomingTests {
     driver.omitCapture = true;
     driver.next(-0.002, true, true, 2, 1);
     var updateError:Null<String> = null;
-    try cycle.update(0.01) catch (error:Dynamic) updateError = Std.string(error);
+    try cycle.update(0.01) catch (error:Dynamic) updateError = '$error';
     check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0
       && updateError != null && updateError.indexOf("stop failed") >= 0
       && cycle.fault != null && cycle.fault.indexOf("stop failed") >= 0,

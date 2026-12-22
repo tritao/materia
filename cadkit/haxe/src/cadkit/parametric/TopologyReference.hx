@@ -203,7 +203,7 @@ class TopologyReference {
               for (index in 1...selected.length) selected[index].close();
             }
           } catch (error:Dynamic) {
-            if (Std.isOfType(error, ParametricError)) {
+            if ((error is ParametricError)) {
               var parametric:ParametricError = cast error;
               nextAmbiguous = parametric.referenceState == ReferenceState.Ambiguous;
             } else {

@@ -188,7 +188,7 @@ class HumanWalker {
     var delta = wrap(target - heading);
     var clip = delta > 0.0 ? turnLeft : turnRight;
     if (clip == null) return;
-    var steps = Std.int(Math.min(2.0, Math.floor(Math.abs(delta) / Math.abs(clip.angle) + 0.33)));
+    var steps = Math.min(2.0, Math.floor(Math.abs(delta) / Math.abs(clip.angle) + 0.33)).toInt();
     if (steps < 1) return;
     turnsLeft = steps;
     turnSign = delta > 0.0 ? 1.0 : -1.0;

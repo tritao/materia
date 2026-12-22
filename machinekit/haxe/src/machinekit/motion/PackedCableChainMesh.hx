@@ -48,10 +48,10 @@ class PackedCableChainMesh {
       var end = (count - 1) * 8;
       quad(end + k, end + (k + 1) % 4, end + (k + 1) % 4 + 4, end + k + 4);
     }
-    indexCount = Std.int(vertexCount / 4) * 6;
+    indexCount = (vertexCount / 4).toInt() * 6;
     if (indices.length != indexCount * 4) {
       indices = Bytes.alloc(indexCount * 4);
-      for (q in 0...Std.int(vertexCount / 4)) for (k in 0...6) indices.setInt32((q * 6 + k) * 4,
+      for (q in 0...(vertexCount / 4).toInt()) for (k in 0...6) indices.setInt32((q * 6 + k) * 4,
         q * 4 + ([0, 1, 2, 0, 2, 3][k]));
     }
   }

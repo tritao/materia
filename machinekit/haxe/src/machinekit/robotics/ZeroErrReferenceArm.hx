@@ -79,21 +79,21 @@ class ZeroErrReferenceArm extends MachineAssembly {
         var records:Array<Dynamic> =
           cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(preparedPath).unwrap());
         for (r in records) {
-          var asset = Std.string(r.asset), index = Std.int(r.solid), key = asset + '-solid$index';
+          var asset = '${r.asset}', index = (cast r.solid:Float).toInt(), key = asset + '-solid$index';
           var original = [for (a in layout.assets) if (a.id == asset) a];
-          if (original.length != 1 || original[0].sha256 != Std.string(r.sourceSha256)
+          if (original.length != 1 || original[0].sha256 != '${r.sourceSha256}'
             || index < 0 || index >= original[0].solidCount || shapes.exists(key)
             || r.boundsDeltaMm > 0.02 || r.volumeChangeFraction > 0.001) throw "Unreviewed supplier CAD repair";
           var path = vendorDirectory + "/" + key + ".STEP";
-          if (fileDigest(path) != Std.string(r.sha256)) throw "Derived supplier CAD changed";
+          if (fileDigest(path) != '${r.sha256}') throw "Derived supplier CAD changed";
           var shape:Shape;
           if (original[0].partitionOutputSpigot) {
             if (index != original[0].partitionSolid || r.partitionZ != 0
               || r.partitionDifferenceSolids != 0) throw "Missing or changed output-spigot datum partition";
             var statorPath = vendorDirectory + "/" + key + "-stator.STEP";
             var rotorPath = vendorDirectory + "/" + key + "-rotor.STEP";
-            if (fileDigest(statorPath) != Std.string(r.statorSha256)
-              || fileDigest(rotorPath) != Std.string(r.rotorSha256)) throw "Derived output-spigot partition changed";
+            if (fileDigest(statorPath) != '${r.statorSha256}'
+              || fileDigest(rotorPath) != '${r.rotorSha256}') throw "Derived output-spigot partition changed";
             shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(statorPath));
             shapes.set(asset + "-spigot", machinekit.cache.Parallel.serialized(() -> Shape.importStep(rotorPath)));
           } else shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
@@ -106,7 +106,7 @@ class ZeroErrReferenceArm extends MachineAssembly {
         var records:Array<Dynamic> =
           cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(derivedPath).unwrap());
         for (record in records) {
-          var asset = Std.string(record.asset);
+          var asset = '${record.asset}';
           var originals = [for (a in layout.assets) if (a.id == asset) a];
           if (originals.length != 1 || originals[0].shortenMm != 189
             || originals[0].sha256 != record.sourceSha256 || record.removedMm != 189 || record.nearCutY != -130
@@ -200,11 +200,11 @@ class ZeroErrReferenceArm extends MachineAssembly {
     var assets:Array<ZeroErrAsset> = [];
     var rawAssets:Array<Dynamic> = value.assets;
     for (a in rawAssets) assets.push({
-      id: Std.string(a.id),
-      sha256: Std.string(a.sha256),
-      solidCount: Std.int(a.solidCount),
+      id: '${a.id}',
+      sha256: '${a.sha256}',
+      solidCount: (cast a.solidCount: Float).toInt(),
       shortenMm: a.shortenMm == null ? 0 : a.shortenMm,
-      partitionSolid: a.partitionSolid == null ? 0 : Std.int(a.partitionSolid),
+      partitionSolid: a.partitionSolid == null ? 0 : (cast a.partitionSolid: Float).toInt(),
       partitionOutputSpigot: a.partitionOutputSpigot == true
     });
     var occurrences:Array<ZeroErrOccurrence> = [];
@@ -212,27 +212,27 @@ class ZeroErrReferenceArm extends MachineAssembly {
     for (o in rawOccurrences) {
       var matrix:Array<Float> = [], rawMatrix:Array<Dynamic> = o.matrix;
       for (v in rawMatrix) matrix.push(v);
-      var row:ZeroErrOccurrence = {id: Std.string(o.id), asset: Std.string(o.asset), matrix: matrix};
+      var row:ZeroErrOccurrence = {id: '${o.id}', asset: '${o.asset}', matrix: matrix};
       if (o.statorSolid != null) {
-        row.statorSolid = Std.int(o.statorSolid);
-        row.rotorSolid = Std.int(o.rotorSolid);
+        row.statorSolid = (cast o.statorSolid:Float).toInt();
+        row.rotorSolid = (cast o.rotorSolid:Float).toInt();
         var details:Array<Int> = [], rawDetails:Array<Dynamic> = o.rotorDetails;
-        for (v in rawDetails) details.push(Std.int(v));
+        for (v in rawDetails) details.push((cast v:Float).toInt());
         row.rotorDetails = details;
-      } else row.parent = Std.string(o.parent);
+      } else row.parent = '${o.parent}';
       occurrences.push(row);
     }
     var joints:Array<ZeroErrJoint> = [], rawJoints:Array<Dynamic> = value.joints;
     for (j in rawJoints) joints.push({
-      id: Std.string(j.id),
-      parent: Std.string(j.parent),
-      child: Std.string(j.child),
-      module: Std.string(j.module)
+      id: '${j.id}',
+      parent: '${j.parent}',
+      child: '${j.child}',
+      module: '${j.module}'
     });
     var mounts:Array<{parent:String, child:String}> = [], rawMounts:Array<Dynamic> = value.fixedModuleMounts;
-    for (m in rawMounts) mounts.push({parent: Std.string(m.parent), child: Std.string(m.child)});
+    for (m in rawMounts) mounts.push({parent: '${m.parent}', child: '${m.child}'});
     return {
-      schema: Std.int(value.schema),
+      schema: (cast value.schema: Float).toInt(),
       assets: assets,
       occurrences: occurrences,
       joints: joints,

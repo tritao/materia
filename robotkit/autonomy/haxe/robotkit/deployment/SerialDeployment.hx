@@ -172,9 +172,9 @@ class SerialDeployment {
           score,
           rate,
           iou,
-          Std.int(threads),
-          Std.int(dynamicWidth),
-          Std.int(dynamicHeight)));
+          threads.toInt(),
+          dynamicWidth.toInt(),
+          dynamicHeight.toInt()));
       }
     }
     channels = [];

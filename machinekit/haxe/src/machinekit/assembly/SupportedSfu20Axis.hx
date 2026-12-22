@@ -232,5 +232,5 @@ class SupportedSfu20Axis extends MachineAssembly {
     }
   }
   static function rounded(p:AssemblyFrame):String return [p.x,
-    p.y, p.z, p.qx, p.qy, p.qz, p.qw].map(v -> Std.string(Math.ffloor(v * 1000000 + 0.5))).join(",");
+    p.y, p.z, p.qx, p.qy, p.qz, p.qw].map(v -> '${Math.ffloor(v * 1000000 + 0.5)}').join(",");
 }

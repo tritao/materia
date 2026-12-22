@@ -30,7 +30,7 @@ class HgFamilyChecks {
       shortRail.holePositions.truncate(0);
       var pitch = shortRail.spec.railHolePitch,
         first = referenceLength / 2 - Math.floor(referenceLength / 2 / pitch) * pitch;
-      for (i in 0...Std.int(referenceLength / pitch) + 1) if (first + i * pitch
+      for (i in 0...(referenceLength / pitch).toInt() + 1) if (first + i * pitch
         < referenceLength) shortRail.holePositions.push(first + i * pitch);
       var generated = shortRail.geometry(), translated = reference.translated(new Vector(0, 0, -lo[2]));
       reference.close();

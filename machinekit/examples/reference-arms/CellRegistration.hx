@@ -68,7 +68,7 @@ class CellRegistration {
   static final ROOT = ReferenceAssetLocation.DIRECTORY + "/cell-registration";
   public static function readFrame(raw:Dynamic):AssemblyFrame {
     function n(key:String):Float {
-      var value = Std.parseFloat(Std.string(Reflect.field(raw, key)));
+      var value = Std.parseFloat('${Reflect.field(raw, key)}');
       if (!Math.isFinite(value)) throw "Nonfinite registration frame " + key;
       return value;
     }
@@ -130,7 +130,7 @@ class CellRegistration {
       data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(raw);
     var states:Array<Dynamic> = data.toolStates, output:Array<Dynamic> = [];
     for (entry in states) {
-      var scene = readScene(Std.string(entry.file), Std.string(entry.sha256));
+      var scene = readScene('${entry.file}', '${entry.sha256}');
       var physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
       var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
       var definition = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition), rows:Array<Dynamic> = [];
@@ -152,7 +152,7 @@ class CellRegistration {
       }
       output.push({holding: entry.holding, artifactSha256: entry.sha256, parts: rows});
     }
-    var mill = readScene("mill.mtrg", Std.string(data.millArtifactSha256));
+    var mill = readScene("mill.mtrg", '${data.millArtifactSha256}');
     var stock = [for (p in AssemblyPhysicalPartView.fromSceneArtifact(mill).parts) if (p.id == "mill/stock") p][0];
     var unit = mill.metresPerUnit, geometricMass = stock.volume * stock.density * Math.pow(unit, 3);
     var stockMass:Float = stock.physicalMassKg == null ? geometricMass : stock.physicalMassKg;
@@ -185,18 +185,18 @@ class CellRegistration {
     var report:Dynamic =
       cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(ROOT + "/" + prefix + "registration-planned.json").unwrap());
-    if (Std.string(report.fixtureSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(fixtureText)).toHex()
-      || Std.string(report.configSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
+    if ('${report.fixtureSha256}' != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(fixtureText)).toHex()
+      || '${report.configSha256}' != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
       throw "Stale registered cell review";
     var models:Array<Dynamic> = report.models, seats:Array<Dynamic> = data.traySeats;
     for (model in models) {
-      var id = Std.string(model.model);
-      if (Std.string(model.sourceFingerprint)
+      var id = '${model.model}';
+      if ('${model.sourceFingerprint}'
         != ComparisonReview.fingerprint(ComparisonProject.source(id))) throw "Changed registered arm";
       var candidates:Array<Dynamic> = model.candidates;
       var candidate = candidates[0], poses:Array<Dynamic> = candidate.poses;
-      var stage = [for (p in poses) if (Std.string(p.name) == "outside staging"
-        && Std.string(p.channel) == "A" && p.q != null) p];
+      var stage = [for (p in poses) if ('${p.name}' == "outside staging"
+        && '${p.channel}' == "A" && p.q != null) p];
       var q:Array<Float> = stage.length > 0 ? stage[0].q : id.startsWith("zeroerr") ? [
         0.2,
         -0.8,
@@ -261,7 +261,7 @@ class CellRegistration {
         failedWorld: index,
         failedSpan: proof == null ? -1 : proof.failedSpan,
         violation: null,
-        error: Std.string(error)
+        error: '$error'
       };
     }
     return {clear: true, queries: queries, failedWorld: -1, failedSpan: -1, violation: null, error: null};
@@ -286,7 +286,7 @@ class CellRegistration {
       data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(rawText);
     var configText =
       std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json").unwrap();
-    if (Std.string(data.configSha256)
+    if ('${data.configSha256}'
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
       throw "Changed candidate registration inputs; rerun fixture export";
     var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(configText);
@@ -308,8 +308,8 @@ class CellRegistration {
       if (["zeroerr", "ur5e", "fairino5_v6"].indexOf(selected) < 0) throw "Unknown registration model";
       reused = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(ROOT + (planning
         ? "/registration-planned.json" : "/registration-review.json")).unwrap());
-      if (Std.string(reused.fixtureSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex()
-        || Std.string(reused.configSha256) != std.crypto.Sha256
+      if ('${reused.fixtureSha256}' != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex()
+        || '${reused.configSha256}' != std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(configText)).toHex())
         throw "Cannot reuse registration results with changed fixtures/configuration";
     }
@@ -317,16 +317,16 @@ class CellRegistration {
     if (planning) {
       previous = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(ROOT + reportStem + (refining
         ? "-planned.json" : "-review.json")).unwrap());
-      if (Std.string(previous.fixtureSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex()
-        || Std.string(previous.configSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
+      if ('${previous.fixtureSha256}' != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex()
+        || '${previous.configSha256}' != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
         throw "Run the current candidate registration scan before transfer planning";
     }
-    var mill = readScene("mill.mtrg", Std.string(data.millArtifactSha256));
-    var trays = readScene("trays.mtrg", Std.string(data.trayArtifactSha256));
+    var mill = readScene("mill.mtrg", '${data.millArtifactSha256}');
+    var trays = readScene("trays.mtrg", '${data.trayArtifactSha256}');
     var toolStates:Array<Dynamic> = data.toolStates;
     var tools:Map<String, Array<RegisteredPiece>> = [];
-    for (entry in toolStates) tools.set(Std.string(entry.holding),
-      [for (p in pieces(readScene(Std.string(entry.file), Std.string(entry.sha256)))) if (p.name.startsWith("tool/"))
+    for (entry in toolStates) tools.set('${entry.holding}',
+      [for (p in pieces(readScene('${entry.file}', '${entry.sha256}'))) if (p.name.startsWith("tool/"))
       p]);
     var mount = readFrame(data.frames.toolMountZ);
     var inverseMount = AssemblyFrames.inverse(scaled(mount, 0.001));
@@ -344,7 +344,7 @@ class CellRegistration {
       for (suffix in ["", "-approach", "-clearance"]) {
         var lift:Float = suffix == "" ? 0 : suffix == "-approach" ? config.approachMm : config.clearanceLiftMm;
         var lifted = AssemblyFrames.compose(AssemblyFrames.translation(0, 0, lift / 1000), target);
-        targets.push({name: Std.string(entry.name) + suffix, frame: lifted});
+        targets.push({name: '${entry.name}' + suffix, frame: lifted});
       }
     }
     var load = readFrame(data.frames.millLoad);
@@ -386,9 +386,9 @@ class CellRegistration {
         SceneArtifact.encode(source)).unwrap();
       if (selected != null && selected != id) {
         var oldModels:Array<Dynamic> = reused.models;
-        var old = [for (m in oldModels) if (Std.string(m.model) == id) m];
+        var old = [for (m in oldModels) if ('${m.model}' == id) m];
         if (old.length != 1
-          || Std.string(old[0].sourceFingerprint) != sourceHash) throw "Cannot reuse changed model: " + id;
+          || '${old[0].sourceFingerprint}' != sourceHash) throw "Cannot reuse changed model: " + id;
         reports.push(old[0]);
         continue;
       }
@@ -420,8 +420,8 @@ class CellRegistration {
       var scanCandidates = candidates;
       if (planning) {
         var models:Array<Dynamic> = previous.models;
-        var model = [for (m in models) if (Std.string(m.model) == id) m][0];
-        if (Std.string(model.sourceFingerprint) != sourceHash) throw "Changed arm since candidate scan";
+        var model = [for (m in models) if ('${m.model}' == id) m][0];
+        if ('${model.sourceFingerprint}' != sourceHash) throw "Changed arm since candidate scan";
         var choices:Array<Dynamic> = model.candidates;
         function score(choice:Dynamic):Int {
           var routes:Array<Dynamic> = choice.routes, clear = 0;
@@ -429,7 +429,7 @@ class CellRegistration {
             var states:Array<Dynamic> = route.states;
             if (states.length == 4 && [for (s in states) if (s.clear == true) s].length == 4) clear++;
           }
-          return clear * 1000 + Std.int(choice.clearPoses);
+          return clear * 1000 + (cast choice.clearPoses:Float).toInt();
         }
         if (!refining) choices.sort((a, b) -> score(b) - score(a));
         scanCandidates = [];
@@ -510,7 +510,7 @@ class CellRegistration {
           }
           for (entry in seats) {
             var frame = readFrame(entry.frame);
-            builder.add("seated/" + Std.string(entry.name),
+            builder.add("seated/" + '${entry.name}',
               Loose,
               stockPiece.vertices,
               transform(AssemblyFrames.compose(baseInverse, scaled(frame, 0.001))));
@@ -561,10 +561,10 @@ class CellRegistration {
         if (refining) {
           var oldPoses:Array<Dynamic> = baseline.poses;
           for (p in oldPoses) solved.push({
-            name: Std.string(p.name),
-            channel: Std.string(p.channel),
+            name: '${p.name}',
+            channel: '${p.channel}',
             q: p.q,
-            reason: Std.string(p.reason),
+            reason: '${p.reason}',
             witness: p.witness,
             yawRad: p.yawRad
           });
@@ -708,8 +708,8 @@ class CellRegistration {
         }
         var routes:Array<Dynamic> = [];
         for (request in transfers) {
-          var c = channel(Std.string(request.tool)), fromC = channel(Std.string(request.fromTool));
-          var fromName = Std.string(request.fromPose), toName = Std.string(request.toPose);
+          var c = channel('${request.tool}'), fromC = channel('${request.fromTool}');
+          var fromName = '${request.fromPose}', toName = '${request.toPose}';
           var from = [for (p in solved) if (p.name == fromName && p.channel == fromC) p];
           var to = [for (p in solved) if (p.name == toName && p.channel == c) p];
           var parked = [for (p in solved) if (p.name == "outside staging" && p.channel == fromC) p];
@@ -718,7 +718,7 @@ class CellRegistration {
           var end:Null<Array<Float>> = to.length == 0 ? null : to[0].q;
           var states:Array<Dynamic> = [];
           if (!refining && start != null && end != null) for (holding in ["empty", "A", "B", "AB"]) {
-            var clearance = world(Std.string(request.door), holding), violation:Dynamic = null;
+            var clearance = world('${request.door}', holding), violation:Dynamic = null;
             for (index in 0...33) {
               var u = index / 32.0, blend = 10 * u * u * u - 15 * u * u * u * u + 6 * u * u * u * u * u;
               var q = [for (j in 0...6) start[j] + blend * (end[j] - start[j])];
@@ -735,7 +735,7 @@ class CellRegistration {
             var oldRoutes:Array<Dynamic> = baseline.routes;
             var old:Dynamic = oldRoutes[routes.length];
             states = old.states;
-            var checks = [for (holding in ["empty", "A", "B", "AB"]) world(Std.string(request.door), holding)];
+            var checks = [for (holding in ["empty", "A", "B", "AB"]) world('${request.door}', holding)];
             if (old.continuous != null && old.continuous.clear == true) {
               var oldPath:Array<Array<Float>> = old.path;
               routePath = [for (q in oldPath) q.copy()];
@@ -749,7 +749,7 @@ class CellRegistration {
               proof = curveReview(checks, routePath);
               if (proof.clear == true) planner = {method: "compatible_endpoint_branches"};
               else {
-                var improved = roadmap.refine(Std.string(request.door), checks, start, end, waypointPool);
+                var improved = roadmap.refine('${request.door}', checks, start, end, waypointPool);
                 routePath = improved.path;
                 proof = improved.continuous;
                 planner = improved.planner;
@@ -761,7 +761,7 @@ class CellRegistration {
             _ = std.io.Stdio.stdout().flush();
           }
           if (planning && !refining && start != null && end != null) {
-            var checks = [for (holding in ["empty", "A", "B", "AB"]) world(Std.string(request.door), holding)];
+            var checks = [for (holding in ["empty", "A", "B", "AB"]) world('${request.door}', holding)];
             var space = new RegisteredRouteSpace(arms.get("A"), checks);
             if (space.invalid(start) == null && space.invalid(end) == null) {
               routePath = [start, end];
@@ -843,7 +843,8 @@ class CellRegistration {
           clearPoses: candidate.clearPoses, reviewedRoutes: candidate.reviewedRoutes
         }];
         modelReports.sort((a,
-          b) -> (continuousCount(b) - continuousCount(a)) * 1000 + Std.int(b.clearPoses) - Std.int(a.clearPoses));
+          b) -> (continuousCount(b) - continuousCount(a)) * 1000 + (cast b.clearPoses:Float).toInt()
+          - (cast a.clearPoses:Float).toInt());
         modelReports = [modelReports[0]];
         var best = modelReports[0], poses:Array<RegisteredPose> = cast best.poses;
         var stage = [for (p in poses) if (p.name == "outside staging" && p.channel == "A" && p.q != null) p];

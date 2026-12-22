@@ -66,7 +66,7 @@ class TendingJawStrokeAudit {
       Math.POSITIVE_INFINITY,
       Math.NEGATIVE_INFINITY
     ];
-    for (i in 0...Std.int(vertices.length / 3)) for (a in 0...3) {
+    for (i in 0...(vertices.length / 3).toInt()) for (a in 0...3) {
       b[a * 2] = Math.min(b[a * 2], vertices[i * 3 + a]);
       b[a * 2 + 1] = Math.max(b[a * 2 + 1], vertices[i * 3 + a]);
     }
@@ -166,7 +166,7 @@ class TendingJawStrokeAudit {
       var body = world.addBody(0);
       world.setBodyPose(body, pose(from));
       var relativeStock = AssemblyFrames.compose(AssemblyFrames.inverse(from), stockPose), stock:Array<Float> = [];
-      for (i in 0...Std.int(stockVertices.length / 3)) {
+      for (i in 0...(stockVertices.length / 3).toInt()) {
         var p = AssemblyFrames.transformPoint(relativeStock,
           stockVertices[i * 3],
           stockVertices[i * 3 + 1],
@@ -178,7 +178,7 @@ class TendingJawStrokeAudit {
       var stockBox = bounds(stock);
       for (piece in pieces) {
         var sweep = piece.copy();
-        for (i in 0...Std.int(piece.length / 3)) {
+        for (i in 0...(piece.length / 3).toInt()) {
           sweep.push(piece[i * 3] + delta.x);
           sweep.push(piece[i * 3 + 1] + delta.y);
           sweep.push(piece[i * 3 + 2] + delta.z);

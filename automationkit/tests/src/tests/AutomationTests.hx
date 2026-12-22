@@ -432,7 +432,7 @@ class AutomationTests {
   }
 
   static function equal(actual:Dynamic, expected:Dynamic, message:String):Void check(actual == expected,
-    '$message (expected ${Std.string(expected)}, got ${Std.string(actual)})');
+    '$message (expected ${expected}, got ${actual})');
 
   static function throws(action:Void->Void, message:String):Void {
     var didThrow = false;
@@ -682,7 +682,7 @@ class AutomationTests {
                   var sourceTarget = sourceTargets[targetIndex];
                   var replayTarget = replayTargets[targetIndex];
                   if (sourceTarget.joint != replayTarget.joint
-                    || Std.string(sourceTarget.mode) != Std.string(replayTarget.mode)
+                    || '${sourceTarget.mode}' != '${replayTarget.mode}'
                     || Math.abs(sourceTarget.target - replayTarget.target) > 1e-9) commandsMatch = false;
                 }
               case _:
@@ -838,7 +838,7 @@ private class FacilityTransportSkillFactory implements TaskSkillFactory {
           new NavigationGoal(destination.pose, destination.frameId),
           route.speedLimits());
       case _:
-        throw 'unsupported task kind ${Std.string(task.kind)}';
+        throw 'unsupported task kind ${task.kind}';
     }
   }
 }
@@ -894,7 +894,7 @@ private class MobileTransportSkillFactory implements TaskSkillFactory {
           new NavigationGoal(destination.pose, destination.frameId, 0.02, 0.1),
           route.speedLimits());
       case _:
-        throw 'unsupported task kind ${Std.string(task.kind)}';
+        throw 'unsupported task kind ${task.kind}';
     }
   }
 }

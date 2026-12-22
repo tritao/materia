@@ -134,7 +134,7 @@ class TendingGraspRegistration {
       if (!Math.isFinite(v)) throw "Invalid extraction vector";
       squared += v * v;
     }
-    var count = Std.int(Math.ceil(Math.sqrt(squared) / maximumStepMm));
+    var count = Math.ceil(Math.sqrt(squared) / maximumStepMm);
     if (count < 1 || count > 200) throw "Extraction exceeds its bounded local corridor";
     var start = physical(sim,
       scene.flangeLink),
@@ -261,7 +261,7 @@ class TendingGraspRegistration {
         offset.qz,
         offset.qw));
       var radius = 0.0;
-      for (i in 0...Std.int(vertices.length / 3)) radius = Math.max(radius,
+      for (i in 0...(vertices.length / 3).toInt()) radius = Math.max(radius,
         Math.sqrt(vertices[i
         * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2]
         * vertices[i * 3 + 2]));
@@ -339,7 +339,7 @@ class TendingGraspRegistration {
       var added = false;
       for (piece in scene.blueprint.linkCollisionShapes) if (!added
         && identity.linkId(piece.link).startsWith("electric/")) {
-        var vertices = piece.shape.convexVertices(), centre = [0.0, 0, 0], count = Std.int(vertices.length / 3);
+        var vertices = piece.shape.convexVertices(), centre = [0.0, 0, 0], count = (vertices.length / 3).toInt();
         if (count < 4) throw "Collision control needs a solid physical hull";
         for (i in 0...count) for (j in 0...3) centre[j] += vertices[i * 3 + j] / count;
         var at = AssemblyFrames.transformPoint(physical(sim, piece.link), centre[0], centre[1], centre[2]);
@@ -391,7 +391,7 @@ class TendingGraspRegistration {
     var time = sim.simulationTime(), q = [for (j in scene.armJoints) sim.jointSample(0, j).get_position()];
     var positive = check(scene, sim, fixed, carried, q, q, 0.12, -1, []), rejected = false;
     try check(scene, sim, fixed, carried, q, q, 0.12, -1, [], true) catch (error:Dynamic) {
-      if (Std.string(error).indexOf("blocked or unproven") < 0) throw error;
+      if ('$error'.indexOf("blocked or unproven") < 0) throw error;
       rejected = true;
     }
     if (!rejected || sim.simulationTime() != time) throw "Observed grasp collision controls failed or advanced physics";

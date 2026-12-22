@@ -181,19 +181,19 @@ class ManipulatorKinematics implements RedundantPathSolver {
     }
     // A redundant arm finds a few IK branches this way, then sweeps each around its swivel.
     var redundant = manipulator.redundant();
-    var branchLimit = redundant ? Std.int(Math.max(1, Math.min(4, maxCount))) : maxCount;
+    var branchLimit = redundant ? Math.max(1, Math.min(4, maxCount)).toInt() : maxCount;
     // Enumerate small lattices completely. For larger groups, spend seeds in
     // proportion to the useful branch count; a one-branch feasibility screen
     // should stay cheaper than full path preparation.
     var attemptLimit = combinationCount <= 32 ? combinationCount : Math.min(combinationCount,
       Math.max(CANDIDATE_SEEDS_PER_RESULT, branchLimit * CANDIDATE_SEEDS_PER_RESULT));
-    for (attempt in 0...Std.int(attemptLimit)) {
+    for (attempt in 0...attemptLimit.toInt()) {
       var code = attempt;
       var shift = attempt % 3;
       var seed:Array<Float> = [];
       for (joint in 0...jointCount()) {
         var level = code % 3;
-        code = Std.int(code / 3);
+        code = (code / 3).toInt();
         // A bijective ternary shear preserves the full lattice while giving
         // high-index joints all levels in each early three-attempt block.
         if (joint > 0) level = (level + shift) % 3;
@@ -234,14 +234,14 @@ class ManipulatorKinematics implements RedundantPathSolver {
       ?freedom:OrientationPolicy):Array<Array<Float>> {
     var candidates = branches.copy();
     if (branches.length == 0) return candidates;
-    var steps = Std.int(Math.max(4, Math.floor(maxCount / branches.length)));
+    var steps = Math.max(4, Math.floor(maxCount / branches.length)).toInt();
     var goal = target;
     for (branch in branches) {
       var start = manipulator.swivelAngle(branch);
       if (!Math.isFinite(start)) continue;
       for (direction in [1.0, -1.0]) {
         var seed = branch;
-        for (step in 1...Std.int(steps / 2) + 1) {
+        for (step in 1...(steps / 2).toInt() + 1) {
           if (candidates.length >= maxCount) return candidates;
           var angle = start + direction * 2.0 * Math.PI * step / steps;
           var solved = solveAtSwivel(goal, seed, angle, true, tolerance, freedom);

@@ -31,18 +31,18 @@ typedef SceneNavigation = {
 
 class SceneSourceMaps {
   static function fields(raw:Dynamic, names:Array<String>):Void {
-    if (raw == null || Std.isOfType(raw, Array) || Std.isOfType(raw, String)) throw "Invalid scene source record";
+    if (raw == null || (raw is Array) || (raw is String)) throw "Invalid scene source record";
     for (name in Reflect.fields(raw)) if (names.indexOf(name) < 0) throw "Unknown scene source field: " + name;
     for (name in names) if (!Reflect.hasField(raw, name)) throw "Missing scene source field: " + name;
   }
   static function array(raw:Dynamic):Array<Dynamic> {
-    if (!Std.isOfType(raw, Array)) throw "Scene source field must be an array";
+    if (!(raw is Array)) throw "Scene source field must be an array";
     var values:Array<Dynamic> = cast raw;
     if (values.length > 100000) throw "Scene source array is too large";
     return values;
   }
   static function string(raw:Dynamic):String {
-    if (!Std.isOfType(raw, String)) throw "Scene source field must be text";
+    if (!(raw is String)) throw "Scene source field must be text";
     var value:String = raw;
     text(value);
     return value;
@@ -52,10 +52,10 @@ class SceneSourceMaps {
     return {features: [for (feature in array(Reflect.field(raw, "features"))) {
       fields(feature, ["id", "label", "occurrence", "faces", "whole"]);
       var whole = Reflect.field(feature, "whole");
-      if (!Std.isOfType(whole, Bool)) throw "Whole source flag must be boolean";
+      if (!(whole is Bool)) throw "Whole source flag must be boolean";
       var faces:Array<Int> = [];
       for (face in array(Reflect.field(feature, "faces"))) {
-        if (!Std.isOfType(face, Int)) throw "Source face must be an integer";
+        if (!(face is Int)) throw "Source face must be an integer";
         faces.push(face);
       }
       {
@@ -66,7 +66,7 @@ class SceneSourceMaps {
     }], members: [for (member in array(Reflect.field(raw, "members"))) {
       fields(member, ["occurrence", "sources", "shared"]);
       var shared = Reflect.field(member, "shared");
-      if (!Std.isOfType(shared, Bool)) throw "Shared source flag must be boolean";
+      if (!(shared is Bool)) throw "Shared source flag must be boolean";
       {
         occurrence:string(Reflect.field(member,
           "occurrence")), shared:(shared:Bool), sources:[for (source in array(Reflect.field(member,
@@ -118,7 +118,7 @@ class SceneSourceMaps {
       for (face in jsonArray(feature.field("faces"))) {
         switch face {
           case Integer(v) if (v >= -2147483648 && v <= 2147483647): faces.push(v.toInt());
-          case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && Math.floor(v) == v): faces.push(Std.int(v));
+          case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && Math.floor(v) == v): faces.push(v.toInt());
           case _: throw "Source face must be an integer";
         }
       }

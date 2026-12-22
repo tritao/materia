@@ -94,7 +94,8 @@ class SheetProcessRuleSmoke {
       var encoded = DocumentCodec.encode(document);
       var loaded = DocumentCodec.decode(encoded);
       try {
-        var restored = Std.downcast(loaded.featureById(flange.id.toInt()), SheetEdgeFlangeFeature);
+        var restored =
+          (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(loaded.featureById(flange.id.toInt()));
         if (restored == null) throw "Wrong restored process feature type";
         check(restored.useMaterialRadius, "saved radius remains derived");
         near(restored.sheet().bends()[0].radius, 2, "process calibration survives document round trip");

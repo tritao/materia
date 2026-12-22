@@ -145,7 +145,7 @@ private class ScrewdrivingDatumStop extends ArmBlock {
     if (parent == null) return null;
     return machinekit.component.BomRevision.fingerprint([
       parent,
-      Std.string(innerX),
+      '$innerX',
       machinekit.component.ComponentNumberKey.encode(ScrewdrivingCell.DATUM_BEVEL_RUN),
       machinekit.component.ComponentNumberKey.encode(ScrewdrivingCell.DATUM_BEVEL_DROP)
     ].join("|"), 1);

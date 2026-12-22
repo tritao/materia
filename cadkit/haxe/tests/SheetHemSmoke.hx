@@ -38,7 +38,7 @@ class SheetHemSmoke {
     try {
       action();
     } catch (error:Dynamic) {
-      var failure = Std.downcast(error, SheetDiagnosis);
+      var failure = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (failure != null) refused = failure.code == code;
     }
     check(refused, "hem diagnoses " + code);
@@ -62,7 +62,7 @@ class SheetHemSmoke {
         var edge = SheetEdgeSelection.identify(graph, face);
         if (graph.wall(edge.wall).outline.identity(edge.edge.loop, edge.edge.segment) == "sketch:edge1") return face;
       } catch (error:Dynamic) {
-        if (!Std.isOfType(error, SheetDiagnosis)) {
+        if (!(error is SheetDiagnosis)) {
           face.close();
           throw error;
         }
@@ -94,7 +94,7 @@ class SheetHemSmoke {
       var originalNames = names(feature);
       check(CadKit.shapeValidChecked(feature.currentShape().borrowHandle()) != 0, "document hem is valid");
       var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-      var restored = Std.downcast(loaded.featureById(feature.id.toInt()), SheetHemFeature);
+      var restored = (cast SheetHemFeature:Class<SheetHemFeature>).downcast(loaded.featureById(feature.id.toInt()));
       if (restored == null) throw "unexpected saved hem type";
       check(restored.type == feature.type && restored.side == side, "typed hem choice and side round trip");
       near(restored.sheet().bend(restored.bendIds()[0]).radius,

@@ -59,8 +59,8 @@ class MachineAssemblyDescriptionTests {
   /** `registry` rebuilds application recipes kept out of the default registry, such as the picking station's. */
   public static function roundTrip(assembly:MachineAssembly, label:String, massAvailable:Bool = true,
       ?registry:machinekit.component.ComponentRegistry):Void {
-    var rebuilt:MachineAssembly = Std.isOfType(assembly,
-      EndEffector) ? EndEffector.decode(assembly.encode(), registry) : MachineAssembly.decode(assembly.encode(),
+    var rebuilt:MachineAssembly = (assembly is EndEffector) ? EndEffector.decode(assembly.encode(),
+      registry) : MachineAssembly.decode(assembly.encode(),
       registry);
     if (JsonWire.encode(assembly.describe()) != JsonWire.encode(rebuilt.describe())) {
       var before = assembly.encode(), after = rebuilt.encode(), offset = 0;
@@ -108,7 +108,7 @@ class MachineAssemblyDescriptionTests {
     var poses = assembly.solvedPoses(), restored = rebuilt.solvedPoses();
     for (member in assembly.components()) if (JsonWire.encode(poses.get(member.id))
       != JsonWire.encode(restored.get(member.id))) throw '$label pose changed for ${member.id}';
-    if (Std.isOfType(assembly, EndEffector)) {
+    if ((assembly is EndEffector)) {
       var originalPieces = cadbridge.EndEffectorCollision.pieces(cast assembly);
       var rebuiltPieces = cadbridge.EndEffectorCollision.pieces(cast rebuilt);
       if (!Same.strings(collisionSignature(originalPieces),
@@ -122,10 +122,12 @@ class MachineAssemblyDescriptionTests {
       var members = piece.memberIds.copy();
       std.Comparison.sort(members);
       var vertices:Array<String> = [];
-      for (index in 0...Std.int(piece.vertices.length / 3)) {
+      for (index in 0...(piece.vertices.length / 3).toInt()) {
         var at = index * 3;
-        vertices.push(Std.string(Math.round(piece.vertices[at] * 1e7)) + "," + Std.string(Math.round(piece.vertices[at
-          + 1] * 1e7)) + "," + Std.string(Math.round(piece.vertices[at + 2] * 1e7)));
+        vertices.push('${Math.round(piece.vertices[at] * 1e7)}' + ","
+          + '${Math.round(piece.vertices[at
+          + 1] * 1e7)}' + ","
+          + '${Math.round(piece.vertices[at + 2] * 1e7)}');
       }
       std.Comparison.sort(vertices);
       signatures.push(members.join(",") + ":" + vertices.join(";"));
@@ -517,7 +519,7 @@ class MachineAssemblyDescriptionTests {
       var oldVersion:machinekit.assembly.MachineAssemblyDescription.DescriptionVersion = {schemaVersion: version};
       var oldText = std.wire.JsonWire.encode(oldVersion);
       try MachineAssembly.decode(oldText) catch (error:Dynamic) oldRejected =
-        Std.string(error).indexOf('expected v${MachineAssembly.SCHEMA_VERSION}') >= 0;
+        '$error'.indexOf('expected v${MachineAssembly.SCHEMA_VERSION}') >= 0;
       if (!oldRejected) throw 'The v$version machine schema needs a clear rejection';
     }
     var sources:Array<Transmission> = [
@@ -838,7 +840,7 @@ class MachineAssemblyDescriptionTests {
       < 0) throw "A rebuilt coupling warns about the transmission whose stored snapshot changed";
     var readOnly = false;
     try assembly.addCoupling("belt",
-      "turn", "pulley-turn", 2) catch (error:Dynamic) readOnly = Std.string(error).indexOf("read-only") >= 0;
+      "turn", "pulley-turn", 2) catch (error:Dynamic) readOnly = '$error'.indexOf("read-only") >= 0;
     if (!readOnly) throw "A transmission-owned coupling must reject edits by id";
     near(term(changed("belt-part", "width", SavedValue.Number(12)), "belt").stiffness,
       2 * attachedStiffness,
@@ -878,7 +880,7 @@ class MachineAssemblyDescriptionTests {
       "non-belt transmission damping survives saved assembly reconstruction");
     var invalidDamping = false;
     try assembly.setTransmissionOverrides("lead", Leave, Leave, Leave, State(-1.0))
-    catch (error:Dynamic) invalidDamping = Std.string(error).indexOf("damping ratio") >= 0;
+    catch (error:Dynamic) invalidDamping = '$error'.indexOf("damping ratio") >= 0;
     if (!invalidDamping) throw "Negative transmission damping was accepted";
     near(term(assembly, "lead").dampingRatio, 1.0, "a rejected damping edit leaves the drive unchanged");
     assembly.setTransmissionOverrides("lead", Leave, Leave, Leave, Clear);
@@ -1053,7 +1055,7 @@ class MachineAssemblyDescriptionTests {
       new machinekit.power.DcVoltage(24)));
     rejectedDriver = false;
     try assembly.addMotor("bad-family", "turn", "motor",
-      "wrong-family") catch (error:Dynamic) rejectedDriver = Std.string(error).indexOf("different drive families") >= 0;
+      "wrong-family") catch (error:Dynamic) rejectedDriver = '$error'.indexOf("different drive families") >= 0;
     if (!rejectedDriver) throw "Motor and driver families must match";
     rejectedDriver = false;
     try driverChanged(3, 24, 16) catch (_:Dynamic) rejectedDriver = true;
@@ -1279,7 +1281,7 @@ class MachineAssemblyDescriptionTests {
     if (victim == null) throw "Assembly member is not an instance";
     var missing = false;
     try document.removeElement(victim.id) catch (error:Dynamic) missing =
-      Std.string(error).indexOf("target of relationship") >= 0;
+      '$error'.indexOf("target of relationship") >= 0;
     if (!missing) throw "Deleting a joint endpoint silently discarded a relationship";
     document.close();
     var free = new MachineAssembly();

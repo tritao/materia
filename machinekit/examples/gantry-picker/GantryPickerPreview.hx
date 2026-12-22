@@ -43,7 +43,7 @@ class GantryPickerChecks {
       || scene.missions[0].steps.length != 12) throw "Gantry picker needs six pick/place pairs";
     if (scene.robotTools == null || scene.robotTools.length != 1
       || scene.robotTools[0].sensor == null) throw "Gantry picker needs a sensed suction tool";
-    var axes = [for (joint in definition.joints) if (Std.string(joint.type) == "prismatic") joint.id];
+    var axes = [for (joint in definition.joints) if ('${joint.type}' == "prismatic") joint.id];
     if (axes.length != 3 || axes.indexOf("x") < 0 || axes.indexOf("y") < 0
       || axes.indexOf("z") < 0) throw "Gantry picker needs three physical translational leaders";
     var rejected = false;
@@ -58,7 +58,7 @@ class GantryPickerChecks {
     };
     try {
       var invalid = SceneArtifact.encode(scene);
-    } catch (error:Dynamic) rejected = Std.string(error)
+    } catch (error:Dynamic) rejected = '$error'
       == "Scene artifact CNC job and mission need distinct controller owners";
     if (!rejected) throw "A picker mission must reject simultaneous machining";
     scene.machining = null;

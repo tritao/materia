@@ -100,7 +100,7 @@ class EnclosureRules {
         "fire-qualification",
         "Supply an applicable construction fire classification");
       for (zone in use.zones) {
-        var name = Std.string(zone);
+        var name = '$zone';
         if (acm && (zone == WetChip || zone == Chute)) issue(use.panelId,
           name,
           "acm-zone",

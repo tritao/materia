@@ -20,7 +20,7 @@ class TendingReachReuse {
     qw: f.qw
   };
   public static function layoutKey(r:TendingReachResult):String return materia.project.CanonicalJson.write({
-    cls: Std.string(r.cls),
+    cls: '${r.cls}',
     riser: r.riser,
     placement: frame(r.armPlacement),
     flange: frame(r.armBaseFlange),

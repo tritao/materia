@@ -153,7 +153,7 @@ class CamKitTests {
     var moveKinds = new Map<String, Bool>();
     for (op in program.ops) switch op {
       case ToolpathOp.Move(kind, _, _, _, _):
-        moveKinds.set(Std.string(kind), true);
+        moveKinds.set('$kind', true);
       case _:
     }
     for (kind in ["Cut", "Plunge", "Ramp", "Link", "Retract"]) check(moveKinds.exists(kind), 'CAM emits $kind moves');
@@ -208,7 +208,7 @@ class CamKitTests {
     var tight = new CamTestRig();
     tight.setTravelEnvelope([0.0, 0.0, -0.01], [0.02, 0.02, 0.01]);
     var travelMessage = "";
-    try CamTestLowering.lower(program, tight) catch (error:Dynamic) travelMessage = Std.string(error);
+    try CamTestLowering.lower(program, tight) catch (error:Dynamic) travelMessage = '$error';
     check(travelMessage.indexOf("X travel") >= 0 && travelMessage.indexOf("cam:1") >= 0,
       "direct CAM lowering checks machine travel with operation source span");
     var hasProfileSpan = false, hasPocketSpan = false, hasDrillSpan = false;

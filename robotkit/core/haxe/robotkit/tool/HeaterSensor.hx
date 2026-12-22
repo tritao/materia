@@ -68,7 +68,7 @@ class HeaterSensor {
       targetCelsius: values[TARGET],
       duty: values[DUTY],
       atTarget: values[AT_TARGET] != 0.0,
-      fault: Std.int(values[FAULT])
+      fault: values[FAULT].toInt()
     };
   }
 
@@ -78,6 +78,6 @@ class HeaterSensor {
     for (value in values) if (!Math.isFinite(value)) return false;
     return values[TARGET] >= 0.0
       && values[DUTY] >= 0.0 && values[DUTY] <= 1.0 && (values[AT_TARGET] == 0.0 || values[AT_TARGET] == 1.0)
-      && values[FAULT] == Std.int(values[FAULT]) && values[FAULT] >= 0.0 && values[FAULT] <= INVALID;
+      && values[FAULT] == values[FAULT].toInt() && values[FAULT] >= 0.0 && values[FAULT] <= INVALID;
   }
 }

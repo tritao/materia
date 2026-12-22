@@ -6,7 +6,7 @@ class SheetRouterElectricalExport {
     var beds:Array<Dynamic> = [];
     for (bed in [2600.0, 3150.0]) {
       var machine = new SheetRouter(new SheetRouterSpec(bed)), channels:Array<{id:String, kind:String}> = [];
-      for (member in machine.components()) if (Std.isOfType(member.component, AssumedCatalogComponent)) {
+      for (member in machine.components()) if ((member.component is AssumedCatalogComponent)) {
         var part:AssumedCatalogComponent = cast member.component, io = part.io();
         for (name in io.inputs) channels.push({
           id: member.id + "." + name,

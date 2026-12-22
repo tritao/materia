@@ -368,11 +368,11 @@ class ModelCodecAndImportTests {
     Reflect.setField(wrongVersion, "schemaVersion", 0);
     var oldProfileError = "";
     try robotkit.profile.RobotProfileCodec.fromRecord(wrongVersion) catch (error:Dynamic) oldProfileError =
-      Std.string(error);
+      '$error';
     Reflect.setField(wrongVersion, "schemaVersion", 99);
     var futureProfileError = "";
     try robotkit.profile.RobotProfileCodec.fromRecord(wrongVersion) catch (error:Dynamic) futureProfileError =
-      Std.string(error);
+      '$error';
     check(oldProfileError == "Unsupported RobotProfile schema version" && futureProfileError == oldProfileError,
       "all unsupported profile versions have one rejection message");
     var holonomicProfile =

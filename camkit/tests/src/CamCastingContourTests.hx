@@ -20,7 +20,7 @@ class CamCastingContourTests {
     message + ": " + actual + " vs " + expected);
   static function rejects(action:Void->Void, expected:String):Void {
     var message = "";
-    try action() catch (error:Dynamic) message = Std.string(error);
+    try action() catch (error:Dynamic) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "' + expected + '", got "' + message + '"');
   }
 

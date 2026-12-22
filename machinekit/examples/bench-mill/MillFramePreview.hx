@@ -114,7 +114,7 @@ class MillFramePreview {
       ?spindle:machinekit.milling.MillSpindlePackage):MachineAssembly {
     var result = structure(frame);
     attachSpindle(reference, result, frame.zAxis, spindle);
-    var driven = Std.downcast(xy, machinekit.milling.MillXYStage);
+    var driven = (cast machinekit.milling.MillXYStage:Class<machinekit.milling.MillXYStage>).downcast(xy);
     result.group("XY stage");
     result.include("xyStage", driven == null ? xy : MillFrameCovers.stage(driven));
     var poses:Map<String, AssemblyFrame> = frame.solvedPoses();
@@ -143,8 +143,8 @@ class MillFramePreview {
     var ids = [for (m in parts.components()) m.id];
     function named(prefix:String):Array<String> return [for (id in ids) if (id.startsWith(prefix)) id];
     // The motor's shaft and body length; a spindle drive that is not a servo motor (a study part) is taken out the same 220 mm.
-    var motor = Std.downcast(parts.components().filter(m -> m.id == "motor")[0].component,
-      machinekit.motion.ServoMotor);
+    var motor = (cast machinekit.motion.ServoMotor:Class<machinekit.motion.ServoMotor>)
+      .downcast(parts.components().filter(m -> m.id == "motor")[0].component);
     var lift = motor == null ? 220.0 : motor.rating.shaftLength + motor.rating.bodyLength;
     var drive = ["belt", "beltGuard",
       "motorPulley"].concat(named("guardBolt")).concat(named("motorBolt")).concat(named("motorNut"));

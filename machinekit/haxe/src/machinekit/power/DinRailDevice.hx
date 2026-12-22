@@ -30,7 +30,7 @@ class DinRailDevice {
     var back = -depth / 2, rear = depth * 0.55, shoulder = depth * 0.23;
     var shoulderLow = height * 0.12, shoulderHigh = height * 0.88;
     var window = Math.min(FRONT_WINDOW, height * 0.5), middle = height / 2;
-    var terminals = Std.int(Math.max(1, Math.min(4, Math.floor(width / 9))));
+    var terminals = Math.max(1, Math.min(4, Math.floor(width / 9))).toInt();
     var pitch = width / terminals, screw = Math.min(pitch * 0.32, 3), face = back + rear + shoulder;
     var body = b.unionAll([
       b.label(b.boxBetween(-width / 2, width / 2, back, back + rear, 0, height), "Rear body"),

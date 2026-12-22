@@ -104,8 +104,9 @@ class SpurGear extends MachineComponent {
     this.outsideDiameter = outsideDiameter;
     this.rootDiameter = rootDiameter;
     this.tipToothThickness = tipToothThickness;
-    if (Std.isExactType(this, SpurGear)) addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
+    if ((cast SpurGear:Class<SpurGear>).isExactInstance(this))
+      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+        .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("axis", ConnectorRole.Axis, AssemblyFrames.axial(0, 0, faceWidth / 2));
     addConnector("pitch", ConnectorRole.Pitch, AssemblyFrames.axial(0, -pitchDiameter / 2, faceWidth / 2));
   }
@@ -212,8 +213,8 @@ class SpurGear extends MachineComponent {
       true).procured(_ -> Make("gear hobbing and machining")));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    SpurGear) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast SpurGear:Class<SpurGear>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("moduleSize",
     moduleSize).setInteger("teeth",

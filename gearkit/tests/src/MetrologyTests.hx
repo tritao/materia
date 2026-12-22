@@ -214,7 +214,7 @@ class SyntheticGearRings implements GearRings {
       var first = v.shift();
       if (first != null) v.push(first + tau);
     }
-    for (i in 0...Std.int(v.length / 2)) {
+    for (i in 0...(v.length / 2).toInt()) {
       var lo = (v[2 * i] + shift) % tau, hi = (v[2 * i + 1] + shift) % tau;
       if (hi < lo) {
         spans.push([0, hi]);

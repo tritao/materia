@@ -18,7 +18,7 @@ class PostCureBonds {
   }];
 
   public static function snapshot(raw:Dynamic):Array<PostCureBond> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid post-cure bond list";
+    if (!(raw is Array)) throw "Invalid post-cure bond list";
     var rows:Array<Dynamic> = cast raw, result:Array<PostCureBond> = [], seen = new Map<String, Bool>();
     for (row in rows) {
       CastingFeatureCodec.fields(row, ["insertId", "receiver", "adhesive"]);

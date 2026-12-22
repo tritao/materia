@@ -19,11 +19,11 @@ class ScrewStretch {
     for (member in flat.members) {
       // A fixed bearing pair: a fixed screw support, or a motor mount with its own (a connector at the bearing centre).
       var rigidity:Null<Float> = null, connector = "axis";
-      if (Std.isOfType(member.component, ScrewSupportUnit)) {
+      if ((member.component is ScrewSupportUnit)) {
         var unit:ScrewSupportUnit = cast member.component;
         if (!unit.fixed) continue;
         rigidity = unit.axialStiffness();
-      } else if (Std.isOfType(member.component, machinekit.motion.MotorMount)) {
+      } else if ((member.component is machinekit.motion.MotorMount)) {
         var mount:machinekit.motion.MotorMount = cast member.component;
         if (mount.axialStiffness() == null) continue;
         rigidity = mount.axialStiffness();

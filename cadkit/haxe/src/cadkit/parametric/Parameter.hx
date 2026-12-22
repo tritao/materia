@@ -78,9 +78,9 @@ class Parameter implements Observable {
       maximum:Float,
       integer:Bool):Void {
     if (!Math.isFinite(candidate) || candidate
-      <= minimum) throw new ParametricError(name + " must be finite and greater than " + Std.string(minimum));
-    if (candidate > maximum) throw new ParametricError(name + " must not exceed " + Std.string(maximum));
-    if (integer && candidate != Std.int(candidate)) throw new ParametricError(name + " must be an integer");
+      <= minimum) throw new ParametricError(name + " must be finite and greater than " + '$minimum');
+    if (candidate > maximum) throw new ParametricError(name + " must not exceed " + '$maximum');
+    if (integer && candidate != candidate.toInt()) throw new ParametricError(name + " must be an integer");
   }
 
   private function validate(candidate:Float):Void {

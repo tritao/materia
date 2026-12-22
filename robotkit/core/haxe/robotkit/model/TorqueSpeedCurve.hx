@@ -72,8 +72,8 @@ class TorqueSpeedCurve {
   public static function unflatten(values:Array<Float>):TorqueSpeedCurve {
     if (values == null || values.length == 0
       || values.length % 2 != 0) throw "A flattened torque-speed curve needs speed and torque pairs";
-    return new TorqueSpeedCurve([for (index in 0...Std.int(values.length / 2)) values[2 * index]],
-      [for (index in 0...Std.int(values.length / 2)) values[2 * index + 1]]);
+    return new TorqueSpeedCurve([for (index in 0...(values.length / 2).toInt()) values[2 * index]],
+      [for (index in 0...(values.length / 2).toInt()) values[2 * index + 1]]);
   }
 
   /** A copy with every speed multiplied by `factor`, for a change of the coordinate's units. */

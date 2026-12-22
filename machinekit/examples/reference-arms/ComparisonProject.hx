@@ -23,7 +23,7 @@ class ComparisonProject {
   static function streamScaled(bytes:Bytes, factor:Float):Bytes {
     if (bytes == null) return null;
     var output = Bytes.alloc(bytes.length);
-    for (i in 0...Std.int(bytes.length / 8)) output.setDouble(i * 8, bytes.getDouble(i * 8) * factor);
+    for (i in 0...(bytes.length / 8).toInt()) output.setDouble(i * 8, bytes.getDouble(i * 8) * factor);
     return output;
   }
   public static function source(id:String):SceneArtifactData {
@@ -42,10 +42,10 @@ class ComparisonProject {
         cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(stem + ".provenance.json").unwrap());
       var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
       for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
-      if (Std.string(record.artifactSha256) != hex.toString() || Std.string(record.layoutSha256)
+      if ('${record.artifactSha256}' != hex.toString() || '${record.layoutSha256}'
         != std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory + "/reference-layout.json").unwrap())).toHex()
-        || Std.string(record.exporterSha256)
+        || '${record.exporterSha256}'
         != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
         + "/ZeroErrArmPreview.hx").unwrap())).toHex() || record.planningWindowSha256
         != null) throw "Original supplier arm is stale or carries modified-arm restrictions";
@@ -60,25 +60,25 @@ class ComparisonProject {
       var current:Dynamic = cadkit.parametric.DocumentCodec
         .parseJson(std.fs.Files.readText(directory + "/build/straight/current.json").unwrap());
       var preparation:Dynamic =
-        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(Std.string(current.preparationPath)).unwrap());
+        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText('${current.preparationPath}').unwrap());
       var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
       for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
-      if (Std.string(record.artifactSha256) != hex.toString() || Std.string(record.layoutSha256)
+      if ('${record.artifactSha256}' != hex.toString() || '${record.layoutSha256}'
         != std.crypto.Sha256
-        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(Std.string(current.layoutPath)).unwrap())).toHex()
-        || Std.string(record.exporterSha256)
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText('${current.layoutPath}').unwrap())).toHex()
+        || '${record.exporterSha256}'
         != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
-        + "/ZeroErrArmPreview.hx").unwrap())).toHex() || Std.string(record.planningWindowSha256)
+        + "/ZeroErrArmPreview.hx").unwrap())).toHex() || '${record.planningWindowSha256}'
         != std.crypto.Sha256.digest(std.bytes.Bytes
         .ofString(std.fs.Files.readText(directory + "/straight-planning-window.json").unwrap())).toHex()
-        || Std.string(preparation.inputs.configSha256)
+        || '${preparation.inputs.configSha256}'
         != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
-        + "/straight-link-config.json").unwrap())).toHex() || Std.string(preparation.inputs.generatorSha256)
+        + "/straight-link-config.json").unwrap())).toHex() || '${preparation.inputs.generatorSha256}'
         != std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory + "/straight-link.cpp").unwrap())).toHex()
-        || Std.string(preparation.inputs.preparerSha256)
+        || '${preparation.inputs.preparerSha256}'
         != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
-        + "/prepare-straight.py").unwrap())).toHex() || Std.string(preparation.inputs.baselineLayoutSha256)
+        + "/prepare-straight.py").unwrap())).toHex() || '${preparation.inputs.baselineLayoutSha256}'
         != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
         + "/revised-layout.json").unwrap())).toHex())
         throw "Straight comparison source is stale; prepare and export it again";
@@ -327,7 +327,7 @@ class ComparisonProject {
       var report:Dynamic =
         cadkit.parametric.DocumentCodec
         .parseJson(std.fs.Files.readText(ROOT + "/comparison/" + ids[i] + "-task.json").unwrap());
-      if (Std.string(report.sourceFingerprint)
+      if ('${report.sourceFingerprint}'
         != ComparisonReview.fingerprint(raw)) throw "Stale comparison task; rerun --comparison";
       var source = withTool(raw);
       var placement = {

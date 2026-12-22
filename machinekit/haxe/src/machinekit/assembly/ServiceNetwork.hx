@@ -55,7 +55,7 @@ class ServiceNetwork {
         'Port connection "$id" has incompatible roles');
       if (!PortInterfaces.compatible(first.iface, second.iface)) result.error("port.interface-mismatch",
         id,
-        'Port connection "$id" has mismatched interfaces: ${Std.string(first.iface)} and ${Std.string(second.iface)}');
+        'Port connection "$id" has mismatched interfaces: ${first.iface} and ${second.iface}');
     }
     if (required) for (member in flat.members) for (port in member.component.ports()) if (port.required
       && port.role == Consumer) {

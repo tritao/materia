@@ -20,7 +20,7 @@ class HobbingCamTests {
     try {
       f();
     } catch (e:Dynamic) {
-      error = Std.string(e);
+      error = '$e';
     }
     check(error.indexOf(text) >= 0, 'expected $text, got $error');
   }

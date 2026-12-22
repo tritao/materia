@@ -25,7 +25,7 @@ class SeededRandom {
   /** Returns an integer in [0, bound). */
   public function nextInt(bound:Int):Int {
     if (bound <= 0) throw "SeededRandom.nextInt requires a positive bound";
-    var value = Std.int(next() * bound);
+    var value = (next() * bound).toInt();
     if (value >= bound) value = bound - 1;
     return value;
   }

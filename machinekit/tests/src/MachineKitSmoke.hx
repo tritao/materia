@@ -357,7 +357,7 @@ class MachineKitSmoke {
     tool.connectPorts("vacuum", "generator", "vacuum", "cup", "vacuum");
     tool.exposePort("robotAir", "changer", "robotAir");
     var toolProblems = tool.validate();
-    check(toolProblems.length == 0, "compatible service path validates: " + Std.string(toolProblems.slice(0, 3)));
+    check(toolProblems.length == 0, "compatible service path validates: " + '${toolProblems.slice(0, 3)}');
     check(tool.billOfMaterials().quantity("TUBE-6") == 1, "connection line reaches BOM");
     var source = tool.upstream("cup", "vacuum");
     check(source.port.instanceId == "changer" && source.port.portName == "robotAir" && source.external,
@@ -817,7 +817,7 @@ class MachineKitSmoke {
     try {
       action();
     } catch (error:Dynamic) {
-      var message = Std.string(error);
+      var message = '$error';
       check(message.indexOf(fragment) >= 0, 'unexpected error "$message"');
       return;
     }

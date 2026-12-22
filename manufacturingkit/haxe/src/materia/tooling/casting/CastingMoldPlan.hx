@@ -565,14 +565,14 @@ class MoldOptions {
   }
 
   static function obj(o:Dynamic, keys:Array<String>):Void {
-    if (o == null || !Reflect.isObject(o) || Std.isOfType(o,
-      Array) || Reflect.fields(o).length != keys.length) throw "Invalid mold process record";
+    if (o == null || !Reflect.isObject(o) || (o is Array)
+      || Reflect.fields(o).length != keys.length) throw "Invalid mold process record";
     for (k in keys) if (!Reflect.hasField(o, k)) throw "Missing mold process field " + k;
   }
 
   static function arr(o:Dynamic, k:String):Array<Dynamic> {
     var v:Dynamic = Reflect.field(o, k);
-    if (!Std.isOfType(v, Array)) throw "Expected mold process array";
+    if (!(v is Array)) throw "Expected mold process array";
     var a:Array<Dynamic> = cast v;
     if (a.length > 512) throw "Too many mold process records";
     return a;
@@ -581,7 +581,7 @@ class MoldOptions {
   static function strings(o:Dynamic, k:String):Array<String> {
     var out:Array<String> = [];
     for (v in arr(o, k)) {
-      if (!Std.isOfType(v, String)) throw "Expected evidence reference";
+      if (!(v is String)) throw "Expected evidence reference";
       var s:String = cast v;
       if (s.trim().length == 0
         || s.length > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid evidence reference";
@@ -592,7 +592,7 @@ class MoldOptions {
 
   static function text(o:Dynamic, k:String):String {
     var v:Dynamic = Reflect.field(o, k);
-    if (!Std.isOfType(v, String)) throw "Expected mold process text";
+    if (!(v is String)) throw "Expected mold process text";
     var s:String = cast v;
     if (s.trim().length == 0
       || s.length > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid mold process text";
@@ -603,7 +603,7 @@ class MoldOptions {
 
   static function number(o:Dynamic, k:String):Float {
     var v:Dynamic = Reflect.field(o, k);
-    if ((!Std.isOfType(v, Float) && !Std.isOfType(v, Int)) || !Math.isFinite(v)) throw "Expected finite process number";
+    if ((!(v is Float) && !(v is Int)) || !Math.isFinite(v)) throw "Expected finite process number";
     return v;
   }
 

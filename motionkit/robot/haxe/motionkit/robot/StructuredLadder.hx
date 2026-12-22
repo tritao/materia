@@ -77,7 +77,7 @@ class StructuredLadder {
     if (problem == null || problem.samples.length == 0) throw "Ladder search requires candidate layers";
     var count = 0;
     for (layer in problem.samples) for (candidate in layer.candidates) if (allowed(candidate)) count++;
-    if (count > Std.int(maxPacketBytes / packetCandidateBytes(problem))) {
+    if (count > (maxPacketBytes / packetCandidateBytes(problem)).toInt()) {
       for (joint in 0...problem.request.startQ.length) {
         // Values inside a jump-width bin cannot be separated by a legal
         // disconnection. Retain its extremes, rather than sorting one value

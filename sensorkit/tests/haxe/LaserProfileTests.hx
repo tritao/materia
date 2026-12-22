@@ -55,7 +55,7 @@ class LaserProfileTests {
     for (point in silhouette.points) check(Math.abs(point.x - 0.2) < 1e-6,
       "Silhouette reconstruction stays on its measured face");
     for (row in 0...c.height) for (column in 0...c.width) depth.setFloat((row * c.width + column) * 4,
-      normalized(row == Std.int(c.height / 2) - 1 ? 0.2 : 0.204));
+      normalized(row == (c.height / 2).toInt() - 1 ? 0.2 : 0.204));
     var thin = profiler.observe(depth, "camera", 11, 5, 5.02, "simulation");
     check(thin.points.length > 0, "A thin depth island retains the independently supported background stripe");
     for (point in thin.points) check(Math.abs(point.x - 0.204) < 1e-6,

@@ -120,7 +120,7 @@ class InterfaceRelationships {
   }
 
   public static function snapshot(raw:Dynamic):Array<InterfaceRelationship> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid interface relationship list";
+    if (!(raw is Array)) throw "Invalid interface relationship list";
     var rows:Array<Dynamic> = cast raw;
     if (rows.length > 512) throw "Too many interface relationships";
     var result:Array<InterfaceRelationship> = [];

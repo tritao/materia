@@ -25,7 +25,7 @@ class BoxMoldTests {
     var caught = false, message = "";
     try fn() catch (e:Dynamic) {
       caught = true;
-      message = Std.string(e);
+      message = '$e';
       println("Expected rejection: " + message);
     }
     check(caught && (expected == null || message.indexOf(expected) >= 0), label + "; got " + message);
@@ -77,7 +77,7 @@ class BoxMoldTests {
     finishedCore();
     var hole = SinglePocketSetup.document().input.inserts[0].holes[0];
     var protection = machinekit.tooling.ToolingPin.boreMask(hole, 5);
-    check(Std.isOfType(protection, machinekit.standard.SocketSetScrew),
+    check((protection is machinekit.standard.SocketSetScrew),
       "tapped-hole protection is standard threaded hardware");
     var plug:machinekit.standard.SocketSetScrew = cast protection;
     check(plug.thread.majorDiameter == (cast hole.thread:materia.casting.InsertHole.InsertThread).majorDiameter
@@ -177,7 +177,7 @@ class BoxMoldTests {
     var selected = CastingMoldPlanner.planSinglePocket(metric);
     var hardware = BoxMoldCad.assembly(selected);
     var screws = 0;
-    for (row in hardware.components()) if (Std.isOfType(row.component, machinekit.standard.SocketHeadCapScrew)) {
+    for (row in hardware.components()) if ((row.component is machinekit.standard.SocketHeadCapScrew)) {
       var screw:machinekit.standard.SocketHeadCapScrew = cast row.component;
       check(screw.diameter == 8, "CAD hardware follows recipe M8 selection");
       screws++;

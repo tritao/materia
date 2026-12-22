@@ -227,7 +227,7 @@ class CastingMoldTests {
       "lifting declarations enter the source fingerprint");
     twin.input.liftingPoints.push({id: "duplicate", insertId: plate.id, holeId: first.id});
     var duplicate = "";
-    try ToolingCodec.copyInput(twin.input) catch (error:Dynamic) duplicate = Std.string(error);
+    try ToolingCodec.copyInput(twin.input) catch (error:Dynamic) duplicate = '$error';
     check(duplicate == "Duplicate source lifting thread: " + plate.id + "/" + first.id,
       "one physical thread cannot satisfy two lifting-point declarations");
     var manufacturing = switch insert.origin {

@@ -68,7 +68,7 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
         || boxes.length == 0 || boxes.length % 6 != 0) throw 'Robot zone "${sensor.id}" has an invalid mount or boxes';
       // One body per zone: its field is the union of its boxes.
       var zone = world.addBody(0);
-      for (box in 0...Std.int(boxes.length / 6)) world.add(zone,
+      for (box in 0...(boxes.length / 6).toInt()) world.add(zone,
         new Transform3(boxes.get(6 * box), boxes.get(6 * box + 1), boxes.get(6 * box + 2), 0, 0, 0, 1),
         CollisionGeometry.Box(boxes.get(6 * box + 3), boxes.get(6 * box + 4), boxes.get(6 * box + 5)));
       zones.push(zone);

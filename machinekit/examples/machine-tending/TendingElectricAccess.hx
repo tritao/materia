@@ -96,12 +96,12 @@ class TendingElectricAccess {
   }
   static function readNumbers(value:Dynamic):Array<Float> {
     var values:Array<Dynamic> = cast value;
-    var result = [for (v in values) Std.parseFloat(Std.string(v))];
+    var result = [for (v in values) Std.parseFloat('$v')];
     for (v in result) if (!Math.isFinite(v)) throw "Saved route contains a non-finite coordinate";
     return result;
   }
   static function readFrame(value:Dynamic):AssemblyFrame {
-    function n(key:String):Float return Std.parseFloat(Std.string(Reflect.field(value, key)));
+    function n(key:String):Float return Std.parseFloat('${Reflect.field(value, key)}');
     return {x: n("x"), y: n("y"), z: n("z"), qx: n("qx"), qy: n("qy"), qz: n("qz"), qw: n("qw")};
   }
   static function requirePose(a:AssemblyFrame, b:AssemblyFrame, label:String):Void {
@@ -205,7 +205,7 @@ class TendingElectricAccess {
   }
   static function path(from:AssemblyFrame, to:AssemblyFrame):Array<AssemblyFrame> {
     var dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
-    var n = Std.int(Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / STEP));
+    var n = Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / STEP);
     if (n < 1) n = 1;
     return [for (i in 0...n + 1) shift(from, dx * i / n, dy * i / n, dz * i / n)];
   }
@@ -342,7 +342,7 @@ class TendingElectricAccess {
         + "/build/reference-frame.json").unwrap());
       function numbers(name:String):Array<Float> {
         var values:Array<Dynamic> = cast Reflect.field(saved, name);
-        return [for (value in values) Std.parseFloat(Std.string(value))];
+        return [for (value in values) Std.parseFloat('$value')];
       }
       reference = {offset: numbers("offset"), flange: numbers("flange"), grasp: numbers("grasp")};
     }
@@ -622,11 +622,11 @@ class TendingElectricAccess {
         var transportWorlds:Map<String, TendingElectricPlanner> = [];
         var transportRoutes:Map<String, Array<Array<Array<Float>>>> = [];
         for (raw in rows) if (raw.profile == profile
-          && raw.ikStatus == "sampled route solved and clear" && sides.indexOf(Std.string(raw.side)) >= 0) {
+          && raw.ikStatus == "sampled route solved and clear" && sides.indexOf('${raw.side}') >= 0) {
           var rawQ:Array<Dynamic> = cast raw.routeQ, rawPath:Array<Dynamic> = cast raw.path;
           var row = {
-            station: Std.string(raw.station),
-            side: Std.string(raw.side),
+            station: '${raw.station}',
+            side: '${raw.side}',
             routeQ: [for (q in rawQ) readNumbers(q)],
             path: [for (f in rawPath) readFrame(f)],
             wrist: readFrame(raw.wrist)
@@ -700,7 +700,7 @@ class TendingElectricAccess {
           // compiled-model FK and the live target before fresh collision checks.
           var localBlank = TendingStockDatum.local(reference, profile);
           var desiredWrist = AssemblyFrames.compose(AssemblyFrames.compose(station.pose,
-            yaw(Std.parseFloat(Std.string(raw.yawDegrees)) * Math.PI / 180)),
+            yaw(Std.parseFloat('${raw.yawDegrees}') * Math.PI / 180)),
             AssemblyFrames.inverse(AssemblyFrames.compose(ts.worldPose(row.side + "-blank-60"), localBlank)));
           requirePose(row.wrist, desiredWrist, row.station + " target changed");
           for (i in 0...row.routeQ.length) {
@@ -791,7 +791,7 @@ class TendingElectricAccess {
               work));
           }
           progress('Automatic transfer and continuous approach: ${row.station}/${row.side}');
-          var insertionStart = row.path.length - Std.int(Math.ceil((station.vise ? VISE_APPROACH : 100.0) / STEP)) - 1;
+          var insertionStart = row.path.length - Math.ceil((station.vise ? VISE_APPROACH : 100.0) / STEP) - 1;
           var failedEdge = -1,
             failedOpening = work.jawOpeningMm,
             reason:Null<String> = null,

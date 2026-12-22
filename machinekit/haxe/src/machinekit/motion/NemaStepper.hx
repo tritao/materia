@@ -36,7 +36,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   public final bodyLength:Float;
 
   public static function catalog():Catalog<NemaFrameInterface> {
-    return frameTable.get(() -> new Catalog("NEMA frame", spec -> Std.string(spec.frame), [
+    return frameTable.get(() -> new Catalog("NEMA frame", spec -> '${spec.frame}', [
       {frame: 17, face: 42.3, boltSpacing: 31.0, pilotDiameter: 22.0},
       {frame: 23, face: 56.4, boltSpacing: 47.14, pilotDiameter: 38.1},
       {frame: 34, face: 86.0, boltSpacing: 69.6, pilotDiameter: 73.0},
@@ -197,7 +197,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
   /** Named manufacturer variant. */
   public static function model(designation:String):NemaStepper {
     var variant = variantCatalog().get(designation);
-    return new NemaStepper(catalog().get(Std.string(variant.frame)), variant);
+    return new NemaStepper(catalog().get('${variant.frame}'), variant);
   }
 
   /** Build a motor from explicit frame and motor dimensions without a named catalog recipe. */
@@ -208,7 +208,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 
   /** Default named variant for a frame. A length override creates a generic preview variant. */
   public static function frame(size:Int, ?bodyLength:Float):NemaStepper {
-    var spec = catalog().get(Std.string(size));
+    var spec = catalog().get('$size');
     var name = switch (size) {
       case 17:
         "17HS19-1684S1";
@@ -355,7 +355,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     // At lower current, holding torque scales with current and the reactance corner rises.
     // Reuse the rated-current curve at the equivalent voltage, then scale its torque points.
     var curve = pullOutCurve(volts / scale, margin);
-    for (index in 0...Std.int(curve.length / 2)) curve[2 * index + 1] *= scale;
+    for (index in 0...(curve.length / 2).toInt()) curve[2 * index + 1] *= scale;
     var assumed = ["stepper inductance", "rotor inertia"];
     if (scale != 1) assumed.push("stepper current scaling");
     return {
@@ -554,7 +554,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 
   override public function values():ComponentValues {
     if (variant.designation.indexOf("GENERIC-NEMA") == 0) return new ComponentValues().setToken("frame",
-      Std.string(this.spec.frame)).setNumber("bodyLength",
+      '${this.spec.frame}').setNumber("bodyLength",
       this.bodyLength).setToken("material",
       materialSpec());
     return new ComponentValues().setToken("model", this.variant.designation).setToken("material", materialSpec());

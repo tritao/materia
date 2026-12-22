@@ -60,7 +60,7 @@ class CastingPackageExport {
       direction: pt(F.transformVector(at, 0, 0, 1)),
       diameter: hole.diameter,
       depth: hole.depth,
-      extent: Std.string(hole.extent),
+      extent: '${hole.extent}',
       thread: thread == null ? null : thread.designation,
       threadClass: thread == null ? null : thread.toleranceClass,
       threadPitch: thread == null ? null : thread.pitch,
@@ -90,9 +90,9 @@ class CastingPackageExport {
       points: {var out: Array<Array<Float>> = [];
     for (s in c.contour) {
       var local:Array<{x:Float, y:Float}> = [];
-      if (Std.string(s.kind).toLowerCase() == "line") local = [s.start, s.end];
+      if ('${s.kind}'.toLowerCase() == "line") local = [s.start, s.end];
       else {
-        var n = Std.int(Math.max(2, Math.ceil(Math.abs(s.sweep) * 180 / Math.PI / SECTION_ARC)));
+        var n = Math.max(2, Math.ceil(Math.abs(s.sweep) * 180 / Math.PI / SECTION_ARC)).toInt();
         var centre = s.center;
         if (centre == null) throw "arc without centre";
         var a0 = Math.atan2(s.start.y - centre.y, s.start.x - centre.x);
@@ -143,7 +143,7 @@ class CastingPackageExport {
       var part = CastingCavityCad.part(cavity), b = PosedParts.boxOf(part);
       var row:Dynamic = {
         id: cavity.featureId,
-        kind: Std.string(feature.kind),
+        kind: '${feature.kind}',
         openings: [for (o in feature.openings) o.target],
         owner: feature.owner,
         draftDegrees: feature.draft.degrees,
@@ -210,8 +210,8 @@ class CastingPackageExport {
         case Fabricated(m):
           {
             kind: "made by us or the foundry from bar",
-            process: Std.string(service.bom.manufacturingProcess),
-            material: Std.string(m.material.grade)
+            process: '${service.bom.manufacturingProcess}',
+            material: '${m.material.grade}'
           };
         case Catalogue(p):
           {
@@ -219,7 +219,7 @@ class CastingPackageExport {
             manufacturer: p.manufacturer,
             reference: p.reference,
             document: p.document,
-            geometryBasis: Std.string(p.geometryBasis)
+            geometryBasis: '${p.geometryBasis}'
           };
       };
       var finish = service.parameterToken("finish");

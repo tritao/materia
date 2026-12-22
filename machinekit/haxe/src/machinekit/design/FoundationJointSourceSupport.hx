@@ -22,7 +22,7 @@ class FoundationJointSourceSupport {
     function body(member:String):Void {
       if (seen.exists(member)) return;
       var part = members.get(member);
-      if (!Std.isOfType(part, MineralCasting)) throw "Foundation joint body is not a source casting: " + member;
+      if (!(part is MineralCasting)) throw "Foundation joint body is not a source casting: " + member;
       var casting:MineralCasting = cast part,
         slash = member.lastIndexOf("/"),
         prefix = slash < 0 ? "" : member.substr(0,
@@ -42,7 +42,7 @@ class FoundationJointSourceSupport {
     function insert(member:String):Void {
       if (seen.exists(member)) return;
       var part = members.get(member);
-      if (!Std.isOfType(part, CastInsert)) throw "Foundation joint hole/seat requires a source insert: " + member;
+      if (!(part is CastInsert)) throw "Foundation joint hole/seat requires a source insert: " + member;
       var casting:CastInsert = cast part;
       if (casting.buildStage() != materia.casting.InsertStages
         .InsertStage.Service) throw "Foundation joint design requires a service-stage source insert: " + member;
@@ -52,7 +52,7 @@ class FoundationJointSourceSupport {
     function screw(member:String):Void {
       if (seen.exists(member)) return;
       var part = members.get(member);
-      if (Std.isOfType(part, SocketHeadCapScrew)) {
+      if ((part is SocketHeadCapScrew)) {
         var fastener:SocketHeadCapScrew = cast part;
         if (fastener.componentType() == null || fastener.propertyClass != machinekit.standard.PropertyClass
           .Steel88) throw "Foundation joint source policy requires standard ISO 4762 class 8.8: " + member;
@@ -65,7 +65,7 @@ class FoundationJointSourceSupport {
           threadedLength: fastener.threadedLength(),
           bearingFrame: F.compose(pose(member), fastener.bearingFrame())
         });
-      } else if (Std.isOfType(part, machinekit.standard.SocketSetScrew)) {
+      } else if ((part is machinekit.standard.SocketSetScrew)) {
         var fastener:machinekit.standard.SocketSetScrew = cast part;
         result.screws.push({
           member: member,

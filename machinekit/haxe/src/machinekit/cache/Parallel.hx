@@ -30,7 +30,7 @@ class Parallel {
     if (threadCount == 0) {
       var configured = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MACHINEKIT_THREADS") #end);
       var parsed = configured == null ? null : Std.parseInt(configured);
-      threadCount = parsed != null && parsed >= 1 ? parsed : Std.int(Math.min(MAX_THREADS, cores()));
+      threadCount = parsed != null && parsed >= 1 ? parsed : Math.min(MAX_THREADS, cores()).toInt();
     }
     var result = threadCount;
     threadLock.release();
@@ -120,7 +120,7 @@ class Parallel {
     var cap = threads();
     threadLock.acquire();
     // The cap counts every working thread: the helpers and the threads that started steps (at least this one).
-    var granted = Std.int(Math.max(0, Math.min(wanted, cap - 1 - helpers)));
+    var granted = Math.max(0, Math.min(wanted, cap - 1 - helpers)).toInt();
     helpers += granted;
     threadLock.release();
     return granted;
@@ -142,7 +142,7 @@ class Parallel {
       return null;
     }
     while (start < count) {
-      var end = Std.int(Math.min(count, start + batch));
+      var end = Math.min(count, start + batch).toInt();
       var tasks:Array<() -> ParallelAttempt<T>> = [];
       for (index in start...end) tasks.push(() -> {
         try return new ParallelAttempt<T>(attempt(index), null,

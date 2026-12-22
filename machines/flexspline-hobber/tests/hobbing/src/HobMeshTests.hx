@@ -16,7 +16,7 @@ class HobMeshTests {
     // OCCT duplicates vertices at face/normal seams. Weld positions for topology
     // checks only, preserving the actual render normals and all triangles.
     var vertices:Map<String, Int> = [], ids:Array<Int> = [], next = 0;
-    for (i in 0...Std.int(mesh.positions.length / 3)) {
+    for (i in 0...(mesh.positions.length / 3).toInt()) {
       var p = i * 3, x = mesh.positions[p], y = mesh.positions[p + 1], z = mesh.positions[p + 2];
       check(Math.isFinite(x) && Math.isFinite(y) && Math.isFinite(z), "nonfinite mesh position");
       var nx = mesh.normals[p], ny = mesh.normals[p + 1], nz = mesh.normals[p + 2];
@@ -29,7 +29,7 @@ class HobMeshTests {
     }
     var edges:Map<String, {count:Int, balance:Int}> = [], faces:Map<String, Bool> = [], volume = 0.0;
     var neighbours:Map<Int, Array<Int>> = [];
-    for (i in 0...Std.int(mesh.indices.length / 3)) {
+    for (i in 0...(mesh.indices.length / 3).toInt()) {
       var a = mesh.indices[i * 3], b = mesh.indices[i * 3 + 1], c = mesh.indices[i * 3 + 2];
       check(a >= 0 && b >= 0 && c >= 0 && a < ids.length && b < ids.length && c < ids.length, "invalid triangle index");
       var u = ids[a], v = ids[b], w = ids[c];
@@ -45,7 +45,7 @@ class HobMeshTests {
       var cx = mesh.positions[cp], cy = mesh.positions[cp + 1], cz = mesh.positions[cp + 2];
       volume += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6;
       for (pair in [[u, v], [v, w], [w, u]]) {
-        var lo = Std.int(Math.min(pair[0], pair[1])), hi = Std.int(Math.max(pair[0], pair[1])), key = lo + ":" + hi;
+        var lo = Math.min(pair[0], pair[1]).toInt(), hi = Math.max(pair[0], pair[1]).toInt(), key = lo + ":" + hi;
         if (!edges.exists(key)) edges.set(key, {count: 0, balance: 0});
         var edge = edges.get(key);
         edge.count++;
@@ -70,7 +70,7 @@ class HobMeshTests {
     check(next - [for (k in edges.keys()) k].length + [for (k in faces.keys()) k].length == 0,
       "bored hob must have genus-one topology");
     check(volume > 0, "mesh must be outward oriented");
-    println('Hob mesh topology: vertices=$next triangles=${Std.int(mesh.indices.length/3)} signedVolumeMm3=$volume');
+    println('Hob mesh topology: vertices=$next triangles=${(mesh.indices.length/3).toInt()} signedVolumeMm3=$volume');
     return volume;
   }
   public static function run():Void {
@@ -105,7 +105,7 @@ class HobMeshTests {
         var mesh = HobMesh.fromShape(shape.shape, hob.parameterNumber("surfaceTolerance")), volume = validate(mesh);
         check(Math.abs(volume - shape.volume()) / shape.volume() < 0.005,
           "mesh volume differs from CAD by more than 0.5 percent");
-        for (i in 0...Std.int(mesh.positions.length / 3)) check(mesh.positions[i * 3 + 2] >= -1e-7
+        for (i in 0...(mesh.positions.length / 3).toInt()) check(mesh.positions[i * 3 + 2] >= -1e-7
           && mesh.positions[i * 3 + 2] <= 4 + 1e-7,
           "mesh crosses an end face");
       } catch (error:Dynamic) {

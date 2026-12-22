@@ -137,7 +137,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
         var vertices = [for (v in piece) v / 1000];
         if (Math.abs(delta.x) + Math.abs(delta.y) + Math.abs(delta.z) > 0.000001) {
           // A prismatic translation's endpoint convex hull is its exact sweep.
-          for (i in 0...Std.int(piece.length / 3)) {
+          for (i in 0...(piece.length / 3).toInt()) {
             vertices.push((piece[i * 3] + delta.x) / 1000);
             vertices.push((piece[i * 3 + 1] + delta.y) / 1000);
             vertices.push((piece[i * 3 + 2] + delta.z) / 1000);

@@ -18,7 +18,7 @@ class Png {
     zlib.set(1, 0x01);
     var offset = 2;
     for (block in 0...blocks) {
-      var start = block * 65535, size = Std.int(Math.min(65535, raw.length - start));
+      var start = block * 65535, size = Math.min(65535, raw.length - start).toInt();
       zlib.set(offset, block == blocks - 1 ? 1 : 0);
       zlib.set(offset + 1, size & 0xff);
       zlib.set(offset + 2, size >> 8);

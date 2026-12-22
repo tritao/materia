@@ -141,7 +141,7 @@ class LinearTrack extends AxisBuilder {
     var rackPitch = Math.PI * moduleSize;
     var rackMargin = Math.ceil((railMargin + blockOffset) / rackPitch) * rackPitch;
     var rack = new Rack(moduleSize,
-      Std.int(Math.ceil((travel + 2 * rackMargin) / rackPitch)),
+      Math.ceil((travel + 2 * rackMargin) / rackPitch),
       width,
       SpurGear.STANDARD_PRESSURE_ANGLE,
       12);

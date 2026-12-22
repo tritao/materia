@@ -21,14 +21,14 @@ class TendingElectricRuntimeChecksMain {
 
   static function toJsonValue(value:Dynamic):JsonValue {
     if (value == null) return JsonValue.Null;
-    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
-    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if (Std.isOfType(value, Float)) {
+    if ((value is Bool)) return JsonValue.Bool(cast value);
+    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if ((value is Float)) {
       var n:Float = cast value;
       return Math.isFinite(n) ? JsonValue.Number(n) : JsonValue.Null;
     }
-    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
-    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+    if ((value is String)) return JsonValue.Text(cast value);
+    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
       toJsonValue(item)]);
     return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
       new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
@@ -56,7 +56,7 @@ class TendingElectricRuntimeChecksMain {
         var supports:Array<String> = cast seating.supportContacts;
         if (supports == null || supports.length == 0) throw "Placement needs named support contacts after release";
       }
-      if (Std.string(profile.caseReference).startsWith("vise-load/")) {
+      if ('${profile.caseReference}'.startsWith("vise-load/")) {
         if (profile.seating.datum != "supported-load" || profile.seating.requireSupportLoad != true || profile.clamping
           == null || profile.clamping.datum != "seat") throw "Vise loading and clamped datums must remain distinct";
         if (Reflect.hasField(report,
@@ -72,7 +72,7 @@ class TendingElectricRuntimeChecksMain {
         }
       }
       if (report.placementStrategy == "clearance-first and guarded locating"
-        && Std.string(profile.caseReference).startsWith("outfeedTray-")) {
+        && '${profile.caseReference}'.startsWith("outfeedTray-")) {
         if (profile.placing == null || profile.seating.orientationConstraint
           != "full-pose") throw "Tray placement needs guarded support search and full final orientation";
         var samples:Array<Array<Float>> = cast profile.placing.samples,
@@ -92,7 +92,7 @@ class TendingElectricRuntimeChecksMain {
         supportProfiles++;
       }
       if (report.placementStrategy == "clearance-first and guarded locating"
-        && Std.string(profile.caseReference).startsWith("vise-seat/")) {
+        && '${profile.caseReference}'.startsWith("vise-seat/")) {
         if (profile.registration == null
           || profile.registration.maximumPointMotionMm != 0.12 || profile.registration.hardwareQualified != false
           || profile.registration.extraction == null || profile.registration.extraction.numericalPenetrationLimitMm

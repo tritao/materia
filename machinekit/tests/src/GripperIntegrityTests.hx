@@ -37,7 +37,7 @@ class GripperIntegrityTests {
 
   static function checkTool(tool:ArmTool, label:String):Void {
     var effector = tool.build(new RobotFlange(50));
-    for (entry in effector.components()) if (Std.isOfType(entry.component, ParallelGripperJaw))
+    for (entry in effector.components()) if ((entry.component is ParallelGripperJaw))
       for (detail in [ComponentDetail.Envelope, ComponentDetail.Preview]) {
       var part = entry.component.geometry(detail);
       try {
@@ -58,7 +58,7 @@ class GripperIntegrityTests {
     if (report.errors().length != 0) throw '$label: ${[for (item in report.errors()) item.message].join("; ")}';
     if (report.statesChecked < 6) throw '$label: jaw travel was not swept';
     checkPorts(effector, label);
-    if (Std.isOfType(tool, DualArmGripperTool)) {
+    if ((tool is DualArmGripperTool)) {
       var dual:DualArmGripperTool = cast tool;
       var minX = Math.POSITIVE_INFINITY, minY = minX;
       var maxX = Math.NEGATIVE_INFINITY, maxY = maxX;
@@ -80,7 +80,7 @@ class GripperIntegrityTests {
 
   static function checkPorts(effector:EndEffector, label:String):Void {
     var poses = effector.solvedPoses();
-    for (entry in effector.components()) if (Std.isOfType(entry.component, RoutedHose)) {
+    for (entry in effector.components()) if ((entry.component is RoutedHose)) {
       var hose:RoutedHose = cast entry.component;
       var dual = entry.id.startsWith("airHosevalve");
       var valve = dual ? (entry.id.indexOf("valveA") >= 0 ? "valveA" : "valveB") : "valve";

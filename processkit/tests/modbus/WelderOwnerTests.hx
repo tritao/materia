@@ -107,7 +107,7 @@ class WelderOwnerTests {
       await(() -> owner.faultDetail() != null, "Link loss did not fault owner");
       await(() -> !hardware.arc() && hardware.wire() == 0, "Independent device watchdog did not expire");
       trace("Welder owner: planner stall, isolated snapshots, stop priority, explicit reset, supply fault and link loss passed");
-    } catch (error:Dynamic) failure = Std.string(error);
+    } catch (error:Dynamic) failure = '$error';
     owner.close();
     hardware.close();
     subscription.dispose();

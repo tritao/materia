@@ -73,7 +73,7 @@ class HobberAccuracyChecks {
       + i.aEngagementMm;
     for (row in machine.tableSpec.all()) {
       i.table.set(row.name, row.value);
-      i.tableBasis.set(row.name, Std.string(row.basis));
+      i.tableBasis.set(row.name, '${row.basis}');
     }
     i.tableRadialStiffness = machine.tableSpec.number("radialStiffness") / 1000;
     i.tablePivotMm = machine.mandrel.parameterNumber("workSeat") + machine.tableSpec.number("pivotBelowFace");
@@ -94,7 +94,7 @@ class HobberAccuracyChecks {
         u.part = part;
         u.quantity = q;
         u.micrometres = e.error.bound * 1000;
-        u.basis = Std.string(e.error.basis);
+        u.basis = '${e.error.basis}';
         i.runouts.push(u);
       }
     }

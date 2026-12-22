@@ -71,7 +71,8 @@ class EndEffectorPlate extends MachineComponent {
     this.toolBoltCount = toolBoltCount;
     this.toolMountScrew = toolMountScrew;
     diameter = Math.max(flange.flangeDiameter, actualBoltCircle + toolScrew.spec.headDiameter + 2 * MIN_WEB);
-    if (Std.isExactType(this, EndEffectorPlate)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if ((cast EndEffectorPlate:Class<EndEffectorPlate>).isExactInstance(this))
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("robot", Mount, flange.pinAlignedFrame(0));
     addConnector("tool", Mount, flange.pinAlignedFrame(this.thickness));
     var i = 1;
@@ -178,8 +179,8 @@ class EndEffectorPlate extends MachineComponent {
       ]));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    EndEffectorPlate) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast EndEffectorPlate:Class<EndEffectorPlate>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():ComponentValues {
     return new ComponentValues().setNumber("flangePitchCircle",

@@ -12,7 +12,7 @@ class WeldStationTests {
   }
   static function rejects(action:() -> Void, expected:String):Void {
     var reason = "";
-    try action() catch (error:Dynamic) reason = Std.string(error);
+    try action() catch (error:Dynamic) reason = '$error';
     check(reason.indexOf(expected) >= 0, 'Expected $expected, got $reason');
   }
   static function distance(from:Pose2,
@@ -157,7 +157,7 @@ class WeldStationTests {
     for (index in 0...independent.length) {
       var candidate = independent[index];
       var arm = candidate.pose.compose(new Pose2(mount.x, mount.y)).relativeTo(work);
-      var site = Std.int(index / 4), radial = site % 3, heading = index % 4;
+      var site = (index / 4).toInt(), radial = site % 3, heading = index % 4;
       var standoff = 0.45 + 0.1 * radial;
       check(Math.abs(Math.sqrt(arm.x * arm.x + arm.y * arm.y) - standoff) < 1e-9,
         "Independent headings preserve the CAD-derived arm-mount position");

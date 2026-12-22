@@ -29,7 +29,7 @@ class CncTestCompiler {
       diagnostics.push(new CncDiagnostic(Error,
         "CNC_LOWER",
         new toolpathkit.path.Provenance(1, 1, 0),
-        Std.string(error)));
+        '$error'));
     }
     diagnostics.sort((a, b) -> {
       if (a.span.line != b.span.line) return a.span.line - b.span.line;

@@ -73,7 +73,7 @@ class GearTrace {
     for (i in 1...x.length) if (Math.abs((x[i] - x[i - 1]) - dx) > 1e-6 * dx) throw "Gaussian needs uniform samples";
     // Fourier response exp(-2*pi^2*sigma^2/lambda^2) = 1/2 at lambda=cutoff.
     var sigma = cutoff * Math.sqrt(Math.log(2)) / (Math.sqrt(2) * Math.PI);
-    var reach = Std.int(Math.ceil(4.5 * sigma / dx));
+    var reach = Math.ceil(4.5 * sigma / dx);
     if (reach > 100000) throw "filter support exceeds limit";
     var weights = [for (k in 0...reach + 1) Math.exp(-0.5 * Math.pow(k * dx / sigma, 2))];
     var fit = regression(x, y), out:Array<Float> = [];
@@ -81,7 +81,7 @@ class GearTrace {
     for (i in 0...x.length) {
       var sum = 0.0, w = 0.0;
       for (k in -reach...reach + 1) {
-        var j = i + k, weight = weights[Std.int(Math.abs(k))];
+        var j = i + k, weight = weights[Math.abs(k).toInt()];
         w += weight;
         if (j >= 0 && j < y.length) sum += weight * (y[j] - fit[0] - fit[1] * x[j]);
       }

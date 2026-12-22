@@ -83,7 +83,7 @@ class DriveSystem {
       if (!driveFound) throw 'Switch "${contact.id}" has no movable drive joint "${contact.driveJoint}"';
     }
     var member = flat.member(contact.part);
-    if (!Std.isOfType(member, machinekit.motion.SwitchPart)) throw 'Part "${contact.part}" is not a switch';
+    if (!(member is machinekit.motion.SwitchPart)) throw 'Part "${contact.part}" is not a switch';
     var source:machinekit.motion.SwitchPart = cast member;
     contact.connector = source.tripConnector();
     contact.hysteresis = source.switchHysteresis();
@@ -170,7 +170,7 @@ class DriveSystem {
       } catch (error:TransmissionDesignError) {
         flat.diagnostics.error("transmission.parts", path.belt, error.message);
       } catch (error:Dynamic) {
-        flat.diagnostics.error("transmission.parts", path.belt, Std.string(error));
+        flat.diagnostics.error("transmission.parts", path.belt, '$error');
       }
     }
     if (flat.switches.length > 0) {
@@ -182,7 +182,7 @@ class DriveSystem {
         try {
           resolveSwitch(flat, contact, state);
           switches.push(contact);
-        } catch (error:Dynamic) flat.diagnostics.error("assembly.switch-geometry", contact.id, Std.string(error));
+        } catch (error:Dynamic) flat.diagnostics.error("assembly.switch-geometry", contact.id, '$error');
       }
     }
   }
@@ -218,24 +218,23 @@ class DriveSystem {
     switch record.source {
       case RackAndPinion(pinionId, rackId):
         if (record.rackReducer != null || record.rackPreload != null) {
-          if (rackId == null || !Std.isOfType(flat.member(pinionId),
-            machinekit.transmission.HelicalPinion) || (!Std.isOfType(flat.member(rackId),
-            machinekit.transmission.HelicalRack) && !Std.isOfType(flat.member(rackId),
-            machinekit.transmission.GearRackRun) && !Std.isOfType(flat.member(rackId),
-            machinekit.transmission.GearRack)))
+          if (rackId == null || !(flat.member(pinionId) is machinekit.transmission.HelicalPinion)
+            || (!(flat.member(rackId) is machinekit.transmission.HelicalRack)
+            && !(flat.member(rackId) is machinekit.transmission.GearRackRun)
+            && !(flat.member(rackId) is machinekit.transmission.GearRack)))
             throw new TransmissionDesignError("Series rack allowances need matching helical parts");
           var reducer:Null<machinekit.motion.PlanetaryReducer> = null;
           var preload:Null<machinekit.transmission.PreloadedPinionMount> = null;
           if (record.rackReducer != null) {
             var part = flat.member(record.rackReducer);
-            if (!Std.isOfType(part, machinekit.motion.PlanetaryReducer))
+            if (!(part is machinekit.motion.PlanetaryReducer))
               throw new TransmissionDesignError("Rack reducer has no torsional allowance");
             reducer = cast part;
           }
           if (record.rackPreload != null) {
             var part = flat.member(record.rackPreload);
-            if (!Std.isOfType(part, machinekit.transmission
-              .PreloadedPinionMount)) throw new TransmissionDesignError("Rack preload has no spring allowance");
+            if (!(part is machinekit.transmission.PreloadedPinionMount))
+              throw new TransmissionDesignError("Rack preload has no spring allowance");
             preload = cast part;
           }
           var compliance = machinekit.sizing.RackDriveSizing.compliance(cast flat.member(pinionId),
@@ -500,7 +499,7 @@ class DriveSystem {
       if (part.reducerSpec() == null) throw 'Motor "${record.actuator}": "$gearbox" is not a gearbox part';
       var gear:machinekit.motion.ReducerSpec = cast part.reducerSpec();
       var housing = flat.member(record.motor);
-      if (Std.isOfType(housing, machinekit.robotics.GearedArmJoint)) {
+      if ((housing is machinekit.robotics.GearedArmJoint)) {
         var pocket:machinekit.robotics.GearedArmJoint = cast housing;
         if (gear.diameter >= pocket.pocketDiameter || gear.length + 0.5
           >= pocket.pocketLength) throw 'Gearbox "$gearbox" does not fit motor housing "${record.motor}"';
@@ -547,8 +546,8 @@ class DriveSystem {
 
   public static function checkEncoder(flat:FlatAssembly, record:EncoderRecord):Void {
     var member = flat.member(record.part);
-    if (!Std.isOfType(member,
-      machinekit.motion.EncoderPart)) throw 'Encoder "${record.encoder}": "${record.part}" is not an encoder part';
+    if (!(member is machinekit.motion.EncoderPart))
+      throw 'Encoder "${record.encoder}": "${record.part}" is not an encoder part';
     for (existing in flat.encoders) if (existing.encoder
       == record.encoder) throw 'Duplicate assembly encoder "${record.encoder}"';
     if (record.actuator != null) {

@@ -23,7 +23,7 @@ class MillMoldChecks {
     var failed = false;
     try fn() catch (e:Dynamic) {
       failed = true;
-      println("Expected mold rejection: " + Std.string(e));
+      println("Expected mold rejection: " + '$e');
     }
     check(failed, label);
   }
@@ -156,7 +156,7 @@ class MillMoldChecks {
         "CAD review owns its " + name + " evidence");
     var missingContext = "";
     try machinekit.structural.FoundationIntegrity.castingReview(frame.base,
-      p.document) catch (error:Dynamic) missingContext = Std.string(error);
+      p.document) catch (error:Dynamic) missingContext = '$error';
     check(missingContext.indexOf("Foundation casting review source differs from document") >= 0,
       "design review cannot silently trust the mold document's assembly context");
     var design = machinekit.structural.FoundationIntegrity.castingReview(frame.base,
@@ -304,7 +304,7 @@ class MillMoldChecks {
       invalid.features[0].kind = cast "future-feature";
       materia.tooling.ToolingCodec.copyInput(invalid);
     } catch (e:Dynamic) {
-      unknown = Std.string(e);
+      unknown = '$e';
     }
     check(unknown.indexOf("Unknown casting feature kind") >= 0, "unknown feature kinds cannot inherit a strategy");
     var permuted = p.document.input.features.copy();
@@ -397,17 +397,17 @@ class MillMoldChecks {
     var savedFingerprint = review.fingerprint, staleError = "";
     review.fingerprint = "stale";
     try machinekit.tooling.MoldPlayback.frames(p,
-      review, memberIds) catch (error:Dynamic) staleError = Std.string(error);
+      review, memberIds) catch (error:Dynamic) staleError = '$error';
     review.fingerprint = savedFingerprint;
     check(staleError.indexOf("Stale playback review") >= 0, "playback rejects stale CAD evidence");
     var missingError = "";
     try machinekit.tooling.MoldPlayback.frames(p,
-      review, memberIds.filter(id -> id != "bed")) catch (error:Dynamic) missingError = Std.string(error);
+      review, memberIds.filter(id -> id != "bed")) catch (error:Dynamic) missingError = '$error';
     check(missingError.indexOf("Unknown playback member: bed") >= 0, "playback cannot silently omit a checked member");
     var group = review.assemblyGroups[0], cycleError = "";
     group.members.push(group.id);
     try machinekit.tooling.MoldPlayback.frames(p,
-      review, memberIds) catch (error:Dynamic) cycleError = Std.string(error);
+      review, memberIds) catch (error:Dynamic) cycleError = '$error';
     group.members.pop();
     check(cycleError.indexOf("Cyclic playback group") >= 0, "playback reports cyclic group expansion");
     println('MillMoldChecks: $assertions assertions passed');

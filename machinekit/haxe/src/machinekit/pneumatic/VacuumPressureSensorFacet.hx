@@ -22,7 +22,7 @@ class VacuumPressureSensorFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<VacuumPressureSensorFacet> {
-    for (facet in component.facets()) if (Std.isOfType(facet, VacuumPressureSensorFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is VacuumPressureSensorFacet)) return cast facet;
     return null;
   }
 }

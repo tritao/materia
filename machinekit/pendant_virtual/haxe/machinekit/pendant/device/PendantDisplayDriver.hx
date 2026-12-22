@@ -54,9 +54,9 @@ class PendantDisplayDriver implements LiveDisplaySource {
     var out = Bytes.alloc(pixels.length * 4);
     for (i in 0...pixels.length) {
       var lit = pixels.get(i) != 0;
-      out.set(i * 4, lit ? Std.int(RED * scale) : 0);
-      out.set(i * 4 + 1, lit ? Std.int(GREEN * scale) : 0);
-      out.set(i * 4 + 2, lit ? Std.int(BLUE * scale) : 0);
+      out.set(i * 4, lit ? (RED * scale).toInt() : 0);
+      out.set(i * 4 + 1, lit ? (GREEN * scale).toInt() : 0);
+      out.set(i * 4 + 2, lit ? (BLUE * scale).toInt() : 0);
       out.set(i * 4 + 3, 255);
     }
     return out;

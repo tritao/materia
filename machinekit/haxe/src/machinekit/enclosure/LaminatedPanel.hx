@@ -143,9 +143,9 @@ class LaminatedPanel {
       thicknessBasis: ValueBasis.Assumed,
       arealMassKgM2: arealMassKgM2(),
       massBasis: ValueBasis.Assumed,
-      fabrication: Std.string(fabrication),
+      fabrication: '$fabrication',
       jointMethod: jointMethod,
-      coating: Std.string(coating),
+      coating: '$coating',
       qualifications: qualifications,
       stiffnessPa: stiffnessPa,
       costPerM2: costPerM2

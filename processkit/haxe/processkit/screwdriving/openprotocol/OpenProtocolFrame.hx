@@ -20,7 +20,7 @@ class OpenProtocolFrame {
   }
   public static function digits(value:Int, width:Int):String {
     if (value < 0 || width < 1 || width > 9) throw "Invalid Open Protocol numeric field";
-    var text = Std.string(value);
+    var text = '$value';
     if (text.length > width) throw "Open Protocol numeric field exceeds its width";
     while (text.length < width) text = "0" + text;
     return text;
@@ -50,7 +50,7 @@ class OpenProtocolFrame {
     // This profile does not negotiate sequence numbering, linking or multiple stations.
     for (i in 12...20) if (bytes.get(i) != 32
       && bytes.get(i) != 48) throw "Open Protocol profile does not support routing, sequencing or linked messages";
-    var mid = Std.int(number(bytes, 4, 4));
+    var mid = number(bytes, 4, 4).toInt();
     return new OpenProtocolFrame(mid, bytes.getString(20, bytes.length - 21));
   }
 }

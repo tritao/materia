@@ -168,7 +168,7 @@ class WorldTcpIntegration {
       if (remote.id() != LOGICAL_ID) throw "world changed the logical robot ID";
       var protocolId = remote.protocolRobotId();
       if (protocolId == null || Int64.compare(protocolId,
-        Int64.ofInt(42)) != 0) throw 'expected protocol robot ID 42, got ${Std.string(protocolId)}';
+        Int64.ofInt(42)) != 0) throw 'expected protocol robot ID 42, got ${protocolId}';
       waitUntil(runtime, () -> {
         var capabilities = remote.capabilities();
         return capabilities.jointCount == 3 && capabilities.accepts(robotkit.core.JointTargetMode.Position)
@@ -415,7 +415,7 @@ class WorldTcpIntegration {
           true;
         case _:
           false;
-      }) throw 'RemoteRobot mission did not succeed: ${Std.string(missionStatus)}';
+      }) throw 'RemoteRobot mission did not succeed: ${missionStatus}';
       if (!(switch (mission.status) {
         case materia.automation.mission.MissionStatus.Succeeded: true;
         default: false;
@@ -462,7 +462,7 @@ private class SerialTransportSkillFactory implements materia.automation.mission.
         if (goalStation == null) throw "transport mission destination is missing";
         new FollowPath(navigation, route.path, new NavigationGoal(goalStation.pose, goalStation.frameId, 0.02, 0.1));
       case _:
-        throw 'serial integration does not support task kind ${Std.string(task.kind)}';
+        throw 'serial integration does not support task kind ${task.kind}';
     }
   }
 }

@@ -13,7 +13,7 @@ class BendSearchQueue {
     nodes.push(node);
     var i = nodes.length - 1;
     while (i > 0) {
-      var parent = Std.int((i - 1) / 2);
+      var parent = ((i - 1) / 2).toInt();
       if (BendSearchNode.compare(nodes[parent], nodes[i]) <= 0) return;
       var swap = nodes[parent];
       nodes[parent] = nodes[i];

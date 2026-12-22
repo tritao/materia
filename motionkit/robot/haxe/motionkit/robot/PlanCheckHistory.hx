@@ -56,7 +56,7 @@ import std.Int64;
     for (axis in 0...changes.length) {
       var entries = changes[axis], lo = 0, hi = entries.length;
       while (lo < hi) {
-        var mid = lo + Std.int((hi - lo) / 2);
+        var mid = lo + ((hi - lo) / 2).toInt();
         if (entries[mid].time <= time) lo = mid + 1;
         else hi = mid;
       }

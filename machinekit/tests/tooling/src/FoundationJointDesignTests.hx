@@ -120,7 +120,7 @@ class FoundationJointDesignTests {
     && item.message.indexOf(message) >= 0).length == 1;
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
-    try fn() catch (error:Dynamic) message = Std.string(error);
+    try fn() catch (error:Dynamic) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
   /** One hash-integrity regression covers every listed package artifact. */
@@ -177,7 +177,7 @@ class FoundationJointDesignTests {
     var rows:Array<Dynamic> =
       cast cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(directory + "/" + manifest.validation).unwrap());
-    check(rows.filter(row -> Std.string(row.rule).startsWith("tooling.foundation-joint.")).length == 18,
+    check(rows.filter(row -> '${row.rule}'.startsWith("tooling.foundation-joint.")).length == 18,
       "generation retains every source joint check in the detailed report");
     var synthetic = [
       materia.tooling.ToolingValidation.ToolingReadiness.pending("tooling.insert.anchorage.a.capacity.bearing",

@@ -30,7 +30,7 @@ class ToolpathCoreCoverage {
 
   static function rejects(action:Void->Void, fragment:String):Void {
     var message = "";
-    try action() catch (error:Dynamic) message = Std.string(error);
+    try action() catch (error:Dynamic) message = '$error';
     check(message.indexOf(fragment) >= 0, 'expected "$fragment" in "$message"');
   }
 

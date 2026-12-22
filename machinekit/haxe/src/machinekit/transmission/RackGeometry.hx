@@ -12,7 +12,7 @@ class RackGeometry {
     helix:Float,
     hand:Int
   } {
-    if (Std.isOfType(part, SpurGear)) {
+    if ((part is SpurGear)) {
       var p:SpurGear = cast part;
       return {
         diameter: p.pitchDiameter,
@@ -23,7 +23,7 @@ class RackGeometry {
         hand: 0
       };
     }
-    if (Std.isOfType(part, HelicalPinion)) {
+    if ((part is HelicalPinion)) {
       var p:HelicalPinion = cast part;
       return {
         diameter: p.pitchDiameter(),
@@ -38,7 +38,7 @@ class RackGeometry {
   }
   public static function rack(part:MachineComponent):{length:Float,
     width:Float, teeth:Int, helix:Float, hand:Int} {
-    if (Std.isOfType(part, GearRackRun)) {
+    if ((part is GearRackRun)) {
       var run:GearRackRun = cast part;
       return {
         length: run.length,
@@ -48,15 +48,15 @@ class RackGeometry {
         hand: 1
       };
     }
-    if (Std.isOfType(part, GearRack)) {
+    if ((part is GearRack)) {
       var r:GearRack = cast part;
       return {length: r.spec.lengthMm, width: r.spec.faceWidthMm, teeth: r.spec.teeth, helix: r.helixAngle(), hand: 1};
     }
-    if (Std.isOfType(part, Rack)) {
+    if ((part is Rack)) {
       var r:Rack = cast part;
       return {length: r.length, width: r.faceWidth, teeth: r.teethCount, helix: 0.0, hand: 0};
     }
-    if (Std.isOfType(part, HelicalRack)) {
+    if ((part is HelicalRack)) {
       var r:HelicalRack = cast part;
       return {
         length: r.length(),
@@ -70,22 +70,21 @@ class RackGeometry {
   }
   /** Engineering mesh properties stay explicit assumptions, distinct from sourced stock/ratings. */
   public static function nominalHelical(part:MachineComponent):HelicalRack {
-    if (Std.isOfType(part, GearRackRun)) return cast(part, GearRackRun).nominalRack();
-    if (Std.isOfType(part, GearRack)) return cast(part, GearRack).nominalRack();
-    if (Std.isOfType(part, HelicalRack)) return cast part;
+    if ((part is GearRackRun)) return cast(part, GearRackRun).nominalRack();
+    if ((part is GearRack)) return cast(part, GearRack).nominalRack();
+    if ((part is HelicalRack)) return cast part;
     throw new TransmissionDesignError("Rack has no helical mesh model");
   }
   public static function relation(pinion:MachineComponent,
       rack:Null<MachineComponent>, alignment:Float):TransmissionRelation {
-    if (Std.isOfType(rack, GearRackRun)) return relation(pinion, cast(rack, GearRackRun).nominalRack(), alignment);
-    if (Std.isOfType(rack, GearRack)) return relation(pinion, cast(rack, GearRack).nominalRack(), alignment);
-    if (Std.isOfType(pinion, SpurGear)) {
-      if (rack != null && !Std.isOfType(rack,
-        Rack)) throw new TransmissionDesignError('Straight pinion needs a straight rack');
+    if ((rack is GearRackRun)) return relation(pinion, cast(rack, GearRackRun).nominalRack(), alignment);
+    if ((rack is GearRack)) return relation(pinion, cast(rack, GearRack).nominalRack(), alignment);
+    if ((pinion is SpurGear)) {
+      if (rack != null && !(rack is Rack)) throw new TransmissionDesignError('Straight pinion needs a straight rack');
       return Rack.relation(cast pinion, cast rack, alignment);
     }
-    if (!Std.isOfType(pinion, HelicalPinion) || rack == null || !Std.isOfType(rack,
-      HelicalRack)) throw new TransmissionDesignError('Helical drive needs both matching physical rack and pinion');
+    if (!(pinion is HelicalPinion) || rack == null || !(rack is HelicalRack))
+      throw new TransmissionDesignError('Helical drive needs both matching physical rack and pinion');
     return cast(rack, HelicalRack).relation(cast pinion, alignment);
   }
 }

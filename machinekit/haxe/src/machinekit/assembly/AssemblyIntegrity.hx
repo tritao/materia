@@ -262,8 +262,8 @@ class AssemblyIntegrity {
       movingPairs.set(joint.parent + "|" + joint.child, true);
       movingPairs.set(joint.child + "|" + joint.parent, true);
     } else if (joint.role == AssemblyJointRole.Tree
-      && (Std.isOfType(flat.member(joint.parent), machinekit.standard.ScrewFastener)
-      || Std.isOfType(flat.member(joint.child), machinekit.standard.ScrewFastener))) {
+      && ((flat.member(joint.parent) is machinekit.standard.ScrewFastener)
+      || (flat.member(joint.child) is machinekit.standard.ScrewFastener))) {
       // A screw or bolt fixed to its part is threaded into it: the thread overlaps the hole's.
       allow(joint.parent, joint.child, Math.POSITIVE_INFINITY);
     }
@@ -561,14 +561,14 @@ class AssemblyIntegrity {
 	 */
   function guided(a:String, b:String):Bool {
     var first = flat.member(a), second = flat.member(b);
-    if (Std.isOfType(first, machinekit.motion.SealedScalePart)
-      && Std.isOfType(second, machinekit.motion.SealedScalePart)) {
+    if ((first is machinekit.motion.SealedScalePart)
+      && (second is machinekit.motion.SealedScalePart)) {
       var one:machinekit.motion.SealedScalePart = cast first, two:machinekit.motion.SealedScalePart = cast second;
       return one.variant != two.variant;
     }
-    return (Std.isOfType(first, machinekit.motion.LinearRail)
-      && Std.isOfType(second, machinekit.motion.LinearRailBlock))
-      || (Std.isOfType(second, machinekit.motion.LinearRail) && Std.isOfType(first, machinekit.motion.LinearRailBlock));
+    return ((first is machinekit.motion.LinearRail)
+      && (second is machinekit.motion.LinearRailBlock))
+      || ((second is machinekit.motion.LinearRail) && (first is machinekit.motion.LinearRailBlock));
   }
 
   /**
@@ -910,7 +910,7 @@ class AssemblyIntegrity {
 
   function gear(id:String):Null<SpurGear> {
     var member = flat.member(id);
-    return Std.isOfType(member, SpurGear) ? cast member : null;
+    return (member is SpurGear) ? cast member : null;
   }
 
   function checkRack(state:AssemblyState,
@@ -920,12 +920,9 @@ class AssemblyIntegrity {
       pinion:String,
       rack:String):Void {
     var wheel = flat.member(pinion), bar = flat.member(rack);
-    if ((!Std.isOfType(wheel,
-      SpurGear) && !Std.isOfType(wheel, machinekit.transmission.HelicalPinion)) || (!Std.isOfType(bar,
-      Rack) && !Std.isOfType(bar,
-      machinekit.transmission.HelicalRack) && !Std.isOfType(bar,
-      machinekit.transmission.GearRack) && !Std.isOfType(bar,
-      machinekit.transmission.GearRackRun))) return;
+    if ((!(wheel is SpurGear) && !(wheel is machinekit.transmission.HelicalPinion))
+      || (!(bar is Rack) && !(bar is machinekit.transmission.HelicalRack) && !(bar is machinekit.transmission.GearRack)
+      && !(bar is machinekit.transmission.GearRackRun))) return;
     var radius = machinekit.transmission.RackGeometry.pinion(wheel).diameter / 2;
     var poses = stepped(state, rest, leader, [pinion, rack]);
     var wheelPose = poses.before[0], rackPose = poses.before[1];
@@ -996,7 +993,7 @@ class AssemblyIntegrity {
       screw:String,
       nut:String):Void {
     var member = flat.member(screw);
-    if (!Std.isOfType(member, LeadScrew)) return;
+    if (!(member is LeadScrew)) return;
     var thread = (cast member:LeadScrew).thread;
     var poses = stepped(state, rest, leader, [screw, nut]);
     // The nut in the screw's frame before and after: it must turn about the screw's +Z and travel along it as the

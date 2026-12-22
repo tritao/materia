@@ -78,8 +78,8 @@ class ToolServiceModule extends MachineComponent {
       machinekit.component.ComponentNumberKey.encode(spec.voltage),
       machinekit.component.ComponentNumberKey.encode(spec.totalCurrent),
       machinekit.component.ComponentNumberKey.encode(spec.branchCurrent),
-      Std.string(spec.pins),
-      Std.string(outlets)
+      '${spec.pins}',
+      '$outlets'
     ]);
     return machinekit.component.PartNumbers.geometry("TOOL-SERVICE", outlets == 1 ? "SOCKET" : "JUNCTION", key);
   }
@@ -126,7 +126,7 @@ class ToolServiceModule extends MachineComponent {
     var rating = source.outputRating(upstream.port.portName);
     var current = checkLoads(rating.voltage.volts(), rating.current.amps(), loads);
     var path = assembly.upstreamChain(instance, "powerIn");
-    for (entry in assembly.components()) if (Std.isOfType(entry.component, ToolServiceModule)) {
+    for (entry in assembly.components()) if ((entry.component is ToolServiceModule)) {
       var used = false;
       for (node in path) if (node == entry.id + "/powerIn") used = true;
       if (!used || entry.id == instance) continue;

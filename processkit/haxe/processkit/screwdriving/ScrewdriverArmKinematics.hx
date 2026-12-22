@@ -31,14 +31,14 @@ class ScrewdriverArmKinematics {
     var movable = [for (joint in path) if (joint.type != JointType.Fixed) joint];
     if (movable.length != 2 || movable[0] != feed
       || movable[1] != spindle) throw "Screwdriver TCP chain must contain only its declared feed then spindle";
-    var id:FrameId = Std.string(tcp) + ":uncompressed";
+    var id:FrameId = '$tcp' + ":uncompressed";
     for (frame in model.frames) if (frame.id == id) throw 'Screwdriver planning frame "$id" already exists';
     var compiled = RobotKinematics.compile(model);
     var zero = KinematicSnapshot.of(new KinematicState(compiled));
     var parent = zero.bodyPose(compiled.bodyIndex(feed.parent.id));
     var tipPose = zero.framePose(compiled.frameIndex(tcp));
     var mount = parent.inverse().compose(tipPose);
-    var fixedTip = new Frame(Std.string(id), feed.parent, id);
+    var fixedTip = new Frame('$id', feed.parent, id);
     fixedTip.position = mount.translation().toArray();
     fixedTip.rotation = [mount.rotation().x, mount.rotation().y, mount.rotation().z, mount.rotation().w];
     model.addFrame(fixedTip);
@@ -52,7 +52,7 @@ class ScrewdriverArmKinematics {
     var compiled = RobotKinematics.compile(model);
     function tip(feed:Float):spatialkit.Transform3 {
       var state = new KinematicState(compiled);
-      state.q[compiled.dofIndex(Std.string(feedId))] = feed;
+      state.q[compiled.dofIndex('$feedId')] = feed;
       return KinematicSnapshot.of(state).framePose(compiled.frameIndex(tcp));
     }
     var rest = tip(0.0), moved = tip(-0.001);
@@ -70,11 +70,11 @@ class ScrewdriverArmKinematics {
       shaft:Float):Manipulator {
     if (!Math.isFinite(shaft)) throw "Screwdriver planning needs a finite measured spindle position";
     var feeds = [for (joint in model.joints) if (joint.id == feedId) joint];
-    var frames = [for (frame in model.frames) if (frame.id == Std.string(tcp) + ":uncompressed") frame];
+    var frames = [for (frame in model.frames) if (frame.id == '$tcp' + ":uncompressed") frame];
     if (feeds.length != 1 || frames.length != 1) throw "Screwdriver planning lost its declared feed or planning frame";
     var compiled = RobotKinematics.compile(model), state = new KinematicState(compiled);
-    state.q[compiled.dofIndex(Std.string(feedId))] = 0;
-    state.q[compiled.dofIndex(Std.string(spindleId))] = shaft;
+    state.q[compiled.dofIndex('$feedId')] = 0;
+    state.q[compiled.dofIndex('$spindleId')] = shaft;
     var snapshot = KinematicSnapshot.of(state);
     var parent = snapshot.bodyPose(compiled.bodyIndex(feeds[0].parent.id));
     var tip = snapshot.framePose(compiled.frameIndex(tcp));

@@ -139,7 +139,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
     }
     var physicalPresence:Bool;
     try physicalPresence = occupied() catch (error:Dynamic) {
-      fault = Std.string(error);
+      fault = '$error';
       safe();
       return;
     }
@@ -170,11 +170,11 @@ class ScrewFeederModel implements ScrewFeederDevice {
         }
       }
     } catch (error:Dynamic) {
-      fault = Std.string(error);
+      fault = '$error';
       safe();
     }
     try physicalPresence = occupied() catch (error:Dynamic) {
-      fault = Std.string(error);
+      fault = '$error';
       safe();
       return;
     }

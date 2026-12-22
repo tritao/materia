@@ -141,7 +141,7 @@ class RadialPinionAssembly {
     // Transfer-drilled host holes at the declared mounting face. Preserve
     // existing drilling and material, including the aluminium X carriage.
     var host:GantryPlate = cast builder.component(hostId), drilling:Array<InsertHole> = [];
-    if (Std.isOfType(host, MountDrilledPlate)) drilling = cast(host, MountDrilledPlate).holes();
+    if ((host is MountDrilledPlate)) drilling = cast(host, MountDrilledPlate).holes();
     var washer = FlatWasher.metric("M8");
     for (bore in anchor.bores) if (bore.id.startsWith("host-")) {
       var direction = F.transformVector(bore.frame, 0, 0, 1);

@@ -171,7 +171,7 @@ class HobberFrameChecks {
           routingMax = full;
           routing = member.id;
         }
-        if (Std.isOfType(member.component, machinekit.motion.SealedScalePart)) {
+        if ((member.component is machinekit.motion.SealedScalePart)) {
           var scale:machinekit.motion.SealedScalePart = cast member.component;
           var box = scale.bodyBox();
           if (scale.variant == machinekit.motion.SealedScalePart.HEAD) {

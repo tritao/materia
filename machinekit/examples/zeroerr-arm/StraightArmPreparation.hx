@@ -13,24 +13,24 @@ class StraightArmPreparation {
       throw "Prepare the straight variant first: run zeroerr-arm/prepare-straight.py";
     var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
     var result:StraightArmPaths = {
-      layoutPath: Std.string(raw.layoutPath),
-      vendorDirectory: Std.string(raw.vendorDirectory),
-      preparationPath: Std.string(raw.preparationPath)
+      layoutPath: '${raw.layoutPath}',
+      vendorDirectory: '${raw.vendorDirectory}',
+      preparationPath: '${raw.preparationPath}'
     };
     var record:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(result.preparationPath).unwrap());
-    if (Std.string(record.inputs.configSha256)
+    if ('${record.inputs.configSha256}'
       != std.crypto.Sha256.digest(std.bytes.Bytes
       .ofString(std.fs.Files.readText(DIRECTORY + "/straight-link-config.json").unwrap())).toHex()
-      || Std.string(record.inputs.generatorSha256)
+      || '${record.inputs.generatorSha256}'
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
-      + "/straight-link.cpp").unwrap())).toHex() || Std.string(record.inputs.preparerSha256)
+      + "/straight-link.cpp").unwrap())).toHex() || '${record.inputs.preparerSha256}'
       != std.crypto.Sha256
       .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/prepare-straight.py").unwrap())).toHex()
-      || Std.string(record.inputs.baselineLayoutSha256)
+      || '${record.inputs.baselineLayoutSha256}'
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
-      + "/revised-layout.json").unwrap())).toHex() || Std.string(Reflect.field(record.files,
-      "layout.json"))
+      + "/revised-layout.json").unwrap())).toHex() || '${Reflect.field(record.files,
+      "layout.json")}'
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(result.layoutPath).unwrap())).toHex())
       throw "Straight variant is stale or changed; rerun prepare-straight.py";
     return result;

@@ -154,16 +154,16 @@ class SheetOperationsChecks {
     for (tab in plan.tabs) {
       var p = pointAt(plan.path,
         tab.centre),
-        i = Std.int(Math.round((p.x - finished.grid.u(0)) / finished.grid.spacing)),
-        j = Std.int(Math.round((p.y - finished.grid.v(0)) / finished.grid.spacing));
+        i = Math.round((p.x - finished.grid.u(0)) / finished.grid.spacing),
+        j = Math.round((p.y - finished.grid.v(0)) / finished.grid.spacing);
       var rays = finished.rays(i, j, 1, 1);
       check(rays[0].length == 1, "tab centre contains material");
       near(rays[0][0].hi, 0.003, "native tab thickness");
       for (delta in [-0.0035, 0.0035]) {
         var q = pointAt(plan.path,
           tab.centre + delta),
-          u = Std.int(Math.round((q.x - finished.grid.u(0)) / finished.grid.spacing)),
-          v = Std.int(Math.round((q.y - finished.grid.v(0)) / finished.grid.spacing));
+          u = Math.round((q.x - finished.grid.u(0)) / finished.grid.spacing),
+          v = Math.round((q.y - finished.grid.v(0)) / finished.grid.spacing);
         var sample = finished.rays(u, v, 1, 1);
         check(sample[0].length == 1 && Math.abs(sample[0][0].hi - 0.003) < 1e-10,
           "native web retains stated length away from the rounded cutter caps");

@@ -43,7 +43,7 @@ class PickingStationUiExtension {
     }
     var state = scenario.state();
     var rows:Array<Dynamic> = [
-      {key: "status", text: "Status: " + Std.string(state.status)},
+      {key: "status", text: "Status: " + '${state.status}'},
       {key: "sku", text: state.currentSku == null ? "No active pick" : 'SKU: ${state.currentSku}'},
       {key: "quantity", text: state.currentSku == null ? "" : 'Pick quantity: ${state.requestedQuantity}'},
       {key: "source", text: state.sourcePositionId == null ? "" : 'Source: ${state.sourcePositionId}'},
@@ -100,7 +100,7 @@ class PickingStationUiExtension {
   static function compactPosition(id:String):String {
     var parts = id.split("/");
     return parts.length < 3
-      ? id : "S" + Std.string(Std.parseInt(parts[1].substr(6))) + "/B" + Std.string(Std.parseInt(parts[2].substr(4)));
+      ? id : "S" + '${Std.parseInt(parts[1].substr(6))}' + "/B" + '${Std.parseInt(parts[2].substr(4))}';
   }
 
   static function shortFeedback(status:PickingScenarioStatus, feedback:String):String {

@@ -141,7 +141,7 @@ class MechanicalAssembly {
     for (member in flat.members) {
       var spin = member.component.spinAxis();
       if (spin == null) continue;
-      var screw = Std.isOfType(member.component, machinekit.motion.LeadScrew);
+      var screw = (member.component is machinekit.motion.LeadScrew);
       // The spin axis's frame in the frame of each member above it, up to the joint that moves it.
       var spinIn:AssemblyFrame = spin, current = member.id, spinning:Null<KinematicJoint> = null;
       for (_ in 0...flat.definition.joints.length) {

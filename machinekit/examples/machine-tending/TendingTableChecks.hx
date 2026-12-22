@@ -81,7 +81,7 @@ class TendingTableChecks {
     for (entry in components) {
       if (entry.id.endsWith("-screw")) bolts++;
       if (entry.id.endsWith("-nut")) nuts++;
-      if (Std.isOfType(entry.component, LevelingFoot)) {
+      if ((entry.component is LevelingFoot)) {
         feet++;
         var foot:LevelingFoot = cast entry.component;
         switch foot.specification() {
@@ -93,7 +93,7 @@ class TendingTableChecks {
             throw "T-slot table must use the shared thread-root foot variant";
         }
       }
-      if (Std.isOfType(entry.component, TableAngle)) angles++;
+      if ((entry.component is TableAngle)) angles++;
     }
     check(bolts == 2 * angleCount + 4 + (table.rearBrace ? 2 : 0) + (table.hasOutriggers ? 8 : 0) && bolts == nuts,
       "Two fasteners per bracket, four top fasteners and optional brace pair");
@@ -135,7 +135,7 @@ class TendingTableChecks {
       seen.set(entry.component.designation, true);
       var part = entry.component.geometry(Preview), volume = part.volume();
       check(volume > 0, 'Positive CAD volume: ${entry.id}');
-      if (Std.isOfType(entry.component, TableAngle)) {
+      if ((entry.component is TableAngle)) {
         var angle:TableAngle = cast entry.component;
         near(volume,
           (2 * s
@@ -144,13 +144,13 @@ class TendingTableChecks {
           2) * angle.thickness,
           "Both angle mounting holes cut through the plates");
       }
-      if (Std.isOfType(entry.component, TableTop)) {
+      if ((entry.component is TableTop)) {
         var expected = table.width * table.depth * table.topThickness;
         for (m in table.topMounts()) expected -= Math.PI * (m.clearance * m.clearance
           * table.topThickness + (m.counterbore * m.counterbore - m.clearance * m.clearance) * m.depth) / 4;
         near(volume, expected, "Four through holes with flush screw counterbores");
       }
-      if (Std.isOfType(entry.component, TableSlotNut)) near(volume,
+      if ((entry.component is TableSlotNut)) near(volume,
         (h.nutLength * h.nutWidth - Math.PI * Math.pow(h.screwSpec().diameter / 2, 2)) * h.nutThickness,
         "Slot nut is threaded through");
       part.close();

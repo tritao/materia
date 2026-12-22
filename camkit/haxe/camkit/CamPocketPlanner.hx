@@ -133,7 +133,7 @@ class CamPocketPlanner {
     }
     crossings.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
     if (crossings.length % 2 != 0) throw "CAM pocket contour has unmatched scanline crossings";
-    return [for (i in 0...Std.int(crossings.length / 2)) {
+    return [for (i in 0...(crossings.length / 2).toInt()) {
       left: crossings[2 * i], right: crossings[2 * i + 1]
     }];
   }

@@ -78,7 +78,7 @@ class SheetRouter extends Gantry {
       "vacuumTable");
     for (i in 0...table.zoneCount()) {
       var valve = table.zoneValve(i), zone = F.compose(zeroPose("vacuumTable"), table.zoneFrame(i));
-      var row = Std.int(i / 2), serviceY = zone.y + SheetRouterServiceTable.portOffsetY + (row == 1 ? 300 : 0);
+      var row = (i / 2).toInt(), serviceY = zone.y + SheetRouterServiceTable.portOffsetY + (row == 1 ? 300 : 0);
       attach('zoneValve${i+1}',
         valve,
         F.translation(i % 2 == 0 ? left - 300 : right + 300, serviceY, bedBottom - valve.n("length")),
@@ -185,7 +185,7 @@ class SheetRouter extends Gantry {
     connectPorts("vfdBrake", "vfd", "brake_resistor", "brakeResistor", "brake");
     // Safety contacts are physical parts only; SR17 authors and validates their wiring.
     var io:Array<{id:String, part:AssumedCatalogComponent}> = [];
-    for (member in components()) if (Std.isOfType(member.component, AssumedCatalogComponent)) io.push({
+    for (member in components()) if ((member.component is AssumedCatalogComponent)) io.push({
       id: member.id,
       part: cast member.component
     });

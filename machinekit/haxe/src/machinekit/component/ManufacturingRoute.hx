@@ -197,7 +197,7 @@ class ManufacturingRoute implements ComponentFacet {
    * the stock row of a ground part and the tightest machined-face tolerance. A made part is specified by this route and its drawing.
    */
   public function requirements():Array<machinekit.component.Procurement.ProcurementRequirement> {
-    var out = [ProcurementCodec.choice("route", Std.string(kind))];
+    var out = [ProcurementCodec.choice("route", '$kind')];
     if (setups > 0) out.push(ProcurementCodec.requirement("setups", "count", null, null, setups));
     out.push(ProcurementCodec.choice("toleranceClass", toleranceClass));
     var row = stock;
@@ -258,7 +258,7 @@ class ManufacturingRoute implements ComponentFacet {
 
   public static function of(component:MachineComponent):Null<ManufacturingRoute> {
     var result:Null<ManufacturingRoute> = null;
-    for (facet in component.facets()) if (Std.isOfType(facet, ManufacturingRoute)) {
+    for (facet in component.facets()) if ((facet is ManufacturingRoute)) {
       if (result != null) throw 'Duplicate manufacturing route on "${component.designation}"';
       result = cast facet;
     }

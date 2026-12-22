@@ -32,7 +32,7 @@ class FoundationToolingTests {
 
   static function rejectsCavity(fn:Void->Void, expected:String):Void {
     var message = "";
-    try fn() catch (error:Dynamic) message = Std.string(error);
+    try fn() catch (error:Dynamic) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
 
@@ -709,7 +709,7 @@ class FoundationToolingTests {
     check(sole.filter(i -> i.role != materia.casting.InsertSpec.InsertRole.ColumnMount).length == 0,
       "hobber carriage sole pads are column mounts");
     var missingRole = false;
-    try new CastInsert() catch (error:Dynamic) missingRole = Std.string(error).indexOf("Missing component parameter")
+    try new CastInsert() catch (error:Dynamic) missingRole = '$error'.indexOf("Missing component parameter")
       >= 0;
     check(missingRole, "CastInsert requires an explicit role with no guide-seat fallback");
     var requiredSchema = CastInsert.parameters().filter(v -> v.name == "role")[0];

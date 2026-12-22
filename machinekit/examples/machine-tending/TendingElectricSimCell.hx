@@ -235,7 +235,7 @@ class TendingElectricSimCell {
     tick();
   }
   function fixtureMotion(joint:String, target:Float, stepMm:Float):Void {
-    var from = fixtureState.joint(joint), steps = Std.int(Math.ceil(Math.abs(target - from) / stepMm));
+    var from = fixtureState.joint(joint), steps = Math.ceil(Math.abs(target - from) / stepMm);
     if (steps < 1) steps = 1;
     for (i in 1...steps + 1) {
       fixtureState.setJoint(joint, from + (target - from) * i / steps);
@@ -264,7 +264,7 @@ class TendingElectricSimCell {
     tick();
   }
   function sideOf(profile:Dynamic):String {
-    var pieces = Std.string(profile.caseReference).split("/");
+    var pieces = '${profile.caseReference}'.split("/");
     return pieces[pieces.length - 1];
   }
   function prepare(selected:String):Void {
@@ -436,8 +436,8 @@ class TendingElectricSimCell {
     var samples = TendingGraspRegistration.escape(scene,
       harness.simulation, delta, policy.maximumStepMm),
       step = length / (samples.length - 1);
-    var slowCount = Std.int(Math.ceil(policy.slowSeparationDistanceMm / step));
-    slowCount = Std.int(Math.max(1, Math.min(samples.length - 1, slowCount)));
+    var slowCount = Math.ceil(policy.slowSeparationDistanceMm / step);
+    slowCount = Math.max(1, Math.min(samples.length - 1, slowCount)).toInt();
     var nominal:Array<Dynamic> = cast profile.outgoing,
       contacts:Array<String> = cast nominal[0].contactPolicy.expectedContacts;
     var slow = samples.slice(0, slowCount + 1),
@@ -477,7 +477,7 @@ class TendingElectricSimCell {
       var fixture:SimObject = cast fixtures.get(id),
         frame = observedObjectFrame(fixture),
         vertices = fixture.shape.convexVertices();
-      for (i in 0...Std.int(vertices.length / 3)) {
+      for (i in 0...(vertices.length / 3).toInt()) {
         var p = AssemblyFrames.transformPoint(frame, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]);
         top = Math.max(top, p.x * up.x + p.y * up.y + p.z * up.z);
       }
@@ -489,7 +489,7 @@ class TendingElectricSimCell {
         cast nominal[i].to),
         relative),
         bottom = 1e100;
-      for (j in 0...Std.int(vertices.length / 3)) {
+      for (j in 0...(vertices.length / 3).toInt()) {
         var p = AssemblyFrames.transformPoint(frame, vertices[j * 3], vertices[j * 3 + 1], vertices[j * 3 + 2]);
         bottom = Math.min(bottom, p.x * up.x + p.y * up.y + p.z * up.z);
       }
@@ -557,7 +557,7 @@ class TendingElectricSimCell {
         1);
     var at = harness.simulation.objectPose(object), vertices = object.shape.convexVertices(), clearance = 1e100;
     var observed:AssemblyFrame = {x: at.x, y: at.y, z: at.z, qx: at.qx, qy: at.qy, qz: at.qz, qw: at.qw};
-    for (i in 0...Std.int(vertices.length / 3)) {
+    for (i in 0...(vertices.length / 3).toInt()) {
       var world = AssemblyFrames.transformPoint(observed, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]);
       clearance = Math.min(clearance,
         ((world.x - target.x
@@ -599,7 +599,7 @@ class TendingElectricSimCell {
     driver.minimumMotionSeconds = 1.875 * stepTravel / commandSpeed;
     var selectedHandle = harness.simulation.objectBody(object), selectedBody = selectedHandle.rawValue;
     var stockStart = harness.simulation.objectPose(object), radius = 0.0, vertices = object.shape.convexVertices();
-    for (i in 0...Std.int(vertices.length / 3)) radius = Math.max(radius,
+    for (i in 0...(vertices.length / 3).toInt()) radius = Math.max(radius,
       Math.sqrt(vertices[i
       * 3] * vertices[i * 3] + vertices[i * 3 + 1] * vertices[i * 3 + 1] + vertices[i * 3 + 2] * vertices[i * 3 + 2]));
     if (!(radius > 0)) throw "Contact search needs the physical stock hull's motion bound";
@@ -961,7 +961,7 @@ class TendingElectricSimCell {
   }
   public function seatingTarget(station:String, slot:Int, datum:String = "seat"):AssemblyFrame {
     var occurrence = station
-      == "vise" ? "mill/mill/vise/body" : station + "/seat-r" + Std.int(slot / 3) + "-c" + (slot % 3) + "-x-1-y-1";
+      == "vise" ? "mill/mill/vise/body" : station + "/seat-r" + (slot / 3).toInt() + "-c" + (slot % 3) + "-x-1-y-1";
     var target = fixtureState.worldConnector(occurrence, "seat");
     if (station == "vise" && datum == "supported-load") {
       var loading = fixtureState.worldConnector(occurrence, "load"),
@@ -983,7 +983,7 @@ class TendingElectricSimCell {
     return target;
   }
   public function checkPlaced(station:String, slot:Int, ?policy:Dynamic):Void {
-    var object:SimObject = cast stock.get(slot), datum = policy == null ? "seat" : Std.string(policy.datum);
+    var object:SimObject = cast stock.get(slot), datum = policy == null ? "seat" : '${policy.datum}';
     var target = seatingTarget(station, slot, datum);
     var orientation = TendingSeatOrientation.FullPose;
     if (policy != null && Reflect.hasField(policy,
@@ -995,12 +995,12 @@ class TendingElectricSimCell {
     var expected:Array<String> = [];
     if (station == "vise") expected = ["mill/mill/vise/parallel0", "mill/mill/vise/parallel1"];
     else for (x in [-1, 1]) for (y in [-1,
-      1]) expected.push(station + "/seat-r" + Std.int(slot / 3) + "-c" + (slot % 3) + "-x" + x + "-y" + y);
+      1]) expected.push(station + "/seat-r" + (slot / 3).toInt() + "-c" + (slot % 3) + "-x" + x + "-y" + y);
     if (policy != null) expected = cast policy.supportContacts;
     var positionTolerance = policy == null ? 1.0 : (cast policy.positionToleranceMm:Float);
     var orientationTolerance = policy == null ? 0.001 : (cast policy.orientationToleranceRad:Float);
-    var stableRequired = policy == null ? 10 : Std.int(policy.stableSamples);
-    var ticks = policy == null ? 200 : Std.int(policy.timeoutSeconds / 0.01);
+    var stableRequired = policy == null ? 10 : (cast policy.stableSamples:Float).toInt();
+    var ticks = policy == null ? 200 : (policy.timeoutSeconds / 0.01).toInt();
     var minimumForce = policy == null ? 0.01 : (cast policy.minimumSupportForceN:Float);
     if (expected.length == 0 || stableRequired < 1 || ticks < stableRequired || !Math.isFinite(positionTolerance)
       || positionTolerance <= 0 || !Math.isFinite(orientationTolerance) || orientationTolerance <= 0
@@ -1113,7 +1113,7 @@ class TendingElectricSimCell {
         else stable = 0;
         if (stable >= 10) break;
       }
-    } catch (error:Dynamic) failure = Std.string(error);
+    } catch (error:Dynamic) failure = '$error';
     var contacts = harness.simulation.robotContacts(runtime), held:Array<Int> = [];
     for (grip in grips) for (object in grip.grippedObjects(contacts)) held.push(object);
     return {

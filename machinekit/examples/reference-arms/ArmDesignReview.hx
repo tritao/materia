@@ -44,7 +44,7 @@ class ArmDesignReview {
       };
     } catch (error:Dynamic) return {
       clear: false,
-      error: Std.string(error),
+      error: '$error',
       queries: review == null ? 0 : review.queries
     };
   }
@@ -62,8 +62,8 @@ class ArmDesignReview {
         .ofString(std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../" + name).unwrap())).toHex()
     }];
     for (row in rows) {
-      var id = Std.string(row.id), raw = ComparisonProject.source(id), sourceHash = ComparisonReview.fingerprint(raw);
-      if (sourceHash != Std.string(row.sourceFingerprint)) throw "Changed standalone source: " + id;
+      var id = '${row.id}', raw = ComparisonProject.source(id), sourceHash = ComparisonReview.fingerprint(raw);
+      if (sourceHash != '${row.sourceFingerprint}') throw "Changed standalone source: " + id;
       var scene = ComparisonProject.withTool(raw), definition:AssemblyDefinition = scene.assemblyDefinition;
       var converted = AssemblySimulationBridge.toRobotModel(definition,
         AssemblyPhysicalPartView.fromSceneArtifact(scene));

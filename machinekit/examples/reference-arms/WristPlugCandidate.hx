@@ -205,7 +205,7 @@ class WristPlugCandidate {
           ? "Whole-plug overlap includes unqualified mating region; it is not a functional fit test."
           : "Mating zone intentionally unevaluated; seating/key interface is unqualified."
       });
-      writeScene(directory + "/fr5-candidate-offset-" + Std.int(offset) + ".mtrg",
+      writeScene(directory + "/fr5-candidate-offset-" + offset.toInt() + ".mtrg",
         [
           rendered("fr5-wrist", "Supplier FR5 terminal wrist", wrist, [0.55, 0.57, 0.6]),
           rendered("binder-candidate",

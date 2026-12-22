@@ -64,8 +64,8 @@ class CanonicalJson {
 
   static function numberText(n:Float):String {
     if (Math.isNaN(n) || !Math.isFinite(n)) throw "CanonicalJson: a number must be finite";
-    if (n == Math.ffloor(n) && Math.abs(n) < 1e9) return Std.string(Std.int(n));
-    return Std.string(n);
+    if (n == Math.ffloor(n) && Math.abs(n) < 1e9) return '${n.toInt()}';
+    return '$n';
   }
 
   static function quote(s:String):String {

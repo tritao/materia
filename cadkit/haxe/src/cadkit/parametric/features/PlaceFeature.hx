@@ -68,7 +68,7 @@ class PlaceFeature extends Feature {
     var local = new Location(frame());
     if (datum == null) return local.plane;
     var element = context.owner().resolveElement(datum, "reference-plane");
-    var reference = Std.downcast(element, ReferencePlaneElement);
+    var reference = (cast ReferencePlaneElement:Class<ReferencePlaneElement>).downcast(element);
     if (reference == null) throw new ParametricError("place datum must be a reference plane");
     return new Location(reference.plane).compose(local).plane;
   }

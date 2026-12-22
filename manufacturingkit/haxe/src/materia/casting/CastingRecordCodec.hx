@@ -39,7 +39,7 @@ class CastingRecordCodec {
 
   public static function number(raw:Dynamic, name:String):Float {
     var v:Dynamic = Reflect.field(raw, name);
-    if (!(Std.isOfType(v, Int) || Std.isOfType(v, Float))) throw "Invalid casting number: " + name;
+    if (!((v is Int) || (v is Float))) throw "Invalid casting number: " + name;
     var n:Float = cast v;
     if (!Math.isFinite(n)) throw "Nonfinite casting number: " + name;
     return n;
@@ -48,12 +48,12 @@ class CastingRecordCodec {
   public static function integer(raw:Dynamic, name:String):Int {
     var n = number(raw, name);
     if (n != Math.floor(n)) throw "Invalid casting integer: " + name;
-    return Std.int(n);
+    return n.toInt();
   }
 
   public static function string(raw:Dynamic, name:String):String {
     var v:Dynamic = Reflect.field(raw, name);
-    if (!Std.isOfType(v, String)) throw "Invalid casting text: " + name;
+    if (!(v is String)) throw "Invalid casting text: " + name;
     return cast v;
   }
 
@@ -63,7 +63,7 @@ class CastingRecordCodec {
 
   public static function array(raw:Dynamic, name:String):Array<Dynamic> {
     var v:Dynamic = Reflect.field(raw, name);
-    if (!Std.isOfType(v, Array)) throw "Invalid casting array: " + name;
+    if (!(v is Array)) throw "Invalid casting array: " + name;
     return cast v;
   }
 
@@ -72,7 +72,7 @@ class CastingRecordCodec {
     var raw = CastingRecordCodec.array(row, field);
     if (raw.length > maximum) throw "Too many casting references: " + field;
     for (value in raw) {
-      if (!Std.isOfType(value, String)) throw "Invalid casting reference: " + field;
+      if (!(value is String)) throw "Invalid casting reference: " + field;
       var id:String = cast value;
       CastingFeatureCodec.identifier(id);
       if (values.indexOf(id) >= 0) throw "Duplicate casting reference: " + field;

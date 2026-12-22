@@ -143,7 +143,7 @@ class HobberDriveSupportChecks {
         .Unsupported) throw "Final box-only hull must identify the twelve source socket recesses";
       var unsupported = "";
       try source.minimumSectionIy(-HobberSkeleton.reference().xNominal().footSpan / 2,
-        HobberSkeleton.reference().xNominal().footSpan / 2) catch (error:Dynamic) unsupported = Std.string(error);
+        HobberSkeleton.reference().xNominal().footSpan / 2) catch (error:Dynamic) unsupported = '$error';
       n++;
       if (unsupported.indexOf("Unsupported non-box anchor material for inserts: ") != 0
         || source.embeddedAnchors().filter(anchor -> unsupported.indexOf(anchor.owner)

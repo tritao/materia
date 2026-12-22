@@ -67,7 +67,7 @@ class Trajectory {
         // This lets a stop at a forward/reverse cusp occur at the waypoint.
         tangents[tangents.length - 1] = tangent;
       }
-      var subdivisions = Std.int(Math.ceil(length / sampleSpacing));
+      var subdivisions = Math.ceil(length / sampleSpacing);
       // Endpoints can both be zero-speed (route endpoints or a gear-change
       // cusp). An interior sample is needed to accelerate and decelerate over
       // short segments instead of producing an untraversable zero-speed edge.

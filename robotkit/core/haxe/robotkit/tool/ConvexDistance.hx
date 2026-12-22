@@ -25,7 +25,7 @@ class ConvexDistance {
 
   /** `a` and `b` are corners as x, y, z triples in one frame. */
   public static function between(a:Array<Float>, b:Array<Float>, enough:Float):Float {
-    var countA = Std.int(a.length / 3), countB = Std.int(b.length / 3);
+    var countA = (a.length / 3).toInt(), countB = (b.length / 3).toInt();
     if (countA == 0 || countB == 0) throw "Convex distance needs points on both hulls";
     var vx = a[0] - b[0], vy = a[1] - b[1], vz = a[2] - b[2];
     var simplex:Array<Array<Float>> = [];

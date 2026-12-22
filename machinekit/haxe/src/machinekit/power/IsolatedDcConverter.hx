@@ -54,7 +54,7 @@ class IsolatedDcConverter extends PowerSupply {
       key(inputVolts),
       key(voltage.volts()),
       key(current.amps()),
-      Std.string(outlets),
+      '$outlets',
       key(width),
       key(height),
       key(depth),

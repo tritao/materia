@@ -19,7 +19,7 @@ class SimulationCollisionPacking {
       if (index < 0 || index >= shapes.length) throw "Contact pair references an unknown shape";
       referenced.set(index, true);
     }
-    var overflow = Std.int(Math.max(0, shapes.length - maxShapes)), hulls:Array<Int> = [], kept:Array<Int> = [];
+    var overflow = Math.max(0, shapes.length - maxShapes).toInt(), hulls:Array<Int> = [], kept:Array<Int> = [];
     if (overflow > maxHulls) throw "Simulation collision geometry exceeds primitive and hull capacities";
     // Explicit pair IDs address primitive slots. Keep those shapes in that buffer.
     for (index in 0...shapes.length) {
@@ -46,7 +46,7 @@ class SimulationCollisionPacking {
         hulls:Array<Int>,
         shapeMap:Array<Int>
       } {
-    var overflow = Std.int(Math.max(0, shapes.length - maxShapes));
+    var overflow = Math.max(0, shapes.length - maxShapes).toInt();
     return pack(shapes, pairs, maxShapes, overflow);
   }
 }

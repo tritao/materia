@@ -53,7 +53,7 @@ class StockLattice {
       spacing:Float,
       triDexel:Bool = true):StockLattice {
     if (!(maxX >= minX) || !(maxY >= minY) || !(maxZ >= minZ)) throw "stock lattice bounds are inverted";
-    function cells(min:Float, max:Float):Int return Std.int(Math.max(1.0, Math.ceil((max - min) / spacing - 1e-9))) + 2;
+    function cells(min:Float, max:Float):Int return Math.max(1.0, Math.ceil((max - min) / spacing - 1e-9)).toInt() + 2;
     return new StockLattice(minX - spacing / 2,
       minY - spacing / 2,
       minZ - spacing / 2,

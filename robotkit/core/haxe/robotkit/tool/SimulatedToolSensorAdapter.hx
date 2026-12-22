@@ -21,14 +21,13 @@ class SimulatedToolSensorAdapter {
   }
 
   public function bindGripperContact(runtime:ToolRuntime, sensorId:String):Void {
-    if (runtime == null || !Std.isOfType(runtime.gripper,
-      SimulatedGripper)) throw "Contact sensor requires a simulated gripper";
+    if (runtime == null || !(runtime.gripper is SimulatedGripper)) throw "Contact sensor requires a simulated gripper";
     bind(runtime, sensorId, "tool_contact");
   }
 
   public function bindVacuumPressure(runtime:ToolRuntime, sensorId:String):Void {
-    if (runtime == null || !Std.isOfType(runtime.vacuum,
-      SimulatedVacuum)) throw "Vacuum sensor requires a simulated vacuum capability";
+    if (runtime == null
+      || !(runtime.vacuum is SimulatedVacuum)) throw "Vacuum sensor requires a simulated vacuum capability";
     bind(runtime, sensorId, "tool_vacuum_kpa");
   }
 

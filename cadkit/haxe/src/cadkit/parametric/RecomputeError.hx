@@ -11,14 +11,14 @@ class RecomputeError {
   public function new(feature:FeatureId, cause:Dynamic) {
     this.feature = feature;
     this.cause = cause;
-    if (Std.isOfType(cause, ParametricError)) {
+    if ((cause is ParametricError)) {
       var parametric:ParametricError = cast cause;
       referenceState = parametric.referenceState;
     } else referenceState = null;
   }
 
   public function toString():String {
-    var stateSuffix = referenceState == null ? "" : " [" + Std.string(referenceState) + "]";
-    return "feature " + feature.toInt() + " failed" + stateSuffix + ": " + Std.string(cause);
+    var stateSuffix = referenceState == null ? "" : " [" + '$referenceState' + "]";
+    return "feature " + feature.toInt() + " failed" + stateSuffix + ": " + '$cause';
   }
 }

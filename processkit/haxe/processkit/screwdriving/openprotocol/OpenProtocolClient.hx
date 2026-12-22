@@ -180,7 +180,7 @@ class OpenProtocolClient {
         send(new OpenProtocolFrame(9999), now);
       }
     } catch (error:Dynamic) {
-      fault = Std.string(error);
+      fault = '$error';
       try close() catch (_:Dynamic) {}
     }
   }

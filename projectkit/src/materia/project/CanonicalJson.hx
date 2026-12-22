@@ -20,7 +20,7 @@ import std.text.StringBuilder;
  * - an object field that is null, or a number that is not finite, is left out, the same as a field that is absent, so
  *   `{a: 1, b: null}` and `{a: 1}` are one value; inside an array a null keeps its place and is written `null`;
  * - a number as the shortest digits that read back as the same double (ECMAScript's `Number.prototype.toString`,
- *   which `Std.string` writes), so an Int and the Float of the same value read alike, and -0 is `0`;
+ *   which string interpolation writes), so an Int and the Float of the same value read alike, and -0 is `0`;
  * - strings escaped as JSON requires and no further: `"`, `\`, and the controls below U+0020, as `\b`, `\t`, `\n`,
  *   `\f`, `\r` or `\u00xx`.
  *
@@ -83,7 +83,7 @@ class CanonicalJson {
       case Integer(intValue):
         out.append('$intValue');
       case Number(floatValue):
-        out.append(Math.isFinite(floatValue) ? Std.string(floatValue) : "null");
+        out.append(Math.isFinite(floatValue) ? '$floatValue' : "null");
       case Text(text):
         quote(out, text);
       case List(items):
@@ -115,17 +115,17 @@ class CanonicalJson {
   };
 
   static function put(out:StringBuilder, value:Dynamic, nulls:Bool):Void {
-    if (Std.isOfType(value, JsonValue)) {
+    if ((value is JsonValue)) {
       putJson(out, cast value, nulls);
     } else if (absent(value)) {
       out.append("null");
-    } else if (Std.isOfType(value, String)) {
+    } else if ((value is String)) {
       quote(out, value);
-    } else if (Std.isOfType(value, Bool)) {
+    } else if ((value is Bool)) {
       out.append((value:Bool) ? "true" : "false");
-    } else if (Std.isOfType(value, Float)) {
-      out.append(Std.string((value:Float)));
-    } else if (Std.isOfType(value, Array)) {
+    } else if ((value is Float)) {
+      out.append('${(value:Float)}');
+    } else if ((value is Array)) {
       var items:Array<Dynamic> = cast value;
       out.append("[");
       for (index in 0...items.length) {
@@ -142,7 +142,7 @@ class CanonicalJson {
       var first = true;
       for (key in keys) {
         var field:Dynamic = Reflect.field(value, key);
-        if (!nulls && (Std.isOfType(field, JsonValue) ? absentJson(cast field) : absent(field))) continue;
+        if (!nulls && ((field is JsonValue) ? absentJson(cast field) : absent(field))) continue;
         if (!first) out.append(",");
         first = false;
         quote(out, key);
@@ -156,7 +156,7 @@ class CanonicalJson {
   /** Whether `value` is written as null: null itself, or a number with no JSON form. */
   static function absent(value:Dynamic):Bool
     return value == null
-      || (Std.isOfType(value, Float) && !Std.isOfType(value, Int) && !Math.isFinite((value:Float)));
+      || ((value is Float) && !(value is Int) && !Math.isFinite((value:Float)));
 
   /** Keys in ascending order of their character codes. */
   static function compareKeys(a:String, b:String):Int {

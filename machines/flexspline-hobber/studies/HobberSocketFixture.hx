@@ -26,7 +26,7 @@ class HobberSocketFixture {
   }
   static function rejects(action:Void->Void, expected:String):Void {
     var message = "";
-    try action() catch (error:Dynamic) message = Std.string(error);
+    try action() catch (error:Dynamic) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
   static function threadPair(plan:InsertPlatePlan, a:String, b:String):Bool {
@@ -237,7 +237,7 @@ class HobberSocketFixture {
     var views = SocketFixtureCad.presentation(plan, scene.assemblyDefinition);
     scene.presentation = views;
     // CAD face winding must agree with its outward normals before the renderer culls back faces.
-    for (part in scene.parts) for (triangle in 0...Std.int(part.indexCount / 3)) {
+    for (part in scene.parts) for (triangle in 0...(part.indexCount / 3).toInt()) {
       var ids = [for (corner in 0...3) part.indices.getInt32((triangle * 3 + corner) * 4)];
       var a = [for (axis in 0...3) part.vertices.getDouble(ids[0] * 24 + axis * 8)];
       var b = [for (axis in 0...3) part.vertices.getDouble(ids[1] * 24 + axis * 8) - a[axis]];

@@ -115,7 +115,7 @@ import tests.RobotWorldTestSupport.throws;
       1e-6,
       115200,
       Int64.ofInt(1000000),
-      Int64.ofInt(2000000)) catch (error:Dynamic) timingMessage = Std.string(error);
+      Int64.ofInt(2000000)) catch (error:Dynamic) timingMessage = '$error';
     check(timingMessage.indexOf("serialEndpoint.create") >= 0, "serial construction reports an unavailable device");
     var unwiredMessage = "";
     try new SerialRobot("unwired",
@@ -124,7 +124,7 @@ import tests.RobotWorldTestSupport.throws;
       '/dev/robotkit-missing-${std.process.Environment.id()}',
       "000102030405060708090a0b0c0d0e0f",
       new DeviceLayout([]),
-      1e-6) catch (error:Dynamic) unwiredMessage = Std.string(error);
+      1e-6) catch (error:Dynamic) unwiredMessage = '$error';
     check(unwiredMessage.indexOf("from 1 to 64") >= 0, "a serial robot needs a wired layout, not a default one");
   }
 
@@ -151,7 +151,7 @@ import tests.RobotWorldTestSupport.throws;
     function loads(text:String):String {
       std.fs.Files.writeText(legacyPath, text).unwrap();
       var message = "";
-      try new SerialDeployment(legacyPath) catch (error:Dynamic) message = Std.string(error);
+      try new SerialDeployment(legacyPath) catch (error:Dynamic) message = '$error';
       std.fs.Files.delete(legacyPath).unwrap();
       return message;
     }

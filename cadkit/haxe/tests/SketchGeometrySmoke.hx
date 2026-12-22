@@ -89,7 +89,7 @@ class SketchGeometrySmoke {
     near(bowl[0], 24, "arc starts at angle 0, on the solved radius");
     near(bowl[1], 0, "arc start y");
     near(bowl[bowl.length - 2], 16, "arc ends at angle pi");
-    var middle = Std.int(bowl.length / 4) * 2;
+    var middle = (bowl.length / 4).toInt() * 2;
     expect(bowl[middle + 1] < -3, "the clockwise arc passes below its centre");
   }
 

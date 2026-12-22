@@ -60,7 +60,7 @@ class SweptSpace {
     var i = segmentAt(r), best = Math.POSITIVE_INFINITY;
     // Distance to the flank polyline near the radius, in the frame where the space axis is +Y.
     var px = r * Math.sin(x), py = r * Math.cos(x);
-    var k0 = Std.int(Math.max(0, i - 4)), k1 = Std.int(Math.min(radii.length - 2, i + 4));
+    var k0 = Math.max(0, i - 4).toInt(), k1 = Math.min(radii.length - 2, i + 4).toInt();
     for (k in k0...k1 + 1) {
       var ax = radii[k] * Math.sin(halfAngles[k]), ay = radii[k] * Math.cos(halfAngles[k]);
       var bx = radii[k + 1] * Math.sin(halfAngles[k + 1]), by = radii[k + 1] * Math.cos(halfAngles[k + 1]);

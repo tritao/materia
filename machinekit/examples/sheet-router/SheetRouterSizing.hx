@@ -62,8 +62,8 @@ class SheetRouterSizing {
     var mass = moving(machine, axis), vertical = axis == "z", suffix = axis == "y" ? "YLeft" : axis.toUpperCase();
     var motorPart = machine.component("motor" + suffix), rating:machinekit.motion.ServoMotor.ServoRating;
     // Read the actual wrapped motor rather than duplicating its catalogue selection.
-    if (Std.isOfType(motorPart, ServoMotor)) rating = cast(motorPart, ServoMotor).rating;
-    else if (Std.isOfType(motorPart, BrakeServo)) rating = cast(motorPart, BrakeServo).motor.rating;
+    if ((motorPart is ServoMotor)) rating = cast(motorPart, ServoMotor).rating;
+    else if ((motorPart is BrakeServo)) rating = cast(motorPart, BrakeServo).motor.rating;
     else throw "Sizing requires a selected servo motor: " + motorPart.designation;
     var reducer:PlanetaryReducer = vertical ? null : cast machine.component("pinion" + suffix + "Reducer");
     var pinion:HelicalPinion = vertical ? null : cast machine.component("pinion" + suffix);

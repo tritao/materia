@@ -87,7 +87,7 @@ class MachineKitRecipes {
   public static function component(instance:InstanceElement):MachineComponent {
     var type = typeOrNull(instance.document.definition(instance.definitionId).recipe);
     if (type == null) throw 'Instance is not a MachineKit recipe: ${instance.id.value}';
-    var documentIdentity = Std.string(instance.document.runtimeIdentity());
+    var documentIdentity = '${instance.document.runtimeIdentity()}';
     watchDocument(instance.document, documentIdentity);
     var identity = documentIdentity + ":" + instance.id.value;
     var key = instance.document.resolvedInputKey(instance);
@@ -117,7 +117,7 @@ class MachineKitRecipes {
   /** Release cached recipe objects owned by a document that is being closed. */
   public static function forget(document:cadkit.parametric.Document):Void {
     if (document == null) return;
-    var prefix = Std.string(document.runtimeIdentity()) + ":";
+    var prefix = '${document.runtimeIdentity()}' + ":";
     var forgotten = [for (identity in components.keys()) if (identity.startsWith(prefix)) identity];
     for (identity in forgotten) components.remove(identity);
   }
@@ -276,7 +276,7 @@ class MachineKitRecipes {
               input.kind, input.unit) : oldInput.defaultValue;
             var normalized:Dynamic;
             try normalized = input.normalize(value, input.unit) catch (error:Dynamic) {
-              diagnostics.push('Saved input "${input.name}" on "${entry.id}" is no longer valid: ${Std.string(error)}');
+              diagnostics.push('Saved input "${input.name}" on "${entry.id}" is no longer valid: ${error}');
               continue;
             }
             if (oldInput.editedByUser) definition.setUserEditedTypedDefault(input.name, value);
@@ -300,7 +300,7 @@ class MachineKitRecipes {
           if (input.isNumeric()) value = UnitConversion.fromCanonical(value, input.kind, input.unit);
           var normalized:Dynamic;
           try normalized = input.normalize(value, input.unit) catch (error:Dynamic) {
-            diagnostics.push('Saved override "$name" on "${entry.id}" is no longer valid: ${Std.string(error)}');
+            diagnostics.push('Saved override "$name" on "${entry.id}" is no longer valid: ${error}');
             continue;
           }
           if (entry.current.typedOverrideValue(name) == normalized) continue;

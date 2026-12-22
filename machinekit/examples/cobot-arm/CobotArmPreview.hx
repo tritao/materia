@@ -51,11 +51,11 @@ class CobotArmPreview {
     var directory = "machinekit/examples/cobot-arm/build";
     for (cls in [Reach500, Reach850, Reach900, Reach1300]) {
       var selected = [for (arg in std.process.Environment.arguments()) if (arg.startsWith("--class=")) arg];
-      if (selected.length > 0 && selected.indexOf("--class=" + Std.string(cls)) < 0) continue;
+      if (selected.length > 0 && selected.indexOf("--class=" + '$cls') < 0) continue;
       var data:materia.project.SceneArtifact.SceneArtifactData = CobotArmPreview.scene(cls);
       var definition:materia.assembly.AssemblyDefinition = data.assemblyDefinition;
       var state = new AssemblyState(definition, data.assemblyState);
-      var stem = directory + "/" + Std.string(cls).toLowerCase();
+      var stem = directory + "/" + '$cls'.toLowerCase();
       std.fs.Files.write(stem + ".scene", SceneArtifact.encode(data)).unwrap();
       var meshes:Array<{id:String, material:Null<String>, vertices:Array<Float>, indices:Array<Int>}> = [];
       for (occurrence in definition.occurrences) {
@@ -98,7 +98,7 @@ class CobotArmChecks {
     var selected = [for (arg in std.process.Environment.arguments()) if (arg.startsWith("--class=")) arg];
     var matched = false;
     for (cls in [Reach500,
-      Reach850, Reach900, Reach1300]) if (selected.length == 0 || selected.indexOf("--class=" + Std.string(cls)) >= 0) {
+      Reach850, Reach900, Reach1300]) if (selected.length == 0 || selected.indexOf("--class=" + '$cls') >= 0) {
       matched = true;
       PosedParts.scope(parts -> checkClass(cls, parts));
     }
@@ -194,7 +194,7 @@ class CobotArmChecks {
 	 */
   static function checkWristConstruction(arm:CobotArm, state:AssemblyState, parts:PosedParts):Void {
     for (i in [0, 3, 4]) {
-      if (!Std.isOfType(arm.links[i], CobotWristLink)) throw "Cobot wrist needs structural elbows";
+      if (!(arm.links[i] is CobotWristLink)) throw "Cobot wrist needs structural elbows";
       var elbow:CobotWristLink = cast arm.links[i];
       var local = parts.local(elbow), minimum = Math.POSITIVE_INFINITY;
       var gap = elbow.seat.z - elbow.output.diameter / 2;
@@ -232,7 +232,7 @@ class CobotArmChecks {
         != elbow.input.geometryKey()) throw "Wrist interface must survive a saved module recipe";
       println('${arm.reference.designation} elbow ${i + 1}: minimum sampled section $minimum mm^4 (old neck $oldInertia mm^4)');
     }
-    if (!Std.isOfType(arm.links[5], CobotToolLink)) throw "Cobot tool flange needs an enclosed output housing";
+    if (!(arm.links[5] is CobotToolLink)) throw "Cobot tool flange needs an enclosed output housing";
     var terminal:CobotToolLink = cast arm.links[5];
     checkContact(arm, state, parts, "wristRotor6", "link6");
     checkContact(arm, state, parts, "link6", "toolFlange");
@@ -257,7 +257,7 @@ class CobotArmChecks {
 
   static function checkArmConstruction(arm:CobotArm, state:AssemblyState, parts:PosedParts):Void {
     for (i in [1, 2]) {
-      if (!Std.isOfType(arm.links[i], CobotArmLink)) throw "Long links need serviceable hollow housings";
+      if (!(arm.links[i] is CobotArmLink)) throw "Long links need serviceable hollow housings";
       var link:CobotArmLink = cast arm.links[i];
       var shell = parts.local(link), envelope = link.geometry(Envelope);
       if (!shell.valid() || shell.solidCount() != 1) {

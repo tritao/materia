@@ -81,10 +81,10 @@ class Fastenings {
         if (joint.type != "fixed") continue;
         var parent = components.get(joint.parent), child = components.get(joint.child);
         var screwId:Null<String> = null, clampedId:Null<String> = null;
-        if (Std.isOfType(child, ScrewFastener) && joint.childConnector == "head") {
+        if ((child is ScrewFastener) && joint.childConnector == "head") {
           screwId = joint.child;
           clampedId = joint.parent;
-        } else if (Std.isOfType(parent, ScrewFastener) && joint.parentConnector == "head") {
+        } else if ((parent is ScrewFastener) && joint.parentConnector == "head") {
           screwId = joint.parent;
           clampedId = joint.child;
         } else continue;
@@ -128,7 +128,7 @@ class Fastenings {
         }
         var candidates:Array<ThreadCandidate> = [];
         for (member in memberIds) {
-          if (member == id || member == clamp || Std.isOfType(components.get(member), ScrewFastener)) continue;
+          if (member == id || member == clamp || (components.get(member) is ScrewFastener)) continue;
           var memberThreads = threads.get(member);
           if (memberThreads == null) continue;
           for (thread in memberThreads) {
@@ -174,8 +174,8 @@ class Fastenings {
         var tip = axialEnd(actualScrew, origin, external.frame.xDirection, axis);
         var intervening = false;
         for (member in memberIds) {
-          if (member == id || member == clamp || member == target.member || Std.isOfType(components.get(member),
-            ScrewFastener)) continue;
+          if (member == id || member == clamp || member == target.member
+            || (components.get(member) is ScrewFastener)) continue;
           var other = parts.get(member);
           if (other == null) continue;
           for (index in 0...other.shape.subshapeCount(CadKit.ShapeKind.Face)) {

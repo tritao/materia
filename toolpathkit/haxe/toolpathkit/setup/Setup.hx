@@ -70,9 +70,9 @@ class Setup {
       case Line(_, _):
         1;
       case Arc(_, radius, _, sweep), Circular(_, radius, _, sweep, _, _):
-        Std.int(Math.ceil(Math.max(length / 0.00025, Math.abs(sweep) * Math.sqrt(radius / 0.000001) / 4.0)));
+        Math.ceil(Math.max(length / 0.00025, Math.abs(sweep) * Math.sqrt(radius / 0.000001) / 4.0));
     };
-    segments = Std.int(Math.max(1, segments));
+    segments = Math.max(1, segments).toInt();
     var previous = start;
     for (index in 1...(segments + 1)) {
       var current = GeometryTools.pointAt(geometry, index == segments ? length : length * index / segments);

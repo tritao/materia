@@ -25,14 +25,14 @@ class DependencyIndex {
       if (element.placementParent != null) add(DependencyNode.ElementNode(element.placementParent.elementId.value),
         DependencyNode.ElementNode(element.id.value));
 
-      if (Std.isOfType(element, LevelElement)) {
+      if ((element is LevelElement)) {
         var level:LevelElement = cast element;
         if (level.relativeTo != null && level.relativeTo.documentId.value == document.id.value)
           add(DependencyNode.ElementNode(level.relativeTo.elementId.value),
             DependencyNode.ElementNode(level.id.value));
       }
 
-      if (Std.isOfType(element, InstanceElement)) {
+      if ((element is InstanceElement)) {
         var instance:InstanceElement = cast element;
         add(DependencyNode.DefinitionNode(instance.definitionId.value), DependencyNode.ElementNode(instance.id.value));
       }

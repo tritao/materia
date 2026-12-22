@@ -31,13 +31,13 @@ class CncController {
 
   public function setupId(code:Int):String {
     if (code < 54 || code > 59) throw 'Unknown CNC work offset G$code';
-    return Std.string(code - 53);
+    return '${code - 53}';
   }
 
   public function gCodeForSetup(id:String):Int {
     var number = Std.parseInt(id);
     if (number == null
-      || number < 1 || number > 6 || Std.string(number) != id) throw 'CNC controller cannot map setup $id to G54-G59';
+      || number < 1 || number > 6 || '$number' != id) throw 'CNC controller cannot map setup $id to G54-G59';
     return switch dialect {
       case LinuxCnc:
         number + 53;

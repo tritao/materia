@@ -70,7 +70,7 @@ class EndEffectorCollision {
         0.1,
         mesh.linearDeflection + 0.05);
       var vertices:Array<Float> = [];
-      for (index in 0...Std.int(hull.vertices.length / 3)) {
+      for (index in 0...(hull.vertices.length / 3).toInt()) {
         var at = index * 3;
         var point = AssemblyFrames.transformPoint(relative,
           hull.vertices[at],
@@ -111,9 +111,9 @@ class EndEffectorCollision {
       }
       var absorbed = result[smallest], retained = result[neighbour];
       var combined = retained.vertices.concat(absorbed.vertices);
-      var mesh = Bytes.alloc(Std.int(combined.length / 3) * 24);
-      for (index in 0...combined.length) mesh.setDouble(Std.int(index / 3) * 24 + (index % 3) * 8, combined[index]);
-      retained.vertices = ConvexHullVertices.enclosingFromMesh(mesh, Std.int(combined.length / 3), 0.1).vertices;
+      var mesh = Bytes.alloc((combined.length / 3).toInt() * 24);
+      for (index in 0...combined.length) mesh.setDouble((index / 3).toInt() * 24 + (index % 3) * 8, combined[index]);
+      retained.vertices = ConvexHullVertices.enclosingFromMesh(mesh, (combined.length / 3).toInt(), 0.1).vertices;
       for (id in absorbed.memberIds) {
         retained.memberIds.push(id);
         merged.push(id);

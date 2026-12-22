@@ -83,7 +83,7 @@ class DeviceHousing {
           screw, face - 2, face + 0.1));
     }
     if (vents && fins == 0) {
-      var rows = Std.int(Math.max(1, Math.min(6, (top + height / 2) / 12))), slot = Math.min(w * 0.6, 60.0);
+      var rows = Math.max(1, Math.min(6, (top + height / 2) / 12)).toInt(), slot = Math.min(w * 0.6, 60.0);
       for (row in 0...rows) {
         var y = bottom + (top - bottom) * (row + 1) / (rows + 1);
         tools.push(b.boxBetween(-slot / 2, slot / 2, y - 0.8, y + 0.8, front - 0.5, front + 0.1));
@@ -146,7 +146,7 @@ class DeviceHousing {
       tools.push(b.boxBetween(-kw * 0.4, kw * 0.4, front + 1.8, front + 2.8, kz + kh * 0.62, kz + kh * 0.92));
     }
     if (louvres) {
-      var rows = Std.int(Math.max(2, Math.min(8, tall * 0.3 / 10))),
+      var rows = Math.max(2, Math.min(8, tall * 0.3 / 10)).toInt(),
         slot = Math.min((back - front) * 0.5, 80.0),
         y = (front + back) / 2;
       for (side in [-1.0, 1.0]) for (row in 0...rows) {

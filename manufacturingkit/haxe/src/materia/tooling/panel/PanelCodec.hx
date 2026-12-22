@@ -33,7 +33,7 @@ class PanelCodec {
     obj(r, ["format", "version", "panel"]);
     if (s(r, "format") != "materia.tooling-panel" || n(r, "version") != 3) throw "Unsupported panel format/version";
     var panel = Reflect.field(r, "panel");
-    if (!Std.isOfType(Reflect.field(panel, "contactOpenings"), Array)) throw "Missing/invalid panel contactOpenings";
+    if (!(Reflect.field(panel, "contactOpenings") is Array)) throw "Missing/invalid panel contactOpenings";
     return read(panel);
   }
 
@@ -92,7 +92,7 @@ class PanelCodec {
       ]);
     var openings:Array<String> = [];
     for (v in arr(r, "contactOpenings", 128)) {
-      if (!Std.isOfType(v, String)) throw "Invalid contact opening";
+      if (!(v is String)) throw "Invalid contact opening";
       var id:String = cast v;
       identifier(id);
       if (openings.indexOf(id) >= 0) throw "Duplicate contact opening";
@@ -116,8 +116,8 @@ class PanelCodec {
     for (v in arr(raw, "allowedRotations", 2)) {
       var a = n({v: v}, "v");
       if (a != 0 && a != 90) throw "Invalid panel rotation";
-      if (rotations.indexOf(Std.int(a)) >= 0) throw "Duplicate panel rotation";
-      rotations.push(Std.int(a));
+      if (rotations.indexOf(a.toInt()) >= 0) throw "Duplicate panel rotation";
+      rotations.push(a.toInt());
     }
     std.Comparison.sort(rotations);
     var t = pos(raw, "measuredThickness"), variation = nonneg(raw, "thicknessVariation");
@@ -130,7 +130,7 @@ class PanelCodec {
     if (revision != Math.floor(revision) || revision > 1000000000) throw "Invalid panel revision";
     var p:PanelPlan = {
       id: s(r, "id"),
-      revision: Std.int(revision),
+      revision: revision.toInt(),
       stock: {
         materialSpec: s(raw, "materialSpec"),
         nominalThickness: pos(raw, "nominalThickness"),
@@ -346,15 +346,14 @@ class PanelCodec {
   public static function identifier(v:String):Void materia.tooling.ToolingIds.validate(v);
 
   static function obj(r:Dynamic, fields:Array<String>):Void {
-    if (r == null || !Reflect.isObject(r) || Std.isOfType(r,
-      Array) || Std.isOfType(r, String)) throw "Expected panel object";
+    if (r == null || !Reflect.isObject(r) || (r is Array) || (r is String)) throw "Expected panel object";
     for (k in Reflect.fields(r)) if (fields.indexOf(k) < 0) throw 'Unknown panel field $k';
     for (k in fields) if (!Reflect.hasField(r, k)) throw 'Missing panel field $k';
   }
 
   static function s(r:Dynamic, k:String):String {
     var v:Dynamic = Reflect.field(r, k);
-    if (!Std.isOfType(v, String)) throw 'Expected panel text $k';
+    if (!(v is String)) throw 'Expected panel text $k';
     var value:String = cast v;
     if (value.trim().length == 0
       || value.length > 2048 || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid panel text";
@@ -363,8 +362,7 @@ class PanelCodec {
 
   static function n(r:Dynamic, k:String):Float {
     var v:Dynamic = Reflect.field(r, k);
-    if ((!Std.isOfType(v,
-      Int) && !Std.isOfType(v, Float)) || !Math.isFinite(v)) throw 'Expected finite panel number $k';
+    if ((!(v is Int) && !(v is Float)) || !Math.isFinite(v)) throw 'Expected finite panel number $k';
     return v;
   }
 
@@ -382,13 +380,13 @@ class PanelCodec {
 
   static function flag(r:Dynamic, k:String):Bool {
     var v:Dynamic = Reflect.field(r, k);
-    if (!Std.isOfType(v, Bool)) throw 'Expected panel flag $k';
+    if (!(v is Bool)) throw 'Expected panel flag $k';
     return v;
   }
 
   static function arr(r:Dynamic, k:String, limit:Int):Array<Dynamic> {
     var v:Dynamic = Reflect.field(r, k);
-    if (!Std.isOfType(v, Array)) throw 'Expected panel array $k';
+    if (!(v is Array)) throw 'Expected panel array $k';
     var a:Array<Dynamic> = cast v;
     if (a.length > limit) throw "Panel record count exceeded";
     return a;

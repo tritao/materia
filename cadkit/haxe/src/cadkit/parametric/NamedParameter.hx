@@ -145,6 +145,6 @@ class NamedParameter {
   public function validateCanonical(next:Float):Void {
     if (!Math.isFinite(next)) throw new ParametricError("named parameter must be finite: " + name);
     if (kind == ParameterKind.Count
-      && next != Std.int(next)) throw new ParametricError("count parameter must be an integer: " + name);
+      && next != next.toInt()) throw new ParametricError("count parameter must be an integer: " + name);
   }
 }

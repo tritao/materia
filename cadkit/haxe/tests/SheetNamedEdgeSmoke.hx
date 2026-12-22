@@ -77,7 +77,8 @@ class SheetNamedEdgeSmoke {
     check(text.indexOf('sketch:e0') >= 0 && text.indexOf('flange:tip') >= 0, "edges saved by name");
     var restored = DocumentCodec.decode(text);
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
-    var again = Std.downcast(restored.featureById(tip.id.toInt()), SheetEdgeFlangeFeature);
+    var again =
+      (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(restored.featureById(tip.id.toInt()));
     check(again != null && again.namedEdges()[0].identity == "flange:tip", "restored flange keeps its named edge");
     restored.parameter("up").set(15);
     restored.recompute();

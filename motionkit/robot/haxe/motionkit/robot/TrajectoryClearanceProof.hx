@@ -85,7 +85,7 @@ class TrajectoryClearanceProof {
     this.contactAt = contactAt;
     this.neighbourhood = neighbourhood;
     this.depthLimit = depthLimit;
-    ranges = Std.isOfType(trajectory, Trajectory) ? new JointRangeBound(cast(trajectory, Trajectory)) : null;
+    ranges = (trajectory is Trajectory) ? new JointRangeBound(cast(trajectory, Trajectory)) : null;
   }
 
   /**
@@ -111,8 +111,7 @@ class TrajectoryClearanceProof {
     changes.sort((x, y) -> x.timeSeconds < y.timeSeconds ? -1 : x.timeSeconds > y.timeSeconds ? 1 : 0);
     var scene:Null<ClearanceScene> = null;
     if (changes.length > 0) {
-      if (!Std.isOfType(world,
-        ClearanceScene)) throw "Clearance events need a world that replays changes (a ClearanceScene)";
+      if (!(world is ClearanceScene)) throw "Clearance events need a world that replays changes (a ClearanceScene)";
       scene = cast world;
     }
     var duration = trajectory.duration();
@@ -134,7 +133,7 @@ class TrajectoryClearanceProof {
         if (proof.failure != null) break;
         proof.sampleClosest(start,
           end,
-          Std.int(Math.max(1, Math.round(closestSamples * (end - start) / Math.max(duration, 1e-12)))));
+          Math.max(1, Math.round(closestSamples * (end - start) / Math.max(duration, 1e-12))).toInt());
       } else {
         proof.check(start);
         if (proof.failure != null) break;

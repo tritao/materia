@@ -52,8 +52,8 @@ class PolygonTool implements SketchHudTool {
     if (index == 0 && input.shown > 0)
       lockedRadius = input.shown;
     else if (index == 1 && input.canonical >= 3) {
-      lockedSides = Std.int(input.canonical);
-      sides = Std.int(input.canonical);
+      lockedSides = input.canonical.toInt();
+      sides = input.canonical.toInt();
     }
   }
 
@@ -141,7 +141,7 @@ class PolygonTool implements SketchHudTool {
     if (center != null) {
       var first:SketchSnap = cast center;
       var points = corners(first.x, first.y, now.x, now.y);
-      for (index in 0...Std.int(points.length / 2)) {
+      for (index in 0...(points.length / 2).toInt()) {
         var next = (index + 1) % sides;
         result.line(points[2 * index], points[2 * index + 1], points[2 * next], points[2 * next + 1]);
       }

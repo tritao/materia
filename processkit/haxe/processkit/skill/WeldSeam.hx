@@ -44,7 +44,7 @@ class WeldSeam implements Skill {
       var base_T_map = SpatialOps.fromPose2(state.pose).inverse();
       runner.run(seam().transformed(base_T_map));
     } catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
   }
 
@@ -71,7 +71,7 @@ class WeldSeam implements Skill {
           == 0 ? "seam welded" : 'seam welded after ${runner.restarts()} restarts');
       }
     } catch (error:Dynamic) {
-      fail(Std.string(error));
+      fail('$error');
     }
     return lifecycle.status();
   }

@@ -273,10 +273,10 @@ class TrajectoryStream {
     // was submitted and has not run yet is counted as well (and a margin: the runtime counts a knot at the end of every chunk it holds).
     while (finishedSegments < nextSegment && Int64.toFloat(Int64.add(segments.startNs(finishedSegments),
       segments.durationNs(finishedSegments))) * 1e-9 <= elapsedSeconds) finishedSegments++;
-    var queued = replacingHeldQueue ? 0 : Std.int(Math.max(robot.snapshot().trajectoryQueueDepth,
-      nextSegment - finishedSegments));
+    var queued = replacingHeldQueue ? 0 : Math.max(robot.snapshot().trajectoryQueueDepth,
+      nextSegment - finishedSegments).toInt();
     var available = RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS - queued - QUEUE_MARGIN;
-    var room = Std.int(Math.min(available, total - nextSegment));
+    var room = Math.min(available, total - nextSegment).toInt();
     // A queue with no room to speak of is waited on rather than fed a segment at a time.
     if (room < Math.min(16, total - nextSegment)) return;
     var horizonNs = Trajectory.nanoseconds(Math.max(elapsedSeconds, chunkEndSeconds) + Math.max(minimum,

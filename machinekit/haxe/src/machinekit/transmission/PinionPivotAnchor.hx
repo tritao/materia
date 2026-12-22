@@ -67,7 +67,7 @@ class PinionPivotAnchor extends MachineComponent {
       drawingNumber,
       materialSpec(),
       machinekit.component.ComponentNumberKey.encode(hostZ),
-      Std.string(topMount)
+      '$topMount'
     ].join("|"), 1);
   }
   override public function hasGeometry():Bool return true;

@@ -132,7 +132,7 @@ class CamWaterline {
         var lap = loop.reversed(), n = lap.segments.length;
         var intervals:Array<{segment:Int, from:Float, to:Float, ok:Bool}> = [];
         for (i in 0...n) {
-          var segment = lap.segments[i], count = Std.int(Math.max(1, Math.ceil(segment.length() / spacing)));
+          var segment = lap.segments[i], count = Math.max(1, Math.ceil(segment.length() / spacing)).toInt();
           var previous = inside(fence, segment.pointAt(0));
           for (j in 0...count) {
             var next = inside(fence, segment.pointAt((j + 1) / count));
@@ -380,7 +380,7 @@ class CamWaterline {
     return [for (loop in loops) {
       var points:Array<{x:Float, y:Float}> = [];
       for (segment in loop.segments) {
-        var count = segment.arc ? Std.int(Math.max(1, Math.ceil(Math.abs(segment.sweep) / 0.05))) : 1;
+        var count = segment.arc ? Math.max(1, Math.ceil(Math.abs(segment.sweep) / 0.05)).toInt() : 1;
         for (i in 0...count) points.push(segment.pointAt(i / count));
       }
       points;

@@ -216,10 +216,10 @@ class Costmap2 {
     var lethalRadius = obstacleRadiusMeters + footprintRadiusMeters;
     var hardRadius = lethalRadius + cellRadius;
     var extent = hardRadius + inflationCostDistanceMeters;
-    var minX = Std.int(Math.floor((Math.min(ax, bx) - extent) / resolution));
-    var maxX = Std.int(Math.floor((Math.max(ax, bx) + extent) / resolution));
-    var minY = Std.int(Math.floor((Math.min(ay, by) - extent) / resolution));
-    var maxY = Std.int(Math.floor((Math.max(ay, by) + extent) / resolution));
+    var minX = Math.floor((Math.min(ax, bx) - extent) / resolution);
+    var maxX = Math.floor((Math.max(ax, bx) + extent) / resolution);
+    var minY = Math.floor((Math.min(ay, by) - extent) / resolution);
+    var maxY = Math.floor((Math.max(ay, by) + extent) / resolution);
     if (minX < 0) minX = 0;
     if (minY < 0) minY = 0;
     if (maxX >= grid.width) maxX = grid.width - 1;

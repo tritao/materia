@@ -48,7 +48,7 @@ class ErobActuatorTests {
     ];
     check(D.ratios().length == 5, "five ratios");
     for (e in expected) {
-      var r = D.row(Std.int(e[0]));
+      var r = D.row(e[0].toInt());
       near(r.peakTorque, e[1], "peak start-stop");
       near(r.averageTorque, e[2], "average load");
       near(r.ratedTorque, e[3], "rated");
@@ -179,7 +179,7 @@ class ErobActuatorTests {
     a.addTo(export, "");
     var encoders = export.definition().encoders;
     if (encoders == null || encoders.length != 1) throw "eRob: encoder recorded on the joint: "
-      + (encoders == null ? "null" : Std.string(encoders.length));
+      + (encoders == null ? "null" : '${encoders.length}');
     check(encoders[0].joint == "A" && encoders[0].kind == "absolute", "absolute output encoder on A");
     near(encoders[0].counts, 1048576, "20-bit output encoder");
     var errors = PrecisionErrors.of(a.housing).all();

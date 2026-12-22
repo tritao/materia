@@ -123,7 +123,7 @@ class ProductionAnchorTests {
       8, 2).setToken("role", materia.casting.InsertSpec.InsertRole.GenericMount)),
       rule,
       FootprintOnly,
-      0) catch (e:Dynamic) error = Std.string(e);
+      0) catch (e:Dynamic) error = '$e';
     check(error.indexOf("Insert too-small:") >= 0, "unsatisfiable insert fails with its source ID");
     var hatchThread =
       machinekit.structural.InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(4).mating());
@@ -132,7 +132,7 @@ class ProductionAnchorTests {
       materia.casting.InsertSpec.InsertRole.GenericMount));
     error = "";
     try InsertAnchorGeometry.derive("small-hatch",
-      smallHatch, rule, FootprintOnly, 0) catch (e:Dynamic) error = Std.string(e);
+      smallHatch, rule, FootprintOnly, 0) catch (e:Dynamic) error = '$e';
     check(error.indexOf("Insert small-hatch:") >= 0 && error.indexOf("thicker stock") >= 0,
       "the old hatch stock cannot silently receive an undersized thread or a one-anchor fallback");
     var hatch = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(30, 20, 12),
@@ -140,7 +140,7 @@ class ProductionAnchorTests {
       materia.casting.InsertSpec.InsertRole.GenericMount));
     error = "";
     try InsertAnchorGeometry.derive("thin-wall-hatch",
-      hatch, rule, FootprintOnly, 0) catch (e:Dynamic) error = Std.string(e);
+      hatch, rule, FootprintOnly, 0) catch (e:Dynamic) error = '$e';
     check(error.indexOf("Insert thin-wall-hatch:") >= 0,
       "nonintersecting taps still fail when the service-hole material wall is missing");
     var largerHatch = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(44, 20, 12),
@@ -200,7 +200,7 @@ class ProductionAnchorTests {
           default:
             0;
         };
-      } catch (e:Dynamic) error = Std.string(e);
+      } catch (e:Dynamic) error = '$e';
       check(width == 70 ? error.indexOf("Insert compact-lifting:") >= 0 : error == "" && count == 4,
         "the compact source blank retains full service-hole walls and admits demand at 71 mm, rejecting 70 mm");
     }

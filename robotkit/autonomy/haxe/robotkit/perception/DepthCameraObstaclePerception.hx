@@ -167,12 +167,12 @@ class DepthCameraObstaclePerception implements Perception {
   static function sampleStride(width:Int, height:Int, maxPointCount:Int):Int {
     var pixels = width * height;
     var stride = 1;
-    if (pixels > maxPointCount) stride = Std.int(Math.ceil(Math.pow(pixels / maxPointCount, 0.5)));
+    if (pixels > maxPointCount) stride = Math.ceil(Math.pow(pixels / maxPointCount, 0.5));
     while (sampledWidth(width, stride) * sampledWidth(height, stride) > maxPointCount) stride++;
     return stride;
   }
 
-  static function sampledWidth(size:Int, stride:Int):Int return Std.int((size + stride - 1) / stride);
+  static function sampledWidth(size:Int, stride:Int):Int return ((size + stride - 1) / stride).toInt();
 
   static function rotate(rotation:Array<Float>, x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float} {
     var qx = rotation[0];

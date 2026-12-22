@@ -32,14 +32,14 @@ class PartNumbers {
   /** Canonical records of defining scalar inputs; binary64 numbers never use display rounding. */
   public static function exactKey(value:Dynamic):String {
     if (value == null) return "n";
-    if (Std.isOfType(value, String)) {
+    if ((value is String)) {
       var text:String = cast value;
       return "s" + text.length + ":" + text;
     }
-    if (Std.isOfType(value, Bool)) return value ? "b1" : "b0";
-    if (Std.isOfType(value, Int) || Std.isOfType(value, Float))
+    if ((value is Bool)) return value ? "b1" : "b0";
+    if ((value is Int) || (value is Float))
       return "f" + ComponentNumberKey.encode(cast value) + ";";
-    if (Std.isOfType(value, Array)) {
+    if ((value is Array)) {
       var items:Array<Dynamic> = cast value;
       return "a[" + items.map(exactKey).join("") + "]";
     }

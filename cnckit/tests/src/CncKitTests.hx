@@ -41,7 +41,7 @@ class CncKitTests {
   static function endOf(primitive:PosePrimitive):Transform3 return primitive.waypointAt(primitive.length()).pose;
   static function rejects(machine:CncTestRig, source:String, expected:String):Void {
     var error = "";
-    try new CncTestCompiler(machine).compile(source) catch (caught:Dynamic) error = Std.string(caught);
+    try new CncTestCompiler(machine).compile(source) catch (caught:Dynamic) error = '$caught';
     check(error.indexOf(expected) >= 0, 'expected "$expected" in "$error"');
   }
   static function hasError(result:CncTestCompileResult, line:Int, fragment:String):Bool {
@@ -735,7 +735,7 @@ class CncKitTests {
     try CncWriter.write(new ToolpathProgram([ToolpathOp.SetSetup("fixture-only", p)],
       machine.toolLibrary,
       [new Setup("fixture-only", new Vec3(0, 0, 0))]),
-      machine.controller) catch (error:Dynamic) rejected = Std.string(error).indexOf("cannot map setup") >= 0;
+      machine.controller) catch (error:Dynamic) rejected = '$error'.indexOf("cannot map setup") >= 0;
     check(rejected, "writer rejects setups without a controller mapping");
     rejected = false;
     try CncWriter.write(new ToolpathProgram([ToolpathOp.MachineMove(Cut,
@@ -745,11 +745,11 @@ class CncKitTests {
       p)],
       machine.toolLibrary,
       [setup]),
-      machine.controller) catch (error:Dynamic) rejected = Std.string(error).indexOf("line for machine move") >= 0;
+      machine.controller) catch (error:Dynamic) rejected = '$error'.indexOf("line for machine move") >= 0;
     check(rejected, "writer rejects machine arcs it cannot express");
     rejected = false;
     try CncWriter.write(new ToolpathProgram([ToolpathOp.ToolLengthOffset(1, 0.001, p)], machine.toolLibrary, [setup]),
-      machine.controller) catch (error:Dynamic) rejected = Std.string(error).indexOf("disagrees") >= 0;
+      machine.controller) catch (error:Dynamic) rejected = '$error'.indexOf("disagrees") >= 0;
     check(rejected, "writer rejects a mismatched H tool length");
     // LinuxCNC has no extruder, heater or fan: any printing operation is refused with its line.
     var printing:Array<ToolpathOp> = [
@@ -765,7 +765,7 @@ class CncKitTests {
     for (op in printing) {
       var message = "";
       try CncWriter.write(new ToolpathProgram([op],
-        machine.toolLibrary, [setup]), machine.controller) catch (error:Dynamic) message = Std.string(error);
+        machine.toolLibrary, [setup]), machine.controller) catch (error:Dynamic) message = '$error';
       check(message.indexOf("no extruder, heater or fan") >= 0 && message.indexOf("line " + p.line) >= 0,
         "writer refuses a printing operation: " + message);
     }

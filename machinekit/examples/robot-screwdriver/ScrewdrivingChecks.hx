@@ -27,7 +27,7 @@ class ScrewdrivingChecks {
     var targets:Array<{name:String, member:String, connector:String}> = [for (fastening in fastenings) {
       name: fastening.name(), member: "work/" + fastening.screw.member, connector: "head"
     }];
-    if (!Std.isOfType(cell.tool, machinekit.screwdriving.BlowFeedTool)) targets.push({
+    if (!(cell.tool is machinekit.screwdriving.BlowFeedTool)) targets.push({
       name: "presenter",
       member: "presenter/screw",
       connector: "head"

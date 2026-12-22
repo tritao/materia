@@ -178,8 +178,8 @@ class DrillTapServices {
     // Central lubrication: one metered point per rail block and ball nut.
     var blocks = 0, nuts = 0;
     for (row in assembly.components()) {
-      if (Std.isOfType(row.component, machinekit.motion.LinearRailBlock)) blocks++;
-      if (Std.isOfType(row.component, machinekit.motion.SfsNut)) nuts++;
+      if ((row.component is machinekit.motion.LinearRailBlock)) blocks++;
+      if ((row.component is machinekit.motion.SfsNut)) nuts++;
     }
     var points = blocks + nuts, perHour = points * LUBE_SHOT * LUBE_CYCLES_PER_HOUR, perWeek = perHour * 16 * 5;
     check(blocks >= 12 && nuts == 3, 'lubrication finds the X, Y and Z blocks and nuts: $blocks blocks, $nuts nuts');

@@ -180,7 +180,7 @@ class StreamingPathMotion {
         times.push(time - begin);
       }
     }
-    var steps = affine ? 1 : Std.int(Math.max(1, Math.ceil(duration / 0.001)));
+    var steps = affine ? 1 : Math.max(1, Math.ceil(duration / 0.001)).toInt();
     var clocks = [for (i in 0...steps + 1) Math.min(Int64.toFloat(end) * 1e-9,
       Math.max(0.0, begin + duration * i / steps - lag))];
     var sampled = [for (distance in sampleDistances(clocks)) Math.max(0.0, Math.min(path.length(), distance))];

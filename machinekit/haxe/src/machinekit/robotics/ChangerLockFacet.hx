@@ -19,7 +19,7 @@ class ChangerLockFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<ChangerLockFacet> {
-    for (facet in component.facets()) if (Std.isOfType(facet, ChangerLockFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is ChangerLockFacet)) return cast facet;
     return null;
   }
 }

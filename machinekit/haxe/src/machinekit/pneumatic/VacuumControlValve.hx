@@ -34,8 +34,8 @@ class VacuumControlValve extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    VacuumControlValve) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast VacuumControlValve:Class<VacuumControlValve>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setNumber("tubeOdMm", switch port("vacuumIn").iface {

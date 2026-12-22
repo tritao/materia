@@ -175,7 +175,7 @@ class FoundationDesignTests {
         part: new machinekit.structural.CastInsert(insertValues.setToken("holes",
           machinekit.structural.InsertHoles.tappedThrough(choice, 25)))
       }]) catch (error:Dynamic) failed =
-      Std.string(error).indexOf("Through insert thread exits into casting material: anchor/fixing") >= 0;
+      '$error'.indexOf("Through insert thread exits into casting material: anchor/fixing") >= 0;
     assertions++;
     if (!failed) throw "A buried tapped through-hole must be rejected by the source design";
     var foundation = new machinekit.structural.MineralFoundation(dimensions,
@@ -216,7 +216,7 @@ class FoundationDesignTests {
           part: new machinekit.structural.CastInsert(insertValues.setToken("holes",
             machinekit.structural.InsertHoles.tappedThrough(choice, 25)))
         }]) catch (error:Dynamic) {
-        if (Std.string(error).indexOf("Through insert thread exits into casting material: anchor/fixing")
+        if ('$error'.indexOf("Through insert thread exits into casting material: anchor/fixing")
           < 0) throw error;
         accepted = false;
       }
@@ -236,7 +236,7 @@ class FoundationDesignTests {
     assertions++;
     var negativePoint = false;
     try machinekit.design.DesignChecks.blindFastener(flat, "invalid point", 40, 20, 23.5, 27, -1, 30,
-      15.6, 1.75, 3) catch (error:Dynamic) negativePoint = Std.string(error).indexOf("Invalid blind drill point") >= 0;
+      15.6, 1.75, 3) catch (error:Dynamic) negativePoint = '$error'.indexOf("Invalid blind drill point") >= 0;
     assertions++;
     if (!negativePoint) throw "A flat bottom must not admit an invalid negative drill point";
 
@@ -254,7 +254,7 @@ class FoundationDesignTests {
       != null) throw "Hole limit overrides must be recorded without changing policy defaults";
     var rejected = false;
     try machinekit.design.ThreadedHolePolicy.resolve(spec,
-      C45Bright, {minWall: 0}) catch (e:Dynamic) rejected = Std.string(e).indexOf("finite and positive: minWall") >= 0;
+      C45Bright, {minWall: 0}) catch (e:Dynamic) rejected = '$e'.indexOf("finite and positive: minWall") >= 0;
     assertions++;
     if (!rejected) throw "Hole policy accepted a placeholder wall limit";
     var pattern = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6, 20));
@@ -351,7 +351,7 @@ class FoundationDesignTests {
       != 1) throw "Through-hole fasteners must still enforce numeric engagement limits";
     rejected = false;
     try machinekit.structural.InsertHoles.records('{"version":2,"holes":[]}') catch (e:Dynamic) rejected =
-      Std.string(e).indexOf("Unsupported insert hole recipe") >= 0;
+      '$e'.indexOf("Unsupported insert hole recipe") >= 0;
     assertions++;
     if (!rejected) throw "Legacy insert hole encoding must be rejected";
     var cwd = std.fs.Files.workingDirectory().toString(),
@@ -515,7 +515,7 @@ class FoundationDesignTests {
         if (kind == "bed") socketCount(row.part);
         if (kind == "bed") {
           var message = "";
-          try row.part.body.minimumSectionIy(-half, half) catch (error:Dynamic) message = Std.string(error);
+          try row.part.body.minimumSectionIy(-half, half) catch (error:Dynamic) message = '$error';
           assertions++;
           if (message.indexOf("Unsupported non-box anchor material for inserts: ") != 0
             || row.part.body.embeddedAnchors().filter(anchor -> message.indexOf(anchor.owner) < 0).length

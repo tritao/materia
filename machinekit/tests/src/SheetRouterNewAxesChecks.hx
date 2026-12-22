@@ -68,7 +68,7 @@ class SheetRouterNewAxesChecks {
     var gantry = fixture(options());
     gantry.check().throwIfErrors();
     check(true, 'servo/steel assembly validates');
-    check(Std.isOfType(gantry.component('frameFront'), RectTubeMember), 'steel frame uses steel tube members');
+    check((gantry.component('frameFront') is RectTubeMember), 'steel frame uses steel tube members');
     check(gantry.component('beam').materialSpec() == 'steel', 'steel beam material');
     check(gantry.component('motorZ').motorBrakeSpec() != null, 'Z brake remains a typed physical capability');
     var scene = machinekit.assembly.AssemblyPreview.scene(gantry, 'sr2-servo-gantry', 256);

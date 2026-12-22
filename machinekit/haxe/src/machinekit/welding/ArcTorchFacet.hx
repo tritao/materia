@@ -29,7 +29,7 @@ class ArcTorchFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<ArcTorchFacet> {
-    for (facet in component.facets()) if (Std.isOfType(facet, ArcTorchFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is ArcTorchFacet)) return cast facet;
     return null;
   }
 }

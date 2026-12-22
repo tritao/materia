@@ -79,7 +79,7 @@ class SheetRouterVacuum {
   }
   public function zone(x:Float, y:Float):Int {
     if (x < 0 || x >= widthM || y < 0 || y >= lengthM) throw "Supported stock extends outside the vacuum bed";
-    return Std.int(Math.floor(x / (widthM / columns))) + columns * Std.int(Math.floor(y / (lengthM / rows)));
+    return Math.floor(x / (widthM / columns)) + columns * Math.floor(y / (lengthM / rows));
   }
   function lossCoefficient(diameter:Float, length:Float, fittings:Float):Float {
     var area = Math.PI * diameter * diameter / 4;

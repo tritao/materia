@@ -11,7 +11,7 @@ class OccurrenceNamesAudit {
       var definition = machine.definition();
       occurrences += definition.occurrences.length;
       OccurrenceNames.requireReadable([for (entry in definition.occurrences) entry.id]);
-    } catch (error:Dynamic) failures.push(name + ": " + Std.string(error));
+    } catch (error:Dynamic) failures.push(name + ": " + '$error');
   }
   public static function main():Void {
     var failures:Array<String> = [];
@@ -19,7 +19,7 @@ class OccurrenceNamesAudit {
     for (name in BomExport.names()) {
       var machine:MachineAssembly;
       try machine = BomExport.build(name) catch (error:Dynamic) {
-        var message = Std.string(error);
+        var message = '$error';
         if (name == "machine-tending"
           && message.indexOf("tending reach layout was certified for other cell inputs") >= 0) {
           println("Occurrence audit: machine-tending unavailable at its existing stale reach certificate");
@@ -39,7 +39,7 @@ class OccurrenceNamesAudit {
     if (hobber == null) failures.push("Enclosure naming audit has no hobber source");
     else {
       try check("hobber-enclosure", HobberEnclosurePreview.cell(hobber).assembly, failures)
-      catch (error:Dynamic) failures.push("hobber-enclosure construction: " + Std.string(error));
+      catch (error:Dynamic) failures.push("hobber-enclosure construction: " + '$error');
     }
     if (failures.length > 0) throw "Occurrence naming audit failed: " + failures.join("; ");
     println('Occurrence names: $checked assemblies, $occurrences occurrences passed');

@@ -50,13 +50,13 @@ class ProfileGeometry {
     } catch (error:Dynamic) {
       for (curve in curves) curve.close();
       if (result != null) result.close();
-      if (Std.isOfType(error, ProfileError)) throw error;
+      if ((error is ProfileError)) throw error;
       var ids:Array<String> = [];
       for (region in regionData) {
         for (curve in region.outer()) ids.push(curve.entityId);
         for (hole in region.holes()) for (curve in hole) ids.push(curve.entityId);
       }
-      throw new ProfileError("invalid", ids, "native profile construction failed: " + Std.string(error));
+      throw new ProfileError("invalid", ids, "native profile construction failed: " + '$error');
     }
   }
   function wire(data:Array<ProfileCurve>):Curve {

@@ -25,7 +25,7 @@ class ConvexSolid {
     if (vertices == null || vertices.length % 3 != 0
       || vertices.length < 12) throw "A convex solid needs at least four vertices as x, y, z triples";
     for (value in vertices) if (!Math.isFinite(value)) throw "A convex solid needs finite vertices";
-    var count = Std.int(vertices.length / 3);
+    var count = (vertices.length / 3).toInt();
     if (count > EXACT_LIMIT) addBox(vertices, count);
     else {
       addHull(vertices, count);
@@ -58,7 +58,7 @@ class ConvexSolid {
       // A vertex on fewer than three planes is inside a face or an edge of a boxed hull.
       if (on.length < 3) continue;
       var duplicate = false;
-      var seen = Std.int(corners.length / 3);
+      var seen = (corners.length / 3).toInt();
       for (other in 0...seen) if (Math.abs(corners[3 * other] - x) <= slack
         && Math.abs(corners[3 * other + 1] - y) <= slack && Math.abs(corners[3 * other + 2] - z) <= slack) {
         duplicate = true;

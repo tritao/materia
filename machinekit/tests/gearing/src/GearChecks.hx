@@ -131,7 +131,7 @@ class GearChecks {
     try {
       new PlanCheck(m, ["table/C"]).checkSegments(still, 8, 0, events(1 / 200));
     } catch (e:Dynamic) {
-      missing = Std.string(e).indexOf("spindle/B") >= 0 && Std.string(e).indexOf("acceleration") >= 0;
+      missing = '$e'.indexOf("spindle/B") >= 0 && '$e'.indexOf("acceleration") >= 0;
     }
     check(missing, "missing process acceleration cannot silently omit geared torque");
     var binding = new MachineBinding("work", "X", "Y", "Z", 0.1, new ToolpathChannels(""));

@@ -657,7 +657,7 @@ class ConstrainedSketchFeature extends Feature {
     } catch (error:Dynamic) {
       lastSolveSeconds = std.time.Clock.unixTime() - solveStarted;
       context.recordSketchSolve(lastSolveSeconds);
-      if (Std.isOfType(error, SketchSolveError)) {
+      if ((error is SketchSolveError)) {
         var solveError:SketchSolveError = cast error;
         lastAttemptDiagnostic = solveError.diagnostic;
       }
@@ -988,10 +988,10 @@ class ConstrainedSketchFeature extends Feature {
         external.state = "linked";
         external.message = "";
       } catch (error:Dynamic) {
-        if (Std.isOfType(error, EvaluationCancelled))
+        if ((error is EvaluationCancelled))
           throw error;
         external.state = "dangling";
-        external.message = Std.string(error);
+        external.message = '$error';
         projected = null;
       }
       if (projected != null) {

@@ -62,15 +62,15 @@ class HobSolid {
       surfaceTolerance = hob.parameterNumber("surfaceTolerance");
     var radius = d.outsideDiameter / 2, root = d.pitchDiameter / 2 - d.rootHeight, drop = radius * land * relief;
     if (drop >= 0.9 * (radius - root)) throw "hob relief removes too much of the tooth land";
-    var steps = Std.int(Math.ceil(land / (2 * Math.acos(1 - surfaceTolerance / radius))));
-    steps = Std.int(Math.max(2, steps));
+    var steps = Math.ceil(land / (2 * Math.acos(1 - surfaceTolerance / radius)));
+    steps = Math.max(2, steps).toInt();
     if (steps > 128) throw "hob surface tolerance needs more than 128 land sections";
     var raw = [for (i in 0...steps + 1) d.relievedFaceRegion(0, 0, 0, land * i / steps, drop * i / steps)];
     var keep:Map<Int, Bool> = [];
     for (section in raw) for (index in retained(section, edgeTolerance)) keep.set(index, true);
     var indices = [for (i in 0...raw[0].length - 1) if (keep.exists(i)) i];
-    var first = Std.int(Math.floor(-length / (2 * d.axialPitch))) - d.starts - 2,
-      last = Std.int(Math.ceil(length / (2 * d.axialPitch))) + d.starts + 2;
+    var first = Math.floor(-length / (2 * d.axialPitch)) - d.starts - 2,
+      last = Math.ceil(length / (2 * d.axialPitch)) + d.starts + 2;
     if (indices.length * (last - first + 1) * d.gashes > 100000) throw "hob detail exceeds 100000 profile segments";
     var core = root - hob.parameterNumber("fluteExtraDepth");
     var inner = core - Math.min(0.5, (core - radius * Math.abs(Math.sin(d.rake))) / 2);

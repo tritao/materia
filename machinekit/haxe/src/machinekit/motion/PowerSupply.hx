@@ -108,8 +108,8 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
       }));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    PowerSupply) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast PowerSupply:Class<PowerSupply>)
+    .isExactInstance(this) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setNumber("voltage",
     voltage.volts()).setNumber("current",
     current.amps()).setInteger("outlets",
@@ -129,7 +129,7 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
     return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, width, height,
       depth) : machinekit.power.DeviceHousing.panelModule(b, width, height, depth, {
         vents: true,
-        terminals: Std.int(Math.min(12, 3 + 2 * outlets))
+        terminals: Math.min(12, 3 + 2 * outlets).toInt()
       });
   }
 

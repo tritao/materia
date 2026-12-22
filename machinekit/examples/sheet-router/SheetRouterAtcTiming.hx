@@ -58,9 +58,9 @@ class SheetRouterAtcTiming {
       "LD_LIBRARY_PATH",
       sampler,
       "ruckig",
-      Std.string(length / 1000),
-      Std.string(speed / 1000),
-      Std.string(initialSpeedMmPerS / 1000),
+      '${length / 1000}',
+      '${speed / 1000}',
+      '${initialSpeedMmPerS / 1000}',
       "0",
       "0.005"
     ]).output().unwrap();
@@ -87,7 +87,7 @@ class SheetRouterAtcTiming {
     if (timeS <= 0) return start.copy();
     var low = 0, high = rows.length - 1;
     while (high - low > 1) {
-      var mid = Std.int((low + high) / 2);
+      var mid = ((low + high) / 2).toInt();
       if (rows[mid][0] <= timeS) low = mid;
       else high = mid;
     }

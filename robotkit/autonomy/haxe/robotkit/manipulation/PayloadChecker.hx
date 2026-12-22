@@ -35,8 +35,8 @@ class PayloadChecker {
       var from = segment == 0 ? waypoints[0] : waypoints[segment - 1];
       var to = waypoints[segment];
       var steps = 1;
-      if (segment > 0) for (i in 0...dof) steps = Std.int(Math.max(steps,
-        Math.ceil(Math.abs(to[i] - from[i]) / maxJointStep)));
+      if (segment > 0) for (i in 0...dof) steps = Math.max(steps,
+        Math.ceil(Math.abs(to[i] - from[i]) / maxJointStep)).toInt();
       var firstStep = segment == 0 ? 0 : 1;
       var lastStep = segment == 0 ? 0 : steps;
       for (step in firstStep...(lastStep + 1)) {

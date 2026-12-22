@@ -141,8 +141,8 @@ class HumanWorker {
 
   function bind(action:Dynamic, object:SimObject, graspPoint:Array<Float>, hand:HumanLimb, both:Bool):Void {
     if (graspPoint.length < 3 || (hand != ArmL && hand != ArmR)) throw "A binding needs a grasp point and hand";
-    if (Std.isOfType(action, Pick)) lastPick = cast action;
-    if (Std.isOfType(action, Place)) lastPlace = cast action;
+    if ((action is Pick)) lastPick = cast action;
+    if ((action is Place)) lastPlace = cast action;
     bindings.push({action: action, object: object, hand: hand, both: both, grasp: graspPoint.copy()});
   }
 
@@ -188,7 +188,7 @@ class HumanWorker {
         failure = 'Job object "${hold.objectId}" is missing or not a dynamic SimObject';
         break;
       }
-      if (Std.isOfType(hold.action, Pick)) {
+      if ((hold.action is Pick)) {
         if (both) bindBothPick(cast hold.action, object, hold.grasp);
         else bindPick(cast hold.action, object, hold.grasp, hold.hand);
       } else {
@@ -240,7 +240,7 @@ class HumanWorker {
   public function approachShortfall():Float {
     var worst = 0.0;
     if (job != null) for (action in job.orderedActions()) {
-      if (Std.isOfType(action, ApproachFor)) {
+      if ((action is ApproachFor)) {
         var approach:ApproachFor = cast action;
         worst = Math.max(worst, approach.shortfall);
       }
@@ -252,12 +252,12 @@ class HumanWorker {
   public function currentActionLabel():String {
     var action = job == null ? null : job.currentAction();
     if (action == null) return "idle";
-    if (Std.isOfType(action, ApproachFor)) return "approach";
-    if (Std.isOfType(action, Pick)) return "pick";
-    if (Std.isOfType(action, Place)) return "place";
-    if (Std.isOfType(action, WalkTo)) return "walk";
-    if (Std.isOfType(action, ReleaseLimb)) return "release";
-    if (Std.isOfType(action, Wait)) return "wait";
+    if ((action is ApproachFor)) return "approach";
+    if ((action is Pick)) return "pick";
+    if ((action is Place)) return "place";
+    if ((action is WalkTo)) return "walk";
+    if ((action is ReleaseLimb)) return "release";
+    if ((action is Wait)) return "wait";
     return "action";
   }
 
@@ -324,8 +324,8 @@ class HumanWorker {
       var current = job == null ? null : job.currentAction();
       var carryWithBoth = false;
       for (entry in held) if (entry.both) carryWithBoth = true;
-      if (Std.isOfType(current, Pick) && (cast current:Pick).hands.length == 2 || Std.isOfType(current,
-        Place) && (cast current:Place).hands.length == 2) carryWithBoth = true;
+      if ((current is Pick) && (cast current:Pick).hands.length == 2 || (current is Place)
+        && (cast current:Place).hands.length == 2) carryWithBoth = true;
       twoHandCarrier.pushKeyframe(target, [carryWithBoth ? twoHandPose() : STABILISER_POSE]);
       var placed = placing;
       if (placed != null && placed.action != current) {
@@ -345,11 +345,11 @@ class HumanWorker {
       }
       for (binding in bindings) {
         if (binding.action == current) {
-          var grip = Std.isOfType(current,
-            Pick) ? (cast current:Pick).grip : Std.isOfType(current, Place) ? (cast current:Place).grip : false;
+          var grip = (current is Pick) ? (cast current:Pick).grip : (current is Place)
+            ? (cast current:Place).grip : false;
           if (current != lastAction) {
-            lastGrip = Std.isOfType(current, Place);
-            if (Std.isOfType(current, Pick)) tickEvents.push({
+            lastGrip = (current is Place);
+            if ((current is Pick)) tickEvents.push({
               object: binding.object,
               hand: binding.hand,
               both: binding.both,
@@ -373,7 +373,7 @@ class HumanWorker {
           }
           lastGrip = grip;
           lastAction = current;
-          if (grip && Std.isOfType(current, Place)) level(binding.object, elapsed);
+          if (grip && (current is Place)) level(binding.object, elapsed);
         }
       }
       applyTickEvents();

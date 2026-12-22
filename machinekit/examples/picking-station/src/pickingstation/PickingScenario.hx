@@ -212,7 +212,7 @@ class PickingScenario {
     var picked:Array<String> = [];
     for (line in orderLines) picked.push(line.id + "=" + (pickedByLine.exists(line.id)
       ? pickedByLine.get(line.id) : 0));
-    return Std.string(status) + "|line=" + currentLineIndex + "|" + quantities.join(",") + "|" + picked.join(",");
+    return '$status' + "|line=" + currentLineIndex + "|" + quantities.join(",") + "|" + picked.join(",");
   }
 
   function current():PickingOrderLine return orderLines[currentLineIndex];

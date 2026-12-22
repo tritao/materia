@@ -83,7 +83,7 @@ private class PlaceCodec extends CoreCodec {
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
     var datum:Dynamic = Reflect.field(data, "datum");
-    return new PlaceFeature(context.feature(Std.int(context.number(data, "source"))),
+    return new PlaceFeature(context.feature(context.number(data, "source").toInt()),
       new Plane(new Vector(context.number(data, "x"), context.number(data, "y"), context.number(data, "z")),
       context.decodeVector(Reflect.field(data, "xDirection")), context.decodeVector(Reflect.field(data, "normal"))),
       datum == null ? null : context.decodeElementReference(datum));
@@ -177,7 +177,7 @@ private class BlockCodec extends CoreCodec {
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
     return new BlockFeature(context.number(data, "x"), context.number(data, "y"), context.number(data, "z"),
-      [for (a in context.array(data, "align")) Std.string(a)]);
+      [for (a in context.array(data, "align")) '$a']);
 }
 
 private class BoxBetweenCodec extends CoreCodec {
@@ -244,7 +244,7 @@ private class UnionAllCodec extends CoreCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new UnionAllFeature([for (id in context.array(data, "parts")) context.feature(Std.int(id))]);
+    return new UnionAllFeature([for (id in context.array(data, "parts")) context.feature((cast id:Float).toInt())]);
 }
 
 private class CutAllCodec extends CoreCodec {
@@ -258,8 +258,8 @@ private class CutAllCodec extends CoreCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new CutAllFeature(context.feature(Std.int(context.number(data, "target"))),
-      [for (id in context.array(data, "tools")) context.feature(Std.int(id))]);
+    return new CutAllFeature(context.feature(context.number(data, "target").toInt()),
+      [for (id in context.array(data, "tools")) context.feature((cast id:Float).toInt())]);
 }
 
 private class HolesCodec extends CoreCodec {
@@ -279,7 +279,7 @@ private class HolesCodec extends CoreCodec {
         case Ok(value): value;
         case Err(error): throw new WireFailure(error);
       };
-    return new HolesFeature(context.feature(Std.int(context.number(data, "source"))), specs);
+    return new HolesFeature(context.feature(context.number(data, "source").toInt()), specs);
   }
 }
 
@@ -304,7 +304,7 @@ private class StrokeTextCodec extends CoreCodec {
   }
 
   override public function decode(data:Dynamic,
-      context:FeatureCodecContext):Feature return new StrokeTextFeature(Std.string(Reflect.field(data, "text")),
+      context:FeatureCodecContext):Feature return new StrokeTextFeature('${Reflect.field(data, "text")}',
     context.number(data, "height"), context.number(data, "stroke"), context.number(data, "z0"),
     context.number(data, "z1"), Reflect.field(data, "mirror") == true, context.number(data, "x"),
     context.number(data, "y"),
@@ -371,8 +371,8 @@ private class FaceDetailCodec extends CoreCodec {
           context.number(d, "height"),
           context.number(d, "offsetX"), context.number(d, "offsetY"), context.string(d, "source"),
           context.string(d, "profile"),
-          [for (row in rows) new cadkit.threads.SurfaceDetail.DisplayBinding(Std.string(Reflect.field(row, "signal")),
-          Std.string(Reflect.field(row, "joint")))],
+          [for (row in rows) new cadkit.threads.SurfaceDetail.DisplayBinding('${Reflect.field(row, "signal")}',
+          '${Reflect.field(row, "joint")}')],
           context.string(d, "channel"), context.boolean(d, "round"))));
       case other:
         throw new ParametricError('unknown face detail "$other"');

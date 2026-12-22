@@ -136,7 +136,7 @@ class Navigation {
     try {
       localization.update(snapshot);
     } catch (error:Dynamic) {
-      return fail(Std.string(error));
+      return fail('$error');
     }
     return update(durationSeconds);
   }
@@ -345,7 +345,7 @@ class Navigation {
       commandedLinearSpeed = accepted.linear;
       return status;
     } catch (error:Dynamic) {
-      return fail(Std.string(error));
+      return fail('$error');
     }
   }
 

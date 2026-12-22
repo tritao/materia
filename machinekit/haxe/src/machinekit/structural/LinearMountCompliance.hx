@@ -38,20 +38,19 @@ class LinearMountCompliance implements ComponentFacet {
     var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     return value == null ? null : new LinearMountCompliance(copy(value));
   }
-  static function numeric(value:Dynamic):Bool return Std.isOfType(value, Float) || Std.isOfType(value, Int);
+  static function numeric(value:Dynamic):Bool return (value is Float) || (value is Int);
   static function copy(value:Dynamic):MountComplianceRecord {
     if (value == null || value.frame == null || value.terms == null) throw "Incomplete mount compliance record";
     var frame = value.frame, terms:Array<MountComplianceTerm> = [];
     var source:Array<Dynamic> = value.terms;
     for (term in source) {
-      if (term == null || term.members == null || !Std.isOfType(term.assumed,
-        Bool)) throw "Incomplete mount compliance term";
+      if (term == null || term.members == null || !(term.assumed is Bool)) throw "Incomplete mount compliance term";
       for (name in ["xMPerN",
         "yMPerN", "zMPerN"]) if (!numeric(Reflect.field(term, name))) throw "Missing mount flexibility: " + name;
       var ids:Array<String> = [];
       var raw:Array<Dynamic> = term.members;
       for (id in raw) {
-        if (!Std.isOfType(id, String)) throw "Invalid mount member identity";
+        if (!(id is String)) throw "Invalid mount member identity";
         ids.push(id);
       }
       terms.push({
@@ -107,7 +106,7 @@ class LinearMountCompliance implements ComponentFacet {
   public function describe():String return "Linear mount translational series compliance (SI; rotation unqualified)";
   public static function of(component:MachineComponent):Null<LinearMountCompliance> {
     var found:Null<LinearMountCompliance> = null;
-    for (facet in component.facets()) if (Std.isOfType(facet, LinearMountCompliance)) {
+    for (facet in component.facets()) if ((facet is LinearMountCompliance)) {
       if (found != null) throw "Duplicate mount compliance facet";
       found = cast facet;
     }

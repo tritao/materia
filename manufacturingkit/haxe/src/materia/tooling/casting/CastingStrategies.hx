@@ -76,13 +76,13 @@ class CastingStrategies {
   }
 
   public static function snapshotRules(raw:Dynamic):Array<CastingStrategyRule> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid casting strategy rules";
+    if (!(raw is Array)) throw "Invalid casting strategy rules";
     var rows:Array<Dynamic> = cast raw, result:Array<CastingStrategyRule> = [], ids = new Map<String, Bool>();
     for (row in rows) {
       CastingFeatureCodec.fields(row,
         ["kind", "opening", "strategy", "priority", "preferredAxis", "useEPSAboveBoardThickness"]);
       var limit:Dynamic = Reflect.field(row, "useEPSAboveBoardThickness");
-      if (!Std.isOfType(limit, Bool)) throw "Invalid casting strategy board limit";
+      if (!(limit is Bool)) throw "Invalid casting strategy board limit";
       var kind = R.string(row, "kind"), opening = R.string(row, "opening"), strategy = R.string(row, "strategy");
       var axis = R.string(row, "preferredAxis"), priority = R.number(row, "priority");
       if ((CastingFeatureKinds.tokens().indexOf(kind) < 0
@@ -99,7 +99,7 @@ class CastingStrategies {
         kind: cast kind,
         opening: cast opening,
         strategy: cast strategy,
-        priority: Std.int(priority),
+        priority: priority.toInt(),
         preferredAxis: cast axis,
         useEPSAboveBoardThickness: cast limit
       });

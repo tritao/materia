@@ -110,7 +110,7 @@ class HobberMotorCradle extends HobberMadePart {
    * The dimensions that decide the cradle's FE (and the hand model's inputs) as one string: the FE reference in `HobberFeResults` is valid only for this signature.
    */
   public static function cradleSignature():String {
-    var rest = cradleRest(), r1 = (v:Float) -> Std.string(Math.round(v * 10) / 10);
+    var rest = cradleRest(), r1 = (v:Float) -> '${Math.round(v * 10) / 10}';
     return "wall " + r1(CRADLE_WALL) + ", rib " + r1(CRADLE_RIB) + " from y " + r1(CRADLE_RIB_Y0) + " windowed y "
       + r1(CRADLE_RIB_WINDOW_Y0) + ".." + r1(CRADLE_RIB_WINDOW_Y1) + " z " + r1(CRADLE_RIB_WINDOW_Z0) + ".."
       + r1(CRADLE_RIB_WINDOW_Z1)
@@ -253,7 +253,7 @@ class HobberMotorCradle extends HobberMadePart {
       list.push({
         id: "M" + k,
         kind: "clearance",
-        thread: "M" + Std.int(flange.holeDiameter - 0.5),
+        thread: "M" + (flange.holeDiameter - 0.5).toInt(),
         diameter: CRADLE_SLOT,
         nominal: flange.holeDiameter - 0.5,
         fit: null,
@@ -421,7 +421,7 @@ class HobberMotorCradle extends HobberMadePart {
     if (flange == null) flange = machinekit.motion.ServoMotor.assumedMounting(motor.rating.designation);
     faces.push(BoltedFace.through("motor", recordedDatum("motor"), [for (h in flange.holes) {x: h.x, y: -h.y}],
       flange.holeDiameter, CRADLE_WALL,
-      "M" + Std.int(flange.holeDiameter - 0.5)).withSlots(CRADLE_SLOT, HobSpindle.TENSION_TRAVEL, "y"));
+      "M" + (flange.holeDiameter - 0.5).toInt()).withSlots(CRADLE_SLOT, HobSpindle.TENSION_TRAVEL, "y"));
     return faces;
   }
 }

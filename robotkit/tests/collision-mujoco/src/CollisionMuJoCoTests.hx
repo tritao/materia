@@ -114,7 +114,7 @@ class CollisionMuJoCoTests {
     var build = description.build(world);
     check(build.layoutErrors.length == 0, "the cell starts clear");
     var excludes = RobotCollision.simulationExcludes(description, build, robot);
-    var pairs = [for (i in 0...Std.int(excludes.length / 2)) excludes[2 * i] + "-" + excludes[2 * i + 1]];
+    var pairs = [for (i in 0...(excludes.length / 2).toInt()) excludes[2 * i] + "-" + excludes[2 * i + 1]];
     check(pairs.join(",") == "0-1,1-2",
       'the description allows base-upper and upper-fore, and checks base-fore (${pairs.join(",")})');
     var hulls = [for (shape in model.links[1].collisionShapes) if (switch shape.geometry {

@@ -56,7 +56,7 @@ class HumanGait {
     var lowFor = [0, 0];
     var last:Array<Array<Float>> = [[standing[0][0], standing[0][1]], [standing[1][0], standing[1][1]]];
     var worst = 0.0;
-    var count = Std.int(total / step);
+    var count = (total / step).toInt();
     for (index in 1...count + 1) {
       var seconds = index * step;
       var velocity = Math.min(speed, speed / FADE * seconds);
@@ -64,7 +64,7 @@ class HumanGait {
       time += velocity / speed * step;
       var weight = Math.min(1.0, seconds / FADE);
       var position = (time % duration) / duration * SAMPLES;
-      var low = Std.int(Math.floor(position)) % SAMPLES,
+      var low = Math.floor(position) % SAMPLES,
         high = (low + 1) % SAMPLES,
         share = position - Math.floor(position);
       for (side in 0...2) {
@@ -161,7 +161,7 @@ class HumanGait {
     }
     if (speeds.length == 0) throw 'Clip "${asset.clipNames[clip]}" never plants a foot';
     std.Comparison.sort(speeds);
-    var median = speeds[Std.int(speeds.length / 2)];
+    var median = speeds[(speeds.length / 2).toInt()];
     if (!(median > 0.0)) throw 'Clip "${asset.clipNames[clip]}" does not move ${backward ? "backwards" : "forwards"}';
     var start = 0.0;
     if (standing != null) {

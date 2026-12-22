@@ -29,7 +29,7 @@ class ExtrusionCollision {
         var facet = CollisionHullFacet.fromExtrusion(local, b.get_min().get_z(), b.get_max().get_z(), 0.05, 0.5);
         for (h in facet.hulls) {
           var points:Array<Float> = [];
-          for (i in 0...Std.int(h.length / 3)) {
+          for (i in 0...(h.length / 3).toInt()) {
             var p = F.transformPoint(frame, h[i * 3], h[i * 3 + 1], h[i * 3 + 2]);
             points.push(p.x);
             points.push(p.y);

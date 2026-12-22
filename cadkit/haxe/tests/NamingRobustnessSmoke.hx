@@ -323,12 +323,12 @@ class NamingRobustnessSmoke {
       document:Document, reference:TopologyReference, oracle:Shape->Bool):Void {
     var started = std.time.Clock.unixTime();
     var failure = "";
-    try document.recompute() catch (error:Dynamic) failure = Std.string(error);
+    try document.recompute() catch (error:Dynamic) failure = '$error';
     var seconds = std.time.Clock.unixTime() - started;
     if (reference.isResolved()) {
       var current = reference.currentShape();
       if (failure != "") record(row, WRONG, "resolved but recompute failed: " + failure, seconds);
-      else if (current == null || !oracle(current)) record(row, WRONG, Std.string(reference.state), seconds);
+      else if (current == null || !oracle(current)) record(row, WRONG, '${reference.state}', seconds);
       else {
         // The oracle must single out one element, or "correct" would mean nothing.
         var producer = shapeOf(reference.remapTargetFeature());
@@ -339,14 +339,14 @@ class NamingRobustnessSmoke {
           candidate.close();
         }
         if (matches != 1) throw 'NamingRobustnessSmoke: the oracle of "$row" matches $matches elements';
-        record(row, CORRECT, Std.string(reference.state) + " by " + (reference.resolvedBy():String), seconds);
+        record(row, CORRECT, '${reference.state}' + " by " + (reference.resolvedBy():String), seconds);
       }
       return;
     }
     var candidates = reference.candidates();
     record(row,
       REPORTED,
-      Std.string(reference.state) + (candidates.length > 0 ? ' between ${candidates.length} candidates' : ""),
+      '${reference.state}' + (candidates.length > 0 ? ' between ${candidates.length} candidates' : ""),
       seconds);
     // A face split in two is ambiguous between its two pieces, which a repair UI offers.
     if (row.indexOf("slot across") >= 0 && (reference.state != ReferenceState.Ambiguous || candidates.length
@@ -366,7 +366,7 @@ class NamingRobustnessSmoke {
     var failures:Array<String> = [];
     var total = 0.0;
     for (outcome in outcomes) {
-      println('naming  ${pad(outcome.outcome, 9)} ${pad(Std.string(Math.round(outcome.seconds * 1000)), 5)} ms  ${outcome.row}  (${outcome.detail})');
+      println('naming  ${pad(outcome.outcome, 9)} ${pad(("" + Math.round(outcome.seconds * 1000)), 5)} ms  ${outcome.row}  (${outcome.detail})');
       var seen:Null<Int> = counts.get(outcome.outcome);
       var previous:Int = seen == null ? 0 : seen;
       counts.set(outcome.outcome, previous + 1);

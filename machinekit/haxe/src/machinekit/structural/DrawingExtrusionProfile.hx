@@ -39,18 +39,18 @@ class DrawingExtrusionProfile implements StructuralProfile {
   public static function defaultSectionText():String return '{"section_id":"REF-S20","dimensions_mm":[20,20],"loops":[[[-10,-10,0],[10,-10,0],[10,10,0],[-10,10,0]]],"circles":[],"area_mm2":400}';
 
   static function number(raw:Dynamic):Float {
-    if ((!Std.isOfType(raw, Float) && !Std.isOfType(raw,
-      Int)) || !Math.isFinite(raw)) throw "Drawing section requires finite numeric coordinates";
+    if ((!(raw is Float) && !(raw is Int))
+      || !Math.isFinite(raw)) throw "Drawing section requires finite numeric coordinates";
     return raw;
   }
   static function array(raw:Dynamic):Array<Dynamic> {
-    if (!Std.isOfType(raw, Array)) throw "Drawing section requires arrays";
+    if (!(raw is Array)) throw "Drawing section requires arrays";
     return cast raw;
   }
   static function validatedSection(raw:Dynamic):Dynamic {
     if (raw == null) throw "Missing drawing section";
     var id:Dynamic = Reflect.field(raw, "section_id");
-    if (!Std.isOfType(id, String) || id.length > 12
+    if (!(id is String) || id.length > 12
       || machinekit.component.PartNumberLint.problems(id).length != 0)
       throw "Drawing section requires a lint-valid section_id of at most 12 characters";
     var dims = array(raw.dimensions_mm);

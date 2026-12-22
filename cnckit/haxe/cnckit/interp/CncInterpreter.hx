@@ -274,7 +274,7 @@ class CncInterpreter {
       var number = d == null ? state.activeTool : integer(d, line);
       if (number < 0) fail(line, gWords[0].column, "G41/G42 requires a loaded tool or D number");
       var tool = try d == null ? controller.toolLibrary.tool(number) : controller.toolForD(number) catch (error:Dynamic)
-        throw diagnostic(line, d == null ? gWords[0].column : d.column, Std.string(error));
+        throw diagnostic(line, d == null ? gWords[0].column : d.column, '$error');
       if (tool.diameter <= 0.0) fail(line,
         d == null ? gWords[0].column : d.column,
         "G41/G42 requires a positive tool diameter");
@@ -290,7 +290,7 @@ class CncInterpreter {
       var number = integer(hWord, line);
       try state.toolLength = controller.toolLength(number) catch (error:Dynamic) fail(line,
         hWord.column,
-        Std.string(error));
+        '$error');
       emit(ToolpathOp.ToolLengthOffset(number, state.toolLength, block.span));
     }
     if (clearToolOffset) {
@@ -662,7 +662,7 @@ class CncInterpreter {
     if (word == null || word.value < 0.0 || word.value != Math.floor(word.value)) fail(line,
       word == null ? 1 : word.column,
       "code must be a non-negative integer");
-    return Std.int(word.value);
+    return word.value.toInt();
   }
 
   static function gCode(word:CncWord, line:Int):Int {

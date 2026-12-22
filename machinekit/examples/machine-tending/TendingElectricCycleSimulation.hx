@@ -199,7 +199,7 @@ class TendingElectricCycleSimulation {
             throw 'Unexpected pneumatic camera/reorientation operation in electric tending cycle: $operation';
         }
         events.push({
-          operation: Std.string(operation),
+          operation: '$operation',
           parked: parked,
           doorOpen: doorOpen,
           clamped: clamped,

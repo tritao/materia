@@ -94,7 +94,7 @@ class RingPreviewWorker {
       }
     } catch (e:Dynamic) {
       condition.acquire();
-      failure = Std.string(e);
+      failure = '$e';
       condition.release();
     }
     if (display != null) display.dispose();

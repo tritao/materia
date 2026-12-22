@@ -170,7 +170,7 @@ class CamSheetProfile {
       if (!allowed(position)) throw "Manual tab overlaps a corner, entry or another tab";
       centres.push(position);
     }
-    var steps = Std.int(Math.max(256, requested * 128));
+    var steps = Math.max(256, requested * 128).toInt();
     for (i in 0...requested) {
       var desired = length * (i + 0.5) / requested, best = -1.0, distance = Math.POSITIVE_INFINITY;
       for (j in 1...steps) {

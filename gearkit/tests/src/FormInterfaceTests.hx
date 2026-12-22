@@ -75,10 +75,10 @@ class FormInterfaceTests {
   public static function run():Void {
     var alpha = 20 * Math.PI / 180;
     for (cfg in [[0.3, 200, 8.0], [0.5, 100, 10.0]]) {
-      var m:Float = cfg[0], z = Std.int(cfg[1]), b:Float = cfg[2];
+      var m:Float = cfg[0], z = cfg[1].toInt(), b:Float = cfg[2];
       var inv = new Involute(alpha);
       var plain = new GearSpec(m, z, b, inv), opaque = new GearSpec(m, z, b, new OpaqueForm(inv));
-      check(Std.isOfType(opaque.profile(), OpaqueProfile), "opaque spec builds its profile through the form");
+      check((opaque.profile() is OpaqueProfile), "opaque spec builds its profile through the form");
       same(opaque.tipRadius(), plain.tipRadius(), "tip radius");
       same(opaque.rootRadius(), plain.rootRadius(), "root radius");
       same(opaque.pitchToothThickness(), plain.pitchToothThickness(), "pitch tooth thickness");
@@ -117,7 +117,7 @@ class FormInterfaceTests {
     }
     var rejected = "";
     try Involute.baseRadius(new GearSpec(0.3, 200, 8, new OpaqueForm(new Involute(alpha)))) catch (e:Dynamic) rejected =
-      Std.string(e);
+      '$e';
     check(rejected.indexOf("no base circle") >= 0, "base circle only exists for involute forms");
     println('FormInterfaceTests: $assertions assertions passed');
   }

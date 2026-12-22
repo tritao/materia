@@ -189,9 +189,9 @@ class CncWriter {
       whole++;
       fraction = 0;
     }
-    if (fraction == 0) return sign + Std.string(whole);
-    var digits = Std.string(fraction).padStart(6, "0");
+    if (fraction == 0) return sign + '$whole';
+    var digits = '$fraction'.padStart(6, "0");
     while (digits.endsWith("0")) digits = digits.substr(0, digits.length - 1);
-    return sign + Std.string(whole) + "." + digits;
+    return sign + '$whole' + "." + digits;
   }
 }

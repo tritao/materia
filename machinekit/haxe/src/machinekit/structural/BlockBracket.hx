@@ -59,7 +59,7 @@ class BlockBracket extends MachineComponent {
     return [for (item in raw) {
       var low:Array<Dynamic> = item.min, high:Array<Dynamic> = item.max;
       {
-        min:[for (v in low) Std.parseFloat(Std.string(v))], max:[for (v in high) Std.parseFloat(Std.string(v))]
+        min:[for (v in low) Std.parseFloat('$v')], max:[for (v in high) Std.parseFloat('$v')]
       };
     }];
   }

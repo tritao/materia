@@ -61,10 +61,10 @@ class AssemblySets {
       "washer",
       "bolt"
     ]);
-    if (standardFastener || Std.isOfType(component, machinekit.standard.ScrewFastener)
-      || Std.isOfType(component, machinekit.standard.HexNut)
-      || Std.isOfType(component, machinekit.standard.FinePitchNut)
-      || Std.isOfType(component, machinekit.standard.FlatWasher)
+    if (standardFastener || (component is machinekit.standard.ScrewFastener)
+      || (component is machinekit.standard.HexNut)
+      || (component is machinekit.standard.FinePitchNut)
+      || (component is machinekit.standard.FlatWasher)
       || has(["slide-in-slot-nut"])) result.push("Fasteners");
     if (has(["dowel"])) result.push("Dowels");
     if (has(["cover", "wiper", "bellows", "guard"])) result.push("Covers and wipers");

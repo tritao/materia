@@ -22,8 +22,8 @@ class PathPieceMetadata {
     for (index in 0...path.primitives.length) {
       var primitive = path.primitives[index];
       var rate = 0.0;
-      if (Std.isOfType(primitive, PoseArc)) rate = 1 / (cast primitive:PoseArc).radius;
-      else if (Std.isOfType(primitive, PoseGeometry)) {
+      if ((primitive is PoseArc)) rate = 1 / (cast primitive:PoseArc).radius;
+      else if ((primitive is PoseGeometry)) {
         var geometry = (cast primitive:PoseGeometry).geometry;
         switch geometry.kind() {
           case Arc:

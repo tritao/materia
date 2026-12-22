@@ -578,7 +578,7 @@ class RobotRuntimeCompiler {
       try coupling.validateStiffnessLaw(robot.joints) catch (error:Dynamic)
         diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_STIFFNESS",
         path,
-        Std.string(error)));
+        '$error'));
       if (!Math.isFinite(coupling.ratio)
         || coupling.ratio == 0.0
         || !Math.isFinite(coupling.offset)) diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_VALUE",

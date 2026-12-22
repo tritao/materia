@@ -132,7 +132,7 @@ class Glb {
   }
 
   function vectors(values:Array<Float>, bounded:Bool):Int {
-    var count = Std.int(values.length / 3);
+    var count = (values.length / 3).toInt();
     var bytes = Bytes.alloc(count * 12);
     var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
@@ -162,7 +162,7 @@ class Glb {
     accessors.push({
       bufferView: view(bytes, 34962),
       componentType: 5126,
-      count: Std.int(values.length / 2),
+      count: (values.length / 2).toInt(),
       type: "VEC2"
     });
     return accessors.length - 1;
@@ -170,17 +170,17 @@ class Glb {
 
   public static function toJsonValue(value:Dynamic):JsonValue {
     if (value == null) return JsonValue.Null;
-    if (Std.isOfType(value, JsonValue)) return cast value;
-    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
-    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if (Std.isOfType(value, Float)) {
+    if ((value is JsonValue)) return cast value;
+    if ((value is Bool)) return JsonValue.Bool(cast value);
+    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if ((value is Float)) {
       var number:Float = cast value;
       if (Math.isFinite(number) && number >= -2147483648.0 && number <= 2147483647.0 && number.truncate() == number)
         return JsonValue.Integer(Int64.ofInt(number.toInt()));
       return JsonValue.Number(number);
     }
-    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
-    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+    if ((value is String)) return JsonValue.Text(cast value);
+    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
       toJsonValue(item)]);
     return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
       new JsonField(key, toJsonValue(Reflect.field(value, key)))]));

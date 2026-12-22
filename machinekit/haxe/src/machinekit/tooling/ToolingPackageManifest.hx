@@ -394,13 +394,13 @@ class ToolingPackageManifest {
   }
 
   static function readValidation(raw:Dynamic):Array<ToolingValidation> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid tooling validation records";
+    if (!(raw is Array)) throw "Invalid tooling validation records";
     var rows:Array<Dynamic> = cast raw, result:Array<ToolingValidation> = [];
     function strings(value:Dynamic):Array<String> {
-      if (!Std.isOfType(value, Array)) throw "Invalid tooling validation list";
+      if (!(value is Array)) throw "Invalid tooling validation list";
       var values:Array<Dynamic> = cast value;
       return [for (entry in values) {
-        if (!Std.isOfType(entry, String)) throw "Invalid tooling validation text";
+        if (!(entry is String)) throw "Invalid tooling validation text";
         var text:String = cast entry;
         text;
       }];
@@ -467,7 +467,7 @@ class ToolingPackageManifest {
     for (key in Reflect.fields(manifest)) if (keys.indexOf(key) < 0) throw "Unknown tooling manifest field";
     for (key in keys) if (!Reflect.hasField(manifest, key)) throw "Missing tooling manifest field";
     if (manifest.format != "materia.tooling-manifest" || manifest.version != 16) throw "Unsupported tooling manifest";
-    if (!Std.isOfType(manifest.files, Array)) throw "Invalid tooling manifest files";
+    if (!(manifest.files is Array)) throw "Invalid tooling manifest files";
     var files:Array<Dynamic> = cast manifest.files, previous = "";
     for (file in files) {
       var name:String = file.path;

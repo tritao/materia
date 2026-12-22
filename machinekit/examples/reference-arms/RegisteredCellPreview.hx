@@ -188,7 +188,7 @@ class RegisteredCellPreview {
     var definition:AssemblyDefinition = output.assemblyDefinition;
     var stock = [for (o in definition.occurrences) if (o.id == "mill/mill/stock") o][0];
     for (seat in seats) definition.occurrences.push({
-      id: "inventory/" + Std.string(seat.name),
+      id: "inventory/" + '${seat.name}',
       definition: stock.definition,
       grounded: true,
       initialPose: scaled(CellRegistration.readFrame(seat.frame), 0.001)

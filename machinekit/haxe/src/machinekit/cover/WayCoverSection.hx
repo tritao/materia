@@ -161,7 +161,7 @@ class WayCoverSection extends MachineComponent {
     // Across the roof lip, as far as the host face goes; walls' lips only when the plate's walls are over the host too.
     var hxRoof = role == Moving ? Math.min(hx, plan.shape.hostHalfWidth - edge) : hx;
     if (roof >= hostLow - 1e-9 && roof <= hostHigh + 1e-9) {
-      var nx = Std.int(Math.max(3, Math.ceil(2 * hxRoof / plan.row.holePitch)));
+      var nx = Math.max(3, Math.ceil(2 * hxRoof / plan.row.holePitch)).toInt();
       for (i in 0...nx + 1) out.push({x: -hxRoof + 2 * hxRoof * i / nx, y: roof});
     }
     // A plate cut back to its host has no lips on its walls.
@@ -170,7 +170,7 @@ class WayCoverSection extends MachineComponent {
     var top = Math.min(roof - (out.length > 0 ? 10 : 0), hostHigh),
       bottom = Math.max(hostLow, WayCoverPlan.FLOOR_GAP + edge);
     if (top >= bottom - 1e-9) {
-      var ny = Std.int(Math.max(1, Math.ceil((top - bottom) / plan.row.holePitch)));
+      var ny = Math.max(1, Math.ceil((top - bottom) / plan.row.holePitch)).toInt();
       for (j in 0...ny + 1) {
         var y = top - (top - bottom) * j / ny;
         for (sx in [-1, 1]) out.push({x: sx * hx, y: y});
@@ -286,7 +286,7 @@ class WayCoverSection extends MachineComponent {
 
   override public function values():ComponentValues return new ComponentValues()
     .setToken("row", plan.row.id)
-    .setToken("role", Std.string(role))
+    .setToken("role", '$role')
     .setInteger("level", level)
     .setNumber("width", plan.width)
     .setNumber("height", plan.height)

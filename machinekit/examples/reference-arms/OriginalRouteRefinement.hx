@@ -7,7 +7,7 @@ class OriginalRouteRefinement {
   public var cacheHits(default, null):Int = 0;
   public var maxEdgeChecks:Int = 640;
   public function new() {}
-  static function key(q:Array<Float>):String return [for (v in q) Std.string(v)].join(",");
+  static function key(q:Array<Float>):String return [for (v in q) '$v'].join(",");
   static function distance(a:Array<Float>, b:Array<Float>):Float {
     var value = 0.0;
     for (i in 0...a.length) value += (a[i] - b[i]) * (a[i] - b[i]);

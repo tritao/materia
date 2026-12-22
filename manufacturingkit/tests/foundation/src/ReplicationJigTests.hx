@@ -18,7 +18,7 @@ class ReplicationJigTests {
   }
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
-    try fn() catch (e:Dynamic) message = Std.string(e);
+    try fn() catch (e:Dynamic) message = '$e';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
   static function requirement(id:String, x:Float):InterfaceRequirement return {

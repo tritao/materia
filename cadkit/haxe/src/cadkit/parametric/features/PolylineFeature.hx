@@ -36,7 +36,7 @@ class PolylineFeature extends Feature {
   }
 
   public function pointCount():Int {
-    return Std.int(coordinates.length / 3);
+    return (coordinates.length / 3).toInt();
   }
 
   public function points():Array<Vector> {

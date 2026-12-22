@@ -134,7 +134,7 @@ class CircularSpline {
     var i = r < tipRadius ? landEnd : segmentAt(r);
     // Nearest wall segment: start at the segment at this radius and walk downhill (the distance to the segments is
     // unimodal near the nearest point), then take the best of a few neighbours against the sampling roughness of the wall.
-    var last = wr.length - 2, k = Std.int(Math.min(last, i)), d = segmentDistance(k, px, py);
+    var last = wr.length - 2, k = Math.min(last, i).toInt(), d = segmentDistance(k, px, py);
     while (k > 0) {
       var e = segmentDistance(k - 1, px, py);
       if (e >= d) break;
@@ -148,10 +148,10 @@ class CircularSpline {
       k++;
     }
     var best = d;
-    for (q in Std.int(Math.max(0, k - 6))...Std.int(Math.min(last, k + 6)) + 1) best = Math.min(best,
+    for (q in Math.max(0, k - 6).toInt()...Math.min(last, k + 6).toInt() + 1) best = Math.min(best,
       segmentDistance(q, px, py));
     if (r < tipRadius) return best;
-    var j = Std.int(Math.min(wr.length - 2, i)),
+    var j = Math.min(wr.length - 2, i).toInt(),
       f = wr[j + 1] > wr[j] ? Math.min(1.0, (r - wr[j]) / (wr[j + 1] - wr[j])) : 0.0;
     var wall = wa[j] + f * (wa[j + 1] - wa[j]);
     return u <= wall ? -best : best;

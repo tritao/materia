@@ -150,6 +150,6 @@ class PurchasedRotaryPart extends MachineComponent implements MotorDrive impleme
     id: id,
     joint: joint,
     kind: "absolute",
-    counts: Std.int(axis.number("encoderCounts"))
+    counts: axis.number("encoderCounts").toInt()
   };
 }

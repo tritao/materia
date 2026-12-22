@@ -18,7 +18,7 @@ class LaserCalibration {
 
   public function new(width:Int, height:Int, fovY:Float, nearMeters:Float, farMeters:Float, normal:LaserPoint,
       offsetMeters:Float, axis:LaserPoint, maxSurfaceStepMeters:Float) {
-    if (width < 2 || height < 2 || width > Std.int(536870911 / height) || !Math.isFinite(fovY) || fovY <= 0
+    if (width < 2 || height < 2 || width > (536870911 / height).toInt() || !Math.isFinite(fovY) || fovY <= 0
       || fovY >= Math.PI || !Math.isFinite(nearMeters) || nearMeters <= 0 || !Math.isFinite(farMeters)
       || farMeters <= nearMeters || !Math.isFinite(offsetMeters) || !Math.isFinite(maxSurfaceStepMeters)
       || maxSurfaceStepMeters <= 0) throw "Invalid laser calibration";

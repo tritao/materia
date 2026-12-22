@@ -100,9 +100,9 @@ class MeshingAnalysis {
         }
       }
       flankSum += flankEngaged;
-      flankMax = Std.int(Math.max(flankMax, flankEngaged));
+      flankMax = Math.max(flankMax, flankEngaged).toInt();
       tipSum += tipContact;
-      tipMax = Std.int(Math.max(tipMax, tipContact));
+      tipMax = Math.max(tipMax, tipContact).toInt();
     }
     report.minClearance = Math.min(report.minFlankClearance,
       Math.min(report.minTipClearance, report.minRootBlendClearance));

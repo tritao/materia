@@ -31,7 +31,7 @@ class ToolpathKitTests {
       false);
     var outsideRejected = false;
     try GeometryTools.pointAt(endpointArc, GeometryTools.length(endpointArc)
-      + 1e-10) catch (error:Dynamic) outsideRejected = Std.string(error).indexOf("outside its length") >= 0;
+      + 1e-10) catch (error:Dynamic) outsideRejected = '$error'.indexOf("outside its length") >= 0;
     if (!outsideRejected) throw "genuinely out-of-range geometry queries remain invalid";
     var line = PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(3, 4, 0));
     if (GeometryTools.length(line) != 5) throw "line length";
@@ -137,7 +137,7 @@ class ToolpathKitTests {
       ], finishingTools);
     var profile = CutterProfile.bullNose(0.006, 0.001, 0.02).withShank(0.005, 0.01).withHolder(0.02, 0.015);
     var decoded = CutterProfile.decode(profile.encode());
-    if (Std.string(decoded.segments) != Std.string(profile.segments)) throw "cutter profile codec round trip";
+    if ('${decoded.segments}' != '${profile.segments}') throw "cutter profile codec round trip";
     rejected = false;
     try CutterProfile.decode([[0.0, 7.0, 0, 0, 1, 0]]) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "cutter profile codec rejects unknown zones";

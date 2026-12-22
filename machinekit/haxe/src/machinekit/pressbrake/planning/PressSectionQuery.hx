@@ -25,7 +25,8 @@ class PressSectionQuery {
       if (events[i + 1] - events[i] <= tolerance) continue;
       var x = events[i] + (events[i + 1] - events[i]) / 2;
       var first = intervals(a, x), second = intervals(b, x);
-      for (j in 0...Std.int(first.length / 2)) for (k in 0...Std.int(second.length / 2)) if (Math.min(first[2 * j + 1],
+      for (j in 0...(first.length / 2).toInt()) for (k in 0...(second.length / 2).toInt())
+        if (Math.min(first[2 * j + 1],
         second[2 * k + 1]) - Math.max(first[2 * j],
         second[2 * k]) > tolerance) return true;
     }
@@ -71,7 +72,8 @@ class PressSectionQuery {
     for (i in 0...(events.length - 1)) {
       if (events[i + 1] - events[i] <= tolerance) continue;
       var crossings = intervals(outline, events[i] + (events[i + 1] - events[i]) / 2), material = false;
-      for (j in 0...Std.int(crossings.length / 2)) if (Math.min(crossings[2 * j + 1], high) - Math.max(crossings[2 * j],
+      for (j in 0...(crossings.length / 2).toInt()) if (Math.min(crossings[2 * j + 1],
+        high) - Math.max(crossings[2 * j],
         low) > tolerance) material = true;
       if (!material) continue;
       if (result.length > 0

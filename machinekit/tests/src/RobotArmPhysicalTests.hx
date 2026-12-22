@@ -55,7 +55,7 @@ class RobotArmPhysicalTests {
       }
       check(motors.length == 1, "Every industrial joint must have one servo");
       var motor = motors[0];
-      check(Std.isOfType(motor.drive, ServoDrive), "Industrial drives must retain servo ratings");
+      check((motor.drive is ServoDrive), "Industrial drives must retain servo ratings");
       var drive:ServoDrive = cast motor.drive;
       var ratio = switch motor.transmission {
         case SimpleTransmission(_, value, _):
@@ -100,7 +100,7 @@ class RobotArmPhysicalTests {
     for (endpoint in poses.copy()) if (endpoint.name.startsWith("j")) {
       var angle = 0.0;
       for (value in endpoint.q) angle = Math.max(angle, Math.abs(value));
-      var steps = Std.int(Math.ceil(angle / 0.05));
+      var steps = Math.ceil(angle / 0.05);
       for (sample in 1...steps) poses.push({
         name: '${endpoint.name}-travel-$sample',
         q: [for (value in endpoint.q) value * sample / steps]

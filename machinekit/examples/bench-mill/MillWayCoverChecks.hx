@@ -143,7 +143,7 @@ class MillWayCoverChecks {
     check(flangeJoints == 2 * covers.length,
       'each cover has a fixed and a moving flange bolted on, found $flangeJoints flange joints');
     var mounts =
-      [for (entry in mill.components()) if (Std.isOfType(entry.component, machinekit.cover.WayCoverMount)) entry.id];
+      [for (entry in mill.components()) if ((entry.component is machinekit.cover.WayCoverMount)) entry.id];
     check(mounts.length == 8, "six fixed end walls and two moving head carriers");
     var mountJoints = 0;
     for (id in mounts) {

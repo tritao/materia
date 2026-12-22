@@ -242,7 +242,7 @@ class SheetDrawingSmoke {
     try {
       var invalid = Dxf.write(new Drawing2D([Label(Text, new Vec2(0, 0), 3, "line\nbreak")]));
     } catch (error:Dynamic) {
-      refused = Std.string(error).indexOf("ASCII") >= 0;
+      refused = '$error'.indexOf("ASCII") >= 0;
     }
     check(refused, "DXF refuses text that would break its group records");
     return checks;

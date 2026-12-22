@@ -27,7 +27,7 @@ class HobbingStreamTests {
       forces.afterPass(pass, start, end, 16);
     };
     try {
-      var count = Std.int(Math.ceil(ideal.duration * 4000));
+      var count = Math.ceil(ideal.duration * 4000);
       for (i in 0...count + 1) {
         var time = ideal.duration * i / count, axes = ideal.axesAt(time);
         frames.push(new HobbingKeyframe(time, axes));

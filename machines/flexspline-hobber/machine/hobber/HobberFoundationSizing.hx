@@ -60,8 +60,8 @@ class HobberFoundationSizing {
           liftingPoints: points
         };
       } catch (error:Dynamic) {
-        if (Std.isOfType(error, machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
-        failures.push(size + " mm: " + Std.string(error));
+        if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        failures.push(size + " mm: " + '$error');
       }
     }
     throw "No common source anchor thread fits " + kind + ": " + failures.join("; ");
@@ -173,7 +173,7 @@ class HobberFoundationSizing {
       rule:materia.casting.InsertAnchorage.InsertAnchorPatternRule):Array<CastInsertPlacement> {
     var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(LIFT_THREAD_MM).mating());
     var policy = machinekit.design.ThreadedHolePolicy.resolve(choice.thread, C45Bright);
-    var minimumWidth = Std.int(Math.ceil(choice.thread.majorDiameter + 2 * policy.minWall));
+    var minimumWidth = Math.ceil(choice.thread.majorDiameter + 2 * policy.minWall);
     var existing = rows.filter(row -> row.part.parameterToken("role") == LiftingMount);
     var result = rows.filter(row -> row.part.parameterToken("role") != LiftingMount);
     var sites:Array<CastInsertPlacement> = [for (row in existing) {
@@ -231,13 +231,13 @@ class HobberFoundationSizing {
         machinekit.tooling.InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, liftingShareN);
         return true;
       } catch (error:Dynamic) {
-        if (Std.isOfType(error, machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
+        if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
         return false;
       }
     }
     for (site in sites) {
       var stock = site.part.boxDimensions(site.id), any = false;
-      for (width in minimumWidth...Std.int(stock.width) + 1) if (carries(site.id, blank(width, stock.depth))) {
+      for (width in minimumWidth...stock.width.toInt() + 1) if (carries(site.id, blank(width, stock.depth))) {
         any = true;
         break;
       }
@@ -256,7 +256,7 @@ class HobberFoundationSizing {
           chosenHardware:CastInsertPlacement = null,
           failures:Array<String> = [];
         var stock = site.part.boxDimensions(site.id);
-        for (width in minimumWidth...Std.int(stock.width) + 1) {
+        for (width in minimumWidth...stock.width.toInt() + 1) {
           for (turn in [0, 1]) {
             var pose = turn == 0 ? site.pose : F.compose(site.pose,
               F.fromRotationMatrix(0, 0, 0, [0.0, -1, 0, 1, 0, 0, 0, 0, 1]));
@@ -293,9 +293,9 @@ class HobberFoundationSizing {
               };
               break;
             } catch (error:Dynamic) {
-              if (Std.isOfType(error, machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect))
+              if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect))
                 throw error;
-              failures.push(width + " x " + stock.depth + " mm, turn " + turn + ": " + Std.string(error));
+              failures.push(width + " x " + stock.depth + " mm, turn " + turn + ": " + '$error');
             }
           }
           if (chosen != null) break;

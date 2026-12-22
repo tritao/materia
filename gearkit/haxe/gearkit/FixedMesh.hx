@@ -95,7 +95,7 @@ class FixedMesh {
         var reverse = new PointSet();
         var radial = 0.0;
         for (k in 0...zf * n) {
-          if (!active[Std.int(k / n)]) continue;
+          if (!active[(k / n).toInt()]) continue;
           if (qr[k] > rootR || qr[k] < tipR - band) continue;
           var p = new Vec2(qx[k], qy[k]);
           var c0 = spline.clearance(p) + contactOffset;
@@ -105,8 +105,8 @@ class FixedMesh {
           var sd = (at(spline, qx[k], qy[k], eps, 1) - at(spline, qx[k], qy[k], -eps, 1)) / (2 * eps);
           var sl = (at(spline, qx[k], qy[k], eps, -1) - at(spline, qx[k], qy[k], -eps, -1)) / (2 * eps);
           if (c0 <= 0 && (cd <= cl ? -sd < lever : sl < lever)) radial = Math.max(radial, -c0);
-          if (cd <= band && -sd >= lever) drive.add(qx[k], qy[k], Std.int(k / n), k % n, 1);
-          if (cl <= band && sl >= lever) reverse.add(qx[k], qy[k], Std.int(k / n), k % n, -1);
+          if (cd <= band && -sd >= lever) drive.add(qx[k], qy[k], (k / n).toInt(), k % n, 1);
+          if (cl <= band && sl >= lever) reverse.add(qx[k], qy[k], (k / n).toInt(), k % n, -1);
         }
         report.radialOverlap = Math.max(report.radialOverlap, radial);
         var window = band / (1.01 * rootR);
@@ -141,8 +141,8 @@ class FixedMesh {
         }
         flankSum += fl;
         tipSum += tp;
-        report.maxFlankContacts = Std.int(Math.max(report.maxFlankContacts, fl));
-        report.maxTipContacts = Std.int(Math.max(report.maxTipContacts, tp));
+        report.maxFlankContacts = Math.max(report.maxFlankContacts, fl).toInt();
+        report.maxTipContacts = Math.max(report.maxTipContacts, tp).toInt();
         switch bestRegion {
           case Flank: firstFlank++;
           case Tip: firstTip++;

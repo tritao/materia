@@ -26,9 +26,9 @@ class ExtrusionSchedule {
     bom.addComponent(component);
     componentCount++;
     if (supplier != null) supplierByPartNumber.set(component.bom.partNumber, supplier);
-    if (!Std.isOfType(component, ExtrusionMember)) return;
+    if (!(component is ExtrusionMember)) return;
     var member:ExtrusionMember = cast component;
-    var key = member.section.spec.designation + ":" + Std.string(member.length);
+    var key = member.section.spec.designation + ":" + '${member.length}';
     var line = cuts.get(key);
     if (line == null) {
       line = {profile: member.section.spec.designation, length: member.length, quantity: 0, totalLength: 0};
@@ -65,9 +65,9 @@ class ExtrusionSchedule {
     var rows = ["profile,length_mm,quantity,total_length_mm"];
     for (line in cutList()) rows.push([
       cell(line.profile),
-      Std.string(line.length),
-      Std.string(line.quantity),
-      Std.string(line.totalLength)
+      '${line.length}',
+      '${line.quantity}',
+      '${line.totalLength}'
     ].join(","));
     rows.push('TOTAL,,$memberCount,$totalLength');
     return rows.join("\r\n") + "\r\n";
@@ -82,7 +82,7 @@ class ExtrusionSchedule {
       rows.push([
         cell(line.partNumber),
         cell(line.description),
-        Std.string(line.quantity),
+        '${line.quantity}',
         cell(line.material == null ? "" : line.material),
         cell(supplier == null ? "" : supplier.supplier),
         cell(supplier == null ? "" : supplier.sku),

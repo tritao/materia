@@ -458,7 +458,7 @@ class KinematicsTests extends MotionKitTestSupport {
       check(cells.length == (withPositioner ? 6 : 3), "native external grid Cartesian-product count");
       for (i in 0...cells.length) {
         var cell = cells[i];
-        check(cell.coordinates[0] == (withPositioner ? Std.int(i / 2) : i),
+        check(cell.coordinates[0] == (withPositioner ? (i / 2).toInt() : i),
           "track lattice coordinate follows group ordering");
         if (withPositioner) check(cell.coordinates[1] == i % 2, "positioner lattice coordinate varies fastest");
         for (joint in 0...seed.length) if (!group.external[joint]) near(cell.q[joint],
@@ -1260,7 +1260,7 @@ class KinematicsTests extends MotionKitTestSupport {
       null,
       null,
       (from, to) -> ({a: "tool", b: "entry-post", distance: 0.0, required: 0.01})) catch (error:Dynamic)
-      impossibleEntry = Std.string(error);
+      impossibleEntry = '$error';
     check(impossibleEntry.indexOf("entry-post") >= 0 && impossibleEntry.indexOf("sample 0") >= 0,
       "blocked entries report the physical pair and start sample within the retry budget");
     check(motionkit.robot.StructuredLadder.kBestStarts(problem, 3).length == 1,
@@ -1357,7 +1357,7 @@ class KinematicsTests extends MotionKitTestSupport {
       null,
       null,
       q -> ({a: "tool", b: "retreat-post", distance: 0.0, required: 0.01})) catch (error:Dynamic) impossibleExit =
-      Std.string(error);
+      '$error';
     check(impossibleExit.indexOf("retreat-post") >= 0 && impossibleExit.indexOf("sample 1") >= 0,
       "impossible retreat identifies the blocking pair and final sample within the shared budget");
     var blockedEndpoint = initialRoute.candidates[1].q, rerouteChecks = 0;
@@ -1510,7 +1510,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var firstSection = sectionRefiner.refineSection(refinedPath.s.slice(0, 11), globalTask);
     var secondSection = sectionRefiner.refineSection(refinedPath.s.slice(10), globalTask);
     for (section in [firstSection, secondSection]) for (i in 0...section.s.length) {
-      var globalIndex = Std.int(Math.round(section.s[i] / 0.002));
+      var globalIndex = Math.round(section.s[i] / 0.002);
       for (j in 0...start.length) {
         near(section.q[i][j],
           refinedPath.q[globalIndex][j],
@@ -1607,7 +1607,7 @@ class KinematicsTests extends MotionKitTestSupport {
       0.005,
       0.02,
       null);
-    check(Std.isOfType(serialCompiler.jointPathPlanner, motionkit.robot.StructuredJointPathPlanner),
+    check((serialCompiler.jointPathPlanner is motionkit.robot.StructuredJointPathPlanner),
       "standalone UR adapter defaults to structured planning");
     var savedPosture = start.copy();
     solver.preferredPosture = savedPosture;
@@ -2194,7 +2194,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [0.0004],
       drives,
       pins,
-      pulls) catch (error:Dynamic) diagnosis = Std.string(error);
+      pulls) catch (error:Dynamic) diagnosis = '$error';
     check(diagnosis.indexOf("coordinate 0") >= 0 && diagnosis.indexOf("sustainable feed") >= 0,
       "infeasible feed reports its binding coordinate and sustainable scale");
 
@@ -2589,8 +2589,8 @@ class KinematicsTests extends MotionKitTestSupport {
     var farthestSample = [-1];
     var cornerPlanner = new motionkit.robot.StructuredJointPathPlanner(rollGroup, null, null, null, 8, false, (sample,
       candidate) -> {
-        farthestSample[0] = Std.int(Math.max(farthestSample[0],
-          sample));
+        farthestSample[0] = Math.max(farthestSample[0],
+          sample).toInt();
         return 0.0;
       });
     var cornerPath = new PosePath("task",
@@ -2795,7 +2795,7 @@ class KinematicsTests extends MotionKitTestSupport {
     try finalCompiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(unsafeEnd), new MotionOptions(),
       Blend.ExactStop)]),
       rollStart,
-      Int64.ofInt(960)) catch (error:Dynamic) finalFailure = Std.string(error);
+      Int64.ofInt(960)) catch (error:Dynamic) finalFailure = '$error';
     check(finalFailure.indexOf("compiled trajectory clearance") >= 0
       && finalFailure.indexOf("post") >= 0 && finalFailure.indexOf("op 0") >= 0,
       "final compiler check rejects an interior collision and names the physical pair and operation");
@@ -2813,7 +2813,7 @@ class KinematicsTests extends MotionKitTestSupport {
     try {
       motionkit.robot.LazyCollisionLadder.select(rollProblem, blockedWorld, 3);
     } catch (error:Dynamic) {
-      blockage = Std.string(error);
+      blockage = '$error';
     }
     check(blockage.indexOf("sample 0") >= 0
       && blockage.indexOf("offset-tool") >= 0 && blockage.indexOf("blocking-post") >= 0,
@@ -3504,7 +3504,7 @@ class KinematicsTests extends MotionKitTestSupport {
     // Through the interface: type tests work, and the solver runs its own (analytic) path search.
     {
       var general:KinematicsSolver = solver;
-      check(Std.isOfType(general, EaikKinematics) && !Std.isOfType(general, ManipulatorKinematics),
+      check((general is EaikKinematics) && !(general is ManipulatorKinematics),
         "an OPW solver is recognised through the KinematicsSolver interface");
       var q0 = [0.2, -0.3, 0.4, 0.5, -0.6, 0.7];
       var path = general.solvePath(new PathRequest([0.0],
@@ -3546,7 +3546,7 @@ class KinematicsTests extends MotionKitTestSupport {
       q,
       new IkTolerance(),
       [for (_ in 0...6) 1e-6],
-      [for (_ in 0...6) 1.0])) catch (error:Dynamic) disconnected = Std.string(error);
+      [for (_ in 0...6) 1.0])) catch (error:Dynamic) disconnected = '$error';
     check(disconnected.indexOf("sample 1") >= 0 && disconnected.indexOf("0.04") >= 0,
       "OPW structured selection reports the first disconnected sample and distance");
     var limits = new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
@@ -3563,7 +3563,7 @@ class KinematicsTests extends MotionKitTestSupport {
       0.5,
       0.005,
       0.02);
-    check(Std.isOfType(compiler.jointPathPlanner, motionkit.robot.StructuredJointPathPlanner),
+    check((compiler.jointPathPlanner is motionkit.robot.StructuredJointPathPlanner),
       "standalone OPW compiler selects the structured planner by default");
     var program = new MotionProgram([MotionOp.MoveL(solver.forward(next), "work", 0.1, Blend.ExactStop)]);
     var compiled = compiler.compile(program, q, Int64.ofInt(901));
@@ -3745,17 +3745,17 @@ class KinematicsTests extends MotionKitTestSupport {
     try retainedPlanner.withConfiguration(new motionkit.kinematics.SixAxisConfiguration(pin.shoulder,
       pin.elbow,
       pin.wrist,
-      wrongTurns)) catch (error:Dynamic) retainedMismatch = Std.string(error);
+      wrongTurns)) catch (error:Dynamic) retainedMismatch = '$error';
     check(retainedMismatch.indexOf("configuration pin") >= 0, "retained execution rejects conflicting physical turns");
     var badPinStart = "";
     try pinnedCompiler.compile(pinnedProgram,
-      otherTurn, Int64.ofInt(912)) catch (error:Dynamic) badPinStart = Std.string(error);
+      otherTurn, Int64.ofInt(912)) catch (error:Dynamic) badPinStart = '$error';
     check(badPinStart.indexOf("configuration pin") >= 0, "program rejects a physical start on a different pinned turn");
     var badPinMove = "";
     try pinnedCompiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(otherTurn), new MotionOptions(),
       Blend.ExactStop)], pin),
       wrappedQ,
-      Int64.ofInt(913)) catch (error:Dynamic) badPinMove = Std.string(error);
+      Int64.ofInt(913)) catch (error:Dynamic) badPinMove = '$error';
     check(badPinMove.indexOf("configuration pin") >= 0, "joint moves cannot leave the program configuration pin");
     var unconstrained = pinnedCompiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(otherTurn),
       new MotionOptions(), Blend.ExactStop)]),
@@ -3765,7 +3765,7 @@ class KinematicsTests extends MotionKitTestSupport {
     unconstrained.dispose();
     var unsupportedPin = "";
     try new motionkit.robot.ConfigurationConstraint(new ManipulatorKinematics(buildSevenAxisArmFixture().arm),
-      pin) catch (error:Dynamic) unsupportedPin = Std.string(error);
+      pin) catch (error:Dynamic) unsupportedPin = '$error';
     check(unsupportedPin.indexOf("labelled six-axis") >= 0, "unsupported kinematics reject a hard pin explicitly");
     check(foundOriginal, "OPW enumerates legal periodic lifts beyond the nearest plus/minus turn");
     var singularQ = wrappedQ.copy();
@@ -4512,7 +4512,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in 0...4) 4.0],
       [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(4, 0.001, 0.001, 0.001));
-    check(Std.isOfType(axisCompiler.jointPathPlanner, motionkit.robot.AxisJointPathPlanner),
+    check((axisCompiler.jointPathPlanner is motionkit.robot.AxisJointPathPlanner),
       "compiler defaults to the exact logical-axis planner");
     check(axisCompiler.forWorker().jointPathPlanner != axisCompiler.jointPathPlanner,
       "axis worker owns its path planner");
@@ -4597,7 +4597,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in 0...4) 0.1],
       [for (_ in 0...4) 0.1],
       32,
-      [OrientationPolicy.Fixed, OrientationPolicy.Fixed])) catch (error:Dynamic) failure = Std.string(error);
+      [OrientationPolicy.Fixed, OrientationPolicy.Fixed])) catch (error:Dynamic) failure = '$error';
     check(failure.indexOf("joint mapping") >= 0, "axis planner rejects an inconsistent pinned follower");
     check(solver.solvePose(new Transform3(0.06), q, new IkTolerance(), null) == null,
       "axis IK rejects poses beyond logical limits");

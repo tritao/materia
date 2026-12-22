@@ -31,7 +31,7 @@ class HobberCell {
       assembly.exposePort(name, port.instanceId, port.portName);
     }
     var uses:Array<PanelUse> = [];
-    for (m in shell.components()) if (Std.isOfType(m.component, machinekit.enclosure.EnclosurePanel)) {
+    for (m in shell.components()) if ((m.component is machinekit.enclosure.EnclosurePanel)) {
       var panel:machinekit.enclosure.EnclosurePanel = cast m.component;
       var zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window,
         Impact, Splash] : m.id.startsWith("tray") ? [Chute] : [Splash];

@@ -432,9 +432,9 @@ class DocumentBuilder {
    * the name a thread or surface detail on that face takes.
    */
   public static function sweptFace(sweep:Feature, edge:String):String {
-    var source = Std.isOfType(sweep, RevolveFeature) ? (cast sweep:RevolveFeature).source
-      : Std.isOfType(sweep, ExtrudeFeature) ? (cast sweep:ExtrudeFeature).source : null;
-    if (source == null || !Std.isOfType(source, ProfileFeature))
+    var source = (sweep is RevolveFeature) ? (cast sweep:RevolveFeature).source
+      : (sweep is ExtrudeFeature) ? (cast sweep:ExtrudeFeature).source : null;
+    if (source == null || !(source is ProfileFeature))
       throw new ParametricError("a swept face belongs to an extrude or revolve of a profile");
     return 'side(${Document.faceTag(source)}:e.$edge)';
   }
@@ -759,16 +759,16 @@ class DocumentBuilder {
       symmetric:Bool = false):ExtrudeFeature {
     check();
     if (direction == null) {
-      if (Std.isOfType(source, ConstrainedSketchFeature)) {
+      if ((source is ConstrainedSketchFeature)) {
         var constrained:ConstrainedSketchFeature = cast source;
         direction = constrained.sketch().plane.normal;
-      } else if (Std.isOfType(source, SketchFeature)) {
+      } else if ((source is SketchFeature)) {
         var primitive:SketchFeature = cast source;
         direction = primitive.plane.normal;
-      } else if (Std.isOfType(source, PolygonFeature)) {
+      } else if ((source is PolygonFeature)) {
         var polygon:PolygonFeature = cast source;
         direction = polygon.plane.normal;
-      } else if (Std.isOfType(source, ProfileFeature)) {
+      } else if ((source is ProfileFeature)) {
         var profile:ProfileFeature = cast source;
         direction = profile.plane.normal;
       } else {

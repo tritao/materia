@@ -76,7 +76,7 @@ class SensorkitCameraSpikeTests {
     var sourcePixels = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap()).data;
     var widePixels = Bytes.alloc(640 * 480 * 4);
     for (y in 0...480) for (x in 0...640) {
-      var source = ((Std.int(y * 16 / 480) * 16) + Std.int(x * 16 / 640)) * 4;
+      var source = (((y * 16 / 480).toInt() * 16) + (x * 16 / 640).toInt()) * 4;
       var target = (y * 640 + x) * 4;
       for (channel in 0...4) widePixels.set(target + channel, sourcePixels.get(source + channel));
     }

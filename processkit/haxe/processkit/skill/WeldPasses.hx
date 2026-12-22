@@ -40,7 +40,7 @@ class WeldPasses implements Skill {
     } catch (error:Dynamic) {
       var pass = active;
       if (pass != null) try pass.cancel() catch (_:Dynamic) {}
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
   }
 
@@ -76,7 +76,7 @@ class WeldPasses implements Skill {
     } catch (error:Dynamic) {
       var pass = active;
       if (pass != null) try pass.cancel() catch (_:Dynamic) {}
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
     return lifecycle.status();
   }

@@ -56,7 +56,7 @@ typedef ReplicationJig = {
  */
 class ReplicationJigCodec {
   public static function snapshot(raw:Dynamic):Array<ReplicationJig> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid replication jig list";
+    if (!(raw is Array)) throw "Invalid replication jig list";
     var rows:Array<Dynamic> = cast raw;
     if (rows.length > 128) throw "Too many replication jigs";
     var result:Array<ReplicationJig> = [], ids:Map<String, Bool> = [];

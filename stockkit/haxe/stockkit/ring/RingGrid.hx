@@ -25,8 +25,8 @@ class RingGrid {
     this.radiusMax = radiusMax;
     this.zMin = zMin;
     this.zMax = zMax;
-    radialCount = Std.int(nr);
-    axialCount = Std.int(nz);
+    radialCount = nr.toInt();
+    axialCount = nz.toInt();
     radialStep = (radiusMax - radiusMin) / radialCount;
     axialStep = (zMax - zMin) / axialCount;
   }

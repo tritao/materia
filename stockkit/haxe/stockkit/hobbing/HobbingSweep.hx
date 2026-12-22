@@ -28,7 +28,7 @@ class HobbingSweep {
     for (gash in 0...hob.gashes) for (tooth in firstTooth...lastTooth + 1) {
       var thread = tooth % hob.starts;
       if (thread < 0) thread += hob.starts;
-      var turn = Std.int((tooth - thread) / hob.starts);
+      var turn = ((tooth - thread) / hob.starts).toInt();
       var raw = hob.rakeFaceRegion(gash, thread, turn);
       if (warp != null) raw = [for (p in raw) {
         var q = warp(p);
@@ -39,7 +39,7 @@ class HobbingSweep {
       var points = simplify(raw, tolerance / 8);
       var region = new sk_rake_region();
       region.set_struct_size(sk_rake_region.byteSize());
-      region.set_first(Std.int(vertices.length / 3));
+      region.set_first((vertices.length / 3).toInt());
       region.set_count(points.length);
       region.set_gash(gash);
       regions.push(region);
@@ -316,7 +316,7 @@ class HobbingSweep {
   static function simplify(raw:Array<Vec3>, tolerance:Float):Array<Vec3> {
     var points = raw.copy();
     points.pop();
-    var split = Std.int(points.length / 2);
+    var split = (points.length / 2).toInt();
     function reduce(a:Int, b:Int):Array<Vec3> {
       var first = points[a], last = points[b], dx = last.x - first.x, dy = last.y - first.y, dz = last.z - first.z;
       var length = dx * dx + dy * dy + dz * dz, worst = 0.0, index = -1;

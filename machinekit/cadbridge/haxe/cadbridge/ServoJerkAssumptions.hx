@@ -73,7 +73,7 @@ class ServoJerkAssumptions {
     // a co-limit of that stated torque allocation, not an independent rating.
     var shafts = new Map<String, Float>(), shaftSource = new Map<String, String>();
     for (load in loads) for (motor in load.motors) {
-      var id = Std.string(motor.joint);
+      var id = '${motor.joint}';
       var ratio = switch motor.actuator.transmission {
         case SimpleTransmission(_, r, _):
           Math.abs(r);

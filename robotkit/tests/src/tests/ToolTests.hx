@@ -210,7 +210,7 @@ class ToolTests {
       new Tool("mass-only", "mass-only", Transform3.identity(), [], 1.0),
       null,
       chart,
-      [[0.2]]) catch (error:Dynamic) missingCentre = Std.string(error).indexOf("centre of mass") >= 0;
+      [[0.2]]) catch (error:Dynamic) missingCentre = '$error'.indexOf("centre of mass") >= 0;
     check(missingCentre, "Payload check rejects legacy tools with mass but no centre of mass");
   }
 

@@ -51,7 +51,7 @@ class CoreXyPrinterPreview {
     var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
       physical, scene.assemblyState).model;
     var motors = new Map<String, NemaStepper>();
-    for (row in printer.components()) if (Std.isOfType(row.component, NemaStepper)) motors.set(row.id,
+    for (row in printer.components()) if ((row.component is NemaStepper)) motors.set(row.id,
       cast row.component);
     cadbridge.StepperJerkAssumptions.apply(scene.assemblyDefinition,
       model,
@@ -75,7 +75,7 @@ class CoreXyPrinterPreview {
         upperHz,
         damping);
       {
-        axis:Std.string(load.axis), kind:"ei", frequency:shaper.frequency, damping:damping
+        axis:'${load.axis}', kind:"ei", frequency:shaper.frequency, damping:damping
       };
     }];
     scene.printing = job;
@@ -283,10 +283,10 @@ class CoreXyPrinterChecks {
       != printer.components().length) throw "CoreXY printer preview has the wrong number of occurrences";
     for (part in scene.parts) if (part.volume == null
       || part.volume <= 0 || part.inertia == null) throw 'CoreXY printer part "${part.id}" has no mass properties';
-    var prismatic = [for (joint in definition.joints) if (Std.string(joint.type) == "prismatic") joint.id];
+    var prismatic = [for (joint in definition.joints) if ('${joint.type}' == "prismatic") joint.id];
     std.Comparison.sort(prismatic);
     if (prismatic.join(",") != "x,y,z") throw 'CoreXY printer should have prismatic joints x, y, z, got $prismatic';
-    var turning = [for (joint in definition.joints) if (Std.string(joint.type) == "continuous") joint.id];
+    var turning = [for (joint in definition.joints) if ('${joint.type}' == "continuous") joint.id];
     std.Comparison.sort(turning);
     var expected = [for (term in TERMS) term.id + "-turn"].concat([
       "e",
@@ -298,7 +298,7 @@ class CoreXyPrinterChecks {
     std.Comparison.sort(expected);
     if (turning.join(",") != expected.join(","))
       throw 'CoreXY printer turning joints should be ${expected.join(",")}, got ${turning.join(",")}';
-    var motors = [for (entry in printer.components()) if (Std.isOfType(entry.component, NemaStepper)) entry.id];
+    var motors = [for (entry in printer.components()) if ((entry.component is NemaStepper)) entry.id];
     std.Comparison.sort(motors);
     if (motors.join(",")
       != "motorA,motorB,motorE,motorZFront,motorZRearLeft,motorZRearRight")

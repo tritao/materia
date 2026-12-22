@@ -189,7 +189,7 @@ class ToolpathMotionTests {
     try ToolpathMotion.lower(pathProgram([ToolpathOp.Move(Cut,
       PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, origin)]),
       machine) catch (error:Dynamic) {
-      rejected = Std.string(error).indexOf("X travel") >= 0;
+      rejected = '$error'.indexOf("X travel") >= 0;
     }
     if (!rejected) throw "machine travel was not checked";
     machine.setTravel(null);
@@ -211,7 +211,7 @@ class ToolpathMotionTests {
     ]) {
       rejected = false;
       try ToolpathMotion.lower(pathProgram([printing]),
-        machine) catch (error:Dynamic) rejected = Std.string(error).indexOf("need a printer binding") >= 0;
+        machine) catch (error:Dynamic) rejected = '$error'.indexOf("need a printer binding") >= 0;
       if (!rejected) throw "printing operations must be refused until a printer binding lowers them";
     }
     var probeOps = [ToolpathOp.Move(Cut,

@@ -104,7 +104,7 @@ class ToolSegment extends MachineComponent {
   override public function values():ComponentValues {
     if (catalogueProfile == null) throw "Custom tooling section has no catalogue recipe";
     return new ComponentValues().setToken("profile", catalogueProfile).setNumber("length", length).setToken("horn",
-      horn == null ? "None" : Std.string(horn.end)).setNumber("reliefLength",
+      horn == null ? "None" : '${horn.end}').setNumber("reliefLength",
       horn == null ? 20 : horn.reliefLength).setNumber("remainingHeight",
       horn == null ? 25 : horn.remainingHeight).setToken("material",
       materialSpec());

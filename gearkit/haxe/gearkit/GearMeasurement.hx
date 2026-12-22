@@ -116,7 +116,7 @@ class GearMeasurement {
       var h = half(cfg.measurementRadius), nominalWidth = 2 * h * cfg.measurementRadius;
       for (t in 0...s.teeth) out.thickness.push(nominalWidth
         + (measured[2 * t + 1] - measured[2 * t]) * cfg.measurementRadius);
-      if (Std.isOfType(p, InvoluteProfile)) {
+      if ((p is InvoluteProfile)) {
         var rb = Involute.baseRadius(s);
         // Annex E.5: reconstruct nominal-base-circle involutes through pitch probings,
         // offset each by the virtual ball radius, then intersect in each tooth space.
@@ -142,7 +142,7 @@ class GearMeasurement {
           out.ballCentres.push(new Vec2(centreRadius * Math.cos(centreAngle), centreRadius * Math.sin(centreAngle)));
         }
         for (t in 0...s.teeth) {
-          var a = out.ballCentres[t], b = out.ballCentres[(t + Std.int(s.teeth / 2)) % s.teeth];
+          var a = out.ballCentres[t], b = out.ballCentres[(t + (s.teeth / 2).toInt()) % s.teeth];
           out.dimensionsOverBalls.push(Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2)) + s.sign() * 2
             * ball);
         }
@@ -157,7 +157,7 @@ class GearMeasurement {
         start = Math.min(cfg.rollStart, rtip),
         end = Math.max(cfg.rollStart,
           rtip);
-      var count = Std.int(Math.max(151, out.profileSourcePoints + 2));
+      var count = Math.max(151, out.profileSourcePoints + 2).toInt();
       var xs = [for (i in 0...count) start + (end - start) * i / (count - 1)];
       var data = [for (u in xs) at(p.radiusAtCoordinate(u), cfg.profileZ)];
       var levers = [for (u in xs) p.normalLever(p.radiusAtCoordinate(u))];
@@ -179,7 +179,7 @@ class GearMeasurement {
     if (covers(rs, cfg.measurementRadius, cfg.measurementRadius) && covers(zs, cfg.axialStart, cfg.axialEnd)) {
       var usable = [for (z in zs) if (z >= 0 && z <= s.faceWidth) z];
       for (z in usable) if (z >= cfg.axialStart && z <= cfg.axialEnd) out.helixSourcePoints++;
-      var count = Std.int(Math.max(151, out.helixSourcePoints + 2));
+      var count = Math.max(151, out.helixSourcePoints + 2).toInt();
       var xs = [for (i in 0...count) usable[0] + (usable[usable.length - 1] - usable[0]) * i / (count - 1)];
       var data = [for (z in xs) at(cfg.measurementRadius, z)];
       var lever = p.normalLever(cfg.measurementRadius);
@@ -207,7 +207,7 @@ class GearMeasurement {
       var grade = Iso1328.grade(s, parameter, out.value(parameter));
       out.grades.set(parameter, grade);
       if (grade == null) complete = false;
-      else worst = Std.int(Math.max(worst, grade));
+      else worst = Math.max(worst, grade).toInt();
     }
     out.overallGrade = complete ? worst : null;
     out.isoClass = complete && out.warnings.length == 0 && out.extrapolation.length == 0 ? worst : null;

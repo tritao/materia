@@ -105,7 +105,7 @@ import std.Int64;
   }
 
   static function throwsWith(action:Void->Void):String {
-    try action() catch (error:Dynamic) return Std.string(error);
+    try action() catch (error:Dynamic) return '$error';
     return "";
   }
 
@@ -179,12 +179,12 @@ import std.Int64;
     var free = processkit.WeldingPlanRunner.planning(arm, 2.0).compiler.compile(moves([to]), from, Int64.ofInt(1));
     var motion = motionkit.trajectory.Trajectory.fromSegments(free.blocks[0].plans[0].segments());
     var duration = motion.durationSeconds(), yaws:Array<Float> = [];
-    var steps = Std.int(Math.ceil(duration / 0.01)), previous = motion.evaluate(0.0).positions;
+    var steps = Math.ceil(duration / 0.01), previous = motion.evaluate(0.0).positions;
     yaws.push(previous[0]);
     for (i in 1...steps + 1) {
       var q = motion.evaluate(duration * i / steps).positions;
       var parts = 1;
-      for (j in 0...6) parts = Std.int(Math.max(parts, Math.ceil(Math.abs(q[j] - previous[j]) / 0.02)));
+      for (j in 0...6) parts = Math.max(parts, Math.ceil(Math.abs(q[j] - previous[j]) / 0.02)).toInt();
       for (k in 0...parts + 1) yaws.push(previous[0] + (q[0] - previous[0]) * k / parts);
       previous = q;
     }

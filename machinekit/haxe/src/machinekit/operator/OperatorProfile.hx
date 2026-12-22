@@ -80,7 +80,7 @@ class OperatorProfile {
   }
 
   public static function requireId(value:Dynamic, what:String):Void {
-    if (!Std.isOfType(value, String) || (value:String).length == 0) throw 'Invalid $what';
+    if (!(value is String) || (value:String).length == 0) throw 'Invalid $what';
     for (i in 0...(value:String).length) {
       var c = (value:String).charCodeAt(i);
       var ok = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 46 || c == 95;
@@ -90,8 +90,7 @@ class OperatorProfile {
 
   /** Printable ASCII only, since the pendant OLED has one small font. */
   public static function requireLabel(value:Dynamic, max:Int, what:String):Void {
-    if (!Std.isOfType(value,
-      String) || (value:String).length == 0 || (value:String).length > max) throw 'Invalid $what';
+    if (!(value is String) || (value:String).length == 0 || (value:String).length > max) throw 'Invalid $what';
     for (i in 0...(value:String).length) {
       var c = (value:String).charCodeAt(i);
       if (c < 32 || c > 126) throw 'Invalid $what: printable ASCII only';

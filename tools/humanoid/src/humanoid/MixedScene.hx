@@ -194,7 +194,7 @@ class MixedScene {
     var g1 = simulation.addRobotAtPose(g1Blueprint, [3.0, 0.0, surfaceTop + 0.793 + 0.02], [0.0, 0.0, 0.0, 1.0]);
     harness.spawnPlane();
     g1.submitPositions([for (_ in humanoid.joints) 0.0], 1);
-    var ticks = Std.int(Math.round(seconds / TIMESTEP));
+    var ticks = Math.round(seconds / TIMESTEP);
     for (tick in 0...ticks) harness.step(Int64.ofInt(tick));
     var height = simulation.robotPose(1).position[2];
     harness.dispose();

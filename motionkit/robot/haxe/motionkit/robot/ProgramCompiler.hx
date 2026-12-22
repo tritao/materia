@@ -382,10 +382,10 @@ class ProgramCompiler {
   }
 
   static function defaultJointPathPlanner(solver:KinematicsSolver):Null<JointPathPlanner> {
-    if (Std.isOfType(solver, AxisKinematics)) return new AxisJointPathPlanner(cast solver);
-    if (Std.isOfType(solver, EaikKinematics))
+    if ((solver is AxisKinematics)) return new AxisJointPathPlanner(cast solver);
+    if ((solver is EaikKinematics))
       return StructuredJointPathPlanner.forGroup((cast solver:EaikKinematics).manipulator);
-    if (Std.isOfType(solver, ManipulatorKinematics)) {
+    if ((solver is ManipulatorKinematics)) {
       var adapter:ManipulatorKinematics = cast solver;
       // A seven-joint arm keeps its swivel resolver until the ladder has a
       // swivel coordinate. Any other group with external axes, or a six-axis
@@ -645,7 +645,7 @@ class ProgramCompiler {
           if (path.frameId != frameId) throw 'Motion program op $index path frame does not match $frameId';
           // Following a sharp corner exactly means stopping there, so each
           // stretch between corners is its own plan of this op, one a step.
-          if (Std.isOfType(jointPathPlanner, StructuredJointPathPlanner)) {
+          if ((jointPathPlanner is StructuredJointPathPlanner)) {
             c.sections = timingSections(path);
             c.sectionCursor = null;
           } else {
@@ -670,7 +670,7 @@ class ProgramCompiler {
       }
       return true;
     } catch (error:Dynamic) {
-      var message = Std.string(error);
+      var message = '$error';
       if (message.startsWith("Motion program op ")) throw error;
       throw 'Motion program op ${c.currentIndex}: $message';
     }
@@ -801,7 +801,7 @@ class ProgramCompiler {
       }
     }
     try {
-      if (k == 0 && c.sections.length > 1 && Std.isOfType(jointPathPlanner, StructuredJointPathPlanner)) {
+      if (k == 0 && c.sections.length > 1 && (jointPathPlanner is StructuredJointPathPlanner)) {
         var structured:StructuredJointPathPlanner = cast jointPathPlanner;
         var distances:Array<Float> = [],
           poses:Array<Transform3> = [],
@@ -932,7 +932,7 @@ class ProgramCompiler {
       event.leadSeconds,
       event.holdPolicy)];
     // Whole-section scheduling callbacks retain their existing contract; native path timing otherwise streams.
-    if (Std.isOfType(timing, StreamingPathTimingBackend) && pathEventSchedule == null) {
+    if ((timing is StreamingPathTimingBackend) && pathEventSchedule == null) {
       var work:Null<StreamingPathMotion> = null;
       var stream:Null<motionkit.planner.PathTimingStream> = null;
       var context:Null<TimedMotionBuffer> = null;
@@ -962,7 +962,7 @@ class ProgramCompiler {
         // A custom factory may depend on the individual chunk, so keep calling it there.
         var currentTiming = timing;
         var mergeProof = currentTiming != null && mergeSegmentsSeconds > 0 && mergeBudgetForMotion == null
-          && Std.isOfType(solver, AxisKinematics) ? new PathMergeBudget(cast solver,
+          && (solver is AxisKinematics) ? new PathMergeBudget(cast solver,
           currentTiming,
           section.path,
           prepared.jointPath,
@@ -1160,8 +1160,8 @@ class ProgramCompiler {
    * for clearance on every restart under this same compiler accuracy policy.
    */
   function retimingBudget():Null<RetimingErrorBudget> {
-    if (publicationClock == null || solver.affineMap() == null || !Std.isOfType(timing,
-      StreamingPathTimingBackend) || !timing.boundsJerk()) return null;
+    if (publicationClock == null || solver.affineMap() == null || !(timing is StreamingPathTimingBackend)
+      || !timing.boundsJerk()) return null;
     return RetimingErrorBudget.reserve(cast(timing,
       StreamingPathTimingBackend).loweringJointTolerances(maxVelocity.length));
   }
@@ -1185,7 +1185,7 @@ class ProgramCompiler {
     var owned = sources[0].retainContext();
     var sourceCheck:Null<PlanCheck> = null;
     try {
-      if (owned == null || !Std.isOfType(owned, PathExecutionContext)) throw "Published restart lost its check history";
+      if (owned == null || !(owned is PathExecutionContext)) throw "Published restart lost its check history";
       sourceCheck = cast(owned, PathExecutionContext).checkerAt(sources[0], sourceNs);
       if (planCheck != null
         && planCheck.checks() && sourceCheck == null) throw "Published restart source has no drive-check history";
@@ -1245,7 +1245,7 @@ class ProgramCompiler {
       if (mergeSegmentsSeconds > 0 && pending.path != null) {
         if (mergeBudgetForMotion != null) budget = mergeBudgetForMotion(pending);
         else if (pending.geometryMergeBudget != null) budget = pending.geometryMergeBudget.budget;
-        else if (Std.isOfType(solver, AxisKinematics)) budget = PathMergeBudget.derive(cast solver,
+        else if ((solver is AxisKinematics)) budget = PathMergeBudget.derive(cast solver,
           timing,
           pending,
           mergeSegmentsSeconds,
@@ -1401,7 +1401,7 @@ class ProgramCompiler {
   function resetClearanceScene():Void {
     if (clearanceEvents.length == 0 || jointPathPlanner == null) return;
     var world = jointPathPlanner.clearanceWorld();
-    if (world != null && Std.isOfType(world, robotkit.manipulation.ClearanceScene)) {
+    if (world != null && (world is robotkit.manipulation.ClearanceScene)) {
       var scene:robotkit.manipulation.ClearanceScene = cast world;
       scene.reset();
     }
@@ -1540,7 +1540,7 @@ class ProgramCompiler {
         48,
         freedoms);
       // A redundant solver also reports how its redundancy changes along the path it chose, exactly.
-      if (Std.isOfType(solver, RedundantPathSolver)) {
+      if ((solver is RedundantPathSolver)) {
         var redundant:RedundantPathSolver = cast solver;
         var solved = redundant.solvePathWithRates(request);
         selected = solved.configurations;
@@ -1611,7 +1611,7 @@ class ProgramCompiler {
       secondBefore,
       motionkit.planner.PathPieceMetadata.of(path, distances)) : refined;
     var geometryClearance = false;
-    if (jointPathPlanner != null && Std.isOfType(timing, StreamingPathTimingBackend) && projection == null) {
+    if (jointPathPlanner != null && (timing is StreamingPathTimingBackend) && projection == null) {
       var nativeTiming:StreamingPathTimingBackend = cast timing;
       geometryClearance = jointPathPlanner.checkPathClearance(jointPath,
         nativeTiming.loweringJointTolerances(jointPath.jointCount));
@@ -1716,15 +1716,15 @@ class ProgramCompiler {
       // interpolating between sample times is wrong where the path speed changes fast, e.g. braking to rest
       // over the last sample interval, where distance goes with the square of time.
       var checkSamples = authoredPolyline == null
-        ? distances.length * 2 - 1 : Std.int(Math.max(distances.length * 2 - 1,
-        Math.ceil(path.length() / (blendTolerance / 8.0)) + 1));
+        ? distances.length * 2 - 1 : Math.max(distances.length * 2 - 1,
+        Math.ceil(path.length() / (blendTolerance / 8.0)) + 1).toInt();
       var checkDistances = [for (sample in 0...checkSamples) path.length() * sample / (checkSamples - 1)];
       var checkTimes = [for (distance in checkDistances) timed.distanceToTime(distance)];
       // Axis machines map a path to joints exactly, so the executed position can differ from the path's only by
       // the lowering tolerance, which the lowering itself bounds: the clock need not be sampled every millisecond
       // (a long print has millions), the path's own samples above are checked.
-      var timeSteps = solver.affineMap() != null ? 1 : Std.int(Math.max(1,
-        Math.ceil(timed.trajectory.durationSeconds() / 0.001)));
+      var timeSteps = solver.affineMap() != null ? 1 : Math.max(1,
+        Math.ceil(timed.trajectory.durationSeconds() / 0.001)).toInt();
       var taskSampleDistances:Array<Float> = [];
       if (timed.hasDirectInverse()) {
         // The time law inverts in closed form: one native call covers every 1 ms sample, where a bisection
@@ -1867,7 +1867,7 @@ class ProgramCompiler {
   }
 
   function solverFailure():String {
-    if (Std.isOfType(solver, ManipulatorKinematics)) {
+    if ((solver is ManipulatorKinematics)) {
       var numeric:ManipulatorKinematics = cast solver;
       return numeric.lastFailure == null ? "" : ': ${numeric.lastFailure}';
     }

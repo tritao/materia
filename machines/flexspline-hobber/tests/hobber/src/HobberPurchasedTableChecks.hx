@@ -47,7 +47,7 @@ class HobberPurchasedTableChecks {
     ]) {
       var grade = gearkit.Iso1328.grade(s, pair.key, pair.value);
       if (grade == null) worst = 12;
-      else worst = Std.int(Math.max(worst, grade));
+      else worst = Math.max(worst, grade).toInt();
       rows.push({
         parameter: pair.key,
         boundUm: pair.value,
@@ -90,7 +90,7 @@ class HobberPurchasedTableChecks {
       check(def.joints.filter(j -> j.id == "C").length == 1, "rotary form has one C joint");
       check(assembly.components().filter(m -> m.id == spec.drivePart)[0].component.motorDrive() != null,
         "rotary form drive resolves");
-      check(Std.isOfType(assembly.components().filter(m -> m.id == spec.encoderPart)[0].component, EncoderPart),
+      check(((assembly.components().filter(m -> m.id == spec.encoderPart)[0].component) is EncoderPart),
         "rotary form encoder resolves");
       for (row in spec.all()) check(row.reason != "" && row.basis != null, "every rotary field retains provenance");
       var machine = new FlexsplineHobber(null, 12, false, axis), poses = machine.solvedPoses();

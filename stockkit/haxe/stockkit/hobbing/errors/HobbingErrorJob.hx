@@ -64,9 +64,9 @@ class HobbingErrorJob {
       while (width < n) {
         var start = 0;
         while (start < n) {
-          var middle = Std.int(Math.min(start + width,
-            n)),
-            end = Std.int(Math.min(start + 2 * width, n)),
+          var middle = Math.min(start + width,
+            n).toInt(),
+            end = Math.min(start + 2 * width, n).toInt(),
             i = start,
             j = middle,
             k = start;
@@ -219,7 +219,7 @@ class HobbingErrorJob {
     } catch (e:Dynamic) {
       if (sweep != null) sweep.dispose();
       for (stock in stocks) stock.dispose();
-      throw 'hobbing error run [${enabled.length==0?"baseline":enabled.join(",")}] failed: ${Std.string(e)}';
+      throw 'hobbing error run [${enabled.length==0?"baseline":enabled.join(",")}] failed: ${e}';
     }
   }
   public function budget(relativeTolerance:Float = 0.25,

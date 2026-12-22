@@ -38,7 +38,7 @@ class SixAxisConfiguration {
       // Principal physical coordinates use [-pi,pi). pi belongs to turn 1.
       var turn = Math.floor((value + Math.PI) / (2 * Math.PI));
       if (turn < -2147483647 || turn > 2147483647) throw "Configuration turn count exceeds integer range";
-      turns.push(Std.int(turn));
+      turns.push(turn);
     }
     return new SixAxisConfiguration((branch & shoulderBit) == 0 ? "front" : "back",
       (branch & 1) == 0 ? "up" : "down",

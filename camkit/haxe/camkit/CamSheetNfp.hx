@@ -61,7 +61,7 @@ class CamSheetNfp {
       for (loop in shape) wires.push(Curve.polyline([for (p in loop) new Vector(p.x, p.y, 0)], true));
       face = Sketch.face(wires[0], [for (i in 1...wires.length) wires[i]]);
       var mesh = face.shape.tessellate(0.001, 0.1), pieces:Array<Array<SheetPoint>> = [], area = 0.0;
-      for (i in 0...Std.int(mesh.indexCount / 3)) {
+      for (i in 0...(mesh.indexCount / 3).toInt()) {
         var triangle:Array<SheetPoint> = [];
         for (j in 0...3) {
           var vertex = mesh.indices.getInt32((i * 3 + j) * 4);

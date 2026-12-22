@@ -65,7 +65,7 @@ class HB4BoundaryProbe {
       passes: [for (p in rawPasses) {
         var n = p.asNumber();
         if (n == null) throw "boundary probe pass must be numeric";
-        Std.int(n);
+        n.toInt();
       }],
         expected: [for (entry in rawExpected) {
       var e = entry.asObject();

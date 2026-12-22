@@ -125,7 +125,7 @@ class PickPallet implements Skill {
         forks.setLoadState(LoadState.detected(payload));
         stage = WaitForLoadConfirmation;
       } catch (error:Dynamic) {
-        lifecycle.fail(Std.string(error));
+        lifecycle.fail('$error');
       }
     case Cancelled:
       lifecycle.cancel();

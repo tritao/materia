@@ -166,8 +166,8 @@ class GeometryData {
     return positionStreamCount == null ? 0 : cast positionStreamCount;
   }
 
-  public function triangleCount():Int return Std.int((packedIndices
-    == null ? indexValues.length : packedIndexCount) / 3);
+  public function triangleCount():Int return ((packedIndices
+    == null ? indexValues.length : packedIndexCount) / 3).toInt();
 
   /** Read a stream without copying it, for overlays on the same tessellation. */
   public function stream(semantic:NksceneVertexSemantic):Null<GeometryStream> {

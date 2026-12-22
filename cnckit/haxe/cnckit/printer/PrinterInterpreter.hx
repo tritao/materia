@@ -214,7 +214,7 @@ class PrinterInterpreter {
         var duty = number == 107 ? 0.0 : s == null ? 1.0 : s.value / 255.0;
         if (!(duty >= 0.0 && duty <= 1.0)) fail(line, columnOf(s, word.column), "M106 S is 0 to 255");
         placeMarkers();
-        ops.push(ToolpathOp.Fan(fanName(p == null ? 0 : Std.int(p.value)), duty, block.span));
+        ops.push(ToolpathOp.Fan(fanName(p == null ? 0 : p.value.toInt()), duty, block.span));
       case 220, 221:
         var s = values.get("S");
         if (s != null && s.value > 0.0) {
@@ -240,7 +240,7 @@ class PrinterInterpreter {
 
   static function toolHeater(tool:Null<CncWord>):String {
     if (tool == null || tool.value == 0.0) return "hotend";
-    return "hotend" + Std.int(tool.value);
+    return "hotend" + tool.value.toInt();
   }
 
   static function fanName(index:Int):String return index == 0 ? "part" : "fan" + index;
@@ -476,7 +476,7 @@ class PrinterInterpreter {
       ignored(block, "M486", "only object selection (S) is modelled");
       return;
     }
-    var index = Std.int(s.value);
+    var index = s.value.toInt();
     if (index < 0) {
       if (activeObject != null) endObject(activeObject, block.span);
       return;
@@ -561,7 +561,7 @@ class PrinterInterpreter {
     if (word.value < 0.0 || word.value != Math.floor(word.value)) fail(line,
       word.column,
       "code must be a non-negative integer");
-    return Std.int(word.value);
+    return word.value.toInt();
   }
 
   static function diagnostic(line:Int, column:Int, message:String):CncDiagnostic return new CncDiagnostic(Error,

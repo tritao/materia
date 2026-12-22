@@ -81,7 +81,7 @@ class ScrewdrivingAccess implements ScrewAccess {
     if (selected.length != 1) return "access has no unique qualified job";
     var saved = [for (joint in joints) state.joint(joint)], savedFeed = state.joint(feed);
     var result:Null<String> = null;
-    try result = check(selected[0]) catch (error:Dynamic) result = Std.string(error);
+    try result = check(selected[0]) catch (error:Dynamic) result = '$error';
     for (i in 0...joints.length) state.setJoint(joints[i], saved[i]);
     state.setJoint(feed, savedFeed);
     return result;
@@ -186,8 +186,7 @@ class ScrewdrivingAccess implements ScrewAccess {
       template: primary
     });
     var source = [for (item in cell.components()) if (item.id == job.screw) item.component];
-    if (source.length != 1 || !Std.isOfType(source[0],
-      ScrewFastener)) throw "Access lost its identified driven fastener";
+    if (source.length != 1 || !(source[0] is ScrewFastener)) throw "Access lost its identified driven fastener";
     var screw:ScrewFastener = cast source[0];
     var current = [for (joint in joints) state.joint(joint)];
     var distances = [0.0], approach = job.approach / metres;
@@ -198,7 +197,7 @@ class ScrewdrivingAccess implements ScrewAccess {
       socket.y -= direction.y * out;
       socket.z -= direction.z * out;
       state.setJoint(feed, out == 0 ? target.feed : 0);
-      if (Std.isOfType(cell.tool, machinekit.screwdriving.BlowFeedTool)) {
+      if ((cell.tool is machinekit.screwdriving.BlowFeedTool)) {
         // External tube follows a reserved dress-pack route; this bound includes a complete bend loop and end-to-end travel.
         var source = state.worldConnector("blowMeter",
           "outlet"),
@@ -270,7 +269,7 @@ class ScrewdrivingAccess implements ScrewAccess {
           }
           current = q;
           found = true;
-        } catch (error:Dynamic) if (collision == null) collision = Std.string(error);
+        } catch (error:Dynamic) if (collision == null) collision = '$error';
       }
       if (!found) return collision == null ? '$label: full socket orientation is unreachable' : collision;
     }

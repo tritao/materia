@@ -173,8 +173,8 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     x: p.x, y: p.y
   }];
   /** Portable detailed sections use a self-contained geometry recipe, never a local supplier path. */
-  public function drawingSection():Null<DrawingExtrusionProfile> return Std.isOfType(sectionVariant,
-    DrawingExtrusionProfile) ? cast sectionVariant : null;
+  public function drawingSection():Null<DrawingExtrusionProfile> return (sectionVariant is DrawingExtrusionProfile)
+    ? cast sectionVariant : null;
 
   static function rows():Array<TSlotProfileSpec> return [
     {
@@ -263,7 +263,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     if (!(length > 0) || !Math.isFinite(length)) throw "T-slot extrusion needs a positive length";
     var variant = sectionVariant;
     if (variant != null) {
-      if (!Std.isOfType(variant, FrameAssembly.RecordedProfile))
+      if (!(variant is FrameAssembly.RecordedProfile))
         throw 'T-slot section "${variant.profileDesignation()}" cannot be recorded';
       return (cast variant:FrameAssembly.RecordedProfile).record(b, length);
     }

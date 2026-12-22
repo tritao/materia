@@ -214,7 +214,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
         motion.failure == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(motion.failure)),
       new std.json.JsonField("held", std.json.JsonValue.Bool(holdIssued)),
       new std.json.JsonField("holdTicks", std.json.JsonValue.Integer(Int64.ofInt(holdTicks))),
-      new std.json.JsonField("state", std.json.JsonValue.Text(Std.string(motion.sessionState()))),
+      new std.json.JsonField("state", std.json.JsonValue.Text('${motion.sessionState()}')),
       new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(finalProgress.op))),
       new std.json.JsonField("pathDistance", std.json.JsonValue.Number(finalProgress.pathDistance)),
       new std.json.JsonField("positions",

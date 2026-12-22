@@ -280,8 +280,8 @@ class MotorDriver extends MachineComponent {
       var req = machinekit.component.Procurement.ProcurementCodec.requirement;
       var choice = machinekit.component.Procurement.ProcurementCodec.choice;
       var terms = [
-        choice("family", Std.string(row.family)),
-        choice("control", Std.string(row.control)),
+        choice("family", '${row.family}'),
+        choice("control", '${row.control}'),
         req("minimumVoltage", "V", null, row.minimumVoltage),
         req("maximumVoltage", "V", row.maximumVoltage),
         req("maximumCurrent", "A rms", row.maximumCurrent)
@@ -291,8 +291,8 @@ class MotorDriver extends MachineComponent {
     }));
   }
 
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    MotorDriver) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast MotorDriver:Class<MotorDriver>)
+    .isExactInstance(this) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     rating.designation).setNumber("current",
     current.amps()).setInteger("microsteps",

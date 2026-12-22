@@ -25,7 +25,7 @@ class StockTimeline {
     snapshots.push(stock.snapshot());
     var at = 0;
     while (at < moves.length) {
-      var end = Std.int(Math.min(moves.length, at + interval));
+      var end = Math.min(moves.length, at + interval).toInt();
       for (outcome in stock.cut(moves.slice(at, end)).moves) outcomes.push(outcome);
       at = end;
       if (at % interval == 0 && at < moves.length) snapshots.push(stock.snapshot());
@@ -37,8 +37,8 @@ class StockTimeline {
   public function seek(target:Int):Void {
     if (target < 0 || target > moves.length) throw "timeline position is outside the program";
     if (target == position) return;
-    if (target < position || Std.int(target / interval) > Std.int(position / interval)) {
-      var snapshot = Std.int(Math.min(snapshots.length - 1, target / interval));
+    if (target < position || (target / interval).toInt() > (position / interval).toInt()) {
+      var snapshot = Math.min(snapshots.length - 1, target / interval).toInt();
       stock.restore(snapshots[snapshot]);
       position = snapshot * interval;
     }

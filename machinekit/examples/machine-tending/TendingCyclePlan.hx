@@ -289,7 +289,7 @@ class TendingCyclePlan {
     }
     return false;
   }
-  public function rowOf(slot:Int):Int return Std.int(slot / columns);
+  public function rowOf(slot:Int):Int return (slot / columns).toInt();
   public function columnOf(slot:Int):Int return slot % columns;
 
   static function toolFor(cycle:Int):String return cycle % 2 == 0 ? DualArmGripperTool.TOOL_CHANNEL_A

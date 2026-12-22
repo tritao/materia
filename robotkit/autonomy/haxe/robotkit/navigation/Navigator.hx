@@ -81,7 +81,7 @@ class Navigator {
     try {
       costmap.senseObstacles(perception.obstacles(), perception.freeSpace(), durationSeconds);
     } catch (error:Dynamic) {
-      block(Std.string(error));
+      block('$error');
       return status;
     }
     if (motionGuard != null) motionGuard.updatePerception(perception);
@@ -136,7 +136,7 @@ class Navigator {
       status = Navigating;
       return true;
     } catch (error:Dynamic) {
-      block(Std.string(error));
+      block('$error');
       return false;
     }
   }
@@ -170,7 +170,7 @@ class Navigator {
     var startDistance = Math.max(0.0, Math.min(path.length, navigation.progressDistance));
     var remaining = path.length - startDistance;
     var sampleSpacing = costmap.grid.resolutionMeters * 0.5;
-    var sampleCount = Std.int(Math.ceil(remaining / sampleSpacing));
+    var sampleCount = Math.ceil(remaining / sampleSpacing);
     for (index in 0...sampleCount + 1) {
       var distance = Math.min(path.length, startDistance + index * sampleSpacing);
       var pose = path.poseAt(distance);
@@ -182,7 +182,7 @@ class Navigator {
   /** Distance along a freshly planned path to its first traversable sample. */
   function measureEscape(path:Path):Float {
     var sampleSpacing = costmap.grid.resolutionMeters * 0.5;
-    var sampleCount = Std.int(Math.ceil(path.length / sampleSpacing));
+    var sampleCount = Math.ceil(path.length / sampleSpacing);
     for (index in 0...sampleCount + 1) {
       var distance = Math.min(path.length, index * sampleSpacing);
       if (poseIsTraversable(path.poseAt(distance))) return distance;

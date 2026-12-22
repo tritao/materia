@@ -52,9 +52,9 @@ class PendantLedDriver implements LiveDisplaySource {
     var scale = on == 1 ? 1.0 : OFF;
     var out = Bytes.alloc(SIZE * SIZE * 4);
     for (i in 0...SIZE * SIZE) {
-      out.set(i * 4, Std.int(colour[0] * scale));
-      out.set(i * 4 + 1, Std.int(colour[1] * scale));
-      out.set(i * 4 + 2, Std.int(colour[2] * scale));
+      out.set(i * 4, (colour[0] * scale).toInt());
+      out.set(i * 4 + 1, (colour[1] * scale).toInt());
+      out.set(i * 4 + 2, (colour[2] * scale).toInt());
       out.set(i * 4 + 3, 255);
     }
     return out;

@@ -29,7 +29,7 @@ class MoldCoreLayers {
     };
     if (foam.width <= 0 || foam.depth <= 0 || foam.height <= 0 || foam.width > r.core.width
       || foam.depth > r.core.depth || (singleBlock && foam.height > r.core.height)) throw "EPS block exceeds stock";
-    var count = Std.int(Math.ceil((foam.height + g) / (r.core.height + g)));
+    var count = Math.ceil((foam.height + g) / (r.core.height + g));
     if (count < 1 || count > (singleBlock ? 1 : 32)) throw "Too many EPS layers";
     var layerHeight = (foam.height - g * (count - 1)) / count;
     if (layerHeight <= 0) throw "EPS adhesive consumes layer height";
@@ -72,7 +72,7 @@ class MoldCoreLayers {
 
   public static function build(region:CastingRegion, featureId:String, recipe:ToolingRecipe):Array<CastingMoldCore> {
     try return buildRuled(region,
-      featureId, recipe) catch (error:Dynamic) throw "EPS core " + featureId + ": " + Std.string(error);
+      featureId, recipe) catch (error:Dynamic) throw "EPS core " + featureId + ": " + '$error';
   }
 
   static function buildRuled(region:CastingRegion, featureId:String, r:ToolingRecipe):Array<CastingMoldCore> {
@@ -292,7 +292,7 @@ class MoldCoreLayers {
         throw "Invalid core wire axis";
     };
     for (axis in 0...3) {
-      var count = Std.int(Math.ceil((sizes[axis] + gap) / (available[axis] + gap)));
+      var count = Math.ceil((sizes[axis] + gap) / (available[axis] + gap));
       if (!allowProfileSplit && axis != wireAxis
         && count > 1) throw "Unsupported drafted EPS cross-profile tiling for the declared wire axis: " + id;
       if (count < 1 || count > 32 || total * count > 32) throw "Too many EPS stock pieces: " + id;

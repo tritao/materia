@@ -118,7 +118,7 @@ class SketchExternalsSmoke {
     // An edge along the plane's normal is a point.
     var refused = false;
     try ExternalProjection.edge(Curve.line(new Vector(1, 1, 0), new Vector(1, 1, 5)).shape, plane,
-      1) catch (error:Dynamic) refused = Std.string(error).indexOf("projects to a point") >= 0;
+      1) catch (error:Dynamic) refused = '$error'.indexOf("projects to a point") >= 0;
     expect(refused, "an edge perpendicular to the plane is refused, with a reason");
     // Arcs: centre, radius and direction.
     var counter = ExternalProjection.edge(Curve.arc(new Vector(5, 0, 0), new Vector(0, 5, 0),
@@ -135,11 +135,11 @@ class SketchExternalsSmoke {
     // A circle tilted to the plane is an ellipse: not supported, and said so.
     var tilted = false;
     try ExternalProjection.edge(Curve.circle(2, new Plane(new Vector(), Vector.X(), Vector.Y())).shape, plane,
-      1) catch (error:Dynamic) tilted = Std.string(error).indexOf("ellipse") >= 0;
+      1) catch (error:Dynamic) tilted = '$error'.indexOf("ellipse") >= 0;
     expect(tilted, "a tilted circle is refused as an ellipse");
     var spline = false;
     try ExternalProjection.edge(Curve.spline([new Vector(0, 0, 0), new Vector(1, 2, 0), new Vector(3, 1, 0)]).shape,
-      plane, 1) catch (error:Dynamic) spline = Std.string(error).indexOf("only lines, circles and arcs") >= 0;
+      plane, 1) catch (error:Dynamic) spline = '$error'.indexOf("only lines, circles and arcs") >= 0;
     expect(spline, "a spline is refused");
   }
 
@@ -217,7 +217,7 @@ class SketchExternalsSmoke {
     }
     var message = "";
     try side.addExternalEdge(cylinder, need(circle, "circle"),
-      "reference") catch (error:Dynamic) message = Std.string(error);
+      "reference") catch (error:Dynamic) message = '$error';
     expect(message.indexOf("ellipse") >= 0 && side.externals().length == 0,
       "a circle seen edge-on is refused and nothing is added: " + message);
     document.close();
@@ -259,7 +259,7 @@ class SketchExternalsSmoke {
     while (at < text.length && at < second.length && text.charAt(at) == second.charAt(at))
       at++;
     expect(second == text, "saving what was loaded changes nothing; first difference at " + at + ": "
-      + text.substr(Std.int(Math.max(0, at - 60)), 140) + " <> " + second.substr(Std.int(Math.max(0, at - 60)), 140));
+      + text.substr(Math.max(0, at - 60).toInt(), 140) + " <> " + second.substr(Math.max(0, at - 60).toInt(), 140));
     reloaded.close();
     document.close();
     // A sketch without externals saves no externals field.
@@ -340,7 +340,7 @@ class SketchExternalsSmoke {
       new Vector(1, 0, 0), new Vector(0, 1, 0)))));
     var refusedPoint = false;
     try section.addExternalEdge(box, edge,
-      "reference") catch (error:Dynamic) refusedPoint = Std.string(error).indexOf("projects to a point") >= 0;
+      "reference") catch (error:Dynamic) refusedPoint = '$error'.indexOf("projects to a point") >= 0;
     edge.close();
     expect(refusedPoint, "an edge seen end-on from a plane perpendicular to it is a point, and is refused");
     document.close();
@@ -397,7 +397,7 @@ class SketchExternalsSmoke {
     near(solved.x("x2.b") - solved.x("x2.a"), 0, "the y axis runs along y");
     expect(solved.diagnostic.status == "fully-constrained", "all of it is held still: " + solved.diagnostic.status);
     var refused = false;
-    try feature.addModelAxis(2) catch (error:Dynamic) refused = Std.string(error).indexOf("perpendicular") >= 0;
+    try feature.addModelAxis(2) catch (error:Dynamic) refused = '$error'.indexOf("perpendicular") >= 0;
     expect(refused, "the z axis is a point seen from above, and is refused");
     document.close();
   }

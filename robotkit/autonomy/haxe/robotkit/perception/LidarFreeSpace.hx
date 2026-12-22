@@ -62,12 +62,12 @@ private class LidarScanView implements FreeSpaceView {
     var spread = Math.asin(Math.min(1.0, radiusMeters / distance));
     var step = LidarObstaclePerception.bearing(1, rays, 0.0, layout.fieldOfViewRadians);
     var first = Math.ceil(Pose2.wrapAngle(bearing - spread - layout.startAngleRadians) / step - 1e-9);
-    var count = Std.int(Math.max(1.0, Math.floor(2.0 * spread / step + 1e-9) + 1.0));
+    var count = Math.max(1.0, Math.floor(2.0 * spread / step + 1e-9) + 1.0).toInt();
     var full = Math.abs(layout.fieldOfViewRadians - Math.PI * 2.0) <= 1e-6;
     if (first < 0 && full) first += rays;
     var checked = 0;
     for (offset in 0...count) {
-      var index = Std.int(first) + offset;
+      var index = first + offset;
       if (full) index = index % rays;
       else if (index < 0 || index >= rays) return false;
       var theta = LidarObstaclePerception.bearing(index,

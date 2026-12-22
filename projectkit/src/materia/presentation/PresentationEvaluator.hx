@@ -90,7 +90,7 @@ class PresentationEvaluator {
       if (procedure == null) throw "Unknown cursor procedure";
       if (cursor.step < 0 || cursor.step > procedure.steps.length) throw "Invalid procedure step";
       // The most recently referenced view remains active until the next view reference.
-      for (index in 0...Std.int(Math.min(cursor.step + 1, procedure.steps.length))) {
+      for (index in 0...Math.min(cursor.step + 1, procedure.steps.length).toInt()) {
         var name = procedure.steps[index].view;
         if (name != null) view = findView(name);
       }
@@ -181,7 +181,7 @@ class PresentationEvaluator {
     }
     if (!playing) {
       var stages = 1;
-      for (offset in value.explode) stages = Std.int(Math.max(stages, offset.stage));
+      for (offset in value.explode) stages = Math.max(stages, offset.stage).toInt();
       for (offset in value.explode) move(offset.select,
         offset.direction,
         offset.distance * Math.max(0, Math.min(1, cursor.explode * stages - offset.stage + 1)));
@@ -220,7 +220,7 @@ class PresentationEvaluator {
             var t = StepMotions.installing(step.action) ? 1 - cursor.progress : cursor.progress;
             if (StepMotions.failed(step.action)) t = StepMotions.installing(step.action) ? 1 : 0;
             var segment = t * (motion.path.length - 1);
-            var index = Std.int(Math.min(motion.path.length - 2, Math.floor(segment)));
+            var index = Math.min(motion.path.length - 2, Math.floor(segment)).toInt();
             var a = motion.path[index], b = motion.path[index + 1], blend = segment - index;
             move(select, {x: a.x + (b.x - a.x) * blend, y: a.y + (b.y - a.y) * blend, z: a.z + (b.z - a.z) * blend}, 1);
             for (id in PresentationCodec.resolve(flat, select)) result.visibility.set(id, Shown);

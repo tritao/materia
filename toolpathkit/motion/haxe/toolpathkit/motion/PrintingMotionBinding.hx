@@ -35,7 +35,7 @@ class PrintingMotionBinding {
       var id = job.axes[index];
       var found = [for (joint in context.definition.joints) if (joint.id == id) joint];
       if (found.length != 1
-        || Std.string(found[0].type) != "prismatic") throw 'Print axis "$id" must be a prismatic joint of the printer';
+        || '${found[0].type}' != "prismatic") throw 'Print axis "$id" must be a prismatic joint of the printer';
       var lower = found[0].limits.lower, upper = found[0].limits.upper;
       if (lower == null || upper == null) throw 'Print axis "$id" needs travel limits';
       var initial = context.initialPositions[index] * context.metresPerUnit;

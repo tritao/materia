@@ -71,7 +71,7 @@ class LeadshineServo extends ServoMotor {
         var frame = i < 2 ? 40 : i < 4 ? 60 : 80;
         var winding = series == "ELM1" ? "MA" : "LA";
         rows.push({
-          designation: '${series}H-${Std.string(powers[i]).padStart(4, "0")}${winding}${frame}${brake ? "E" : "F"}',
+          designation: '${series}H-${("" + powers[i]).padStart(4, "0")}${winding}${frame}${brake ? "E" : "F"}',
           series: series,
           brake: brake,
           watts: powers[i],
@@ -370,7 +370,7 @@ class LeadshineServo extends ServoMotor {
         "Housing"));
       parts.push(b.label(block(0.88 * f, 0.88 * f, -l, -l + rear), "Encoder cover"));
       for (side in [-1, 1]) for (i in 0...5) {
-        var offset = (i - 2) * f * 0.09, at = (side < 0 ? "-" : "+") + Std.string(i + 1);
+        var offset = (i - 2) * f * 0.09, at = (side < 0 ? "-" : "+") + '${i + 1}';
         parts.push(b.label(block(f * 0.035, f * 0.055, -l + rear, -t, side * (f / 2 - f * 0.0175), offset),
           'Rib X$at'));
         parts.push(b.label(block(f * 0.055, f * 0.035, -l + rear, -t, offset, side * (f / 2 - f * 0.0175)),

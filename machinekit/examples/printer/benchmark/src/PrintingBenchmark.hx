@@ -172,12 +172,12 @@ class TimedSink implements ProgramSink {
             durationNs: std.Int64.toStr(segment.durationNs), coefficients: segment.coefficients
           }] : null,
         findings: [for (finding in checked.diagnostics) {
-          kind: Std.string(finding.kind), subject: finding.subject, axis: finding.axis,
+          kind: '${finding.kind}', subject: finding.subject, axis: finding.axis,
           timeSeconds: finding.timeSeconds, value: finding.value, limit: finding.limit, samples: finding.samples
         }]
       }));
       for (finding in checked.diagnostics) {
-        var key = materia.project.CanonicalJson.write([Std.string(finding.kind), finding.subject, finding.axis]);
+        var key = materia.project.CanonicalJson.write(['${finding.kind}', finding.subject, finding.axis]);
         var count = findingSubjects.get(key), ratio = findingRatios.get(key);
         findingSubjects.set(key, (count == null ? 0 : count) + 1);
         findingRatios.set(key, Math.max(ratio == null ? 0.0 : ratio, finding.ratio()));
@@ -308,7 +308,7 @@ class PrintingBenchmark {
     try {
       while (compilation.step()) {}
     } catch (error:Dynamic) {
-      failure = Std.string(error);
+      failure = '$error';
       compilation.dispose();
     }
     var compileSeconds = std.time.Clock.processCpuTime() - compileBegan;
@@ -435,7 +435,8 @@ class PrintingBenchmark {
       failures.push('planned ${result.planned} s is more than 15 % above the reference ${result.reference} s');
     // A long smooth path is timed in windows that carry their boundary speeds; lowering those speeds costs time, and
     // lowering them to zero rests the machine where the path was cut. The gate's windows keep their first speeds.
-    var timing = Std.downcast(machine.binding.compiler.timing, motionkit.planner.ToppraPathTiming);
+    var timing = (cast motionkit.planner.ToppraPathTiming:Class<motionkit.planner.ToppraPathTiming>)
+      .downcast(machine.binding.compiler.timing);
     if (timing != null) {
       println('  windows: ${timing.windowedPaths} paths timed in windows, boundary speeds lowered ${timing.boundaryLowerings} times');
       if (timing.boundaryLowerings
@@ -734,7 +735,7 @@ class PrintingBenchmark {
     try {
       while (compilation.step()) {}
     } catch (error:Dynamic) {
-      failure = Std.string(error);
+      failure = '$error';
       compilation.dispose();
     }
     var cpuSeconds = std.time.Clock.processCpuTime() - cpuBegan,
@@ -818,7 +819,7 @@ class PrintingBenchmark {
       }
     }
     std.Comparison.sort(all);
-    println('segments: $total in $plans plans over ${seconds} s, shortest ${shortest} ms, median ${all[all.length >> 1]} ms, 90th ${all[Std.int(all.length * 0.9)]} ms, $under under 1 ms');
+    println('segments: $total in $plans plans over ${seconds} s, shortest ${shortest} ms, median ${all[all.length >> 1]} ms, 90th ${all[(all.length * 0.9).toInt()]} ms, $under under 1 ms');
     for (block in compiled.blocks) for (plan in block.plans) {
       taken += plan.evaluate(plan.durationSeconds).positions[extruder] - plan.evaluate(0.0).positions[extruder];
     }

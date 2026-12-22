@@ -188,7 +188,7 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider {
       playing = false;
       seek(value);
     }, wide);
-    var formatSeconds = (value:Float) -> Std.string(Math.round(value * 100.0) / 100.0);
+    var formatSeconds = (value:Float) -> '${Math.round(value * 100.0) / 100.0}';
     return new Column([new Keyed("now",
       new Text(source.names[clip] + "  ·  " + formatSeconds(time) + " / " + formatSeconds(duration()) + " s")),
       new Keyed("timeline", timeline),

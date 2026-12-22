@@ -23,8 +23,8 @@ class OperatorProfileTests {
     for (p in [ReferenceOperatorProfiles.drillTap(), ReferenceOperatorProfiles.hobber()]) {
       var bytes = OperatorProfileCodec.encode(p);
       var back = OperatorProfileCodec.decode(bytes);
-      if (Std.string(OperatorProfileCodec.toRecord(back))
-        != Std.string(OperatorProfileCodec.toRecord(p))) throw 'Round trip changed ${p.name}';
+      if ('${OperatorProfileCodec.toRecord(back)}'
+        != '${OperatorProfileCodec.toRecord(p)}') throw 'Round trip changed ${p.name}';
       if (materia.project.CanonicalJson.write(OperatorProfileCodec.toRecord(back)) != bytes.toString())
         throw "Encoding is not stable";
     }

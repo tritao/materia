@@ -139,7 +139,7 @@ class AnimKitTests {
 
   static function matrixGap(a:std.bytes.Bytes, b:std.bytes.Bytes):Float {
     var worst = 0.0;
-    for (index in 0...Std.int(a.length / 4)) worst = Math.max(worst,
+    for (index in 0...(a.length / 4).toInt()) worst = Math.max(worst,
       Math.abs(a.getFloat(index * 4) - b.getFloat(index * 4)));
     return worst;
   }

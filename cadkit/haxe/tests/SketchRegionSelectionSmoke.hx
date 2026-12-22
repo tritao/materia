@@ -118,7 +118,7 @@ class SketchRegionSelectionSmoke {
     // Pull the circles apart until they no longer meet: the lens is gone, and the error says what is left.
     gap.set(12);
     var message = "";
-    try document.recompute() catch (error:Dynamic) message = Std.string(error);
+    try document.recompute() catch (error:Dynamic) message = '$error';
     expect(message.indexOf("no longer exists") >= 0 && message.indexOf(lensName[0]) >= 0,
       "a vanished region is reported by name: " + message);
     expect(message.indexOf("the sketch has") >= 0, "with the regions it has now: " + message);

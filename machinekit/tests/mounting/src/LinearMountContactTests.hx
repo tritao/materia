@@ -69,7 +69,7 @@ class LinearMountContactTests {
         "shared receiver recipe round trips its source drilling");
       check(Math.abs(rebuilt.massProperties().mass - member.massProperties().mass) < 1e-12,
         "rebuild preserves computed steel mass");
-      check(!Std.isOfType(member, machinekit.structural.CastInsert), "welded-host receiver is not a cast-in insert");
+      check(!(member is machinekit.structural.CastInsert), "welded-host receiver is not a cast-in insert");
       var changed = false;
       try member.setMaterial("steel") catch (_:Dynamic) changed = true;
       check(changed, "C45 thread policy cannot be retained after switching material");

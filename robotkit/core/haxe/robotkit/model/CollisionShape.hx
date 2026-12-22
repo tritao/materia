@@ -78,7 +78,7 @@ class CollisionShape {
     };
     var result:Array<Float> = [];
     var qx = rotation[0], qy = rotation[1], qz = rotation[2], qw = rotation[3];
-    for (i in 0...Std.int(points.length / 3)) {
+    for (i in 0...(points.length / 3).toInt()) {
       var x = points[3 * i], y = points[3 * i + 1], z = points[3 * i + 2];
       var tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
       result.push(position[0] + x + qw * tx + qy * tz - qz * ty);

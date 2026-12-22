@@ -35,12 +35,12 @@ class SheetProjectCodec {
 
   static function toJsonValue(value:Dynamic):JsonValue {
     if (value == null) return JsonValue.Null;
-    if (Std.isOfType(value, JsonValue)) return cast value;
-    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
-    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if (Std.isOfType(value, Float)) return JsonValue.Number(cast value);
-    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
-    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+    if ((value is JsonValue)) return cast value;
+    if ((value is Bool)) return JsonValue.Bool(cast value);
+    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if ((value is Float)) return JsonValue.Number(cast value);
+    if ((value is String)) return JsonValue.Text(cast value);
+    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
       toJsonValue(item)]);
     return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
       new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
@@ -51,7 +51,7 @@ class SheetProjectCodec {
       case Ok(parsed):
         CastingRecordCodec.fromJson(parsed);
       case Err(error):
-        throw "Could not parse sheet project: " + Std.string(error);
+        throw "Could not parse sheet project: " + '$error';
     };
     if (textField(root,
       "format") != FORMAT || intField(root, "version") != VERSION) throw "Unsupported sheet project format or version";
@@ -182,7 +182,7 @@ class SheetProjectCodec {
 
   static function decodeShape(value:Dynamic):materia.sheet.SheetPolygon.SheetShape {
     function array(raw:Dynamic):Array<Dynamic> {
-      if (!Std.isOfType(raw, Array)) throw "Sheet shape loops must be arrays";
+      if (!(raw is Array)) throw "Sheet shape loops must be arrays";
       return cast raw;
     }
     return [for (loop in array(value))[for (p in array(loop)) {
@@ -405,7 +405,7 @@ class SheetProjectCodec {
   }
   static function arrayField(value:Dynamic, name:String):Array<Dynamic> {
     var result = field(value, name);
-    if (!Std.isOfType(result, Array)) throw 'Sheet record field "$name" must be an array';
+    if (!(result is Array)) throw 'Sheet record field "$name" must be an array';
     return cast result;
   }
   static function textField(value:Dynamic, name:String):String {
@@ -415,16 +415,16 @@ class SheetProjectCodec {
     return integerValue(field(value, name), name);
   }
   static function textValue(value:Dynamic, name:String):String {
-    if (!Std.isOfType(value, String)) throw 'Sheet record field "$name" must be text';
+    if (!(value is String)) throw 'Sheet record field "$name" must be text';
     return value;
   }
   static function integerValue(value:Dynamic, name:String):Int {
-    if (!Std.isOfType(value, Int)) throw 'Sheet record field "$name" must be an integer';
+    if (!(value is Int)) throw 'Sheet record field "$name" must be an integer';
     return value;
   }
   static function numberField(value:Dynamic, name:String):Float {
     var result = field(value, name);
-    if (!Std.isOfType(result, Int) && !Std.isOfType(result, Float)) throw 'Sheet record field "$name" must be a number';
+    if (!(result is Int) && !(result is Float)) throw 'Sheet record field "$name" must be a number';
     var number:Float = result;
     if (!Math.isFinite(number)) throw 'Sheet record field "$name" must be finite';
     return number;
@@ -434,11 +434,11 @@ class SheetProjectCodec {
     return textValue(Reflect.field(value, name), name);
   }
   static function floatArray(value:Dynamic):Array<Float> {
-    if (!Std.isOfType(value, Array)) throw "Sheet material color must be an array";
+    if (!(value is Array)) throw "Sheet material color must be an array";
     var result:Array<Float> = [];
     var raw:Array<Dynamic> = cast value;
     for (item in raw) {
-      if (!Std.isOfType(item, Int) && !Std.isOfType(item, Float)) throw "Sheet material color channels must be numbers";
+      if (!(item is Int) && !(item is Float)) throw "Sheet material color channels must be numbers";
       var channel:Float = item;
       result.push(channel);
     }

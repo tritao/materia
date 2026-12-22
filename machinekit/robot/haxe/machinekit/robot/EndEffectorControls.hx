@@ -156,7 +156,7 @@ class EndEffectorControls {
       != null) hasExplicitVacuumValve = true;
     for (member in configuration.components()) for (facet in member.component.facets()) {
       var name = '$prefix/${member.id}';
-      if (Std.isOfType(facet, GripFacet)) {
+      if ((facet is GripFacet)) {
         var grip:GripFacet = cast facet;
         if (grip.openPort == grip.closePort) throw "Ambiguous gripper runtime ports";
         requireInlet(configuration, member.id, grip.openPort, [PortKind.Pneumatic, PortKind.Signal]);
@@ -186,26 +186,26 @@ class EndEffectorControls {
           fingerPadFrictionCoefficient: grip.fingerPadFrictionCoefficient,
           fingerPadTorsionalFrictionMm: grip.fingerPadTorsionalFrictionMm
         });
-      } else if (Std.isOfType(facet, machinekit.pneumatic.VacuumActuatorFacet)) {
+      } else if ((facet is machinekit.pneumatic.VacuumActuatorFacet)) {
         var actuator:machinekit.pneumatic.VacuumActuatorFacet = cast facet;
         if (hasExplicitVacuumValve) continue;
         if (hasVacuum) throw "Ambiguous vacuum runtime ports";
         requireInlet(configuration, member.id, actuator.inletPort, [PortKind.Pneumatic, PortKind.Signal]);
         controls.push(Vacuum('$name.enable', member.id, actuator.inletPort));
         hasVacuum = true;
-      } else if (Std.isOfType(facet, machinekit.pneumatic.VacuumValveFacet)) {
+      } else if ((facet is machinekit.pneumatic.VacuumValveFacet)) {
         var valve:machinekit.pneumatic.VacuumValveFacet = cast facet;
         if (hasVacuum) throw "Ambiguous vacuum runtime ports";
         requireInlet(configuration, member.id, valve.controlPort, [PortKind.Signal]);
         controls.push(Vacuum('$name.enable', member.id, valve.controlPort));
         hasVacuum = true;
-      } else if (Std.isOfType(facet, ChangerLockFacet)) {
+      } else if ((facet is ChangerLockFacet)) {
         var lock:ChangerLockFacet = cast facet;
         if (hasLock) throw "Ambiguous changer-lock runtime ports";
         requireInlet(configuration, member.id, lock.inletPort, [PortKind.Pneumatic]);
         controls.push(Lock('$name.lock', member.id, lock.inletPort));
         hasLock = true;
-      } else if (Std.isOfType(facet, machinekit.pneumatic.VacuumPressureSensorFacet)) {
+      } else if ((facet is machinekit.pneumatic.VacuumPressureSensorFacet)) {
         var sensor:machinekit.pneumatic.VacuumPressureSensorFacet = cast facet;
         if (sensorId != null) throw "Ambiguous vacuum pressure sensors";
         requireInlet(configuration, member.id, sensor.vacuumPort, [PortKind.Vacuum]);
@@ -213,10 +213,10 @@ class EndEffectorControls {
         if (signal.role != PortRole.Supply
           || signal.kind != PortKind.Signal) throw 'Pressure sensor "$name" needs a signal supply';
         sensorId = '$name.${sensor.signalPort}';
-      } else if (Std.isOfType(facet, machinekit.pneumatic.SuctionFacet)) {
+      } else if ((facet is machinekit.pneumatic.SuctionFacet)) {
         var suction:machinekit.pneumatic.SuctionFacet = cast facet;
         suctions.push({member: member.id, connector: suction.contactConnector});
-      } else if (Std.isOfType(facet, machinekit.screwdriving.ScrewdriverFacet)) {
+      } else if ((facet is machinekit.screwdriving.ScrewdriverFacet)) {
         var driver:machinekit.screwdriving.ScrewdriverFacet = cast facet;
         requireInlet(configuration, member.id, driver.controlPort, [PortKind.Signal]);
         if (drivers.length > 0) throw "Ambiguous screwdriver runtime ports";
@@ -249,7 +249,7 @@ class EndEffectorControls {
           strokeMm: driver.strokeMm,
           springRate: driver.springRate
         });
-      } else if (Std.isOfType(facet, machinekit.welding.ArcTorchFacet)) {
+      } else if ((facet is machinekit.welding.ArcTorchFacet)) {
         var torch:machinekit.welding.ArcTorchFacet = cast facet;
         requireInlet(configuration, member.id, torch.controlPort, [PortKind.Signal]);
         if (arcs.length > 0) throw "Ambiguous arc torch runtime ports";

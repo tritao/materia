@@ -131,7 +131,7 @@ class WeldServoSequence {
       active = false;
       completed = true;
     } catch (error:Dynamic) {
-      failure = Std.string(error);
+      failure = '$error';
       active = false;
       throw error;
     }

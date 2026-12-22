@@ -132,7 +132,8 @@ class MoonrakerClient {
 
   /** Puts `content` in one of Moonraker's file roots (`gcodes`, `config`) as `filename`. Calls back with the stored path. */
   public function uploadTo(root:String, filename:String, content:String, print:Bool, complete:String->Void):Void {
-    var boundary = "----materia" + std.text.Format.hex(Std.random(0x7fffffff), 8).toUpperCase();
+    var boundary = "----materia" + std.text.Format.hex(std.random.Random.fromEntropy().int(0x7fffffff),
+      8).toUpperCase();
     var body = new BytesBuffer();
     function field(name:String,
         value:String):Void body.addString('--$boundary\r\nContent-Disposition: form-data; name="$name"\r\n\r\n$value\r\n');
@@ -302,7 +303,7 @@ class MoonrakerClient {
         }
       }
     } catch (error:Dynamic) {
-      fault = Std.string(error);
+      fault = '$error';
       try close() catch (_:Dynamic) {}
     }
   }

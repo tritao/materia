@@ -42,12 +42,12 @@ class OperatorProfileCodec {
 
   public static function fromRecord(value:Dynamic):OperatorProfile {
     var version:Dynamic = value == null ? null : Reflect.field(value, "schemaVersion");
-    if (!Std.isOfType(version,
-      Int) || version != OperatorProfile.CURRENT_VERSION) throw "Unsupported OperatorProfile schema version";
+    if (!(version is Int)
+      || version != OperatorProfile.CURRENT_VERSION) throw "Unsupported OperatorProfile schema version";
     for (key in Reflect.fields(value)) if (!FIELDS.contains(key)) throw 'Invalid OperatorProfile field $key';
     var pendant:Array<Null<String>> = [];
     for (item in list(value, "pendantAxes")) {
-      if (item != null && !Std.isOfType(item, String)) throw "Invalid OperatorProfile pendant axis";
+      if (item != null && !(item is String)) throw "Invalid OperatorProfile pendant axis";
       pendant.push(item);
     }
     return new OperatorProfile(text(value, "name"),
@@ -134,7 +134,7 @@ class OperatorProfileCodec {
   };
 
   static function name(value:Dynamic):String {
-    if (!Std.isOfType(value, String)) throw "Invalid OperatorProfile name";
+    if (!(value is String)) throw "Invalid OperatorProfile name";
     return value;
   }
   static function required(value:Dynamic, name:String):Dynamic {
@@ -143,29 +143,28 @@ class OperatorProfileCodec {
   }
   static function list(value:Dynamic, name:String):Array<Dynamic> {
     var result:Dynamic = required(value, name);
-    if (!Std.isOfType(result, Array)) throw 'Invalid OperatorProfile field $name';
+    if (!(result is Array)) throw 'Invalid OperatorProfile field $name';
     return result;
   }
   static function text(value:Dynamic, name:String):String {
     var result:Dynamic = required(value, name);
-    if (!Std.isOfType(result,
-      String) || result.trim().length == 0) throw 'Invalid OperatorProfile field $name';
+    if (!(result is String) || result.trim().length == 0) throw 'Invalid OperatorProfile field $name';
     return result;
   }
   /** Like `text` but allows the empty string, which an unused key's label is. */
   static function text2(value:Dynamic, name:String):String {
     var result:Dynamic = required(value, name);
-    if (!Std.isOfType(result, String)) throw 'Invalid OperatorProfile field $name';
+    if (!(result is String)) throw 'Invalid OperatorProfile field $name';
     return result;
   }
   static function number(value:Dynamic, name:String):Float {
     var result:Dynamic = required(value, name);
-    if (!Std.isOfType(result, Int) && !Std.isOfType(result, Float)) throw 'Invalid OperatorProfile field $name';
+    if (!(result is Int) && !(result is Float)) throw 'Invalid OperatorProfile field $name';
     return result;
   }
   static function flag(value:Dynamic, name:String):Bool {
     var result:Dynamic = required(value, name);
-    if (!Std.isOfType(result, Bool)) throw 'Invalid OperatorProfile field $name';
+    if (!(result is Bool)) throw 'Invalid OperatorProfile field $name';
     return result;
   }
 }

@@ -32,7 +32,7 @@ class Involute implements ToothForm {
 
   /** Base circle radius of an involute gear. Other forms have no base circle and are rejected. */
   public static function baseRadius(spec:GearSpec):Float {
-    var involute = Std.downcast(spec.form, Involute);
+    var involute = (cast Involute:Class<Involute>).downcast(spec.form);
     if (involute == null) throw 'tooth form "${spec.form.name()}" has no base circle';
     return spec.pitchRadius() * Math.cos(involute.angle);
   }

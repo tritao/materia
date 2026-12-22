@@ -215,7 +215,7 @@ class TendingMissionChecks {
         handled.set(at.occurrence, count == null ? 1 : count + 1);
         inventory.set(tool, at.occurrence);
         var held = [for (part in inventory) part].length;
-        maximumHeld = Std.int(Math.max(maximumHeld, held));
+        maximumHeld = Math.max(maximumHeld, held).toInt();
       } else {
         var part = inventory.get(tool);
         if (part == null) throw 'Place $index has no part in its selected gripper';
@@ -268,7 +268,7 @@ class TendingMissionChecks {
     if (calibrationViews.length != TendingPoses.CALIBRATION_VIEWS + 1 || solves.length != 1)
       throw "The tending camera needs its calibration views and one solve before production";
     for (cycle in 0...4) {
-      var row = Std.int(cycle / 3), column = cycle % 3, blank = 'infeed/blank-$row-$column';
+      var row = (cycle / 3).toInt(), column = cycle % 3, blank = 'infeed/blank-$row-$column';
       var lookIndex = -1, pickIndex = -1;
       for (index in 0...mission.steps.length) {
         var step = mission.steps[index], view = step.look;

@@ -23,7 +23,7 @@ class ScrewdriverBit extends MachineComponent {
     if (!Math.isFinite(fitClearance) || fitClearance < 0) throw "Bit fit clearance must be finite and non-negative";
     if (drive == null || !Math.isFinite(length) || length <= TIP_LENGTH + SLEEVE_FLOOR || !Math.isFinite(sleeveRadius)
       || sleeveRadius <= SLEEVE_BORE) throw "Screwdriver bit needs a drive and positive finite dimensions";
-    super("CUSTOM-SCREWDRIVER-BIT-" + Std.string(drive) + "-L" + machinekit.component.Dimension.format(length)
+    super("CUSTOM-SCREWDRIVER-BIT-" + '$drive' + "-L" + machinekit.component.Dimension.format(length)
       + "-R" + machinekit.component.Dimension.format(sleeveRadius) + (fitClearance
       == 0 ? "" : "-C" + machinekit.component.Dimension.format(fitClearance)),
       "Replaceable screwdriver bit and vacuum sleeve",
@@ -115,15 +115,15 @@ class ScrewdriverBit extends MachineComponent {
 
   public function driveData():materia.project.SceneArtifact.SceneArtifactScrewdriverBit return switch drive {
     case HexSocket(size):
-      {kind: "hex-socket", size: Std.string(size)};
+      {kind: "hex-socket", size: '$size'};
     case Hexalobular(size):
       {kind: "hexalobular", size: size};
     case Cross(size):
-      {kind: "cross", size: Std.string(size)};
+      {kind: "cross", size: '$size'};
     case HexHead(size):
-      {kind: "hex-head", size: Std.string(size)};
+      {kind: "hex-head", size: '$size'};
     case Slot(size):
-      {kind: "slot", size: Std.string(size)};
+      {kind: "slot", size: '$size'};
   };
   function driveNumber(exact:Bool):String return switch drive {
     case HexSocket(size): "HX"

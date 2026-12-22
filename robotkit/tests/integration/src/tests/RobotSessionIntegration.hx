@@ -147,7 +147,7 @@ class RobotSessionIntegration {
       waitFor(controller,
         () -> controller.latestState != null && Int64.compare(controller.latestState.activePlanId,
         Int64.ofInt(801)) == 0,
-        'lease test plan did not start: fault=${controller.lastFault} id=${controller.latestState == null ? "null" : Std.string(controller.latestState.activePlanId)} safety=${controller.latestState == null ? -1 : controller.latestState.safety} q=${controller.latestState == null ? -1.0 : controller.latestState.q[0]}');
+        'lease test plan did not start: fault=${controller.lastFault} id=${controller.latestState == null ? "null" : ("" + controller.latestState.activePlanId)} safety=${controller.latestState == null ? -1 : controller.latestState.safety} q=${controller.latestState == null ? -1.0 : controller.latestState.q[0]}');
 
       // Do not poll, wait, or send anything during the silent interval. The
       // controller socket stays open locally while robotd's monotonic timer
@@ -361,7 +361,7 @@ class RobotSessionIntegration {
     observer.close();
     runtime.dispose();
     if (failure != null) {
-      println('robotd session test failure: ${Std.string(failure)}');
+      println('robotd session test failure: ${failure}');
       throw failure;
     }
   }

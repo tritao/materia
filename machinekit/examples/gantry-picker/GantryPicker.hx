@@ -64,7 +64,7 @@ class GantryPicker extends Gantry {
     var pad = new PickerBlock(90, 90, PAD_HEIGHT, "rubber", "seat");
     var box = new PickerBlock(BOX_WIDTH, BOX_WIDTH, BOX_HEIGHT, "birch plywood", "carton");
     for (index in 0...BOX_COUNT) {
-      var column = index % 3, row = Std.int(index / 3);
+      var column = index % 3, row = (index / 3).toInt();
       addComponent("box" + index,
         box,
         AssemblyFrames.translation(150 + 100 * column, 150 + 100 * row, TABLE_TOP + PAD_HEIGHT));

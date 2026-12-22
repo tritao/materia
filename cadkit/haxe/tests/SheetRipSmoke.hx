@@ -47,7 +47,7 @@ class SheetRipSmoke {
         var edge = SheetEdgeSelection.identify(base.sheet(), face);
         matches = edge.edge.segment == 1;
       } catch (error:Dynamic) {
-        if (!Std.isOfType(error, SheetDiagnosis)) {
+        if (!(error is SheetDiagnosis)) {
           face.close();
           throw error;
         }
@@ -67,7 +67,7 @@ class SheetRipSmoke {
     builder.output(hem);
     var document = builder.finish();
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var rip = Std.downcast(loaded.featureById(inactive.id.toInt()), SheetRipFeature);
+    var rip = (cast SheetRipFeature:Class<SheetRipFeature>).downcast(loaded.featureById(inactive.id.toInt()));
     if (rip == null) throw "unexpected saved rip type";
     check(rip.bend == hem.bendIds()[0] && rip.source.id.toInt() == hem.id.toInt(),
       "typed rip record preserves graph identities and source");
@@ -98,9 +98,9 @@ class SheetRipSmoke {
     try {
       document.recompute();
     } catch (error:Dynamic) {
-      var failure = Std.downcast(error, RecomputeError);
+      var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
       if (failure != null) {
-        var diagnosis = Std.downcast(failure.cause, SheetDiagnosis);
+        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
         if (diagnosis != null) refused = diagnosis.code == "sheet.disconnected";
       }
     }

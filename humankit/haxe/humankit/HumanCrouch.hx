@@ -31,7 +31,7 @@ class HumanCrouch {
   /** The time in the clip at which the body is `depth` of the way down (0 standing, 1 crouched). */
   public function timeFor(depth:Float):Float {
     var position = Math.max(0.0, Math.min(1.0, depth)) * (times.length - 1);
-    var low = Std.int(Math.floor(position)), high = Std.int(Math.min(times.length - 1, low + 1));
+    var low = Math.floor(position), high = Math.min(times.length - 1, low + 1).toInt();
     return times[low] + (times[high] - times[low]) * (position - low);
   }
 

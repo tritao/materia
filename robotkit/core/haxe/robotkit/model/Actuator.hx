@@ -61,20 +61,19 @@ class Actuator {
 
   function get_fullStepsPerRevolution():Float {
     var current = drive;
-    return current != null && Std.isOfType(current,
-      StepperDrive) ? cast(current, StepperDrive).fullStepsPerRevolution : 0.0;
+    return current != null && (current is StepperDrive) ? cast(current, StepperDrive).fullStepsPerRevolution : 0.0;
   }
 
   function set_fullStepsPerRevolution(value:Float):Float {
     var current = drive;
     if (value > 0.0) {
-      if (current == null || !Std.isOfType(current, StepperDrive) || cast(current,
-        StepperDrive).fullStepsPerRevolution != value) drive = current != null && Std.isOfType(current,
-        StepperDrive) ? new StepperDrive(value,
+      if (current == null || !(current is StepperDrive) || cast(current,
+        StepperDrive).fullStepsPerRevolution != value) drive = current != null
+        && (current is StepperDrive) ? new StepperDrive(value,
         current.rotorInertia,
         cast(current, StepperDrive).holdingTorque,
         current.curve) : StepperDrive.stepsOnly(value);
-    } else if (current != null && Std.isOfType(current, StepperDrive)) drive = null;
+    } else if (current != null && (current is StepperDrive)) drive = null;
     return value;
   }
 
@@ -85,7 +84,7 @@ class Actuator {
   public function planningEffort():Null<Float> {
     var current = drive, effort = maxEffort;
     if (processVelocity != null || (current != null && current.cylinder() != null)) return null;
-    if (current == null || !Std.isOfType(current, ServoDrive)) return effort;
+    if (current == null || !(current is ServoDrive)) return effort;
     return effort == null ? current.peakTorque() : Math.min(effort, current.peakTorque());
   }
 
@@ -93,7 +92,7 @@ class Actuator {
   public function planningRate():Null<Float> {
     var current = drive, rate = maxRate;
     if (processVelocity != null || (current != null && current.cylinder() != null)) return null;
-    if (current != null && Std.isOfType(current, ServoDrive)) rate = rate == null ? current.maxSpeed() : Math.min(rate,
+    if (current != null && (current is ServoDrive)) rate = rate == null ? current.maxSpeed() : Math.min(rate,
       current.maxSpeed());
     var setting = microsteps, inputRate = maxStepRate;
     if (fullStepsPerRevolution > 0 && setting != null && inputRate != null) {
@@ -122,8 +121,8 @@ class Actuator {
     if (input == null || setting == null || fullStepsPerRevolution <= 0) return "";
     var ceiling = input * 2 * Math.PI / (fullStepsPerRevolution * setting);
     var current = drive, motorRate = maxRate;
-    if (current != null && Std.isOfType(current,
-      ServoDrive)) motorRate = motorRate == null ? current.maxSpeed() : Math.min(motorRate,
+    if (current != null && (current is ServoDrive)) motorRate = motorRate == null
+      ? current.maxSpeed() : Math.min(motorRate,
       current.maxSpeed());
     return motorRate == null || ceiling <= motorRate ? "driver step input" : "";
   }
@@ -131,8 +130,8 @@ class Actuator {
   /** The torque-speed curve the plan check holds this actuator to: its drive's, or flat at its effort and rate. */
   public function torqueCurve():TorqueSpeedCurve {
     var current = drive;
-    if (current != null && (!Std.isOfType(current,
-      StepperDrive) || cast(current, StepperDrive).hasTorqueData())) return current.curve;
+    if (current != null
+      && (!(current is StepperDrive) || cast(current, StepperDrive).hasTorqueData())) return current.curve;
     return TorqueSpeedCurve.flat(requireEffort(), requireRate());
   }
 

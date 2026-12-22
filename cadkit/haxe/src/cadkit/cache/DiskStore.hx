@@ -107,13 +107,14 @@ class DiskStore {
     };
     if (stored.length < headerBytes || stored.getInt32(0) != magic
       || stored.getInt32(4) != stored.length - headerBytes) return null;
-    if (Std.int(std.time.Clock.unixTime()) - Std.int(meta.modified) > refreshSeconds) publish(path, stored);
+    if (std.time.Clock.unixTime().toInt() - meta.modified.toInt() > refreshSeconds) publish(path, stored);
     return stored.sub(headerBytes, stored.length - headerBytes);
   }
 
   /** Temp file, then rename over the destination: whole or absent to every reader. */
   static function publish(path:String, content:Bytes):Bool {
-    var temporary = path + "." + Std.random(1 << 30) + "." + Math.round(std.time.Clock.unixTime() * 1000) + ".tmp";
+    var temporary = path + "." + std.random.Random.fromEntropy().int(1 << 30) + "."
+      + Math.round(std.time.Clock.unixTime() * 1000) + ".tmp";
     switch std.fs.Files.write(temporary, content) {
       case Ok(_):
       case Err(_):
@@ -179,7 +180,7 @@ class DiskStore {
         case Err(_): null;
       };
       if (meta == null) continue;
-      items.push({path: path, size: meta.size.toFloat(), modified: Std.int(meta.modified)});
+      items.push({path: path, size: meta.size.toFloat(), modified: meta.modified.toInt()});
       total += meta.size.toFloat();
     }
     if (total <= capBytes) return;

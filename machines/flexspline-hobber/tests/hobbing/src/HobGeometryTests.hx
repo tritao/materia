@@ -87,7 +87,7 @@ class HobGeometryTests {
           for (g in 0...2) {
             var expected = design.rakeFaceRegion(g);
             for (sample in 0...8) {
-              var p = expected[Std.int(sample * (expected.length - 1) / 8)];
+              var p = expected[(sample * (expected.length - 1) / 8).toInt()];
               var line = cadkit.modeling.Curve.line(new cadkit.modeling.Vector(p.x, p.y,
                 p.z + hob.parameterNumber("height") / 2),
                 new cadkit.modeling.Vector(p.x, p.y, p.z + hob.parameterNumber("height") / 2 + 1));

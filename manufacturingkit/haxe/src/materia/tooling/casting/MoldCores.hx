@@ -267,7 +267,7 @@ class MoldCores {
         withdrawal: {x: 0, y: 0, z: 1}
       };
     } catch (error:Dynamic) {
-      throw "Core carrier " + core.featureId + ": " + Std.string(error);
+      throw "Core carrier " + core.featureId + ": " + '$error';
     }
   }
 

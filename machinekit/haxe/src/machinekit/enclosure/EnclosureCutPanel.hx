@@ -55,7 +55,7 @@ class EnclosureCutPanel extends EnclosurePanel {
   }
   /** Exact rectangular opening proxy; a round port uses its circumscribed square, matching other plate proxies. */
   override public function facets():Array<ComponentFacet> {
-    var result = [for (f in super.facets()) if (!Std.isOfType(f, CollisionHullFacet)) f];
+    var result = [for (f in super.facets()) if (!(f is CollisionHullFacet)) f];
     var w = diameter > 0 ? diameter : openingWidth,
       h = diameter > 0 ? diameter : openingHeight,
       t = construction.thicknessMm() / 2;

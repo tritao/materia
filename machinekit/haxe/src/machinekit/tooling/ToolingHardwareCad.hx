@@ -12,7 +12,7 @@ class ToolingHardwareCad {
   public static function throughBolt(a:MachineAssembly,
       id:String, diameter:Float, grip:Float, pose:AssemblyFrame):Void {
     var members = materia.tooling.casting.ToolingHardwareMembers.throughBolt(id);
-    var thread = "M" + Std.string(diameter);
+    var thread = "M" + '$diameter';
     var washer = FlatWasher.metric(thread), nut = HexNut.metric(thread);
     var length = 5 * Math.ceil((grip + 2 * washer.thickness + nut.height + 1) / 5);
     var screw = SocketHeadCapScrew.metric(thread, length, machinekit.standard.PropertyClass.Steel88);

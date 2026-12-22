@@ -247,7 +247,7 @@ class RobotRuntimeBlueprint {
       admission.validateCoordinates([for (index in 0...jointCount) {
         var id = semantic.jointId(index);
         if (id == null) throw "Clock-step admission has an unmapped compiled joint";
-        Std.string(id);
+        '$id';
       }]);
       var policy = new rk_clock_step_admission();
       policy.set_source_resolution_ns(admission.resolutionNs);

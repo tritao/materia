@@ -115,7 +115,7 @@ class StrokeText {
         var left = index * (CELL_WIDTH + GAP) * scale - total / 2;
         var glyph:Array<Part> = [];
         for (line in strokes) {
-          var points = [for (i in 0...Std.int(line.length / 2)) new Vector(left + line[2 * i] * scale,
+          var points = [for (i in 0...(line.length / 2).toInt()) new Vector(left + line[2 * i] * scale,
             line[2 * i + 1] * scale)];
           var outline = strokeOutline(points, half);
           if (mirror) {

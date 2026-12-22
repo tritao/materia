@@ -42,7 +42,7 @@ class CamGeneratedFixtures {
     var levels = new Map<String, Bool>();
     for (op in lProgram.ops) switch op {
       case Move(Plunge, Line(_, end), _, _, _), Move(Ramp, Line(_, end), _, _, _) if (end.z < -1e-9):
-        levels.set(Std.string(Math.round(end.z * 1000000)), true);
+        levels.set('${Math.round(end.z * 1000000)}', true);
       case _:
     }
     var levelCount = 0;

@@ -112,8 +112,8 @@ class SceneViewport implements View {
 
   function paint(canvas:Canvas, geometry:ResolvedLayoutItem):Void {
     if (renderer == null && host.gpuRendererId != 0) renderer = SceneRenderer.createBorrowedId(host.gpuRendererId);
-    var width = Std.int(Math.max(1.0, Math.min(4096.0, Math.ceil(geometry.width))));
-    var height = Std.int(Math.max(1.0, Math.min(4096.0, Math.ceil(geometry.height))));
+    var width = Math.max(1.0, Math.min(4096.0, Math.ceil(geometry.width))).toInt();
+    var height = Math.max(1.0, Math.min(4096.0, Math.ceil(geometry.height))).toInt();
     var grid = gridVisible + ":" + gridStep + ":" + lightingPreset;
     var active = renderer;
     if (active != null && (surface == null || renderedRevision != source.revision() || renderedCamera != camera.revision

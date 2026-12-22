@@ -112,7 +112,7 @@ class StorageRack extends MachineAssembly {
 
   static function positionLocalId(position:StoragePosition):String return 'shelf-${twoDigits(position.shelfIndex)}/bin-${twoDigits(position.binIndex)}';
 
-  static function twoDigits(value:Int):String return value < 10 ? "0" + value : Std.string(value);
+  static function twoDigits(value:Int):String return value < 10 ? "0" + value : '$value';
 }
 
 /** Addressed storage location with geometry and container clearance data. */

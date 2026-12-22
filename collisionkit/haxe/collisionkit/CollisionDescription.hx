@@ -291,7 +291,7 @@ class CollisionDescription {
   /** Margin classes are explicit groups, shared by as many objects as belong to that class. */
   public function setGroupMargins(g:Int, h:Int, ?air:Float, ?contact:Float):Void {
     if (g < 0 || h < 0) throw "Collision margin classes must be nonnegative";
-    if (g >= groups || h >= groups) groups = Std.int(Math.max(g, h)) + 1;
+    if (g >= groups || h >= groups) groups = Math.max(g, h).toInt() + 1;
     if (!validMargin(air) || !validMargin(contact)) throw "Collision pair margins must be finite and nonnegative";
     var key = pairKey(g, h);
     var previous = pairMargins.get(key);

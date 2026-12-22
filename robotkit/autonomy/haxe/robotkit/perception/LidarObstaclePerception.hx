@@ -136,7 +136,7 @@ class LidarObstaclePerception implements Perception {
           frame.receivedTimestampNs,
           frame.sourceClockId,
           frame.receivedClockId);
-        var baseId = '${frame.sensorId}:${Std.string(frame.sequence)}:$clusterIndex';
+        var baseId = '${frame.sensorId}:${frame.sequence}:$clusterIndex';
         detections.push(detect(baseId, new Pose2(centerX, centerY, 0.0)));
         // The obstacle follows the hits along the visible surface: a capsule per straight run of them, so a
         // flat wall is a thin segment, a corner two, and a lone return a disk.

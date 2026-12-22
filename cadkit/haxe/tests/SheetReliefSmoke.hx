@@ -51,7 +51,7 @@ class SheetReliefSmoke {
         var edge = SheetEdgeSelection.identify(graph, face);
         if (graph.wall(edge.wall).outline.identity(edge.edge.loop, edge.edge.segment) == "sketch:edge0") return face;
       } catch (error:Dynamic) {
-        if (!Std.isOfType(error, SheetDiagnosis)) {
+        if (!(error is SheetDiagnosis)) {
           face.close();
           throw error;
         }
@@ -107,7 +107,8 @@ class SheetReliefSmoke {
       check(CadKit.shapeValidChecked(flat.borrowHandle()) != 0, "relieved flat solid is valid");
       flat.close();
       var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-      var restored = Std.downcast(loaded.featureById(flange.id.toInt()), SheetEdgeFlangeFeature);
+      var restored =
+        (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(loaded.featureById(flange.id.toInt()));
       if (restored == null) throw "unexpected restored relief feature";
       check(restored.reliefType == type && restored.reliefSizing == sizing, "typed relief enums round trip");
       near(restored.reliefWidth.value, flange.reliefWidth.value, "authored relief dimension round trips");
@@ -134,9 +135,9 @@ class SheetReliefSmoke {
       try {
         document.recompute();
       } catch (error:Dynamic) {
-        var failure = Std.downcast(error, RecomputeError);
+        var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
         if (failure != null) {
-          var diagnosis = Std.downcast(failure.cause, SheetDiagnosis);
+          var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
           if (diagnosis != null) refused = diagnosis.code == "sheet.invalid-relief";
         }
       }
@@ -169,7 +170,7 @@ class SheetReliefSmoke {
     try {
       var unused = ReliefGeometry.cut(source, boundary, 0, 0, Obround, 4, 1, "invalid");
     } catch (error:Dynamic) {
-      var diagnosis = Std.downcast(error, SheetDiagnosis);
+      var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) invalid = diagnosis.code == "sheet.invalid-relief";
     }
     check(invalid, "round cap must fit the explicit depth");

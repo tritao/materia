@@ -31,7 +31,7 @@ class LinearMountReplication extends MachineComponent {
   }
   static function purchaseKey(v:ComponentValues):String {
     var holes = InsertHoles.records(v.token("holes"));
-    for (i in 0...holes.length) holes[i].id = Std.string(i);
+    for (i in 0...holes.length) holes[i].id = '$i';
     return [
       ComponentNumberKey.encode(v.number("width")),
       ComponentNumberKey.encode(v.number("length")),

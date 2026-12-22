@@ -96,7 +96,7 @@ class HobbingTests {
     var began = std.time.Clock.unixTime(), passes = job.schedule(stock.grid);
     for (pass in passes) sweep.cutPass(stock, job.axesAt, pass, 0.000005);
     var min = 1e100, max = -1e100, groups:Array<Array<FacetSample>> = [], previous = -1;
-    var period = Std.int(gashes * spec.teeth / starts);
+    var period = (gashes * spec.teeth / starts).toInt();
     for (r in 0...stock.grid.radialCount) {
       var radius = stock.grid.radius(r), circle = stock.circle(r, 0);
       check(circle.length > 0 && circle[0].lo == 0 && circle[0].hi < Math.PI / spec.teeth,

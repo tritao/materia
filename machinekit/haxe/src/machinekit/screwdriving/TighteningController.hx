@@ -10,7 +10,7 @@ class TighteningController extends MachineComponent {
   public function new(?programs:Array<Int>, controlInterface:TighteningControlInterface = DiscreteIO) {
     super("CUSTOM-TIGHTENING-CONTROLLER", "Tightening controller cabinet", "steel", true);
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
-      machinekit.component.Procurement.ProcurementCodec.choice("controlInterface", Std.string(controlInterface)),
+      machinekit.component.Procurement.ProcurementCodec.choice("controlInterface", '$controlInterface'),
       machinekit.component.Procurement.ProcurementCodec.requirement("inputVoltage", "V", null, null, 230),
       machinekit.component.Procurement.ProcurementCodec.requirement("programs", "1",
         programs == null ? 4 : programs.length)
@@ -47,7 +47,7 @@ class TighteningController extends MachineComponent {
     return machinekit.component.BomRevision.fingerprint([
       "TighteningController",
       materialSpec(),
-      Std.string(supply.controlInterface),
+      '${supply.controlInterface}',
       supply.programs.join(",")
     ].join("|"), 1);
   }

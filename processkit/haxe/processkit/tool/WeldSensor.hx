@@ -65,7 +65,7 @@ class WeldSensor {
       currentA: values[CURRENT],
       voltageV: values[VOLTAGE],
       touch: values[TOUCH] != 0.0,
-      fault: Std.int(values[FAULT]),
+      fault: values[FAULT].toInt(),
       powerW: values[POWER]
     };
   }
@@ -76,6 +76,6 @@ class WeldSensor {
     for (value in values) if (!Math.isFinite(value)) return false;
     return (values[ARC] == 0.0 || values[ARC] == 1.0)
       && (values[TOUCH] == 0.0 || values[TOUCH] == 1.0) && values[CURRENT] >= 0.0 && values[POWER] >= 0.0
-      && values[FAULT] == Std.int(values[FAULT]) && values[FAULT] >= 0.0 && values[FAULT] <= 3.0;
+      && values[FAULT] == values[FAULT].toInt() && values[FAULT] >= 0.0 && values[FAULT] <= 3.0;
   }
 }

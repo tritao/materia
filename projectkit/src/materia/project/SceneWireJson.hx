@@ -79,12 +79,12 @@ class SceneWireJson {
           throw "Scene wire field ID is not decimal";
         var value = Std.parseFloat(prefix);
         if (!Math.isFinite(value) || value < 1 || value > 2147483647.0) throw "Scene wire field ID is outside Int32";
-        return Std.int(value);
+        return value.toInt();
       case _:
         integer(raw);
         var value = switch raw {
           case Integer(v): v.toInt();
-          case Number(v): Std.int(v);
+          case Number(v): v.toInt();
           case _: 0;
         };
         if (value <= 0) throw "Scene wire field ID must be positive";

@@ -922,7 +922,7 @@ class MaterialHandlingAndSafetyTests {
     }) && skillRunner.activeSkill() == null && distance(dockEnd,
       dockStart) > 0.2 && distance(dockEnd,
       dockPose) <= 0.06,
-      'SkillRunner runs Dock and drives the forklift to its approach (status ${Std.string(dockStatus)}, pose ${dockEnd.x},${dockEnd.y})');
+      'SkillRunner runs Dock and drives the forklift to its approach (status ${dockStatus}, pose ${dockEnd.x},${dockEnd.y})');
 
     var pickStart = livePose();
     var pickPose = new Pose2(pickStart.x + 0.3, pickStart.y, pickStart.yaw);
@@ -1392,8 +1392,8 @@ class MaterialHandlingAndSafetyTests {
               } else for (targetIndex in 0...sourceTargets.length) {
                 var sourceTarget = sourceTargets[targetIndex];
                 var replayTarget = replayTargets[targetIndex];
-                if (sourceTarget.joint != replayTarget.joint || Std.string(sourceTarget.mode)
-                  != Std.string(replayTarget.mode) || Math.abs(sourceTarget.target - replayTarget.target) > 1e-9) {
+                if (sourceTarget.joint != replayTarget.joint || '${sourceTarget.mode}'
+                  != '${replayTarget.mode}' || Math.abs(sourceTarget.target - replayTarget.target) > 1e-9) {
                   forkliftCommandsMatch = false;
                   if (firstMismatch < 0) firstMismatch = commandIndex;
                 }
@@ -1412,7 +1412,7 @@ class MaterialHandlingAndSafetyTests {
     if (!forkliftCommandsMatch) {
       println('forklift command batches: live=${recording.commands.length}, replay=${generated.length}, first mismatch=$firstMismatch');
       var start = firstMismatch > 2 ? firstMismatch - 2 : 0;
-      var end = Std.int(Math.min(firstMismatch + 3, Math.max(recording.commands.length, generated.length)));
+      var end = Math.min(firstMismatch + 3, Math.max(recording.commands.length, generated.length)).toInt();
       for (commandIndex in start...end) {
         var liveCommand = commandIndex
           < recording.commands.length ? commandSummary(recording.commands[commandIndex]) : "<missing>";

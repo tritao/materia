@@ -47,7 +47,7 @@ class PassiveDynamicsReview {
       var harness = new SimulationHarness(test.dt, 1, SimulationSpace.MUJOCO);
       var samples:Array<Dynamic> = [], failure:Null<String> = null;
       var robot = harness.simulation.addRobot(blueprint);
-      var duration = 60.0, count = Std.int(duration / test.dt), stride = Std.int(0.1 / test.dt);
+      var duration = 60.0, count = (duration / test.dt).toInt(), stride = (0.1 / test.dt).toInt();
       try {
         for (step in 0...count) {
           harness.step();
@@ -65,7 +65,7 @@ class PassiveDynamicsReview {
             });
           }
         }
-      } catch (error:Dynamic) failure = Std.string(error);
+      } catch (error:Dynamic) failure = '$error';
       harness.dispose();
       var lateMaximum = 0.0, earlyMaximum = 0.0;
       for (sample in samples) {

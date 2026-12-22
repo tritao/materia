@@ -113,7 +113,7 @@ class FixtureExport {
       origin: new Vec3(face.origin.x, face.origin.y, face.origin.z), normal: new Vec3(face.normal.x,
         face.normal.y,
         face.normal.z)
-    }], [for (i in 0...Std.int(hull.length / 3)) new Vec3(hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2])], new Vec3(0,
+    }], [for (i in 0...(hull.length / 3).toInt()) new Vec3(hull[i * 3], hull[i * 3 + 1], hull[i * 3 + 2])], new Vec3(0,
       0,
       1), tool.spec.minimumPartWidth(),
       tool.spec.expectedPartWidth, tool.spec.maximumPartWidth(), tool.spec.fingerLength, new Vec3(1,
@@ -152,13 +152,13 @@ class FixtureExport {
     std.fs.Files.write(directory + "/trays.mtrg", trayBytes).unwrap();
     var production = TendingCyclePlan.bearingBlocks();
     var transfers = [for (request in production.transferRequests()) {
-      station: request.site == null ? Std.string(request.role) : TendingPoses.siteName(request.site),
+      station: request.site == null ? '${request.role}' : TendingPoses.siteName(request.site),
       tool: request.tool,
       fromTool: request.fromTool,
       fromPose: TendingPoses.name(request.from),
       toPose: TendingPoses.name(request.to),
-      door: Std.string(request.door),
-      role: Std.string(request.role)
+      door: '${request.door}',
+      role: '${request.role}'
     }];
     var mass = effector.massPropertiesAtMount();
     var centreZ = AssemblyFrames.transformPoint(AssemblyFrames.fromRotationMatrix(0, 0, 0,

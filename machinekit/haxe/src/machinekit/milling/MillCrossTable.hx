@@ -87,7 +87,7 @@ class MillCrossTable extends MachineComponent {
       tools.push(b.boxBetween(-1, 41, -43, 43, -1, 12));
       labels.push("nut bracket seat");
     }
-    var slots = Std.int((depth / 2 - 20) / 40);
+    var slots = ((depth / 2 - 20) / 40).toInt();
     for (slot in -slots...slots + 1) {
       var y = slot * 40.0;
       tools.push(b.boxBetween(-x - 1, x + 1, y - 5, y + 5, thickness - 8, thickness + 1));

@@ -30,8 +30,8 @@ class ScrewdriverSensor {
       angle: values[ScrewdriverContract.ANGLE],
       speed: values[ScrewdriverContract.SPEED],
       strokeMm: values[ScrewdriverContract.STROKE],
-      phase: Std.int(values[ScrewdriverContract.PHASE]),
-      result: Std.int(values[ScrewdriverContract.RESULT]),
+      phase: values[ScrewdriverContract.PHASE].toInt(),
+      result: values[ScrewdriverContract.RESULT].toInt(),
       vacuum: values[ScrewdriverContract.VACUUM] != 0
     };
   }

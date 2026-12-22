@@ -208,8 +208,8 @@ class ProgramTests extends MotionKitTestSupport {
       else check(plans.length == 1, "whole-path context fixture preserves its publication contract");
       if (mode == 3) check(scheduleCalls == 1, "whole-domain event scheduling retains its single timing call");
       var selected = mode == 6 ? plans.length - 1 : mode == 2 || mode == 4 ? 1 : 0;
-      var sources = [for (i in selected...Std.int(Math.min(plans.length,
-        selected + (mode == 2 || mode == 4 ? 3 : 1)))) plans[i].retain()];
+      var sources = [for (i in selected...Math.min(plans.length,
+        selected + (mode == 2 || mode == 4 ? 3 : 1)).toInt()) plans[i].retain()];
       var plan = sources[0];
       compiled.dispose();
       if (mode == 0) {
@@ -241,11 +241,11 @@ class ProgramTests extends MotionKitTestSupport {
             null,
             robotkit.execution.ExecutionPlanPurpose.Program,
             new robotkit.execution.PathClockPolicy(60, Trajectory.nanoseconds(plan.durationSeconds), 0.001));
-        } catch (error:Dynamic) refused = Std.string(error).indexOf("checked law") >= 0;
+        } catch (error:Dynamic) refused = '$error'.indexOf("checked law") >= 0;
         check(refused, "J7 publication refuses a forged jerkUnchecked flag");
       }
       var owned = plan.retainContext();
-      check(owned != null && Std.isOfType(owned, motionkit.robot.PathExecutionContext),
+      check(owned != null && (owned is motionkit.robot.PathExecutionContext),
         "certification retains flat path progress independently of producer retirement");
       var source:motionkit.robot.PathExecutionContext = cast owned;
       var held = Trajectory.nanoseconds(plan.durationSeconds * 0.25);
@@ -994,7 +994,7 @@ class ProgramTests extends MotionKitTestSupport {
       plan.copyAccelerationTolerances());
     var rejectedAtRuntime = false;
     try fixtureRobot.submit(robotkit.core.RobotCommand.ExecutionPlan(submission)) catch (error:Dynamic) {
-      if (Std.isOfType(error, RobotRuntimeError)) {
+      if ((error is RobotRuntimeError)) {
         var nativeError:RobotRuntimeError = cast error;
         rejectedAtRuntime = nativeError.status == RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE;
         if (!rejectedAtRuntime) throw error;
@@ -1559,7 +1559,7 @@ class ProgramTests extends MotionKitTestSupport {
     var branchError = "";
     try branchCompiler.compile(new MotionProgram([MotionOp.FollowPath(branchPath, "work", 0.1, [])]),
       [0.0, 0.0, 0.0, 0.0, 0.1, 0.0],
-      Int64.ofInt(400)) catch (error:Dynamic) branchError = Std.string(error);
+      Int64.ofInt(400)) catch (error:Dynamic) branchError = '$error';
     check(branchError.indexOf("op 0 IK discontinuity at path distance") >= 0,
       "a wrist-branch jump is rejected with its op and path distance");
 
@@ -1641,7 +1641,7 @@ class ProgramTests extends MotionKitTestSupport {
       0.05);
     var limitError = "";
     try boundedCompiler.compile(linearProgram,
-      [0.0, 0.0, 0.0, 0.0, 0.1, 0.0], Int64.ofInt(501)) catch (error:Dynamic) limitError = Std.string(error);
+      [0.0, 0.0, 0.0, 0.0, 0.1, 0.0], Int64.ofInt(501)) catch (error:Dynamic) limitError = '$error';
     check(limitError.indexOf("op 0 joint limit 0 at path distance") >= 0,
       "path joint-limit diagnostics identify the op, joint, and distance");
     var yaw = new Transform3(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(Math.PI / 4.0), Math.cos(Math.PI / 4.0));
@@ -1739,7 +1739,7 @@ class ProgramTests extends MotionKitTestSupport {
     if (same) for (index in 0...planned.length) {
       var expected = compiled.blocks[index].plans, actual = planned[index].plans;
       same = same && actual.length == expected.length
-        && Std.string(planned[index].barrier) == Std.string(compiled.blocks[index].barrier);
+        && '${planned[index].barrier}' == '${compiled.blocks[index].barrier}';
       if (same) for (plan in 0...actual.length) same = same
         && Math.abs(actual[plan].durationSeconds - expected[plan].durationSeconds) < 1e-12
         && Int64.compare(actual[plan].planId,

@@ -72,7 +72,7 @@ class MateRowsSmoke {
     var seed = new KinematicState(model);
     var solution = LevenbergMarquardt.solve(problem, seed, 200, 1e-3, 1e-8, 100, null, true);
     check(solution.converged(),
-      '$kind ${value == null ? "" : Std.string(value)} is satisfiable from a generic pose (${solution.status})');
+      '$kind ${value == null ? "" : ("" + value)} is satisfiable from a generic pose (${solution.status})');
     if (kind == AssemblyMateKind.Angle && value != null) {
       // The task reports the miss in radians, the opposite direction included.
       check(solution.tasks[0].orientationError <= 1e-8,

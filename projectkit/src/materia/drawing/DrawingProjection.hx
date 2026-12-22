@@ -150,7 +150,7 @@ private class DrawingOcclusionNode {
         var first = splitX ? a.centreX : a.centreY, second = splitX ? b.centreX : b.centreY;
         return first < second ? -1 : first > second ? 1 : 0;
       });
-      var middle = Std.int(values.length / 2);
+      var middle = (values.length / 2).toInt();
       left = new DrawingOcclusionNode(values.slice(0, middle));
       right = new DrawingOcclusionNode(values.slice(middle));
     }
@@ -221,7 +221,7 @@ class DrawingProjection {
     var sectionCoplanarTriangles:Array<Array<Point2>> = [];
     var sectionFaceEdges = new Map<String, Segment3>();
     var sectionFaceEdgeCounts = new Map<String, Int>();
-    for (offset in 0...Std.int(part.indexCount / 3)) {
+    for (offset in 0...(part.indexCount / 3).toInt()) {
       var base = offset * 12;
       var ia = part.indices.getInt32(base), ib = part.indices.getInt32(base + 4), ic = part.indices.getInt32(base + 8);
       if (ia < 0 || ib < 0 || ic < 0 || ia >= vertices.length || ib >= vertices.length
@@ -270,7 +270,7 @@ class DrawingProjection {
     }
     var occlusion = occlusionTriangles.length == 0 ? null : new DrawingOcclusionNode(occlusionTriangles);
     var edgeLines:Array<DrawingLine> = [];
-    var edgeCount = Std.int(edges.length / 48);
+    var edgeCount = (edges.length / 48).toInt();
     var depthEpsilon = Math.max(1e-7, unitScale * 1e-8);
     for (index in 0...edgeCount) {
       var offset = index * 48;
@@ -362,7 +362,7 @@ class DrawingProjection {
       }
     }
     var first = Math.fceil(minimum / SECTION_HATCH_SPACING_MM) * SECTION_HATCH_SPACING_MM;
-    var count = Std.int(Math.floor((maximum - first) / SECTION_HATCH_SPACING_MM)) + 1;
+    var count = Math.floor((maximum - first) / SECTION_HATCH_SPACING_MM) + 1;
     if (count
       > MAX_SECTION_HATCH_LINES) throw 'Section view needs $count hatch lines; the limit is $MAX_SECTION_HATCH_LINES';
     for (lineIndex in 0...count) {
@@ -447,7 +447,7 @@ class DrawingProjection {
     end:Float}>, hits:Array<Float>, offset:Float):Void {
     if (hits.length % 2
       != 0) throw 'Section boundary is open or ambiguous at hatch offset ${offset} mm (${hits.join(", ")})';
-    for (index in 0...Std.int(hits.length / 2)) if (hits[index * 2 + 1] - hits[index * 2] > 1e-7) intervals.push({
+    for (index in 0...(hits.length / 2).toInt()) if (hits[index * 2 + 1] - hits[index * 2] > 1e-7) intervals.push({
       start: hits[index * 2],
       end: hits[index * 2 + 1]
     });
@@ -748,7 +748,7 @@ class DrawingProjection {
       epsilon:Float):Void {
     var start = full ? 0 : Math.PI / 4, finish = full ? 2 * Math.PI : start + 1.5 * Math.PI;
     var previous:Null<Point3> = null;
-    var segments = full ? THREAD_CIRCLE_SEGMENTS : Std.int(THREAD_CIRCLE_SEGMENTS * 0.75);
+    var segments = full ? THREAD_CIRCLE_SEGMENTS : (THREAD_CIRCLE_SEGMENTS * 0.75).toInt();
     for (step in 0...segments + 1) {
       var angle = start + (finish - start) * step / segments;
       var current = add(centre, add(scale(axisX, radius * Math.cos(angle)), scale(axisY, radius * Math.sin(angle))));
@@ -864,8 +864,9 @@ class DrawingProjection {
     return std.Comparison.compare(first, second) <= 0 ? first + "|" + second : second + "|" + first;
   }
 
-  static function pointKey(value:Point3):String return Std.string(Math.round(value.x
-    * 1e9)) + "," + Std.string(Math.round(value.y * 1e9)) + "," + Std.string(Math.round(value.z * 1e9));
+  static function pointKey(value:Point3):String return '${Math.round(value.x
+    * 1e9)}' + ","
+    + '${Math.round(value.y * 1e9)}' + "," + '${Math.round(value.z * 1e9)}';
 
   static function point(values:Array<Float>, label:String):Point3 {
     if (values == null || values.length != 3) throw '$label must contain three coordinates';
@@ -895,5 +896,5 @@ class DrawingProjection {
   };
   static function lerp(a:Point3, b:Point3, t:Float):Point3 return add(a, scale(sub(b, a), t));
   static function distanceSquared(a:Point3, b:Point3):Float return dot(sub(a, b), sub(a, b));
-  static function fmt(value:Float):String return Std.string(Math.round(value * 1000) / 1000);
+  static function fmt(value:Float):String return '${Math.round(value * 1000) / 1000}';
 }

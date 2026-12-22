@@ -52,7 +52,7 @@ class WeaveProfile {
   /** Interior cycle joins, in global seam coordinates. */
   public function breaks(from:Float, to:Float):Array<Float> {
     var result:Array<Float> = [];
-    var cycle = Std.int(Math.floor(from / period));
+    var cycle = Math.floor(from / period);
     while (cycle * period < to) {
       for (local in [0.0, rise, rise + hold, rise + hold + fall]) {
         var at = cycle * period + local;

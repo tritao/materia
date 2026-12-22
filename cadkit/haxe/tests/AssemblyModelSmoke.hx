@@ -104,7 +104,7 @@ class AssemblyModelSmoke {
     try {
       action();
     } catch (error:Dynamic) {
-      if (Std.string(error).indexOf(fragment) >= 0) return;
+      if ('$error'.indexOf(fragment) >= 0) return;
       throw error;
     }
     throw 'Expected error containing "$fragment"';

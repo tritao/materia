@@ -111,7 +111,7 @@ class InsertHoles {
   public static function records(text:String):Array<InsertHole> {
     var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     materia.casting.CastingFeatureCodec.fields(raw, ["version", "holes"]);
-    if (raw.version != 5 || !Std.isOfType(raw.holes, Array)) throw "Unsupported insert hole recipe";
+    if (raw.version != 5 || !(raw.holes is Array)) throw "Unsupported insert hole recipe";
     var holes:Array<Dynamic> = cast raw.holes;
     return InsertHoleCodec.snapshot(cast holes);
   }

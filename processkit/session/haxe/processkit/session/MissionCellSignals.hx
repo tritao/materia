@@ -81,6 +81,6 @@ class MissionCellSignals {
       case Digital(on): on;
       case _: false;
     };
-    return {alarm: RobotInterfaceClient.alarmFor(alarm, partPresent), name: Std.string(alarm)};
+    return {alarm: RobotInterfaceClient.alarmFor(alarm, partPresent), name: '$alarm'};
   }
 }

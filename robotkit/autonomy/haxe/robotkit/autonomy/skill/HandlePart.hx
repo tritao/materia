@@ -97,7 +97,7 @@ class HandlePart implements Skill {
         requested == null ? null : base_T_map.rotation().multiply(requested()),
         approach == null ? null : base_T_map.rotation().rotate(approach()).normalized());
     } catch (error:Dynamic) {
-      lifecycle.fail(Std.string(error));
+      lifecycle.fail('$error');
     }
   }
 
@@ -117,7 +117,7 @@ class HandlePart implements Skill {
         }
       }
     } catch (error:Dynamic) {
-      fail(Std.string(error));
+      fail('$error');
     }
     return lifecycle.status();
   }

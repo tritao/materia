@@ -354,7 +354,7 @@ class ToolingCodec {
       anchorage: Reflect.field(raw, "anchorage"),
       interfaces: Reflect.field(raw, "interfaces")
     }) catch (error:Dynamic) throw "Invalid insert " + string(raw,
-      "id") + ": " + Std.string(error);
+      "id") + ": " + '$error';
     var body = source.body;
     var material = materia.casting.InsertMaterial.InsertMaterials.snapshot(Reflect.field(raw, "material"));
     switch source.origin {
@@ -673,15 +673,15 @@ class ToolingCodec {
   }
 
   static function object(raw:Dynamic, fields:Array<String>, label:String):Void {
-    if (raw == null || !Reflect.isObject(raw) || Std.isOfType(raw,
-      Array) || Std.isOfType(raw, String)) throw 'Expected tooling object: $label';
+    if (raw == null || !Reflect.isObject(raw) || (raw is Array)
+      || (raw is String)) throw 'Expected tooling object: $label';
     for (key in Reflect.fields(raw)) if (fields.indexOf(key) < 0) throw 'Unknown $label field: $key';
     for (key in fields) if (!Reflect.hasField(raw, key)) throw 'Missing $label field: $key';
   }
 
   static function array(raw:Dynamic, key:String, limit:Int = MAX_RECORDS):Array<Dynamic> {
     var value:Dynamic = Reflect.field(raw, key);
-    if (!Std.isOfType(value, Array)) throw 'Expected tooling array: $key';
+    if (!(value is Array)) throw 'Expected tooling array: $key';
     var result:Array<Dynamic> = cast value;
     if (result.length > limit) throw 'Too many tooling records: $key';
     return result;
@@ -689,7 +689,7 @@ class ToolingCodec {
 
   static function string(raw:Dynamic, key:String):String {
     var value:Dynamic = Reflect.field(raw, key);
-    if (!Std.isOfType(value, String)) throw 'Expected tooling text: $key';
+    if (!(value is String)) throw 'Expected tooling text: $key';
     var result:String = cast value;
     if (result.trim().length == 0
       || result.length > 2048 || AssemblyCodec.containsNul(result)) throw 'Invalid tooling text: $key';
@@ -703,15 +703,14 @@ class ToolingCodec {
 
   static function number(raw:Dynamic, key:String):Float {
     var value:Dynamic = Reflect.field(raw, key);
-    if ((!Std.isOfType(value,
-      Float) && !Std.isOfType(value, Int)) || !Math.isFinite(value)) throw 'Expected finite tooling number: $key';
+    if ((!(value is Float) && !(value is Int)) || !Math.isFinite(value)) throw 'Expected finite tooling number: $key';
     return value;
   }
 
   static function integer(raw:Dynamic, key:String):Int {
     var n = number(raw, key);
     if (n < 0 || n > 2147483647 || n != Math.floor(n)) throw 'Expected tooling integer: $key';
-    return Std.int(n);
+    return n.toInt();
   }
 
   static function revision(raw:Dynamic):Int {
@@ -803,51 +802,50 @@ class ToolingCodec {
 
   /** `value` as plain JSON data: each tooling type as its record, arrays and objects through their items. */
   public static function record(value:Dynamic):Dynamic {
-    if (Std.isOfType(value, materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit))
+    if ((value is materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit))
       return record(materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(cast value));
-    if (Std.isOfType(value,
-      materia.casting.CastingInput)) return record(materia.casting.CastingInput.CastingInputs.record(cast value));
-    if (Std.isOfType(value, materia.casting.CastingInput
-      .CastingTextInput)) return record(materia.casting.CastingInput.CastingInputs.textRecord(cast value));
-    if (Std.isOfType(value, materia.tooling.casting.FormerConstruction
-      .FormerBuild)) return record(materia.tooling.casting.FormerConstruction.buildRecord(cast value));
-    if (Std.isOfType(value, materia.casting.CastingRegion))
+    if ((value is materia.casting.CastingInput))
+      return record(materia.casting.CastingInput.CastingInputs.record(cast value));
+    if ((value is materia.casting.CastingInput.CastingTextInput))
+      return record(materia.casting.CastingInput.CastingInputs.textRecord(cast value));
+    if ((value is materia.tooling.casting.FormerConstruction.FormerBuild))
+      return record(materia.tooling.casting.FormerConstruction.buildRecord(cast value));
+    if ((value is materia.casting.CastingRegion))
       return record(materia.casting.CastingRegion.CastingRegionCodec.record(cast value));
-    if (Std.isOfType(value, materia.tooling.process.FillAnalysis.FillPocketGeometry))
+    if ((value is materia.tooling.process.FillAnalysis.FillPocketGeometry))
       return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.pocket(cast value));
-    if (Std.isOfType(value, materia.tooling.process.FillAnalysis.FillOpeningGeometry))
+    if ((value is materia.tooling.process.FillAnalysis.FillOpeningGeometry))
       return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.opening(cast value));
-    if (Std.isOfType(value, materia.casting.InsertManufacturing.InsertBlank))
+    if ((value is materia.casting.InsertManufacturing.InsertBlank))
       return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.blankRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InsertManufacturing.InsertInspection))
+    if ((value is materia.casting.InsertManufacturing.InsertInspection))
       return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.inspectionRecord(cast value));
-    if (Std.isOfType(value, materia.casting.CastingInterfaceContext.InterfaceContextSource))
+    if ((value is materia.casting.CastingInterfaceContext.InterfaceContextSource))
       return record(materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InterfaceRelationship.InterfaceMember))
+    if ((value is materia.casting.InterfaceRelationship.InterfaceMember))
       return record(materia.casting.InterfaceRelationship.InterfaceRelationships.memberRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InterfaceRelationship.InterfaceRelationshipKind))
+    if ((value is materia.casting.InterfaceRelationship.InterfaceRelationshipKind))
       return record(materia.casting.InterfaceRelationship.InterfaceRelationships.kindRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InterfaceRelationship.RelationshipTolerance))
+    if ((value is materia.casting.InterfaceRelationship.RelationshipTolerance))
       return record(materia.casting.InterfaceRelationship.InterfaceRelationships.toleranceRecord(cast value));
-    if (Std.isOfType(value, materia.casting.FoundationDatumScheme.DatumReference))
+    if ((value is materia.casting.FoundationDatumScheme.DatumReference))
       return record(materia.casting.FoundationDatumScheme.FoundationDatums.referenceRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InterfaceRequirement.PrecisionGeometry))
+    if ((value is materia.casting.InterfaceRequirement.PrecisionGeometry))
       return record(materia.casting.InterfaceRequirement.InterfaceRequirements.geometryRecord(cast value));
-    if (Std.isOfType(value, materia.casting.InsertSpec.InsertBody))
+    if ((value is materia.casting.InsertSpec.InsertBody))
       return record(materia.casting.InsertSpec.InsertBodyCodec.record(cast value));
-    if (Std.isOfType(value, materia.casting.CastingFeature
-      .CastingGeometrySolid)) return record(materia.casting.CastingFeature.CastingGeometrySolids.record(cast value));
-    if (Std.isOfType(value, materia.casting.InsertAnchorage.InsertAnchorLock))
+    if ((value is materia.casting.CastingFeature.CastingGeometrySolid))
+      return record(materia.casting.CastingFeature.CastingGeometrySolids.record(cast value));
+    if ((value is materia.casting.InsertAnchorage.InsertAnchorLock))
       return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.lockingRecord(cast value));
-    if (Std.isOfType(value, materia.casting
-      .InsertAnchorage)) return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(cast value));
-    if (Std.isOfType(value, materia.casting.InsertOrigin))
+    if ((value is materia.casting.InsertAnchorage))
+      return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(cast value));
+    if ((value is materia.casting.InsertOrigin))
       return record(materia.casting.InsertOrigin.InsertOriginCodec.record(cast value));
-    if (Std.isOfType(value,
-      CastingSolid)) return record(materia.casting.CastingSolid.CastingSolidCodec.record(cast value));
-    if (value == null || Std.isOfType(value, String) || Std.isOfType(value, Bool) || Std.isOfType(value, Float))
+    if ((value is CastingSolid)) return record(materia.casting.CastingSolid.CastingSolidCodec.record(cast value));
+    if (value == null || (value is String) || (value is Bool) || (value is Float))
       return value;
-    if (Std.isOfType(value, Array)) return [for (item in (cast value:Array<Dynamic>)) record(item)];
+    if ((value is Array)) return [for (item in (cast value:Array<Dynamic>)) record(item)];
     var result:Dynamic = {};
     for (key in Reflect.fields(value)) Reflect.setField(result, key, record(Reflect.field(value, key)));
     return result;

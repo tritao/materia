@@ -230,7 +230,7 @@ class FrameAssembly {
   /** What `geometry(name)` builds, recorded in `b`: the member's profile, its mitres, placed, then its copes. */
   public function recordMember(b:cadkit.parametric.recording.DocumentBuilder, name:String):cadkit.parametric.Feature {
     var m = find(name), at = placement(m);
-    if (!Std.isOfType(m.profile, RecordedProfile)) throw 'Member "$name" has a profile a recording cannot extrude';
+    if (!(m.profile is RecordedProfile)) throw 'Member "$name" has a profile a recording cannot extrude';
     var profile:RecordedProfile = cast m.profile;
     var body = profile.record(b, at.length + at.startExtension + at.endExtension);
     for (atStart in [true, false]) switch atStart ? m.startCut : m.endCut {

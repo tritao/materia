@@ -478,7 +478,7 @@ class MissionHandling {
       }
     ];
     var hull:Array<Vec3> = [];
-    for (index in 0...Std.int(vertices.length / 3)) hull.push(new Vec3(vertices[index * 3] * millimetresPerUnit,
+    for (index in 0...(vertices.length / 3).toInt()) hull.push(new Vec3(vertices[index * 3] * millimetresPerUnit,
       vertices[index * 3 + 1] * millimetresPerUnit,
       vertices[index * 3 + 2] * millimetresPerUnit));
     var connector = connectorFrame(at);
@@ -599,7 +599,7 @@ class MissionHandling {
     var minimum = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var maximum = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
     for (piece in assemblyParts.get("project:" + occurrence).pieces)
-      for (index in 0...Std.int(piece.length / 3)) for (axis in 0...3) {
+      for (index in 0...(piece.length / 3).toInt()) for (axis in 0...3) {
         minimum[axis] = Math.min(minimum[axis], piece[3 * index + axis]);
         maximum[axis] = Math.max(maximum[axis], piece[3 * index + axis]);
       }

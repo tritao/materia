@@ -128,14 +128,14 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
         ComponentRecipeSupport.flag("wristStator", false),
         ComponentRecipeSupport.flag("wristRotor", false)
       ],
-      v -> new CobotJoint(Std.int(v.number("size")),
+      v -> new CobotJoint(v.number("size").toInt(),
       v.number("speedDegrees"),
       v.number("inputPilotDepth"),
       v.boolean("wristStator"),
       v.boolean("wristRotor")))
-      .numbered(v -> 'COBOT-ASSUMED-S${Std.int(v.number("size"))}-${machinekit.component.Dimension.format(v.number("speedDegrees"))}DPS-P${machinekit.component.Dimension.format(v.number("inputPilotDepth"))}-${v.boolean("wristStator") ? "S" : "N"}${v.boolean("wristRotor") ? "R" : "N"}')
+      .numbered(v -> 'COBOT-ASSUMED-S${v.number("size").toInt()}-${machinekit.component.Dimension.format(v.number("speedDegrees"))}DPS-P${machinekit.component.Dimension.format(v.number("inputPilotDepth"))}-${v.boolean("wristStator") ? "S" : "N"}${v.boolean("wristRotor") ? "R" : "N"}')
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
-        var index = Std.int(v.number("size"));
+        var index = v.number("size").toInt();
         if (index < 0 || index > 4) throw "Invalid cobot module size";
         var torque = [12.0, 28, 56, 150, 330][index];
         return [

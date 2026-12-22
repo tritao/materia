@@ -19,7 +19,7 @@ class CouplingFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<CouplingFacet> {
-    for (facet in component.facets()) if (Std.isOfType(facet, CouplingFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is CouplingFacet)) return cast facet;
     return null;
   }
 }

@@ -60,7 +60,7 @@ class FoundationJointSourceCodec {
       };
       var owners:Map<String, Bool> = [];
       for (value in bounded(row, "insertMembers")) {
-        if (!Std.isOfType(value, String)) throw "Invalid foundation joint insert owner";
+        if (!(value is String)) throw "Invalid foundation joint insert owner";
         var id:String = cast value;
         C.referencePath(id);
         if (owners.exists(id)) throw "Duplicate foundation joint insert owner: " + id;
@@ -125,7 +125,7 @@ class FoundationJointSourceCodec {
     };
   }
   public static function occurrences(raw:Dynamic):Array<FoundationJointOccurrence> {
-    if (!Std.isOfType(raw, Array)) throw "Invalid foundation joint occurrence list";
+    if (!(raw is Array)) throw "Invalid foundation joint occurrence list";
     var rows:Array<Dynamic> = cast raw;
     if (rows.length > 256) throw "Too many foundation joint occurrences";
     var result:Array<FoundationJointOccurrence> = [], seen:Map<String, Bool> = [];

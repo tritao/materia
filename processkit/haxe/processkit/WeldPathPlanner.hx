@@ -243,7 +243,7 @@ class WeldPathPlanner {
       var label = names.length == 0 ? "the weld" : 'the weld of ${names.join(", ")}';
       // Keep both kinds of failure visible; a large number of collisions must not hide the reach failures.
       var all:Array<String> = [];
-      for (index in 0...Std.int(Math.max(collisions.length, unreachable.length))) {
+      for (index in 0...Math.max(collisions.length, unreachable.length).toInt()) {
         if (index < collisions.length) all.push(collisions[index]);
         if (index < unreachable.length) all.push(unreachable[index]);
       }
@@ -362,7 +362,7 @@ class WeldPathPlanner {
       var interval = AIR_STEP / speed;
       if (clearance != null) for (block in compiled.blocks) for (index in 0...block.plans.length) {
         var trajectory = block.plans[index];
-        var samples = Std.int(Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)));
+        var samples = Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)).toInt();
         for (sample in 0...samples + 1) {
           var q = trajectory.evaluate(trajectory.durationSeconds * sample / samples).positions;
           var tip = solver.forward(q);
@@ -572,7 +572,7 @@ class WeldPathPlanner {
       style:Int,
       into:Array<Step>,
       skipFirst:Bool):Void {
-    var steps = Std.int(Math.max(1.0, Math.ceil(to.sub(from).norm() / STEP)));
+    var steps = Math.max(1.0, Math.ceil(to.sub(from).norm() / STEP)).toInt();
     for (step in (skipFirst ? 1 : 0)...steps + 1) {
       var fraction = step / steps;
       var at = from.add(to.sub(from).scale(fraction));
@@ -585,7 +585,7 @@ class WeldPathPlanner {
 
   /** The poses along a straight stretch, the orientation turning from one end's to the other's. */
   function line(from:Vec3, fromRotation:Quat, to:Vec3, toRotation:Quat, into:Array<Step>, skipFirst:Bool):Void {
-    var steps = Std.int(Math.max(1.0, Math.ceil(to.sub(from).norm() / STEP)));
+    var steps = Math.max(1.0, Math.ceil(to.sub(from).norm() / STEP)).toInt();
     for (step in (skipFirst ? 1 : 0)...steps + 1) {
       var fraction = step / steps;
       var at = from.add(to.sub(from).scale(fraction));

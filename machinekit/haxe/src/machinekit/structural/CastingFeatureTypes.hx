@@ -189,7 +189,8 @@ private class CavityCodec extends CastingCodec {
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var body = Std.downcast(context.feature(Std.int(context.number(data, "body"))), CastingBodyFeature);
+    var body = (cast CastingBodyFeature:Class<CastingBodyFeature>)
+      .downcast(context.feature(context.number(data, "body").toInt()));
     if (body == null) throw new ParametricError("a casting cavity's body must be a casting body");
     return new CastingCavityFeature(body, context.string(data, "feature"));
   }

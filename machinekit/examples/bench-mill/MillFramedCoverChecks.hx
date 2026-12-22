@@ -53,8 +53,8 @@ class MillFramedCoverChecks {
     for (row in restored.components()) byId.set(row.id, row.component);
     var checked = 0;
     for (row in mill.components()) if (row.id.startsWith("xyStage/cover")
-      && (Std.isOfType(row.component, machinekit.cover.WayCoverMount)
-      || Std.isOfType(row.component, machinekit.milling.MillCoverOutrigger))) {
+      && ((row.component is machinekit.cover.WayCoverMount)
+      || (row.component is machinekit.milling.MillCoverOutrigger))) {
       var other = byId.get(row.id);
       if (other == null) throw "Saved assembly omitted " + row.id;
       check(row.component.bom.fingerprint == other.bom.fingerprint, "saved mount retains its BOM revision");

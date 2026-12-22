@@ -14,7 +14,7 @@ class JointRoute {
     while (index > 0) {
       fraction /= base;
       value += fraction * (index % base);
-      index = Std.int(index / base);
+      index = (index / base).toInt();
     }
     return value;
   }
@@ -76,7 +76,7 @@ class JointRoute {
       var forward = iteration % 2 == 0;
       var tree = forward ? starts : goals, other = forward ? goals : starts;
       // Both trees see the complete low-discrepancy sequence; parity must not partition base-two samples.
-      var sampleIndex = Std.int(iteration / 2) + 1;
+      var sampleIndex = (iteration / 2).toInt() + 1;
       var sample = [for (i in 0...from.length) lower[i] + spans[i] * halton(sampleIndex, PRIMES[i])];
       var parent = nearest(tree, sample, spans);
       var length = distance(tree[parent].q, sample, spans);

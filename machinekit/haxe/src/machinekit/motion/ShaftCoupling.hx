@@ -100,8 +100,8 @@ class ShaftCoupling extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return Std.isExactType(this,
-    ShaftCoupling) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return (cast ShaftCoupling:Class<ShaftCoupling>)
+    .isExactInstance(this) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setNumber("boreA",
