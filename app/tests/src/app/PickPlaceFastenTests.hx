@@ -40,7 +40,11 @@ import robotkit.world.RobotWorld;
 
   static function matrixCase(stage:String, backend:Int):ProjectSourceCase {
     var name = backend == ApplicationSimulation.MUJOCO ? "mujoco" : "deterministic";
-    return ProjectSourceCase.suite('screwdriver-pick-place-$stage-$name', root -> runSelected(root, stage, backend));
+    return ProjectSourceCase.suite('screwdriver-pick-place-$stage-$name',
+      nativekit.sim.SimulationRequirement.AtLeast(backend == ApplicationSimulation.MUJOCO
+      ? nativekit.sim.SimulationFidelity.Physical : nativekit.sim.SimulationFidelity.Test,
+      false),
+      root -> runSelected(root, stage, backend));
   }
 
   static function runSelected(root:String, selected:Null<String>, ?backendOverride:Int):Void {

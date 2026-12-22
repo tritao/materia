@@ -12,6 +12,7 @@ class AppTests {
 
   static function main():Int {
     var everything = Shards.run([
+      {name: "CncStartAdmissionTests", run: () -> checkExit("CncStartAdmissionTests", CncStartAdmissionTests.main)},
       {name: "ObjectNameTests", run: ObjectNameTests.main},
       {name: "ProjectProcessTests", run: ProjectProcessTests.run},
       {name: "SceneVisibilityTests", run: SceneVisibilityTests.run},
@@ -61,6 +62,12 @@ class AppTests {
         run: () -> checkExit("WorkspaceSaveWorkerTests", WorkspaceSaveWorkerTests.main)
       },
       {name: "SceneEditingTests", run: () -> checkExit("SceneEditingTests", SceneEditingTests.main)},
+      {
+        name: "KinematicReplayGeometryTests",
+        run: () -> checkExit("KinematicReplayGeometryTests", app.KinematicReplayGeometryTests.main)
+      },
+      {name: "IdealContactAcceptanceTests", run: app.IdealContactAcceptanceTests.run},
+      {name: "FidelityPreviewTests", run: FidelityPreviewTests.run},
       {name: "ExtrusionLibraryTests", run: () -> checkExit("ExtrusionLibraryTests", ExtrusionLibraryTests.main)},
       {name: "CameraClipRangeTests", run: () -> checkExit("CameraClipRangeTests", CameraClipRangeTests.main)},
       {name: "StockSimulationTests", run: () -> checkExit("StockSimulationTests", StockSimulationTests.main)},

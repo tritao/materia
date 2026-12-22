@@ -199,6 +199,30 @@ class ManipulatorProjectTests {
     }
   }
 
+  /** Cartesian displacement of the new stepper holds up to their holding torque, plus one emitted step (RF13b).
+   * K_rotor = holdingTorque * fullSteps / 4, hence the holding-torque angle is 4 / fullSteps radians.
+   * Parallel motors share an axis: its worst displacement is bounded by the largest motor displacement through its
+   * transmission. Independent Cartesian axes combine in quadrature. The separate placement and no-stall checks remain.
+   */
+  static function stepperHoldDisplacement(model:robotkit.model.RobotModel):Float {
+    var squared = 0.0;
+    for (load in robotkit.model.DriveLoads.basic(model)) if (load.sliding) {
+      var error = 0.0;
+      for (motor in load.motors) {
+        var drive = motor.actuator.drive;
+        var stepper = drive == null ? null : drive.stepper();
+        if (stepper == null || !stepper.hasTorqueData()) continue;
+        var microsteps = motor.actuator.microsteps;
+        if (microsteps == null || microsteps <= 0) throw "A stepper hold bound needs the driver microsteps";
+        var phase = 4.0 / stepper.fullStepsPerRevolution;
+        var step = 2.0 * Math.PI / (stepper.fullStepsPerRevolution * microsteps);
+        error = Math.max(error, (phase + step) / Math.abs(motor.ratio));
+      }
+      squared += error * error;
+    }
+    return Math.sqrt(squared);
+  }
+
   /** Runs the actual Cartesian picker mission and measures its placement and drive budget. */
   public static function checkGantryPicker(root:String,
       yaw:Bool = false, paced:Bool = false, startup:Null<String> = null):Void {
@@ -233,6 +257,7 @@ class ManipulatorProjectTests {
       var toolLink = toolKinematics.link;
       var motion = initialHandling.motion;
       var model = mission.robot.model;
+      var holdDisplacement = stepperHoldDisplacement(model);
       check(motion.compiler.solver.jointCount() == (yaw ? 4 : 3), "picker plans XYZ and its selected C head");
       var restoredModel = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
       for (contact in model.switches) if (contact.role == "home") {
@@ -339,7 +364,8 @@ class ManipulatorProjectTests {
           // fixed root reports it against the carton, and a held carton reports
           // the same support as a payload load on its carrying link.
           var supported = false;
-          var supportDepth = currentHandling.pressDepth + 0.002;
+          // Reserve open-loop holding displacement in addition to the contact compliance.
+          var supportDepth = currentHandling.pressDepth + 0.002 + holdDisplacement;
           var carton = contact.carriedObject != 0 ? contact.carriedObject : contact.linkIndex == 0
             && contact.otherKind == robotkit.runtime.RobotContactOtherKind.Object ? contact.otherObject : 0;
           var onFixedRoot = contact.carriedObject == 0
@@ -475,6 +501,21 @@ class ManipulatorProjectTests {
     }
   }
 
+  /** Use exactly the same mounted tool frame as execution, without a device world. */
+  static function analyticTool(generated:GeneratedAssemblyScene):robotkit.manipulation.Manipulator {
+    var tools = generated.robotTools;
+    if (tools == null || tools.length != 1) throw "Analytic fixture requires one authored tool";
+    var definition = generated.assemblyDefinition, physical = generated.physical;
+    if (definition == null || physical == null) throw "Analytic fixture requires assembly definition and physical data";
+    var converted = AssemblySimulationBridge.toRobotModel(definition, physical, generated.assemblyState);
+    var frame = AssemblyRobotBuilder.mountModelFrame(converted,
+      definition,
+      physical.metresPerUnit,
+      "analytic mounted TCP",
+      tools[0].contact);
+    return new robotkit.manipulation.Manipulator(converted.model, converted.model.links[0].id, frame.id);
+  }
+
   public static function checkCartesianAnalyticExamples(root:String):Void {
     for (fixture in [
       {example: "gantry-picker", file: "materia.project.toml"},
@@ -484,72 +525,48 @@ class ManipulatorProjectTests {
       var manifest = std.fs.Files.canonical(root + "/machinekit/examples/" + fixture.example + "/"
         + fixture.file).unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
-      var session = new ProjectDocumentSession(null, false);
-      session.openGeneratedProject(generated, manifest);
-      var simulation = new ApplicationSimulation(new RobotWorld());
-      try {
-        check(simulation.rebuild(session.sensors, session.scene, session),
-          "analytic gantry model builds: " + simulation.error);
-        var mission = processkit.session.MissionSessionProvider.player(simulation);
-        if (mission == null) throw "analytic gantry has no mission group";
-        var motion:motionkit.robot.ManipulatorMotion;
-        if (fixture.example == "gantry-welder") {
-          var welding = mission.welding;
-          if (welding == null) throw "analytic welder has no welding group";
-          motion = cast(welding.runner, processkit.WeldingPlanRunner).motion;
-        } else {
-          var handling = handlingRunner(mission, singleHandlingChannel(mission));
-          motion = handling.motion;
+      var group = analyticTool(generated);
+      var numeric = new motionkit.robot.ManipulatorKinematics(group);
+      var analytic:motionkit.robot.AnalyticIk = new motionkit.robot.CartesianAnalyticIk(group);
+      var sampler = new motionkit.robot.CartesianCandidateSampler(group);
+      var before = group.numericSolveCount();
+      for (sample in 0...100) {
+        var q = [for (joint in 0...analytic.jointCount()) {
+          var bounds = group.group.limitsOf(joint);
+          var fraction = 0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875);
+          bounds.lower + fraction * (bounds.upper - bounds.lower);
+        }];
+        var target = numeric.forward(q);
+        if (sample % 10 == 0) {
+          var axis = group.tcpPose(q).transformVectorVec(new spatialkit.Vec3(0, 0, 1)).toArray();
+          for (policy in [
+            motionkit.path.OrientationPolicy.Fixed,
+            motionkit.path.OrientationPolicy.FreeAboutTool,
+            motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(axis), 0.1)
+          ]) checkNativeCandidateSet(numeric,
+            target,
+            q,
+            policy,
+            sampler.sample(target, q, policy, 4, 1, 4));
         }
-        var numeric:motionkit.robot.ManipulatorKinematics = cast motion.compiler.solver;
-        var group = numeric.manipulator;
-        var analytic:motionkit.robot.AnalyticIk = new motionkit.robot.CartesianAnalyticIk(group);
-        var sampler = new motionkit.robot.CartesianCandidateSampler(group);
-        var before = group.numericSolveCount();
-        for (sample in 0...100) {
-          var q = [for (joint in 0...analytic.jointCount()) {
-            var bounds = group.group.limitsOf(joint);
-            var fraction = 0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875);
-            bounds.lower + fraction * (bounds.upper - bounds.lower);
-          }];
-          var target = numeric.forward(q);
-          if (sample % 10 == 0) {
-            var axis = group.tcpPose(q).transformVectorVec(new spatialkit.Vec3(0, 0, 1)).toArray();
-            for (policy in [
-              motionkit.path.OrientationPolicy.Fixed,
-              motionkit.path.OrientationPolicy.FreeAboutTool,
-              motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(axis), 0.1)
-            ]) checkNativeCandidateSet(numeric,
-              target,
-              q,
-              policy,
-              sampler.sample(target, q, policy, 4, 1, 4));
-          }
 
-          for (freedom in [motionkit.path.OrientationPolicy.Fixed, motionkit.path.OrientationPolicy.FreeAboutTool]) {
-            var original = false;
-            for (answer in analytic.branches(target, q, freedom)) {
-              var same = true;
-              for (joint in 0...q.length) same = same && Math.abs(answer.q[joint] - q[joint]) < 1e-6;
-              original = original || same;
-              var actual = numeric.forward(answer.q);
-              check(motionkit.path.PoseMath.distance(actual, target) < 1e-6,
-                "authored gantry branch preserves the mounted TCP position");
-              check(motionkit.robot.ToolFreedom.orientationError(actual, target, freedom) < 1e-6,
-                "authored gantry branch preserves the permitted tool orientation");
-            }
-            check(original, "authored gantry analytic branches contain the original configuration");
+        for (freedom in [motionkit.path.OrientationPolicy.Fixed, motionkit.path.OrientationPolicy.FreeAboutTool]) {
+          var original = false;
+          for (answer in analytic.branches(target, q, freedom)) {
+            var same = true;
+            for (joint in 0...q.length) same = same && Math.abs(answer.q[joint] - q[joint]) < 1e-6;
+            original = original || same;
+            var actual = numeric.forward(answer.q);
+            check(motionkit.path.PoseMath.distance(actual, target) < 1e-6,
+              "authored gantry branch preserves the mounted TCP position");
+            check(motionkit.robot.ToolFreedom.orientationError(actual, target, freedom) < 1e-6,
+              "authored gantry branch preserves the permitted tool orientation");
           }
+          check(original, "authored gantry analytic branches contain the original configuration");
         }
-        check(group.numericSolveCount() == before, "Cartesian analytic branches use no numeric pose solves");
-        println('Authored ${fixture.example}/${fixture.file}: ${analytic.family()} 200 round trips and 30 combined native sets passed');
-      } catch (error:Dynamic) {
-        simulation.dispose();
-        session.dispose();
-        throw error;
       }
-      simulation.dispose();
-      session.dispose();
+      check(group.numericSolveCount() == before, "Cartesian analytic branches use no numeric pose solves");
+      println('Authored ${fixture.example}/${fixture.file}: ${analytic.family()} 200 round trips and 30 combined native sets passed');
     }
   }
 
@@ -559,71 +576,60 @@ class ManipulatorProjectTests {
       var filename = size == 850 ? "materia.project.toml" : 'materia.reach$size.project.toml';
       var manifest = std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/" + filename).unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
-      var session = new ProjectDocumentSession(null, false);
-      session.openGeneratedProject(generated, manifest);
-      var simulation = new ApplicationSimulation(new RobotWorld());
-      try {
-        check(simulation.rebuild(session.sensors,
-          session.scene, session), "analytic cobot builds: " + simulation.error);
-        var mission = processkit.session.MissionSessionProvider.player(simulation);
-        if (mission == null) throw "analytic cobot has no mission";
-        var arm:Null<robotkit.manipulation.Manipulator> = null;
-        for (frame in mission.robot.missionFrames) {
-          var candidate = new robotkit.manipulation.Manipulator(mission.robot.model,
-            mission.robot.model.links[0].id,
-            frame.id);
-          if (candidate.group.count() == 6) {
-            arm = candidate;
-            break;
-          }
+      // Analytic FK/IK is model evidence. Use the same canonical assembly
+      // conversion and authored flange directly, without a runtime/device world.
+      var converted = AssemblySimulationBridge.toRobotModel(generated.assemblyDefinition,
+        generated.physical,
+        generated.assemblyState);
+      var model = converted.model;
+      var arm:Null<robotkit.manipulation.Manipulator> = null;
+      for (frame in model.frames) if (frame.name == "toolFlange robot flange") {
+        var candidate = new robotkit.manipulation.Manipulator(model, model.links[0].id, frame.id);
+        if (candidate.group.count() == 6) {
+          arm = candidate;
+          break;
         }
-        if (arm == null) throw "analytic cobot has no six-joint tool chain";
-        var group = arm;
-        var numeric = new motionkit.robot.ManipulatorKinematics(arm);
-        var analytic = new motionkit.robot.EaikAnalyticIk(arm);
-        var sampler = new motionkit.robot.SerialCandidateSampler(group);
-        var before = group.numericSolveCount();
-        for (sample in 0...200) {
-          var q = [for (joint in 0...6) {
-            var bounds = arm.group.limitsOf(joint);
-            var fraction = 0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875);
-            bounds.lower + fraction * (bounds.upper - bounds.lower);
-          }];
-          var target = numeric.forward(q), predicted = analytic.forward(q);
-          if (sample % 10 == 0) {
-            var axis = group.tcpPose(q).transformVectorVec(new spatialkit.Vec3(0, 0, 1)).toArray();
-            for (policy in [
-              motionkit.path.OrientationPolicy.Fixed,
-              motionkit.path.OrientationPolicy.FreeAboutTool,
-              motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(axis), 0.1)
-            ]) checkNativeCandidateSet(numeric,
-              target,
-              q,
-              policy,
-              sampler.sample(target, q, policy, [], 4, 1, 4));
-          }
-
-          check(Math.sqrt(Math.pow(target.x - predicted.x, 2) + Math.pow(target.y - predicted.y,
-            2) + Math.pow(target.z - predicted.z,
-            2)) < 1e-6,
-            'authored Cobot $size analytic FK');
-          var found = false;
-          for (branch in analytic.branches(target, q)) {
-            var same = true;
-            for (joint in 0...6) if (Math.abs(branch.q[joint] - q[joint]) > 1e-5) same = false;
-            found = found || same;
-          }
-          check(found, 'authored Cobot $size original branch at sample $sample');
-        }
-        check(group.numericSolveCount() == before, "authored Cobot analytic checks use no numeric IK");
-        println('Authored Cobot $size: 200 analytic round trips and 60 combined native sets passed');
-      } catch (error:Dynamic) {
-        simulation.dispose();
-        session.dispose();
-        throw error;
       }
-      simulation.dispose();
-      session.dispose();
+      if (arm == null) throw "analytic cobot has no six-joint tool chain";
+      var group = arm;
+      var numeric = new motionkit.robot.ManipulatorKinematics(arm);
+      var analytic = new motionkit.robot.EaikAnalyticIk(arm);
+      var sampler = new motionkit.robot.SerialCandidateSampler(group);
+      var before = group.numericSolveCount();
+      for (sample in 0...200) {
+        var q = [for (joint in 0...6) {
+          var bounds = arm.group.limitsOf(joint);
+          var fraction = 0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875);
+          bounds.lower + fraction * (bounds.upper - bounds.lower);
+        }];
+        var target = numeric.forward(q), predicted = analytic.forward(q);
+        if (sample % 10 == 0) {
+          var axis = group.tcpPose(q).transformVectorVec(new spatialkit.Vec3(0, 0, 1)).toArray();
+          for (policy in [
+            motionkit.path.OrientationPolicy.Fixed,
+            motionkit.path.OrientationPolicy.FreeAboutTool,
+            motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(axis), 0.1)
+          ]) checkNativeCandidateSet(numeric,
+            target,
+            q,
+            policy,
+            sampler.sample(target, q, policy, [], 4, 1, 4));
+        }
+
+        check(Math.sqrt(Math.pow(target.x - predicted.x, 2) + Math.pow(target.y - predicted.y,
+          2) + Math.pow(target.z - predicted.z,
+          2)) < 1e-6,
+          'authored Cobot $size analytic FK');
+        var found = false;
+        for (branch in analytic.branches(target, q)) {
+          var same = true;
+          for (joint in 0...6) if (Math.abs(branch.q[joint] - q[joint]) > 1e-5) same = false;
+          found = found || same;
+        }
+        check(found, 'authored Cobot $size original branch at sample $sample');
+      }
+      check(group.numericSolveCount() == before, "authored Cobot analytic checks use no numeric IK");
+      println('Authored Cobot $size: 200 analytic round trips and 60 combined native sets passed');
     }
   }
 
@@ -631,66 +637,43 @@ class ManipulatorProjectTests {
     var manifest =
       std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.toml").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
-    session.openGeneratedProject(generated, manifest);
-    var simulation = new ApplicationSimulation(new RobotWorld());
-    try {
-      check(simulation.rebuild(session.sensors, session.scene, session),
-        "analytic arm model builds: " + simulation.error);
-      var mission = processkit.session.MissionSessionProvider.player(simulation);
-      if (mission == null) throw "analytic arm fixture has no mission group";
-      var handling = handlingRunner(mission, singleHandlingChannel(mission));
-      var numeric:motionkit.robot.ManipulatorKinematics = cast handling.motion.compiler.solver;
-      var group = numeric.manipulator;
-      var arm = new robotkit.manipulation.Manipulator(group.robot,
-        group.rootLink,
-        group.flangeFrame,
-        group.flangeTTcp,
-        group.model,
-        null,
-        group.profile);
-      var at = spatialkit.Transform3.identity();
-      var geometry:Array<Dynamic> = [];
-      for (joint in arm.pathJoints()) {
-        var frame = at.compose(spatialkit.Transform3.fromArrays(joint.parentFramePosition,
-          joint.parentFrameRotation));
-        if (joint.type != robotkit.model.JointType.Fixed) geometry.push({
-          id: joint.id,
-          origin: frame.translation().toArray(),
-          axis: frame.transformVectorVec(spatialkit.Vec3.fromArray(joint.axis)).toArray()
-        });
-        at = frame.compose(spatialkit.Transform3.fromArrays(joint.childFramePosition,
-          joint.childFrameRotation).inverse());
-      }
-      println("Authored RobotArm joint geometry " + materia.project.CanonicalJson.write(geometry));
-      var analytic = new motionkit.robot.EaikKinematics(arm);
-      var tolerance = new motionkit.kinematics.IkTolerance(1e-6, 1e-6);
-      for (sample in 0...100) {
-        var q = [for (joint in 0...6) {
-          var bounds = arm.group.limitsOf(joint);
-          var fraction = 0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875);
-          bounds.lower + fraction * (bounds.upper - bounds.lower);
-        }];
-        var target = numeric.forward(q);
-        var solved = analytic.solvePose(target, q, tolerance);
-        if (solved == null) throw 'authored RobotArm has no analytic branch at sample $sample';
-        var answer:Array<Float> = cast solved;
-        for (joint in 0...6) check(Math.abs(answer[joint] - q[joint]) < 1e-5,
-          'authored RobotArm analytic branch contains original joint $joint at sample $sample');
-        var predicted = analytic.forward(q);
-        check(Math.sqrt(Math.pow(predicted.x - target.x, 2) + Math.pow(predicted.y - target.y,
-          2) + Math.pow(predicted.z - target.z,
-          2)) < 1e-6,
-          "authored RobotArm analytic FK matches model FK");
-      }
-      println("Authored MachineKit RobotArm: 100 analytic round trips passed");
-    } catch (error:Dynamic) {
-      simulation.dispose();
-      session.dispose();
-      throw error;
+    var arm = analyticTool(generated);
+    var numeric = new motionkit.robot.ManipulatorKinematics(arm);
+    var at = spatialkit.Transform3.identity();
+    var geometry:Array<Dynamic> = [];
+    for (joint in arm.pathJoints()) {
+      var frame = at.compose(spatialkit.Transform3.fromArrays(joint.parentFramePosition,
+        joint.parentFrameRotation));
+      if (joint.type != robotkit.model.JointType.Fixed) geometry.push({
+        id: joint.id,
+        origin: frame.translation().toArray(),
+        axis: frame.transformVectorVec(spatialkit.Vec3.fromArray(joint.axis)).toArray()
+      });
+      at = frame.compose(spatialkit.Transform3.fromArrays(joint.childFramePosition,
+        joint.childFrameRotation).inverse());
     }
-    simulation.dispose();
-    session.dispose();
+    println("Authored RobotArm joint geometry " + materia.project.CanonicalJson.write(geometry));
+    var analytic = new motionkit.robot.EaikKinematics(arm);
+    var tolerance = new motionkit.kinematics.IkTolerance(1e-6, 1e-6);
+    for (sample in 0...100) {
+      var q = [for (joint in 0...6) {
+        var bounds = arm.group.limitsOf(joint);
+        var fraction = 0.5 + 0.45 * Math.sin((sample + 1) * (joint + 1) * 1.61803398875);
+        bounds.lower + fraction * (bounds.upper - bounds.lower);
+      }];
+      var target = numeric.forward(q);
+      var solved = analytic.solvePose(target, q, tolerance);
+      if (solved == null) throw 'authored RobotArm has no analytic branch at sample $sample';
+      var answer:Array<Float> = cast solved;
+      for (joint in 0...6) check(Math.abs(answer[joint] - q[joint]) < 1e-5,
+        'authored RobotArm analytic branch contains original joint $joint at sample $sample');
+      var predicted = analytic.forward(q);
+      check(Math.sqrt(Math.pow(predicted.x - target.x, 2) + Math.pow(predicted.y - target.y,
+        2) + Math.pow(predicted.z - target.z,
+        2)) < 1e-6,
+        "authored RobotArm analytic FK matches model FK");
+    }
+    println("Authored MachineKit RobotArm: 100 analytic round trips passed");
   }
 
   /** A scene prop outside controller ownership must block a joint plan before submission. */

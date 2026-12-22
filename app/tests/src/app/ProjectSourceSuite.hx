@@ -1,5 +1,8 @@
 package app;
 
+import nativekit.sim.SimulationAcceptance;
+import nativekit.sim.SimulationRequirement;
+
 /** One named project-source check, or a named group of other cases. */
 class ProjectSourceCase {
   public final name:String;
@@ -7,31 +10,45 @@ class ProjectSourceCase {
   public final members:Array<String>;
   /** Part of the default suite, which runs these in registry order. */
   public final full:Bool;
+  /** Explicit Model or simulation evidence contract; no unclassified default. */
+  public final requirement:SimulationRequirement;
 
-  function new(name:String, run:Null<String->Void>, members:Array<String>, full:Bool) {
+  function new(name:String,
+      run:Null<String->Void>,
+      members:Array<String>,
+      full:Bool,
+      requirement:SimulationRequirement) {
     this.name = name;
     this.run = run;
     this.members = members;
     this.full = full;
+    this.requirement = requirement;
   }
 
   /** A check of the default suite. */
-  public static function suite(name:String, run:String->Void):ProjectSourceCase return new ProjectSourceCase(name,
+  public static function suite(name:String,
+      requirement:SimulationRequirement,
+      run:String->Void):ProjectSourceCase return new ProjectSourceCase(name,
     run,
     [],
-    true);
+    true,
+    requirement);
 
   /** A check run only when named: a variant, a slower long form or a fixture for iterating. */
-  public static function focused(name:String, run:String->Void):ProjectSourceCase return new ProjectSourceCase(name,
+  public static function focused(name:String,
+      requirement:SimulationRequirement,
+      run:String->Void):ProjectSourceCase return new ProjectSourceCase(name,
     run,
     [],
-    false);
+    false,
+    requirement);
 
   /** A name for several cases, run in the order given. */
   public static function group(name:String, members:Array<String>):ProjectSourceCase return new ProjectSourceCase(name,
     null,
     members,
-    false);
+    false,
+    SimulationRequirement.Model);
 }
 
 /**
@@ -83,7 +100,7 @@ class ProjectSourceSuite {
     var check = entry.run;
     if (check == null) throw 'Project-source group "${entry.name}" cannot run as a case';
     var started = std.time.Clock.unixTime();
-    check(root);
+    SimulationAcceptance.run(entry.name, entry.requirement, () -> check(root));
     var seconds = std.time.Clock.unixTime() - started;
     #if hl
     std.memory.Collector.collectFully();

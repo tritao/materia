@@ -405,22 +405,34 @@ class MachiningProjectTests {
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill project has no assembly definition";
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
+    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    var driverRate = 0.0;
+    for (actuator in model.actuators) driverRate = Math.max(driverRate, actuator.positionLoopRate);
+    check(driverRate == 4000, "mill driver loop rate survives project generation");
+    check(blueprint.fastestPositionLoopRate() == 4000,
+      "the mill explicitly models its axis servo loops at the authored driver sample rate");
+    check(Math.isFinite(blueprint.servoStabilityInterval()) && blueprint.servoStabilityInterval() > 0.0,
+      "the mill derives a finite integration interval from its modeled holds");
+    for (actuator in model.actuators) if (actuator.servoBandwidthHz > 0.0) {
+      var hold = robotkit.model.MotorHold.of(model, actuator);
+      if (hold == null) throw "Declared mill servo gain model produced no hold";
+      check(actuator.servoBandwidthHz == 30.0 && actuator.servoDampingRatio == 1.0,
+        "the mill declares the 30 Hz critically damped gain policy");
+      println('mill hold ${actuator.id}: bandwidth ${actuator.servoBandwidthHz} Hz, shaft inertia ${hold.inertia}, tuning inertia ${hold.tuningInertia}, '
+        + 'stiffness ${hold.stiffness}, damping ${hold.damping}, interval ${hold.interval()} s');
+    }
     checkMillBrake(model);
     var job = generated.cncJob;
     if (job == null) throw "Mill project has no CNC job";
     var axisNames = job.axes;
     var axes = [for (joint in model.joints) if (axisNames.indexOf('${joint.id}') >= 0) joint];
     check([for (joint in axes) '${joint.id}'].join(",") == "y,x,z", "mill has three mechanical axes");
-    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    check(blueprint.fastestPositionLoopRate() == 4000, "mill driver loop rate survives project generation");
     var processOwned = blueprint.processJoints();
     var processNames =
       [for (index in 0...model.joints.length) if (processOwned[index]) '${model.joints[index].id}'];
     std.Comparison.sort(processNames);
     check(processNames.join(",") == "spindle-motor-turn,spindle-turn",
       "the spindle motor and belt-coupled cartridge both reject controller position targets");
-    check(blueprint.servoStabilityInterval() > 0 && Math.isFinite(blueprint.servoStabilityInterval()),
-      "mill servo stability bound comes from its reflected inertia");
     var limits:Array<String> = [];
     for (joint in axes) {
       var rate = model.coupledLimits(joint.id, new SteadyLoads());
@@ -517,9 +529,10 @@ class MachiningProjectTests {
       check(stock.rapidContacts == 0 && stock.collisions == 0,
         'mill rapids and holder clear stock: ${stock.rapidContacts}, ${stock.collisions}');
       var checks = player.planChecks();
+      var modeledLoopRate = blueprint.fastestPositionLoopRate();
       println('mill drive findings: ${checks.count(PlanDiagnosticKind.ServoPeakTorque)} peak torque, '
         + '${checks.count(PlanDiagnosticKind.ServoRatedTorque)} rated RMS torque; physics interval required by the drive: '
-        + '${Math.min(1.0 / blueprint.fastestPositionLoopRate(), blueprint.servoStabilityInterval())} s');
+        + '${Math.min(modeledLoopRate == null ? Math.POSITIVE_INFINITY : 1.0 / modeledLoopRate, blueprint.servoStabilityInterval())} s');
       check(checks.count(PlanDiagnosticKind.StepperStall) == 0, "mill drives never stall");
       check(checks.count(PlanDiagnosticKind.Accuracy) == 0, "mill drive compliance stays within tolerance");
       println('bench mill bearing block: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, '
@@ -685,9 +698,7 @@ class MachiningProjectTests {
     var datum = state.worldConnector("mill/vise/body", "datum");
     check(opening.y < datum.y && opening.z < datum.z, "door opening and vise datum survive project generation");
     if (doorActuator == null || viseActuator == null) throw "Enclosed mill lost its pneumatic drives";
-    var enclosedRate = RobotRuntimeCompiler.compile(model,
-      new robotkit.profile.RobotProfile()).fastestPositionLoopRate();
-    checkPneumaticDynamics(model, doorActuator, viseActuator, Math.ceil(enclosedRate * 0.01));
+    checkPneumaticDynamics(model, doorActuator, viseActuator);
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
     session.openGeneratedScene(generated.objects,
@@ -797,8 +808,7 @@ class MachiningProjectTests {
   /** Run the assembled cylinders' real pressure and flow limits in MuJoCo. */
   static function checkPneumaticDynamics(model:RobotModel,
       doorActuator:Actuator,
-      viseActuator:Actuator,
-      physicsSubsteps:Int):Void {
+      viseActuator:Actuator):Void {
     var doorMotor = doorActuator.drive, viseMotor = viseActuator.drive;
     var doorDrive = doorMotor == null ? null : doorMotor.pneumatic();
     var viseDrive = viseMotor == null ? null : viseMotor.pneumatic();
@@ -869,7 +879,9 @@ class MachiningProjectTests {
     // stroke and flow instead of reversing the older door at a fixed 1.6 s.
     var reverseTick = Math.ceil(1.15 * doorDrive.stroke / doorDrive.ratedSpeed / 0.01) + 2;
     var finalTick = reverseTick + Math.ceil(1.15 * expectedDoorCloseSeconds / 0.01) + 10;
-    var physical = new SimulationHarness(0.01, physicsSubsteps, SimulationSpace.MUJOCO);
+    // Start with one 10 ms fixture step. addRobot derives the cylinder cushion's stability
+    // interval from its pressure, mass and overtravel; this check has no servo-loop dependency.
+    var physical = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
     try {
       var runtime = physical.simulation.addRobot(blueprint);
       var stroke = new TrajectorySegment(Int64.ofInt(0),

@@ -27,6 +27,7 @@ import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
 import std.Int64;
 import toolpathkit.motion.PrintProgramPlayer;
+import toolpathkit.motion.PrintingStock;
 
 /** One printed part, measured: its material, how far the nozzle was from where it was commanded, and what the run cost. */
 typedef PartRun = {
@@ -415,10 +416,10 @@ class PrinterProjectTests {
   }
 
   /**
-   * The printer's bed does not creep under its own weight on MuJoCo, at two physics steps. The z screws are rigid couplings
-   * (a trapezoidal thread has no stiffness), so a sag would be the solver's softness of an ideal constraint, which scales with
-   * the step squared; the bed settles in the first tenth of a second after the device takes over and then stays: between 1 s
-   * (about where the print player references the machine) and 100 s it moves less than a micrometre at either step.
+   * The printer's bed under its own weight on MuJoCo, at two physics steps (RF13). The device powers on where the machine
+   * stands and its three screw steppers hold the bed there; the z screws are rigid couplings (a trapezoidal thread has no
+   * stiffness), so the bed hangs by its weight over the steppers' hold through the screws (`bedHold`, about a micrometre),
+   * within a tenth of it, and does not creep between 1 s and 100 s.
    */
   public static function checkPrinterSag(root:String):Void {
     var manifest =
@@ -436,7 +437,8 @@ class PrinterProjectTests {
       simulation.setTimestep(dt);
       check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
       var bed = model.links.indexOf([for (joint in model.joints) if (joint.id == "z") joint][0].child);
-      // The bed's height at 0.1, 1, 3, 10, 30 and 100 s, against its height at 1 s (where the print player references the machine).
+      // The bed's height as built (where the device powers on and its motors hold it), then at 0.1, 1, 3, 10, 30 and 100 s.
+      var built = simulation.physicalLinkPosition(0, bed)[2];
       var heights:Array<Float> = [], marks = [0.1, 1.0, 3.0, 10.0, 30.0, 100.0], tick = 0;
       for (mark in marks) {
         while (tick * dt < mark - 1e-9) {
@@ -445,11 +447,15 @@ class PrinterProjectTests {
         }
         heights.push(simulation.physicalLinkPosition(0, bed)[2]);
       }
-      var sag = heights[1] - heights[5];
-      println('printer sag: step ${dt * 1000} ms: the bed is, against its height at 1 s, ' + [for (k in 0
-        ...marks.length) '${marks[k]} s: ${Math.round((heights[k] - heights[1]) * 1e7) / 10} um'].join(", "));
-      var load = robotkit.model.DriveLoads.forAxis(DeviceBinding.planningModel(model, 40000), "z", new SteadyLoads());
-      println('printer sag: step ${dt * 1000} ms: sags ${Math.round(sag * 1e7) / 10} um between 1 s and 100 s (bed axis ${load == null ? 0 : Math.round(load.mass * 1000) / 1000} kg, stiffness ${load == null ? 0 : load.stiffness} N/m)');
+      var held = bedHold(model);
+      var hang = built - heights[1], creep = heights[1] - heights[5];
+      println('printer sag: step ${dt * 1000} ms: the bed is, against its height as built, ' + [for (k in 0
+        ...marks.length) '${marks[k]} s: ${Math.round((heights[k] - built) * 1e8) / 100} um'].join(", ")
+        + '; derived ${held.text}');
+      check(Math.abs(hang - held.sag) <= 0.1 * held.sag,
+        'the bed hangs by its weight over its motors\' hold at a ${dt * 1000} ms step: ${hang * 1e6} um, derived ${held.text}');
+      check(Math.abs(creep) < 1e-7,
+        'the bed does not creep between 1 s and 100 s at a ${dt * 1000} ms step: ${creep * 1e6} um');
       simulation.dispose();
       session.dispose();
     }
@@ -502,22 +508,52 @@ class PrinterProjectTests {
     if (reference != null) {
       var bound = run.stretch, raster = laid.stock.lattice.spacing, wallArea = 40.0 * 1.2 * 1e-6, mm = 1000.0;
       var dVolume = run.volume - reference.volume;
-      println('printer tab physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
+      println('printer tab physical against Test reference: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
         + 'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um; '
         + 'nozzle ${Math.round(run.deviation * 1e6)} um at G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text})');
       check(run.deviation <= bound,
         'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}');
-      check(Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster,
-        'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
+      var held = bedHold(model);
+      println('printer tab: the bed hangs at most ${held.text} below where its motors hold it');
+      check(Math.abs(run.low[2] - reference.low[2]) <= held.sag + raster
+        && Math.abs(run.high[2] - reference.high[2]) <= held.sag + raster,
+        'the bed stands where its motors hold it, within their static error (${held.text}) and a ray spacing: ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
       check(Math.abs(dVolume) <= wallArea * bound,
-        'the physical tab holds ${run.volume * 1e9} mm^3 against the ideal ${reference.volume * 1e9}, within the wall area times the stretch');
+        'the physical tab holds ${run.volume * 1e9} mm^3 against the Test reference ${reference.volume * 1e9}, within the wall area times the stretch');
       for (axis in 0...3) check(Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster
         && Math.abs(run.high[axis] - reference.high[axis]) <= bound + raster,
-        'the physical tab spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the ideal ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
+        'the physical tab spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the Test reference ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
     }
     simulation.dispose();
     session.dispose();
     return run;
+  }
+
+  /**
+   * How far the bed hangs below where its motors hold it, derived (RF13): its weight over the stiffness its screws' steppers
+   * hold it with, each motor's torque-angle stiffness (`MotorHold`) through its screw, `K x ratio^2`, the three in parallel.
+   * A stepper runs open loop, so nothing feeds the weight forward: this is the static error the hold leaves.
+   */
+  static function bedHold(model:RobotModel):{sag:Float, stiffness:Float, text:String} return axisHold(model, "z");
+
+  /** How far an axis hangs below where its motors hold it under its weight (`bedHold`), for any axis on held screws. */
+  static function axisHold(model:RobotModel, axis:String):{sag:Float, stiffness:Float, text:String} {
+    var stiffness = 0.0;
+    for (coupling in model.couplings) if (coupling.leader == axis)
+      for (actuator in model.actuators) switch actuator.transmission {
+      case SimpleTransmission(shaft, _, _) if (shaft == coupling.follower):
+        var hold = robotkit.model.MotorHold.of(model, actuator);
+        if (hold != null) stiffness += hold.stiffness * coupling.ratio * coupling.ratio;
+      case _:
+    }
+    var load = robotkit.model.DriveLoads.forAxis(model, axis, new SteadyLoads());
+    if (load == null || !(stiffness > 0.0)) throw 'axis $axis has no held drive';
+    var weight = Math.abs(load.gravityForce);
+    return {
+      sag: weight / stiffness,
+      stiffness: stiffness,
+      text: '${Math.round(weight * 100) / 100} N / ${Math.round(stiffness / 1e4) / 100} MN/m = ${Math.round(weight / stiffness * 1e9)} nm'
+    };
   }
 
   /**
@@ -631,53 +667,19 @@ class PrinterProjectTests {
    * slicer's default infill, slow; `cube-short`: 4 mm, solid, the regular check), `height` its height in millimetres.
    * Runs on the deterministic backend and by itself (`PROJECT_SOURCE_ONLY=printer-cube-short` or `printer-cube`).
    */
-  public static function checkPrinterCube(root:String,
-      project:String,
+  /** The same geometric oracle for device execution and commanded deposition. */
+  public static function checkPrintedCubeGeometry(laid:PrintingStock,
+      job:materia.project.SceneArtifact.SceneArtifactPrinting,
       height:Float,
       solid:Bool,
-      backend:Int = ApplicationSimulation.DETERMINISTIC,
-      ?reference:CubeRun):CubeRun {
-    var absolute = reference == null;
-    var manifest = std.fs.Files.canonical(root + "/machinekit/examples/printer/" + project
-      + "/materia.project.toml").unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest);
-    var session = new ProjectDocumentSession(null, false);
-    session.openGeneratedProject(generated, manifest);
-    var world = new RobotWorld();
-    var simulation = new ApplicationSimulation(world);
-    simulation.setBackend(backend);
-    check(simulation.rebuild(session.sensors, session.scene, session), "the cube printer builds: " + simulation.error);
-    var player = PrintSessionProvider.player(simulation), job = session.printJob;
-    if (player == null || job == null) throw "the cube printer has no print player";
-    player.showPrint = false;
-    // Half a tenth of a millimetre between rays keeps a bead of 0.4 mm to eight and the hole's diameter to a tenth.
-    player.stockSpacing = 0.00005;
-    var dt = simulation.timestep, ticks = 0, limit = Math.round(3600.0 / dt);
-    var wall = std.time.Clock.unixTime();
-    // The physical carriage (the x joint's link), not the device's view of it: the simulation must move the machine.
-    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
-    if (definition == null || physical == null) throw "the cube printer has no assembly";
-    var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
-    var carriageLink = model.links.indexOf([for (joint in model.joints) if (joint.id == "x") joint][0].child);
-    var carriageLow = Math.POSITIVE_INFINITY, carriageHigh = Math.NEGATIVE_INFINITY;
-    while (player.passes == 0 && player.failure == null && ticks++ < limit) {
-      simulation.step();
-      if (ticks % 50 == 0) {
-        var at = simulation.physicalLinkPosition(0, carriageLink)[0];
-        carriageLow = Math.min(carriageLow, at);
-        carriageHigh = Math.max(carriageHigh, at);
-      }
-      if (ticks % 10000 == 0)
-        println('printer $project: ${ticks * dt} s, layer ${player.layer} of ${player.layerCount}, ${Math.round((std.time.Clock.unixTime() - wall) * 10) / 10} s wall');
-    }
-    check(player.failure == null, "the printer prints the cube: " + player.failure);
-    check(player.passes == 1, 'the cube is done in ${ticks * dt} s (limit ${limit * dt} s)');
-    // A device drives the motor pulleys; on a backend whose couplings are ideal it drives the carriage too (with springs
-    // the belts carry it), so the physical carriage crosses the cube, not only the device's reconstruction of it.
-    check(carriageHigh - carriageLow > 0.015,
-      'the physical carriage crosses the cube: ${(carriageHigh - carriageLow) * 1000} mm');
-    var laid = player.stock;
-    if (laid == null) throw "the cube print laid no material";
+      absolute:Bool):{
+        cube:{volume:Float, low:Array<Float>, high:Array<Float>, outside:Float},
+        fed:Float,
+        cad:Float,
+        holeDiameter:Float,
+        holeOffCentre:Float,
+        holePoints:Int
+      } {
     var cube = measurePrinted(laid.stock, 0.100, 0.120, 0.100, 0.120, 0.0005, laid.center);
     var tall = height * 1e-3;
     var fed = programFilament(job.source) * 1e-3 * Math.PI * job.filamentDiameter * job.filamentDiameter / 4.0;
@@ -747,12 +749,74 @@ class PrinterProjectTests {
       check(Math.abs(holeDiameter - 0.006) <= 0.0003, 'the hole measures ${holeDiameter * 1000} mm across, CAD 6');
       check(holeOffCentre <= 0.0002, 'the hole is ${holeOffCentre * 1e6} um from where CAD has it');
     }
+    return {
+      cube: cube,
+      fed: fed,
+      cad: cad,
+      holeDiameter: holeDiameter,
+      holeOffCentre: holeOffCentre,
+      holePoints: holeWall.length
+    };
+  }
+
+  public static function checkPrinterCube(root:String,
+      project:String,
+      height:Float,
+      solid:Bool,
+      backend:Int = ApplicationSimulation.DETERMINISTIC,
+      ?reference:CubeRun):CubeRun {
+    var absolute = reference == null;
+    var manifest = std.fs.Files.canonical(root + "/machinekit/examples/printer/" + project
+      + "/materia.project.toml").unwrap().toString();
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var session = new ProjectDocumentSession(null, false);
+    session.openGeneratedProject(generated, manifest);
+    var world = new RobotWorld();
+    var simulation = new ApplicationSimulation(world);
+    simulation.setBackend(backend);
+    check(simulation.rebuild(session.sensors, session.scene, session), "the cube printer builds: " + simulation.error);
+    var player = PrintSessionProvider.player(simulation), job = session.printJob;
+    if (player == null || job == null) throw "the cube printer has no print player";
+    player.showPrint = false;
+    // Half a tenth of a millimetre between rays keeps a bead of 0.4 mm to eight and the hole's diameter to a tenth.
+    player.stockSpacing = 0.00005;
+    var dt = simulation.timestep, ticks = 0, limit = Math.round(3600.0 / dt);
+    var wall = std.time.Clock.unixTime();
+    // The physical carriage (the x joint's link), not the device's view of it: the simulation must move the machine.
+    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+    if (definition == null || physical == null) throw "the cube printer has no assembly";
+    var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
+    var carriageLink = model.links.indexOf([for (joint in model.joints) if (joint.id == "x") joint][0].child);
+    var carriageLow = Math.POSITIVE_INFINITY, carriageHigh = Math.NEGATIVE_INFINITY;
+    while (player.passes == 0 && player.failure == null && ticks++ < limit) {
+      simulation.step();
+      if (ticks % 50 == 0) {
+        var at = simulation.physicalLinkPosition(0, carriageLink)[0];
+        carriageLow = Math.min(carriageLow, at);
+        carriageHigh = Math.max(carriageHigh, at);
+      }
+      if (ticks % 10000 == 0)
+        println('printer $project: ${ticks * dt} s, layer ${player.layer} of ${player.layerCount}, ${Math.round((std.time.Clock.unixTime() - wall) * 10) / 10} s wall');
+    }
+    check(player.failure == null, "the printer prints the cube: " + player.failure);
+    check(player.passes == 1, 'the cube is done in ${ticks * dt} s (limit ${limit * dt} s)');
+    // A device drives the motor pulleys; on a backend whose couplings are ideal it drives the carriage too (with springs
+    // the belts carry it), so the physical carriage crosses the cube, not only the device's reconstruction of it.
+    check(carriageHigh - carriageLow > 0.015,
+      'the physical carriage crosses the cube: ${(carriageHigh - carriageLow) * 1000} mm');
+    var laid = player.stock;
+    if (laid == null) throw "the cube print laid no material";
+    var measured = checkPrintedCubeGeometry(laid, job, height, solid, absolute);
+    var cube = measured.cube, fed = measured.fed, cad = measured.cad;
+    var holeDiameter = measured.holeDiameter,
+      holeOffCentre = measured.holeOffCentre,
+      holePoints = measured.holePoints;
     println('printer $project${absolute ? "" : " on MuJoCo"}: printed in ${Math.round(ticks * dt * 10) / 10} s (${Math.round((std.time.Clock.unixTime() - wall) * 10) / 10} s wall), '
       + '${Math.round(cube.volume * 1e10) / 10} mm^3 in the cube of ${Math.round(laid.deposited * 1e10) / 10} laid for ${Math.round(fed * 1e10) / 10} fed (CAD ${Math.round(cad * 1e10) / 10}, '
       + '${Math.round((cube.volume / cad - 1.0) * 1000) / 10} %), spans '
       + '${Math.round(cube.low[0] * 1e4) / 10}..${Math.round(cube.high[0] * 1e4) / 10} x ${Math.round(cube.low[1] * 1e4) / 10}..${Math.round(cube.high[1] * 1e4) / 10} x '
       + '${Math.round(cube.low[2] * 1e4) / 10}..${Math.round(cube.high[2] * 1e4) / 10} mm (to the um: ${[for (a in 0...3) Math.round(cube.low[a] * 1e6)]}..${[for (a in 0...3) Math.round(cube.high[a] * 1e6)]}), '
-      + 'hole ${Math.round(holeDiameter * 1e6)} um across, ${Math.round(holeOffCentre * 1e6)} um off its CAD centre (${holeWall.length} holeWall points), '
+      + 'hole ${Math.round(holeDiameter * 1e6)} um across, ${Math.round(holeOffCentre * 1e6)} um off its CAD centre (${holePoints} holeWall points), '
       + '${laid.beads} beads laid in ${Math.round(player.depositSeconds * 10) / 10} s');
     var run:CubeRun = {
       volume: cube.volume,
@@ -767,29 +831,31 @@ class PrinterProjectTests {
       stretch: stretchModel(model).bound
     };
     if (reference != null) {
-      // The physical part against the ideal one. Everything the belts do to the nozzle is within the stretch their springs
+      // The physical part against the Test reference. Everything the belts do to the nozzle is within the stretch their springs
       // allow, m a / K at the print's accelerations, times STRETCH_MARGIN, and a measurement's raster spacing on top.
       var bound = run.stretch, raster = laid.stock.lattice.spacing;
       var dVolume = run.volume - reference.volume;
       var wallArea = (80.0 + Math.PI * 6.0) * height * 1e-6;
       var mm = 1000.0;
-      println('printer $project physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
+      println('printer $project physical against Test reference: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
         + 'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um, '
         + 'hole ${Math.round((run.holeDiameter - reference.holeDiameter) * 1e6)} um wider and ${Math.round((run.holeOffCentre - reference.holeOffCentre) * 1e6)} um further off centre, '
         + 'nozzle ${Math.round(run.deviation * 1e6)} um from where its pulleys put it at ${Math.round(run.deviationAt * 10) / 10} s, G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text}); '
-        + '${Math.round(run.printSeconds * 10) / 10} s printed in ${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time (ideal: ${Math.round(reference.printSeconds / reference.wallSeconds * 10) / 10}x)');
+        + '${Math.round(run.printSeconds * 10) / 10} s printed in ${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time (Test reference: ${Math.round(reference.printSeconds / reference.wallSeconds * 10) / 10}x)');
       check(run.deviation <= bound,
         'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}');
-      check(Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster,
-        'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
+      var held = bedHold(model);
+      check(Math.abs(run.low[2] - reference.low[2]) <= held.sag + raster
+        && Math.abs(run.high[2] - reference.high[2]) <= held.sag + raster,
+        'the bed stands where its motors hold it, within their static error (${held.text}) and a ray spacing: ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
       check(Math.abs(dVolume) <= wallArea * bound,
-        'the physical cube holds ${run.volume * 1e9} mm^3 against the ideal ${reference.volume * 1e9}, within the wall area times the stretch');
+        'the physical cube holds ${run.volume * 1e9} mm^3 against the Test reference ${reference.volume * 1e9}, within the wall area times the stretch');
       for (axis in 0...3) check(Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster
         && Math.abs(run.high[axis] - reference.high[axis]) <= bound + raster,
-        'the physical cube spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the ideal ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
+        'the physical cube spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the Test reference ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
       check(Math.abs(run.holeDiameter - reference.holeDiameter) <= bound
         && Math.abs(run.holeOffCentre - reference.holeOffCentre) <= bound,
-        'the physical hole measures ${run.holeDiameter * mm} mm, ${run.holeOffCentre * mm} mm off centre; the ideal ${reference.holeDiameter * mm}, ${reference.holeOffCentre * mm}');
+        'the physical hole measures ${run.holeDiameter * mm} mm, ${run.holeOffCentre * mm} mm off centre; the Test reference ${reference.holeDiameter * mm}, ${reference.holeOffCentre * mm}');
     }
     simulation.dispose();
     session.dispose();

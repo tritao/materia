@@ -772,6 +772,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.MissionRetention)
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
+@:allow(app.PrinterPreviewAcceptanceTests)
 class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements Observable {
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";
@@ -3186,7 +3187,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
   }
 
-  @:allow(app.editor.MachineControlPanel) @:allow(app.editor.AssemblyCommands) @:allow(app.editor
+  @:allow(app.PrinterPreviewAcceptanceTests) @:allow(app.editor.MachineControlPanel) @:allow(app.editor
+    .AssemblyCommands) @:allow(app.editor
     .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) function documentChanged():Void {
     startFailure = null;
     closeGeometryPreview();

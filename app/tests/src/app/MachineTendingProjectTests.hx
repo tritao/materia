@@ -1738,7 +1738,8 @@ class MachineTendingProjectTests {
       // Supply pressure is genuinely zero; the declared pilot checks must retain real jaw force.
       var airHeldStock = cnc.stock;
       if (airHeldStock == null) throw "Air-loss clamp proof lost its actual stock";
-      var airHeldPart = @:privateAccess airHeldStock.stockPart;
+      var airHeldPart:processkit.session.SimulationAssemblyParts.SimulationAssemblyPart =
+        cast @:privateAccess airHeldStock.stockPart;
       var airHeldHandle = airHeldPart.freeBody().handle.rawValue;
       var airJawLink = cncState.model.links.indexOf(cncState.model.joints[jawJoint].child);
       var retainedJawForce = 0.0;
