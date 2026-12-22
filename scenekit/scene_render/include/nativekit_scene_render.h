@@ -360,6 +360,10 @@ NKSRENDER_API nkscene_result NKS_CALL nkscene_render_spatial_index_sample_rays(
  */
 NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_create(
     nkgpu_renderer renderer, nkscene_render_executor *out_executor NK_OUT NK_OWNED);
+/**
+ * Creates an executor around the renderer a canvas draws with (nkcanvas_renderer_get_gpu_renderer). The render executor
+ * owns that renderer: image steps run there, and a capture called from another thread runs there while the caller waits.
+ */
 NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_create_from_renderer_id(
     uint32_t renderer_id, nkscene_render_executor *out_executor NK_OUT NK_OWNED);
 NKSRENDER_API void NKS_CALL nkscene_render_executor_destroy(nkscene_render_executor executor);

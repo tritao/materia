@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <cmath>
+#include <condition_variable>
 #include <cstring>
 #include <limits>
 #include <memory>
@@ -13,6 +14,7 @@
 #include <new>
 #include <stdexcept>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -46,6 +48,8 @@ struct RenderRegistry {
     nkscene::HandleTable<nkscene::GpuPickRequest> pick_requests;
     std::unordered_map<const nkscene::NativeKitGpuExecutor *, std::shared_ptr<RenderImageSteps>>
         image_steps;
+    /** Executors whose renderer the render executor owns: another thread has no context for it. */
+    std::unordered_set<const nkscene::NativeKitGpuExecutor *> render_owned;
 };
 
 RenderRegistry &registry() {
@@ -99,6 +103,60 @@ void release_executor(std::shared_ptr<nkscene::NativeKitGpuExecutor> executor) {
         return;
     if (nk_dispatch_to_render(release_executor_task, delete_executor_box, box) != NK_OK)
         delete box;
+}
+
+/** A capture handed to the render executor, and the caller waiting for it. */
+template <class Capture> struct RenderCapture {
+    Capture *capture = nullptr;
+    std::mutex mutex;
+    std::condition_variable finished;
+    bool done = false;
+
+    static void NKS_CALL run(void *data) { (*static_cast<RenderCapture *>(data)->capture)(); }
+    /** Runs once after `run`, or in its place when the task is discarded, so the caller always wakes. */
+    static void NKS_CALL finish(void *data) {
+        auto &task = *static_cast<RenderCapture *>(data);
+        std::lock_guard lock(task.mutex);
+        task.done = true;
+        // Notified under the lock: the waiting caller's stack holds this task.
+        task.finished.notify_all();
+    }
+};
+
+/**
+ * Calls `capture(executor, plan)`, which returns a nkscene_result, where the executor's renderer may be used: on the
+ * render executor when that owns the renderer, waiting for it, and otherwise here.
+ */
+template <class Capture>
+nkscene_result capture_with(nkscene_render_executor executor_handle, nkscene_render_plan plan_handle, Capture capture) {
+    auto &state = registry();
+    std::shared_ptr<nkscene::NativeKitGpuExecutor> executor;
+    std::shared_ptr<nkscene::RenderPlan> plan;
+    bool elsewhere = false;
+    {
+        std::lock_guard lock(state.mutex);
+        executor = state.executors.get(nkscene::unpack_handle(executor_handle));
+        plan = state.plans.get(nkscene::unpack_handle(plan_handle));
+        if (!executor || !plan)
+            return NKS_ERROR_INVALID_HANDLE;
+        elsewhere = state.render_owned.count(executor.get()) && !nk_executor_is_current(NK_EXECUTOR_RENDER);
+    }
+    nkscene_result result = NKS_ERROR_INVALID_STATE;
+    auto locked = [&] {
+        std::lock_guard lock(state.mutex);
+        result = capture(*executor, *plan);
+    };
+    if (!elsewhere) {
+        locked();
+        return result;
+    }
+    RenderCapture<decltype(locked)> task;
+    task.capture = &locked;
+    if (nk_dispatch_to_render(task.run, task.finish, &task) != NK_OK)
+        return NKS_ERROR_INVALID_STATE;
+    std::unique_lock lock(task.mutex);
+    task.finished.wait(lock, [&] { return task.done; });
+    return result;
 }
 
 /**
@@ -844,7 +902,13 @@ nkscene_result NKS_CALL nkscene_render_executor_create_from_renderer_id(
         return NKS_ERROR_INVALID_ARGUMENT;
     nkgpu_renderer renderer{};
     renderer.id = renderer_id;
-    return nkscene_render_executor_create(renderer, out_executor);
+    const auto created = nkscene_render_executor_create(renderer, out_executor);
+    if (created != NKS_OK)
+        return created;
+    auto &state = registry();
+    std::lock_guard lock(state.mutex);
+    state.render_owned.insert(state.executors.get(nkscene::unpack_handle(*out_executor)).get());
+    return NKS_OK;
 }
 
 void NKS_CALL nkscene_render_executor_destroy(nkscene_render_executor executor) {
@@ -853,8 +917,10 @@ void NKS_CALL nkscene_render_executor_destroy(nkscene_render_executor executor) 
         auto &state = registry();
         std::lock_guard lock(state.mutex);
         removed = state.executors.remove(nkscene::unpack_handle(executor));
-        if (removed)
+        if (removed) {
             state.image_steps.erase(removed.get());
+            state.render_owned.erase(removed.get());
+        }
     }
     release_executor(std::move(removed));
 }
@@ -916,21 +982,18 @@ nkscene_result NKS_CALL nkscene_render_executor_capture_rgba8(
     const auto snapshot = nkscene::resolve_snapshot_handle(snapshot_handle);
     if (!snapshot)
         return NKS_ERROR_INVALID_HANDLE;
-    auto &state = registry();
-    std::lock_guard lock(state.mutex);
-    const auto executor = state.executors.get(nkscene::unpack_handle(executor_handle));
-    const auto plan = state.plans.get(nkscene::unpack_handle(plan_handle));
-    if (!executor || !plan)
-        return NKS_ERROR_INVALID_HANDLE;
-    std::vector<std::uint8_t> captured;
-    const auto result = executor->capture_rgba8(*plan, *snapshot, width, height,
-        {clear_red, clear_green, clear_blue, clear_alpha}, captured);
-    if (result != NKGPU_OK)
-        return NKS_ERROR_INVALID_ARGUMENT;
-    if (captured.size() != pixel_size)
-        return NKS_ERROR_INVALID_ARGUMENT;
-    std::memcpy(pixels, captured.data(), captured.size());
-    return NKS_OK;
+    return capture_with(executor_handle, plan_handle, [&](nkscene::NativeKitGpuExecutor &executor,
+                                                          const nkscene::RenderPlan &plan) -> nkscene_result {
+        std::vector<std::uint8_t> captured;
+        const auto result = executor.capture_rgba8(plan, *snapshot, width, height,
+            {clear_red, clear_green, clear_blue, clear_alpha}, captured);
+        if (result != NKGPU_OK)
+            return NKS_ERROR_INVALID_ARGUMENT;
+        if (captured.size() != pixel_size)
+            return NKS_ERROR_INVALID_ARGUMENT;
+        std::memcpy(pixels, captured.data(), captured.size());
+        return NKS_OK;
+    });
 }
 
 nkscene_result NKS_CALL nkscene_render_executor_capture_depth(
@@ -943,19 +1006,16 @@ nkscene_result NKS_CALL nkscene_render_executor_capture_depth(
     const auto snapshot = nkscene::resolve_snapshot_handle(snapshot_handle);
     if (!snapshot)
         return NKS_ERROR_INVALID_HANDLE;
-    auto &state = registry();
-    std::lock_guard lock(state.mutex);
-    const auto executor = state.executors.get(nkscene::unpack_handle(executor_handle));
-    const auto plan = state.plans.get(nkscene::unpack_handle(plan_handle));
-    if (!executor || !plan)
-        return NKS_ERROR_INVALID_HANDLE;
-    std::vector<float> captured;
-    if (executor->capture_depth(*plan, *snapshot, width, height, captured) != NKGPU_OK)
-        return NKS_ERROR_INVALID_ARGUMENT;
-    if (captured.size() * sizeof(float) != depth_size)
-        return NKS_ERROR_INVALID_ARGUMENT;
-    std::memcpy(depth, captured.data(), depth_size);
-    return NKS_OK;
+    return capture_with(executor_handle, plan_handle, [&](nkscene::NativeKitGpuExecutor &executor,
+                                                          const nkscene::RenderPlan &plan) -> nkscene_result {
+        std::vector<float> captured;
+        if (executor.capture_depth(plan, *snapshot, width, height, captured) != NKGPU_OK)
+            return NKS_ERROR_INVALID_ARGUMENT;
+        if (captured.size() * sizeof(float) != depth_size)
+            return NKS_ERROR_INVALID_ARGUMENT;
+        std::memcpy(depth, captured.data(), depth_size);
+        return NKS_OK;
+    });
 }
 
 nkscene_result NKS_CALL nkscene_render_executor_capture_surface_ids(
@@ -968,20 +1028,17 @@ nkscene_result NKS_CALL nkscene_render_executor_capture_surface_ids(
     const auto snapshot = nkscene::resolve_snapshot_handle(snapshot_handle);
     if (!snapshot)
         return NKS_ERROR_INVALID_HANDLE;
-    auto &state = registry();
-    std::lock_guard lock(state.mutex);
-    const auto executor = state.executors.get(nkscene::unpack_handle(executor_handle));
-    const auto plan = state.plans.get(nkscene::unpack_handle(plan_handle));
-    if (!executor || !plan)
-        return NKS_ERROR_INVALID_HANDLE;
-    std::vector<std::uint32_t> ids, subelements;
-    if (executor->capture_pick_ids(*plan, *snapshot, width, height, ids, &subelements) != NKGPU_OK)
-        return NKS_ERROR_INVALID_ARGUMENT;
-    if (ids.size() * sizeof(std::uint32_t) != expected || subelements.size() * sizeof(std::uint32_t) != expected)
-        return NKS_ERROR_INVALID_ARGUMENT;
-    std::memcpy(objects, ids.data(), expected);
-    std::memcpy(faces, subelements.data(), expected);
-    return NKS_OK;
+    return capture_with(executor_handle, plan_handle, [&](nkscene::NativeKitGpuExecutor &executor,
+                                                          const nkscene::RenderPlan &plan) -> nkscene_result {
+        std::vector<std::uint32_t> ids, subelements;
+        if (executor.capture_pick_ids(plan, *snapshot, width, height, ids, &subelements) != NKGPU_OK)
+            return NKS_ERROR_INVALID_ARGUMENT;
+        if (ids.size() * sizeof(std::uint32_t) != expected || subelements.size() * sizeof(std::uint32_t) != expected)
+            return NKS_ERROR_INVALID_ARGUMENT;
+        std::memcpy(objects, ids.data(), expected);
+        std::memcpy(faces, subelements.data(), expected);
+        return NKS_OK;
+    });
 }
 
 nkscene_result NKS_CALL nkscene_render_executor_render_image_step(
