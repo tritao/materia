@@ -286,7 +286,19 @@ void router_leader_skew() {
         blueprint) == RK_OK);
     for (std::uint64_t now = 130'000'000; now <= 320'000'000; now += 10'000'000)
         assert(missed->sample(now, state) == RK_OK);
-    assert(missed->miss_next_steps(1, 1000));
+    // At 16k requested pulses/s and a 20k pulse/s ceiling, suppressing 1000
+    // pulses lasts 50 ms: the healthy peer advances exactly 800 steps = 0.5 mm.
+    // That equals the bound; floor's negative-step bias used to produce the
+    // extra pulse that made this test trip. Derive a guaranteed crossing instead.
+    // Bound both endpoint quantization phases by one pulse, and leave one
+    // suppressed pulse for the phase of the first eligible hardware tick.
+    const double nominal_pulses_per_second = 0.01 * ratio * steps_per_radian;
+    const double maximum_pulses_per_second = double(config.step_tick_hz) / config.actuators[1].min_step_ticks;
+    const double bound_pulses = config.actuators[1].dual_drive_skew_bound * ratio * steps_per_radian;
+    const auto suppressed = static_cast<std::uint32_t>(std::ceil(
+        (bound_pulses + 2.0) * maximum_pulses_per_second / nominal_pulses_per_second)) + 1;
+    assert(suppressed / maximum_pulses_per_second < 0.08);
+    assert(missed->miss_next_steps(1, suppressed));
     for (std::uint64_t now = 330'000'000; now <= 410'000'000; now += 10'000'000)
         assert(missed->sample(now, state) == RK_OK);
     assert(state.safety == RK_SAFETY_FAULT);

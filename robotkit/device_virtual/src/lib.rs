@@ -401,11 +401,21 @@ impl VirtualDevice {
                         },
                         link_loss_ticks.max(1),
                     );
-                    let mut initial = [0.0; ACTUATORS];
-                    let count = begin.actuator_count as usize;
-                    initial[..count].copy_from_slice(&self.board.position_targets()[..count]);
-                    if core.initialize_positions(initial).is_err() ||
-                        !generator.anchor_stopped_targets(&self.board, initial) { return false; }
+                    if self.profile == 1 {
+                        // The session starts where the motors stand: the core and the step generator take the counters'
+                        // positions (zero on a board that has never moved), so opening it steps nothing.
+                        let Some(start) = generator.stopped_targets(&self.board, &begin.actuator_joint,
+                            &begin.actuator_ratio, begin.actuator_count as usize) else { return false; };
+                        if core.start_at(start).is_err() || !generator.anchor_stopped_targets(&self.board, start) {
+                            return false;
+                        }
+                    } else {
+                        let mut initial = [0.0; ACTUATORS];
+                        let count = begin.actuator_count as usize;
+                        initial[..count].copy_from_slice(&self.board.position_targets()[..count]);
+                        if core.initialize_positions(initial).is_err() ||
+                            !generator.anchor_stopped_targets(&self.board, initial) { return false; }
+                    }
                     core.initialize_clock(self.board.now_ticks());
                     if let Some(welder) = self.welder.as_mut() { welder.reset(); }
                     if let Some(nutrunner) = self.nutrunner.as_mut() { nutrunner.reset(); }
@@ -989,6 +999,14 @@ pub unsafe extern "C" fn rkd_virtual_initialize_positions(
         return 0;
     }
     device.board.initialize_positions(std::slice::from_raw_parts(positions, count)) as i32
+}
+
+/// The motors' step counts at power-on (where the machine stands), before the deployment session opens.
+#[no_mangle]
+pub unsafe extern "C" fn rkd_virtual_power_on_at(device: *mut VirtualDevice, actuator: u32, steps: i64) -> i32 {
+    let Some(device) = device.as_mut() else { return 0; };
+    if device.core.is_some() || actuator as usize >= device.count { return 0; }
+    device.board.power_on_at(actuator as usize, steps) as i32
 }
 
 /// Install physical switch geometry before opening the deployment session.
@@ -2037,5 +2055,38 @@ mod tests {
             assert_eq!(d.board.analog(0), Some(0.0));
             assert_eq!(d.heater_values(0).unwrap()[2], 0.0);
         }
+    }
+
+    #[test]
+    fn session_starts_where_the_motors_stand() {
+        for steps in [0, 7_854, -7_854, 60_000_000_001, -60_000_000_001] {
+            session_starts_at_counter(steps);
+        }
+    }
+
+    fn session_starts_at_counter(steps: i64) {
+        let controller = [7; 16];
+        let mut scale = [1.0; ACTUATORS];
+        scale[0] = 1_000.0;
+        let mut device =
+            VirtualDevice::new(1_000_000, 40_000, 50_000, 0, 1, scale, controller, 1).unwrap();
+        assert!(device.board.power_on_at(0, steps));
+        let position = steps as f64 / scale[0];
+        let mut begin = begin_for(controller);
+        begin.steps_per_unit = [1_000.0; 64];
+        let mut session = vec![0; SessionBegin6::SIZE];
+        begin.encode(&mut session).unwrap();
+        assert!(send::<SessionBegin6>(&mut device, 1, &session));
+        assert_eq!(device.core.as_ref().unwrap().positions()[0], position);
+        assert!(device.advance(100_000_000));
+        assert_eq!(device.board.step_counts()[0], steps, "opening the session stepped the motor");
+        assert_eq!(device.steps.counter_position(&device.board, 0).unwrap(), position);
+        let mut expected_position = [0.0; 64];
+        expected_position[0] = position;
+        let queue = QueueBegin6 { queue_revision: 1, replace_after_ticks: 200_000, expected_position,
+            expected_velocity: [0.0; 64], actuator_count: 1, clock_required: 0 };
+        let mut body = vec![0; QueueBegin6::SIZE];
+        queue.encode(&mut body).unwrap();
+        assert!(send::<QueueBegin6>(&mut device, 5, &body), "a queue that expects where the motors stand is accepted");
     }
 }

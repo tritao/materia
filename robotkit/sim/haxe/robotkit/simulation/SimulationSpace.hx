@@ -52,12 +52,13 @@ class SimulationSpace {
   /**
 	 * Creates a space on the deterministic test backend or on MuJoCo. Physics
 	 * advances `physicsSubsteps` times per tick; `solver` picks the integrator,
-	 * friction cone, and solver iteration limits (unset keeps backend defaults).
+	 * friction cone, solver iteration limits and fidelity (unset keeps backend defaults).
 	 */
   public static function create(backend:Int,
       timestep:Float, physicsSubsteps:Int = 1, ?solver:SimWorldOptions):SimulationSpace {
     var options:SimWorldOptions = {timestep: timestep, physicsSubsteps: physicsSubsteps};
     if (solver != null) {
+      options.fidelity = solver.fidelity;
       options.integrator = solver.integrator;
       options.frictionCone = solver.frictionCone;
       options.solverIterations = solver.solverIterations;
@@ -67,6 +68,7 @@ class SimulationSpace {
       options.solverTolerance = solver.solverTolerance;
       options.arenaMemoryBytes = solver.arenaMemoryBytes;
     }
+    if (backend != MUJOCO && backend != DETERMINISTIC) throw "Unknown simulation backend";
     if (backend == MUJOCO && options.noslipIterations == null)
       options.noslipIterations = STATIC_FRICTION_ITERATIONS;
     var scene = Scene.create();
@@ -100,11 +102,16 @@ class SimulationSpace {
 
   /** Derives integration from the drive loops and their mechanical loads. */
   public function requireDrives(blueprint:RobotRuntimeBlueprint):Void {
-    var rate = blueprint.fastestPositionLoopRate();
-    // A servo that drives a compliant coupling integrates its spring against its own inertia, whatever position loop
-    // the drive states.
-    var interval = Math.min(blueprint.pneumaticStabilityInterval(), blueprint.servoStabilityInterval(true));
-    if (rate > 0.0) interval = Math.min(interval, Math.min(1.0 / rate, blueprint.servoStabilityInterval()));
+    // The pneumatic interval resolves MuJoCo's compliant end-stop floor, not
+    // the diagnostic backend's exact joint limits and target projections.
+    var interval = session.modelLayers.dynamics ? blueprint.pneumaticStabilityInterval() : Math.POSITIVE_INFINITY;
+    // Motor compliance and sampling constraints belong to the immutable drive-effects layer.
+    // Ideal rigid sources and diagnostic Test dynamics do not integrate these physical springs.
+    if (session.modelLayers.driveEffects) {
+      var rate = blueprint.fastestPositionLoopRate();
+      interval = Math.min(interval, blueprint.servoStabilityInterval());
+      if (rate != null) interval = Math.min(interval, 1.0 / rate);
+    }
     requireInterval(interval);
   }
 
@@ -142,7 +149,7 @@ class SimulationSpace {
   function requireConstraintInterval(timeConstant:Float):Void {
     if (!Math.isFinite(timeConstant)
       || timeConstant < 0) throw "Simulation constraint time constant must be finite and non-negative";
-    if (timeConstant == 0) return;
+    if (timeConstant == 0 || !session.modelLayers.dynamics) return;
     var requested = 2.0 * timestep / timeConstant;
     if (!Math.isFinite(requested) || requested
       > 2147483647.0) throw "Simulation constraint time constant needs an unrepresentable number of physics substeps";

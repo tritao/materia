@@ -70,6 +70,10 @@ int main() {
     blueprint.joint_servo[0] = {100.0, 10.0};
     blueprint.brakes[0] = {0, 0, 0, 0, 250'000'000, 30'000'000};
     assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_OK);
+    // Mechanical brake interlocks do not require a simulation motor-spring model.
+    blueprint.joint_servo[0] = {};
+    assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_OK);
+    blueprint.joint_servo[0] = {100.0, 10.0};
     blueprint.sensors[0].update_rate = 20.0;
     assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_ERROR_INVALID_ARGUMENT);
     blueprint.sensors[0].update_rate = 100.0;

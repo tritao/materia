@@ -91,7 +91,7 @@ enum {
     RK_PROCESS_CHANNEL_ID_BYTES = 48,
     RK_PROCESS_COMMAND_BYTES = 48,
     RK_MAX_JOINT_COUPLINGS = 512,
-    RK_API_VERSION = 38 /**< Execution plans, joint bias force, and sourced per-coordinate clock-step admission. */
+    RK_API_VERSION = 39 /**< Servo load compensation and open-loop stepper motor counter mapping. */
 };
 
 /** Result returned by RobotKit C ABI functions. */
@@ -312,11 +312,21 @@ typedef struct rk_robot_joint_dynamics {
  * A servo motor joint tracks its trajectory with force = stiffness (target - q) + damping (velocity
  * target - qdot), clamped to the joint's max_effort. Joints coupled to it, and the leaders it follows,
  * get no commands of their own: the coupling moves them. Gains are per unit of joint position and speed.
+ * The drive adds gravity_compensation times its generalized gravity/Coriolis load; contact load is not cancelled.
  */
 typedef struct rk_robot_joint_servo {
     double stiffness;
     double damping;
+    double gravity_compensation; /**< Static-load compensation fraction, [0,1]; zero leaves open-loop sag. */
 } rk_robot_joint_servo;
+
+/** Open-loop motor counter mapping: rotor steps = joint position * steps_per_unit + offset.
+ * A zero scale uses physical joint feedback. Signed scales preserve the transmission's direction.
+ */
+typedef struct rk_robot_joint_stepper {
+    double steps_per_unit;
+    double offset;
+} rk_robot_joint_stepper;
 
 typedef struct rk_robot_runtime_link {
     double mass;
@@ -536,6 +546,8 @@ typedef struct rk_robot_runtime_blueprint {
     /** Machine admission policy, immutable during execution; not a generated
      * time-law limit table or a change to physical drive V/A/J ratings. */
     rk_clock_step_admission clock_step_admission;
+    /** Simulation feedback from commanded motor steps, independently of physical shaft deflection. */
+    rk_robot_joint_stepper joint_stepper[RK_MAX_JOINTS];
 } rk_robot_runtime_blueprint;
 
 /* ------------------------------------------------------------------------- */

@@ -3,6 +3,7 @@
 #include "tool_mount_observation.hpp"
 #include "tool_mount_parent_pose.hpp"
 #include "nativekit_sim_mujoco.h"
+#include "../src/joint_feedback.hpp"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -46,7 +47,8 @@ struct SessionFixture {
     rk_simulation simulation = RK_INVALID_SIMULATION;
 
     explicit SessionFixture(double fixed_timestep, uint32_t physics_substeps = 1,
-                            uint32_t integrator = NKSIM_INTEGRATOR_DEFAULT, bool default_backend = false) {
+                            uint32_t integrator = NKSIM_INTEGRATOR_DEFAULT, bool default_backend = false,
+                            uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT) {
         assert(nkscene_scene_create(&scene) == NKS_OK);
         nksim_world_desc world_desc{};
         world_desc.struct_size = sizeof(world_desc);
@@ -55,6 +57,7 @@ struct SessionFixture {
         world_desc.physics_substeps = physics_substeps;
         world_desc.gravity[2] = -9.81;
         world_desc.integrator = integrator;
+        world_desc.fidelity = fidelity;
         assert((default_backend ? nksim_world_create(&world_desc, &world)
                                 : nksim_mujoco_world_create(&world_desc, &world)) == NKSIM_OK);
         nksim_session_desc session_desc{};
@@ -149,6 +152,31 @@ static void object_pose(nksim_session session, nksim_object object, double out_p
     assert(nksim_session_get_body_state(session, body, &value) == NKSIM_OK);
     std::copy_n(value.position, 3, out_position);
     std::copy_n(value.rotation, 4, out_rotation);
+}
+
+static void ideal_rejects_step_counter_devices() {
+    SessionFixture fixture(0.005, 1, NKSIM_INTEGRATOR_DEFAULT, false, NKSIM_FIDELITY_IDEAL);
+    rk_robot_runtime_blueprint model{};
+    model.struct_size = sizeof(model);
+    model.link_count = 2;
+    model.joint_count = 1;
+    model.collision_approximation = RK_COLLISION_APPROXIMATION_BOUNDS_BOX;
+    for (auto &link : model.links) {
+        link.mass = 1.0;
+        link.inertia_tensor[0] = link.inertia_tensor[4] = link.inertia_tensor[8] = 1.0;
+    }
+    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0};
+    model.joints[0].parent_frame_rotation[3] = model.joints[0].child_frame_rotation[3] = 1.0;
+    model.joints[0].axis[2] = 1.0;
+    auto desc = std::make_unique<rk_simulation_robot_desc>();
+    desc->struct_size = sizeof(*desc);
+    desc->virtual_device_enabled = 1;
+    rk_robot_runtime robot = 0;
+    assert(rk_robot_runtime_blueprint_validate(&model) == RK_OK);
+    assert(rk_simulation_add_robot(fixture.simulation, &model, desc.get(), &robot) == RK_ERROR_UNSUPPORTED);
+    assert(robot == 0);
+    desc->virtual_device_enabled = 0;
+    assert(rk_simulation_add_robot(fixture.simulation, &model, desc.get(), &robot) == RK_OK);
 }
 
 static void convex_link_and_box_link_build() {
@@ -1593,7 +1621,262 @@ static void shapeless_link_without_approximation_collides_with_nothing() {
     assert(pose.position[2] < -1.0);
 }
 
+// A stepper controller sees pulse counters; gravity and missed steps remain physical, including at the limit switch.
+static void stepper_feedback_is_not_physical_deflection() {
+    for (double scale : {1000.0, -1000.0}) {
+        auto model = gravity_arm(50.0);
+        model.joint_servo[0] = {100.0, 10.0};
+        model.joint_stepper[0] = {scale, 0.0};
+        model.sensor_count = 2;
+        model.sensors[0].kind = RK_SENSOR_ENCODER;
+        model.sensors[0].rotation[3] = 1.0;
+        model.sensors[1].kind = RK_SENSOR_JOINT_SWITCH;
+        model.sensors[1].link = 1;
+        model.sensors[1].rotation[3] = 1.0;
+        model.sensor_joint[1] = 0;
+        model.sensor_window_lower[1] = 0.42;
+        model.sensor_window_upper[1] = 0.48;
+        SessionFixture fixture(0.001, 2);
+        rk_robot_runtime robot = 0;
+        assert(rk_simulation_add_robot(fixture.simulation, &model, nullptr, &robot) == RK_OK);
+        auto command = arm_command(RK_TARGET_POSITION, 0.4);
+        assert(rk_robot_runtime_submit(robot, &command) == RK_OK);
+        for (int tick = 0; tick < 2000; ++tick) assert(fixture.step(tick * 1'000'000ull) == RK_OK);
+        auto observed = state(robot);
+        assert(std::abs(observed.position[0] - 0.4) < 1e-12);
+        assert(std::abs(sensor_of(observed, 0).values[0] - 0.4) < 1e-12);
+        assert(sensor_of(observed, 1).values[0] == 1.0);
+        rk_simulation_pose physical{};
+        physical.struct_size = sizeof(physical);
+        assert(rk_simulation_get_link_pose(fixture.simulation, 0, 1, &physical) == RK_OK);
+        auto angle = 2.0 * std::atan2(physical.rotation[1], physical.rotation[3]);
+        assert(std::abs(100.0 * (angle - 0.4) - 4.905 * std::cos(angle)) < 1e-3);
+        rk_robot_snapshot physical_observation{};
+        physical_observation.struct_size = sizeof(physical_observation);
+        assert(rk_robot_runtime_snapshot_endpoint(robot, &physical_observation) == RK_OK);
+        assert(std::abs(physical_observation.position[0] - angle) < 1e-12);
+        assert(std::abs(physical_observation.setpoint_position[0] - 0.4) < 1e-12);
+        assert(rk_simulation_set_joint_slip(fixture.simulation, 0, 0, -0.1) == RK_OK);
+        for (int tick = 2000; tick < 4000; ++tick) assert(fixture.step(tick * 1'000'000ull) == RK_OK);
+        observed = state(robot);
+        assert(std::abs(observed.position[0] - 0.4) < 1e-12);
+        assert(sensor_of(observed, 1).values[0] == 0.0);
+        assert(rk_simulation_get_link_pose(fixture.simulation, 0, 1, &physical) == RK_OK);
+        angle = 2.0 * std::atan2(physical.rotation[1], physical.rotation[3]);
+        assert(std::abs(100.0 * (angle - 0.3) - 4.905 * std::cos(angle)) < 1e-3);
+        command = arm_command(RK_TARGET_VELOCITY, 0.05);
+        command.sequence = 2;
+        assert(rk_robot_runtime_submit(robot, &command) == RK_OK);
+        for (int tick = 4000; tick < 5000; ++tick) assert(fixture.step(tick * 1'000'000ull) == RK_OK);
+        assert(std::abs(state(robot).position[0] - 0.45) <= 0.001001);
+        command.kind = RK_COMMAND_STOP;
+        command.target_count = 0;
+        command.sequence = 3;
+        assert(rk_robot_runtime_submit(robot, &command) == RK_OK);
+        assert(fixture.step(5'000'000'000ull) == RK_OK);
+        const double held_counter = state(robot).position[0];
+        for (int tick = 5001; tick < 5200; ++tick) assert(fixture.step(tick * 1'000'000ull) == RK_OK);
+        assert(state(robot).position[0] == held_counter);
+        assert(stop(fixture.session) == RK_OK);
+        assert(reset(fixture.session) == RK_OK);
+        assert(fixture.step(0) == RK_OK);
+        assert(std::abs(state(robot).position[0]) < 1e-12);
+    }
+    std::puts("Open-loop stepper counters, physical switches and reset passed");
+}
+
+// Counter quantization must not replace the polynomial driving a physical hold.
+// Otherwise unrounded velocities and rounded positions create acceleration spikes.
+static void stepper_counter_rounding_preserves_analytic_hold_reference() {
+    auto model = gravity_arm(50.0);
+    model.joint_servo[0] = {1000.0, 100.0, 1.0};
+    model.joint_stepper[0] = {1000.0, 0.0};
+    SessionFixture fixture(0.001, 20);
+    rk_robot_runtime robot = 0;
+    assert(rk_simulation_add_robot(fixture.simulation, &model, nullptr, &robot) == RK_OK);
+    rk_plan_header header{};
+    header.struct_size = sizeof(header);
+    header.sequence = 1;
+    header.plan_id = 43;
+    header.tag = 43;
+    header.model_revision = model.revision;
+    header.required_capabilities = RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE;
+    header.ends_at_rest = 1;
+    const int64_t starts[] = {0}, durations[] = {1'000'000'000};
+    const int32_t degrees[] = {5};
+    const int32_t joint_map[] = {0};
+    // .05*(10*t^3 - 15*t^4 + 6*t^5), at rest at both ends.
+    const double coefficients[] = {0.0, 0.0, 0.0, 0.5, -0.75, 0.3};
+    assert(rk_robot_runtime_submit_plan(robot, &header, starts, durations,
+        degrees, 1, coefficients, 6, joint_map, 1, nullptr, 0) == RK_OK);
+    double peak = 0.0, peak_counter_error = 0.0;
+    for (int tick = 0; tick < 1200; ++tick) {
+        assert(fixture.step(tick * 1'000'000ull) == RK_OK);
+        const auto observed = state(robot);
+        rk_robot_snapshot physical{};
+        physical.struct_size = sizeof(physical);
+        assert(rk_robot_runtime_snapshot_endpoint(robot, &physical) == RK_OK);
+        const double reference = physical.setpoint_position[0];
+        peak = std::max(peak, std::abs(physical.position[0] - reference));
+        peak_counter_error = std::max(peak_counter_error, std::abs(observed.position[0] - reference));
+        assert(std::abs(observed.position[0] * 1000.0 - std::round(observed.position[0] * 1000.0)) < 1e-10);
+    }
+    std::printf("analytic stepper hold: peak=%g rad, counter error=%g rad\n", peak, peak_counter_error);
+    std::fflush(stdout);
+    // Two maximum-velocity physics substeps (2*.09375*.001/20), plus roundoff.
+    assert(peak < 2.0 * 0.09375 * 0.001 / 20.0 + 1e-9);
+    assert(peak_counter_error <= 0.0005 + 1e-12);
+}
+
+// Calibration must translate both ends of an interpolated reference into endpoint coordinates.
+static void calibrated_stepper_interpolation_keeps_counter_origin() {
+    auto model = gravity_arm(50.0);
+    model.joint_servo[0] = {100.0, 10.0};
+    model.joint_stepper[0] = {1000.0, 0.0};
+    SessionFixture fixture(0.001, 2);
+    rk_robot_runtime robot = 0;
+    assert(rk_simulation_add_robot(fixture.simulation, &model, nullptr, &robot) == RK_OK);
+    auto command = arm_command(RK_TARGET_POSITION, 0.4);
+    assert(rk_robot_runtime_submit(robot, &command) == RK_OK);
+    for (int tick = 0; tick < 100; ++tick) assert(fixture.step(tick * 1'000'000ull) == RK_OK);
+    const double offsets[] = {0.1};
+    assert(rk_robot_runtime_calibrate_coordinates(robot, offsets, 1) == RK_OK);
+    rk_robot_snapshot calibrated{};
+    calibrated.struct_size = sizeof(calibrated);
+    assert(rk_robot_runtime_snapshot_full(robot, &calibrated) == RK_OK);
+    rk_plan_header header{};
+    header.struct_size = sizeof(header);
+    header.sequence = 2;
+    header.plan_id = 42;
+    header.tag = 42;
+    header.model_revision = model.revision;
+    header.calibration_revision = calibrated.calibration_revision;
+    header.required_capabilities = RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE;
+    header.start_position[0] = calibrated.position[0];
+    header.ends_at_rest = 1;
+    const int64_t starts[] = {0}, durations[] = {100'000'000};
+    const int32_t degrees[] = {0};
+    const int32_t joint_map[] = {0};
+    const double coefficients[] = {0.5, 0.0, 0.0, 0.0, 0.0, 0.0};
+    assert(rk_robot_runtime_submit_plan(robot, &header, starts, durations, degrees, 1, coefficients, 6, joint_map, 1, nullptr, 0) == RK_OK);
+    for (int tick = 100; tick < 250; ++tick) {
+        assert(fixture.step(tick * 1'000'000ull) == RK_OK);
+        assert(std::abs(state(robot).position[0] - 0.5) < 1e-12);
+    }
+}
+
+// Two motor holds act through a rigid squared transmission. The axis has no third position loop.
+static void squared_stepper_holds_share_the_load() {
+    rk_robot_runtime_blueprint model{};
+    model.struct_size = sizeof(model);
+    model.joint_count = 4;
+    model.link_count = 5;
+    model.collision_approximation = RK_COLLISION_APPROXIMATION_NONE;
+    for (auto &link : model.links) {
+        link.mass = 0.1;
+        link.inertia_tensor[0] = link.inertia_tensor[4] = link.inertia_tensor[8] = 1e-4;
+    }
+    model.links[1].mass = 1.0;
+    for (uint32_t joint = 0; joint < 4; ++joint) {
+        model.joints[joint] = {joint, joint == 0 ? RK_RUNTIME_JOINT_PRISMATIC : RK_RUNTIME_JOINT_REVOLUTE,
+            0, joint + 1, -1.0, 1.0, 100.0};
+        model.joints[joint].limit_flags = RK_LIMIT_EFFORT;
+        model.joints[joint].axis[2] = 1.0;
+        model.joints[joint].parent_frame_rotation[3] = model.joints[joint].child_frame_rotation[3] = 1.0;
+    }
+    model.coupling_count = 2;
+    model.couplings[0] = {0, 1, 1000.0, 0.0};
+    model.couplings[1] = {0, 2, 1000.0, 0.0};
+    model.joint_servo[1] = {2.0, 0.02};
+    model.joint_servo[2] = {6.0, 0.02};
+    model.joint_stepper[1] = model.joint_stepper[2] = {1000.0, 0.0};
+    model.joint_servo[3] = {10.0, 0.1};
+    model.joint_stepper[3] = {1000.0, 0.0};
+    SessionFixture fixture(0.001, 10);
+    rk_robot_runtime robot = 0;
+    assert(rk_simulation_add_robot(fixture.simulation, &model, nullptr, &robot) == RK_OK);
+    auto command = arm_command(RK_TARGET_POSITION, 0.0001);
+    command.target_count = 4;
+    command.targets[1] = {1, RK_TARGET_POSITION, 0.1, 0.0, 0.0};
+    command.targets[2] = {2, RK_TARGET_POSITION, 0.1, 0.0, 0.0};
+    command.targets[3] = {3, RK_TARGET_POSITION, 0.0005, 0.0, 0.0};
+    assert(rk_robot_runtime_submit(robot, &command) == RK_OK);
+    for (int tick = 0; tick < 2000; ++tick) assert(fixture.step(tick * 1'000'000ull) == RK_OK);
+    const auto observed = state(robot);
+    assert(std::abs(observed.position[0] - 0.0001) < 1e-12);
+    assert(std::abs(observed.position[1] - 0.1) < 1e-12 && std::abs(observed.position[2] - 0.1) < 1e-12);
+    rk_simulation_pose physical{};
+    physical.struct_size = sizeof(physical);
+    assert(rk_simulation_get_link_pose(fixture.simulation, 0, 1, &physical) == RK_OK);
+    const double sag = 0.0001 - physical.position[2];
+    std::printf("Squared holds: sag %.9g, derived %.9g\n", sag, 9.81 / 8e6);
+    assert(std::abs(sag - 9.81 / 8e6) < 2e-7);
+    rk_simulation_pose motor{};
+    motor.struct_size = sizeof(motor);
+    assert(rk_simulation_get_link_pose(fixture.simulation, 0, 2, &motor) == RK_OK);
+    const double physical_angle = 2.0 * std::atan2(motor.rotation[2], motor.rotation[3]);
+    assert(rk_simulation_set_squaring_hold(fixture.simulation, 0, 1, 1, physical_angle) == RK_OK);
+    command.sequence = 2;
+    command.targets[0].target = 0.0002;
+    command.targets[1].target = command.targets[2].target = 0.2;
+    assert(rk_robot_runtime_submit(robot, &command) == RK_OK);
+    for (int tick = 2000; tick < 2500; ++tick) assert(fixture.step(tick * 1'000'000ull) == RK_OK);
+    const auto squared = state(robot);
+    assert(std::abs(squared.position[1] - 0.1) < 1e-12 && std::abs(squared.position[2] - 0.2) < 1e-12);
+    assert(std::abs(squared.position[0] - 0.00015) < 1e-12);
+    assert(rk_simulation_set_squaring_hold(fixture.simulation, 0, 1, 0, physical_angle) == RK_OK);
+    const uint32_t shafts[] = {1, 2};
+    const double zeros[] = {0.05, 0.05};
+    assert(rk_robot_runtime_calibrate_home_drives(robot, shafts, zeros, 2) == RK_OK);
+    assert(std::abs(state(robot).position[0] - 0.0002) < 1e-12);
+    rk_robot_snapshot anchors{};
+    anchors.struct_size = sizeof(anchors);
+    assert(rk_robot_runtime_snapshot_full(robot, &anchors) == RK_OK);
+    // An unrelated half-step rounds away from zero, independently of calibration.
+    assert(anchors.position[3] == 0.001 && anchors.setpoint_position[3] == 0.0005);
+    command.sequence = 3;
+    command.targets[0].target = 0.0003;
+    command.targets[1].target = command.targets[2].target = 0.3;
+    assert(rk_robot_runtime_submit(robot, &command) == RK_OK);
+    for (int tick = 2500; tick < 3000; ++tick) assert(fixture.step(tick * 1'000'000ull) == RK_OK);
+    const auto calibrated = state(robot);
+    assert(std::abs(calibrated.position[0] - 0.0003) < 1e-12);
+    assert(std::abs(calibrated.position[1] - 0.25) < 1e-12 && std::abs(calibrated.position[2] - 0.35) < 1e-12);
+    std::puts("Both reflected stepper holds carry the squared axis passed");
+}
+
+// Reconstruct only the axes observed by these counters. Another mechanism's compliant physical feedback stays intact.
+static void counter_reconstruction_preserves_other_mechanisms() {
+    rk_robot_runtime_blueprint model{};
+    model.joint_count = 5;
+    model.coupling_count = 2;
+    model.couplings[0] = {0, 1, 1000.0, 1.0};
+    model.couplings[1] = {2, 3, 10.0, 0.0};
+    robotkit::JointFeedback feedback;
+    const uint32_t motors[] = {1, 4};
+    assert(feedback.configure(model, motors, true));
+    rk_robot_state observation{};
+    observation.position[1] = 201.0;
+    observation.position[2] = 0.123;
+    observation.position[3] = 9.0;
+    observation.position[4] = 0.7;
+    feedback.reconstruct(observation);
+    assert(std::abs(observation.position[0] - 0.2) < 1e-12);
+    assert(observation.position[1] == 201.0 && observation.position[4] == 0.7);
+    assert(observation.position[2] == 0.123 && observation.position[3] == 9.0);
+}
+
 int main() {
+    for (void (*volatile run)() : {
+             ideal_rejects_step_counter_devices,
+             stepper_counter_rounding_preserves_analytic_hold_reference,
+             counter_reconstruction_preserves_other_mechanisms,
+             stepper_feedback_is_not_physical_deflection,
+             calibrated_stepper_interpolation_keeps_counter_origin,
+             squared_stepper_holds_share_the_load,
+         }) {
+        run();
+    }
     shapeless_link_without_approximation_collides_with_nothing();
     link_shape_contact_filters_reach_the_backend();
     fixed_object_follower_tracks_and_releases_a_live_cad_body();

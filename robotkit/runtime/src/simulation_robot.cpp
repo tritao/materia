@@ -2,6 +2,7 @@
 
 #include "simulation.hpp"
 #include "sensor_math.hpp"
+#include "coupling_terms.hpp"
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -9,6 +10,59 @@
 namespace robotkit {
 
 double SimulationRobot::observed_position_precision() const noexcept { return simulation_.position_precision(); }
+
+double SimulationRobot::quantized_motor_position(uint32_t joint, double position) const {
+    const auto &mapping = stepper_[joint];
+    const auto raw = position * mapping.steps_per_unit + mapping.offset;
+    // Match the device StepGenerator: nearest physical step, exact half steps away from zero.
+    // std::round preserves already-integral large doubles without adding a fractional bias.
+    return (std::round(raw) - mapping.offset) / mapping.steps_per_unit;
+}
+
+void SimulationRobot::advance_motor_counters(std::vector<nksim_joint_target> &targets) {
+    for (uint32_t joint = 0; joint < stepper_.size(); ++joint) {
+        if (stepper_[joint].steps_per_unit == 0.0) continue;
+        nksim_joint_target *target = nullptr;
+        for (auto &candidate : targets) if (candidate.joint == joints_[joint]) target = &candidate;
+        if (target) motor_modes_[joint] = {target->mode, target->target};
+        const auto &mode = motor_modes_[joint];
+        if (mode.mode == NKSIM_JOINT_TARGET_VELOCITY) {
+            const double from = motor_position_[joint], to = from + mode.target * step_;
+            motor_position_[joint] = to;
+            motor_velocity_[joint] = mode.target;
+            nksim_joint_target velocity{};
+            velocity.struct_size = sizeof(velocity);
+            velocity.joint = joints_[joint];
+            velocity.mode = NKSIM_JOINT_TARGET_SERVO;
+            velocity.target = from + slip_[joint];
+            velocity.end_position = to + slip_[joint];
+            velocity.velocity = velocity.end_velocity = mode.target;
+            velocity.reference_duration = step_;
+            velocity.stiffness = servo_[joint].stiffness;
+            velocity.damping = servo_[joint].damping;
+            velocity.gravity_compensation = servo_[joint].gravity_compensation;
+            // A steps-only motor has no spring model; retain the backend's velocity law.
+            if (velocity.stiffness > 0.0) {
+                if (target) *target = velocity;
+                else targets.push_back(velocity);
+            }
+        } else if (target && (target->mode == NKSIM_JOINT_TARGET_POSITION || target->mode == NKSIM_JOINT_TARGET_SERVO)) {
+            const auto previous = quantized_motor_position(joint, motor_position_[joint]);
+            const bool interpolated = target->reference_duration > 0.0;
+            motor_position_[joint] = (interpolated ? target->end_position : target->target) - slip_[joint];
+            const auto position = quantized_motor_position(joint, motor_position_[joint]);
+            motor_velocity_[joint] = interpolated ? target->end_velocity : (position - previous) / step_;
+            // The physical hold receives the analytic reference. Rounding its
+            // positions while retaining analytic velocities creates a different
+            // Hermite polynomial and artificial acceleration feedforward.
+            // Quantize the emitted/reported counter, not the hold's reference.
+            if (target->mode == NKSIM_JOINT_TARGET_POSITION)
+                target->target = position + slip_[joint];
+        } else {
+            motor_velocity_[joint] = 0.0;
+        }
+    }
+}
 
 rk_result SimulationRobot::rebase_counters(const uint32_t *joints, const double *deltas,
                                           uint32_t count) {
@@ -29,6 +83,26 @@ rk_result SimulationRobot::rebase_counters(const uint32_t *joints, const double 
     for (uint32_t i = 0; i < count; ++i) {
         counter_origin_[joints[i]] += deltas[i];
         squaring_offset_[joints[i]] -= deltas[i];
+    }
+    if (motor_feedback_enabled_) {
+        rk_robot_state counters{};
+        {
+            std::lock_guard physical_lock(physical_mutex_);
+            for (uint32_t joint = 0; joint < joints_.size(); ++joint)
+                counters.position[joint] = physical_positions_[joint] - counter_origin_[joint];
+        }
+        for (uint32_t joint = 0; joint < joints_.size(); ++joint)
+            if (stepper_[joint].steps_per_unit != 0.0)
+                counters.position[joint] = quantized_motor_position(joint, motor_position_[joint]) - counter_origin_[joint];
+        motor_feedback_.reconstruct(counters);
+        std::array<double, RK_MAX_JOINTS> nominal{};
+        std::copy_n(counters.position, joints_.size(), nominal.begin());
+        motor_feedback_.project_positions(nominal.data());
+        // Like a device's stopped-target handoff: align individual counters to their common axis anchor, preserving
+        // existing physical motor references. Only differential alignment remains; the common zero is now in the counters.
+        for (uint32_t joint = 0; joint < joints_.size(); ++joint)
+            if (stepper_[joint].steps_per_unit != 0.0)
+                squaring_offset_[joint] = counters.position[joint] - nominal[joint];
     }
     return RK_OK;
 }
@@ -56,6 +130,7 @@ void SimulationRobot::queue_rest_holds() noexcept {
             target.mode = NKSIM_JOINT_TARGET_SERVO;
             target.stiffness = servo_[joint].stiffness;
             target.damping = servo_[joint].damping;
+            target.gravity_compensation = servo_[joint].gravity_compensation;
         }
         pending_targets_.push_back(target);
         staged_commands()[joint] = {target.mode, 0.0};
@@ -210,6 +285,7 @@ rk_result SimulationRobot::apply(const rk_robot_command &command) {
             target.stiffness = gains.stiffness;
             target.damping = gains.damping;
             target.feedforward = servo_feedforward_[source.joint];
+            target.gravity_compensation = gains.gravity_compensation;
             if (index < RK_MAX_SERVO_JOINTS) {
                 target.velocity = command.servos[index].velocity;
             }
@@ -222,6 +298,8 @@ rk_result SimulationRobot::apply(const rk_robot_command &command) {
             // The drive's own feedforward (gravity compensation) adds to what the controller commands.
             target.feedforward = servo.feedforward +
                 (source.joint < servo_feedforward_.size() ? servo_feedforward_[source.joint] : 0.0);
+            if (source.joint < servo_.size())
+                target.gravity_compensation = servo_[source.joint].gravity_compensation;
         }
         if (positional && (interpolate_position_ || target.mode == NKSIM_JOINT_TARGET_SERVO) && index < RK_MAX_SERVO_JOINTS) {
             target.end_position = command.reference_end_position[index] + slip_[source.joint] +
@@ -450,7 +528,24 @@ rk_result SimulationRobot::sample(uint64_t timestamp_ns, rk_robot_state &state) 
             }
         }
     }
-    // All measurements use the same immutable physics snapshot as encoders.
+    // Switches and process sensors read the physical machine. Controller feedback for an open-loop stepper is its
+    // pulse counter: a load can sag, or a rotor can miss steps, without changing those counters.
+    std::array<double, RK_MAX_JOINTS> physical_position{}, physical_velocity{};
+    std::copy_n(state.position, state.joint_count, physical_position.begin());
+    std::copy_n(state.velocity, state.joint_count, physical_velocity.begin());
+    {
+        std::lock_guard lock(physical_mutex_);
+        for (uint32_t joint = 0; joint < state.joint_count; ++joint)
+            physical_positions_[joint] = physical_position[joint] + counter_origin_[joint];
+    }
+    if (motor_feedback_enabled_) {
+        for (uint32_t joint = 0; joint < state.joint_count; ++joint) if (stepper_[joint].steps_per_unit != 0.0) {
+            state.position[joint] = quantized_motor_position(joint, motor_position_[joint]) - counter_origin_[joint];
+            state.velocity[joint] = motor_velocity_[joint];
+        }
+        motor_feedback_.reconstruct(state);
+    }
+    // Body measurements use that same immutable physics snapshot.
     uint64_t body_count = 0;
     if (nksim_snapshot_get_body_count(snapshot, &body_count) != NKSIM_OK)
         return RK_ERROR_BACKEND;
@@ -504,7 +599,7 @@ rk_result SimulationRobot::sample(uint64_t timestamp_ns, rk_robot_state &state) 
                 sensor.values[0] = joint_brake_state_[sensor.joint].released ? 1.0 : 0.0;
             } else if (config.kind == RK_SENSOR_JOINT_SWITCH) {
                 if (sensor.joint >= state.joint_count) return RK_ERROR_BACKEND;
-                const double position = state.position[sensor.joint];
+                const double position = physical_position[sensor.joint];
                 if (sensor.active) {
                     if (position < sensor.window_lower - sensor.hysteresis ||
                         position > sensor.window_upper + sensor.hysteresis)
@@ -517,7 +612,7 @@ rk_result SimulationRobot::sample(uint64_t timestamp_ns, rk_robot_state &state) 
             } else if (config.kind == RK_SENSOR_AT_SPEED) {
                 if (sensor.joint >= state.joint_count) return RK_ERROR_BACKEND;
                 const double target = std::abs(applied_velocity(sensor.speed_reference_joint) * sensor.speed_reference_scale);
-                const double error = std::abs(std::abs(state.velocity[sensor.joint]) - target);
+                const double error = std::abs(std::abs(physical_velocity[sensor.joint]) - target);
                 // window_lower and hysteresis are fractions of the live command, not a fixed rpm.
                 const double tolerance = target * sensor.window_lower;
                 if (target <= 0.0) sensor.active = false;

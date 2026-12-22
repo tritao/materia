@@ -9,6 +9,7 @@ name = "robotkit-sim"
 
 [dependencies]
 collisionkit = { path = "../../collisionkit" }
+kinematicskit = { path = "../../kinematicskit" }
 robotkit-autonomy = { path = "../autonomy" }
 robotkit-core = { path = "../core" }
 scenekit = { path = "../../scenekit" }

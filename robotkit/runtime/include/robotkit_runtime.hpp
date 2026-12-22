@@ -171,9 +171,15 @@ public:
     virtual rk_result rebase_counters(const uint32_t *, const double *, uint32_t) {
         return RK_ERROR_UNSUPPORTED;
     }
+    /** Rebasing shaft counters also changes the reconstructed axis observations. */
+    virtual bool reconstructs_motor_feedback() const noexcept { return false; }
     /** Physical coordinate for sensor synthesis, distinct from a power-up counter origin. */
     virtual double physical_position(uint32_t, double counter_position) const noexcept {
         return counter_position;
+    }
+    /** Actual mechanism position for physical sensors; a simulation can distinguish it from a motor counter. */
+    virtual double physical_observation(uint32_t joint, double counter_position) const noexcept {
+        return physical_position(joint, counter_position);
     }
 
     /**

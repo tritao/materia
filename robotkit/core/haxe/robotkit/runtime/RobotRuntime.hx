@@ -607,6 +607,27 @@ class RobotRuntime {
     }
   }
 
+  /** Actual positions and commanded positions in the same physical endpoint frame, from one observation.
+   * Encoder monitoring uses this pair; controller counters can hide lost steps. No sensor poll is performed. */
+  public function physicalTrackingObservation():RuntimeTrackingObservation {
+    ensureLive();
+    scratchMutex.acquire();
+    var result:RuntimeTrackingObservation;
+    try {
+      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
+      check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalTrackingObservation");
+      result = new RuntimeTrackingObservation([for (index in 0...snapshotScratch.get_joint_count())
+        snapshotScratch.get_position(index)],
+        [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_setpoint_position(index)],
+        snapshotScratch.get_source_timestamp_ns());
+    } catch (error:Dynamic) {
+      scratchMutex.release();
+      throw error;
+    }
+    scratchMutex.release();
+    return result;
+  }
+
   /** Copies actual endpoint coordinates into caller-owned storage for per-tick observers. */
   public function copyPhysicalPositionsInto(target:Array<Float>):Void {
     ensureLive();
@@ -979,6 +1000,18 @@ class RuntimeJointObservation {
   public final sourceTimestampNs:Int64;
   public function new(positions:Array<Float>, sourceTimestampNs:Int64) {
     this.positions = positions;
+    this.sourceTimestampNs = sourceTimestampNs;
+  }
+}
+
+/** Owned physical measurements and commands from one endpoint publication. */
+class RuntimeTrackingObservation {
+  public final positions:Array<Float>;
+  public final setpointPositions:Array<Float>;
+  public final sourceTimestampNs:Int64;
+  public function new(positions:Array<Float>, setpointPositions:Array<Float>, sourceTimestampNs:Int64) {
+    this.positions = positions;
+    this.setpointPositions = setpointPositions;
     this.sourceTimestampNs = sourceTimestampNs;
   }
 }

@@ -23,3 +23,10 @@ temperature targets keep their pause behavior. The virtual profile 2 remains
 unchanged; profile 4 appends output kind and full scale to each heater entry.
 Its open-loop reports carry zero temperature and no at-temperature flag; the
 wire's actual thermal plant and settling input belong to ProcessKit.
+
+Step/direction targets are quantized to the nearest physical integer step after applying homing origins and alignment;
+exact half steps round away from zero. The implementation splits the integer and fractional parts, avoiding an addition
+of 0.5 that can change already-integral large counters, and requires neither an allocator nor libm. The quantization error
+is at most half a step for representable in-range targets. Pulse spacing, direction setup, homing holds and skew limits
+still govern when the motor reaches that target. Transient following error includes those timing delays. The host's
+one-step start-at-limit tolerance remains unchanged.

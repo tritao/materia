@@ -743,6 +743,14 @@ class RobotModelCodec {
       })];
     if (value.positionLoopRate > 0) fields.push(new JsonField("positionLoopRate",
       JsonValue.Number(value.positionLoopRate)));
+    if (value.servoBandwidthHz != 0.0 || value.servoDampingRatio != 0.0) {
+      fields.push(new JsonField("servoBandwidthHz", JsonValue.Number(value.servoBandwidthHz)));
+      fields.push(new JsonField("servoDampingRatio", JsonValue.Number(value.servoDampingRatio)));
+    }
+    if (value.transmissionStiffness > 0) fields.push(new JsonField("transmissionStiffness",
+      JsonValue.Number(value.transmissionStiffness)));
+    if (value.servoEncoderPlacement != "motor") fields.push(new JsonField("servoEncoderPlacement",
+      JsonValue.Text(value.servoEncoderPlacement)));
     if (value.speedLimiter != "") fields.push(new JsonField("speedLimiter", JsonValue.Text(value.speedLimiter)));
     if (value.encoder != "") fields.push(new JsonField("encoder", JsonValue.Text(value.encoder)));
     if (value.assumptions.length > 0) fields.push(new JsonField("assumptions", encodeAssumptions(value.assumptions)));
@@ -770,6 +778,17 @@ class RobotModelCodec {
     if (value == null) throw "Robot actuator is null";
     nonNegative(value.servoStiffness, "actuator servoStiffness");
     nonNegative(value.servoDamping, "actuator servoDamping");
+    nonNegative(value.servoBandwidthHz, "actuator servoBandwidthHz");
+    nonNegative(value.servoDampingRatio, "actuator servoDampingRatio");
+    if (value.servoBandwidthHz != 0.0 || value.servoDampingRatio != 0.0) {
+      if (value.drive == null || value.drive.servo() == null || value.processVelocity != null
+        || !(value.servoBandwidthHz > 0.0) || !(value.servoDampingRatio > 0.0)
+        || value.servoStiffness != 0.0 || value.servoDamping != 0.0)
+        throw "Servo bandwidth tuning needs both positive parameters and cannot also author gains";
+    }
+    nonNegative(value.transmissionStiffness, "actuator transmissionStiffness");
+    if (value.servoEncoderPlacement != "motor" && value.servoEncoderPlacement != "output")
+      throw "Servo encoder placement must be motor or output";
     if (!(value.efficiency > 0.0 && value.efficiency <= 1.0)) throw "Actuator efficiency must be in (0, 1]";
     nonNegative(value.fullStepsPerRevolution, "actuator fullStepsPerRevolution");
     if (value.fullStepsPerRevolution > 0 && (value.microsteps == null || value.maxStepRate
@@ -814,6 +833,17 @@ class RobotModelCodec {
     if (value.has("speedLimiter")) actuator.speedLimiter = text(value, "speedLimiter");
     actuator.servoStiffness = nonNegative(number(value, "servoStiffness"), "actuator servoStiffness");
     actuator.servoDamping = nonNegative(number(value, "servoDamping"), "actuator servoDamping");
+    if (value.has("servoBandwidthHz")) actuator.servoBandwidthHz = nonNegative(number(value, "servoBandwidthHz"),
+      "actuator servoBandwidthHz");
+    if (value.has("servoDampingRatio")) actuator.servoDampingRatio = nonNegative(number(value, "servoDampingRatio"),
+      "actuator servoDampingRatio");
+    if (value.has("servoEncoderPlacement")) {
+      actuator.servoEncoderPlacement = text(value, "servoEncoderPlacement");
+      if (actuator.servoEncoderPlacement != "motor" && actuator.servoEncoderPlacement != "output")
+        throw "Servo encoder placement must be motor or output";
+    }
+    if (value.has("transmissionStiffness")) actuator.transmissionStiffness =
+      nonNegative(number(value, "transmissionStiffness"), "actuator transmissionStiffness");
     var driveField = value.field("drive");
     if (driveField != null && driveField != JsonValue.Null) actuator.drive = readActuatorDrive(driveField);
     var processField = value.field("processVelocity");

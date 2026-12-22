@@ -54,6 +54,16 @@ class RuntimeEndpointTests {
     physical[0] = 12345.0;
     if (runtime.physicalPositions()[0] == 12345.0
       || sensorPolls != 0) throw "Physical position reads must own their arrays and avoid device sensor polling";
+    var tracking = runtime.physicalTrackingObservation();
+    if (tracking.positions[0] != stoppedObservation.q.get(0)
+      || tracking.setpointPositions[0] != stoppedObservation.setpoint.get(0)
+      || tracking.sourceTimestampNs != stoppedObservation.sourceTimestampNs || sensorPolls != 0)
+      throw "Physical tracking must preserve paired coordinates and source time without polling sensors";
+    tracking.positions[0] = 12345.0;
+    tracking.setpointPositions[0] = 12345.0;
+    var trackingAgain = runtime.physicalTrackingObservation();
+    if (trackingAgain.positions[0] == 12345.0 || trackingAgain.setpointPositions[0] == 12345.0)
+      throw "Physical tracking observations must own both coordinate arrays";
     var joints = runtime.jointObservation();
     if (joints.positions.length != stoppedObservation.q.length || joints.positions[0] != stoppedObservation.q.get(0)
       || joints.sourceTimestampNs != stoppedObservation.sourceTimestampNs || sensorPolls
@@ -178,7 +188,7 @@ class RuntimeEndpointTests {
     var rejected = false;
     try runtime.start() catch (_:Dynamic) rejected = true;
     if (!rejected) throw "Disposed runtime accepted a start";
-    return 23;
+    return 26;
   }
 }
 

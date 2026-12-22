@@ -30,16 +30,20 @@ class RobotRuntimeJointBlueprint {
   /** How far past its limits the joint's end stops sit; see `JointLimits.overtravel`. */
   public var overtravel:Float = 0.0;
   /**
-   * Servo gains of a motor joint that moves other joints through couplings (torque per unit of joint
-   * position and of joint speed); zero stiffness is no servo. The joints coupled to it take no
-   * commands of their own in a simulation.
+   * How the joint's servo holds it (`MotorHold`: its drive's gains; torque per unit
+   * of joint position and of joint speed); zero stiffness is no servo. The joints coupled to it take no commands of
+   * their own in a simulation.
    */
   public var servoStiffness:Float = 0.0;
   public var servoDamping:Float = 0.0;
+  public var servoGravityCompensation:Float = 0.0;
   public var reflectedInertia:Float = 0.0;
   public var positionLoopRate:Float = 0.0;
-  /** The servo drives a screw or pulley a compliant coupling stretches from: its reflected inertia is its own, not the load's. */
+  /** The motor drives a screw or pulley a compliant coupling stretches from: its reflected inertia is its own, not the load's. */
   public var compliantLoad:Bool = false;
+  /** Open-loop rotor counter: steps = joint position * scale + offset; zero scale keeps physical feedback. */
+  public var stepperStepsPerUnit:Float = 0.0;
+  public var stepperOffset:Float = 0.0;
   public var armature:Float = 0.0;
   public var damping:Float = 0.0;
   public var frictionLoss:Float = 0.0;

@@ -28,6 +28,15 @@ class Actuator {
    */
   public var servoStiffness:Float = 0.0;
   public var servoDamping:Float = 0.0;
+  /** Stiffness of a collapsed transmission in the driven joint's SI coordinate; zero means none is declared.
+   * Explicit joint-to-joint springs stay in couplings and are not repeated here. */
+  public var transmissionStiffness:Float = 0.0;
+  /** Position feedback closes on the motor rotor or the gearbox output. */
+  public var servoEncoderPlacement:String = "motor";
+  /** Explicit assumed closed-loop bandwidth (Hz) and damping ratio; zero keeps authored gains or the generic law.
+   * This is not positionLoopRate, which is the driver sampling frequency. */
+  public var servoBandwidthHz:Float = 0.0;
+  public var servoDampingRatio:Float = 0.0;
   /** Position-loop frequency supplied by the driver, Hz; zero when unspecified. */
   public var positionLoopRate:Float = 0.0;
   /**

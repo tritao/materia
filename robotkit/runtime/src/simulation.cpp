@@ -307,6 +307,10 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
     nksim_session_status status{};
     status.struct_size = sizeof(status);
     if (nksim_session_get_status(session_, &status) != NKSIM_OK) return RK_ERROR_BACKEND;
+    // Ideal worlds do not execute a step counter/encoder plant. Device protocol
+    // and quantization checks must use Physical or the explicit Test backend.
+    if (status.fidelity == NKSIM_FIDELITY_IDEAL && robot_desc && robot_desc->virtual_device_enabled)
+        return RK_ERROR_UNSUPPORTED;
     // The first tick seals the world layout for every participant.
     const auto world = status.sealed ? 0 : stopped_world();
     if (world == 0)
@@ -845,13 +849,36 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
             }
             if (!changed) break;
         }
+        // Motor-held shafts drive their physical coupling group, including squared drives: both shafts contribute
+        // their reflected holds to the load. Independent counter references can differ without adding an axis target.
+        uint32_t world_features = 0;
+        require_sim(nksim_world_get_features(world, &world_features), "nksim_world_get_features");
+        const bool device_holds = virtual_endpoint && robot_desc &&
+            (world_features & NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS);
+        std::vector<uint8_t> motor_held_group(blueprint.joint_count, 0);
+        if (world_features & NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS) {
+            for (uint32_t i = 0; i < blueprint.joint_count; ++i)
+                motor_held_group[i] = device_holds ? device_hold_stiffness[i] > 0.0
+                    : blueprint.joint_stepper[i].steps_per_unit != 0.0 && blueprint.joint_servo[i].stiffness > 0.0;
+            for (bool changed = true; changed;) {
+                changed = false;
+                for (uint32_t i = 0; i < blueprint.coupling_count; ++i) {
+                    const auto leader = blueprint.couplings[i].leader, follower = blueprint.couplings[i].follower;
+                    if (motor_held_group[leader] == motor_held_group[follower]) continue;
+                    motor_held_group[leader] = motor_held_group[follower] = 1;
+                    changed = true;
+                }
+            }
+        }
         std::vector<uint8_t> physical_coupling(blueprint.joint_count, 0);
         for (uint32_t i = 0; i < blueprint.joint_count; ++i)
-            physical_coupling[i] = !independent_coupling[i];
+            physical_coupling[i] = !independent_coupling[i] || motor_held_group[i];
+        // A servo hold carries its coupled load. Stepper groups above also combine the reflected holds of squared
+        // shafts on backends with compliant coupling support; other independent groups retain their separate targets.
         if (blueprint.struct_size >= offsetof(rk_robot_runtime_blueprint, joint_servo) +
                 sizeof(blueprint.joint_servo))
             for (uint32_t i = 0; i < blueprint.joint_count; ++i)
-                physical_coupling[i] |= blueprint.joint_servo[i].stiffness > 0.0;
+                physical_coupling[i] |= blueprint.joint_servo[i].stiffness > 0.0 && !independent_coupling[i];
         // Multiple-input mechanisms keep their physical summed constraint.
         for (uint32_t i = 0; i < blueprint.coupling_count; ++i)
             for (uint32_t k = 0; k < i; ++k)
@@ -937,7 +964,36 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
         binding->squaring_hold_.assign(blueprint.joint_count, 0);
         binding->squaring_position_.assign(blueprint.joint_count, 0.0);
         binding->servo_.assign(blueprint.joint_count, rk_robot_joint_servo{});
-        binding->servo_feedforward_.assign(blueprint.joint_count,0.0);
+        binding->servo_feedforward_.assign(blueprint.joint_count, 0.0);
+        binding->stepper_.assign(blueprint.joint_count, rk_robot_joint_stepper{});
+        binding->motor_position_.assign(blueprint.joint_count, 0.0);
+        binding->physical_positions_.assign(blueprint.joint_count, 0.0);
+        binding->motor_velocity_.assign(blueprint.joint_count, 0.0);
+        binding->motor_modes_.assign(blueprint.joint_count, SimulationRobot::JointCommand{});
+        if (!virtual_endpoint) {
+            std::copy_n(blueprint.joint_stepper, blueprint.joint_count, binding->stepper_.begin());
+            std::vector<uint8_t> counter_group(blueprint.joint_count, 0);
+            for (uint32_t joint = 0; joint < blueprint.joint_count; ++joint)
+                counter_group[joint] = binding->stepper_[joint].steps_per_unit != 0.0;
+            for (bool changed = true; changed;) {
+                changed = false;
+                for (uint32_t i = 0; i < blueprint.coupling_count; ++i) {
+                    const auto a = blueprint.couplings[i].leader, b = blueprint.couplings[i].follower;
+                    if (counter_group[a] == counter_group[b]) continue;
+                    counter_group[a] = counter_group[b] = 1;
+                    changed = true;
+                }
+            }
+            std::vector<uint32_t> measured;
+            for (uint32_t joint = 0; joint < blueprint.joint_count; ++joint) {
+                const bool counter = binding->stepper_[joint].steps_per_unit != 0.0;
+                binding->motor_feedback_enabled_ |= counter;
+                if (counter_group[joint] && (counter || blueprint.joint_servo[joint].stiffness > 0.0))
+                    measured.push_back(joint);
+            }
+            if (binding->motor_feedback_enabled_ && !binding->motor_feedback_.configure(blueprint, measured, true))
+                throw std::invalid_argument("motor counters cannot observe every independent axis in their coupling group");
+        }
 
         binding->passive_.assign(blueprint.joint_count, 0);
         binding->interpolate_position_ = robot_desc && (robot_desc->flags & RK_SIMULATION_ROBOT_INTERPOLATE_POSITION);
@@ -950,11 +1006,16 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
                 while (group[joint] != joint) joint = group[joint] = group[group[joint]];
                 return joint;
             };
+            // Only a physical coupling carries a joint; a kinematic one (a squared pair) leaves each joint its own target.
             for (uint32_t index = 0; index < blueprint.coupling_count; ++index)
-                group[find(blueprint.couplings[index].leader)] = find(blueprint.couplings[index].follower);
+                if (physical_coupling[blueprint.couplings[index].follower])
+                    group[find(blueprint.couplings[index].leader)] = find(blueprint.couplings[index].follower);
+            // A backend that does not simulate a drive's dynamics (the deterministic one) sets a follower from its leaders
+            // whatever holds it, so a hold carries nothing there: every joint keeps its own target.
+            const bool carries = (world_features & NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS) != 0;
             std::vector<uint8_t> driven(blueprint.joint_count, 0);
             for (uint32_t index = 0; index < blueprint.joint_count; ++index)
-                if (binding->servo_[index].stiffness > 0.0) driven[find(index)] = 1;
+                if (carries && binding->servo_[index].stiffness > 0.0 && physical_coupling[index]) driven[find(index)] = 1;
             for (uint32_t index = 0; index < blueprint.coupling_count; ++index)
                 for (const auto joint : {blueprint.couplings[index].leader, blueprint.couplings[index].follower})
                     if (driven[find(joint)] && binding->servo_[joint].stiffness <= 0.0)
@@ -984,15 +1045,16 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
         binding->device_previous_.assign(blueprint.joint_count, std::nullopt);
         binding->device_hold_stiffness_ = std::move(device_hold_stiffness);
         binding->device_hold_damping_ = std::move(device_hold_damping);
-        uint32_t world_features = 0;
-        require_sim(nksim_world_get_features(world, &world_features), "nksim_world_get_features");
-        if (virtual_endpoint && robot_desc && (world_features & NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS)) {
+        if (device_holds) {
             // A device drives the joints its actuators measure. The rest of a spring coupling is left to the physics,
             // where the physics simulates springs: a backend with ideal couplings sets a follower from its leaders, so
-            // there the device keeps driving every joint it reconstructs.
+            // there the device keeps driving every joint it reconstructs. A shaft its motor holds carries its whole
+            // mechanism (`motor_held_group`, physical above), rigid or not.
             std::vector<uint8_t> measured(blueprint.joint_count, 0);
             for (const auto joint : device_measured_joints)
                 if (joint < blueprint.joint_count) measured[joint] = 1;
+            for (uint32_t index = 0; index < blueprint.joint_count; ++index)
+                if (motor_held_group[index] && !measured[index]) binding->device_free_[index] = 1;
             for (uint32_t index = 0; index < blueprint.coupling_count; ++index) {
                 if (!spring_coupling(blueprint, index)) continue;
                 for (const auto joint : {blueprint.couplings[index].leader, blueprint.couplings[index].follower})
@@ -1207,6 +1269,11 @@ rk_result Simulation::set_power_up_offsets(uint32_t robot_index, const double *o
         }
     }
     std::copy_n(offsets, count, binding->counter_origin_.begin());
+    {
+        std::lock_guard physical_lock(binding->physical_mutex_);
+        for (uint32_t joint = 0; joint < count; ++joint)
+            binding->physical_positions_[joint] = before[joint].position + offsets[joint];
+    }
     // Replace initial holds with physical holds at the offset pose.
     binding->pending_targets_.clear();
     binding->queue_rest_holds();
@@ -1287,7 +1354,9 @@ rk_result Simulation::set_squaring_hold(uint32_t robot_index, uint32_t joint, bo
         return RK_ERROR_UNSUPPORTED;
     if (joint >= binding->squaring_hold_.size() || !binding->actuated_joints_[joint] ||
         binding->passive_[joint]) return RK_ERROR_INVALID_ARGUMENT;
-    binding->squaring_position_[joint] = position;
+    // A stepper hold freezes emitted pulses, not the rotor's elastic deflection under load.
+    binding->squaring_position_[joint] = active && binding->stepper_[joint].steps_per_unit != 0.0
+        ? binding->quantized_motor_position(joint, binding->motor_position_[joint]) + binding->slip_[joint] : position;
     binding->squaring_hold_[joint] = active ? 1 : 0;
     // Releasing preserves alignment separately from subsequent lost-step slip.
     return RK_OK;
@@ -1750,6 +1819,15 @@ rk_result Simulation::set_joint_positions(uint32_t robot_index, const double *po
         if (nksim_joint_set_state(world, binding->joints_[joint], positions[joint], 0.0) != NKSIM_OK)
             return RK_ERROR_BACKEND;
     }
+    for (uint32_t joint = 0; joint < count; ++joint) {
+        binding->motor_position_[joint] = positions[joint];
+        binding->motor_velocity_[joint] = 0.0;
+        binding->motor_modes_[joint] = {};
+    }
+    {
+        std::lock_guard physical_lock(binding->physical_mutex_);
+        std::copy_n(positions, count, binding->physical_positions_.begin());
+    }
     binding->reset_sensors();
     return RK_OK;
 }
@@ -1798,6 +1876,7 @@ rk_result Simulation::drive_process_joint(uint32_t robot_index, uint32_t joint,
         target.stiffness = gains.stiffness;
         target.damping = gains.damping;
         target.feedforward = binding->servo_feedforward_[joint];
+        target.gravity_compensation = gains.gravity_compensation;
         target.velocity = velocity;
     }
     return nksim_session_submit_joint_targets(session_, &target, 1) == NKSIM_OK
@@ -2650,8 +2729,8 @@ rk_result Simulation::submit(const nksim_tick &tick) {
                 target.mode = NKSIM_JOINT_TARGET_POSITION;
                 target.target = positions[joint];
                 target.max_force = 1e9;
-                // A stepper that holds a belt's pulley holds it as a spring of its own stiffness to where the device says
-                // the pulley is, not as the default position loop (a softer spring than the belt it drives).
+                // A motor holds its shaft as a spring of its own stiffness to where the device says the shaft is
+                // (`MotorHold`), not by the generic position law, which only a motor with no model keeps.
                 if (binding->device_hold_stiffness_[joint] > 0.0) {
                     target.mode = NKSIM_JOINT_TARGET_SERVO;
                     target.stiffness = binding->device_hold_stiffness_[joint];
@@ -2663,6 +2742,7 @@ rk_result Simulation::submit(const nksim_tick &tick) {
                 targets.push_back(target);
             }
         }
+        binding->advance_motor_counters(targets);
         if (nksim_session_submit_joint_targets(session_, targets.data(),
                                                static_cast<uint32_t>(targets.size())) != NKSIM_OK)
             return RK_ERROR_BACKEND;

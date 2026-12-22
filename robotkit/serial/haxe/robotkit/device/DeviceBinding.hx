@@ -161,16 +161,14 @@ class DeviceBinding {
       }
       if (feedbackJoint < 0 || !Math.isFinite(feedbackRatio) || feedbackRatio == 0
         || !Math.isFinite(feedbackOffset)) throw "Device actuator has no valid physical feedback mapping";
-      // A stepper that drives a belt's pulley holds it against the belt with its torque-angle stiffness: the torque it
-      // keeps at holding current, times the rotor teeth (a quarter of the full steps) per radian. Without it the
-      // simulation holds the pulley with a ten hertz position loop, a softer spring than the belt, and the carriage
-      // would ring on the loop. Where the load is rigid there is no belt to be softer than, so nothing changes.
+      // The stepper holds its shaft as a stepper does (`MotorHold`: its torque-angle stiffness through the transmission),
+      // whether the load is a belt's spring or rigid. A stepper known only by its steps has no hold: the simulation keeps
+      // its generic position law for the joint.
       var holdStiffness = 0.0, holdInertia = 0.0;
-      var stepper = actuator.drive == null ? null : actuator.drive.stepper();
-      if (stepper != null && stepper.hasTorqueData() && robot.followsSpring(robot.joints[feedbackJoint].id)) {
-        holdStiffness = stepper.holdingTorque * stepper.fullStepsPerRevolution * 0.25 * feedbackRatio * feedbackRatio;
-        holdInertia = Math.max(robot.turningInertia(robot.joints[feedbackJoint]),
-          stepper.rotorInertia * feedbackRatio * feedbackRatio);
+      var hold = robotkit.model.MotorHold.of(robot, actuator);
+      if (hold != null) {
+        holdStiffness = hold.stiffness;
+        holdInertia = hold.inertia;
       }
       bound.push(new BoundChannel(position,
         name,

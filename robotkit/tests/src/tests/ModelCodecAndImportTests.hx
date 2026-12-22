@@ -301,6 +301,7 @@ class ModelCodecAndImportTests {
     source.actuators[0].microsteps = 16;
     source.actuators[0].maxStepRate = 200000;
     source.actuators[0].servoDamping = 2.0;
+    source.actuators[0].transmissionStiffness = 67000.0;
     // A bare stepper writes only its steps, as models did before drive kinds; one with ratings writes its drive.
     var bare = RobotModelCodec.decode(RobotModelCodec.encode(source));
     var bareDrive = bare.actuators[0].drive;
@@ -341,6 +342,7 @@ class ModelCodecAndImportTests {
     equal(restored.links[0].inertiaTensor[7], 0.2, "RobotModel codec preserves inertia tensor");
     equal(restored.links[0].visualGeometry, "meshes/base.glb", "RobotModel codec preserves geometry references");
     equal(restored.joints[0].parentFramePosition[1], 0.25, "RobotModel codec preserves joint frame transforms");
+    equal(restored.actuators[0].transmissionStiffness, 67000.0, "RobotModel preserves reducer compliance");
     equal(restored.actuators.length, 2, "v5 RobotModel accepts two actuators on one joint");
     equal(restored.couplings.length, 1, "v5 RobotModel preserves joint couplings");
     check(restored.couplings[0].assumed.join(",") == "belt stiffness,belt drag"

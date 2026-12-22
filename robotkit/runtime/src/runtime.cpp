@@ -848,14 +848,19 @@ rk_result RobotRuntime::calibrate_home_drives(const uint32_t *joints, const doub
         }
         if (pending_drive_calibration_) pending_drive_calibration_->acknowledged = true;
     }
-    if (queued_endpoint) {
-        // The device already rebased its counters. Refresh instead of subtracting
-        // deltas from a sample that may already contain the new origins.
+    if (queued_endpoint || endpoint_->reconstructs_motor_feedback()) {
+        // Shaft origins already shifted; refresh the independent axes reconstructed from those counters too.
         auto fresh = state_;
         const auto result = endpoint_->sample(last_owner_timestamp_ns_, fresh);
         if (result != RK_OK) return result;
         if (fresh.joint_count != blueprint_.joint_count) return RK_ERROR_BACKEND;
         for (uint32_t joint = 0; joint < blueprint_.joint_count; ++joint) {
+            const double delta = fresh.position[joint] + coordinate_offsets_[joint] - state_.position[joint];
+            if (!queued_endpoint) {
+                commanded_position_[joint] += delta;
+                control_.position_reference[joint] += delta;
+                if (control_.active[joint]) control_.targets[joint].target += delta;
+            }
             state_.position[joint] = fresh.position[joint] + coordinate_offsets_[joint];
             state_.velocity[joint] = fresh.velocity[joint];
             state_.effort[joint] = fresh.effort[joint];
@@ -1430,7 +1435,7 @@ rk_result RobotRuntime::snapshot_full(rk_robot_snapshot &out_snapshot, bool endp
     std::copy_n(commanded_position_, state_.joint_count, out_snapshot.setpoint_position);
     if (endpoint_coordinates)
         for (uint32_t joint = 0; joint < state_.joint_count; ++joint) {
-            out_snapshot.position[joint] = endpoint_->physical_position(joint,
+            out_snapshot.position[joint] = endpoint_->physical_observation(joint,
                 out_snapshot.position[joint] - coordinate_offsets_[joint]);
             out_snapshot.setpoint_position[joint] = endpoint_->physical_position(joint,
                 out_snapshot.setpoint_position[joint] - coordinate_offsets_[joint]);
@@ -2835,7 +2840,9 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                 if (j < RK_MAX_SERVO_JOINTS) output.servos[j] = output.servos[j - 1];
             }
             ++output.target_count;
-            output.targets[slot] = {joint, RK_TARGET_SERVO, commanded_position_[joint],
+            // The brake interlock also works with an unmodeled drive's ordinary position law.
+            const auto hold_mode = blueprint_.joint_servo[joint].stiffness > 0.0 ? RK_TARGET_SERVO : RK_TARGET_POSITION;
+            output.targets[slot] = {joint, hold_mode, commanded_position_[joint],
                 0.0, blueprint_.joints[joint].max_effort};
             output.servos[slot] = {0.0, blueprint_.joint_servo[joint].stiffness,
                 blueprint_.joint_servo[joint].damping, 0.0};

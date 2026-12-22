@@ -46,6 +46,14 @@ class RobotWorldTests {
       println("Current RobotKit fixtures regenerated");
       return;
     }
+    if (std.process.Environment.variable("ROBOTKIT_ONLY") == "stepper-quantization") {
+      StepperQuantizationTests.run();
+      return;
+    }
+    if (std.process.Environment.variable("ROBOTKIT_ONLY") == "runtime-endpoint") {
+      println('Runtime endpoint passed (${RuntimeEndpointTests.run()} assertions)');
+      return;
+    }
     if (std.process.Environment.variable("ROBOTKIT_ONLY") == "peripherals") {
       var count = HeaterDeviceTests.run() + WeldChannelTests.run();
       println('Device peripherals passed ($count assertions)');
@@ -85,11 +93,62 @@ class RobotWorldTests {
     if (everything) println('RobotKit world tests passed ($assertions assertions)');
   }
 
+  static function testSimulationFidelity():Void {
+    var space = robotkit.simulation.SimulationSpace.create(robotkit.simulation.SimulationSpace.DETERMINISTIC, 0.01);
+    if (space.session.fidelity != nativekit.sim.SimulationFidelity.Test || !space.session.modelLayers.testDynamics) {
+      space.dispose();
+      throw "deterministic backend declares diagnostic Test fidelity";
+    }
+    space.dispose();
+    assertions++;
+    var explicit = robotkit.simulation.SimulationSpace.create(robotkit.simulation.SimulationSpace.DETERMINISTIC,
+      0.01,
+      1,
+      {fidelity: nativekit.sim.SimulationFidelity.Test});
+    if (explicit.session.fidelity != nativekit.sim.SimulationFidelity.Test) {
+      explicit.dispose();
+      throw "explicit Test selection agrees with deterministic backend default";
+    }
+    explicit.dispose();
+    assertions++;
+    for (level in [
+      nativekit.sim.SimulationFidelity.Physical,
+      nativekit.sim.SimulationFidelity.Ideal,
+      nativekit.sim.SimulationFidelity.Kinematic
+    ]) {
+      var rejected = false;
+      try {
+        var unsupported = robotkit.simulation.SimulationSpace.create(robotkit.simulation.SimulationSpace.DETERMINISTIC,
+          0.01,
+          1,
+          {fidelity: level});
+        unsupported.dispose();
+      } catch (_:Dynamic) {
+        rejected = true;
+      }
+      if (!rejected) throw "SimulationSpace forwards explicit fidelity and rejects unsupported execution";
+      assertions++;
+    }
+    var unknownRejected = false;
+    try {
+      var unsupported = robotkit.simulation.SimulationSpace.create(99, 0.01);
+      unsupported.dispose();
+    } catch (_:Dynamic) {
+      unknownRejected = true;
+    }
+    if (!unknownRejected) throw "unknown backend must not silently select deterministic execution";
+    assertions++;
+  }
+
   static function runCore():Void {
+    MotorHoldTests.run();
+    SimulationIntegrationLevelTests.run();
+    testSimulationFidelity();
     assertions += SensorStreamTests.run();
     assertions += ForceTorqueMeasurementTests.run();
     assertions += RobotAuthorizationTests.run();
     assertions += RuntimeEndpointTests.run();
+    assertions += StepperQuantizationTests.run();
     assertions += WorldCoreAndRecordingTests.run();
     assertions += ModelCodecAndImportTests.run();
     assertions += LocalizationAndPerceptionTests.run();

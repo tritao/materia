@@ -71,7 +71,7 @@ class SimulationPoseResetTests {
     if (backend == 1) servoCoupling();
   }
 
-  /** Explicit gains opt a geared joint into its physical drive, without
+  /** A geared joint holds with authored gains and optional reducer compliance, without
    * reflecting its already-joint-coordinate inertia through the reduction twice.
    */
   static function driveReferenceCompilation():Void {
@@ -87,15 +87,73 @@ class SimulationPoseResetTests {
     actuator.positionLoopRate = 4000;
     model.addActuator(actuator);
     var computed = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    if (computed.joints[0].servoStiffness != 0 || computed.fastestPositionLoopRate()
-      != 0) throw "Unspecified uncoupled gains must retain the existing tracking model";
+    if (computed.joints[0].servoStiffness != 0.0 || computed.joints[0].servoDamping != 0.0)
+      throw "Servo drive defaults do not model a physical position loop";
+    if (computed.fastestPositionLoopRate() != null)
+      throw "An unmodeled drive must explicitly report no simulated loop rate";
     actuator.servoStiffness = 200;
     actuator.servoDamping = 1;
+    var rigid = robotkit.model.MotorHold.of(model, actuator);
+    if (rigid == null || rigid.stiffness != 2e6 || rigid.damping != 1e4 || rigid.gravityCompensation != 1.0)
+      throw "Authored servo gains model a hold with a rigid unspecified reducer";
+    var rigidRuntime = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    if (rigidRuntime.joints[0].servoStiffness != rigid.stiffness || rigidRuntime.joints[0].servoDamping
+      != rigid.damping) throw "Runtime compilation retains the authored hold without reducer compliance";
+    actuator.transmissionStiffness = 20000;
     var physical = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
-    if (physical.joints[0].servoStiffness != 2e6 || physical.joints[0].servoDamping != 1e4
-      || physical.fastestPositionLoopRate() != 4000) throw "Explicit motor gains must be reflected to the joint drive";
+    if (physical.joints[0].servoStiffness <= 0 || physical.fastestPositionLoopRate() != 4000)
+      throw "Authored motor and reducer data must compile a physical hold";
     if (Math.abs(physical.joints[0].reflectedInertia - 0.25)
       > 1e-12) throw "An uncoupled geared joint must not reflect its load inertia twice";
+    // A static torque twists the motor and reducer by the sum of their deflections.
+    var hold = robotkit.model.MotorHold.of(model, actuator);
+    if (hold == null) throw "A modeled servo must have a hold";
+    var torque = 10.0;
+    if (Math.abs(torque / hold.stiffness - (torque / 2e6 + torque / 20000)) > 1e-15)
+      throw "Motor and reducer deflections must add in series";
+    var attenuation = hold.stiffness / 2e6;
+    if (Math.abs(hold.damping - 1e4 * attenuation * attenuation) > 1e-12
+      || Math.abs(hold.interval() - 0.5 * Math.sqrt(hold.inertia / hold.stiffness)) > 1e-15)
+      throw "Authored damping and integration interval must follow the equivalent spring";
+    var expectedSag = torque / 20000;
+    if (Math.abs(torque * (1.0 - hold.gravityCompensation) / hold.stiffness - expectedSag) > 1e-15)
+      throw "Motor-side feedback removes motor lag while preserving reducer deflection";
+    actuator.servoEncoderPlacement = "output";
+    var outputHold = robotkit.model.MotorHold.of(model, actuator);
+    if (outputHold == null || outputHold.gravityCompensation != 1.0)
+      throw "Output-side feedback compensates static reducer deflection";
+    actuator.servoEncoderPlacement = "motor";
+    actuator.servoDamping = 0;
+    if (robotkit.model.MotorHold.of(model, actuator) != null)
+      throw "Missing authored damping does not silently select default physical gains";
+    actuator.servoDamping = 1;
+    actuator.transmission = Transmission.SimpleTransmission(joint.id, 1, 0);
+    actuator.transmissionStiffness = 0;
+    var direct = robotkit.model.MotorHold.of(model, actuator);
+    if (direct == null || direct.stiffness != 200 || direct.damping != 1)
+      throw "A direct-drive servo needs no nonexistent reducer spring";
+
+    model.actuators.truncate(0);
+    var stepper = new Actuator("stepper", 0.5, 100, Transmission.SimpleTransmission(joint.id, -2, 0.25));
+    stepper.drive = new robotkit.model.ActuatorDrive.StepperDrive(200,
+      1e-5,
+      0.6,
+      robotkit.model.TorqueSpeedCurve.flat(0.5, 100));
+    stepper.microsteps = 16;
+    stepper.maxStepRate = 200000;
+    model.addActuator(stepper);
+    var counted = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    var steps = 3200.0 / (2.0 * Math.PI);
+    if (counted.joints[0].servoStiffness != 120.0 || counted.joints[0].servoDamping <= 0.0
+      || Math.abs(counted.joints[0].stepperStepsPerUnit + 2.0 * steps) > 1e-12
+      || Math.abs(counted.joints[0].stepperOffset - 0.25 * steps) > 1e-12)
+      throw "A stepper needs its motor hold and its signed rotor counter mapping through the transmission";
+    var motorLoad = robotkit.model.DriveLoads.basicForAxis(model, joint.id);
+    if (motorLoad == null || Math.abs(motorLoad.stepResolution() - 1.0 / (2.0 * steps)) > 1e-12)
+      throw "Completion and homing resolution must reflect a signed motor step into axis units";
+    stepper.encoder = "shaft-encoder";
+    var encoded = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    if (encoded.joints[0].stepperStepsPerUnit != 0.0) throw "An explicitly encoded stepper keeps physical feedback";
   }
 
   /**
@@ -228,6 +286,10 @@ class SimulationPoseResetTests {
       model.addCoupling(new JointCoupling("gearbox", "arm", "motor", 5.0, 0.0));
       var actuator = new Actuator("servo", null, null, Transmission.SimpleTransmission("motor", 1.0, 0.0));
       actuator.drive = new ServoDrive(peak / 2.0, peak, 100.0, 200.0, 1e-4, 4096.0);
+      // Synthetic bench controller: preserve the gains previously obtained implicitly from drive defaults.
+      // The reduction is the explicit rigid coupling above, not an unidentified collapsed reducer.
+      actuator.servoStiffness = 100.0 * peak;
+      actuator.servoDamping = peak;
       model.addActuator(actuator);
       model.materializeLimits();
       return model;

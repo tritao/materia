@@ -16,8 +16,8 @@ class VirtualActuatorOptions {
   public final feedbackOffset:Float;
   /**
    * How stiffly the actuator holds the joint it measures, in that joint's coordinate (N/m or N m/rad), and the inertia
-   * that joint turns, kg or kg m^2: a stepper that drives a compliant coupling holds its pulley with its torque-angle
-   * stiffness. Zero stiffness keeps the simulation's default position loop.
+   * that joint turns, kg or kg m^2 (`MotorHold`: a stepper's torque-angle stiffness, whatever its load). Zero stiffness, a
+   * motor with no model, keeps the simulation's generic position law.
    */
   public final holdStiffness:Float;
   public final holdInertia:Float;

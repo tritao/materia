@@ -6,9 +6,11 @@
 #include "robotkit_simkit.h"
 #include "nativekit_sim.h"
 #include "process_channels.hpp"
+#include "joint_feedback.hpp"
 
 #include <algorithm>
 #include <memory>
+#include <mutex>
 #include <limits>
 #include <string>
 #include <vector>
@@ -24,10 +26,15 @@ public:
     bool interpolates_position_reference() const noexcept override { return interpolate_position_; }
     rk_result sample(uint64_t timestamp_ns, rk_robot_state &state) override;
     rk_result rebase_counters(const uint32_t *joints, const double *deltas, uint32_t count) override;
+    bool reconstructs_motor_feedback() const noexcept override { return motor_feedback_enabled_; }
     /** Floating-point position roundoff; physical soft-stop penetration is not numerical precision. */
     double observed_position_precision() const noexcept override;
     double physical_position(uint32_t joint, double counter_position) const noexcept override {
         return counter_position + (joint < counter_origin_.size() ? counter_origin_[joint] : 0.0);
+    }
+    double physical_observation(uint32_t joint, double counter_position) const noexcept override {
+        std::lock_guard lock(physical_mutex_);
+        return joint < physical_positions_.size() ? physical_positions_[joint] : physical_position(joint, counter_position);
     }
     void discard_pending() noexcept override {
         pending_targets_.clear();
@@ -45,6 +52,13 @@ public:
         staged_valid_ = false;
         staged_stopped_ = false;
         std::fill(commanded_.begin(), commanded_.end(), JointCommand{});
+        std::fill(motor_position_.begin(), motor_position_.end(), 0.0);
+        std::fill(motor_velocity_.begin(), motor_velocity_.end(), 0.0);
+        std::fill(motor_modes_.begin(), motor_modes_.end(), JointCommand{});
+        {
+            std::lock_guard lock(physical_mutex_);
+            std::fill(physical_positions_.begin(), physical_positions_.end(), 0.0);
+        }
         stopped_ = false;
         // The supply pressure is the cell's, not the robot's: whoever set it restores it.
         for (auto &drive : cylinder_drives_) drive.to_a = drive.normally_to_a;
@@ -125,6 +139,16 @@ private:
     /** Servo gains per joint: a joint with stiffness runs as a servo on its position targets. */
     std::vector<rk_robot_joint_servo> servo_;
     std::vector<double> servo_feedforward_;
+    /** Open-loop pulse counters, in physical shaft coordinates before counter-origin rebasing. */
+    std::vector<rk_robot_joint_stepper> stepper_;
+    mutable std::mutex physical_mutex_;
+    std::vector<double> physical_positions_;
+    std::vector<double> motor_position_, motor_velocity_;
+    std::vector<JointCommand> motor_modes_;
+    JointFeedback motor_feedback_;
+    bool motor_feedback_enabled_ = false;
+    void advance_motor_counters(std::vector<nksim_joint_target> &targets);
+    double quantized_motor_position(uint32_t joint, double position) const;
     /** Joints that only move through couplings to a servo joint: they get no targets of their own. */
     std::vector<uint8_t> passive_;
     // Joints a virtual device does not drive: the loads of a compliant coupling (a belt's carriage) move as the

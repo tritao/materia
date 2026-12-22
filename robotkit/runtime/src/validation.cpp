@@ -104,9 +104,12 @@ rk_result RK_CALL rk_robot_runtime_blueprint_validate(const rk_robot_runtime_blu
         for (double value : dynamics.limit_impedance)
             if (!is_finite(value)) return RK_ERROR_INVALID_ARGUMENT;
         const auto &servo = blueprint->joint_servo[joint];
+        const auto &stepper = blueprint->joint_stepper[joint];
         if (!is_finite(blueprint->joint_overtravel[joint]) || blueprint->joint_overtravel[joint] < 0.0 ||
+            !is_finite(stepper.steps_per_unit) || !is_finite(stepper.offset) ||
             !is_finite(servo.stiffness) || servo.stiffness < 0.0 ||
             !is_finite(servo.damping) || servo.damping < 0.0 ||
+            !is_finite(servo.gravity_compensation) || servo.gravity_compensation < 0.0 || servo.gravity_compensation > 1.0 ||
             blueprint->external_joint[joint] > 1 || blueprint->process_joint[joint] > 1 ||
             (blueprint->process_joint[joint] && !blueprint->external_joint[joint]))
             return RK_ERROR_INVALID_ARGUMENT;
@@ -203,7 +206,7 @@ rk_result RK_CALL rk_robot_runtime_blueprint_validate(const rk_robot_runtime_blu
     for (uint32_t i = 0; i < blueprint->brake_count; ++i) {
         const auto &brake = blueprint->brakes[i];
         if (brake.joint >= blueprint->joint_count || brake.joint >= RK_MAX_SERVO_JOINTS ||
-            blueprint->external_joint[brake.joint] || blueprint->joint_servo[brake.joint].stiffness <= 0.0 ||
+            blueprint->external_joint[brake.joint] ||
             !(blueprint->joints[brake.joint].limit_flags & RK_LIMIT_EFFORT) ||
             blueprint->joints[brake.joint].max_effort <= 0.0 ||
             brake.release_channel >= blueprint->channel_count || brake.released_sensor >= blueprint->sensor_count ||

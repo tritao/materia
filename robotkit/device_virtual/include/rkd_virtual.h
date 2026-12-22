@@ -45,6 +45,9 @@ int32_t rkd_virtual_set_peripheral_input(rkd_virtual_device *device, uint32_t ki
 int32_t rkd_virtual_configure_switch(rkd_virtual_device *device, uint32_t channel,
     uint32_t actuator, int64_t threshold_steps, uint8_t active_above, uint8_t active_high);
 
+/** The motors' step counts at power-on (where the machine stands), before the session opens; zero by default. */
+int32_t rkd_virtual_power_on_at(rkd_virtual_device *device, uint32_t actuator, int64_t steps);
+
 void rkd_virtual_destroy(rkd_virtual_device *device);
 int32_t rkd_virtual_step(rkd_virtual_device *device, uint64_t host_ns);
 int32_t rkd_virtual_link_host_to_device(rkd_virtual_device *device,

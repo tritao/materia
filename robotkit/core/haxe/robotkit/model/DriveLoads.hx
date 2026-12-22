@@ -98,6 +98,18 @@ class AxisLoad {
     return resolution;
   }
 
+  /** Representative of a measured planning start at an authored stop. Nearest-step
+   * emission can straddle the stop by half a step. Only that cell is represented
+   * by the stop; observations, travel bounds and commanded targets are unchanged.
+   * Values beyond the cell are returned unchanged so normal travel checks reject
+   * them. An axis without declared steps has no admission cell. */
+  public function planningStartAtStop(value:Float, lower:Float, upper:Float):Float {
+    var halfStep = 0.5 * stepResolution();
+    if (value < lower && lower - value <= halfStep) return lower;
+    if (value > upper && value - upper <= halfStep) return upper;
+    return value;
+  }
+
   /**
    * Force the whole drive must put on the axis, N: inertia, gravity and the resisting forces
    * `resisting` (friction, cutting), which oppose `velocity`.
@@ -154,7 +166,7 @@ class DriveLoads {
   /** Axis displacement reserved around a rapid, metres for Cartesian axes.
    * The absolute compliance matrix maps worst inertial/steady forces to travel. For damping zeta < 1 the L1 gain of
    * the spring's impulse response is coth(pi*zeta/(2*sqrt(1-zeta^2))); unlike a single-step overshoot this also covers
-   * repeated bounded acceleration reversals. A pulse adds its resolution; motor-hold compliance belongs to the RF13 follow-up.
+   * repeated bounded acceleration reversals. Motor holds add their series displacement; a pulse adds its resolution.
    */
   public static function rapidDisplacement(model:RobotModel, axes:Array<String>, ?steady:SteadyLoads):Array<Float> {
     var loads = of(model, steady, axes);
@@ -178,13 +190,33 @@ class DriveLoads {
     var gain = (1.0 + decay) / (1.0 - decay);
     var forces = [for (load in loads) load.mass * model.coupledLimits(load.axis,
       steady).requireAcceleration() + load.holdingForce() + load.friction];
+    var holds = new Map<String, Null<MotorHold>>();
+    for (load in loads) for (motor in load.motors) if (!holds.exists(motor.actuator.id))
+      holds.set(motor.actuator.id, MotorHold.of(model, motor.actuator));
     return [for (id in axes) {
       var index = -1;
       for (i in 0...loads.length) if (loads[i].axis == id) index = i;
       if (index < 0) throw 'Rapid axis "$id" has no motor load';
-      var load = loads[index], displacement = load.backlash + load.stepResolution();
+      var load = loads[index], displacement = load.backlash + load.stepResolution(), hold = 0.0;
+      var holdForce = forces[index], acceleration = model.coupledLimits(load.axis, steady).requireAcceleration();
       if (load.elastic != null) for (column in 0...loads.length) displacement += gain
         * Math.abs(load.elastic.compliance[index][column]) * forces[column];
+      for (motor in load.motors) {
+        var spring = holds.get(motor.actuator.id);
+        if (spring == null) continue;
+        // MotorHold is already in shaft-joint coordinates, including the actuator
+        // gearbox and its declared series spring. Reflect only the remaining path.
+        var transmissionRatio = switch motor.actuator.transmission {
+          case SimpleTransmission(_, ratio, _): ratio;
+        };
+        var ratio = motor.ratio / transmissionRatio;
+        hold += spring.stiffness * ratio * ratio;
+        // A directly actuated axis already includes its rotor in load.mass.
+        if (motor.joint != load.axis)
+          holdForce += motor.rotorInertia * motor.ratio * motor.ratio * acceleration;
+        holdForce += Math.abs(motor.drag * motor.ratio);
+      }
+      if (hold > 0.0) displacement += holdForce / hold;
       displacement;
     }];
   }

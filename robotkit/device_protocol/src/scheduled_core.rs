@@ -473,6 +473,17 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
             s.as_ref().unwrap().end_ticks() <= self.committed_until).count()
     }
     pub fn note_host_frame(&mut self, now_ticks: u64) { self.last_frame_tick = now_ticks; }
+    /// A new core starts where the motors stand (their counters, in device coordinates), not at zero: a session may open
+    /// on a machine that has moved. Only before any queue.
+    pub fn start_at(&mut self, positions: [f64; A]) -> Result<(), QueueError> {
+        if self.len != 0 || self.revision != 0 || self.stopped || self.stopping.is_some() {
+            return Err(QueueError::Stopped);
+        }
+        if !positions.iter().all(|v| v.is_finite()) { return Err(QueueError::BadExpectedState); }
+        self.position = positions;
+        self.expected_start_position = positions;
+        Ok(())
+    }
     /// Adopt the board's stationary physical pose before starting its clock.
     pub fn initialize_positions(&mut self, positions: [f64; A]) -> Result<(), QueueError> {
         if self.last_device_tick != 0 || self.last_frame_tick != 0 || self.revision != 0 || self.len != 0 ||

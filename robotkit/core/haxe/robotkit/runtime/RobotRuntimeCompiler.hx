@@ -3,7 +3,6 @@ package robotkit.runtime;
 import RobotKitRuntime;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
-import robotkit.model.ActuatorDrive.ServoDrive;
 import robotkit.model.CollisionApproximation;
 import robotkit.model.Joint;
 import robotkit.model.JointCoupling;
@@ -96,11 +95,6 @@ class RobotRuntimeCompiler {
       result.links[index] = new RobotRuntimeLinkBlueprint(link.mass, link.centerOfMass, link.inertiaTensor);
       for (shape in link.collisionShapes) result.linkCollisionShapes.push(new RobotRuntimeLinkShape(index, shape));
     }
-    var inCoupling = new Map<String, Bool>();
-    for (coupling in robot.couplings) {
-      inCoupling.set(coupling.leader, true);
-      inCoupling.set(coupling.follower, true);
-    }
     for (index in 0...robot.joints.length) {
       var joint:robotkit.model.Joint = robot.joints[index];
       var parent = robot.links.indexOf(joint.parent);
@@ -153,31 +147,31 @@ class RobotRuntimeCompiler {
           }
         case _:
       }
-      // Coupled and braked servos need physical hold gains. An uncoupled drive
-      // with explicit gains uses the same position loop; other drives retain
-      // the existing computed-torque model. Stepper following is unchanged.
+      // Every modelled motor holds its shaft (`MotorHold`). An open-loop stepper reports its commanded rotor steps;
+      // physical lag and sag remain in the links and switches, not in the controller's motor counters (RF13b).
       for (actuator in robot.actuators) switch actuator.transmission {
-        case SimpleTransmission(jointId, ratio, _) if (jointId == joint.id):
-          var drive = actuator.drive;
-          var servo = drive == null ? null : drive.servo();
-          if (actuator.processVelocity == null && servo != null
-            && (inCoupling.exists(joint.id) || robot.brakes.filter(brake -> brake.joint == joint.id).length > 0
-            || actuator.servoStiffness > 0.0 || actuator.servoDamping > 0.0)) {
-            var stiffness = actuator.servoStiffness > 0.0 ? actuator.servoStiffness : servo.defaultStiffness();
-            var damping = actuator.servoDamping > 0.0 ? actuator.servoDamping : ServoDrive.defaultDamping(stiffness);
-            compiled.servoStiffness += stiffness * ratio * ratio;
-            compiled.servoDamping += damping * ratio * ratio;
+        case SimpleTransmission(jointId, ratio, offset) if (jointId == joint.id):
+          if (actuator.fullStepsPerRevolution > 0.0 && actuator.processVelocity == null
+            && actuator.encoder.length == 0) {
+            var microsteps = actuator.microsteps;
+            if (microsteps == null || microsteps <= 0) throw 'Stepper "${actuator.id}" needs its driver microsteps';
+            var scale = actuator.fullStepsPerRevolution * microsteps / (2.0 * Math.PI);
+            if (compiled.stepperStepsPerUnit != 0.0
+              && (compiled.stepperStepsPerUnit != ratio * scale || compiled.stepperOffset != offset * scale))
+              throw 'Independent stepper counters need separate shaft joints: "${joint.id}"';
+            compiled.stepperStepsPerUnit = ratio * scale;
+            compiled.stepperOffset = offset * scale;
+          }
+          var hold = robotkit.model.MotorHold.of(robot, actuator);
+          if (hold != null) {
+            var previousStiffness = compiled.servoStiffness;
+            compiled.servoStiffness += hold.stiffness;
+            compiled.servoGravityCompensation = (previousStiffness * compiled.servoGravityCompensation
+              + hold.stiffness * hold.gravityCompensation) / compiled.servoStiffness;
+            compiled.servoDamping += hold.damping;
             compiled.positionLoopRate = Math.max(compiled.positionLoopRate, actuator.positionLoopRate);
-            // The inertia the servo's spring is integrated against. A rigid load turns with the shaft; a compliant one (a
-            // belt, a screw's stretch) does not, so the shaft turns only itself and its rotor, however heavy the load.
-            if (robot.followsSpring(joint.id)) {
-              compiled.compliantLoad = true;
-              compiled.reflectedInertia += Math.max(robot.turningInertia(joint), servo.rotorInertia * ratio * ratio);
-            } else for (load in robotkit.model.DriveLoads.of(robot)) if (load.motors.length == 1) {
-              var motor = load.motors[0];
-              if (motor.actuator.id == actuator.id) compiled.reflectedInertia += load.axis == joint.id
-                ? load.mass : (motor.rotorInertia + load.mass / (motor.ratio * motor.ratio)) * ratio * ratio;
-            }
+            compiled.compliantLoad = compiled.compliantLoad || hold.compliantLoad;
+            compiled.reflectedInertia += hold.inertia;
           }
         case _:
       }

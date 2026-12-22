@@ -27,6 +27,11 @@ public:
                 config.initial_actuator_positions.size())) {
             rkd_virtual_destroy(device_); device_ = nullptr;
         }
+        for (std::size_t i = 0; device_ && i < config.power_on_steps.size(); ++i)
+            if (i >= count || !rkd_virtual_power_on_at(device_, static_cast<std::uint32_t>(i), config.power_on_steps[i])) {
+                rkd_virtual_destroy(device_);
+                device_ = nullptr;
+            }
         if (device_ && config.peripheral_kind && !rkd_virtual_configure_peripheral(device_,
                 config.peripheral_kind, config.peripheral_parameters.data(), config.peripheral_parameters.size())) {
             rkd_virtual_destroy(device_); device_ = nullptr;

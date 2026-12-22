@@ -24,11 +24,11 @@ class RobotRuntimeBlueprint {
   /** Sourced machine admission configured before creation; changing it requires
    * a new compiled model revision. Unknown coordinates remain unallocated. */
   public var clockAdmission:Null<trajectorykit.validation.ClockStepAdmission> = null;
-  /** Fastest specified drive position loop, Hz. */
-  public function fastestPositionLoopRate():Float {
+  /** Fastest modeled drive position loop, Hz; null when no physical hold specifies a loop rate. */
+  public function fastestPositionLoopRate():Null<Float> {
     var rate = 0.0;
     for (joint in joints) rate = Math.max(rate, joint.positionLoopRate);
-    return rate;
+    return rate > 0.0 ? rate : null;
   }
   /** Conservative integration interval from servo gain and reflected inertia, seconds. */
   public function servoStabilityInterval(?onCompliantLoads:Bool = false):Float {
@@ -426,11 +426,20 @@ class RobotRuntimeBlueprint {
       for (term in 0...5) dynamics.set_limit_impedance(term, joint.limitImpedance[term]);
       value.set_joint_dynamics(index, dynamics);
       if (!Math.isFinite(joint.servoStiffness) || joint.servoStiffness < 0.0 || !Math.isFinite(joint.servoDamping)
-        || joint.servoDamping < 0.0) throw "Joint servo gains must be finite and non-negative";
+        || joint.servoDamping < 0.0 || !Math.isFinite(joint.servoGravityCompensation)
+        || joint.servoGravityCompensation < 0.0 || joint.servoGravityCompensation > 1.0)
+        throw "Joint servo gains must be finite and non-negative";
       var servo = new rk_robot_joint_servo();
       servo.set_stiffness(joint.servoStiffness);
       servo.set_damping(joint.servoDamping);
+      servo.set_gravity_compensation(joint.servoGravityCompensation);
       value.set_joint_servo(index, servo);
+      if (!Math.isFinite(joint.stepperStepsPerUnit) || !Math.isFinite(joint.stepperOffset))
+        throw "Joint counter mapping must be finite";
+      var stepper = new rk_robot_joint_stepper();
+      stepper.set_steps_per_unit(joint.stepperStepsPerUnit);
+      stepper.set_offset(joint.stepperOffset);
+      value.set_joint_stepper(index, stepper);
     }
     var processOwned = processJoints();
     for (index in 0...processOwned.length) {

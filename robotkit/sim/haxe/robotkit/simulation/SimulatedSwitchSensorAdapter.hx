@@ -17,6 +17,8 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
   final readings:Array<SwitchReading> = [];
   final joints:Array<Int> = [];
   final drives:Array<SwitchDriveBinding> = [];
+  final capturedCounters:Array<Null<Float>> = [];
+  final capturedEdges:Array<Int> = [];
   final jointCount:Int;
   var sequence:Int64 = Int64.ofInt(0);
 
@@ -33,6 +35,8 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
     for (contact in blueprint.switches) {
       readings.push(new SwitchReading(contact));
       drives.push(SwitchDriveBinding.resolve(blueprint, contact));
+      capturedCounters.push(null);
+      capturedEdges.push(0);
     }
   }
 
@@ -58,7 +62,11 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
   /** Reset mechanical history and deterministic repeatability after a robot power cycle.
    * Publication sequence stays monotonic for existing sensor stream consumers. */
   public function reset():Void {
-    for (i in 0...readings.length) readings[i] = new SwitchReading(readings[i].source);
+    for (i in 0...readings.length) {
+      readings[i] = new SwitchReading(readings[i].source);
+      capturedCounters[i] = null;
+      capturedEdges[i] = 0;
+    }
   }
 
   public function reading(id:String):SwitchReading {
@@ -77,8 +85,13 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
       var active = value.sample(drives[i].position(positions[joints[i]]));
       var physicalEdge = value.closingEdgePosition;
       var joint = joints[i];
-      var edge:Null<Float> = physicalEdge == null ? null : physicalEdge
-        + drives[i].position(counters[joint] - runtime.referenceOffset(joint)) - drives[i].position(positions[joint]);
+      // Capture once at the closing edge. Subsequent load deflection must not move a captured motor counter.
+      if (physicalEdge != null && value.closingEdges != capturedEdges[i]) {
+        capturedCounters[i] = physicalEdge
+          + drives[i].position(counters[joint] - runtime.referenceOffset(joint)) - drives[i].position(positions[joint]);
+        capturedEdges[i] = value.closingEdges;
+      }
+      var edge = capturedCounters[i];
       values[0] = active ? 1.0 : 0.0;
       values[1] = edge == null ? 0.0 : 1.0;
       values[2] = edge == null ? 0.0 : edge;
