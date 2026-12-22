@@ -1,27 +1,16 @@
 package materia.project;
 
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
-import materia.project.Appearance;
-import materia.project.Appearance.Appearances;
 import materia.project.CabinetKind;
 import materia.project.MaterialLibrary;
-import materia.project.MeshMassProperties;
 import materia.project.SceneArtifact.SceneArtifactScrewEngagementMode;
-import materia.project.SceneArtifactBend;
-import materia.project.SceneArtifactBend.SceneArtifactBendControl;
-import materia.project.SceneArtifactBend.SceneArtifactBendOrientation;
-import materia.project.SceneArtifactBend.SceneArtifactPressBending;
-import materia.project.SceneArtifactBend.SceneArtifactRegrip;
-import materia.project.SceneArtifactBend.SceneArtifactSheetGrip;
 import materia.project.artifact.SceneArtifactMotionTypes;
 import materia.project.artifact.SceneArtifactMissionTypes;
 import materia.project.artifact.SceneArtifactProcessTypes;
-import materia.project.SceneArtifactSheet;
 import materia.project.SceneArtifactSuction;
 import materia.project.SceneArtifactSuction.SuctionModels;
 import materia.project.artifact.SceneArtifactToolTypes;
@@ -36,10 +25,7 @@ import materia.project.ThreadRenderData.ThreadRenderDataValues;
 import spatialkit.LengthUnit;
 import std.bytes.Bytes;
 import std.json.Json;
-import std.json.JsonObject;
 import std.json.JsonValue;
-import std.wire.JsonWire;
-import std.wire.WireFailure;
 
 /** Validation routines for `SceneArtifact` headers, parts, machines, tools, and sensors. */
 @:allow(materia.project)

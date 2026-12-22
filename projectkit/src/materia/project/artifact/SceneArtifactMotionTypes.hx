@@ -1,8 +1,8 @@
 package materia.project.artifact;
 
 import materia.project.SceneArtifactBend.SceneArtifactPressBending;
-import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
 import materia.project.SceneContactSurface;
+import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
 
 @:wire typedef SceneArtifactMachineMotion = {
   @:id(1) var belts:Array<SceneArtifactBeltVisual>;

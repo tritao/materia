@@ -5,18 +5,18 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.presentation.AssemblyPresentation;
 import materia.project.Appearance;
 import materia.project.CabinetKind;
-import materia.project.artifact.SceneArtifactMotionTypes;
-import materia.project.artifact.SceneArtifactMissionTypes;
-import materia.project.artifact.SceneArtifactProcessTypes.SceneArtifactMachining;
-import materia.project.artifact.SceneArtifactProcessTypes.SceneArtifactPrinting;
 import materia.project.SceneArtifactSheet;
-import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactMobileBase;
-import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactRobotSensor;
-import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactRobotTool;
 import materia.project.SceneSourceMap;
 import materia.project.SceneWireCutting;
 import materia.project.SurfaceDetailRenderData;
 import materia.project.ThreadRenderData;
+import materia.project.artifact.SceneArtifactMissionTypes;
+import materia.project.artifact.SceneArtifactMotionTypes;
+import materia.project.artifact.SceneArtifactProcessTypes.SceneArtifactMachining;
+import materia.project.artifact.SceneArtifactProcessTypes.SceneArtifactPrinting;
+import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactMobileBase;
+import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactRobotSensor;
+import materia.project.artifact.SceneArtifactToolTypes.SceneArtifactRobotTool;
 import std.bytes.Bytes;
 
 @:wire typedef SceneArtifactFaceRange = {

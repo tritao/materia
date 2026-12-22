@@ -1,7 +1,7 @@
 package materia.project.artifact;
 
-import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
 import materia.project.SceneArtifactSuction;
+import materia.project.artifact.SceneArtifactMissionTypes.SceneArtifactPlace;
 
 @:wire typedef SceneArtifactRobotSensor = {
   @:id(1) var kind:String;

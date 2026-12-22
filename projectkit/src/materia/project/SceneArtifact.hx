@@ -1,11 +1,11 @@
 package materia.project;
 
+import materia.project.SceneArtifactError;
 import materia.project.artifact.SceneArtifactMissionTypes;
 import materia.project.artifact.SceneArtifactMotionTypes;
 import materia.project.artifact.SceneArtifactProcessTypes;
 import materia.project.artifact.SceneArtifactToolTypes;
 import materia.project.artifact.SceneArtifactTypes;
-import materia.project.SceneArtifactError;
 import std.bytes.Bytes;
 
 typedef SceneArtifactFaceRange = SceneArtifactTypes.SceneArtifactFaceRange;
