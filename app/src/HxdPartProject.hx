@@ -82,9 +82,9 @@ class HxdPartProject implements std.Observable {
   var selectedSketch:Null<PartSketch>;
   public var overlaySketch(get, never):Null<PartSketch>;
   function get_overlaySketch():Null<PartSketch>
-    return focusedStep == null || focusedStep?.id == activeSketch?.id ? activeSketch : null;
+    return scene.partEdgeSegments == null && (focusedStep == null || focusedStep?.id == activeSketch?.id) ? activeSketch : null;
   public var activeSketch(get, never):Null<PartSketch>;
-  function get_activeSketch():Null<PartSketch> return rolledBack || extrusion != null ? null : (binding?.view ?? selectedSketch);
+  function get_activeSketch():Null<PartSketch> return rolledBack || lengthDraft != null ? null : (binding?.view ?? selectedSketch);
   public var creatingSketch(get, never):Bool;
   function get_creatingSketch():Bool return binding?.newBlock != null;
   final edits:ProjectEditCoordinator;
@@ -203,9 +203,9 @@ class HxdPartProject implements std.Observable {
   }
 
   public var historyStep(default, null):Null<HxdTimelineStep>;
-  public var extrusion(default, null):Null<PartExtrusionDraft>;
+  public var lengthDraft(default, null):Null<PartLengthDraft>;
   public var editingFeature(get, never):Bool;
-  function get_editingFeature():Bool return editingSketch || extrusion != null;
+  function get_editingFeature():Bool return editingSketch || lengthDraft != null;
   public var failedStep(default, null):Null<String>;
   public var affected(default, null):Array<String> = [];
   var previewSerial:Int = 0;
@@ -233,10 +233,17 @@ class HxdPartProject implements std.Observable {
     scene.replacePartGeometry(preview.item, preview.meshes);
   }
 
+  public function canEditFeature(step:HxdTimelineStep):Bool {
+    return !editingFeature && !rolledBack && step.active && switch step.kind {
+      case "constrained", "extrude", "pad", "pocket", "fillet", "chamfer": true;
+      default: false;
+    };
+  }
+
   public function beginFeature(index:Int):Bool {
     if (editingFeature || rolledBack || index < 0 || index >= timeline.length || current.isDisposed) return false;
     final step = timeline[index];
-    if (!step.active || !focusStep(index)) return false;
+    if (!canEditFeature(step) || !focusStep(index)) return false;
     clearFailure();
     try {
       if (step.kind == "constrained") {
@@ -247,11 +254,10 @@ class HxdPartProject implements std.Observable {
           return false;
         }
       } else {
-        if (step.kind != "extrude" && step.kind != "pad" && step.kind != "pocket") return false;
-        final draft = new PartExtrusionDraft(current, step.id);
+        final draft = new PartLengthDraft(current, step.id, step.kind);
         showFeature(current, step.id);
         historyStep = step;
-        extrusion = draft;
+        lengthDraft = draft;
       }
       return true;
     } catch (failure:Exception) {
@@ -261,8 +267,8 @@ class HxdPartProject implements std.Observable {
     }
   }
 
-  public function previewExtrusion(text:String, reversed:Bool):Bool {
-    final draft = extrusion;
+  public function previewLength(text:String, reversed:Bool):Bool {
+    final draft = lengthDraft;
     final doc = current.partDocument;
     if (draft == null || doc == null) return false;
     clearFailure();
@@ -282,13 +288,13 @@ class HxdPartProject implements std.Observable {
     }
   }
 
-  public function applyExtrusion():Result<Bool, String> {
-    final draft = extrusion;
-    if (draft == null) return Err("No extrusion draft");
-    if (draft.pending) previewExtrusion(draft.depth, draft.reversed);
+  public function applyLength():Result<Bool, String> {
+    final draft = lengthDraft;
+    if (draft == null) return Err("No length draft");
+    if (draft.pending) previewLength(draft.text, draft.reversed);
     final source = draft.validSource;
     if (source == null) return Err(sketchMessage);
-    final result = publish("Edit extrusion", source, null, draft.id);
+    final result = publish((historyStep == null ? "Add " : "Edit ") + draft.kind, source, null, draft.id);
     switch result {
       case Ok(false): cancelFeature();
       case Ok(true): clearFailure();
@@ -298,11 +304,11 @@ class HxdPartProject implements std.Observable {
   }
 
   function restoreOutput():Void {
-    if (historyStep == null) return;
+    if (historyStep == null && lengthDraft == null) return;
     final preview = project(current, revision, null, false);
     scene.replacePartGeometry(preview.item, preview.meshes);
     historyStep = null;
-    extrusion = null;
+    lengthDraft = null;
     clearFailure();
   }
 
@@ -348,6 +354,7 @@ class HxdPartProject implements std.Observable {
   }
 
   function openDraft(next:HxdSketchDraft):Bool {
+    if (scene.partEdgeSegments != null) scene.partFocusChanged();
     final space = next.view.space;
     scene.sketchController.open(next.draft, () -> space);
     binding = next;
@@ -447,15 +454,54 @@ class HxdPartProject implements std.Observable {
     while (doc.blockById("b" + number) != null || nodes.find(n -> n.label == label + " " + number) != null) number++;
     final id = "b" + number;
     final block = 'extrude "$label $number" #$id { source = "${view.id}" operation = "$operation" amount = ${depth.canonical}mm }';
+    final source = try appendOutput(doc, id, block);
+    return publish(label + " sketch", source);
+  }
+
+  static function appendOutput(doc:cadkit.parametric.DocumentHxd, id:String, block:String):Result<String, String> {
     var staged = try doc.hxd.restructure([std.document.StructureEdit.Insert(doc.hxd.document.roots[0], block)]);
     final output = staged.document.roots[0].field("output");
     if (output != null) {
       switch output.expression {
         case Text(_): staged = try staged.edit([{field:output, value:Value.Text(id)}]);
-        default: return Err("Edit the part output expression before extruding");
+        default: return Err("Edit the part output expression before adding a feature");
       }
     }
-    return publish(label + " sketch", staged.source);
+    return Ok(staged.source);
+  }
+
+  public function beginEdgeFeature(kind:String, index:Int):Bool {
+    final doc = current.partDocument;
+    if (doc == null || editingFeature || rolledBack || index < 0 || (kind != "fillet" && kind != "chamfer")) return false;
+    try {
+      final shape = doc.result();
+      if (index >= shape.subshapeCount(CadKit.ShapeKind.Edge)) throw new Exception("Select an edge again");
+      final output = doc.document.outputFeature();
+      final nodes = current.sceneTree();
+      final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
+      if (node == null) throw new Exception("Give the supporting solid a persistent ID first");
+      final edge = shape.subshape(CadKit.ShapeKind.Edge, index);
+      defer edge.close();
+      final selector = cadkit.parametric.HxdEdgeSelector.fields(shape, edge);
+      final label = kind == "fillet" ? "Fillet" : "Chamfer";
+      final field = kind == "fillet" ? "radius" : "distance";
+      var number = 1;
+      while (doc.blockById("b" + number) != null || nodes.find(n -> n.label == label + " " + number) != null) number++;
+      final id = "b" + number;
+      final sourceId = node.id;
+      final original:cadkit.parametric.DocumentHxd = doc;
+      final draft = new PartLengthDraft(current, id, kind, amount -> {
+        final block = '$kind "$label $number" #$id { source = "$sourceId" $field = ${amount}mm $selector expected_count = 1 }';
+        return appendOutput(original, id, block);
+      });
+      focusStep(-1);
+      lengthDraft = draft;
+      previewLength(draft.text, false);
+      return true;
+    } catch (problem:Exception) {
+      report(problem.message);
+      return false;
+    }
   }
 
   public function toggleStep(id:String, expected:Int):Result<Bool, String> {
@@ -528,7 +574,7 @@ class HxdPartProject implements std.Observable {
       scene.replacePartGeometry(preview.item, preview.meshes);
       faces = nextFaces;
       historyStep = null;
-      extrusion = null;
+      lengthDraft = null;
       clearFailure();
       timeline = steps;
       shownIndex = steps.length - 1;
@@ -546,7 +592,7 @@ class HxdPartProject implements std.Observable {
 
   public function close():Void {
     historyStep = null;
-    extrusion = null;
+    lengthDraft = null;
     cancelSketch();
     current.dispose();
   }

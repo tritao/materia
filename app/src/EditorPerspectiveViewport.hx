@@ -659,6 +659,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   var extrusionPickCancelled:Null<Void->Void> = null;
   /** A sketch tool gesture is in progress (navigation mode 4): the press went to the active sketch tool, and its moves and release do. */
   var sketchGesture:Bool = false;
+  @:unobservable var lastPartClick:Null<{step:cadkit.parametric.DocumentHxd.HxdTimelineStep, face:Int, x:Float, y:Float, time:Float}>;
   /** The last press that went to a sketch tool (seconds, viewport pixels), to tell a double click. */
   @:unobservable var sketchLastPressTime:Float = -1.0;
   @:unobservable var sketchLastPressX:Float = 0.0;
@@ -891,6 +892,21 @@ class EditorPerspectiveViewport implements View implements Observable {
     paintCollisions(canvas, geometry.width, geometry.height);
     paintAssemblyDrag(canvas, geometry.width, geometry.height);
     paintPresentationOffset(canvas, geometry.width, geometry.height);
+    final segments = scene.partEdgeSegments;
+    if (segments != null && segments.length > 0) {
+      final item = scene.requiredObject(scene.selectedId);
+      final path = new PathBuilder();
+      var drawn = false;
+      for (p in segments) {
+        final a = camera.project(item.x + p[0], item.y + p[1], item.z + p[2], geometry.width, geometry.height);
+        final b = camera.project(item.x + p[3], item.y + p[4], item.z + p[5], geometry.width, geometry.height);
+        if (a == null || b == null) continue;
+        path.moveTo(a.x, a.y);
+        path.lineTo(b.x, b.y);
+        drawn = true;
+      }
+      if (drawn) canvas.strokeTransient(path.build(), Color.rgba(1, 0.68, 0.05, 1), 3);
+    }
     paintSketchDraft(canvas, geometry.width, geometry.height);
     paintSheetBends(canvas, geometry.width, geometry.height);
     paintOrbitPivot(canvas, geometry.width, geometry.height);
@@ -1642,6 +1658,28 @@ class EditorPerspectiveViewport implements View implements Observable {
     var dot = center.directionX
       * offset.directionX + center.directionY * offset.directionY + center.directionZ * offset.directionZ;
     return Math.acos(Math.max(-1.0, Math.min(1.0, dot)));
+  }
+
+  /** Only completed clicks on the same displayed face can open a feature draft. */
+  function clickAt(x:Float, y:Float):Void {
+    final prior = lastPartClick;
+    lastPartClick = null;
+    final part = scene.part;
+    final before = part?.focusedStep;
+    final face = scene.pickedFace?.index;
+    final id = selectAt(x, y);
+    if (part == null || !editingEnabled() || id != part.objectId) return;
+    final step = part.focusedStep;
+    final pick = scene.pickedFace;
+    if (step == null || pick == null || !part.canEditFeature(step)) return;
+    final now = std.time.Clock.unixTime();
+    if (prior != null && prior.step == step && before == step && prior.face == pick.index && face == pick.index
+      && now - prior.time <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
+      && Math.abs(x - prior.x) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS
+      && Math.abs(y - prior.y) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS) {
+      part.beginFeature(part.timeline.indexOf(step));
+      host.requestFrame();
+    } else lastPartClick = {step:step, face:pick.index, x:x, y:y, time:now};
   }
 
   function selectAt(localX:Float, localY:Float):String {
@@ -2922,8 +2960,8 @@ class EditorPerspectiveViewport implements View implements Observable {
         assemblyDrag = null;
         assemblyDragRevision++;
       } else if (event.kind == UiEventKind.PointerUp
-        && navigationMode == 7 && !pointerMoved && pressButton == 0) selectAt(event.localX,
-        event.localY);
+        && navigationMode == 7 && !pointerMoved && pressButton == 0) clickAt(event.localX, event.localY);
+      else lastPartClick = null;
       navigationPointer = null;
       navigationMode = 0;
       clearFlyKeys();

@@ -222,7 +222,7 @@ import nativekit.scene.ChangeSet;
     for (id in selectedIds) selectedKeys.set(id, true);
     for (selected in owner.objects) {
       if (!selectedKeys.exists(selected.id)) continue;
-      if (owner.part?.focusedStep != null) continue;
+      if (owner.part?.focusedStep != null || owner.partEdgeSegments != null) continue;
       var workerVisual = owner.workerVisuals.get(selected.id);
       var selectedMaterial = selectionMaterial;
       if (workerVisual == null) selection.add(owner.runtimeFor(selected.id).node, selectedMaterial);

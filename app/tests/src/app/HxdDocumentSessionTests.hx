@@ -759,6 +759,46 @@ part "Mini Block" #c001 {
     check(part.highlightedFaces.contains(top.index), "cancel restores highlight");
   }
 
+  static function edgeFeatures():Void {
+    final path = std.process.Environment.temporaryDirectory().join("edges-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = 'part "Block" #aa { output = "b1"
+  block "Base" #b1 { x = 40mm y = 20mm z = 10mm }
+}';
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    function volume(part:HxdPartProject):Float
+      return (part.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    for (kind in ["fillet", "chamfer"]) {
+      Files.writeText(path, source).unwrap();
+      session.open(path);
+      final part = session.scene.part ?? throw new Exception("Missing part");
+      final original = session.scene.records()[0].meshSnapshot;
+      check(!part.beginEdgeFeature(kind, 99) && !part.editingFeature, "reject stale edge");
+      check(part.beginEdgeFeature(kind, 0) && part.current.source == source && session.isDirty()
+        && !session.document.isDirty && !session.document.canUndo, "unpublished edge trial " + part.sketchMessage);
+      part.cancelFeature();
+      check(!part.editingFeature && !session.isDirty() && session.scene.records()[0].meshSnapshot == original, "cancel restores block");
+      check(part.beginEdgeFeature(kind, 0) && part.previewLength("2mm", false), "preview " + kind + " " + part.sketchMessage);
+      final good = session.scene.records()[0].meshSnapshot;
+      check(!part.previewLength("-1", false) && part.applyLength().isErr()
+        && session.scene.records()[0].meshSnapshot == good, "invalid trial keeps good mesh");
+      check(part.previewLength("2", false) && part.applyLength().unwrap(), "commit " + kind);
+      final result = volume(part);
+      check(result < 8000 && part.current.source.contains('output = "b2"') && part.current.source.contains("expected_count = 1")
+        && part.focusedStep?.kind == kind && part.highlightedFaces.length > 0, "persist selector and focus " + kind);
+      check(session.document.undo() && part.current.source == source && !session.document.canUndo
+        && session.document.redo(), "one undo restores block");
+      session.save();
+      session.open(path);
+      final reopened = session.scene.part ?? throw new Exception("Missing reopened part");
+      near(volume(reopened), result, "reopen " + kind);
+      check(reopened.beginFeature(1) && reopened.previewLength("1", false) && reopened.applyLength().unwrap()
+        && volume(reopened) > result, "reduce " + kind + " after reopening");
+    }
+  }
+
   static function historicalEdits(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("feature-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/two-sketch-lug.part.hxd").unwrap()
@@ -771,29 +811,29 @@ part "Mini Block" #c001 {
     final scene = session.scene;
     final part = scene.part ?? throw new Exception("Missing part");
     final original = scene.records()[0].meshSnapshot;
-    check(!part.beginFeature(3) && part.extrusion == null, "protect formula depth");
-    check(part.beginFeature(1) && part.extrusion?.canReverse == true && !part.showStep(0)
+    check(!part.beginFeature(3) && part.lengthDraft == null, "protect formula depth");
+    check(part.beginFeature(1) && part.lengthDraft?.canReverse == true && !part.showStep(0)
       && !part.beginSketch() && part.toggleStep("a2", 0).isErr(), "historical edit locks competing operations");
-    check(part.previewExtrusion("1 cm", false), "preview depth");
+    check(part.previewLength("1 cm", false), "preview depth");
     near(scene.records()[0].depth, 0.010, "historical preview mesh", 0.00001);
     final valid = scene.records()[0].meshSnapshot;
-    check(!part.previewExtrusion("15", false) && part.failedStep == "b2" && part.affected.contains("b3"),
+    check(!part.previewLength("15", false) && part.failedStep == "b2" && part.affected.contains("b3"),
       "identify downstream failed extrusion and affected cut");
-    check(scene.records()[0].meshSnapshot == valid && part.current.source == source && part.applyExtrusion().isErr()
+    check(scene.records()[0].meshSnapshot == valid && part.current.source == source && part.applyLength().isErr()
       && !session.document.canUndo, "failed regeneration retains last valid preview and history");
     var refused = false;
     try session.save() catch (_:Exception) refused = true;
     check(refused && Files.readText(path).unwrap() == source, "cannot save a trial");
-    check(part.previewExtrusion("11", false) && part.failedStep == null && part.affected.length == 0, "repair failed trial");
+    check(part.previewLength("11", false) && part.failedStep == null && part.affected.length == 0, "repair failed trial");
     part.cancelFeature();
     check(part.current.source == source && scene.records()[0].meshSnapshot == original && !session.isDirty()
       && !session.document.canUndo, "cancel restores original part");
     check(part.beginFeature(1), "begin a fresh extrusion trial");
-    final draft = part.extrusion ?? throw new Exception("Missing extrusion draft");
+    final draft = part.lengthDraft ?? throw new Exception("Missing extrusion draft");
     draft.queue("1", 0);
     draft.queue("10", 0.2);
-    check(!draft.ready(0.3) && draft.ready(0.5) && part.applyExtrusion().unwrap()
-      && part.historyStep == null && part.extrusion == null && part.revision == 1, "apply extrusion once");
+    check(!draft.ready(0.3) && draft.ready(0.5) && part.applyLength().unwrap()
+      && part.historyStep == null && part.lengthDraft == null && part.revision == 1, "apply extrusion once");
     check(part.current.source == source.replace("amount = 12mm", "amount = 10mm")
       && session.document.undo() && !session.document.canUndo && part.current.source == source, "one undo restores depth and formula");
     check(part.beginFeature(0) && part.editingSketch && part.historyStep?.id == "a1" && !scene.records()[0].visible, "draft replaces historical profile");
@@ -803,7 +843,7 @@ part "Mini Block" #c001 {
       "commit sketch through common draft");
     session.open(root + "/cadkit/examples/lug.part.hxd");
     final lug = session.scene.part ?? throw new Exception("Missing lug");
-    check(lug.beginFeature(1) && lug.previewExtrusion("12", true) && lug.applyExtrusion().unwrap()
+    check(lug.beginFeature(1) && lug.previewLength("12", true) && lug.applyLength().unwrap()
       && lug.current.source.contains("reversed = true"), "reverse independent extrusion");
   }
 
@@ -942,8 +982,8 @@ part "Mini Block" #c001 {
       check(part.beginFeature(5) && session.scene.records()[0].visible, "face sketch shows support");
       near(session.scene.records()[0].depth, 0.012, "face sketch hides following operation", 0.00001);
       part.cancelFeature();
-      check(part.beginFeature(6) && part.extrusion?.canReverse == false && !part.previewExtrusion("3", true)
-        && part.previewExtrusion("3", false), "face direction stays fixed for " + operation);
+      check(part.beginFeature(6) && part.lengthDraft?.canReverse == false && !part.previewLength("3", true)
+        && part.previewLength("3", false), "face direction stays fixed for " + operation);
       near(volume(part), initial + area * 5, "trial leaves committed geometry intact");
       part.cancelFeature();
       check(part.extrudeSketch(operation, "2").isErr() && part.current.source == after, "protect downstream solid");
@@ -2063,6 +2103,7 @@ part "Mini Block" #c001 {
     timelineDrag(root);
     historicalEdits(root);
     timelineFaces(root);
+    edgeFeatures();
     faceExtrusions(root);
     faceSketch(root);
     pickProjectedFace(root);

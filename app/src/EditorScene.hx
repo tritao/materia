@@ -291,6 +291,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   function get_selectedId():String return selection.selectedId;
   public var selectedCadFaceIndex(get, never):Int;
   function get_selectedCadFaceIndex():Int return selection.selectedCadFaceIndex;
+  public var partEdgeSegments(default, null):Null<Array<Array<Float>>>;
   public var selectedCadEdgeIndex(get, never):Int;
   function get_selectedCadEdgeIndex():Int return selection.selectedCadEdgeIndex;
   public var selectedCadFaceX(get, never):Float;
@@ -2025,6 +2026,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   function clearSelectedCadFace():Void {
+    partEdgeSegments = null;
     selection.selectedCadEdgeIndex = -1;
     var session = cadSessions.get(selectedId);
     if (session != null) session.selectedTopology = null;
@@ -2754,6 +2756,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (item != null && (isCadKind(item.kind)
       || ObjectKindRegistry.require(item.kind).hasGeneratedGeometry()) && (subelement & 0x40000000) != 0) {
       selection.selectedCadEdgeIndex = (subelement & 0x3fffffff) - 1;
+      final snapshot = item.meshSnapshot;
+      final project = part;
+      if (project != null && id == project.objectId && !project.editingFeature && !project.rolledBack && snapshot != null) {
+        final mesh = generatedGeometry.get(snapshot);
+        if (mesh is CadGeometryData) {
+          final cad:CadGeometryData = cast mesh;
+          partEdgeSegments = cad.edgeSegments(selectedCadEdgeIndex);
+        }
+      }
     } else if (item != null && isCadKind(item.kind) && subelement >= 0) {
       var session = requireCadSession(id);
       try {

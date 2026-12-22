@@ -76,26 +76,37 @@ import haxeon.ui.widgets.text.TextField;
       final selectedSketch = part.activeSketch;
       final enabled = !app.documents.blocked() && !app.simulation.isActive();
       final focus = part.focusedStep;
-      final trial = part.extrusion;
+      if (!part.editingFeature && !part.rolledBack && app.scene.selectedId == part.objectId && app.scene.selectedCadEdgeIndex >= 0) {
+        final project:app.HxdPartProject = part;
+        function dress(kind:String):Void {
+          project.beginEdgeFeature(kind, app.scene.selectedCadEdgeIndex);
+          app.invalidateView();
+        }
+        rows.push(new Keyed("edge-actions", new Row([
+          new Keyed("fillet", new Button("Fillet", null, () -> dress("fillet"), enabled)),
+          new Keyed("chamfer", new Button("Chamfer", null, () -> dress("chamfer"), enabled))
+        ])));
+      }
+      final trial = part.lengthDraft;
       if (trial != null) {
         final project:app.HxdPartProject = part;
-        final draft:app.PartExtrusionDraft = trial;
+        final draft:app.PartLengthDraft = trial;
         final trialDoc = project.current.partDocument;
-        final label = "Depth (" + (trialDoc == null ? "mm" : trialDoc.part.length_unit) + ")";
-        rows.push(new Keyed("edit-label", app.sectionHeading("EDIT • " + (focus?.label ?? "Extrusion"))));
+        final label = draft.label + " (" + (trialDoc == null ? "mm" : trialDoc.part.length_unit) + ")";
+        rows.push(new Keyed("edit-label", app.sectionHeading(focus == null ? "ADD • " + draft.kind : "EDIT • " + focus.label)));
         rows.push(new Keyed("trial-label", new Text(label)));
-        rows.push(new Keyed("trial-depth", new TextField(draft.depth, text -> {
+        rows.push(new Keyed("trial-depth", new TextField(draft.text, text -> {
           draft.queue(text, haxeon.platform.app.PlatformClock.now());
           app.invalidateView();
         }, label: label, enabled: enabled)));
         if (draft.canReverse) rows.push(new Keyed("reverse", new Button(draft.reversed ? "Use forward direction" : "Reverse direction",
           null, () -> {
-            project.previewExtrusion(draft.depth, !draft.reversed);
+            project.previewLength(draft.text, !draft.reversed);
             app.invalidateView();
           }, enabled)));
         rows.push(new Keyed("finish", new Row([
           new Keyed("apply", new Button("Apply", null, () -> {
-            _ = project.applyExtrusion();
+            _ = project.applyLength();
             app.invalidateView();
           }, enabled && (draft.pending || draft.validSource != null), ButtonVariant.Primary)),
           new Keyed("cancel", new Button("Cancel", null, () -> {
@@ -116,7 +127,7 @@ import haxeon.ui.widgets.text.TextField;
           }
         }
         rows.push(new Keyed("feature", app.sectionHeading(step.label)));
-        if (step.active && (step.kind == "extrude" || step.kind == "pad" || step.kind == "pocket" || step.kind == "constrained"))
+        if (part.canEditFeature(step))
           rows.push(new Keyed("edit-feature", new Button("Edit feature", null, () -> {
             project.beginFeature(index);
             app.invalidateView();

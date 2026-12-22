@@ -80,6 +80,10 @@ class CadGeometryData extends GeometryData {
   }
   inline function showsStroke(feature:Bool):Bool return edgeMode == All || edgeMode == Feature && feature;
 
+  /** Reuse the picked mesh's exact tessellation for the selection overlay. */
+  public function edgeSegments(index:Int):Array<Array<Float>>
+    return [for (stroke in cadStrokes) if (stroke.id == index) stroke.points];
+
   public function setEdgeMode(mode:CadEdgeMode):Void {
     if (edgeMode == mode) return;
     edgeMode = mode;

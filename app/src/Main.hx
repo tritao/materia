@@ -1575,10 +1575,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     pollSimulationBuild();
     projectVariants.tick();
     final part = scene.part;
-    final draft = part?.extrusion;
+    final draft = part?.lengthDraft;
     if (part != null && draft != null && draft.pending) {
       if (draft.ready(haxeon.platform.app.PlatformClock.now())) {
-        part.previewExtrusion(draft.depth, draft.reversed);
+        part.previewLength(draft.text, draft.reversed);
         invalidateView();
       } else if (hostContext != null) hostContext.requestFrame();
     }
