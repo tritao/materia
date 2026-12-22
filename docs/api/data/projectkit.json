@@ -256,24 +256,13 @@
      "name": "AssemblyComplianceCoordinate",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "alias": "AssemblyElasticTerm"
+     "alias": "ElasticTermSpec"
     },
     {
      "name": "AssemblyComplianceSpring",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "compliance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "coordinates",
-       "kind": "var",
-       "signature": ":Array<AssemblyComplianceCoordinate>"
-      }
-     ],
+     "alias": "ComplianceSpringSpec",
      "doc": "Series compliance of one parallel spring, in source-coordinate units per effort."
     },
     {
@@ -396,75 +385,15 @@
     },
     {
      "name": "AssemblyCylinderControl",
-     "kind": "enum",
+     "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "Pneumatic",
-       "kind": "case",
-       "signature": "(ratedSpeed:Float, normallyToA:Bool, loadHolding:Null<Bool>)",
-       "doc": "Compressed air through a directional valve at a rated speed (length units/s). With one coil the valve\nreturns to A when `normallyToA`, otherwise to B. When `loadHolding` is true, dual cross-piloted 3:1\nnon-return checks retain cylinder-port pressure on supply loss."
-      },
-      {
-       "name": "Hydraulic",
-       "kind": "case",
-       "signature": "(approachSpeed:Float, workingSpeed:Float, returnSpeed:Float, changePoint:Float)",
-       "doc": "Oil through a closed-centre valve, both coils required: approach speed up to `changePoint` (extension from\nthe retracted datum), then working speed; return speed back. Both coils off, or both on, close the centre."
-      }
-     ]
+     "alias": "CylinderControlSpec"
     },
     {
      "name": "AssemblyCylinderDrive",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "bore",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "channelA",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "channelB",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "optional": true
-      },
-      {
-       "name": "control",
-       "kind": "var",
-       "signature": ":AssemblyCylinderControl"
-      },
-      {
-       "name": "extendSign",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rod",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
+     "alias": "CylinderDriveSpec",
      "doc": "A double-acting fluid cylinder: dimensions in the assembly length unit, gauge pressure in Pa, its valve's\ncoil channels, and the supply occurrence that feeds it. `control` says how the valve meters it."
     },
     {
@@ -591,7 +520,7 @@
       {
        "name": "validateStop",
        "kind": "method",
-       "signature": "(stop:AssemblyJointStop, joint:String):Void",
+       "signature": "(stop:JointStopSpec, joint:String):Void",
        "static": true
       },
       {
@@ -746,121 +675,33 @@
      "name": "AssemblyElasticClearance",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "allowance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
+     "alias": "ElasticClearanceSpec",
      "doc": "One physical elastic network replaces the scalar springs of its listed motion couplings."
     },
     {
      "name": "AssemblyElasticNetwork",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "assumptions",
-       "kind": "var",
-       "signature": ":Array<QuantityAssumption>",
-       "optional": true
-      },
-      {
-       "name": "clearances",
-       "kind": "var",
-       "signature": ":Array<AssemblyElasticClearance>",
-       "optional": true
-      },
-      {
-       "name": "couplings",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "spans",
-       "kind": "var",
-       "signature": ":Array<AssemblyElasticSpan>"
-      }
-     ]
+     "alias": "ElasticNetworkSpec"
     },
     {
      "name": "AssemblyElasticSpan",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "stiffness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "terms",
-       "kind": "var",
-       "signature": ":Array<AssemblyElasticTerm>"
-      }
-     ]
+     "alias": "ElasticSpanSpec"
     },
     {
      "name": "AssemblyElasticTerm",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "coefficient",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
+     "alias": "ElasticTermSpec",
      "doc": "A derived elastic span; displacement coefficients use assembly length per joint unit."
     },
     {
      "name": "AssemblyEncoder",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "counts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Null<Bool>",
-       "optional": true
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
+     "alias": "AssemblyEncoderSpec",
      "doc": "An encoder on a joint: it reads the joint's travel in counts. Which joint it sits on says what it\nsees. On a motor's own joint it is motor-side and sees the rotor (lost steps, a servo's following\nerror, but not backlash or belt stretch); on a joint the load moves through a drive it is load-side\nand sees where the load is."
     },
     {
@@ -1195,18 +1036,7 @@
      "name": "AssemblyJointJerkLimit",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "maximum",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
+     "alias": "JointJerkLimitSpec",
      "doc": "Stated jerk ceiling in the authored joint coordinate per second cubed."
     },
     {
@@ -1304,18 +1134,7 @@
      "name": "AssemblyJointStop",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyJointStop.hx",
-     "fields": [
-      {
-       "name": "dampingRatio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "timeConstantSec",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
+     "alias": "JointStopSpec",
      "doc": "A mechanical end stop expressed as a contact response."
     },
     {
@@ -1504,48 +1323,7 @@
      "name": "AssemblyMotorBrake",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "applicationDelay",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "feedbackMaxAgeMs",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "holdingEffort",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "releaseChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "releaseDelay",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "releaseTimeoutMs",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "releasedSensor",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
+     "alias": "MotorBrakeSpec",
      "doc": "A motor driving a joint directly: its usable torque (N m) or force (N), its usable speed in the\njoint's units per second, and the inertia of its rotor (kg m²), which turns with the joint."
     },
     {
@@ -1657,23 +1435,7 @@
      "name": "AssemblyProcessVelocityDrive",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "directionChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "radiansPerSpeedUnit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "speedChannel",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
+     "alias": "ProcessVelocityDriveSpec",
      "doc": "A CNC speed setpoint in RPM and a signed direction signal drive a continuous joint."
     },
     {
@@ -1873,86 +1635,7 @@
      "name": "AssemblySwitch",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "connector",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "driveJoint",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "homeAfter",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "optional": true
-      },
-      {
-       "name": "hysteresis",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "limitOnceReferenced",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "repeatability",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "role",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "seed",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "side",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "trigger",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "triggerConnector",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "trip",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
+     "alias": "AssemblySwitchSpec",
      "doc": "Geometry-derived switch event on a prismatic joint, in assembly coordinate units."
     },
     {
@@ -2125,36 +1808,14 @@
      "name": "ComplianceCoordinate",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/PositionStiffness.hx",
-     "fields": [
-      {
-       "name": "coefficient",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
+     "alias": "ElasticTermSpec",
      "doc": "A parallel sum of springs whose series compliances vary affinely with physical joint coordinates.\nA belt span is L(q)/EA; a supported screw is L(q)/EA + 1/K_nut + 1/K_bearing.\nCoordinates and compliance use the caller's units, in the coupling's stated coordinate. No samples or callbacks cross the ABI."
     },
     {
      "name": "ComplianceSpring",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/PositionStiffness.hx",
-     "fields": [
-      {
-       "name": "compliance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "coordinates",
-       "kind": "var",
-       "signature": ":Array<ComplianceCoordinate>"
-      }
-     ]
+     "alias": "ComplianceSpringSpec"
     },
     {
      "name": "JointDetents",
@@ -2282,7 +1943,7 @@
       {
        "name": "stop",
        "kind": "var",
-       "signature": ":AssemblyJointStop",
+       "signature": ":JointStopSpec",
        "optional": true
       },
       {
@@ -2331,18 +1992,7 @@
      "name": "QuantityAssumption",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
-     "fields": [
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "quantity",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
+     "alias": "QuantityAssumption",
      "doc": "An engineering assumption attached to the quantity that uses it."
     },
     {
@@ -2621,6 +2271,839 @@
        "name": "viewId",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "materia.hardware",
+   "types": [
+    {
+     "name": "ActuatorDriveSpec",
+     "kind": "enum",
+     "file": "projectkit/src/materia/hardware/ActuatorDriveSpec.hx",
+     "doc": "Canonical @:wire actuator drive union for RobotModel serialization.\n`retractedPosition` is set for hydraulic cylinders (joint coordinate at retraction, in metres).",
+     "fields": [
+      {
+       "name": "Stepper",
+       "kind": "case",
+       "signature": "(spec:StepperDriveSpec)"
+      },
+      {
+       "name": "Servo",
+       "kind": "case",
+       "signature": "(spec:ServoDriveSpec)"
+      },
+      {
+       "name": "Cylinder",
+       "kind": "case",
+       "signature": "(spec:CylinderDriveSpec, retractedPosition:Null<Float>)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyEncoderSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/EncoderSpec.hx",
+     "fields": [
+      {
+       "name": "counts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Authored assembly encoder on a joint: counts per revolution on a turning joint,\nper millimetre on a sliding joint."
+    },
+    {
+     "name": "AssemblySwitchSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/JointSwitchSpec.hx",
+     "fields": [
+      {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "driveJoint",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "homeAfter",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "hysteresis",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "limitOnceReferenced",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "repeatability",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "trigger",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "triggerConnector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "trip",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Geometry-derived switch event on a prismatic assembly joint, in assembly coordinate units."
+    },
+    {
+     "name": "ComplianceSpringSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/ElasticSpecs.hx",
+     "fields": [
+      {
+       "name": "compliance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "coordinates",
+       "kind": "var",
+       "signature": ":Array<ElasticTermSpec>"
+      }
+     ],
+     "doc": "Series compliance of one parallel spring, in source-coordinate units per effort."
+    },
+    {
+     "name": "ContactFilter",
+     "kind": "enum",
+     "file": "projectkit/src/materia/hardware/ContactSurfaceSpec.hx",
+     "doc": "Which contacts a collision hull participates in.",
+     "fields": [
+      {
+       "name": "Layers",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PairsOnly",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PairsAndEnvironment",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "ContactSurfaceSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/ContactSurfaceSpec.hx",
+     "fields": [
+      {
+       "name": "contactDampingRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactTimeConstant",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "filter",
+       "kind": "var",
+       "signature": ":ContactFilter"
+      },
+      {
+       "name": "friction",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "frictionDimensions",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Explicit simulation contact settings; zero numerical fields keep backend defaults."
+    },
+    {
+     "name": "CylinderControlSpec",
+     "kind": "enum",
+     "file": "projectkit/src/materia/hardware/CylinderDriveSpec.hx",
+     "fields": [
+      {
+       "name": "Pneumatic",
+       "kind": "case",
+       "signature": "(ratedSpeed:Float, normallyToA:Bool, loadHolding:Null<Bool>)",
+       "doc": "Compressed air through a directional valve at a rated speed (length units/s). With one coil the valve\nreturns to A when `normallyToA`, otherwise to B. When `loadHolding` is true, dual cross-piloted 3:1\nnon-return checks retain cylinder-port pressure on supply loss."
+      },
+      {
+       "name": "Hydraulic",
+       "kind": "case",
+       "signature": "(approachSpeed:Float, workingSpeed:Float, returnSpeed:Float, changePoint:Float)",
+       "doc": "Oil through a closed-centre valve, both coils required: approach speed up to `changePoint` (extension from\nthe retracted datum), then working speed; return speed back. Both coils off, or both on, close the centre."
+      }
+     ]
+    },
+    {
+     "name": "CylinderDriveSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/CylinderDriveSpec.hx",
+     "fields": [
+      {
+       "name": "bore",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "channelA",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "channelB",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      },
+      {
+       "name": "control",
+       "kind": "var",
+       "signature": ":CylinderControlSpec"
+      },
+      {
+       "name": "extendSign",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressurePa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rod",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A double-acting fluid cylinder: dimensions in the caller's length unit (assembly unit or SI metres),\ngauge pressure in Pa, its valve's coil channels, and the supply occurrence that feeds it.\n`control` says how the valve meters it."
+    },
+    {
+     "name": "ElasticClearanceSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/ElasticSpecs.hx",
+     "fields": [
+      {
+       "name": "allowance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Bounded tooth motion in a joint's coordinate units."
+    },
+    {
+     "name": "ElasticNetworkSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/ElasticSpecs.hx",
+     "fields": [
+      {
+       "name": "assumptions",
+       "kind": "var",
+       "signature": ":Array<QuantityAssumption>",
+       "optional": true
+      },
+      {
+       "name": "clearances",
+       "kind": "var",
+       "signature": ":Array<ElasticClearanceSpec>",
+       "optional": true
+      },
+      {
+       "name": "couplings",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spans",
+       "kind": "var",
+       "signature": ":Array<ElasticSpanSpec>"
+      }
+     ],
+     "doc": "One physical elastic network replaces the scalar springs of its listed motion couplings."
+    },
+    {
+     "name": "ElasticSpanSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/ElasticSpecs.hx",
+     "fields": [
+      {
+       "name": "stiffness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "terms",
+       "kind": "var",
+       "signature": ":Array<ElasticTermSpec>"
+      }
+     ],
+     "doc": "One free span's axial spring and displacement coordinates."
+    },
+    {
+     "name": "ElasticTermSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/ElasticSpecs.hx",
+     "fields": [
+      {
+       "name": "coefficient",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A derived elastic span or compliance coordinate term."
+    },
+    {
+     "name": "EncoderKindWire",
+     "kind": "enum",
+     "file": "projectkit/src/materia/hardware/EncoderSpec.hx",
+     "doc": "How an encoder reports position on the wire: counts since power-up, or absolute position.",
+     "fields": [
+      {
+       "name": "Incremental",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Absolute",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "EncoderSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/EncoderSpec.hx",
+     "fields": [
+      {
+       "name": "countsPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":EncoderKindWire"
+      }
+     ],
+     "doc": "Canonical @:wire SI encoder specification (counts per radian on turning joints, per metre on sliding joints)."
+    },
+    {
+     "name": "JointBrakeSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/MotorBrakeSpec.hx",
+     "fields": [
+      {
+       "name": "brake",
+       "kind": "var",
+       "signature": ":MotorBrakeSpec"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A motor brake bound to its target joint in a RobotModel."
+    },
+    {
+     "name": "JointJerkLimitSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/JointLimitSpecs.hx",
+     "fields": [
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Stated jerk ceiling in the joint coordinate per second cubed."
+    },
+    {
+     "name": "JointLimitsSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/JointLimitSpecs.hx",
+     "fields": [
+      {
+       "name": "assumptions",
+       "kind": "var",
+       "signature": ":Null<Array<QuantityAssumption>>",
+       "optional": true
+      },
+      {
+       "name": "effort",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "jerk",
+       "kind": "var",
+       "signature": ":Null<JointJerkLimitSpec>",
+       "optional": true
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxAcceleration",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "overtravel",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "rackingTolerance",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "velocityLimiter",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      }
+     ],
+     "doc": "Canonical @:wire SI joint limits for RobotModel serialization."
+    },
+    {
+     "name": "JointStopSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/JointLimitSpecs.hx",
+     "fields": [
+      {
+       "name": "dampingRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "timeConstantSec",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A mechanical end stop expressed as a contact response."
+    },
+    {
+     "name": "JointSwitchSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/JointSwitchSpec.hx",
+     "fields": [
+      {
+       "name": "driveJoint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "homeAfter",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "optional": true
+      },
+      {
+       "name": "hysteresis",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "limitOnceReferenced",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
+      },
+      {
+       "name": "repeatability",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":SwitchRole"
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "trip",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Physical switch specification on a RobotModel joint, in SI joint coordinates."
+    },
+    {
+     "name": "MotorBrakeSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/MotorBrakeSpec.hx",
+     "fields": [
+      {
+       "name": "applicationDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "feedbackMaxAgeMs",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "holdingEffort",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "releaseChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "releaseDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "releaseTimeoutMs",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "releasedSensor",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Spring-applied brake on a motor joint. Effort and delays describe the physical device;\nrelease timeout and feedback age describe the controller's admission policy."
+    },
+    {
+     "name": "ProcessVelocityDriveSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/ProcessVelocityDriveSpec.hx",
+     "fields": [
+      {
+       "name": "directionChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "radiansPerSpeedUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "speedChannel",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A CNC speed setpoint in RPM and a signed direction signal drive a continuous joint."
+    },
+    {
+     "name": "QuantityAssumption",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/HardwareAssumption.hx",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "An engineering assumption attached to the quantity that uses it."
+    },
+    {
+     "name": "ServoDriveSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/ActuatorDriveSpec.hx",
+     "fields": [
+      {
+       "name": "curve",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "encoderCounts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "peakTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratedSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratedTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rotorInertia",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Servo drive parameters and flattened alternating (speed, torque) envelope curve."
+    },
+    {
+     "name": "StepperDriveSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/ActuatorDriveSpec.hx",
+     "fields": [
+      {
+       "name": "curve",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "fullStepsPerRevolution",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "holdingTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rotorInertia",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Stepper drive parameters and flattened alternating (speed, torque) pull-out curve."
+    },
+    {
+     "name": "SurfaceResponseSpec",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/hardware/ContactSurfaceSpec.hx",
+     "fields": [
+      {
+       "name": "contactDampingRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactTimeConstant",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "friction",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "frictionDimensions",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Surface-only contact response without filter, for RobotModel collision shapes and contact pairs."
+    },
+    {
+     "name": "SwitchRole",
+     "kind": "enum",
+     "file": "projectkit/src/materia/hardware/JointSwitchSpec.hx",
+     "doc": "Role played by a physical joint switch.",
+     "fields": [
+      {
+       "name": "Home",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Limit",
+       "kind": "case",
+       "signature": ""
       }
      ]
     }
@@ -5653,7 +6136,7 @@
       {
        "name": "surface",
        "kind": "var",
-       "signature": ":SceneContactSurface"
+       "signature": ":ContactSurfaceSpec"
       }
      ]
     },
@@ -8322,26 +8805,10 @@
     },
     {
      "name": "SceneContactFilter",
-     "kind": "enum",
+     "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneContactFilter.hx",
-     "doc": "Which contacts an authored assembly hull participates in.",
-     "fields": [
-      {
-       "name": "Layers",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PairsOnly",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PairsAndEnvironment",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
+     "alias": "ContactFilter",
+     "doc": "Which contacts an authored assembly hull participates in."
     },
     {
      "name": "SceneContactRegistration",
@@ -8367,33 +8834,7 @@
      "name": "SceneContactSurface",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneContactSurface.hx",
-     "fields": [
-      {
-       "name": "contactDampingRatio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "contactTimeConstant",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "filter",
-       "kind": "var",
-       "signature": ":SceneContactFilter"
-      },
-      {
-       "name": "friction",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "frictionDimensions",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ],
+     "alias": "ContactSurfaceSpec",
      "doc": "Explicit simulation contact settings; zero numerical fields keep backend defaults."
     },
     {

@@ -5725,7 +5725,7 @@
       {
        "name": "setJointStop",
        "kind": "method",
-       "signature": "(jointId:String, stop:AssemblyJointStop):Void",
+       "signature": "(jointId:String, stop:JointStopSpec):Void",
        "doc": "Declare the physical response of a bounded joint's mechanical end stops."
       },
       {
@@ -5844,7 +5844,7 @@
       {
        "name": "addMotor",
        "kind": "method",
-       "signature": "(id:String, joint:String, motor:String, driver:String, margin:Float = 0.5, ?gearbox:String, ?processVelocity:AssemblyProcessVelocityDrive):Void",
+       "signature": "(id:String, joint:String, motor:String, driver:String, margin:Float = 0.5, ?gearbox:String, ?processVelocity:ProcessVelocityDriveSpec):Void",
        "doc": "Motor member `motor` (a stepper, or any part that is a `MotorDrive`) drives joint `joint` on a\ndriver member `driver`. Its actuator, `id`, gets the motor's drive kind and torque-speed curve, its rotor\ninertia and its usable effort and rate: for a stepper `margin` of its holding torque and the\nspeed up to where pull-out torque falls to that, for a servo its peak torque and maximum speed.\nRebuilding the assembly works them out again from the motor and driver settings."
       },
       {
@@ -6771,7 +6771,7 @@
       {
        "name": "processVelocity",
        "kind": "var",
-       "signature": ":Null<AssemblyProcessVelocityDrive>",
+       "signature": ":Null<ProcessVelocityDriveSpec>",
        "optional": true
       }
      ]
@@ -11711,7 +11711,7 @@
       {
        "name": "surface",
        "kind": "method",
-       "signature": "():SceneContactSurface",
+       "signature": "():ContactSurfaceSpec",
        "static": true
       }
      ]
@@ -11982,7 +11982,7 @@
       {
        "name": "simulationContact",
        "kind": "method",
-       "signature": "():Null<SceneContactSurface>",
+       "signature": "():Null<ContactSurfaceSpec>",
        "doc": "Explicit contact assumptions for this part's generated simulation hull."
       },
       {
@@ -25470,7 +25470,7 @@
       {
        "name": "simulationContact",
        "kind": "method",
-       "signature": "():Null<SceneContactSurface>",
+       "signature": "():Null<ContactSurfaceSpec>",
        "doc": "Explicit contact assumptions for this part's generated simulation hull."
       },
       {
@@ -48191,13 +48191,13 @@
       {
        "name": "simulationContact",
        "kind": "method",
-       "signature": "():Null<SceneContactSurface>",
+       "signature": "():Null<ContactSurfaceSpec>",
        "doc": "Explicit contact assumptions for this part's generated simulation hull."
       },
       {
        "name": "stopResponse",
        "kind": "method",
-       "signature": "():AssemblyJointStop",
+       "signature": "():JointStopSpec",
        "static": true,
        "doc": "Assumed elastic contact absorbs the complete gravity-drop energy within the declared compression."
       },
@@ -58767,7 +58767,7 @@
       {
        "name": "simulationContact",
        "kind": "method",
-       "signature": "():Null<SceneContactSurface>",
+       "signature": "():Null<ContactSurfaceSpec>",
        "doc": "Explicit pad response override when non-default compliance is authored."
       },
       {

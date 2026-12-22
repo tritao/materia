@@ -3627,7 +3627,7 @@
       {
        "name": "setJointStop",
        "kind": "method",
-       "signature": "(jointId:String, stop:AssemblyJointStop):Void",
+       "signature": "(jointId:String, stop:JointStopSpec):Void",
        "doc": "Give a bounded moving joint its authored mechanical end-stop response."
       },
       {

@@ -9004,6 +9004,25 @@
        "kind": "method",
        "signature": "():Null<ServoDrive>",
        "doc": "Servo fields when this drive has a position loop; null for other drives."
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():ActuatorDriveSpec",
+       "doc": "Canonical @:wire representation of this drive in SI units."
+      },
+      {
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(spec:ActuatorDriveSpec):ActuatorDrive",
+       "static": true
+      },
+      {
+       "name": "fromCylinderSpec",
+       "kind": "method",
+       "signature": "(spec:CylinderDriveSpec, scale:Float = 1.0, ?retractedPosition:Float):CylinderDrive",
+       "static": true,
+       "doc": "Build a typed SI cylinder drive from a canonical CylinderDriveSpec, scaling linear quantities by `scale`."
       }
      ]
     },
@@ -9195,6 +9214,28 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, joint:String, releaseChannel:String, releasedSensor:String, holdingEffort:Float, releaseDelay:Float, applicationDelay:Float, releaseTimeoutMs:Int, feedbackMaxAgeMs:Int)"
+      },
+      {
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(joint:String, spec:MotorBrakeSpec):Brake",
+       "static": true
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():MotorBrakeSpec"
+      },
+      {
+       "name": "fromJointSpec",
+       "kind": "method",
+       "signature": "(spec:JointBrakeSpec):Brake",
+       "static": true
+      },
+      {
+       "name": "toJointSpec",
+       "kind": "method",
+       "signature": "():JointBrakeSpec"
       }
      ]
     },
@@ -9406,24 +9447,17 @@
        "name": "validate",
        "kind": "method",
        "signature": "():Null<String>"
-      }
-     ]
-    },
-    {
-     "name": "CylinderControlRecord",
-     "kind": "enum",
-     "file": "robotkit/core/haxe/robotkit/model/CylinderDriveRecord.hx",
-     "fields": [
-      {
-       "name": "Pneumatic",
-       "kind": "case",
-       "signature": "(ratedSpeed:Float, normallyToA:Bool, loadHolding:Null<Bool>)"
       },
       {
-       "name": "Hydraulic",
-       "kind": "case",
-       "signature": "(approachSpeed:Float, workingSpeed:Float, returnSpeed:Float, changePoint:Float, retractedPosition:Float)",
-       "doc": "`retractedPosition` is the joint coordinate at which the cylinder is retracted, in metres."
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(spec:SurfaceResponseSpec):ContactSurface",
+       "static": true
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():SurfaceResponseSpec"
       }
      ]
     },
@@ -9535,61 +9569,6 @@
        "signature": "():Float"
       }
      ]
-    },
-    {
-     "name": "CylinderDriveRecord",
-     "kind": "typedef",
-     "file": "robotkit/core/haxe/robotkit/model/CylinderDriveRecord.hx",
-     "fields": [
-      {
-       "name": "bore",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "channelA",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "channelB",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "optional": true
-      },
-      {
-       "name": "control",
-       "kind": "var",
-       "signature": ":CylinderControlRecord"
-      },
-      {
-       "name": "extendSign",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rod",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "supply",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "optional": true
-      }
-     ],
-     "doc": "A saved fluid cylinder drive in SI units: shared dimensions and coils, and how its valve meters it."
     },
     {
      "name": "DriveCompliance",
@@ -9709,18 +9688,7 @@
      "name": "ElasticClearance",
      "kind": "typedef",
      "file": "robotkit/core/haxe/robotkit/model/ElasticNetwork.hx",
-     "fields": [
-      {
-       "name": "allowance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
+     "alias": "ElasticClearanceSpec"
     },
     {
      "name": "ElasticNetwork",
@@ -9762,6 +9730,17 @@
        "signature": "(id:String, couplings:Array<String>, spans:Array<ElasticSpan>)"
       },
       {
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(spec:ElasticNetworkSpec):ElasticNetwork",
+       "static": true
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():ElasticNetworkSpec"
+      },
+      {
        "name": "validate",
        "kind": "method",
        "signature": "(joints:Array<Joint>, motion:Array<JointCoupling>):Void"
@@ -9797,36 +9776,14 @@
      "name": "ElasticSpan",
      "kind": "typedef",
      "file": "robotkit/core/haxe/robotkit/model/ElasticNetwork.hx",
-     "fields": [
-      {
-       "name": "stiffness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "terms",
-       "kind": "var",
-       "signature": ":Array<ElasticTerm>"
-      }
-     ],
+     "alias": "ElasticSpanSpec",
      "doc": "One free span's axial spring and displacement coordinates, entirely in SI units."
     },
     {
      "name": "ElasticTerm",
      "kind": "typedef",
      "file": "robotkit/core/haxe/robotkit/model/ElasticNetwork.hx",
-     "fields": [
-      {
-       "name": "coefficient",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
+     "alias": "ElasticTermSpec"
     },
     {
      "name": "Encoder",
@@ -9896,6 +9853,23 @@
        "kind": "method",
        "signature": "():Float",
        "doc": "Position in joint units between index pulses: a turn, or none for a single reference mark."
+      },
+      {
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(spec:EncoderSpec):Encoder",
+       "static": true
+      },
+      {
+       "name": "fromAssemblySpec",
+       "kind": "method",
+       "signature": "(spec:AssemblyEncoderSpec, prismatic:Bool):Encoder",
+       "static": true
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():EncoderSpec"
       }
      ]
     },
@@ -10116,6 +10090,12 @@
        "kind": "method",
        "signature": "():String",
        "doc": "The name saved with the drive."
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():ActuatorDriveSpec",
+       "doc": "Canonical @:wire representation of this drive in SI units."
       }
      ]
     },
@@ -10484,6 +10464,17 @@
        "name": "validate",
        "kind": "method",
        "signature": "():Null<String>"
+      },
+      {
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(spec:JointLimitsSpec):JointLimits",
+       "static": true
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():JointLimitsSpec"
       }
      ]
     },
@@ -10573,6 +10564,17 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, joint:JointId, frameId:FrameId, role:String, side:Int, trip:Float, hysteresis:Float, repeatability:Float, seed:Int = 1, ?driveJoint:JointId, ?homeAfter:Array<String>, limitOnceReferenced:Bool = false)"
+      },
+      {
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(spec:JointSwitchSpec):JointSwitch",
+       "static": true
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():JointSwitchSpec"
       }
      ]
     },
@@ -10800,6 +10802,12 @@
        "kind": "method",
        "signature": "():String",
        "doc": "The name saved with the drive."
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():ActuatorDriveSpec",
+       "doc": "Canonical @:wire representation of this drive in SI units."
       }
      ]
     },
@@ -10832,6 +10840,17 @@
        "name": "new",
        "kind": "method",
        "signature": "(speedChannel:String, directionChannel:String, radiansPerSpeedUnit:Float)"
+      },
+      {
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(spec:ProcessVelocityDriveSpec):ProcessVelocityDrive",
+       "static": true
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():ProcessVelocityDriveSpec"
       }
      ]
     },
@@ -10839,18 +10858,7 @@
      "name": "QuantityAssumption",
      "kind": "typedef",
      "file": "robotkit/core/haxe/robotkit/model/EngineeringAssumptions.hx",
-     "fields": [
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "quantity",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
+     "alias": "QuantityAssumption",
      "doc": "An assumption names the quantity it affects, so findings report only relevant inputs."
     },
     {
@@ -11326,34 +11334,21 @@
        "kind": "method",
        "signature": "():Null<ServoDrive>",
        "doc": "Servo fields when this drive has a position loop; null for other drives."
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():ActuatorDriveSpec",
+       "doc": "Canonical @:wire representation of this drive in SI units."
       }
      ]
     },
     {
      "name": "ShapeContact",
-     "kind": "enum",
+     "kind": "typedef",
      "file": "robotkit/core/haxe/robotkit/model/CollisionShape.hx",
-     "doc": "Which contacts a collision shape takes part in.",
-     "fields": [
-      {
-       "name": "Layers",
-       "kind": "case",
-       "signature": "",
-       "doc": "Collides like the rest of the robot: with the environment and, unless disabled, other links."
-      },
-      {
-       "name": "PairsOnly",
-       "kind": "case",
-       "signature": "",
-       "doc": "Collides only through the robot's contact pairs."
-      },
-      {
-       "name": "PairsAndEnvironment",
-       "kind": "case",
-       "signature": "",
-       "doc": "Collides through contact pairs and with every environment object, using its own surface."
-      }
-     ]
+     "alias": "ContactFilter",
+     "doc": "Which contacts a collision shape takes part in."
     },
     {
      "name": "SteadyLoads",
@@ -11441,6 +11436,12 @@
        "kind": "method",
        "signature": "():Null<StepperDrive>",
        "doc": "Stepper fields when this drive has steps; null for other drives."
+      },
+      {
+       "name": "toSpec",
+       "kind": "method",
+       "signature": "():ActuatorDriveSpec",
+       "doc": "Canonical @:wire representation of this drive in SI units."
       }
      ]
     },
