@@ -148,7 +148,13 @@ class ComponentClassification {
     file(registry, "machinekit.motion.caster-wheel", "Wheels", ComponentKind.Generic);
     file(registry, "machinekit.motion.drive-wheel", "Wheels", ComponentKind.Generic);
     file(registry, "machinekit.motion.cable-chain", "Cable management", ComponentKind.Generic);
+    file(registry, "machinekit.motion.cable-chain-fold", "Cable management", ComponentKind.Generic);
+    file(registry, "machinekit.motion.cable-chain-trough", "Cable management", ComponentKind.Generic);
     file(registry, "machinekit.motion.routed-cable-chain", "Cable management", ComponentKind.Generic);
+    // foam
+    file(registry, "machinekit.foam.wire-comb", "Hot wire", ComponentKind.Generic);
+    file(registry, "machinekit.foam.tension-spring", "Hot wire", ComponentKind.Generic);
+    file(registry, "machinekit.foam.wire-supply", "Hot wire", ComponentKind.Generic);
     // fluid
     file(registry, "machinekit.fluid.manifold", "Manifolds and rods", ComponentKind.Generic);
     file(registry, "machinekit.fluid.cylinder-rod", "Manifolds and rods", ComponentKind.Generic);
@@ -171,6 +177,7 @@ class ComponentClassification {
     file(registry, "machinekit.control.biss-master", "Drives and power", ComponentKind.Generic);
     file(registry, "machinekit.power.contactor", "Switching and protection", ComponentKind.Generic);
     file(registry, "machinekit.power.circuit-breaker", "Switching and protection", ComponentKind.Generic);
+    file(registry, "machinekit.power.power-switch", "Switching and protection", ComponentKind.Generic);
     // pressbrake
     file(registry, "machinekit.pressbrake.hydraulic-cylinder", "Hydraulics", ComponentKind.Generic);
     file(registry, "machinekit.pressbrake.hydraulic-supply", "Hydraulics", ComponentKind.Generic);

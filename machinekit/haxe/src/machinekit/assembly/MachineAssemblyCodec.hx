@@ -601,7 +601,8 @@ class MachineAssemblyCodec {
       contact.side,
       contact.role,
       contact.seed,
-      contact.driveJoint);
+      contact.driveJoint,
+      contact.limitOnceReferenced == true);
     for (contact in machine.switches) if (contact.homeAfter != null
       && contact.homeAfter.length > 0) target.homeAfter(contact.joint,
       contact.homeAfter);

@@ -85,6 +85,29 @@ class CableChain extends AssumedCatalogComponent {
     return b.label(b.cutAll(b.label(run(w, h), "Links"), [run(n("innerWidth"), n("innerHeight"))]), "Chain");
   }
 
+  public static function sized(innerWidth:Float = 25,
+      innerHeight:Float = 15,
+      bendRadius:Float = 75,
+      wall:Float = 4,
+      travel:Float = 2000):CableChain {
+    return new CableChain(new ComponentValues()
+      .setNumber("innerWidth", innerWidth)
+      .setNumber("innerHeight", innerHeight)
+      .setNumber("bendRadius", bendRadius)
+      .setNumber("wall", wall)
+      .setNumber("travel", travel)
+      .setNumber("fillArea", innerWidth * innerHeight * 0.4));
+  }
+
+  public function innerWidth():Float return n("innerWidth");
+  public function innerHeight():Float return n("innerHeight");
+  public function wall():Float return n("wall");
+  public function bendRadius():Float return n("bendRadius");
+  public function linkHeight():Float return n("innerHeight") + 2 * n("wall");
+  public function outerWidth():Float return n("innerWidth") + 2 * n("wall");
+  /** Height from the lower run's underside to the upper run's top. */
+  public function foldHeight():Float return 2 * n("bendRadius") + 2 * linkHeight();
+
   /** Fixed end at mid-travel; both tangents remain nonnegative at travel limits. */
   public function developedLength():Float return n("travel") / 2 + Math.PI * n("bendRadius");
   public function movingFrame(position:Float):materia.assembly.AssemblyRecord.AssemblyFrame {

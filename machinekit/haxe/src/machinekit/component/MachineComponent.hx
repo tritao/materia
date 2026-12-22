@@ -255,6 +255,9 @@ class MachineComponent {
 
   public function materialSpec():String return MaterialLibrary.require(materialId).physical.spec;
 
+  /** Whether the part carries current: its material conducts, or does not say (counted as conducting). */
+  public function conducts():Bool return !MaterialLibrary.isInsulator(MaterialLibrary.require(materialId));
+
   /** Factories lock a process-specific material without changing ordinary component recipes. */
   public function lockManufacturingMaterial(spec:String):Void {
     if (spec == null || spec != materialSpec() || (manufacturingMaterial != null

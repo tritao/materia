@@ -53,6 +53,10 @@ class Channel implements FrameAssembly.RecordedProfile {
     ];
   }
 
+  /** An open section of three plates: the sum of b t³ / 3. */
+  public function torsionConstant():Float
+    return (2 * flangeWidth + height - 2 * thickness) * thickness * thickness * thickness / 3;
+
   public function profileDesignation():String return designation;
   public function profileDescription():String return description;
   public function sectionBounds():SectionBounds return {minX: 0, maxX: flangeWidth, minY: 0, maxY: height};

@@ -86,6 +86,11 @@ typedef IntegrityOptions = {
   @:optional var fittedBefore:Array<FastenerFitOrder>;
   /** Pairs of members the machine's process brings together (a hob in the work, a tool in the stock); they may share volume. */
   @:optional var processContacts:Array<{a:String, b:String}>;
+  /**
+	 * Members that must stay electrically apart (a live part and the frame): a pair fails when, at rest, a chain of
+	 * touching members that all conduct (`MachineComponent.conducts`) joins them.
+	 */
+  @:optional var electricallyApart:Array<{live:String, ground:String}>;
   /** All three of the above at their defaults. */
   @:optional var strict:Bool;
 }
@@ -230,6 +235,7 @@ class AssemblyIntegrity {
   final fastenerFit:Bool;
   final removable = new Map<String, Bool>();
   var fittedBefore:Array<FastenerFitOrder> = [];
+  final apart:Array<{live:String, ground:String}>;
   /** Pairs joined by a moving mate, keyed "a|b" both ways: they run in contact by design. */
   final movingPairs = new Map<String, Bool>();
   final gapReported = new Map<String, Bool>();
@@ -262,6 +268,7 @@ class AssemblyIntegrity {
     fastenerFit = options.fasteners ?? strict;
     if (options.removable != null) for (id in options.removable) removable.set(id, true);
     if (options.fittedBefore != null) fittedBefore = options.fittedBefore;
+    apart = options.electricallyApart == null ? [] : options.electricallyApart;
     for (joint in definition.joints) if (joint.type != AssemblyJointType.Fixed) {
       movingPairs.set(joint.parent + "|" + joint.child, true);
       movingPairs.set(joint.child + "|" + joint.parent, true);
@@ -336,6 +343,7 @@ class AssemblyIntegrity {
         checkDowels(parts.parts, parts.boxes, restPoses);
       }
       checkInterference(parts.parts, parts.boxes, null);
+      checkIsolation(parts.parts, parts.boxes);
     } catch (error:Dynamic) {
       closeAll(parts.parts);
       throw error;
@@ -509,6 +517,43 @@ class AssemblyIntegrity {
   }
 
   // ---- interference -----------------------------------------------------------------------------------------------
+
+  /** Each `electricallyApart` pair, through the members that conduct and touch each other at rest. */
+  function checkIsolation(parts:Map<String, Part>, boxes:Map<String, PartBox>):Void {
+    if (apart.length == 0) return;
+    for (pair in apart) for (id in [pair.live, pair.ground]) if (!parts.exists(id))
+      throw 'Electrical isolation names "$id", which is not a member';
+    var conductors = [for (id in ids) if (flat.member(id).conducts()) id];
+    var touches = new Map<String, Array<String>>();
+    for (id in conductors) touches.set(id, []);
+    for (i in 0...conductors.length) for (j in i + 1...conductors.length) {
+      var a = conductors[i], b = conductors[j];
+      if (touching(parts, boxes, a, b) <= contactTolerance) {
+        need(touches, a).push(b);
+        need(touches, b).push(a);
+      }
+    }
+    for (pair in apart) {
+      if (!touches.exists(pair.live) || !touches.exists(pair.ground)) continue;
+      // Breadth first from the live member, so the path reported is a shortest one.
+      var from = new Map<String, String>();
+      from.set(pair.live, pair.live);
+      var queue = [pair.live], head = 0;
+      while (head < queue.length && !from.exists(pair.ground)) {
+        var at = queue[head++];
+        for (next in need(touches, at)) if (!from.exists(next)) {
+          from.set(next, at);
+          queue.push(next);
+        }
+      }
+      if (!from.exists(pair.ground)) continue;
+      var path = [pair.ground];
+      while (path[0] != pair.live) path.unshift(need(from, path[0]));
+      diagnostics.error("integrity.live-path",
+        pair.live,
+        '${pair.live} is electrically joined to ${pair.ground} through ${path.join(" - ")} (all conducting, touching at rest)');
+    }
+  }
 
   /**
 	 * Pairs that share more volume than they may. At rest (`sweep` null) every pair; in a sweep only pairs whose bodies moved

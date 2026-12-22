@@ -48,6 +48,9 @@ class Angle implements FrameAssembly.RecordedProfile {
     ];
   }
 
+  /** An open section of two plates: the sum of b t³ / 3. */
+  public function torsionConstant():Float return (legA + legB - thickness) * thickness * thickness * thickness / 3;
+
   public function profileDesignation():String return designation;
   public function profileDescription():String return description;
   public function sectionBounds():SectionBounds return {minX: 0, maxX: legA, minY: 0, maxY: legB};

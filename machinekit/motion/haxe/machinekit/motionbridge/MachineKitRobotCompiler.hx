@@ -2,10 +2,12 @@ package machinekit.motionbridge;
 
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyModel;
+import machinekit.assembly.AxisBuilder.AxisSpec;
 import machinekit.assembly.LinearAxis;
 import machinekit.assembly.MachineAssembly;
 import materia.assembly.AssemblyFrames;
 import motionkit.axis.MotionAxisBlueprint;
+import motionkit.robot.HomingDatum;
 import motionkit.robot.MotionSystemBlueprint;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.StepperDrive;
@@ -70,6 +72,62 @@ class MachineKitRobotCompiler {
         homingDatum(model, axis.id, lower, upper)));
     }
     return MotionSystemBlueprint.fromRobotModel(model, axes);
+  }
+
+  /**
+   * Compile an authored assembly's translational axes. Logical coordinates include each axis's initial assembly
+   * placement; model joints measure displacement from that placement.
+   */
+  public static function compileAxes(assembly:MachineAssembly,
+      specs:Array<AxisSpec>,
+      maxVelocity:Float = DEFAULT_MAX_VELOCITY,
+      maxAcceleration:Float = DEFAULT_MAX_ACCELERATION):MotionSystemBlueprint {
+    if (assembly == null || specs == null || specs.length == 0 || !Math.isFinite(maxVelocity) || maxVelocity <= 0
+      || !Math.isFinite(maxAcceleration) || maxAcceleration <= 0)
+      throw "Machine axes need an assembly and positive job ceilings";
+    var model = physicalAssemblyModel(assembly);
+    var ids = [for (axis in specs) axis.id];
+    var order = [for (joint in model.joints) joint.id];
+    model.joints.sort((a, b) -> {
+      var first = ids.indexOf(a.id), second = ids.indexOf(b.id);
+      if (first < 0) first = ids.length + order.indexOf(a.id);
+      if (second < 0) second = ids.length + order.indexOf(b.id);
+      return first - second;
+    });
+    var axes:Array<MotionAxisBlueprint> = [];
+    for (axis in specs) {
+      var joints = [axis.id];
+      for (_ in 0...model.joints.length) for (coupling in model.couplings) {
+        var inputs = 0;
+        for (candidate in model.couplings) if (candidate.follower == coupling.follower) inputs++;
+        if (inputs == 1 && joints.indexOf(coupling.leader) >= 0
+          && joints.indexOf(coupling.follower) < 0) joints.push(coupling.follower);
+      }
+      var limits = model.coupledLimits(axis.id);
+      var lower = axis.lower * MILLIMETRES_TO_METRES;
+      var upper = axis.upper * MILLIMETRES_TO_METRES;
+      axes.push(new MotionAxisBlueprint(axis.id,
+        joints,
+        lower,
+        upper,
+        Math.min(maxVelocity, limits.requireVelocity()),
+        Math.min(maxAcceleration, limits.requireAcceleration()),
+        HomingDatum.forAxis(model, axis.id, lower, upper)));
+    }
+    var compiled = MotionSystemBlueprint.fromRobotModel(model, axes);
+    var mapped = [for (i in 0...compiled.axes.length) {
+      var axis = compiled.axes[i], initial = specs[i].initial * MILLIMETRES_TO_METRES;
+      new MotionAxisBlueprint(axis.id,
+        axis.jointIds,
+        axis.lowerLimit,
+        axis.upperLimit,
+        axis.maxVelocity,
+        axis.maxAcceleration,
+        axis.homePosition,
+        axis.jointScales,
+        [for (slot in 0...axis.jointIds.length) axis.jointOffsets[slot] - axis.jointScales[slot] * initial]);
+    }];
+    return new MotionSystemBlueprint(model, compiled.runtime, mapped, compiled.fixedTimestepSeconds);
   }
 
   /** Put a switch-referenced stepper home inside the soft limit by its stated uncertainty. */

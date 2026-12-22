@@ -216,6 +216,11 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       });
   }
 
+  public function hasMember(id:String):Bool {
+    for (entry in components()) if (entry.id == id) return true;
+    return false;
+  }
+
   public function component(id:String):MachineComponent {
     for (entry in components()) if (entry.id == id) return entry.component;
     throw 'Axis assembly has no member "$id" yet';
@@ -717,6 +722,174 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
   }
 
   /**
+   * A trip switch for axis `axis` at the end `side` (-1 lower, 1 upper) of its travel: a flag on `moving` (`size` big,
+   * its base centre at `point` with the axis at zero) presses a switch held on `fixed` as the axis comes into that end.
+   * Its `role` says what the switch is: a home trips a quarter of the axis's overtravel beyond its travel, where its
+   * uncertainty still fits before the end stop, and as `HomeAndLimit` it is that end's limit too once the axis is
+   * referenced (one input for both, as a Mach3-style machine wires it); a `Limit` trips three quarters of the way, after
+   * a home at the same end would and before the end stop; `direction` is the axis's travel direction (along a world axis)
+   * and `transverse` the switch's up. The switch is held by a bracket (`switchBracket`). Returns `home<suffix>` or
+   * `limit<suffix>`.
+   */
+  public function addAxisSwitch(drawingNamespace:String,
+      axis:AxisSpec,
+      role:AxisSwitchRole,
+      suffix:String,
+      fixed:String,
+      moving:String,
+      point:Array<Float>,
+      size:Array<Float>,
+      direction:Array<Float>,
+      side:Int,
+      transverse:Array<Float>,
+      inductive:Bool = false,
+      ?shaft:String,
+      seed:Int = 1,
+      ?host:{min:Array<Float>, max:Array<Float>}):String {
+    var room = axisOvertravel(axis.id);
+    var sensor:MachineComponent = inductive
+      ? new machinekit.motion.ProximitySwitch() : new machinekit.motion.LimitSwitch();
+    var contact:machinekit.motion.SwitchPart = cast sensor;
+    if (!Math.isFinite(room) || room <= 4 * contact.switchRepeatability())
+      throw 'Switch of axis ${axis.id}: its uncertainty does not fit the guide overtravel';
+    var home = role != Limit, kind = home ? "home" : "limit";
+    // One flag per axis side (`suffix`) trips the switches at both ends of its travel, each with its own face, the way a
+    // machine's cam does: the first switch makes it, the next reuses it with the same size and place.
+    var trigger = "switchFlag" + suffix, tripFace = side < 0 ? "tripLow" : "tripHigh";
+    var flagPose = AssemblyFrames.translation(point[0], point[1], point[2] - size[2] / 2);
+    if (!hasMember(trigger)) {
+      var flag = new machinekit.gantry.GantryParts.GantryPlate(drawingNamespace + "-SW-" + suffix.toUpperCase(),
+        "Switch flag " + suffix, size[0], size[1], size[2]);
+      if (inductive) flag.setMaterial("steel");
+      attach(trigger, flag, flagPose, moving);
+    } else {
+      var placed = zeroPose(trigger);
+      if (!(component(trigger) is machinekit.gantry.GantryParts.GantryPlate)
+        || Math.abs(placed.x - flagPose.x) + Math.abs(placed.y - flagPose.y) + Math.abs(placed.z - flagPose.z) > 1e-9)
+        throw 'Switch flag $trigger is already placed elsewhere: switches sharing a flag give its same place and size';
+    }
+    if (hasMemberConnector(trigger, tripFace)) throw 'Axis side $suffix already has a switch at that end';
+    var half = 0.0;
+    for (i in 0...3) half += Math.abs(direction[i]) * size[i] / 2;
+    addMemberConnector(trigger,
+      tripFace,
+      AssemblyFrames.translation(direction[0] * side * half,
+      direction[1] * side * half,
+      size[2] / 2 + direction[2] * side * half));
+    var travel = (side < 0 ? axis.lower : axis.upper) + side * room * (home ? 0.25 : 0.75);
+    var normal = [for (value in direction) -side * value];
+    var face = [for (i in 0...3) point[i] + direction[i] * (travel + side * half)];
+    var tripLocal = if (inductive) {
+      var spec = cast(sensor, machinekit.motion.ProximitySwitch).spec;
+      {
+        x:0.0, z:spec.length + spec.sensingDistance
+      };
+    } else {
+      var spec = cast(sensor, machinekit.motion.LimitSwitch).spec;
+      {
+        x:spec.width * 0.4, z:spec.depth + spec.rollerDiameter - spec.pretravel
+      };
+    }
+    var localX = cross(transverse, normal);
+    var origin = [for (i in 0...3) face[i] - localX[i] * tripLocal.x - normal[i] * tripLocal.z];
+    var pose = orient(origin[0], origin[1], origin[2], transverse, normal);
+    if (host == null) host = memberBounds(fixed);
+    var switchBox = posedBounds(sensor, pose);
+    var blocks = switchBracket(switchBox, normal, host);
+    var corner = blocks[0].min;
+    var id = kind + suffix, mount = id + "Mount";
+    attach(mount, new machinekit.structural.BlockBracket((home ? "Home" : "Limit") + " switch bracket " + axis.id,
+      [for (block in blocks) {
+        min: [for (i in 0...3) block.min[i] - corner[i]],
+        max: [for (i in 0...3) block.max[i] - corner[i]]
+      }]), AssemblyFrames.translation(corner[0], corner[1], corner[2]), fixed);
+    attach(id, sensor, pose, mount);
+    addTripSwitch(id, axis.id, id, {instanceId: trigger, connectorName: tripFace}, side, kind, seed, shaft,
+      role == HomeAndLimit);
+    return id;
+  }
+
+  /**
+   * A cable chain carrying axis `axis`'s cables. Its trough lies along the axis's travel from `start` (world, under the
+   * trough's start, axes at zero) for `length`, its floor square to `bend` (the world direction from the lower run to the
+   * upper); it is mounted on `host`, or stands on the ground when `host` is null. The chain's fixed end is `fixedAt`
+   * along the trough. Its moving end is held by a bracket of `bracket` blocks (world coordinates with the axes at zero)
+   * on `moving`, where the blocks' middle is along the trough. The chain is as long as its moving end's farthest
+   * reach from the fixed end plus `margin`, so the fold (a member on its own joint, coupled to the axis at one half, as a
+   * chain's fold goes half as far as its end) always stays ahead of the bracket. The runs are not members: their lengths
+   * change, and the trough's walls keep them. Returns the fold's joint.
+   */
+  public function addCableChain(axis:AxisSpec,
+      id:String,
+      chain:machinekit.motion.CableChain,
+      start:Array<Float>,
+      bend:Array<Float>,
+      length:Float,
+      fixedAt:Float,
+      moving:String,
+      bracket:Array<{min:Array<Float>, max:Array<Float>}>,
+      ?host:String,
+      margin:Float = 50):String {
+    var along = axisDirection(axis.id);
+    if (Math.abs(dot(along, bend)) > 1e-9) throw 'Cable chain $id must bend square to its travel';
+    var across = cross(bend, along);
+    var troughPose = AssemblyFrames.fromRotationMatrix(start[0], start[1], start[2],
+      [along[0], across[0], bend[0], along[1], across[1], bend[1], along[2], across[2], bend[2]]);
+    var trough = new machinekit.motion.CableChainTrough(length, chain);
+    var troughId = id + "Trough";
+    if (host == null) place(troughId, trough, troughPose);
+    else mountAt(troughId, trough, "base", host, troughPose);
+    // Along the trough: the moving end reaches movingAt + lower .. movingAt + upper; the straight length is the farthest
+    // that end goes from the fixed end, with room for the bracket and the fold's margin.
+    if (bracket.length == 0) throw 'Cable chain $id needs a bracket';
+    var low = bracket[0].min.copy(), high = bracket[0].max.copy();
+    for (block in bracket) for (i in 0...3) {
+      low[i] = Math.min(low[i], block.min[i]);
+      high[i] = Math.max(high[i], block.max[i]);
+    }
+    var bracketHalf = 0.0, movingAt = 0.0;
+    for (i in 0...3) {
+      bracketHalf += Math.abs(along[i]) * (high[i] - low[i]) / 2;
+      movingAt += along[i] * ((low[i] + high[i]) / 2 - start[i]);
+    }
+    var nearest = movingAt + axis.lower, farthest = movingAt + axis.upper;
+    var straight = Math.max(Math.abs(farthest - fixedAt), Math.abs(nearest - fixedAt)) + bracketHalf + margin;
+    // The fold's centre lies halfway between the two ends, pushed on by the straight length.
+    function foldAt(q:Float):Float return (fixedAt + movingAt + q + straight) / 2;
+    var reach = chain.bendRadius() + chain.linkHeight();
+    var room = axisOvertravel(axis.id);
+    if (movingAt + axis.lower - room - bracketHalf < 0 || foldAt(axis.upper + room) + reach > length
+      || foldAt(axis.lower - room) - reach < 0)
+      throw 'Cable chain $id: trough must cover travel and $room mm overtravel, from '
+        + '${movingAt + axis.lower - room - bracketHalf} to ${foldAt(axis.upper + room) + reach}';
+    var centreZ = machinekit.motion.CableChainTrough.SHEET + chain.linkHeight() + chain.bendRadius();
+    var foldSeat = AssemblyFrames.fromRotationMatrix(foldAt(axis.initial), 0, centreZ,
+      [0.0, 1, 0, -1, 0, 0, 0, 0, 1]);
+    var seatName = 'fold-$id';
+    seat(troughId, seatName, foldSeat);
+    var foldId = id + "Fold", fold = new machinekit.motion.CableChainFold(chain);
+    addComponent(foldId, fold);
+    zeroPoses.set(foldId, AssemblyFrames.compose(AssemblyFrames.compose(zeroPose(troughId), foldSeat),
+      AssemblyFrames.inverse(fold.connector("center").frame)));
+    var jointId = id + "FoldTravel";
+    // Its own coordinate counts from where it is with the axis at its initial value.
+    addMateOnAxis(jointId, "prismatic", troughId, seatName, foldId, "center", {x: 0, y: 1, z: 0}, 0, {
+      lower: (axis.lower - axis.initial) / 2,
+      upper: (axis.upper - axis.initial) / 2,
+      velocity: null,
+      effort: null,
+      overtravel: room / 2
+    });
+    addCoupling(id + "FoldCoupling", axis.id, jointId, 0.5, -axis.initial / 2);
+    attach(id + "Bracket", new machinekit.structural.BlockBracket("Cable chain bracket " + axis.id,
+      [for (block in bracket) {
+        min: [for (i in 0...3) block.min[i] - low[i]],
+        max: [for (i in 0...3) block.max[i] - low[i]]
+      }]), AssemblyFrames.translation(low[0], low[1], low[2]), moving);
+    return jointId;
+  }
+
+  /**
 	 * The blocks (assembly coordinates) of a bracket that holds a part whose box is `part`, sensing along `normal` (a world
 	 * axis), on a member whose box is `host`: a plate on the part's back (the side away from `normal`) and, unless the plate
 	 * already meets the host, one leg to the host. The leg runs straight back from the plate when the host is right behind
@@ -795,7 +968,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
   }
 
   /** World bounds of member `id` at the zero pose, from its geometry. */
-  function memberBounds(id:String):{min:Array<Float>, max:Array<Float>} {
+  public function memberBounds(id:String):{min:Array<Float>, max:Array<Float>} {
     var posed = new PosedParts();
     try {
       var part = posed.posed(component(id), zeroPose(id));
@@ -816,4 +989,14 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0]
   ];
+}
+
+/** What an axis's trip switch is (`AxisBuilder.addAxisSwitch`). */
+enum AxisSwitchRole {
+  /** The home the homing cycle seeks. */
+  Home;
+  /** A home that is also its end's limit once the axis is referenced (one input for both). */
+  HomeAndLimit;
+  /** A limit only: past it the machine stops. */
+  Limit;
 }

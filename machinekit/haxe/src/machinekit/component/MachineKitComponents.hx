@@ -24,6 +24,8 @@ class MachineKitComponents {
     machinekit.hobbing.HobbingComponents.register(registry);
     machinekit.pressbrake.PressBrakeComponents.register(registry);
     machinekit.printing.PrintingComponents.register(registry);
+    machinekit.foam.FoamComponents.register(registry);
+    machinekit.power.PowerComponents.register(registry);
     machinekit.assembly.AssemblyComponents.register(registry);
     machinekit.control.ControlComponents.register(registry);
     machinekit.vision.VisionComponents.register(registry);

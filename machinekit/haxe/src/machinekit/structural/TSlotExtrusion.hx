@@ -247,6 +247,41 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     .get(designation).width,
     catalog().get(designation));
 
+  /**
+   * The slots open the outer walls, so only the solid core inside them carries torque: a rectangle `slotDepth` in from
+   * each face (Saint-Venant's series) less its bore. Assumed and conservative; extrusion makers do not publish it
+   * consistently.
+   */
+  public function torsionConstant():Float {
+    var variant = sectionVariant;
+    if (variant != null) return variant.torsionConstant();
+    var a = Math.max(size, height) - 2 * slotDepth, b = Math.min(size, height) - 2 * slotDepth;
+    return a * b * b * b * (1.0 / 3 - 0.21 * b / a * (1 - b * b * b * b / (12 * a * a * a * a)))
+      - Math.PI / 32 * Math.pow(boreDiameter, 4);
+  }
+
+  /**
+   * A generic `width` x `height` profile, one slot a face in the proportions of the square generic one (sized by the
+   * smaller side). Its core is solid where a real extrusion's is mostly hollow, so it is stiffer than one: a frame that
+   * fails with it fails with a real one, and one that passes needs the maker's section data to be sure.
+   */
+  public static function generic(width:Float, height:Float):TSlotExtrusion {
+    if (!(width > 0) || !(height > 0)) throw "A T-slot extrusion needs a positive width and height";
+    var side = Math.min(width, height), text = '${Dimension.format(width)}x${Dimension.format(height)}';
+    return new TSlotExtrusion(width, {
+      designation: 'GENERIC-TSLOT-$text',
+      family: "Generic T-slot",
+      width: width,
+      height: height,
+      slotWidth: 0.3 * side,
+      slotDepth: 0.25 * side,
+      throatDepth: 0.15 * side,
+      tWidth: 0.35 * side,
+      headDepth: 0.1 * side,
+      boreDiameter: 0.15 * side
+    });
+  }
+
   public function profileDesignation():String return designation;
 
   public function profileDescription():String return description;

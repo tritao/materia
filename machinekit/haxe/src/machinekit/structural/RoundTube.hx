@@ -35,6 +35,12 @@ class RoundTube implements FrameAssembly.RecordedProfile {
       [Part.cylinderSpan(outerDiameter / 2 - wall, -0.1, length + 0.1)]);
   }
 
+  /** A round tube's polar moment. */
+  public function torsionConstant():Float {
+    var inner = outerDiameter - 2 * wall;
+    return Math.PI / 32 * (Math.pow(outerDiameter, 4) - Math.pow(inner, 4));
+  }
+
   public function profileDesignation():String return designation;
   public function profileDescription():String return description;
   public function sectionBounds():SectionBounds return {

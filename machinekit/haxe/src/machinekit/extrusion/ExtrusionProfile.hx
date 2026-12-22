@@ -33,6 +33,15 @@ class ExtrusionProfile implements StructuralProfile {
     height = spec.rows * series.grid;
   }
 
+  /** Conservative solid-core estimate inside the slot depth, less cell bores. */
+  public function torsionConstant():Float {
+    var a = Math.max(width, height) - 2 * series.depth, b = Math.min(width, height) - 2 * series.depth;
+    if (!(a > 0) || !(b > 0)) return 0.0;
+    var core = a * b * b * b * (1.0 / 3 - 0.21 * b / a * (1 - b * b * b * b / (12 * a * a * a * a)));
+    var bores = spec.columns * spec.rows * Math.PI / 32 * Math.pow(series.bore, 4);
+    return Math.max(0.0, core - bores);
+  }
+
   public function profileDesignation():String return spec.designation;
   public function profileDescription():String return SupplierExtrusions.has(spec.designation)
     ? 'Motedis ${width}x${height} I-Type slot 5 (nominal supplier CAD section)'

@@ -43,6 +43,12 @@ class FlatBar implements FrameAssembly.RecordedProfile {
     ];
   }
 
+  /** A solid rectangle (Saint-Venant's series to its usual two terms). */
+  public function torsionConstant():Float {
+    var a = Math.max(width, thickness), b = Math.min(width, thickness);
+    return a * b * b * b * (1.0 / 3 - 0.21 * b / a * (1 - b * b * b * b / (12 * a * a * a * a)));
+  }
+
   public function profileDesignation():String return designation;
   public function profileDescription():String return description;
   public function sectionBounds():SectionBounds return {

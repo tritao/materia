@@ -23,6 +23,8 @@ interface StructuralProfile {
   function profileDescription():String;
   function sectionBounds():SectionBounds;
   function geometry(length:Float):Part;
+  /** Saint-Venant torsion constant, mm⁴ (`Sections.of` measures the rest from the geometry). */
+  function torsionConstant():Float;
 }
 
 /** A profile a recording can extrude: `record` adds the same body as `geometry(length)` to `b` and returns it. */
@@ -91,6 +93,12 @@ class FrameAssembly {
   final members:Array<FrameMember> = [];
 
   public function new() {}
+
+  /** The frame's nodes by name (a copy). */
+  public function pointList():Map<String, Vector> return [for (name => point in points) name => point];
+
+  /** The frame's members (a copy). */
+  public function memberList():Array<FrameMember> return members.copy();
 
   public function point(name:String, x:Float, y:Float, z:Float):Void {
     if (name == null || name.length == 0 || points.exists(name)) throw 'Duplicate frame point "$name"';

@@ -90,6 +90,13 @@ class DrawingExtrusionProfile implements StructuralProfile {
     if (area <= 0 || area > dimensions[0] * dimensions[1] + 0.01) throw "Invalid drawing section area";
     return {section_id: id, dimensions_mm: dimensions, loops: loops, circles: circles, area_mm2: area};
   }
+  /** Conservative rectangular-envelope torsion constant; measured torsion requires solving Saint-Venant's problem. */
+  public function torsionConstant():Float {
+    var dimensions:Array<Float> = section.dimensions_mm;
+    var a = Math.max(dimensions[0], dimensions[1]), b = Math.min(dimensions[0], dimensions[1]);
+    return a * b * b * b * (1.0 / 3 - 0.21 * b / a * (1 - b * b * b * b / (12 * a * a * a * a)));
+  }
+
   public function profileDesignation():String return "DRAWING-" + sectionId;
   /** Canonical geometry participates in revision keys, independently of the declared identity. */
   public function geometryIdentity():String return configurationHash;

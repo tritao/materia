@@ -41,6 +41,12 @@ class RectTube implements FrameAssembly.RecordedProfile {
     return Solids.cut(outer, [inner]);
   }
 
+  /** A closed thin-walled tube (Bredt): 4 Am² t / pm over the wall's mid-line. */
+  public function torsionConstant():Float {
+    var w = width - wall, h = height - wall;
+    return 4 * (w * h) * (w * h) * wall / (2 * (w + h));
+  }
+
   public function profileDesignation():String return designation;
   public function profileDescription():String return description;
   public function sectionBounds():SectionBounds return {

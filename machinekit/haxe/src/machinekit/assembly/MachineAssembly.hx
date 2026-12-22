@@ -1033,7 +1033,8 @@ typedef MachineAssemblyMassProperties = {
       side:Int,
       role:String = "home",
       seed:Int = 1,
-      ?driveJoint:String):Void {
+      ?driveJoint:String,
+      limitOnceReferenced:Bool = false):Void {
     if (trigger == null) throw "Switch registration requires a trigger connector";
     var member = requireMember(part);
     if (!(member is machinekit.motion.SwitchPart)) throw 'Part "$part" is not a switch';
@@ -1053,8 +1054,11 @@ typedef MachineAssemblyMassProperties = {
       hysteresis: source.switchHysteresis(),
       repeatability: source.switchRepeatability(),
       seed: seed,
-      driveJoint: driveJoint
+      driveJoint: driveJoint,
+      limitOnceReferenced: limitOnceReferenced ? true : null
     };
+    if (limitOnceReferenced && role != "home")
+      throw 'Switch "$id" can be a limit once referenced only as a home';
     if (drives.switches
       != null) for (previous in drives.switches) if (previous.id == id) throw 'Duplicate assembly switch "$id"';
     DriveSystem.resolveSwitch(flat(), contact, new AssemblyState(flat().definition));
