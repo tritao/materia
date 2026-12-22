@@ -105,12 +105,12 @@ class HydraulicModelTests {
     check(restoredHydraulic.channelA == "valve/coilA" && restoredHydraulic.channelB == "valve/coilB",
       "saved valve channels");
     var text = encoded.toString();
-    check(text.indexOf('"schemaVersion":' + robotkit.model.RobotModel.CURRENT_VERSION) >= 0,
+    check(text.indexOf('"1:schemaVersion",' + robotkit.model.RobotModel.CURRENT_VERSION) >= 0,
       "serialized current version");
     check(text.indexOf('"3:Cylinder"') >= 0, "shared saved cylinder wire shape");
     for (version in 9...robotkit.model.RobotModel.CURRENT_VERSION) {
-      var old = Bytes.ofString(text.replace('"schemaVersion":' + robotkit.model.RobotModel.CURRENT_VERSION,
-        '"schemaVersion":' + version));
+      var old = Bytes.ofString(text.replace('"1:schemaVersion",' + robotkit.model.RobotModel.CURRENT_VERSION,
+        '"1:schemaVersion",' + version));
       reject(() -> {
         var invalid = RobotModelCodec.decode(old);
       }, "older RobotModel rejected");

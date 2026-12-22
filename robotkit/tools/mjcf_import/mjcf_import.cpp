@@ -1,4 +1,4 @@
-// Imports an MJCF robot description into the current RobotModel v12 artifact.
+// Imports an MJCF robot description into the current RobotModel v17 @:wire artifact.
 //
 // The file is compiled by the vendored MuJoCo, so default classes, includes,
 // angle conventions, `fromto` geometry and inertia computed from geometry mean
@@ -198,25 +198,25 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
     const auto collides = [&](int geom) { return layered(geom) || any_pair.count(geom) != 0; };
     const auto pair_surface = [&](int pair) {
         const auto *values = m->pair_friction + 5 * pair; // slide, slide, spin, roll, roll
-        return "{\"version\":1,\"value\":[[\"1:friction\"," +
+        return "[[\"1:friction\"," +
                array(std::array<double, 3>{values[0], values[2], values[3]}) +
                "],[\"2:frictionDimensions\"," + std::to_string(m->pair_dim[pair]) +
                "],[\"3:contactTimeConstant\"," + number(m->pair_solref[2 * pair]) +
-               "],[\"4:contactDampingRatio\"," + number(m->pair_solref[2 * pair + 1]) + "]]}";
+               "],[\"4:contactDampingRatio\"," + number(m->pair_solref[2 * pair + 1]) + "]]";
     };
     const auto surface_of = [&](int geom) {
         if (!layered(geom) && world_pair.count(geom)) return pair_surface(world_pair.at(geom));
-        return "{\"version\":1,\"value\":[[\"1:friction\"," +
+        return "[[\"1:friction\"," +
                array(std::array<double, 3>{m->geom_friction[3 * geom], m->geom_friction[3 * geom + 1],
                                            m->geom_friction[3 * geom + 2]}) +
                "],[\"2:frictionDimensions\"," + std::to_string(m->geom_condim[geom]) +
                "],[\"3:contactTimeConstant\"," + number(m->geom_solref[2 * geom]) +
-               "],[\"4:contactDampingRatio\"," + number(m->geom_solref[2 * geom + 1]) + "]]}";
+               "],[\"4:contactDampingRatio\"," + number(m->geom_solref[2 * geom + 1]) + "]]";
     };
     const auto contact_of = [&](int geom) {
-        return layered(geom) ? "{\"version\":1,\"value\":[[\"1:Layers\",[]]]}"
-             : world_pair.count(geom) ? "{\"version\":1,\"value\":[[\"3:PairsAndEnvironment\",[]]]}"
-                                      : "{\"version\":1,\"value\":[[\"2:PairsOnly\",[]]]}";
+        return layered(geom) ? "[[\"1:Layers\",[]]]"
+             : world_pair.count(geom) ? "[[\"3:PairsAndEnvironment\",[]]]"
+                                      : "[[\"2:PairsOnly\",[]]]";
     };
     std::map<int, std::pair<std::string, int>> imported_shapes; // geom -> link ID, shape index
 
@@ -258,13 +258,20 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
             const auto rot = from_mujoco(m->geom_quat + 4 * geom);
             const auto *size = m->geom_size + 3 * geom;
             if (collides(geom)) {
-                std::string kind;
-                std::vector<double> sizes;
+                std::string geom_wire;
                 switch (type) {
-                case mjGEOM_BOX: kind = "box"; sizes = {size[0], size[1], size[2]}; break;
-                case mjGEOM_SPHERE: kind = "sphere"; sizes = {size[0]}; break;
-                case mjGEOM_CAPSULE: kind = "capsule"; sizes = {size[0], size[1]}; break;
-                case mjGEOM_CYLINDER: kind = "cylinder"; sizes = {size[0], size[1]}; break;
+                case mjGEOM_BOX:
+                    geom_wire = "[[\"1:Box\"," + array(std::array<double, 3>{size[0], size[1], size[2]}) + "]]";
+                    break;
+                case mjGEOM_SPHERE:
+                    geom_wire = "[[\"2:Sphere\",[" + number(size[0]) + "]]]";
+                    break;
+                case mjGEOM_CAPSULE:
+                    geom_wire = "[[\"3:Capsule\",[" + number(size[0]) + "," + number(size[1]) + "]]]";
+                    break;
+                case mjGEOM_CYLINDER:
+                    geom_wire = "[[\"4:Cylinder\",[" + number(size[0]) + "," + number(size[1]) + "]]]";
+                    break;
                 default:
                     summary.notes.push_back("skipped colliding " +
                         std::string(type == mjGEOM_MESH ? "mesh" : "non-primitive") + " geom " +
@@ -272,10 +279,11 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
                     continue;
                 }
                 imported_shapes[geom] = {link_id, static_cast<int>(shapes.size())};
-                shapes.push_back("{\"kind\": " + json_string(kind) + ", \"size\": " + array(sizes) +
-                                 ", \"position\": " + array(pos) + ", \"rotation\": " +
-                                 array(rot) + ", \"surface\": " + surface_of(geom) +
-                                 ", \"name\": \"\", \"inflation\": 0, \"contact\": " + contact_of(geom) + "}");
+                shapes.push_back("[[\"1:geometry\"," + geom_wire +
+                                 "],[\"2:name\",\"\"],[\"3:inflation\",0],[\"4:position\"," + array(pos) +
+                                 "],[\"5:rotation\"," + array(rot) +
+                                 "],[\"6:surface\"," + surface_of(geom) +
+                                 "],[\"7:contact\"," + contact_of(geom) + "]]");
             } else if (type == mjGEOM_MESH && m->geom_dataid[geom] >= 0) {
                 const int mesh = m->geom_dataid[geom];
                 const float *vertices = m->mesh_vert + 3 * m->mesh_vertadr[mesh];
@@ -303,11 +311,11 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
         std::string shape_list = "[";
         for (std::size_t i = 0; i < shapes.size(); ++i) shape_list += (i ? ", " : "") + shapes[i];
         shape_list += "]";
-        links.push_back("{\"id\": " + json_string(link_id) + ", \"name\": " + json_string(body_name) +
-                        ", \"mass\": " + number(m->body_mass[body]) + ", \"centerOfMass\": " +
-                        array(vec(m->body_ipos + 3 * body)) + ", \"inertiaTensor\": " +
-                        array(inertia) + ", \"visualGeometry\": " + visual_ref +
-                        ", \"collisionGeometry\": null, \"collisionShapes\": " + shape_list + "}");
+        links.push_back("[[\"1:id\"," + json_string(link_id) + "],[\"2:name\"," + json_string(body_name) +
+                        "],[\"3:mass\"," + number(m->body_mass[body]) + "],[\"4:centerOfMass\"," +
+                        array(vec(m->body_ipos + 3 * body)) + "],[\"5:inertiaTensor\"," +
+                        array(inertia) + "],[\"6:visualGeometry\"," + visual_ref +
+                        "],[\"7:collisionGeometry\",null],[\"8:collisionShapes\"," + shape_list + "]]");
         ++summary.links;
 
         // The joint that attaches this body to its parent.
@@ -364,19 +372,20 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
         const Vec3 joint_pos{parent_pos[0] + offset[0], parent_pos[1] + offset[1],
                              parent_pos[2] + offset[2]};
         joints.push_back(
-            "{\"id\": " + json_string("joint/" + joint_name) + ", \"name\": " + json_string(joint_name) +
-            ", \"type\": " + json_string(type) + ", \"parentLink\": " +
-            json_string(link_ids.at(m->body_parentid[body])) + ", \"childLink\": " + json_string(link_id) +
-            ", \"limits\": {\"version\":1,\"value\":[[\"1:lower\"," + number(lower) + "],[\"2:upper\"," + number(upper) +
+            "[[\"1:id\"," + json_string("joint/" + joint_name) + "],[\"2:name\"," + json_string(joint_name) +
+            "],[\"3:type\"," + json_string(type) + "],[\"4:parentLink\"," +
+            json_string(link_ids.at(m->body_parentid[body])) + "],[\"5:childLink\"," + json_string(link_id) +
+            "],[\"6:includePath\",null],[\"7:limits\",[[\"1:lower\"," + number(lower) + "],[\"2:upper\"," + number(upper) +
             "],[\"3:velocity\",null],[\"4:effort\"," + (effort > 0 ? number(effort) : "null") +
-            "],[\"5:maxAcceleration\",null],[\"6:jerk\",null],[\"7:assumptions\",null],[\"8:velocityLimiter\",null],[\"9:rackingTolerance\",null],[\"10:overtravel\",null]]}" +
-            ", \"parentFramePosition\": " + array(joint_pos) + ", \"parentFrameRotation\": " +
-            array(parent_rot) + ", \"childFramePosition\": " + array(anchor) +
-            ", \"childFrameRotation\": [0, 0, 0, 1], \"axis\": " + array(axis) +
-            ", \"dynamics\": {\"armature\": " + number(joint_armature) + ", \"damping\": " +
-            number(joint_damping) + ", \"frictionLoss\": " + number(joint_friction) +
-            ", \"limitTimeConstant\": " + number(limit_solref[0]) + ", \"limitDampingRatio\": " +
-            number(limit_solref[1]) + ", \"limitImpedance\": " + array(limit_solimp) + "}}");
+            "],[\"5:maxAcceleration\",null],[\"6:jerk\",null],[\"7:assumptions\",null],[\"8:velocityLimiter\",null],[\"9:rackingTolerance\",null],[\"10:overtravel\",null]]]" +
+            ",[\"8:mechanicalLimits\",null],[\"9:parentFramePosition\"," + array(joint_pos) + "],[\"10:parentFrameRotation\"," +
+            array(parent_rot) + "],[\"11:childFramePosition\"," + array(anchor) +
+            "],[\"12:childFrameRotation\",[0,0,0,1]],[\"13:axis\"," + array(axis) +
+            "],[\"14:dynamics\",[[\"1:armature\"," + number(joint_armature) + "],[\"2:damping\"," +
+            number(joint_damping) + "],[\"3:frictionLoss\"," + number(joint_friction) +
+            "],[\"4:limitTimeConstant\"," + number(limit_solref[0]) + "],[\"5:limitDampingRatio\"," +
+            number(limit_solref[1]) + "],[\"6:limitImpedance\"," + array(limit_solimp) +
+            "],[\"7:biasForce\",null]]],[\"15:passive\",null]]");
         ++summary.joints;
     }
 
@@ -408,12 +417,15 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
             if (bias[2] <= 0.0) servo_damping = -bias[2];
             else ++damping_ratio_actuators;
         }
-        actuators.push_back("{\"id\": " + json_string("actuator/" + name) + ", \"maxEffort\": " +
-                            (effort > 0 ? number(effort) : "null") + ", \"maxRate\": null, \"servoStiffness\": " +
-                            number(stiffness) + ", \"servoDamping\": " + number(servo_damping) +
-                            ", \"transmission\": " +
-                            "{\"kind\": \"simple\", \"jointId\": " + json_string(joint_ids.at(joint)) +
-                            ", \"ratio\": " + number(gear) + ", \"offset\": 0}}");
+        actuators.push_back("[[\"1:id\"," + json_string("actuator/" + name) + "],[\"2:maxEffort\"," +
+                            (effort > 0 ? number(effort) : "null") + "],[\"3:maxRate\",null],[\"4:servoStiffness\"," +
+                            number(stiffness) + "],[\"5:servoDamping\"," + number(servo_damping) +
+                            "],[\"6:transmission\",[[\"1:Simple\",[" + json_string(joint_ids.at(joint)) +
+                            "," + number(gear) + ",0]]]],[\"7:positionLoopRate\",null],[\"8:servoBandwidthHz\",null]," +
+                            "[\"9:servoDampingRatio\",null],[\"10:transmissionStiffness\",null]," +
+                            "[\"11:servoEncoderPlacement\",null],[\"12:speedLimiter\",null],[\"13:encoder\",null]," +
+                            "[\"14:assumptions\",null],[\"15:assumed\",null],[\"16:microsteps\",null]," +
+                            "[\"17:maxStepRate\",null],[\"18:efficiency\",null],[\"19:processVelocity\",null],[\"20:drive\",null]]");
         ++summary.actuators;
     }
 
@@ -426,15 +438,19 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
     }
     for (const int site : imu_sites) {
         const auto name = name_of(m, mjOBJ_SITE, site, "site");
-        frames.push_back("{\"id\": " + json_string("frame/" + name) + ", \"name\": " + json_string(name) +
-                         ", \"link\": " + json_string(link_ids.at(m->site_bodyid[site])) +
-                         ", \"position\": " + array(vec(m->site_pos + 3 * site)) +
-                         ", \"rotation\": " + array(from_mujoco(m->site_quat + 4 * site)) + "}");
-        sensors.push_back("{\"id\": " + json_string("sensor/" + name) + ", \"name\": " + json_string(name) +
-                          ", \"kind\": \"imu\", \"updateRate\": 0, \"frame\": " +
-                          json_string("frame/" + name) + ", \"rayCount\": 8, \"maxRange\": 10, " +
-                          "\"startAngleRadians\": 0, \"fieldOfViewRadians\": " +
-                          number(2.0 * M_PI) + ", \"noiseStddev\": 0, \"noiseSeed\": 1}");
+        frames.push_back("[[\"1:id\"," + json_string("frame/" + name) + "],[\"2:name\"," + json_string(name) +
+                         "],[\"3:link\"," + json_string(link_ids.at(m->site_bodyid[site])) +
+                         "],[\"4:position\"," + array(vec(m->site_pos + 3 * site)) +
+                         "],[\"5:rotation\"," + array(from_mujoco(m->site_quat + 4 * site)) +
+                         "],[\"6:flangeIncludePath\",null]]");
+        sensors.push_back("[[\"1:id\"," + json_string("sensor/" + name) + "],[\"2:name\"," + json_string(name) +
+                          "],[\"3:kind\",\"imu\"],[\"4:updateRate\",0],[\"5:frame\"," +
+                          json_string("frame/" + name) + "],[\"6:rayCount\",8],[\"7:maxRange\",10]," +
+                          "[\"8:startAngleRadians\",0],[\"9:fieldOfViewRadians\"," +
+                          number(2.0 * M_PI) + "],[\"10:noiseStddev\",0],[\"11:noiseSeed\",1]," +
+                          "[\"12:joint\",null],[\"13:supply\",null],[\"14:windowLower\",null]," +
+                          "[\"15:windowUpper\",null],[\"16:hysteresis\",null],[\"17:zoneBoxes\",null]," +
+                          "[\"18:role\",null],[\"19:camera\",null]]");
         ++summary.imus;
     }
 
@@ -457,10 +473,10 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
             summary.notes.push_back("skipped a contact pair within one link");
             continue;
         }
-        contact_pairs.push_back("{\"linkA\": " + json_string(a->second.first) + ", \"shapeA\": " +
-            std::to_string(a->second.second) + ", \"linkB\": " + json_string(b->second.first) +
-            ", \"shapeB\": " + std::to_string(b->second.second) + ", \"surface\": " +
-            pair_surface(pair) + "}");
+        contact_pairs.push_back("[[\"1:linkA\"," + json_string(a->second.first) + "],[\"2:shapeA\"," +
+            std::to_string(a->second.second) + "],[\"3:linkB\"," + json_string(b->second.first) +
+            "],[\"4:shapeB\"," + std::to_string(b->second.second) + "],[\"5:surface\"," +
+            pair_surface(pair) + "]]");
     }
     if (m->npair)
         summary.notes.push_back(std::to_string(contact_pairs.size()) + " contact pairs between links; " +
@@ -484,13 +500,14 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
     };
     std::string name = m->names; // The first name is the model's.
     if (name.empty()) name = "mjcf-robot";
-    return "{\n  \"schemaVersion\": 16,\n  \"name\": " + json_string(name) +
-           ",\n  \"collisionApproximation\": \"none\",\n  \"floatingBase\": " +
-           (floating ? "true" : "false") + ",\n  \"links\": " + join(links) +
-           ",\n  \"joints\": " + join(joints) + ",\n  \"actuators\": " + join(actuators) +
-           ",\n  \"couplings\": [],\n  \"frames\": " + join(frames) + ",\n  \"sensors\": " +
-           join(sensors) + ",\n  \"contactPairs\": " +
-           join(contact_pairs) + "\n}\n";
+    return "{\"version\":1,\"value\":[[\"1:schemaVersion\",17],[\"2:name\"," + json_string(name) +
+           "],[\"3:collisionApproximation\",\"none\"],[\"4:floatingBase\"," +
+           (floating ? "true" : "false") + "],[\"5:links\"," + join(links) +
+           "],[\"6:joints\"," + join(joints) + "],[\"7:actuators\"," + join(actuators) +
+           "],[\"8:couplings\",[]],[\"9:frames\"," + join(frames) + "],[\"10:sensors\"," +
+           join(sensors) + "],[\"11:contactPairs\"," +
+           join(contact_pairs) +
+           "],[\"12:elasticNetworks\",null],[\"13:encoders\",null],[\"14:switches\",null],[\"15:brakes\",null]]}\n";
 }
 
 } // namespace

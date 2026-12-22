@@ -363,8 +363,8 @@ class ModelCodecAndImportTests {
     equal(restored.sensors[0].startAngleRadians, -0.4, "RobotModel codec preserves LiDAR angular origin");
     check(restoredProfile.mobileBase != null && restoredProfile.forkMechanism != null,
       "RobotProfile codec preserves mobile and fork configurations");
-    var mechanicalRecord = jsonObject(encoded.toString());
-    check(!mechanicalRecord.has("mobileBase") && !mechanicalRecord.has("forkMechanism"),
+    var encodedText = encoded.toString();
+    check(encodedText.indexOf('"mobileBase"') < 0 && encodedText.indexOf('"forkMechanism"') < 0,
       "the canonical mechanical model has no interpretation fields");
     var parsedProfileJson = robotkit.profile.RobotProfileCodec.toJson(restoredProfile).asObject();
     if (parsedProfileJson == null) throw "Expected profile JSON object";
@@ -399,10 +399,33 @@ class ModelCodecAndImportTests {
       case _:
         false;
     }, "the profile's own record preserves all holonomic wheel IDs and geometry");
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(mechanicalRecord,
-      "mobileBase",
-      std.json.JsonValue.Null)))),
-      "a current mechanical model rejects interpretation fields even when null");
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes
+      .ofString(encodedText.replace('"1:schemaVersion",' + RobotModel.CURRENT_VERSION,
+      '"1:schemaVersion","bad"'))),
+      "a current mechanical model rejects non-integer schemaVersion");
+    var binary = RobotModelCodec.encodeBinary(source);
+    var binaryRestored = RobotModelCodec.decodeBinary(binary);
+    equal(RobotModelCodec.encode(binaryRestored).toString(), encodedText,
+      "MessagePack RobotModel round-trips identically to JsonWire");
+    switch RobotModelCodec.tryDecode(encoded) {
+      case Ok(okModel): equal(okModel.name, source.name, "tryDecode returns Ok for valid v17 model");
+      case Err(err): check(false, 'tryDecode failed: $err');
+    }
+    switch RobotModelCodec.tryDecodeBinary(binary) {
+      case Ok(okModel): equal(okModel.name, source.name, "tryDecodeBinary returns Ok for valid v17 binary model");
+      case Err(err): check(false, 'tryDecodeBinary failed: $err');
+    }
+    switch RobotModelCodec.tryDecode(std.bytes.Bytes
+      .ofString(encodedText.replace('"1:schemaVersion",' + RobotModel.CURRENT_VERSION, '"1:schemaVersion",16'))) {
+      case Err(UnsupportedVersion(found, expected)):
+        check(found == 16 && expected == RobotModel.CURRENT_VERSION,
+          "tryDecode reports UnsupportedVersion for v16");
+      case other: check(false, 'expected UnsupportedVersion, got $other');
+    }
+    switch RobotModelCodec.tryDecodeBinary(std.bytes.Bytes.ofString("not-msgpack")) {
+      case Err(CorruptWire(_)): check(true, "tryDecodeBinary reports CorruptWire on bad bytes");
+      case other: check(false, 'expected CorruptWire, got $other');
+    }
 
     equal(RobotRuntimeCompiler.compile(restored, restoredProfile).jointCount,
       source.joints.length,
@@ -537,18 +560,13 @@ class ModelCodecAndImportTests {
       "RK_COLLISION_SHAPE"),
       "compiler rejects a non-positive collision shape size");
     throws(() -> RobotModelCodec.encode(badShape), "codec rejects an invalid collision shape");
-    var unknownShape = jsonObject(encoded.toString());
-    var unknownLinks = jsonArray(unknownShape, "links");
-    var firstLink = jsonAsObject(unknownLinks[0]);
-    var unknownShapes = jsonArray(firstLink, "collisionShapes");
-    var updatedFirstShape = jsonSet(jsonAsObject(unknownShapes[0]), "kind", std.json.JsonValue.Text("cone"));
-    var updatedShapes = unknownShapes.copy();
-    updatedShapes[0] = updatedFirstShape;
-    var updatedLinks = unknownLinks.copy();
-    updatedLinks[0] = jsonSet(firstLink, "collisionShapes", std.json.JsonValue.List(updatedShapes));
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(unknownShape,
-      "links",
-      std.json.JsonValue.List(updatedLinks))))),
+    var unknownKindText = encodedText.indexOf('"1:Box"') >= 0
+      ? encodedText.replace('"1:Box"', '"99:Cone"')
+      : encodedText.indexOf('"2:Sphere"') >= 0
+      ? encodedText.replace('"2:Sphere"', '"99:Cone"')
+      : encodedText.replace('"4:Cylinder"', '"99:Cone"');
+    check(unknownKindText != encodedText, "fixture has a collision shape to mutate");
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(unknownKindText)),
       "codec rejects unknown collision shape kinds");
     var floatingDefinition = configuredForkliftModel();
     var floating = floatingDefinition.model;
@@ -570,40 +588,23 @@ class ModelCodecAndImportTests {
     wheeledFloating.floatingBase = true;
     check(hasDiagnostic(RobotRuntimeCompiler.validate(wheeledFloating, wheeledFloatingProfile), "RK_FLOATING_MOBILE"),
       "a floating base cannot also be a wheeled mobile base");
-    var missingFloating = jsonObject(encoded.toString());
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonRemove(missingFloating,
-      "floatingBase")))),
-      "v6 RobotModel requires the floatingBase field");
+    var badFloatingText = encodedText.replace('["4:floatingBase",false]', '["4:floatingBase",null]');
+    check(badFloatingText != encodedText, "fixture has floatingBase field to mutate");
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(badFloatingText)),
+      "v17 RobotModel rejects null floatingBase field");
 
-    var oldVersion = jsonObject(encoded.toString());
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(oldVersion,
-      "schemaVersion",
-      std.json.JsonValue.Integer(Int64.ofInt(5)))))),
-      "v6-only RobotModel codec rejects old schemas");
-    var legacyDrive = jsonObject(encoded.toString());
-    var legacyJoints = jsonArray(legacyDrive, "joints");
-    var updatedLegacyJoints = legacyJoints.copy();
-    updatedLegacyJoints[0] = jsonSet(jsonAsObject(legacyJoints[0]),
-      "drive",
-      std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("name", std.json.JsonValue.Text("old-drive"))
-      ])));
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(legacyDrive,
-      "joints",
-      std.json.JsonValue.List(updatedLegacyJoints))))),
-      "v5 codec rejects silently ignored joint-drive records");
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes
+      .ofString(encodedText.replace('"1:schemaVersion",' + RobotModel.CURRENT_VERSION, '"1:schemaVersion",5'))),
+      "v17-only RobotModel codec rejects old schemas");
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes
+      .ofString(encodedText.replace('"1:schemaVersion",' + RobotModel.CURRENT_VERSION, '"1:schemaVersion",16'))),
+      "v17-only RobotModel codec rejects v16 schemas");
 
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString('{"schemaVersion":99}')),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString('{"version":1,"value":[["1:schemaVersion",99]]}')),
       "future RobotModel schema versions are rejected");
-    var brokenReference = jsonObject(encoded.toString());
-    var brokenJoints = jsonArray(brokenReference, "joints");
-    var updatedBrokenJoints = brokenJoints.copy();
-    updatedBrokenJoints[0] = jsonSet(jsonAsObject(brokenJoints[0]),
-      "parentLink",
-      std.json.JsonValue.Text("link/missing"));
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(brokenReference,
-      "joints",
-      std.json.JsonValue.List(updatedBrokenJoints))))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes
+      .ofString(encodedText.replace('"4:parentLink","' + source.joints[0].parent.id + '"',
+      '"4:parentLink","link/missing"'))),
       "RobotModel codec rejects unresolved link references");
   }
 
@@ -634,10 +635,8 @@ class ModelCodecAndImportTests {
     var posed = restored.convexVertices();
     check(Math.abs(posed[0] - 0.3) < 1e-12 && Math.abs(posed[1] - 0.2) < 1e-12 && Math.abs(posed[2] - 0.3) < 1e-12,
       "convex points include their shape's rotated and translated pose");
-    var old = jsonObject(encoded.toString());
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(old,
-      "schemaVersion",
-      std.json.JsonValue.Integer(Int64.ofInt(12)))))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes
+      .ofString(encoded.toString().replace('"1:schemaVersion",' + RobotModel.CURRENT_VERSION, '"1:schemaVersion",12'))),
       "the previous collision schema is rejected without migration");
     for (geometry in [
       CollisionGeometry.Mesh(points, [0, 1, 2]),
@@ -677,10 +676,8 @@ class ModelCodecAndImportTests {
       && restored.brakes[0].releaseTimeoutMs
       == 250 && RobotModelCodec.encode(restored).toString() == encoded.toString(),
       "current robot model preserves the complete brake binding canonically");
-    var old = jsonObject(encoded.toString());
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(old,
-      "schemaVersion",
-      std.json.JsonValue.Integer(Int64.ofInt(11)))))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes
+      .ofString(encoded.toString().replace('"1:schemaVersion",' + RobotModel.CURRENT_VERSION, '"1:schemaVersion",11'))),
       "previous robot model schema is rejected rather than losing brake data");
     contact.joint = "absent";
     check(RobotRuntimeCompiler.validate(model, profile).length > 0,
@@ -705,7 +702,7 @@ class ModelCodecAndImportTests {
     servo.drive = new robotkit.model.ActuatorDrive.ServoDrive(0.3, 1.2, 100.0, 200.0, 1e-5, 2048.0);
     model.addActuator(servo);
     var plain = RobotModelCodec.encode(model).toString();
-    check(plain.indexOf("encoders") < 0, "a model without encoders keeps its bytes");
+    check(plain.indexOf('"13:encoders",null') >= 0, "a model without encoders writes null");
     check(model.encoderFor(servo) == null, "feedback requires a wired encoder sensor");
     var shaft = model.addEncoder(robotkit.model.Encoder.perRevolution("shaft",
       "turn",

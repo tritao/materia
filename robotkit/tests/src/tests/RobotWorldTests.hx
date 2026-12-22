@@ -20,7 +20,8 @@ class RobotWorldTests {
       else if (name.endsWith(".json")) {
         var value = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
         if (value == null) continue;
-        if (value.int("schemaVersion") == RobotModel.CURRENT_VERSION && value.has("links")) {
+        if (value.has("version") && value.has("value")
+          && std.fs.Files.readText(path).unwrap().indexOf('"1:schemaVersion",' + RobotModel.CURRENT_VERSION) >= 0) {
           var model = RobotModelCodec.decode(std.fs.Files.read(path).unwrap());
           std.fs.Files.write(path, RobotModelCodec.encode(model)).unwrap();
         } else if (value.int("schemaVersion") == 6 && value.has("device")) {
