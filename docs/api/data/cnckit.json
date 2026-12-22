@@ -86,6 +86,13 @@
        "signature": "(source:String, controller:CncController, ?start:Vec3, ?travel:TravelEnvelope):CncCompileResult",
        "static": true,
        "doc": "Returns diagnostics and the surviving toolpath operations."
+      },
+      {
+       "name": "compileHotWire",
+       "kind": "method",
+       "signature": "(source:String, controller:CncController, ?start:Array<Float>):CncCompileResult",
+       "static": true,
+       "doc": "Tower coordinates use their installed guide-zero datums. Imported\nstations are at the tower planes, with work offsets resolved."
       }
      ]
     },
@@ -115,6 +122,13 @@
        "doc": "Filament and firmware-retract settings; present exactly for the printer dialect."
       },
       {
+       "name": "hotwire",
+       "kind": "var",
+       "signature": ":Null<HotWireSettings>",
+       "final": true,
+       "doc": "Four-axis hot-wire settings; present exactly for the hot-wire dialect."
+      },
+      {
        "name": "rotaryJoint",
        "kind": "var",
        "signature": "(default, null):Null<String>",
@@ -123,7 +137,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(dialect:CncDialect = LinuxCnc, ?toolLibrary:ToolLibrary, ?printer:PrinterSettings)"
+       "signature": "(dialect:CncDialect = LinuxCnc, ?toolLibrary:ToolLibrary, ?printer:PrinterSettings, ?hotwire:HotWireSettings)"
       },
       {
        "name": "setupId",
@@ -250,6 +264,12 @@
        "kind": "case",
        "signature": "",
        "doc": "The Marlin, Klipper and RepRap family: extruder words, heater and fan M-codes, comments as markers."
+      },
+      {
+       "name": "HotWire",
+       "kind": "case",
+       "signature": "",
+       "doc": "Four linear tower axes and a configured open-loop wire supply."
       }
      ]
     },
@@ -1220,6 +1240,389 @@
        "signature": ":RobotInterfaceRole",
        "static": true,
        "final": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cnckit.hotwire",
+   "types": [
+    {
+     "name": "HotWireFlavour",
+     "kind": "enum",
+     "file": "cnckit/haxe/cnckit/hotwire/HotWireFlavour.hx",
+     "doc": "Contracts documented in cnckit/HOT_WIRE_CONTROLLERS.md.",
+     "fields": [
+      {
+       "name": "Mach3",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "LinuxCnc",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "GrblHal",
+       "kind": "case",
+       "signature": "",
+       "doc": "All mapped tower axes configured linear; lathe UVW disabled."
+      },
+      {
+       "name": "FluidNc",
+       "kind": "case",
+       "signature": "",
+       "doc": "XYZ/UVW linear axes; ABC are fixed rotary letters."
+      },
+      {
+       "name": "MarlinFoam",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "HotWireInterpreter",
+     "kind": "class",
+     "file": "cnckit/haxe/cnckit/hotwire/HotWireInterpreter.hx",
+     "doc": "Linear four-axis G-code. A refused line rolls back both modal state and\noperations. Feed is converted from controller distance/time to the IR's\nfaster station speed; acceleration and spring checks belong to binding.",
+     "fields": [
+      {
+       "name": "settings",
+       "kind": "var",
+       "signature": ":HotWireSettings",
+       "final": true
+      },
+      {
+       "name": "ops",
+       "kind": "var",
+       "signature": "(default, null):Array<ToolpathOp>"
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": "(default, null):Array<CncDiagnostic>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(settings:HotWireSettings, initial:Array<Float>)"
+      },
+      {
+       "name": "interpret",
+       "kind": "method",
+       "signature": "(blocks:Array<CncBlock>):Array<ToolpathOp>"
+      }
+     ]
+    },
+    {
+     "name": "HotWirePostSettings",
+     "kind": "class",
+     "file": "cnckit/haxe/cnckit/hotwire/HotWirePostSettings.hx",
+     "doc": "Export budgets, in metres and seconds. Output settling is a controller\nconfiguration value, separate from the CAM operation's wire preheat.",
+     "fields": [
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxSegments",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "settleSeconds",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "relativeTimeTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rapidGuideSpeed",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tolerance:Float = 0.00001, maxSegments:Int = 100000, ?settleSeconds:Float, relativeTimeTolerance:Float = 0.000001, ?rapidGuideSpeed:Float)"
+      }
+     ]
+    },
+    {
+     "name": "HotWirePowerScale",
+     "kind": "enum",
+     "file": "cnckit/haxe/cnckit/hotwire/HotWirePowerScale.hx",
+     "doc": "Meaning of S/fullScaleS in the configured controller output.",
+     "fields": [
+      {
+       "name": "Voltage",
+       "kind": "case",
+       "signature": "",
+       "doc": "Fraction of nominal hot-resistance voltage; watts scale quadratically."
+      },
+      {
+       "name": "Power",
+       "kind": "case",
+       "signature": "",
+       "doc": "Fraction of watts, for a controller configured with that mapping."
+      }
+     ]
+    },
+    {
+     "name": "HotWireSettings",
+     "kind": "class",
+     "file": "cnckit/haxe/cnckit/hotwire/HotWireSettings.hx",
+     "doc": "Four linear tower coordinates, in metres. Guide origins are their actual\nmachine XYZ at zero axis coordinates, not work offsets. Mach3 A/B/C must\nbe configured linear. Dwell P units and S mapping are explicit settings.",
+     "fields": [
+      {
+       "name": "flavour",
+       "kind": "var",
+       "signature": ":HotWireFlavour",
+       "final": true
+      },
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":WireFrame",
+       "final": true
+      },
+      {
+       "name": "wires",
+       "kind": "var",
+       "signature": ":WireSet",
+       "final": true
+      },
+      {
+       "name": "fullScaleS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fullScaleWatts",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "powerScale",
+       "kind": "var",
+       "signature": ":HotWirePowerScale",
+       "final": true
+      },
+      {
+       "name": "dwellPSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grblDwellMillis",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "marlin",
+       "kind": "var",
+       "signature": ":Null<MarlinFoamSettings>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(flavour:HotWireFlavour, left:Vec3, right:Vec3, fullScaleS:Float, fullScaleWatts:Float, dwellPSeconds:Float, ?letters:Array<String>, ?wires:WireSet, powerScale:HotWirePowerScale = Voltage, grblDwellMillis:Int = 50, ?marlin:MarlinFoamSettings)"
+      },
+      {
+       "name": "axisLetters",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "needsMotionFlush",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Without a qualified exact-path mode, drain the planner after each\nmotion. Marlin's G61 restores coordinates; grbl's is compatibility-only."
+      },
+      {
+       "name": "dwellSeconds",
+       "kind": "method",
+       "signature": "(p:Float):Float",
+       "doc": "Firmware dwell quantization, excluding time draining queued motion."
+      },
+      {
+       "name": "marlinDwellSeconds",
+       "kind": "method",
+       "signature": "(s:Float):Float"
+      },
+      {
+       "name": "canonical",
+       "kind": "method",
+       "signature": "(letter:String):String"
+      },
+      {
+       "name": "axisIndex",
+       "kind": "method",
+       "signature": "(letter:String):Int"
+      },
+      {
+       "name": "setWorkOffset",
+       "kind": "method",
+       "signature": "(code:Int, q:Array<Float>):Void"
+      },
+      {
+       "name": "workOffset",
+       "kind": "method",
+       "signature": "(code:Int):Array<Float>"
+      },
+      {
+       "name": "power",
+       "kind": "method",
+       "signature": "(s:Float):Float"
+      },
+      {
+       "name": "sForPower",
+       "kind": "method",
+       "signature": "(watts:Float):Float"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(from:Array<Float>, to:Array<Float>):PathGeometry"
+      },
+      {
+       "name": "feedDistance",
+       "kind": "method",
+       "signature": "(from:Array<Float>, to:Array<Float>):Float",
+       "doc": "Controller G94 distance, before acceleration and installed drive limits."
+      },
+      {
+       "name": "requireAxes",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HotWireWriter",
+     "kind": "class",
+     "file": "cnckit/haxe/cnckit/hotwire/HotWireWriter.hx",
+     "doc": "Four linear tower coordinates with the controller's feed words. Curves become\nsynchronized chords with conservative face/tower bounds. Initial axes\nare explicit: export never invents an approach to a discontinuous path.",
+     "fields": [
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(program:ToolpathProgram, controller:CncController, initial:Array<Float>, ?options:HotWirePostSettings):String",
+       "static": true
+      },
+      {
+       "name": "axes",
+       "kind": "method",
+       "signature": "(pair:StationPoints, settings:HotWireSettings):Array<Float>",
+       "static": true,
+       "doc": "The line's intersection with the two guide planes, minus guide datums."
+      }
+     ]
+    },
+    {
+     "name": "MarlinFoamInterpreter",
+     "kind": "class",
+     "file": "cnckit/haxe/cnckit/hotwire/MarlinFoamInterpreter.hx",
+     "doc": "One command per line, native XY/IJ tower coordinates. Unsupported\nfirmware features are diagnosed; refused lines restore all modal state.",
+     "fields": [
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": "(default, null):Array<CncDiagnostic>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(settings:HotWireSettings, initial:Array<Float>)"
+      },
+      {
+       "name": "interpret",
+       "kind": "method",
+       "signature": "(blocks:Array<CncBlock>):Array<ToolpathOp>"
+      }
+     ]
+    },
+    {
+     "name": "MarlinFoamSettings",
+     "kind": "class",
+     "file": "cnckit/haxe/cnckit/hotwire/MarlinFoamSettings.hx",
+     "doc": "FOAMCUTTER_XYUV, no extruder, nonrotating I/J named by the wire letters,\nINCH_MODE_SUPPORT, ordinary static spindle output, and pause support.\nInitial feed and startup S must match the firmware configuration.",
+     "fields": [
+      {
+       "name": "initialFeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "startupS",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rapid",
+       "kind": "var",
+       "signature": ":MarlinRapidMode",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(initialFeed:Float, startupS:Float, rapid:MarlinRapidMode = SharedFeed)"
+      }
+     ]
+    },
+    {
+     "name": "MarlinRapidMode",
+     "kind": "enum",
+     "file": "cnckit/haxe/cnckit/hotwire/MarlinRapidMode.hx",
+     "doc": "The actual Marlin G0_FEEDRATE / VARIABLE_G0_FEEDRATE build contract.\nSpeeds are metres per second measured at the faster tower.",
+     "fields": [
+      {
+       "name": "SharedFeed",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "FixedFeed",
+       "kind": "case",
+       "signature": "(speed:Float)"
+      },
+      {
+       "name": "SeparateFeed",
+       "kind": "case",
+       "signature": "(initialSpeed:Float)"
       }
      ]
     }

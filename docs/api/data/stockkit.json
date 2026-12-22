@@ -77,6 +77,12 @@
        "kind": "case",
        "signature": "(geometry:PathGeometry, frame:CutFrame)",
        "doc": "The tool tip follows `geometry` given in `frame`, the tool axis along the frame's +Z: a three-axis move turned,\nas an indexed rotary axis presents one."
+      },
+      {
+       "name": "Wire",
+       "kind": "case",
+       "signature": "(sweep:WireSweep)",
+       "doc": "One thickened wire piece; the nominal tool's profile is ignored."
       }
      ]
     },
@@ -176,9 +182,16 @@
        "final": true
       },
       {
+       "name": "changedRays",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true,
+       "doc": "Native changes across every sampled axis, including X/Y-only surfaces."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(moves:Array<MoveOutcome>)"
+       "signature": "(moves:Array<MoveOutcome>, ?changedRays:std.Int64)"
       },
       {
        "name": "removed",
@@ -315,7 +328,7 @@
      "name": "Stock",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/Stock.hx",
-     "doc": "In-process stock on a `StockLattice`, held by StockKit core: a grid of rays\nalong Z, and along X and Y too when the lattice is tri-dexel. Each ray keeps\nsorted material intervals whose ends record the outward normal and the move\nthat made them. Every cut updates every grid; volumes, per-move removal and\ncontact, tiles and previews use the Z grid.\n\nOnly the cutting zone of each tool removes material; its shank and holder\nare swept too, and their overlap with the stock is reported per move. Moves\ncut in order; every cut move is kept in `history` and its index there is\nthe source recorded on the surfaces it made.",
+     "doc": "In-process stock on a `StockLattice`, held by StockKit core: a grid of rays\nalong Z, and along X and Y too when the lattice is tri-dexel. Each ray keeps\nsorted material intervals whose ends record the outward normal and the move\nthat made them. Every cut updates every grid; volumes, per-move removal and\ncontact, tiles and previews use the Z grid.\n\nOnly the cutting zone of each tool removes material; its shank and holder\nare swept too, and their overlap with the stock is reported per move. Moves\ncut in order; a Wire motion uses its own radius and ignores the tool profile\nand bands. Every cut move is kept in `history` and its index there is\nthe source recorded on the surfaces it made.",
      "fields": [
       {
        "name": "ORIGINAL",
@@ -375,13 +388,61 @@
        "name": "cut",
        "kind": "method",
        "signature": "(moves:Array<CutMove>):CutReport",
-       "doc": "Removes the material each move's flutes sweep, in order, and measures\nthe stock each move's shank and holder overlap after its cut."
+       "doc": "Removes each move's cutting sweep in order and measures the stock its\nshank and holder overlap afterwards. A wire uses its own radius and has\nno shank or holder contact."
       },
       {
        "name": "add",
        "kind": "method",
        "signature": "(moves:Array<CutMove>):Array<Float>",
        "doc": "Adds the material each move's cutting zone sweeps, in order: the stock becomes its union with it, from empty\nstock if need be. The surfaces a move makes face out of what it swept and record its index in `history` as\ntheir source. Returns the volume each move added (cubic metres, measured on the Z grid). A bead of filament is\nsuch a move: the tool is the bead's cross-section revolved about the nozzle's axis."
+      },
+      {
+       "name": "materialBoxes",
+       "kind": "method",
+       "signature": "(axialExpansion:Float = 0, maxBoxes:Int = 1024, maxWork:Int = 10000000):StockMaterialBoxes",
+       "doc": "Bounded rectangular enclosure of remaining Z-column material. Every\naxial gap retains at least half its width; transverse holes stay empty."
+      },
+      {
+       "name": "massProperties",
+       "kind": "method",
+       "signature": "(density:Float):StockMassProperties",
+       "doc": "Read-only inertial properties of actual represented material. Density is\npositive mass per cubic stock unit; enclosing hulls never supply mass."
+      },
+      {
+       "name": "components",
+       "kind": "method",
+       "signature": "():Array<StockPiece>",
+       "doc": "Connected material intervals on a tri-dexel lattice. A sub-spacing gap\nblocks connectivity. Features missed by perpendicular rays may split."
+      },
+      {
+       "name": "componentGroups",
+       "kind": "method",
+       "signature": "(maxWork:Int = 10000000):Array<Array<Int>>",
+       "doc": "Raw component IDs grouped by proved short material paths through the\noriginal source, outside all wire cuts and discarded interval columns.\nUnproved links stay separate; a zero-volume group still has no certified\nphysical mass. Read-only, snapshot-aware, bounded; unsupported after\nmilling/additive edits. IDs expire whenever stock changes."
+      },
+      {
+       "name": "certifiesMaterialSegment",
+       "kind": "method",
+       "signature": "(axis:StockAxis, point:Vec3, end:Float, maxWork:Int = 10000000):Bool",
+       "doc": "Certify a closed axis-aligned path inside retained material. False is\ninconclusive, not a certificate of empty space. Shares componentGroups'\nsource/history, discard masks, numerical margins and budget rules."
+      },
+      {
+       "name": "retainPoint",
+       "kind": "method",
+       "signature": "(point:Vec3):Float",
+       "doc": "Removes other pieces. Choose an interior fixture anchor at least one\nspacing clear of faces; ambiguous and empty anchors are refused.\nReturns discarded volume. History and surface provenance are preserved."
+      },
+      {
+       "name": "retainComponent",
+       "kind": "method",
+       "signature": "(id:Int):Float",
+       "doc": "Keep a queried piece. Restore a snapshot before each call to export\nseparate offcut meshes; IDs last only while stock is unchanged."
+      },
+      {
+       "name": "retainComponents",
+       "kind": "method",
+       "signature": "(ids:Array<Int>):Float",
+       "doc": "Keep the union of raw components without discarding zero-volume fringes.\nThis selects intervals; a separate proof is needed to call the union one\nphysical piece. Duplicates are allowed; an empty list clears all material.\nIDs must come from this stock before any mutation. Returns discarded Z volume."
       },
       {
        "name": "compare",
@@ -437,6 +498,18 @@
        "doc": "A closed surface over `tilesWide` by `tilesHigh` Z tiles from tile (tileX,\ntileY), dual-contoured from all three grids: walls and floors at the\nrays' exact crossings with their normals and sources, sharp edges and\ncorners kept, features thinner than a spacing possibly lost. Needs a\ntri-dexel lattice. `BySource` colours each surface by its move (pass\n`palette`, one colour per history entry, to reuse one already built);\n`ByDeviation` colours each surface by the gouge or leftover its own ray\nfinds there against the target, so walls cut too deep show as well as\nfloors. Without `coloring` the mesh is white."
       },
       {
+       "name": "contourComponents",
+       "kind": "method",
+       "signature": "(?coloring:StockColoring):Array<{mesh:StockMesh, piece:StockPiece}>",
+       "doc": "Mesh each connected piece separately so dual contouring resolves both\nsides of a sub-cell kerf. The unsplit stock can have equal node signs\nacross that gap. Uses a private snapshot clone; leaves this stock and\nits preview revisions unchanged. Meshes own their streams."
+      },
+      {
+       "name": "segmentExposure",
+       "kind": "method",
+       "signature": "(a:Vec3, b:Vec3, radius:Float = 0, maxWork:Int = 100000, ?pending:Array<CutMove>):StockExposure",
+       "doc": "Remaining material within radius of a segment, as axial fraction\nintervals. Read-only; uses the dominant grid's square-column model and\nreports its transverse resolution in gridMargin. Optional pending wire\ncuts are subtracted for this query only; stock and history stay unchanged."
+      },
+      {
        "name": "ray",
        "kind": "method",
        "signature": "(i:Int, j:Int, ?axis:StockAxis):Array<StockInterval>",
@@ -483,6 +556,13 @@
        "signature": "(tool:Tool, geometry:PathGeometry, axis:StockAxis, u:Float, v:Float):Array<StockInterval>",
        "static": true,
        "doc": "The material one move of `tool` would sweep along the ray through (u, v)\non `axis` (see `StockAxis`), for checking the core against references.\nUses the tool's cutting zone, as `cut` does."
+      },
+      {
+       "name": "sweepMotion",
+       "kind": "method",
+       "signature": "(tool:Tool, motion:CutMotion, axis:StockAxis, u:Float, v:Float):Array<StockInterval>",
+       "static": true,
+       "doc": "Ray query for any cut motion, including a thickened wire piece."
       }
      ]
     },
@@ -687,6 +767,72 @@
        "kind": "method",
        "signature": "(grid:StockGrid, readRow:(Int) -> Array<Array<StockInterval>>, supportPlaneZ:Float = 0, tolerance:Float = 1e-12, regionCount:Int = 1, regionAt:Null<(Float, Float) -> Int> = null):Array<StockComponent>",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "StockExposure",
+     "kind": "typedef",
+     "file": "stockkit/haxe/stockkit/StockExposure.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":StockAxis"
+      },
+      {
+       "name": "coveredLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gridMargin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "intervals",
+       "kind": "var",
+       "signature": ":Array<StockExposureInterval>"
+      },
+      {
+       "name": "work",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Axial material coverage in a selected dexel grid's column representation.\ngridMargin is the transverse half-diagonal of a column, in stock units.\nLength and fractions describe the caller's finite segment, including gaps."
+    },
+    {
+     "name": "StockExposureInterval",
+     "kind": "typedef",
+     "file": "stockkit/haxe/stockkit/StockExposure.hx",
+     "fields": [
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "StockExposureLimit",
+     "kind": "class",
+     "file": "stockkit/haxe/stockkit/StockExposure.hx",
+     "extends": [
+      "Exception"
+     ],
+     "doc": "A bounded exposure query could not finish. Callers with buffered cuts may\nflush them and retry against material alone without hiding other errors.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
       }
      ]
     },
@@ -898,6 +1044,79 @@
      ]
     },
     {
+     "name": "StockMassProperties",
+     "kind": "typedef",
+     "file": "stockkit/haxe/stockkit/StockMassProperties.hx",
+     "fields": [
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "inertia",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Mass/inertia of represented remaining material, using exact Z intervals\nand square spacing-wide columns. This includes finite column inertia, not\nmerely point masses on rays. With a metre-based StockLattice and density in\nkg/m3, mass is kg and the centroidal row-major tensor is kg m2. Zero Z volume\nmeans no represented mass, even when unmatched X/Y fragments remain."
+    },
+    {
+     "name": "StockMaterialBox",
+     "kind": "typedef",
+     "file": "stockkit/haxe/stockkit/StockMaterialBoxes.hx",
+     "fields": [
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Vec3"
+      }
+     ]
+    },
+    {
+     "name": "StockMaterialBoxes",
+     "kind": "typedef",
+     "file": "stockkit/haxe/stockkit/StockMaterialBoxes.hx",
+     "fields": [
+      {
+       "name": "axialMargin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "boxes",
+       "kind": "var",
+       "signature": ":Array<StockMaterialBox>"
+      },
+      {
+       "name": "gridMargin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "work",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Rectangular enclosure of Z-represented material. Transverse columns retain\ntheir lattice footprint; only axial endpoints grow, by axialMargin at most.\nAdjacent faces may grow by at most a quarter of their original gap, so at\nleast half each gap stays open. Grid uncertainty is separate. This envelope\nsupplies geometry, never mass."
+    },
+    {
      "name": "StockMesh",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/StockMesh.hx",
@@ -955,6 +1174,43 @@
        "kind": "method",
        "signature": "(triangle:Int):Int",
        "doc": "The source (history index) of the move that made `triangle`'s surface, or `Stock.ORIGINAL`."
+      }
+     ]
+    },
+    {
+     "name": "StockPiece",
+     "kind": "class",
+     "file": "stockkit/haxe/stockkit/StockPiece.hx",
+     "doc": "A sampled connected piece from the native tri-dexel interval graph. ID is\nvalid until stock changes; volume is measured on Z rays and bounds enclose\nthe sampled intervals.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int, volume:Float, min:Vec3, max:Vec3)"
       }
      ]
     },
@@ -1194,6 +1450,55 @@
        "name": "dispose",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "WireSweep",
+     "kind": "class",
+     "file": "stockkit/haxe/stockkit/WireSweep.hx",
+     "doc": "A wire piece at the start and end of a move, thickened by its kerf radius.\nUse several CutMoves for a bowed wire or a radius varying along it.\nNonplanar sweeps have at most `tolerance` metres of surface error.",
+     "fields": [
+      {
+       "name": "startA",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "startB",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "endA",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "endB",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(startA:Vec3, startB:Vec3, endA:Vec3, endB:Vec3, radius:Float, tolerance:Float = 1e-6)"
       }
      ]
     }

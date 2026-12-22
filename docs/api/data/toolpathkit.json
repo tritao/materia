@@ -48,7 +48,8 @@
        "name": "translate",
        "kind": "method",
        "signature": "(geometry:PathGeometry, offset:Array<Float>):PathGeometry",
-       "static": true
+       "static": true,
+       "doc": "Offset in the geometry's own coordinates. Ruled geometry stays local\nto its wire frame; use ToolpathFrame.wirePoints for machine projection."
       },
       {
        "name": "profile",
@@ -112,6 +113,12 @@
        "name": "Circular",
        "kind": "case",
        "signature": "(center:Vec3, radius:Float, startAngle:Float, sweepAngle:Float, plane:ArcPlane, axialRise:Float)"
+      },
+      {
+       "name": "Ruled",
+       "kind": "case",
+       "signature": "(a:PathGeometry, b:PathGeometry)",
+       "doc": "Two local XY station curves in the setup's wire frame. Pairing is by\narc-length fraction; the common path length is the longer side."
       }
      ]
     }
@@ -2130,6 +2137,50 @@
      ]
     },
     {
+     "name": "HeatSetpoint",
+     "kind": "enum",
+     "file": "toolpathkit/haxe/toolpathkit/path/HeatSetpoint.hx",
+     "doc": "The physical quantity a heater is asked to hold or deliver. Zero is off.",
+     "fields": [
+      {
+       "name": "Temperature",
+       "kind": "case",
+       "signature": "(celsius:Float)"
+      },
+      {
+       "name": "Power",
+       "kind": "case",
+       "signature": "(watts:Float)",
+       "doc": "Watts per wire, not the combined supply power."
+      }
+     ]
+    },
+    {
+     "name": "HeatSetpoints",
+     "kind": "class",
+     "file": "toolpathkit/haxe/toolpathkit/path/HeatSetpoints.hx",
+     "fields": [
+      {
+       "name": "value",
+       "kind": "method",
+       "signature": "(setpoint:HeatSetpoint):Float",
+       "static": true
+      },
+      {
+       "name": "temperature",
+       "kind": "method",
+       "signature": "(setpoint:HeatSetpoint):Float",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(setpoint:HeatSetpoint):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "LayerVolume",
      "kind": "typedef",
      "file": "toolpathkit/haxe/toolpathkit/path/LayerVolume.hx",
@@ -2379,6 +2430,58 @@
      ]
     },
     {
+     "name": "RuledGeometry",
+     "kind": "class",
+     "file": "toolpathkit/haxe/toolpathkit/path/RuledGeometry.hx",
+     "doc": "Exact queries in the wire frame's local coordinates. A side is a planar\nLine or Arc. A stationary Line permits a pivot; both sides cannot stop.",
+     "fields": [
+      {
+       "name": "sides",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry):{a:PathGeometry, b:PathGeometry}",
+       "static": true
+      },
+      {
+       "name": "sideLength",
+       "kind": "method",
+       "signature": "(side:PathGeometry):Float",
+       "static": true
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry):Float",
+       "static": true
+      },
+      {
+       "name": "pointsAt",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, distance:Float):StationPoints",
+       "static": true
+      },
+      {
+       "name": "ratesAt",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, distance:Float):StationPoints",
+       "static": true,
+       "doc": "dA/ds and dB/ds, where s measures distance on the longer station curve."
+      },
+      {
+       "name": "curvatureAt",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, distance:Float):StationPoints",
+       "static": true
+      },
+      {
+       "name": "normalSpeeds",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, distance:Float, speed:Float):{a:Float, b:Float}",
+       "static": true,
+       "doc": "Speed normal to the wire at each face, for a common path speed in m/s."
+      }
+     ]
+    },
+    {
      "name": "SpindleDirection",
      "kind": "enum",
      "file": "toolpathkit/haxe/toolpathkit/path/SpindleDirection.hx",
@@ -2397,6 +2500,23 @@
        "name": "CounterClockwise",
        "kind": "case",
        "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "StationPoints",
+     "kind": "typedef",
+     "file": "toolpathkit/haxe/toolpathkit/path/RuledGeometry.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":Vec3"
       }
      ]
     },
@@ -2444,6 +2564,12 @@
        "kind": "method",
        "signature": "():Array<Float>",
        "doc": "Translation from a programmed point to the machine's controlled point."
+      },
+      {
+       "name": "wirePoints",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, distance:Float, machineMove:Bool = false):StationPoints",
+       "doc": "Both physical station points, with the wire frame and optional work\norigin applied. G53-style machine moves omit the setup work origin."
       },
       {
        "name": "tool",
@@ -2581,8 +2707,8 @@
       {
        "name": "Heat",
        "kind": "case",
-       "signature": "(heater:String, celsius:Float, wait:Bool, provenance:Provenance)",
-       "doc": "Sets a heater, such as `hotend` or `bed`, to `celsius`; with `wait`, later moves wait until it is there."
+       "signature": "(heater:String, setpoint:HeatSetpoint, wait:Bool, provenance:Provenance)",
+       "doc": "Sets temperature (Celsius) or power (watts per wire), as the heater\nbinding permits. With wait, later moves wait for temperature or for the\nopen-loop plant to settle. Zero switches heat off."
       },
       {
        "name": "Fan",
@@ -2635,6 +2761,13 @@
        "final": true
       },
       {
+       "name": "wireFindings",
+       "kind": "var",
+       "signature": ":Array<WireFinding>",
+       "final": true,
+       "doc": "Nonfatal wire geometry findings, including stationary-side pivots."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(ops:Array<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>)"
@@ -2656,6 +2789,47 @@
        "kind": "method",
        "signature": "():Array<ObjectVolume>",
        "doc": "Deposited volume per `PrintObject`, in the order the objects first appear. Beads outside any object are not listed."
+      }
+     ]
+    },
+    {
+     "name": "WireFinding",
+     "kind": "typedef",
+     "file": "toolpathkit/haxe/toolpathkit/path/WireOps.hx",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "opIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "provenance",
+       "kind": "var",
+       "signature": ":Provenance"
+      }
+     ]
+    },
+    {
+     "name": "WireOps",
+     "kind": "class",
+     "file": "toolpathkit/haxe/toolpathkit/path/WireOps.hx",
+     "doc": "Wire geometry invariants before planning. Heat/stock/travel process rules\nalso need the compiled trajectory and remain a separate pre-run check.",
+     "fields": [
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(ops:Array<ToolpathOp>, setups:Array<Setup>):Array<WireFinding>",
+       "static": true
       }
      ]
     }
@@ -2886,9 +3060,21 @@
        "final": true
       },
       {
+       "name": "wireFrame",
+       "kind": "var",
+       "signature": ":Null<WireFrame>",
+       "final": true
+      },
+      {
+       "name": "wireSet",
+       "kind": "var",
+       "signature": ":Null<WireSet>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, workOrigin:Vec3, ?stock:SetupStock)"
+       "signature": "(id:String, workOrigin:Vec3, ?stock:SetupStock, ?wireFrame:WireFrame, ?wireSet:WireSet)"
       },
       {
        "name": "validate",
@@ -3047,6 +3233,124 @@
        "name": "message",
        "kind": "method",
        "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "WireFrame",
+     "kind": "class",
+     "file": "toolpathkit/haxe/toolpathkit/setup/WireFrame.hx",
+     "doc": "Orthonormal wire coordinates in the part frame, in metres. Local XY\ndescribes section profiles; local Z follows direction, from A to B.\nSetup.workOrigin translates these part coordinates into machine space.",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "u",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "v",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "stationA",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stationB",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:Vec3, u:Vec3, v:Vec3, stationA:Float, stationB:Float)"
+      },
+      {
+       "name": "vector",
+       "kind": "method",
+       "signature": "(local:Vec3):Vec3"
+      },
+      {
+       "name": "point",
+       "kind": "method",
+       "signature": "(local:Vec3):Vec3"
+      },
+      {
+       "name": "local",
+       "kind": "method",
+       "signature": "(part:Vec3):Vec3"
+      },
+      {
+       "name": "pointsAt",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, distance:Float):StationPoints"
+      }
+     ]
+    },
+    {
+     "name": "WireSet",
+     "kind": "class",
+     "file": "toolpathkit/haxe/toolpathkit/setup/WireSet.hx",
+     "doc": "Installed wires as fixed translations of the commanded base wire, in\nwire-frame metres. The first entry is the base (zero offset).",
+     "fields": [
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "offsets",
+       "kind": "var",
+       "signature": "(get, never):Array<Vec3>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offsets:Array<Vec3>)"
+      },
+      {
+       "name": "single",
+       "kind": "method",
+       "signature": "():WireSet",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WireSweptClearance",
+     "kind": "class",
+     "file": "toolpathkit/haxe/toolpathkit/setup/WireSweptClearance.hx",
+     "doc": "Conservative wire/box clearance, including curved motion and wire radius.\nThe station curves are extrapolated to the box's full axial extent, so a\nfixture outside the material faces is checked too. Each bilinear sweep is\ncontained by its four-point convex hull. Arc chords inflate that hull by\ntheir sag bound; hull/box separating axes prove clearance. A possible\nintersection refuses clearance rather than claiming exact contact.",
+     "fields": [
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, frame:WireFrame, box:Fixture, radius:Float, tolerance:Float = 0.000001, maxPatches:Int = 100000):Bool",
+       "static": true
+      },
+      {
+       "name": "hullClear",
+       "kind": "method",
+       "signature": "(points:Array<Vec3>, box:Fixture, margin:Float):Bool",
+       "static": true
       }
      ]
     }
