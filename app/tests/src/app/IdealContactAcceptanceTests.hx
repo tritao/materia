@@ -18,7 +18,7 @@ class IdealContactAcceptanceTests {
     var session = new SimSession(scene, world.nativeHandle());
     try {
       var acceptance = session.acceptance("gravity-supported object", SimulationFidelity.Ideal);
-      var floor = session.createObject(MotionType.Static, SimShape.box(1, 1, 0.1), new Transform3(0, 0, -0.1));
+      _ = session.createObject(MotionType.Static, SimShape.box(1, 1, 0.1), new Transform3(0, 0, -0.1));
       var box = session.createObject(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1), new Transform3(0, 0, 1), 1);
       for (_ in 0...200) session.step();
       var pose = session.objectPose(box);

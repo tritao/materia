@@ -128,7 +128,7 @@ class MachineKitRecipeProjectTests {
     var diagnostics:Array<String> = [];
     var result = MachineKitRecipes.reconcile(changedSource, sourceText, diagnostics);
     var loaded = DocumentCodec.decode(result.text);
-    check(occurrence(loaded, "bearingB").resolvedToken("designation") == "6000",
+    check(occurrence(loaded, "bearingB")?.resolvedToken("designation") == "6000",
       "source default changes replace an untouched saved default");
     loaded.close();
 
@@ -137,7 +137,7 @@ class MachineKitRecipeProjectTests {
     diagnostics = [];
     result = MachineKitRecipes.reconcile(changedAgain, userEdit, diagnostics);
     loaded = DocumentCodec.decode(result.text);
-    check(occurrence(loaded, "bearingB").resolvedToken("designation") == "6000",
+    check(occurrence(loaded, "bearingB")?.resolvedToken("designation") == "6000",
       "an explicitly edited default wins over a later source change");
     loaded.close();
 
@@ -243,8 +243,7 @@ class MachineKitRecipeProjectTests {
         generated.metresPerUnit,
         generated.physical,
         generated.recipeDocument);
-      var recipe = session.recipeDocument;
-      check(recipe != null, "app opens the recipe document");
+      final recipe = session.recipeDocument ?? throw new Exception("Missing generated recipe");
       var bearing = occurrence(recipe, "bearingB");
       check(bearing != null, "bearing instance is editable");
       var target:InstanceElement = cast bearing;
@@ -264,8 +263,8 @@ class MachineKitRecipeProjectTests {
       // must preserve its existing edits and leave new definition inputs at defaults.
       std.fs.Files.writeText(destination, removeToolInputs(std.fs.Files.readText(destination).unwrap())).unwrap();
       session.open(destination);
-      var reopened = session.recipeDocument;
-      var persisted = occurrence(reopened, "bearingB").resolvedToken("designation") == "6000";
+      final reopened = session.recipeDocument ?? throw new Exception("Missing reopened recipe");
+      var persisted = occurrence(reopened, "bearingB")?.resolvedToken("designation") == "6000";
       check(persisted, "reopened project retains edited dimensions");
       var project = json(std.fs.Files.readText(destination).unwrap());
       var savedRecipeText = project.string("recipeDocument");
@@ -302,8 +301,8 @@ class MachineKitRecipeProjectTests {
       std.fs.Files.writeText(destination,
         jsonText(withField(project, "recipeDocument", JsonValue.Text(jsonText(savedWithOrphan))))).unwrap();
       session.open(destination);
-      var reconciled = session.recipeDocument;
-      check(occurrence(reconciled, "bearingB").resolvedToken("designation") == "6000",
+      final reconciled = session.recipeDocument ?? throw new Exception("Missing reconciled recipe");
+      check(occurrence(reconciled, "bearingB")?.resolvedToken("designation") == "6000",
         "duplicate names preserve edits through occurrence IDs");
       check(occurrence(reconciled, "ring") != null, "new source part stays editable after loading older saved recipes");
       check(occurrence(reconciled, "removed-from-source") == null && session.staleEdits().length > 0,

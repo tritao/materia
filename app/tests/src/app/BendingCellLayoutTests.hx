@@ -9,9 +9,9 @@ import cadkit.sheetmetal.SheetDefinitionCodec;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.SceneArtifactBend;
 import materia.project.SceneArtifactBend.SceneArtifactPressBending;
 import materia.project.SceneArtifactBend.SceneArtifactRegrip;
-import materia.project.SceneArtifactBend;
 import materia.project.SceneArtifactSheet;
 import materia.project.SceneBending;
 import spatialkit.Quat;
@@ -146,7 +146,7 @@ class BendingCellLayoutTests {
     binding.stations[0].tooling.shoulderRadius = shoulder;
     binding.stations.push(binding.stations[0]);
     rejected("repeated station", validatePress, "identity is missing or repeated");
-    var removed = binding.stations.pop();
+    _ = binding.stations.pop();
     validatePress();
     SceneBending.validateBend(bend, stock, 1);
   }

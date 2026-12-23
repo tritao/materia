@@ -16,10 +16,10 @@ class RegripLifecycleChecks {
     var action = new Regrip(() -> place, () -> pick, () -> events.push("released"), () -> events.push("held"));
     var snapshot = new RobotSnapshot("regrip-fixture", Int64.ofInt(0), Int64.ofInt(0), [], [], [], 0, 0);
     action.start();
-    var waiting = action.update(snapshot, 0.01);
+    _ = action.update(snapshot, 0.01);
     if (events.join(",") != "place" || pick.started) throw "Regrip must not start pickup before confirmed placement";
     place.outcome = Succeeded;
-    var released = action.update(snapshot, 0.01);
+    _ = action.update(snapshot, 0.01);
     if (events.join(",") != "place,released,pick")
       throw "Regrip must observe released stock before constructing pickup";
     pick.outcome = Succeeded;
@@ -52,13 +52,13 @@ class RegripLifecycleChecks {
       () -> transfer);
     routed.start();
     deposit.outcome = Succeeded;
-    var deposited = routed.update(snapshot, 0.01);
+    _ = routed.update(snapshot, 0.01);
     if (moved.join(",") != "place,released,transfer" || acquire.started || routed.placingStock())
       throw "A supported regrip must release before planning the approach transfer";
-    var travelling = routed.update(snapshot, 0.01);
+    _ = routed.update(snapshot, 0.01);
     if (acquire.started) throw "Pickup must wait for the collision-planned transfer";
     transfer.outcome = Succeeded;
-    var positioned = routed.update(snapshot, 0.01);
+    _ = routed.update(snapshot, 0.01);
     if (moved.join(",") != "place,released,transfer,pick")
       throw "Pickup must observe stock after the completed transfer";
     acquire.outcome = Succeeded;
@@ -76,7 +76,7 @@ class RegripLifecycleChecks {
       () -> cancelledEvents.push("held"), () -> move);
     interrupted.start();
     seat.outcome = Succeeded;
-    var atSeat = interrupted.update(snapshot, 0.01);
+    _ = interrupted.update(snapshot, 0.01);
     interrupted.cancel();
     if (!move.cancelled || unusedPickup.started || cancelledEvents.join(",") != "place,released,transfer")
       throw "Cancelling a supported transfer must stop motion without starting pickup or publishing a hold";

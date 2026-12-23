@@ -648,13 +648,13 @@ part "Mini Block" #c001 {
     defer Files.delete(path).unwrap();
     check(!session.isDirty() && Files.readText(path).unwrap() == edited, "save exact HXD");
     session.open(path);
-    check(part.current.isDisposed && session.scene.part?.current.source == edited, "release and reopen");
+    check(part.current.isDisposed && session.scene.part?.current?.source == edited, "release and reopen");
     near(session.scene.records()[0].width, 0.095, "reopened geometry", 0.00001);
     final reopened = session.scene;
     Files.writeText(path, "part {").unwrap();
     controller.requestOpenPath(path);
     check(controller.error != null && !controller.needsTrustConfirmation()
-      && session.scene == reopened && reopened.part?.current.source == edited, "bad part keeps live document");
+      && session.scene == reopened && reopened.part?.current?.source == edited, "bad part keeps live document");
     session.newDocument();
     check(session.scene.part == null, "normal scene restored");
   }
@@ -1178,7 +1178,7 @@ part "Mini Block" #c001 {
     final part = open();
     check(part.timeline.length == 3 && part.canAddSolid("sweep") && !part.canAddSolid("loft"),
       "guide only available as a path");
-    check(part.showStep(1) && part.overlaySketch?.profileLines(0.01).length == 3 && part.showStep(2),
+    check(part.showStep(1) && part.overlaySketch?.profileLines(0.01)?.length == 3 && part.showStep(2),
       "wire history overlay");
     check(part.beginFeature(1) && part.activeSketch?.openPath == true, "edit path in shared sketcher");
     part.cancelFeature();
@@ -1885,27 +1885,27 @@ part "Mini Block" #c001 {
     check(part.beginSketch() && !scene.sketchSupportsTool("project-face"), "outline has no solid to project");
     part.cancelSketch();
     check(part.selectSketch("a2"), "select drill sketch");
-    function pick(x:Float, action:String = "project-face"):Void {
+    function pick(x:Float, action:String):Void {
       pickTool(part, action);
       final tool = scene.sketchProjectionTool() ?? throw new Exception("Missing projection tool");
       tool.pick(x, 0,
         v -> new app.PerspectiveCamera.PerspectiveScreenPoint((v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
       sketchClick(part, x / 10, 0, 0.1);
     }
-    pick(30);
+    pick(30, "project-face");
     check(scene.sketchProjectionTool()?.hovered == -1 && !scene.sketchUndo(), "see through the pin hole");
-    pick(-570);
+    pick(-570, "project-face");
     check(scene.sketchToolName() == "project-face" && !scene.sketchUndo(), "edge-on face leaves draft unchanged");
-    pick(-300);
+    pick(-300, "project-face");
     final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
     check(editor.selection.entities().length == 5 && part.current.source == source,
       "select outer profile and inner loop");
     check(scene.sketchUndo() && editor.peek().entities().length == 1 && !scene.sketchUndo(), "undo whole boundary");
     check(scene.sketchRedo() && editor.peek().entities().length == 6, "redo whole boundary");
-    pick(-300);
+    pick(-300, "project-face");
     check(scene.sketchToolName() == "project-face" && scene.sketchUndo(), "duplicate outline adds no history");
     pick(-540, "project-edge");
-    pick(-300);
+    pick(-300, "project-face");
     check(editor.selection.entities().length == 4 && editor.peek().entities().length == 6,
       "reuse the existing top edge");
     publishSketch(part);
@@ -2034,7 +2034,7 @@ part "Mini Block" #c001 {
     final pitchGhost = current.sketchPreview()?.pattern ?? throw new Exception("Missing pitch preview");
     near(pitchGhost.copies[0].x(-48, 8), -41, "preview step edit");
     current.previewPattern(linear.id, "pattern-count", linear.id, "3");
-    check(current.sketchPreview()?.pattern?.removed.exists(linear.members[3]) == true, "mark removed copy");
+    check(current.sketchPreview()?.pattern?.removed?.exists(linear.members[3]) == true, "mark removed copy");
     current.previewPattern(circular.id, "pattern-angle", circular.id, "90");
     final angleGhost = current.sketchPreview()?.pattern ?? throw new Exception("Missing angle preview");
     near(angleGhost.copies[0].y(13, 0), 13, "preview angle");
