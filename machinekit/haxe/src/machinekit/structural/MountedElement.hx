@@ -51,18 +51,18 @@ class MountedElement {
 
   public static function of(component:MachineComponent):MountedElement {
     if ((component is machinekit.motion.LinearRail)) {
-      var rail:machinekit.motion.LinearRail = cast component;
+      var rail = cast(component, machinekit.motion.LinearRail);
       return new MountedElement(rail, rail.mountingConnectors(), rail.mountingHole(), rail.mountingThread());
     }
     if ((component is machinekit.transmission.GearRackRun)) {
-      var run:machinekit.transmission.GearRackRun = cast component;
+      var run = cast(component, machinekit.transmission.GearRackRun);
       return new MountedElement(run,
         [for (i in 0...run.count) for (c in run.section.mountingConnectors()) run.connector('section${i+1}-' + c.name)],
         run.section.mountingHole(),
         run.section.mountingThread());
     }
     if ((component is machinekit.transmission.GearRack)) {
-      var rack:machinekit.transmission.GearRack = cast component;
+      var rack = cast(component, machinekit.transmission.GearRack);
       return new MountedElement(rack, rack.mountingConnectors(), rack.mountingHole(), rack.mountingThread());
     }
     throw "Element recipe has no declared mounting drilling: " + component.designation;

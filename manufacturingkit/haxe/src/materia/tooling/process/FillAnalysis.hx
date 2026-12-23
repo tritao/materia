@@ -147,8 +147,8 @@ class FillAnalysis {
       fillHeightMm:Float,
       settings:FillSourceSettings):FillAssessment {
     var checks = materia.tooling.casting.CastingSourceRegions.checks(geometry, "process.fill.geometry");
-    if (geometry.regions == null) return {report: null, validation: checks};
-    var regions:{resin:Array<MoldBox>, boundaries:Array<FillBoundary>} = cast geometry.regions;
+    var regions = geometry.regions;
+    if (regions == null) return {report: null, validation: checks};
     var report = analyze(geometry.sourceId,
       settings.sourceFingerprint,
       settings.processFingerprint,

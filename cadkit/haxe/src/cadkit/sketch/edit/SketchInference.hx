@@ -44,9 +44,10 @@ class SketchInference {
       var midX = 0.0, midY = 0.0;
       bestDistance = reach;
       for (entity in sketch.viewEntities()) {
-        if (entity.kind != "line" || entity.second == null || skip.indexOf(entity.id) >= 0)
+        final second = entity.second;
+        if (entity.kind != "line" || second == null || skip.indexOf(entity.id) >= 0)
           continue;
-        var a = solved.viewPoint(entity.first), b = solved.viewPoint(cast entity.second);
+        var a = solved.viewPoint(entity.first), b = solved.viewPoint(second);
         var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
         var distance = Math.sqrt((mx - x) * (mx - x) + (my - y) * (my - y));
         if (distance <= bestDistance) {

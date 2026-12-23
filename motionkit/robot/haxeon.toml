@@ -15,3 +15,6 @@ robotkit-core = { path = "../../robotkit/core" }
 robotkit-policy = { path = "../../robotkit/policy" }
 simkit = { path = "../../simkit" }
 spatialkit = { path = "../../spatialkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-untyped"]

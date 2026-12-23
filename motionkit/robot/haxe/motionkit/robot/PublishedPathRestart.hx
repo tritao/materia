@@ -60,7 +60,7 @@ class PublishedPathRestart {
           if (owned != null) owned.dispose();
           throw "Held restart needs materialized path progress";
         }
-        var context:PathExecutionContext = cast owned;
+        var context = cast(owned, PathExecutionContext);
         contexts.push(context);
         var first = contexts[0];
         if (context.path != first.path

@@ -177,12 +177,13 @@ class FlexsplineHobberLayoutReport {
     }
     var drives:Array<Dynamic> = [];
     for (axis in ["X", "Y", "Z"]) {
-      var motor:machinekit.motion.ServoMotor = cast members.filter(m -> m.id == HobberDrives.member(axis,
-        "motor"))[0].component;
-      var nut:machinekit.motion.BallNut = cast members.filter(m -> m.id == HobberDrives.member(axis,
-        "nut"))[0].component;
+      var motor = cast(members.filter(m -> m.id == HobberDrives.member(axis,
+        "motor"))[0].component, machinekit.motion.ServoMotor);
+      var nut = cast(members.filter(m -> m.id == HobberDrives.member(axis,
+        "nut"))[0].component, machinekit.motion.BallNut);
       var available = 2 * Math.PI * motor.rating.ratedTorque * nut.efficiency() / 0.005 * 0.8;
-      var mass:Float = cast moving.get(axis);
+      var mass = moving.get(axis);
+      if (mass == null) throw "Missing moving mass for axis " + axis;
       var demand = mass * (0.5 + (axis == "Z" ? 9.80665 : axis == "Y" ? 9.80665 * Math.sin(Math.PI / 12) : 0))
         + 200;
       if (available <= demand) throw "continuous thrust requirement failed for " + axis;

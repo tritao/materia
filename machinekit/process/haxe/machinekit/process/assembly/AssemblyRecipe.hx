@@ -195,7 +195,7 @@ class AssemblyRecipe {
     if (scope == null) return null;
     return switch scope {
       case Null: null;
-      case Text(s): cast s;
+      case Text(s): s;
       case _: throw "Fastening scope needs a string";
     };
   }

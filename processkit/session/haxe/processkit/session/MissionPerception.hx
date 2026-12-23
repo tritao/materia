@@ -384,10 +384,10 @@ class LookSkill implements Skill {
       && Int64.compare(colour.sourceTimestampNs, triggeredAtNs) >= 0) {
       var registered:Dynamic = perception.register(view, colour);
       if ((registered is PerceptionFailure)) {
-        fail(cast registered);
+        fail(cast(registered, PerceptionFailure));
         return lifecycle.status();
       }
-      var registration:MarkerRegistration = cast registered;
+      var registration = (cast registered:MarkerRegistration);
       var cameraTTarget = registration.cameraTTarget;
       if (view.purpose == "calibrate") {
         perception.addCalibrationView(view, link, registration);

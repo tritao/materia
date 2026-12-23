@@ -19,7 +19,7 @@ class VacuumValveFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<VacuumValveFacet> {
-    for (facet in component.facets()) if ((facet is VacuumValveFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is VacuumValveFacet)) return cast(facet, VacuumValveFacet);
     return null;
   }
 }

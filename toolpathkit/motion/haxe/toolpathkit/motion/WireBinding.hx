@@ -50,7 +50,7 @@ class WireBinding {
   public function installedSet(frame:WireFrame):WireSet {
     var q = [0.0, 0, 0, 0], base = kinematics.stationPoints(q), points:Array<Array<Float>>;
     if ((kinematics is WireSetKinematics)) {
-      var bundle:WireSetKinematics = cast kinematics;
+      var bundle = cast(kinematics, WireSetKinematics);
       if (bundle.base != bundle.wires[0])
         throw "Job wire order requires the commanded base first in the installed set";
       points = bundle.allStationPoints(q);

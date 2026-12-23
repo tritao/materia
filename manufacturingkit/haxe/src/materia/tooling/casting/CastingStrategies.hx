@@ -99,11 +99,11 @@ class CastingStrategies {
       if (ids.exists(id)) throw "Duplicate casting strategy rule: " + id;
       ids.set(id, true);
       result.push({
-        kind: cast kind,
-        opening: cast opening,
-        strategy: cast strategy,
+        kind: (cast kind: CastingFeatureKind),
+        opening: (cast opening: StrategyOpening),
+        strategy: (cast strategy: materia.tooling.casting.CastingSetup.CoreStrategy),
         priority: priority.toInt(),
-        preferredAxis: cast axis,
+        preferredAxis: (cast axis: WithdrawalAxis),
         useEPSAboveBoardThickness: limit
       });
     }

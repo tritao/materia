@@ -615,7 +615,8 @@ class AssemblyIntegrity {
     var first = flat.member(a), second = flat.member(b);
     if ((first is machinekit.motion.SealedScalePart)
       && (second is machinekit.motion.SealedScalePart)) {
-      var one:machinekit.motion.SealedScalePart = cast first, two:machinekit.motion.SealedScalePart = cast second;
+      var one = cast(first, machinekit.motion.SealedScalePart),
+        two = cast(second, machinekit.motion.SealedScalePart);
       return one.variant != two.variant;
     }
     return ((first is machinekit.motion.LinearRail)
@@ -947,7 +948,7 @@ class AssemblyIntegrity {
 
   function gear(id:String):Null<SpurGear> {
     var member = flat.member(id);
-    return (member is SpurGear) ? cast member : null;
+    return (member is SpurGear) ? cast(member, SpurGear) : null;
   }
 
   function checkRack(state:AssemblyState,

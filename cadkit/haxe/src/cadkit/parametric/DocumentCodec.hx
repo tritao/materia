@@ -170,7 +170,8 @@ class DocumentCodec {
         : JsonValue.Object(encodeElementReference(element.placementParent));
       var properties = JsonValue.List(encodeProperties(element.properties()));
       if (element.kind == "geometry") {
-        var geometry:Feature = cast element.output;
+        final geometry = element.output
+          ?? throw new ParametricError("geometry element has no output: " + element.id.value);
         encodedElements.push(JsonValue.Object(JsonObject.of([
           new JsonField("id", JsonValue.Text(element.id.value)),
           new JsonField("name", JsonValue.Text(element.name)),
@@ -181,7 +182,7 @@ class DocumentCodec {
           new JsonField("properties", properties)
         ])));
       } else if (element.kind == "instance") {
-        var instance:InstanceElement = cast element;
+        var instance = cast(element, InstanceElement);
         var overrides:Array<JsonValue> = [];
         for (name in instance.overrideNames()) overrides.push(JsonValue.Object(JsonObject.of([
           new JsonField("name", JsonValue.Text(name)),
@@ -198,7 +199,7 @@ class DocumentCodec {
           new JsonField("properties", properties)
         ])));
       } else if (element.kind == "level") {
-        var level:LevelElement = cast element;
+        var level = cast(element, LevelElement);
         encodedElements.push(JsonValue.Object(JsonObject.of([
           new JsonField("id", JsonValue.Text(element.id.value)),
           new JsonField("name", JsonValue.Text(element.name)),
@@ -212,7 +213,7 @@ class DocumentCodec {
           new JsonField("properties", properties)
         ])));
       } else if (element.kind == ElementKind.ReferencePlane) {
-        var datum:ReferencePlaneElement = cast element;
+        var datum = cast(element, ReferencePlaneElement);
         encodedElements.push(JsonValue.Object(JsonObject.of([
           new JsonField("id", JsonValue.Text(element.id.value)),
           new JsonField("name", JsonValue.Text(element.name)),
@@ -679,14 +680,14 @@ class DocumentCodec {
     var result:Array<JsonValue> = [];
     for (property in values) {
       var encoded:JsonValue = if ((property.value is PersistentReference)) {
-        var reference:PersistentReference = cast property.value;
+        var reference = cast(property.value, PersistentReference);
         JsonValue.Object(JsonObject.of([
           new JsonField("document", JsonValue.Text(reference.documentId)),
           new JsonField("targetType", JsonValue.Text(reference.targetType)),
           new JsonField("targetId", JsonValue.Text(reference.targetId))
         ]));
       } else if ((property.value is Placement)) {
-        JsonValue.Object(encodePlacement(cast property.value));
+        JsonValue.Object(encodePlacement(cast(property.value, Placement)));
       } else {
         toJsonValue(property.value);
       };

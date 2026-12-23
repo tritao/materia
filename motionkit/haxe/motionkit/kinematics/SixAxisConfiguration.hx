@@ -48,11 +48,11 @@ class SixAxisConfiguration {
 
   public function accepts(actual:Null<SixAxisConfiguration>):Bool {
     if (actual == null) return false;
-    var value:SixAxisConfiguration = cast actual;
+    var value = actual;
     if (shoulder != value.shoulder || elbow != value.elbow || wrist != value.wrist) return false;
-    if (turns == null) return true;
-    if (value.turns == null) return false;
-    var wanted:Array<Int> = cast turns, found:Array<Int> = cast value.turns;
+    var wanted = turns, found = value.turns;
+    if (wanted == null) return true;
+    if (found == null) return false;
     for (i in 0...6) if (wanted[i] != found[i]) return false;
     return true;
   }

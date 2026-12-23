@@ -107,7 +107,8 @@ class ContactRegistrationSequence {
   }
 
   function observePoint(measured:Vec3):Null<ContactProbeRequest> {
-    var active:ContactRegistrationStage = cast stage;
+    var active = stage;
+    if (active == null) throw "Contact registration has no active stage";
     contacts.push(new PlaneContact(active.normal, active.offset, measured));
     index++;
     if (index < active.probes.length) return active.probes[index];

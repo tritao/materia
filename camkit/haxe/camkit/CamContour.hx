@@ -69,7 +69,9 @@ class CamContour {
           var start = 0.0, sweep = 2.0 * Math.PI;
           if (entity.kind == "arc") {
             // The arc runs from its start point to its end point about the centre.
-            var from = solved.point(cast entity.second), to = solved.point(cast entity.third);
+            var startId = entity.second, endId = entity.third;
+            if (startId == null || endId == null) throw "CAM sketch arc is missing an endpoint";
+            var from = solved.point(startId), to = solved.point(endId);
             start = Math.atan2(from[1] - center[1], from[0] - center[0]);
             sweep = Math.atan2(to[1] - center[1], to[0] - center[0]) - start;
           }

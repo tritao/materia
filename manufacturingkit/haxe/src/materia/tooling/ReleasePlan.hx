@@ -5,7 +5,6 @@ import materia.casting.CastingInput.CastingInputs;
 import materia.tooling.ReleaseSystem;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.export.ToolingLoads;
-import materia.tooling.ReleaseSystem.ReleaseFilm;
 import materia.tooling.ReleaseSystem.ReleaseSystems;
 
 enum abstract ReleaseSubstrate(String) to String {
@@ -132,8 +131,8 @@ class ReleasePlans {
           if (coat < system.agent.coats) add(partId, WaitToRecoat, wet, coat, system.agent.recoatSeconds);
         }
         add(partId, CureAgent, wet, 0, system.agent.cureSeconds);
-        if (system.pva != null) {
-          var pva:ReleaseFilm = cast system.pva;
+        var pva = system.pva;
+        if (pva != null) {
           for (coat in 1...pva.coats + 1) {
             add(partId, ApplyPVA, wet, coat, null);
             add(partId, DryPVA, wet, coat, pva.drySeconds);
@@ -272,7 +271,7 @@ class ReleasePlans {
       prepareBeforePartIds: plan.prepareBeforePartIds,
       steps: [for (step in plan.steps) {
         id: step.id, partId: step.partId, action: (step.action: String), faceIds: step.faceIds,
-        coat: step.coat, seconds: step.seconds == null ? null : CastingInputs.record(cast step.seconds)
+        coat: step.coat, seconds: step.seconds == null ? null : CastingInputs.record(step.seconds)
       }]
     });
 }

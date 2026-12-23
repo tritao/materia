@@ -10,6 +10,6 @@ class BomJson {
     if (!obj.has("assembly") || obj.field("assembly") == Null || !obj.has("procurement")
       || obj.field("procurement") == Null)
       throw "Incomplete BOM document";
-    return cast cadkit.parametric.DocumentCodec.fromJson(parsed);
+    return (cast cadkit.parametric.DocumentCodec.fromJson(parsed):machinekit.bomschema.BomV1.Document);
   }
 }

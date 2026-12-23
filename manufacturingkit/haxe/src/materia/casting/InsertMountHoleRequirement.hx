@@ -83,7 +83,7 @@ class InsertMountHoleRequirements {
       for (value in CastingRecordCodec.jsonArray(row, "permittedRoutes")) {
         var text = value.asText();
         if (text == null) throw "Invalid permitted mounting-hole route: " + id;
-        var route:InsertHoleRoute = cast text;
+        var route = (cast text:InsertHoleRoute);
         if (route != InsertHoleRoute.BeforeCasting
           && route != InsertHoleRoute.TransferAfterCasting) throw "Unknown permitted mounting-hole route: " + id;
         if (routes.indexOf(route) >= 0) throw "Duplicate permitted mounting-hole route: " + id;

@@ -27,3 +27,6 @@ dependencyHxi = ["../runtime/bindings/robotkit-runtime.hxi"]
 includes = ["include", "../runtime/include"]
 excludeHeaders = ["../runtime/include/robotkit_runtime.h"]
 sourceLabel = "inference/bindings/robotkit_inference_import.h"
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

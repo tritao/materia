@@ -2,3 +2,6 @@ version = 1
 nullSafety = "strict"
 [package]
 name = "steelkit"
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

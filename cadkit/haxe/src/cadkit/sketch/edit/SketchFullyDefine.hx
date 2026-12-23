@@ -39,7 +39,8 @@ class SketchFullyDefine {
       if (!datumSet && current.freePoints.length > 0) {
         var datum = settings.datum != null
           && current.freePoints.indexOf(settings.datum) >= 0 ? settings.datum : current.freePoints[0];
-        step = tryOne(work, current, SketchConstraint.fixed(name(work, added, "fixed"), cast datum), dof);
+        if (datum != null)
+          step = tryOne(work, current, SketchConstraint.fixed(name(work, added, "fixed"), datum), dof);
         datumSet = true;
       }
       if (step == null)
@@ -184,7 +185,7 @@ private class Candidates {
     return [for (entity in work.viewEntities()) if (solved.freeEntities.indexOf(entity.id) >= 0) entity];
 
   function vector(line:SketchEntity):Array<Float> {
-    var a = solved.viewPoint(line.first), b = solved.viewPoint(cast line.second);
+    var a = solved.viewPoint(line.first), b = solved.viewPoint(line.second ?? throw "line missing end point");
     return [b[0] - a[0], b[1] - a[1]];
   }
 
@@ -248,9 +249,10 @@ private class Candidates {
   function radiiAndLengths():Void {
     for (entity in freeEntities()) {
       if (entity.kind == "line") {
+        final second = entity.second;
         var d = vector(entity), length = Math.sqrt(d[0] * d[0] + d[1] * d[1]);
-        if (length > 1e-9)
-          queue.push(SketchConstraint.distance(id("length"), entity.first, cast entity.second, round(length)));
+        if (second != null && length > 1e-9)
+          queue.push(SketchConstraint.distance(id("length"), entity.first, second, round(length)));
       } else {
         queue.push(SketchConstraint.radius(id("radius"), entity.id, round(solved.radius(entity.id))));
       }
@@ -259,18 +261,18 @@ private class Candidates {
 
   function pointDistances():Void {
     for (pointId in solved.freePoints) {
-      var ref = reference(pointId);
+      final ref = reference(pointId);
       if (ref == null)
         continue;
-      var a = solved.viewPoint(cast ref), b = solved.viewPoint(pointId);
+      var a = solved.viewPoint(ref), b = solved.viewPoint(pointId);
       var dx = b[0] - a[0], dy = b[1] - a[1];
       if (Math.abs(dx) > 1e-9)
-        queue.push(SketchConstraint.horizontalDistance(id("dx"), cast ref, pointId, round(dx)));
+        queue.push(SketchConstraint.horizontalDistance(id("dx"), ref, pointId, round(dx)));
       if (Math.abs(dy) > 1e-9)
-        queue.push(SketchConstraint.verticalDistance(id("dy"), cast ref, pointId, round(dy)));
+        queue.push(SketchConstraint.verticalDistance(id("dy"), ref, pointId, round(dy)));
       var d = Math.sqrt(dx * dx + dy * dy);
       if (d > 1e-9)
-        queue.push(SketchConstraint.distance(id("distance"), cast ref, pointId, round(d)));
+        queue.push(SketchConstraint.distance(id("distance"), ref, pointId, round(d)));
     }
   }
 

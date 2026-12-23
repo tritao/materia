@@ -246,13 +246,15 @@ class SketchSolver {
     layout.checkCancelled();
     var coordinates:Map<String, Array<Float>> = new Map();
     for (point in layout.sketch.points()) {
-      var i:Int = cast layout.pointIndex.get(point.id);
+      final i = layout.pointIndex.get(point.id);
+      if (i == null) throw layout.invalid("missing point: " + point.id, [point.id]);
       coordinates.set(point.id, [x[i], x[i + 1]]);
     }
     var radii:Map<String, Float> = new Map();
     for (entity in layout.sketch.entities())
       if (layout.radiusIndex.exists(entity.id)) {
-        var i:Int = cast layout.radiusIndex.get(entity.id);
+        final i = layout.radiusIndex.get(entity.id);
+        if (i == null) continue;
         radii.set(entity.id, x[i]);
       }
     // Free: what a part's constraints leave free, and every variable no constraint touches.
@@ -260,7 +262,8 @@ class SketchSolver {
     for (part in partition.parts) for (variable in part.variables) isFree[variable] = false;
     for (variable in free) isFree[variable] = true;
     var freePoints = [for (point in layout.sketch.points()) {
-      var i:Int = cast layout.pointIndex.get(point.id);
+      final i = layout.pointIndex.get(point.id);
+      if (i == null) throw layout.invalid("missing point: " + point.id, [point.id]);
       if (isFree[i] || isFree[i + 1]) point.id;
     }];
     var freeEntities:Array<String> = [];
@@ -292,7 +295,8 @@ class SketchSolver {
     var coordinates:Map<String, Array<Float>> = new Map();
     var failedPoints:Array<String> = [], failedEntities:Array<String> = [];
     for (point in layout.sketch.points()) {
-      var i:Int = cast layout.pointIndex.get(point.id);
+      final i = layout.pointIndex.get(point.id);
+      if (i == null) throw layout.invalid("missing point: " + point.id, [point.id]);
       coordinates.set(point.id, [x[i], x[i + 1]]);
       if (failedParts.indexOf(partition.partOf(i)) >= 0 || failedParts.indexOf(partition.partOf(i + 1)) >= 0)
         failedPoints.push(point.id);

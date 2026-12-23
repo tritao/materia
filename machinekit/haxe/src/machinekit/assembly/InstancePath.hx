@@ -7,7 +7,7 @@ abstract InstancePath(String) to String {
   public static function of(path:String):InstancePath {
     if (path == null || path.length == 0) throw "Instance path needs a name";
     for (part in path.split("/")) segment(part);
-    return cast path;
+    return (cast path:InstancePath);
   }
 
   public static function segment(name:String):String {

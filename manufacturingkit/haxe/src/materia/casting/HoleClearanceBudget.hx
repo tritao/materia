@@ -138,7 +138,8 @@ class HoleClearanceBudgets {
       - budget.boltDiameterMm) / 2 - I.require(budget.machiningErrorMm) - I.require(budget.requiredMarginMm);
     var before:Null<Float> = null;
     if (missing.length == 0) {
-      var available:Float = cast transfer;
+      if (transfer == null) throw "Missing clearance transfer value";
+      var available:Float = transfer;
       before = available - I.require(budget.placementOffsetMm)
         - 2 * budget.distanceFromDatumMm * Math.sin(I.require(budget.placementAngleRad) / 2)
         - I.require(budget.assemblyAdjustmentMm) - I.require(budget.cureBowMm) - I.require(budget.pitchAccumulationMm);

@@ -42,7 +42,7 @@ class FlexsplineHobberBaseReport {
     var unsupported =
       body.finishedCavities().filter(cavity -> !materia.casting.CastingCavities.supportsBoxes(cavity));
     var cells = unsupported.length == 0 ? body.materialBoxes() : null;
-    var rows:Array<Dynamic> = cast oldRaw.cells;
+    var rows = (cast oldRaw.cells:Array<Dynamic>);
     var oldCells:Array<Box3> = [for (row in rows) {
       x: R.number(row, "x"), y: R.number(row, "y"), z: R.number(row, "z"), width: R.number(row, "width"),
       depth: R.number(row,
@@ -123,8 +123,8 @@ class FlexsplineHobberBaseReport {
       var ov = beam(a, a, oldMoving * 9.80665, e * oldI), ot = beam(180, a, oldMoving * 9.80665, e * oldI);
       var oldError = [(121 * ov[1] - 233 * ot[1]) * 1000, (ov[0] - ot[0]) * 1000];
       var newError:Null<Array<Float>> = null;
-      if (newI != null) {
-        var sectionI:Float = cast newI;
+      var sectionI = newI;
+      if (sectionI != null) {
         var nv = beam(a, a, moving * 9.80665, e * sectionI, span),
           nt = beam(180,
             a,

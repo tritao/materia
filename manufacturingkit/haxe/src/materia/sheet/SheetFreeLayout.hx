@@ -10,12 +10,14 @@ import std.text.StringBuilder;
 /** Independent polygon validation for version-2 free-form layouts; no nesting heuristic is trusted here. */
 class SheetFreeLayout {
   public static function placements(plan:SheetCutPlan):Array<SheetShapePlacement> {
-    if (plan.schemaVersion != 2 || plan.freePlacements == null) throw "Not a free-form layout";
-    return cast plan.freePlacements;
+    var placements = plan.freePlacements;
+    if (plan.schemaVersion != 2 || placements == null) throw "Not a free-form layout";
+    return placements;
   }
   public static function remnants(plan:SheetCutPlan):Array<SheetRemnant> {
-    if (plan.schemaVersion != 2 || plan.remnants == null) throw "Missing free-form remnants";
-    return cast plan.remnants;
+    var remnants = plan.remnants;
+    if (plan.schemaVersion != 2 || remnants == null) throw "Missing free-form remnants";
+    return remnants;
   }
   public static function checkData(plan:SheetCutPlan):Void {
     if (plan.schemaVersion != 2 || plan.id == null || plan.id.trim() == ""
@@ -173,7 +175,8 @@ class SheetFreeLayout {
         if (count + 1 > req.quantity) throw "Free-form sheet overproduces a requirement";
         partAreaMm2 += SheetPolygon.materialArea(p.loops);
       }
-      var gap:Float = cast plan.nestGap;
+      var gap = plan.nestGap;
+      if (gap == null) throw "Missing nest gap";
       var spacing = plan.kerf + gap;
       for (i in 0...placed.length) for (j in i + 1...placed.length) if (!SheetPolygon.separated(placed[i].loops,
         placed[j].loops,

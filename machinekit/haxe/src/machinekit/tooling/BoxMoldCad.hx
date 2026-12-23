@@ -141,7 +141,7 @@ class BoxMoldCad {
     var fixture = p.fixtures[0], t = p.document.recipe.panel.measuredThickness;
     for (fixing in fixture.fixings) {
       var hole = materia.tooling.casting.InsertFixturePlanner.holes(i).filter(h -> h.id == fixing.sourceHoleId)[0];
-      var thread:materia.casting.InsertHole.InsertThread = cast hole.thread;
+      var thread:materia.casting.InsertHole.InsertThread = (cast hole.thread:materia.casting.InsertHole.InsertThread);
       ToolingHardwareCad.fixtureScrew(a,
         fixing.hardwareId,
         hole,

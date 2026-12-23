@@ -63,7 +63,7 @@ class CastingFeatureCodec {
         var o = CastingRecordCodec.requireObject(oValue, "casting feature opening");
         CastingRecordCodec.jsonFields(o, ["kind", "target"]);
         openings.push({
-          kind: cast CastingRecordCodec.jsonString(o, "kind"),
+          kind: (cast CastingRecordCodec.jsonString(o, "kind"): CastingOpeningKind),
           target: CastingRecordCodec.jsonString(o, "target")
         });
       }
@@ -71,12 +71,12 @@ class CastingFeatureCodec {
       for (value in CastingRecordCodec.jsonArray(row, "adjustable")) {
         var text = value.asText();
         if (text == null) throw "Invalid adjustable dimension";
-        adjustable.push(cast text);
+        adjustable.push((cast text:CastingDimension));
       }
       var solid = CastingRecordCodec.jsonField(g, "solid");
       copy.push({
         id: CastingRecordCodec.jsonString(row, "id"),
-        kind: cast CastingRecordCodec.jsonString(row, "kind"),
+        kind: (cast CastingRecordCodec.jsonString(row, "kind"): CastingFeatureKind),
         geometry: {
           solid: CastingFeature.CastingGeometrySolids.snapshot(solid == null ? JsonValue.Null : solid),
           pose: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(g, "pose"))

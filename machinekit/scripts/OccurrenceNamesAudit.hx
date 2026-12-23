@@ -29,7 +29,7 @@ class OccurrenceNamesAudit {
         continue;
       }
       check(name, machine, failures);
-      if (name == "flexspline-hobber") hobber = cast machine;
+      if (name == "flexspline-hobber") hobber = cast(machine, machinekit.assembly.MachineAssembly);
     }
     check("rke92-vise", new machinekit.milling.Rke92Vise(), failures);
     check("zpp96-workholding", new machinekit.milling.ZppWorkholding(), failures);

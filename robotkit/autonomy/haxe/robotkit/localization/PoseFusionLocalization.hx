@@ -40,8 +40,8 @@ class PoseFusionLocalization implements Localization {
   }
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
-    latestOdometry = odometry.update(snapshot);
-    var odom:LocalizationState = cast latestOdometry;
+    var odom = odometry.update(snapshot);
+    latestOdometry = odom;
     ensureReferenceFromOdometry(odom.referenceFrame);
     ageCorrectionCovariance(odom);
     return publish(odom);
@@ -51,8 +51,8 @@ class PoseFusionLocalization implements Localization {
   public function fuse(observation:LocalizationState):LocalizationState {
     if (observation == null || observation.quality
       == LocalizationQuality.Invalid) throw "Pose fusion requires a valid external localization observation";
-    if (latestOdometry == null) throw "Pose fusion requires an odometry update before an external observation";
-    var odom:LocalizationState = cast latestOdometry;
+    var odom = latestOdometry;
+    if (odom == null) throw "Pose fusion requires an odometry update before an external observation";
     if (odom.bodyFrame
       != bodyFrame) throw 'Odometry body frame "${odom.bodyFrame}" does not match fusion body frame "$bodyFrame"';
 
@@ -107,11 +107,11 @@ class PoseFusionLocalization implements Localization {
       0.0,
       summedCovariance.yawYaw);
 
-    if (referenceFromOdometry == null) {
+    var prior = referenceFromOdometry;
+    if (prior == null) {
       referenceFromOdometry = measuredCorrection;
       correctionCovariance = measurementCovariance;
     } else {
-      var prior:Pose2 = cast referenceFromOdometry;
       var fusedX = fuseAxis(prior.x, correctionCovariance.xx, measuredCorrection.x, measurementCovariance.xx);
       var fusedY = fuseAxis(prior.y, correctionCovariance.yy, measuredCorrection.y, measurementCovariance.yy);
       var yawMeasurement = prior.yaw + Pose2.wrapAngle(measuredCorrection.yaw - prior.yaw);
@@ -189,9 +189,10 @@ class PoseFusionLocalization implements Localization {
   }
 
   function ageCorrectionCovariance(odom:LocalizationState):Void {
+    var lastReceived = lastAbsoluteReceivedTimestampNs;
     if (!hasAbsoluteObservation
-      || lastAbsoluteReceivedTimestampNs == null || odom.receivedClockId != lastAbsoluteReceivedClockId) return;
-    var age = elapsedSeconds(odom.receivedTimestampNs, cast lastAbsoluteReceivedTimestampNs);
+      || lastReceived == null || odom.receivedClockId != lastAbsoluteReceivedClockId) return;
+    var age = elapsedSeconds(odom.receivedTimestampNs, lastReceived);
     var staleSeconds = Math.max(0.0, age - options.absoluteTimeoutSeconds);
     var newlyStaleSeconds = Math.max(0.0, staleSeconds - appliedStaleSeconds);
     if (newlyStaleSeconds > 0.0) {
@@ -207,10 +208,10 @@ class PoseFusionLocalization implements Localization {
   }
 
   function isAbsoluteFresh(odom:LocalizationState):Bool {
+    var lastReceived = lastAbsoluteReceivedTimestampNs;
     if (!hasAbsoluteObservation
-      || lastAbsoluteReceivedTimestampNs == null || odom.receivedClockId != lastAbsoluteReceivedClockId) return false;
-    return elapsedSeconds(odom.receivedTimestampNs,
-      cast lastAbsoluteReceivedTimestampNs) <= options.absoluteTimeoutSeconds;
+      || lastReceived == null || odom.receivedClockId != lastAbsoluteReceivedClockId) return false;
+    return elapsedSeconds(odom.receivedTimestampNs, lastReceived) <= options.absoluteTimeoutSeconds;
   }
 
   static function elapsedSeconds(later:Int64, earlier:Int64):Float {

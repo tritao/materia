@@ -159,7 +159,7 @@ class GantryLayout {
         [AxisBuilder.orient(layout.xBlockSpacing / 2, railY, first.z, [0.0, -1, 0], alongX)]);
       var plateWidth = Math.max(layout.xBlockSpacing + guide.blockLength + 30,
         layout.zRailSpacing + guide.blockWidth + 30);
-      var guideOffset:Float = layout.zGuideOffset == null ? 0 : cast layout.zGuideOffset;
+      var guideOffset:Float = layout.zGuideOffset == null ? 0 : layout.zGuideOffset;
       var lowerZ = beamZ + guideOffset;
       var upperZ = lowerZ + layout.zBlockSpacing;
       var bottom = Math.min(lowerZ - guide.blockLength / 2 - 30,
@@ -213,9 +213,9 @@ class GantryLayout {
         zWidth,
         columnLength,
         layout.movingThickness,
-        cast layout.zRibDepth,
-        cast layout.zRibWidth,
-        cast layout.zRibWall);
+        (cast layout.zRibDepth:Float),
+        (cast layout.zRibWidth:Float),
+        (cast layout.zRibWall:Float));
       gantry.attach("zCarriage",
         zPlate, AxisBuilder.orient(0, movingY, railBottom + columnLength / 2, [0.0, 0, 1], [0.0, -1, 0]), "railZ");
       gantry.attach("railZRight",

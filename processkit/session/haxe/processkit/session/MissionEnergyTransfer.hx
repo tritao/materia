@@ -124,9 +124,9 @@ class MissionEnergyTransfer {
    */
   public function begin(mission:SceneArtifactMission, stepIndex:Int, fail:String->Void):Bool {
     var mobile = project.mobileBase();
-    if (mobile == null || mobile.energy == null || mission.steps[stepIndex].kind != "weld") return false;
+    var energyProfile = mobile == null ? null : mobile.energy;
+    if (mobile == null || energyProfile == null || mission.steps[stepIndex].kind != "weld") return false;
     if (readyStep == stepIndex) return false;
-    var energyProfile:SceneArtifactMobileEnergy = cast mobile.energy;
     var state = localization.state();
     var planner = navigator;
     if (state == null || planner == null) {
@@ -155,13 +155,18 @@ class MissionEnergyTransfer {
     }
     var outboundWh = routeEnergyWh(outbound.length, state.pose.yaw, dockPose.yaw, mobile);
     var inboundWh = routeEnergyWh(inbound.length, dockPose.yaw, resumePose.yaw, mobile);
+    var weldStep = mission.steps[stepIndex].weld;
+    if (weldStep == null) {
+      fail('Energy reserve could not estimate seam $stepIndex: missing weld definition');
+      return true;
+    }
     var weldWh:Float;
-    try weldWh = weldEnergyWh(cast mission.steps[stepIndex].weld, energyProfile) catch (error:Exception) {
+    try weldWh = weldEnergyWh(weldStep, energyProfile) catch (error:Exception) {
       fail('Energy reserve could not estimate seam $stepIndex: ${error}');
       return true;
     }
     var reserveWh = Math.max(5.0, energyProfile.capacityWh * 0.03);
-    var voltageSupportWh = minimumVoltageSupportWh(cast mission.steps[stepIndex].weld, energyProfile);
+    var voltageSupportWh = minimumVoltageSupportWh(weldStep, energyProfile);
     targetWattHours = inboundWh + weldWh + outboundWh + reserveWh + voltageSupportWh;
     var beforeDockWh = outboundWh + targetWattHours;
     var remaining = power.batteryState();
@@ -238,8 +243,8 @@ class MissionEnergyTransfer {
         var mobile = project.mobileBase();
         if (mobile == null || mobile.energy == null) return abort("CAD charging dock lost its mobile energy profile");
         var state = power.batteryState();
-        chargeStartWattHours = state == null || state.remainingEnergyWattHours == null ? 0.0
-          : cast state.remainingEnergyWattHours;
+        var remainingEnergy = state == null ? null : state.remainingEnergyWattHours;
+        chargeStartWattHours = remainingEnergy == null ? 0.0 : remainingEnergy;
         stage = ChargingAtDock;
         power.requestCharging(true);
       } else finishReturn(snapshot, mission, stepIndex, abort);
@@ -253,8 +258,8 @@ class MissionEnergyTransfer {
       power.requestCharging(true);
       chargeSeconds += timestep;
       var state = power.batteryState();
-      var remaining:Float = state == null || state.remainingEnergyWattHours == null ? 0.0
-        : cast state.remainingEnergyWattHours;
+      var remainingEnergy = state == null ? null : state.remainingEnergyWattHours;
+      var remaining:Float = remainingEnergy == null ? 0.0 : remainingEnergy;
       if (remaining + 1e-6 >= targetWattHours) {
         chargedWattHours += Math.max(0.0, remaining - chargeStartWattHours);
         power.requestCharging(false);
@@ -348,14 +353,13 @@ class MissionEnergyTransfer {
   /** The contact registration that located weld step `weldStep`'s work, or null. */
   static function contactWorkFor(mission:SceneArtifactMission, weldStep:Int):Null<SceneContactWork> {
     if (weldStep < 0 || weldStep >= mission.steps.length || mission.steps[weldStep].kind != "weld") return null;
-    var weld:SceneArtifactWeld = cast mission.steps[weldStep].weld;
+    var weld = mission.steps[weldStep].weld;
+    if (weld == null) return null;
     var index = weldStep - 1;
     while (index >= 0) {
       var step = mission.steps[index];
-      if (step.kind == "findWork" && step.contactWork != null) {
-        var job:SceneContactWork = cast step.contactWork;
-        if (job.frame == weld.frame) return job;
-      }
+      var job = step.contactWork;
+      if (step.kind == "findWork" && job != null && job.frame == weld.frame) return job;
       index--;
     }
     return null;
@@ -400,9 +404,8 @@ class MissionEnergyTransfer {
   /** Conservative energy for a full CAD seam, its passes, pauses and arm load envelope. */
   function weldEnergyWh(weld:SceneArtifactWeld, energy:SceneArtifactMobileEnergy):Float {
     var torches = [for (tool in ownTools) if (tool.kind == "torch") tool];
-    if (torches.length != 1 || torches[0].torch == null)
-      throw "Energy reservation needs the CAD torch process profile";
-    var torch:SceneArtifactTorch = cast torches[0].torch;
+    var torch = torches.length == 1 ? torches[0].torch : null;
+    if (torch == null) throw "Energy reservation needs the CAD torch process profile";
     var arc = new WeldArcModel({
       maxCurrentA: torch.maxCurrentA,
       efficiency: torch.efficiency,
@@ -438,7 +441,10 @@ class MissionEnergyTransfer {
   /** Keep enough open-circuit voltage after the seam and return reserve to survive its peak load. */
   function minimumVoltageSupportWh(weld:SceneArtifactWeld, energy:SceneArtifactMobileEnergy):Float {
     var torch:Null<SceneArtifactTorch> = null;
-    for (tool in ownTools) if (tool.kind == "torch" && tool.torch != null) torch = cast tool.torch;
+    for (tool in ownTools) {
+      var candidate = tool.torch;
+      if (tool.kind == "torch" && candidate != null) torch = candidate;
+    }
     if (torch == null) throw "Voltage reserve needs the CAD torch process profile";
     var arc = new WeldArcModel({
       maxCurrentA: torch.maxCurrentA,
@@ -479,7 +485,7 @@ class MissionEnergyTransfer {
   }
 
   function routeEnergyWh(distance:Float, startYaw:Float, endYaw:Float, mobile:SceneArtifactMobileBase):Float {
-    var energy:SceneArtifactMobileEnergy = cast mobile.energy;
+    var energy = mobile.energy;
     if (energy == null) return 0.0;
     var driveMechanicalWatts = maximumJointPower(true, mobile);
     var driveBusWatts = driveMechanicalWatts

@@ -117,18 +117,18 @@ class DocumentHxdProjection {
     final feature = entry.editableFeature;
     switch entry.kind {
       case "block":
-        final blockFeature:BlockFeature = cast feature;
+        final blockFeature = cast(feature, BlockFeature);
         blockFeature.x.set(requireLength(evaluator, prefix + ".x", mmPerUnit));
         blockFeature.y.set(requireLength(evaluator, prefix + ".y", mmPerUnit));
         blockFeature.z.set(requireLength(evaluator, prefix + ".z", mmPerUnit));
       case "sketch":
-        final sketchFeature:SketchFeature = cast feature;
+        final sketchFeature = cast(feature, SketchFeature);
         sketchFeature.width.set(requireLength(evaluator, prefix + ".width", mmPerUnit));
         sketchFeature.height.set(requireLength(evaluator, prefix + ".height", mmPerUnit));
         final radiusParam = sketchFeature.radius;
         if (radiusParam != null) radiusParam.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
       case "cylinder":
-        final cylFeature:CylinderAlongFeature = cast feature;
+        final cylFeature = cast(feature, CylinderAlongFeature);
         cylFeature.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
         cylFeature.from.set(requireLength(evaluator, prefix + ".from", mmPerUnit));
         cylFeature.to.set(requireLength(evaluator, prefix + ".to", mmPerUnit));
@@ -137,13 +137,13 @@ class DocumentHxdProjection {
           ExtrudeFeature).amount;
         if (amt != null) amt.set(requireLength(evaluator, prefix + ".amount", mmPerUnit));
       case "revolve":
-        final revFeature:RevolveFeature = cast feature;
+        final revFeature = cast(feature, RevolveFeature);
         revFeature.angle.set(requireAngle(evaluator, prefix + ".angle"));
         revFeature.originX.set(requireLength(evaluator, prefix + ".origin_x", mmPerUnit));
         revFeature.originY.set(requireLength(evaluator, prefix + ".origin_y", mmPerUnit));
         revFeature.originZ.set(requireLength(evaluator, prefix + ".origin_z", mmPerUnit));
       case "hole":
-        final holeFeature:HoleFeature = cast feature;
+        final holeFeature = cast(feature, HoleFeature);
         holeFeature.x.set(requireLength(evaluator, prefix + ".x", mmPerUnit));
         holeFeature.y.set(requireLength(evaluator, prefix + ".y", mmPerUnit));
         holeFeature.diameter.set(requireLength(evaluator, prefix + ".diameter", mmPerUnit));
@@ -152,10 +152,10 @@ class DocumentHxdProjection {
         holeFeature.recessDepth.set(requireLength(evaluator, prefix + ".recess_depth", mmPerUnit));
         holeFeature.includedAngle.set(requireAngle(evaluator, prefix + ".included_angle"));
       case "fillet":
-        final filletFeature:FilletFeature = cast feature;
+        final filletFeature = cast(feature, FilletFeature);
         filletFeature.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
       case "chamfer":
-        final chamferFeature:ChamferFeature = cast feature;
+        final chamferFeature = cast(feature, ChamferFeature);
         chamferFeature.distance.set(requireLength(evaluator, prefix + ".distance", mmPerUnit));
       default:
     }

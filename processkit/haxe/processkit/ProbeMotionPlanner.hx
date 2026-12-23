@@ -325,7 +325,7 @@ class ProbeMotionPlanner {
   function continuationCorridor(start:Array<Float>, direction:Vec3, distance:Float):Null<Array<Array<Float>>> {
     var from = arm.tcpPose(start), q = start.copy(), traveled = 0.0;
     var analytic:Null<motionkit.robot.EaikKinematics> = (inverse is motionkit.robot.EaikKinematics)
-      ? cast inverse : null;
+      ? cast(inverse, motionkit.robot.EaikKinematics) : null;
     var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
     function closest(target:Transform3, seed:Array<Float>):Null<Array<Float>> {
       var analyticSolver = analytic;

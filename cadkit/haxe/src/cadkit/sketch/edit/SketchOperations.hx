@@ -72,28 +72,33 @@ class SketchOperations {
     }
     var ends = endsOf(entity);
     var first = ends[0], last = ends[1];
-    if (lower == null && upper == null)
+    final low = lower;
+    final high = upper;
+    if (low == null && high == null)
       return editor.apply("Trim", function(d:ConstrainedSketch):Void deleteEntity(d, target.id));
-    if (lower == null) {
-      var cut:Cut = cast upper;
+    if (low == null && high != null) {
+      final cut = high;
       return editor.apply("Trim", function(d:ConstrainedSketch):Void {
         var p = onCurve(new SketchDraftWriter(d), cut);
         d.replaceEntity(withEnds(entity, p, last));
         dropIfUnused(d, first);
       });
     }
-    if (upper == null) {
-      var cut:Cut = cast lower;
+    if (high == null && low != null) {
+      final cut = low;
       return editor.apply("Trim", function(d:ConstrainedSketch):Void {
         var p = onCurve(new SketchDraftWriter(d), cut);
         d.replaceEntity(withEnds(entity, first, p));
         dropIfUnused(d, last);
       });
     }
-    var low:Cut = cast lower, high:Cut = cast upper;
+    if (low == null || high == null)
+      return editor.apply("Trim", function(d:ConstrainedSketch):Void deleteEntity(d, target.id));
+    final cutLow = low;
+    final cutHigh = high;
     return editor.apply("Trim", function(d:ConstrainedSketch):Void {
       var w = new SketchDraftWriter(d);
-      var pLow = onCurve(w, low), pHigh = onCurve(w, high);
+      var pLow = onCurve(w, cutLow), pHigh = onCurve(w, cutHigh);
       d.replaceEntity(withEnds(entity, first, pLow));
       var second = withEnds(entity, pHigh, last);
       var id = w.fresh(entity.kind);
@@ -112,25 +117,27 @@ class SketchOperations {
       return SketchActionResult.failure("the sketch has no solution to split");
     var draft = editor.peek();
     var found = curveAt(draft, solved, x, y, pixel);
-    if (found == null)
+    final target = found;
+    if (target == null)
       return SketchActionResult.failure("click on a line or arc to split");
-    var target:Found = cast found;
     var maybeEntity = entityOf(draft, target.id);
     if (maybeEntity == null || maybeEntity.kind == "circle" || maybeEntity.kind == "ellipse"
       || maybeEntity.kind == "ellipseArc" || maybeEntity.kind == "spline")
       return SketchActionResult.failure(maybeEntity == null
         ? "click on a line or arc to split" : "only a line or an arc can be split");
     var entity:SketchEntity = maybeEntity;
-    var first:String = entity.kind == "line" ? entity.first : cast entity.second;
-    var last:String = entity.kind == "line" ? cast entity.second : cast entity.third;
+    var first:String = entity.kind == "line" ? entity.first : entity.second ?? throw "arc missing start point";
+    var last:String = (entity.kind == "line" ? entity.second : entity.third) ?? throw "entity missing end point";
+    final hitX = target.x;
+    final hitY = target.y;
     for (id in [first, last]) {
       var end = solved.viewPoint(id);
-      if (Math.abs(end[0] - target.x) + Math.abs(end[1] - target.y) < 1e-9)
+      if (Math.abs(end[0] - hitX) + Math.abs(end[1] - hitY) < 1e-9)
         return SketchActionResult.failure("split inside the curve, away from its endpoints");
     }
     return editor.apply("Split", function(d:ConstrainedSketch):Void {
       var w = new SketchDraftWriter(d);
-      var middle = w.point(target.x, target.y);
+      var middle = w.point(hitX, hitY);
       d.replaceEntity(withEnds(entity, first, middle));
       var id = w.fresh(entity.kind);
       d.addEntity(renamed(withEnds(entity, middle, last), id));
@@ -157,8 +164,8 @@ class SketchOperations {
     for (entity in draft.viewEntities()) {
       if (entity.kind == "circle" || entity.kind == "ellipse" || entity.kind == "ellipseArc" || entity.kind == "spline")
         continue;
-      var first:String = entity.kind == "line" ? entity.first : cast entity.second;
-      var last:String = entity.kind == "line" ? cast entity.second : cast entity.third;
+      var first:String = entity.kind == "line" ? entity.first : entity.second ?? throw "arc missing start point";
+      var last:String = (entity.kind == "line" ? entity.second : entity.third) ?? throw "entity missing end point";
       for (side in [0, 1]) {
         var at = solved.viewPoint(side == 0 ? first : last);
         var distance = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
@@ -166,12 +173,12 @@ class SketchOperations {
           best = new EndPick(entity, side == 1, distance);
       }
     }
-    if (best == null)
+    final pick = best;
+    if (pick == null)
       return SketchActionResult.failure("click near the end of a line or arc to extend it");
-    var pick:EndPick = cast best;
     var entity = pick.entity;
-    var first:String = entity.kind == "line" ? entity.first : cast entity.second;
-    var last:String = entity.kind == "line" ? cast entity.second : cast entity.third;
+    var first:String = entity.kind == "line" ? entity.first : entity.second ?? throw "arc missing start point";
+    var last:String = (entity.kind == "line" ? entity.second : entity.third) ?? throw "entity missing end point";
     var endId = pick.atEnd ? last : first, otherId = pick.atEnd ? first : last;
     var end = solved.viewPoint(endId), other = solved.viewPoint(otherId);
     // The curve the entity would follow, and what it meets beyond its end.
@@ -217,12 +224,14 @@ class SketchOperations {
         }
       }
     }
-    if (chosen == null)
+    final cut = chosen;
+    if (cut == null)
       return SketchActionResult.failure("nothing in the way to extend to");
-    var cut:Cut = cast chosen;
+    final targetCut:Cut = cut;
+    final atEnd = pick.atEnd;
     return editor.apply("Extend", function(d:ConstrainedSketch):Void {
-      var p = onCurve(new SketchDraftWriter(d), cut);
-      d.replaceEntity(pick.atEnd ? withEnds(entity, first, p) : withEnds(entity, p, last));
+      var p = onCurve(new SketchDraftWriter(d), targetCut);
+      d.replaceEntity(atEnd ? withEnds(entity, first, p) : withEnds(entity, p, last));
       dropIfUnused(d, endId);
     });
   }
@@ -261,9 +270,7 @@ class SketchOperations {
         cornerId = point.id;
       }
     }
-    if (cornerId == null)
-      return SketchActionResult.failure("click on a corner to " + name);
-    var pid:String = cast cornerId;
+    final pid:String = cornerId ?? throw "click on a corner";
     var lines:Array<SketchEntity> = [];
     for (entity in draft.viewEntities())
       if (entity.pointIds().indexOf(pid) >= 0)
@@ -272,7 +279,8 @@ class SketchOperations {
       return SketchActionResult.failure("a " + name + " needs a corner where exactly two lines meet");
     var first = lines[0], second = lines[1];
     var p = solved.viewPoint(pid);
-    var farOf = function(line:SketchEntity):String return line.first == pid ? cast line.second : line.first;
+    var farOf = function(line:SketchEntity):String return line.first == pid
+      ? (line.second ?? throw "line missing end point") : line.first;
     var a = solved.viewPoint(farOf(first)), b = solved.viewPoint(farOf(second));
     var length1 = Math.sqrt((a[0] - p[0]) * (a[0] - p[0]) + (a[1] - p[1]) * (a[1] - p[1]));
     var length2 = Math.sqrt((b[0] - p[0]) * (b[0] - p[0]) + (b[1] - p[1]) * (b[1] - p[1]));
@@ -295,9 +303,11 @@ class SketchOperations {
     return editor.apply(straight ? "Chamfer" : "Fillet", function(d:ConstrainedSketch):Void {
       var w = new SketchDraftWriter(d);
       var p1 = w.point(t1[0], t1[1]), p2 = w.point(t2[0], t2[1]);
-      d.replaceEntity(first.first == pid ? SketchEntity.line(first.id, p1, cast first.second, first.construction)
+      d.replaceEntity(first.first == pid ? SketchEntity.line(first.id, p1,
+        first.second ?? throw "line missing end point", first.construction)
         : SketchEntity.line(first.id, first.first, p1, first.construction));
-      d.replaceEntity(second.first == pid ? SketchEntity.line(second.id, p2, cast second.second, second.construction)
+      d.replaceEntity(second.first == pid ? SketchEntity.line(second.id, p2,
+        second.second ?? throw "line missing end point", second.construction)
         : SketchEntity.line(second.id, second.first, p2, second.construction));
       if (straight) {
         w.line(p1, p2);
@@ -549,7 +559,8 @@ class SketchOperations {
   /** The same kind of entity with different end points (a line's two, an arc's start and end about the same centre). */
   private static function withEnds(entity:SketchEntity, first:String, last:String):SketchEntity
     return entity.kind == "line" ? SketchEntity.line(entity.id, first, last, entity.construction)
-      : entity.kind == "ellipseArc" ? SketchEntity.ellipseArc(entity.id, entity.first, cast entity.second,
+      : entity.kind == "ellipseArc" ? SketchEntity.ellipseArc(entity.id, entity.first,
+      entity.second ?? throw "ellipse arc missing major point",
       entity.radius, first, last, entity.clockwise, entity.construction)
       : SketchEntity.arc(entity.id, entity.first, first, last, entity.clockwise, entity.construction);
 
@@ -560,13 +571,14 @@ class SketchOperations {
 
   /** The start and end point ids of a line, arc or elliptic arc. */
   private static function endsOf(entity:SketchEntity):Array<String>
-    return entity.kind == "line" ? [entity.first, cast entity.second] : entity.kind == "ellipseArc" ? [
-      cast entity.third,
-      cast entity.fourth
-    ] : [
-      cast entity.second,
-      cast entity.third
-    ];
+    return entity.kind == "line" ? [entity.first, entity.second ?? throw "line missing end point"] : entity.kind
+      == "ellipseArc" ? [
+        entity.third ?? throw "ellipse arc missing start point",
+        entity.fourth ?? throw "ellipse arc missing end point"
+      ] : [
+        entity.second ?? throw "arc missing start point",
+        entity.third ?? throw "arc missing end point"
+      ];
 
   /** Removes an entity, and what only it used: the constraints that name it and the points no other entity or constraint needs. */
   public static function deleteEntity(draft:ConstrainedSketch, id:String):Void {

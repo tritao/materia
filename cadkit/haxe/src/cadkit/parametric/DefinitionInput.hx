@@ -72,7 +72,7 @@ class DefinitionInput implements Observable {
   public function normalize(value:Dynamic, ?sourceUnit:String):Dynamic {
     if (isNumeric()) {
       if (!(value is Int) && !(value is Float)) throw new ParametricError("numeric input requires a number: " + name);
-      return UnitConversion.toCanonical(cast value, kind, sourceUnit == null ? unit : sourceUnit);
+      return UnitConversion.toCanonical((cast value:Float), kind, sourceUnit == null ? unit : sourceUnit);
     }
     if (sourceUnit != null && sourceUnit != unit) throw new ParametricError("unit is not valid for input: " + name);
     switch kind {

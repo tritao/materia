@@ -95,7 +95,7 @@ class SketchEditor implements std.Disposable {
     var fix = issue.fix;
     if (fix == null)
       return SketchActionResult.failure("that problem has no fix");
-    var constraint:SketchConstraint = cast fix;
+    var constraint:SketchConstraint = fix;
     return apply("Close gap", function(draft:ConstrainedSketch):Void draft.addConstraint(constraint));
   }
 
@@ -342,9 +342,10 @@ class SketchEditor implements std.Disposable {
     for (constraint in current().viewConstraints())
       if (constraint.id == id)
         found = constraint;
-    if (found == null || found.reference || !SketchConstraint.isDimension(found.kind))
+    final matched = found;
+    if (matched == null || matched.reference || !SketchConstraint.isDimension(matched.kind))
       return false;
-    var constraint:SketchConstraint = cast found;
+    var constraint:SketchConstraint = matched;
     editingDimension = id;
     dimensionError = "";
     var value = constraint.value;
@@ -367,7 +368,12 @@ class SketchEditor implements std.Disposable {
       return true;
     }
     if (key == "Enter") {
-      var result = SketchDimensions.setValue(this, cast editingDimension, dimensionText, hud.resolve);
+      final dimId = editingDimension;
+      if (dimId == null) {
+        endDimensionEdit();
+        return true;
+      }
+      var result = SketchDimensions.setValue(this, dimId, dimensionText, hud.resolve);
       if (result.ok)
         endDimensionEdit();
       else
@@ -431,10 +437,11 @@ class SketchEditor implements std.Disposable {
         pastes = 0;
         return true;
       case "paste":
-        if (clipboard == null)
+        final clip = clipboard;
+        if (clip == null)
           return false;
         final offset = pasteStep * (pastes + 1);
-        if (!SketchTransforms.paste(this, cast clipboard, offset, offset).ok) return false;
+        if (!SketchTransforms.paste(this, clip, offset, offset).ok) return false;
         pastes++;
         return true;
       default:

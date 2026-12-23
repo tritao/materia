@@ -157,7 +157,7 @@ class EndEffectorControls {
     for (member in configuration.components()) for (facet in member.component.facets()) {
       var name = '$prefix/${member.id}';
       if ((facet is GripFacet)) {
-        var grip:GripFacet = cast facet;
+        var grip = cast(facet, GripFacet);
         if (grip.openPort == grip.closePort) throw "Ambiguous gripper runtime ports";
         requireInlet(configuration, member.id, grip.openPort, [PortKind.Pneumatic, PortKind.Signal]);
         requireInlet(configuration, member.id, grip.closePort, [PortKind.Pneumatic, PortKind.Signal]);
@@ -187,26 +187,26 @@ class EndEffectorControls {
           fingerPadTorsionalFrictionMm: grip.fingerPadTorsionalFrictionMm
         });
       } else if ((facet is machinekit.pneumatic.VacuumActuatorFacet)) {
-        var actuator:machinekit.pneumatic.VacuumActuatorFacet = cast facet;
+        var actuator = cast(facet, machinekit.pneumatic.VacuumActuatorFacet);
         if (hasExplicitVacuumValve) continue;
         if (hasVacuum) throw "Ambiguous vacuum runtime ports";
         requireInlet(configuration, member.id, actuator.inletPort, [PortKind.Pneumatic, PortKind.Signal]);
         controls.push(Vacuum('$name.enable', member.id, actuator.inletPort));
         hasVacuum = true;
       } else if ((facet is machinekit.pneumatic.VacuumValveFacet)) {
-        var valve:machinekit.pneumatic.VacuumValveFacet = cast facet;
+        var valve = cast(facet, machinekit.pneumatic.VacuumValveFacet);
         if (hasVacuum) throw "Ambiguous vacuum runtime ports";
         requireInlet(configuration, member.id, valve.controlPort, [PortKind.Signal]);
         controls.push(Vacuum('$name.enable', member.id, valve.controlPort));
         hasVacuum = true;
       } else if ((facet is ChangerLockFacet)) {
-        var lock:ChangerLockFacet = cast facet;
+        var lock = cast(facet, ChangerLockFacet);
         if (hasLock) throw "Ambiguous changer-lock runtime ports";
         requireInlet(configuration, member.id, lock.inletPort, [PortKind.Pneumatic]);
         controls.push(Lock('$name.lock', member.id, lock.inletPort));
         hasLock = true;
       } else if ((facet is machinekit.pneumatic.VacuumPressureSensorFacet)) {
-        var sensor:machinekit.pneumatic.VacuumPressureSensorFacet = cast facet;
+        var sensor = cast(facet, machinekit.pneumatic.VacuumPressureSensorFacet);
         if (sensorId != null) throw "Ambiguous vacuum pressure sensors";
         requireInlet(configuration, member.id, sensor.vacuumPort, [PortKind.Vacuum]);
         var signal = member.component.port(sensor.signalPort);
@@ -214,10 +214,10 @@ class EndEffectorControls {
           || signal.kind != PortKind.Signal) throw 'Pressure sensor "$name" needs a signal supply';
         sensorId = '$name.${sensor.signalPort}';
       } else if ((facet is machinekit.pneumatic.SuctionFacet)) {
-        var suction:machinekit.pneumatic.SuctionFacet = cast facet;
+        var suction = cast(facet, machinekit.pneumatic.SuctionFacet);
         suctions.push({member: member.id, connector: suction.contactConnector});
       } else if ((facet is machinekit.screwdriving.ScrewdriverFacet)) {
-        var driver:machinekit.screwdriving.ScrewdriverFacet = cast facet;
+        var driver = cast(facet, machinekit.screwdriving.ScrewdriverFacet);
         requireInlet(configuration, member.id, driver.controlPort, [PortKind.Signal]);
         if (drivers.length > 0) throw "Ambiguous screwdriver runtime ports";
         var bitMembers = [for (candidate in configuration.components()) if (candidate.component
@@ -250,7 +250,7 @@ class EndEffectorControls {
           springRate: driver.springRate
         });
       } else if ((facet is machinekit.welding.ArcTorchFacet)) {
-        var torch:machinekit.welding.ArcTorchFacet = cast facet;
+        var torch = cast(facet, machinekit.welding.ArcTorchFacet);
         requireInlet(configuration, member.id, torch.controlPort, [PortKind.Signal]);
         if (arcs.length > 0) throw "Ambiguous arc torch runtime ports";
         controls.push(Arc('$name.arc', member.id, torch.controlPort));

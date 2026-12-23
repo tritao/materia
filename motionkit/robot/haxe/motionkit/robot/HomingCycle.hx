@@ -163,9 +163,10 @@ class HomingCycle implements HomingProcedure {
           var all = true;
           for (i in 0...axis.switches.length) {
             var signal = signalFor(axis.switches[i].id, observation);
-            var baseline:Int = -1, count:Int = -1;
-            if (approachEdges[i] != null) baseline = cast approachEdges[i];
-            if (signal.closingEdges != null) count = cast signal.closingEdges;
+            var baselineValue = approachEdges[i];
+            var countValue = signal.closingEdges;
+            var baseline:Int = baselineValue == null ? -1 : baselineValue;
+            var count:Int = countValue == null ? -1 : countValue;
             if (count >= 0 && baseline >= 0 && count < baseline) throw "Homing edge counter reset during approach";
             var freshEdge = signal.capturesEdges && baseline >= 0 && count > baseline;
             if ((signal.active || freshEdge) && captures[i] == null) {
@@ -247,7 +248,7 @@ class HomingCycle implements HomingProcedure {
 
   function controlsReady():Bool {
     if (sides == null || !(sides is robotkit.runtime.HomingControlReadiness)) return true;
-    var asynchronous:robotkit.runtime.HomingControlReadiness = cast sides;
+    var asynchronous = cast(sides, robotkit.runtime.HomingControlReadiness);
     return asynchronous.controlsReady();
   }
 
@@ -278,7 +279,7 @@ class HomingCycle implements HomingProcedure {
   function releaseSides():Void {
     if (sides == null) return;
     if ((sides is robotkit.runtime.HomingCancellation)) {
-      var cancellation:robotkit.runtime.HomingCancellation = cast sides;
+      var cancellation = cast(sides, robotkit.runtime.HomingCancellation);
       cancellation.cancelSquaring();
     } else sides.endSquaring();
   }

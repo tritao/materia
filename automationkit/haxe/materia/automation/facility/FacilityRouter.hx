@@ -37,13 +37,13 @@ class FacilityRouter {
       for (stationId in remaining) {
         var candidate = travelTimes.exists(stationId) ? travelTimes.get(stationId) : 1.0e300;
         if (candidate < currentTime || (candidate == currentTime && current != null && std.Comparison.compare(stationId,
-          cast current) < 0)) {
+          current) < 0)) {
           current = stationId;
           currentTime = candidate;
         }
       }
       if (current == null || currentTime >= 1.0e300) break;
-      var currentId:String = cast current;
+      var currentId:String = current;
       remaining.remove(currentId);
       if (currentId == toStationId) break;
 
@@ -62,7 +62,7 @@ class FacilityRouter {
           reversed = true;
         }
         if (nextStationId == null) continue;
-        var nextId:String = cast nextStationId;
+        var nextId:String = nextStationId;
         if (remaining.indexOf(nextId) < 0) continue;
         var candidateTime = currentTime + lane.centerline.length / effectiveSpeed(lane, laneSpeedLimits);
         var oldTime = travelTimes.exists(nextId) ? travelTimes.get(nextId) : 1.0e300;
@@ -80,9 +80,8 @@ class FacilityRouter {
     while (stationId != fromStationId) {
       var leg:Null<FacilityRouteLeg> = previous.get(stationId);
       if (leg == null) throw "Facility route predecessor chain is incomplete";
-      var value:FacilityRouteLeg = cast leg;
-      legs.push(value);
-      stationId = value.fromStationId;
+      legs.push(leg);
+      stationId = leg.fromStationId;
     }
     legs.reverse();
     var poses:Array<Pose2> = [];

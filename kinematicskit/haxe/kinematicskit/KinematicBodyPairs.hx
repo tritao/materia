@@ -61,7 +61,7 @@ class KinematicBodyPairs {
     var pairs:Array<BodyPair> = [];
     for (a in 0...count) for (b in a + 1...count) {
       var kind = relation[a * count + b];
-      if (kind >= 0) pairs.push(new BodyPair(a, b, cast kind));
+      if (kind >= 0) pairs.push(new BodyPair(a, b, (cast kind:BodyPairRelation)));
     }
     return pairs;
   }

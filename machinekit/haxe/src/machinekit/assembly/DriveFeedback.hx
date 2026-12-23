@@ -52,7 +52,7 @@ class DriveFeedback {
     }
     var member = flat.member(contact.part);
     if (!(member is machinekit.motion.SwitchPart)) throw 'Part "${contact.part}" is not a switch';
-    var source:machinekit.motion.SwitchPart = cast member;
+    var source = cast(member, machinekit.motion.SwitchPart);
     var connector = source.tripConnector();
     var hysteresis = source.switchHysteresis();
     var repeatability = source.switchRepeatability();

@@ -726,7 +726,7 @@ class MachineAssemblyCodec {
 
   static function sameLabels(a:Null<Array<String>>, b:Null<Array<String>>):Bool {
     if (a == null || b == null) return a == null && b == null;
-    return Same.strings(cast a, cast b);
+    return Same.strings(a, b);
   }
 
   /**

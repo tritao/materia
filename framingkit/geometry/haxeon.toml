@@ -6,3 +6,6 @@ name = "framingkit.geometry"
 [dependencies]
 "framingkit" = { path = ".." }
 "cadkit" = { path = "../../cadkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

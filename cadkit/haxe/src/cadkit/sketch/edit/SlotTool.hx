@@ -21,28 +21,29 @@ class SlotTool implements SketchHudTool {
 
   /** The snap with the locked length (second centre) or width (the edge point) applied. */
   private function locked(snap:SketchSnap):SketchSnap {
-    if (clicks.length == 1 && lockedLength != null) {
+    final along = lockedLength;
+    if (clicks.length == 1 && along != null) {
       var dx = snap.x - clicks[0].x, dy = snap.y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
-      var along:Float = cast lockedLength;
       return length < 1e-12 ? new SketchSnap("free", clicks[0].x + along, clicks[0].y)
         : new SketchSnap("free", clicks[0].x + dx / length * along, clicks[0].y + dy / length * along);
     }
-    if (clicks.length == 2 && lockedWidth != null) {
+    final width = lockedWidth;
+    if (clicks.length == 2 && width != null) {
       var ax = clicks[1].x - clicks[0].x, ay = clicks[1].y - clicks[0].y, length = Math.sqrt(ax * ax + ay * ay);
       if (length < 1e-12)
         return snap;
       var side = ((snap.x - clicks[0].x) * ay - (snap.y - clicks[0].y) * ax) >= 0 ? 1.0 : -1.0;
-      var half:Float = cast lockedWidth;
-      half /= 2;
+      var half = width / 2;
       return new SketchSnap("free", clicks[0].x - ay / length * half * side, clicks[0].y + ax / length * half * side);
     }
     return snap;
   }
 
   public function hudFields(editor:SketchEditor):Array<HudField> {
-    if (current == null)
+    final currentSnap = current;
+    if (currentSnap == null)
       return [];
-    var now = locked(cast current);
+    var now = locked(currentSnap);
     if (clicks.length == 1)
       return [new HudField("length", "Length", ParameterKind.Length, distance(clicks[0], now), lockedLength != null)];
     if (clicks.length == 2)
@@ -68,9 +69,10 @@ class SlotTool implements SketchHudTool {
 
   /** Acts as the next click at the cursor: the second centre, then the width. */
   public function commitFromHud(editor:SketchEditor):Bool {
-    if (current == null || clicks.length < 1)
+    final currentSnap = current;
+    if (currentSnap == null || clicks.length < 1)
       return false;
-    var snap = locked(cast current);
+    var snap = locked(currentSnap);
     if (clicks.length == 1 && distance(clicks[0], snap) < 1e-9)
       return false;
     push(editor, snap);
@@ -121,9 +123,9 @@ class SlotTool implements SketchHudTool {
   public function preview():SketchPreview {
     var result = new SketchPreview();
     result.snap = current;
-    if (current == null)
+    final now = current;
+    if (now == null)
       return result;
-    var now:SketchSnap = cast current;
     result.hint = now.hint();
     for (guide in now.guides)
       result.guides.push(guide);
@@ -177,10 +179,12 @@ class SlotTool implements SketchHudTool {
       w.tangent(top, nearArc);
       w.tangent(bottom, nearArc);
       w.equal(farArc, nearArc);
-      if (lengthLock != null)
-        w.distance(centerA, centerB, cast lengthLock);
-      if (widthLock != null)
-        w.add(cadkit.sketch.SketchConstraint.diameter(w.fresh("diameter"), farArc, cast widthLock));
+      final lockedLen = lengthLock;
+      if (lockedLen != null)
+        w.distance(centerA, centerB, lockedLen);
+      final lockedW = widthLock;
+      if (lockedW != null)
+        w.add(cadkit.sketch.SketchConstraint.diameter(w.fresh("diameter"), farArc, lockedW));
     });
     editor.selection.clear();
   }

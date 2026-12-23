@@ -101,7 +101,7 @@ class HobberTrayProposalPreview {
     recipeAssembly.group("Floor tray");
     recipeAssembly.addComponent("socket", socket);
     var recreated = machinekit.assembly.MachineAssembly.decode(recipeAssembly.encode());
-    var recreatedSocket:machinekit.structural.CastInsert = cast recreated.components()[0].component;
+    var recreatedSocket = cast(recreated.components()[0].component, machinekit.structural.CastInsert);
     if (recreatedSocket.insertSpec().holes[0].threadDepth != 6
       || recreatedSocket.insertSpec().holes[0].depth != 25) throw "Socket recipe lost dimensions";
     for (i in 0...points.length) {

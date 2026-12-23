@@ -140,7 +140,9 @@ class MissionWelding {
     };
     runner = makeRunner();
     makeTracked = (weld) -> {
-      var trackingSensor:String = cast weld.trackingSensor;
+      var trackingSensor = weld.trackingSensor;
+      if (trackingSensor == null) throw "Tracked welding requires a tracking sensor";
+      final activeTrackingSensor = trackingSensor;
       if (wheels == null) throw "Tracked welding requires wheel localization";
       if (robot.sensorFrames.get(trackingSensor) == null) throw 'The robot has no tracking sensor "$trackingSensor"';
       var sensors = [
@@ -152,7 +154,8 @@ class MissionWelding {
       if (sensors.length != 1 || assembly == null || placed == null)
         throw "Tracked welding requires its CAD optical mount";
       var configured = sensors[0];
-      var calibration:SceneArtifactLaser = cast configured.laser;
+      var calibration = configured.laser;
+      if (calibration == null) throw "Tracked welding requires laser calibration";
       var metres = project.assemblyUnitMetres();
       var torchWorld = AssemblyFrames.compose(placed.worldPose(tool.contact.occurrence),
         AssemblyRobot.connectorFrame(assembly, tool.contact));
@@ -176,7 +179,7 @@ class MissionWelding {
           if (host == null) throw "Tracked welding has no laser source";
           var estimate = rootEstimate(robot.robot.snapshot());
           if (estimate == null) throw "Tracked welding has no synchronized wheel estimate";
-          return host.latestObservation(trackingSensor, WeldingPlanRunner.FRAME, estimate);
+          return host.latestObservation(activeTrackingSensor, WeldingPlanRunner.FRAME, estimate);
         },
           () -> robot.runtime.pollEvents(),
           channels,
@@ -293,19 +296,25 @@ class MissionWelding {
       pass:SceneArtifactWeldPass,
       ?configuration:SixAxisConfiguration):Skill {
     releaseTracked();
-    if (requiresRegistration(weld) && wheels == null) throw "Registered welding has no wheel pose estimate";
+    var activeWheels = wheels;
+    if (requiresRegistration(weld) && activeWheels == null) throw "Registered welding has no wheel pose estimate";
     if (weld.trackingSensor != null) {
+      if (activeWheels == null) throw "Tracked welding requires wheel localization";
       var activeTracked = makeTracked(weld);
       activeTracked.configuration = configuration;
       tracked = activeTracked;
       runner = activeTracked;
-      return new WeldSeam(activeTracked, cast wheels, () -> plan(weld, pass), sensor);
+      return new WeldSeam(activeTracked, activeWheels, () -> plan(weld, pass), sensor);
     }
     var planned = makeRunner();
     planned.configuration = configuration;
     runner = planned;
-    return new WeldSeam(planned, requiresRegistration(weld) ? cast wheels : localization, () -> plan(weld, pass),
-      sensor);
+    var locator:Localization = localization;
+    if (requiresRegistration(weld)) {
+      if (activeWheels == null) throw "Registered welding has no wheel pose estimate";
+      locator = activeWheels;
+    }
+    return new WeldSeam(planned, locator, () -> plan(weld, pass), sensor);
   }
 
   /** Plans the stow from measured joints against the live work and deposited bead geometry. */
@@ -344,7 +353,7 @@ class MissionWelding {
       return '${Math.round(activeTracked.planningSeconds * 100) / 100} s, tracked ${activeTracked.phaseName()} '
         + '${activeTracked.runIndex}/${activeTracked.runCount}, ${activeTracked.planningIkSolves} IK solves';
     if (!(runner is WeldingPlanRunner)) return "";
-    var active:WeldingPlanRunner = cast runner;
+    var active = cast(runner, WeldingPlanRunner);
     var plan = active.lastPlan();
     if (plan == null) return "";
     if (plan.selected)

@@ -37,9 +37,8 @@ class MobileBase {
     if (robot == null || blueprint == null) throw "Robot blueprint has no mobile-base configuration";
     var configuration:Null<RobotRuntimeConfiguration> = blueprint.configuration;
     if (configuration == null) throw "Robot blueprint has no mobile-base configuration";
-    var maybeConfig:Null<RobotRuntimeMobileConfiguration> = configuration.mobileBase;
-    if (maybeConfig == null) throw "Robot blueprint has no mobile-base configuration";
-    var config:RobotRuntimeMobileConfiguration = cast maybeConfig;
+    var config:Null<RobotRuntimeMobileConfiguration> = configuration.mobileBase;
+    if (config == null) throw "Robot blueprint has no mobile-base configuration";
     var drive:DriveModel = switch config.drive {
       case RobotRuntimeDriveConfiguration.Differential(leftIndex,
         leftName,
@@ -66,8 +65,9 @@ class MobileBase {
         for (index in 0...wheelIndices.length) requireJoint(robot, wheelIndices[index], wheelNames[index]);
         new HolonomicDrive(wheelIndices, wheelRadius, baseRadius);
     };
-    var footprint = config.footprintLength == null ? null : Footprint.rectangle(config.footprintLength,
-      cast config.footprintWidth);
+    var fpLength = config.footprintLength;
+    var fpWidth = config.footprintWidth;
+    var footprint = fpLength == null || fpWidth == null ? null : Footprint.rectangle(fpLength, fpWidth);
     var result = new MobileBase(robot,
       drive,
       new MotionLimits(config.maxLinearSpeed,
@@ -76,7 +76,7 @@ class MobileBase {
       config.maxAngularAcceleration),
       footprint);
     if ((drive is DifferentialDrive)) {
-      var differential:DifferentialDrive = cast drive;
+      var differential = cast(drive, DifferentialDrive);
       var left = blueprint.joints[differential.leftWheelJoint].maxRate;
       var right = blueprint.joints[differential.rightWheelJoint].maxRate;
       if (left != null || right != null) result.velocityEnvelope =
@@ -134,12 +134,12 @@ class MobileBase {
     if (safetyStopRequired) throw "MobileBase command rejected by an active safety stop";
     var bounded = motionLimits.constrain(twist, previousCommand, velocityEnvelope == null ? durationSeconds : null);
     bounded = driveModel.constrain(bounded);
-    if (velocityEnvelope != null) {
-      var allowed = velocityEnvelope.constrain(bounded.linear, bounded.angular);
+    var envelope = velocityEnvelope;
+    if (envelope != null) {
+      var allowed = envelope.constrain(bounded.linear, bounded.angular);
       bounded = new Twist2(allowed.linear, allowed.angular, bounded.lateral);
       if (durationSeconds != null) {
         bounded = motionLimits.constrain(bounded, previousCommand, durationSeconds);
-        var envelope:UnicycleEnvelope = cast velocityEnvelope;
         if (Math.abs(bounded.linear) + Math.abs(bounded.angular) * envelope.trackWidth / 2
           > envelope.groundSpeed + 1e-12) {
           // Independent acceleration clamps can leave the wheel envelope.

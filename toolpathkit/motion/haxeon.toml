@@ -20,3 +20,6 @@ simkit = { path = "../../simkit" }
 spatialkit = { path = "../../spatialkit" }
 stockkit = { path = "../../stockkit" }
 toolpathkit = { path = ".." }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

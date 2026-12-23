@@ -48,13 +48,13 @@ class MotionGuard {
     var selectedFootprint = footprint == null ? navigation.base.footprint : footprint;
     if (selectedFootprint == null) throw "MotionGuard requires a robot footprint";
     var chosenDeceleration = decelerationMetersPerSecondSquared
-      == null ? navigation.base.motionLimits.maxLinearAcceleration : cast decelerationMetersPerSecondSquared;
+      == null ? navigation.base.motionLimits.maxLinearAcceleration : decelerationMetersPerSecondSquared;
     if (!Math.isFinite(reactionTimeSeconds) || reactionTimeSeconds < 0.0
       || !Math.isFinite(chosenDeceleration) || chosenDeceleration <= 0.0 || !Math.isFinite(marginMeters)
       || marginMeters < 0.0 || !Math.isFinite(slowdownDistanceMeters) || slowdownDistanceMeters
       < 0.0) throw "MotionGuard requires finite nonnegative margins and positive braking limits";
     this.navigation = navigation;
-    this.footprint = cast selectedFootprint;
+    this.footprint = selectedFootprint;
     this.reactionTimeSeconds = reactionTimeSeconds;
     this.decelerationMetersPerSecondSquared = chosenDeceleration;
     this.marginMeters = marginMeters;
@@ -108,10 +108,9 @@ class MotionGuard {
     if (!attached) return desired;
     var currentObservations = observations;
     if (currentObservations == null) return block("Perception observation is unavailable");
-    var estimate:Null<LocalizationState> = navigation.localization.state();
-    if (estimate == null
-      || estimate.quality == LocalizationQuality.Invalid) return block("Localization is unavailable or invalid");
-    var localization:LocalizationState = cast estimate;
+    var localization:Null<LocalizationState> = navigation.localization.state();
+    if (localization == null
+      || localization.quality == LocalizationQuality.Invalid) return block("Localization is unavailable or invalid");
 
     var current = navigation.base.currentCommand();
     var direction = desired.linear < -1e-9 || (Math.abs(desired.linear) <= 1e-9 && current.linear < -1e-9) ? -1.0 : 1.0;

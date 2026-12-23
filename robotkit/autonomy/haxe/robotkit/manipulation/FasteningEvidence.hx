@@ -36,9 +36,12 @@ class FasteningEvidence {
   function get_failure():Null<String> return monitor.failure;
 
   public static function parseTorqueSource(value:String):FasteningTorqueSource {
-    if (["measured-spindle", "actuator", "process-model"].indexOf(value) < 0)
-      throw "Fastening evidence needs an explicit qualified torque source";
-    return cast value;
+    return switch value {
+      case "measured-spindle": MeasuredSpindle;
+      case "actuator": Actuator;
+      case "process-model": ProcessModel;
+      case _: throw "Fastening evidence needs an explicit qualified torque source";
+    };
   }
 
   public function new(policy:FasteningPolicy,

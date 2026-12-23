@@ -37,15 +37,15 @@ class GantrySupports {
   public static function mountBounds(member:MachineComponent, pose:AssemblyFrame):GantryBox {
     var min:Array<Float>, max:Array<Float>;
     if ((member is GantryExtrusion)) {
-      var extrusion:GantryExtrusion = cast member;
+      var extrusion = cast(member, GantryExtrusion);
       min = [-extrusion.profile.size / 2, -extrusion.profile.height / 2, 0.0];
       max = [extrusion.profile.size / 2, extrusion.profile.height / 2, extrusion.length];
     } else if ((member is GantryPlate)) {
-      var plate:GantryPlate = cast member;
+      var plate = cast(member, GantryPlate);
       min = [-plate.width / 2, -plate.depth / 2, 0.0];
       max = [plate.width / 2, plate.depth / 2, plate.height];
     } else if ((member is NemaStepper)) {
-      var motor:NemaStepper = cast member;
+      var motor = cast(member, NemaStepper);
       min = [-motor.variant.bodyFace / 2, -motor.variant.bodyFace / 2, -motor.bodyLength];
       max = [motor.variant.bodyFace / 2, motor.variant.bodyFace / 2, motor.variant.shaftLength];
     } else {
@@ -268,7 +268,7 @@ class GantrySupports {
       radiusY:Float,
       height:Float,
       z:Float):String {
-    var carrier:GantryPlate = cast gantry.component(parent);
+    var carrier = cast(gantry.component(parent), GantryPlate);
     var pose = gantry.zeroPose(parent);
     var dx = point[0] - pose.x, dy = point[1] - pose.y;
     var gapX = Math.abs(dx) - carrier.width / 2 - radiusX;

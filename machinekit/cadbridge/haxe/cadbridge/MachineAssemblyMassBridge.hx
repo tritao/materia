@@ -1,6 +1,5 @@
 package cadbridge;
 
-import cadkit.InertiaTensor;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
@@ -45,7 +44,8 @@ class MachineAssemblyMassBridge {
   public static function applyToLink(assembly:MachineAssembly, link:Link, ?state:AssemblyState):Void {
     if (link == null) throw "Robot link is required";
     var properties = complete(assembly, state, true);
-    var tensor:InertiaTensor = cast properties.inertia;
+    var tensor = properties.inertia;
+    if (tensor == null) throw "Missing inertia tensor";
     link.mass = properties.mass;
     link.centerOfMass = [
       LengthUnit.mmToMetres(properties.centreOfMass.x),

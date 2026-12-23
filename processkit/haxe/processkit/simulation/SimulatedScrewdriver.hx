@@ -366,7 +366,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
    */
   public function prepareCarriage():Void {
     var setup = selected;
-    var axialOwner:Null<Void->Bool> = setup == null ? null : cast setup.armOwnsAxialMotion;
+    var axialOwner = setup == null ? null : setup.armOwnsAxialMotion;
     var armOwnsAxialMotion = axialOwner != null && axialOwner();
     var held = suctionScrew();
     // Once the thread start holds the screw (anchored), the bit no longer carries it.
@@ -539,9 +539,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
 
   static function requiredPositive(value:Null<Float>, diagnostic:String):Float {
     if (value == null) throw diagnostic;
-    var checked:Float = cast value;
-    if (!Math.isFinite(checked) || checked <= 0) throw diagnostic;
-    return checked;
+    if (!Math.isFinite(value) || value <= 0) throw diagnostic;
+    return value;
   }
   public function afterSimulationStep(timestamp:Int64):Void {
     var previous = lastTime;
@@ -626,7 +625,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     lastStart = start;
     var setup = selected, process = model;
     var state = setup == null ? null : setup.work();
-    var axialOwner:Null<Void->Bool> = setup == null ? null : cast setup.armOwnsAxialMotion;
+    var axialOwner = setup == null ? null : setup.armOwnsAxialMotion;
     var armOwnsAxialMotion = axialOwner != null && axialOwner();
     if (state != null && (state.hole == null || state.hole.length != 3 || state.direction == null
       || state.direction.length != 3 || state.engagementPoint == null

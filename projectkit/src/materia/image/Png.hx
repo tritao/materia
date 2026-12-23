@@ -62,16 +62,17 @@ class Png {
   }
 
   static function crc(bytes:Bytes, start:Int, length:Int):Int {
-    if (crcTable == null) {
-      var table:Array<Int> = [];
+    var table = crcTable;
+    if (table == null) {
+      var built:Array<Int> = [];
       for (n in 0...256) {
         var c = n;
         for (_ in 0...8) c = (c & 1) != 0 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
-        table.push(c);
+        built.push(c);
       }
-      crcTable = table;
+      crcTable = built;
+      table = built;
     }
-    var table:Array<Int> = cast crcTable;
     var c = 0xFFFFFFFF;
     for (index in start...start + length) c = table[(c ^ bytes.get(index)) & 0xff] ^ (c >>> 8);
     return c ^ 0xFFFFFFFF;

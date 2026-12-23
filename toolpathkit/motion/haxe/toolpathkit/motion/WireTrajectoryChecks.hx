@@ -20,10 +20,10 @@ class WireTrajectoryChecks {
 
   public static function installedWires(binding:WireBinding):Array<WireKinematics> {
     if ((binding.kinematics is WireSetKinematics)) {
-      var set:WireSetKinematics = cast binding.kinematics;
+      var set = cast(binding.kinematics, WireSetKinematics);
       return set.wires.copy();
     }
-    if ((binding.kinematics is WireKinematics)) return [cast binding.kinematics];
+    if ((binding.kinematics is WireKinematics)) return [cast(binding.kinematics, WireKinematics)];
     throw "Compiled spring certification needs installed wire guide geometry";
   }
 

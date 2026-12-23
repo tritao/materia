@@ -140,9 +140,9 @@ class GravityTorques {
     torquesInto(q, tauBuffer, payloads);
     if (result.length != q.length) result.resize(q.length);
     for (i in 0...q.length) result[i] = 0.0;
-    var sameDriven = cachedDriven != null && cachedDriven.length == driven.length;
-    if (sameDriven) {
-      var prev:Array<Int> = cast cachedDriven;
+    var prev = cachedDriven;
+    var sameDriven = prev != null && prev.length == driven.length;
+    if (sameDriven && prev != null) {
       for (i in 0...driven.length) if (prev[i] != driven[i]) {
         sameDriven = false;
         break;

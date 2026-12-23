@@ -155,11 +155,11 @@ class GeometricPath implements MotionPath {
 
   static function distanceToPrimitive(primitive:PathPrimitive, point:PathPoint):Float {
     if ((primitive is LineSegment)) {
-      var line:LineSegment = cast primitive;
+      var line = cast(primitive, LineSegment);
       return segmentDistance(point, line.start, line.end);
     }
     if ((primitive is ArcSegment)) {
-      var arc:ArcSegment = cast primitive;
+      var arc = cast(primitive, ArcSegment);
       var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
       var delta = angle - arc.startAngle;
       if (arc.sweepAngle >= 0.0) {
@@ -175,7 +175,7 @@ class GeometricPath implements MotionPath {
         - at.x) * (point.x - at.x) + (point.y - at.y) * (point.y - at.y) + (point.z - at.z) * (point.z - at.z));
     }
     if ((primitive is CircularSegment)) {
-      var circular:CircularSegment = cast primitive;
+      var circular = cast(primitive, CircularSegment);
       return circular.distanceTo(point);
     }
     throw "Unsupported authored path primitive";

@@ -48,8 +48,9 @@ class SketchAnnotations {
         return dimensionBetween(constraint, p, q, offset, solved, centre, mx, my);
       case "lineDistance":
         var p = point(solved, first), line = second == null ? null : entities.get(second);
-        if (p == null || line == null || line.second == null) return null;
-        var a = point(solved, line.first), b = point(solved, cast line.second);
+        final lineSecond = line == null ? null : line.second;
+        if (p == null || line == null || lineSecond == null) return null;
+        var a = point(solved, line.first), b = point(solved, lineSecond);
         if (a == null || b == null) return null;
         var dx = b[0] - a[0], dy = b[1] - a[1], length = Math.sqrt(dx * dx + dy * dy);
         if (length < 1e-12) return null;
@@ -85,10 +86,12 @@ class SketchAnnotations {
         return angleDimension(constraint, entities, solved, offset, mx, my);
       case "arcLength":
         var arc = entities.get(first);
-        if (arc == null || arc.third == null) return null;
+        final arcSecond = arc == null ? null : arc.second;
+        final arcThird = arc == null ? null : arc.third;
+        if (arc == null || arcSecond == null || arcThird == null) return null;
         var arcCentre = point(solved, arc.first),
-          start = point(solved, cast arc.second),
-          end = point(solved, cast arc.third);
+          start = point(solved, arcSecond),
+          end = point(solved, arcThird);
         if (arcCentre == null || start == null || end == null) return null;
         var r = solved.radius(first);
         var mid = Math.atan2(start[1] - arcCentre[1], start[0] - arcCentre[0]);
@@ -172,7 +175,8 @@ class SketchAnnotations {
     var a = point(solved, entity.first);
     if (a == null) return null;
     if (entity.kind == "line") {
-      var b = point(solved, cast entity.second);
+      final second = entity.second;
+      var b = second == null ? null : point(solved, second);
       return b == null ? a : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     }
     var r = entity.kind == "circle" || entity.kind == "arc" ? solved.radius(id) : 0.0;
@@ -249,11 +253,13 @@ class SketchAnnotations {
       offset:Float, mx:Float, my:Float):Null<AnnotationLayout> {
     var second = constraint.second;
     var one = entities.get(constraint.first), two = second == null ? null : entities.get(second);
-    if (one == null || two == null || one.second == null || two.second == null) return null;
+    final oneSecond = one == null ? null : one.second;
+    final twoSecond = two == null ? null : two.second;
+    if (one == null || two == null || oneSecond == null || twoSecond == null) return null;
     var a0 = point(solved, one.first),
-      a1 = point(solved, cast one.second),
+      a1 = point(solved, oneSecond),
       b0 = point(solved, two.first),
-      b1 = point(solved, cast two.second);
+      b1 = point(solved, twoSecond);
     if (a0 == null || a1 == null || b0 == null || b1 == null) return null;
     var d1x = a1[0] - a0[0], d1y = a1[1] - a0[1], d2x = b1[0] - b0[0], d2y = b1[1] - b0[1];
     // The corner: where the two infinite lines cross, or the lines' midpoints' mean when they are parallel.

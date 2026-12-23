@@ -65,7 +65,7 @@ class PanelMountFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<PanelMountFacet> {
-    for (facet in component.facets()) if ((facet is PanelMountFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is PanelMountFacet)) return cast(facet, PanelMountFacet);
     return null;
   }
 }

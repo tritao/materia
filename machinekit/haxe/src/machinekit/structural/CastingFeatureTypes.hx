@@ -160,7 +160,7 @@ private class BodyCodec extends CastingCodec {
   override public function type():String return "casting-body";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var body:CastingBodyFeature = cast feature;
+    var body = cast(feature, CastingBodyFeature);
     return JsonObject.of([
       new JsonField("envelope", JsonValue.List([for (p in body.envelope) JsonValue.Object(JsonObject.of([
         new JsonField("id", JsonValue.Text(p.id)),
@@ -202,7 +202,7 @@ private class CavityCodec extends CastingCodec {
   override public function type():String return "casting-cavity";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var cavity:CastingCavityFeature = cast feature;
+    var cavity = cast(feature, CastingCavityFeature);
     return JsonObject.of([
       new JsonField("body", JsonValue.Integer(Int64.ofInt(context.featureId(cavity.body)))),
       new JsonField("feature", JsonValue.Text(cavity.featureId))

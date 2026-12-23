@@ -171,8 +171,7 @@ class TrafficManager {
     }
     var resources:Null<Array<String>> = routeResourcesByRobot.get(robotId);
     if (resources != null) {
-      var values:Array<String> = cast resources;
-      for (resource in values) clearOwner(resource, robotId);
+      for (resource in resources) clearOwner(resource, robotId);
     }
     routeResourcesByRobot.remove(robotId);
     routeSignatureByRobot.remove(robotId);
@@ -183,8 +182,7 @@ class TrafficManager {
   public function releaseRobot(robotId:String):Void {
     var routeResources:Null<Array<String>> = routeResourcesByRobot.get(robotId);
     if (routeResources != null) {
-      var values:Array<String> = cast routeResources;
-      for (resource in values) clearOwner(resource, robotId);
+      for (resource in routeResources) clearOwner(resource, robotId);
     }
     routeResourcesByRobot.remove(robotId);
     routeSignatureByRobot.remove(robotId);

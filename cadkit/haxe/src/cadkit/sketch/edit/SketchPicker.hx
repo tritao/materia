@@ -85,16 +85,17 @@ class SketchPicker {
     var ends = new Map<String, Array<String>>();
     var endsOf = new Map<String, Array<String>>();
     for (entity in sketch.entities()) {
-      var points = entity.kind == "line" ? [entity.first, cast entity.second] : entity.kind == "arc" ? [
-        cast entity.second,
-        cast entity.third
-      ] : entity.kind == "ellipseArc" ? [
-        cast entity.third,
-        cast entity.fourth
-      ] : entity.kind == "spline" ? [
-        entity.first,
-        cast entity.second
-      ] : [];
+      var points = entity.kind == "line" ? [entity.first, entity.second ?? throw "line missing end point"] : entity.kind
+        == "arc" ? [
+          entity.second ?? throw "arc missing start point",
+          entity.third ?? throw "arc missing end point"
+        ] : entity.kind == "ellipseArc" ? [
+          entity.third ?? throw "ellipse arc missing start point",
+          entity.fourth ?? throw "ellipse arc missing end point"
+        ] : entity.kind == "spline" ? [
+          entity.first,
+          entity.second ?? throw "spline missing end point"
+        ] : [];
       endsOf.set(entity.id, [for (point in points) root(parent, point)]);
       for (point in points) {
         var key = root(parent, point);

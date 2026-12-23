@@ -37,7 +37,7 @@ class ExtrusionFrameSettings {
   public static function read(document:Document, legacy:Bool = false):Null<ExtrusionFrameBuilder> {
     for (element in document.allElements()) {
       var property = element.property(KEY);
-      if (property != null) return decode(cast property.value);
+      if (property != null) return decode((cast property.value:String));
     }
     if (!legacy) return null;
     // Earlier rectangular-frame artifacts have stable occurrence names, but no settings object.
@@ -45,8 +45,8 @@ class ExtrusionFrameSettings {
     var instances = 0;
     for (element in document.allElements()) if (element.kind == "instance") {
       instances++;
-      var part = MachineKitRecipes.component(cast element);
-      if ((part is ExtrusionMember)) members.set(element.name, cast part);
+      var part = MachineKitRecipes.component(cast(element, cadkit.parametric.InstanceElement));
+      if ((part is ExtrusionMember)) members.set(element.name, cast(part, ExtrusionMember));
     }
     if (instances != 100 || !members.exists("post-0-0") || !members.exists("rail-0-0-0")
       || !members.exists("rail-0-1-0")) return null;

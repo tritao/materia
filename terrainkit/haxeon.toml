@@ -7,3 +7,6 @@ name = "terrainkit"
 
 [dependencies]
 "geokit" = { path = "../geokit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -20,7 +20,8 @@ class GantrySection {
       size = extrusion.size;
       height = extrusion.height;
     } else {
-      var section:RectTube = cast tube;
+      var section = tube;
+      if (section == null) throw "Select one structural section";
       size = section.width;
       height = section.height;
     }
@@ -28,7 +29,8 @@ class GantrySection {
   public function member(length:Float):MachineComponent {
     var profile = extrusion;
     if (profile != null) return new GantryExtrusion(profile, length);
-    var section:RectTube = cast tube;
+    var section = tube;
+    if (section == null) throw "Select one structural section";
     return new RectTubeMember(section.width, section.height, section.wall, length);
   }
 }

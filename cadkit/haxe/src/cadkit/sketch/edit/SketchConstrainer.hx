@@ -36,7 +36,7 @@ class SketchConstrainer {
     for (id in editor.selection.entities()) {
       var found = entityNamed(sketch, id);
       if (found != null)
-        entities.push(cast found);
+        entities.push(found);
     }
     var solved = editor.solution();
     if (points.length == 0 && entities.length == 0)
@@ -54,7 +54,7 @@ class SketchConstrainer {
         if (lines.length == 0 || solved == null)
           return SketchActionResult.failure("select lines to make level or upright");
         for (line in lines) {
-          var a = solved.point(line.first), b = solved.point(cast line.second);
+          var a = solved.point(line.first), b = solved.point(line.second ?? throw "line missing end point");
           plan.push(new ConstraintPlan(Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? "horizontal" : "vertical",
             line.id, null, null));
         }
@@ -130,7 +130,7 @@ class SketchConstrainer {
   }
 
   private static function make(id:String, item:ConstraintPlan):SketchConstraint {
-    var second:String = cast item.second, third:String = cast item.third;
+    final second = item.second ?? "", third = item.third ?? "";
     return switch item.kind {
       case "fixed": SketchConstraint.fixed(id, item.first);
       case "coincident": SketchConstraint.coincident(id, item.first, second);

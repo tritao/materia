@@ -63,8 +63,8 @@ class LineTool implements SketchHudTool {
       awake = null;
       // Starting on the end of a line or arc: a tangent arc can leave from there, and level/parallel/perpendicular are relative to it.
       lastEntity = null;
-      if (snap.pointId != null) {
-        var started:String = cast snap.pointId;
+      final started = snap.pointId;
+      if (started != null) {
         lastEntity = entityEndingAt(editor, started);
       }
       currentSnap = snap;
@@ -89,9 +89,11 @@ class LineTool implements SketchHudTool {
       var pick = picker == null ? null : picker.pick(event.x, event.y, event.pixel);
       if (pick != null && pick.kind == "entity" && pick.id != lastEntity && isLineIn(editor, pick.id))
         awake = pick.id;
-      var snapNow:SketchSnap = cast currentSnap;
-      var shown = snapNow.pointId == null ? relation(editor, snapNow.x, snapNow.y) : [];
-      previewRelation = shown.length == 0 ? null : shown[0];
+      final snapNow = currentSnap;
+      if (snapNow != null) {
+        var shown = snapNow.pointId == null ? relation(editor, snapNow.x, snapNow.y) : [];
+        previewRelation = shown.length == 0 ? null : shown[0];
+      }
     }
   }
 
@@ -107,13 +109,13 @@ class LineTool implements SketchHudTool {
     if (Math.abs(dx) <= tolerance * Math.abs(dy))
       return ["vertical"];
     var references:Array<String> = [];
-    if (lastEntity != null) {
-      var previous:String = cast lastEntity;
+    final previous = lastEntity;
+    if (previous != null) {
       if (isLineIn(editor, previous))
         references.push(previous);
     }
-    if (awake != null) {
-      var woken:String = cast awake;
+    final woken = awake;
+    if (woken != null) {
       if (references.indexOf(woken) < 0)
         references.push(woken);
     }
@@ -175,11 +177,15 @@ class LineTool implements SketchHudTool {
   private function cursorAngle():Float
     return Math.atan2(cursorY - startY, cursorX - startX);
 
-  private function effectiveLength():Float
-    return lockedLength != null ? cast lockedLength : cursorLength();
+  private function effectiveLength():Float {
+    final locked = lockedLength;
+    return locked != null ? locked : cursorLength();
+  }
 
-  private function effectiveAngle():Float
-    return lockedAngle != null ? cast lockedAngle : cursorAngle();
+  private function effectiveAngle():Float {
+    final locked = lockedAngle;
+    return locked != null ? locked : cursorAngle();
+  }
 
   private function effectiveX():Float return startX + effectiveLength() * Math.cos(effectiveAngle());
   private function effectiveY():Float return startY + effectiveLength() * Math.sin(effectiveAngle());
@@ -264,16 +270,16 @@ class LineTool implements SketchHudTool {
 
   public function preview():SketchPreview {
     var result = new SketchPreview();
-    if (!drawing || currentSnap == null)
+    final snap = currentSnap;
+    if (!drawing || snap == null)
       return result;
-    var snap:SketchSnap = cast currentSnap;
     result.line(startX, startY, snap.x, snap.y);
     result.snap = snap;
     for (guide in snap.guides)
       result.guides.push(guide);
     result.hint = snap.hint();
-    if (previewRelation != null && !hasLock()) {
-      var inferred:String = cast previewRelation;
+    final inferred = previewRelation;
+    if (inferred != null && !hasLock()) {
       result.hint = inferred;
     }
     return result;
@@ -324,13 +330,15 @@ class LineTool implements SketchHudTool {
       var line = w.line(a, b);
       made.push(line);
       // Numbers the user locked become dimensions: the length, and the angle from a construction horizontal.
-      if (lengthLock != null)
-        w.distance(a, b, cast lengthLock);
-      if (angleLock != null) {
+      final lockedLen = lengthLock;
+      if (lockedLen != null)
+        w.distance(a, b, lockedLen);
+      final lockedAng = angleLock;
+      if (lockedAng != null) {
         var axisEnd = w.point(startX + Math.max(1e-6, Math.sqrt(dx * dx + dy * dy)), startY);
         var axis = w.line(a, axisEnd, true);
         w.horizontal(axis);
-        w.add(SketchConstraint.angle(w.fresh("angle"), axis, line, cast angleLock));
+        w.add(SketchConstraint.angle(w.fresh("angle"), axis, line, lockedAng));
       }
       if (inferred.length > 0) {
         switch inferred[0] {

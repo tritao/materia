@@ -18,8 +18,8 @@ class HobberFoundation extends HobberUnit {
     function sizedBed():machinekit.structural.MineralFoundation return new MineralCastBed(layout);
     function sizedColumn():machinekit.structural.MineralFoundation return new MineralCastColumn(layout);
     var foundations = machinekit.cache.Parallel.all([sizedBed, sizedColumn]);
-    bed = cast foundations[0];
-    column = cast foundations[1];
+    bed = cast(foundations[0], MineralCastBed);
+    column = cast(foundations[1], MineralCastColumn);
 
     include("bed", bed, heights.foundationBed);
     var footCentres = layout.feet();

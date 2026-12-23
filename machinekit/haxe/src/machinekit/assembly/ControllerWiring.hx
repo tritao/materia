@@ -17,8 +17,8 @@ class ControllerWiring {
     var cabinets = new Map<String, ControllerCabinet>();
     var heads = new Map<String, DigitalSensor>();
     for (member in assembly.components()) if ((member.component is ControllerCabinet)) cabinets.set(member.id,
-      cast member.component);
-    else if ((member.component is DigitalSensor)) heads.set(member.id, cast member.component);
+      cast(member.component, ControllerCabinet));
+    else if ((member.component is DigitalSensor)) heads.set(member.id, cast(member.component, DigitalSensor));
     var ids = [for (id in cabinets.keys()) id];
     std.Comparison.sort(ids);
     if (ids.length == 0) return null;

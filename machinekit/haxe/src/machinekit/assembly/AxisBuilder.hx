@@ -243,7 +243,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       ?overtravelLimit:Float):Void {
     var rail = [for (entry in components()) if (entry.id == parent) entry.component][0];
     if (!(rail is LinearRail)) throw 'Axis ${spec.id} must slide on a rail';
-    var guide:LinearRail = cast rail;
+    var guide = cast(rail, LinearRail);
     var railFrame = AssemblyFrames.inverse(zeroPose(parent));
     function alongRail(coordinate:Float):Float return AssemblyFrames.transformPoint(railFrame,
       pose.x + axis.x * coordinate,
@@ -455,7 +455,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
   /** Attach the source nut to its carriage once the bracket exists. */
   public function mountNut(screw:String, parent:String, face:AssemblyFrame):Void {
     var id = screw + "Nut";
-    var nut:LeadScrewNut = cast component(id);
+    var nut = cast(component(id), LeadScrewNut);
     zeroPoses.set(id,
       AssemblyFrames.compose(face, AssemblyFrames.translation(0, 0, -nut.bodyLength - nut.flangeThickness)));
     connect(parent, id);
@@ -597,7 +597,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
         var bound = component(id + "Preload");
         if (!(bound is machinekit.transmission.RadialPinionCarrier))
           throw "Radial preload must carry the actual motor on a pivot";
-        var carrier:machinekit.transmission.RadialPinionCarrier = cast bound;
+        var carrier = cast(bound, machinekit.transmission.RadialPinionCarrier);
         if (carrier.motor != component(motor)) throw "Preload carrier belongs to a different motor";
         var actual = AssemblyFrames.compose(zeroPose(id + "Preload"), carrier.connector("pinion").frame);
         var expected = AssemblyFrames.compose(pose, AssemblyFrames.translation(0, 0, wheel.width / 2));
@@ -675,7 +675,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var room = axisOvertravel(axis.id);
     var sensor:MachineComponent = inductive
       ? new machinekit.motion.ProximitySwitch() : new machinekit.motion.LimitSwitch();
-    var contact:machinekit.motion.SwitchPart = cast sensor;
+    var contact = cast(sensor, machinekit.motion.SwitchPart);
     if (!Math.isFinite(room) || room <= 4 * contact.switchRepeatability())
       throw 'Home switch of axis ${axis.id}: its uncertainty does not fit the guide overtravel';
     var trigger = "homeTrigger" + suffix;
@@ -749,7 +749,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var room = axisOvertravel(axis.id);
     var sensor:MachineComponent = inductive
       ? new machinekit.motion.ProximitySwitch() : new machinekit.motion.LimitSwitch();
-    var contact:machinekit.motion.SwitchPart = cast sensor;
+    var contact = cast(sensor, machinekit.motion.SwitchPart);
     if (!Math.isFinite(room) || room <= 4 * contact.switchRepeatability())
       throw 'Switch of axis ${axis.id}: its uncertainty does not fit the guide overtravel';
     var home = role != Limit, kind = home ? "home" : "limit";

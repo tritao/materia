@@ -377,9 +377,10 @@ class ToolpathMotionBinding {
     var wire = machine.wire;
     if (wire != null) try {
       var process = wire.process;
-      WireTrajectoryChecks.validate(compiled, cast solver, wire, lowered.sourceMap,
+      var wireSolver = cast(solver, WireAxisKinematics);
+      WireTrajectoryChecks.validate(compiled, wireSolver, wire, lowered.sourceMap,
         process == null ? 24 : process.maxDepth, process == null ? 100000 : process.maxCells);
-      if (process != null) WireCompiledClearance.validate(compiled, cast solver, wire, lowered.sourceMap,
+      if (process != null) WireCompiledClearance.validate(compiled, wireSolver, wire, lowered.sourceMap,
         initialJoints);
     } catch (error:Exception) {
       compiled.dispose();

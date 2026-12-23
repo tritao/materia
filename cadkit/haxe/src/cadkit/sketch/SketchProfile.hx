@@ -246,7 +246,8 @@ class SketchProfile {
     var frames = new Map<String, EllipseFrame>();
     for (entity in authored.viewEntities())
       if (entity.kind == "ellipse" || entity.kind == "ellipseArc") {
-        var c = solved.viewPoint(entity.first), m = solved.viewPoint(cast entity.second);
+        var c = solved.viewPoint(entity.first),
+          m = solved.viewPoint(entity.second ?? throw "ellipse missing major point");
         frames.set(entity.id, new EllipseFrame(c[0], c[1],
           Math.sqrt((m[0] - c[0]) * (m[0] - c[0]) + (m[1] - c[1]) * (m[1] - c[1])), solved.radius(entity.id),
           Math.atan2(m[1] - c[1], m[0] - c[0])));
@@ -367,8 +368,8 @@ class SketchProfile {
           var low = Math.min(piece.startT, piece.endT), high = Math.max(piece.startT, piece.endT);
           if (spline.kind == "conic") {
             var s = solved.viewPoint(spline.first),
-              pp = solved.viewPoint(cast spline.second),
-              e = solved.viewPoint(cast spline.third);
+              pp = solved.viewPoint(spline.second ?? throw "conic missing apex point"),
+              e = solved.viewPoint(spline.third ?? throw "conic missing end point");
             part = Curve.conic(at(s[0], s[1]), at(pp[0], pp[1]), at(e[0], e[1]),
               SketchConic.weight(solved.radius(spline.id)), low, high);
           } else {
@@ -793,7 +794,8 @@ class SketchProfile {
 
   /** The angle about the arc's centre of its start point, or of its end point when `end`. */
   private static function arcAngle(entity:SketchEntity, solved:SolvedSketch, end:Bool):Float {
-    var center = solved.point(entity.first), at = solved.point(end ? cast entity.third : cast entity.second);
+    var center = solved.point(entity.first),
+      at = solved.point((end ? entity.third : entity.second) ?? throw "arc missing endpoint");
     return Math.atan2(at[1] - center[1], at[0] - center[0]);
   }
 

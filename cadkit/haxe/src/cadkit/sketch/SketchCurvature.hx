@@ -72,8 +72,8 @@ private class CurveFrame {
         sweep = 2 * Math.PI;
       case "arc":
         var c = solved.viewPoint(entity.first),
-          s = solved.viewPoint(cast entity.second),
-          e = solved.viewPoint(cast entity.third);
+          s = solved.viewPoint(entity.second ?? throw "arc missing start point"),
+          e = solved.viewPoint(entity.third ?? throw "arc missing end point");
         cx = c[0];
         cy = c[1];
         radius = solved.radius(entity.id);
@@ -81,7 +81,8 @@ private class CurveFrame {
         start = a;
         sweep = turn(a, b, entity.clockwise ? -1.0 : 1.0);
       case "ellipse", "ellipseArc":
-        var c = solved.viewPoint(entity.first), m = solved.viewPoint(cast entity.second);
+        var c = solved.viewPoint(entity.first),
+          m = solved.viewPoint(entity.second ?? throw "ellipse missing major point");
         cx = c[0];
         cy = c[1];
         along = Math.sqrt((m[0] - cx) * (m[0] - cx) + (m[1] - cy) * (m[1] - cy));
@@ -90,7 +91,8 @@ private class CurveFrame {
         if (entity.kind == "ellipse") {
           sweep = 2 * Math.PI;
         } else {
-          var s = solved.viewPoint(cast entity.third), e = solved.viewPoint(cast entity.fourth);
+          var s = solved.viewPoint(entity.third ?? throw "ellipse arc missing start point"),
+            e = solved.viewPoint(entity.fourth ?? throw "ellipse arc missing end point");
           var a = SketchGeometry.eccentricAngle(c, along, across, rotation, s),
             b = SketchGeometry.eccentricAngle(c, along, across, rotation, e);
           start = a;
@@ -142,7 +144,7 @@ private class CurveFrame {
         var p = SketchSpline.point(xs, ys, entity.degree, t), d = SketchSpline.tangent(xs, ys, entity.degree, t);
         return [p[0], p[1], d[0], d[1], SketchSpline.curvature(xs, ys, entity.degree, t)];
       default:
-        var a = solved.viewPoint(entity.first), b = solved.viewPoint(cast entity.second);
+        var a = solved.viewPoint(entity.first), b = solved.viewPoint(entity.second ?? throw "line missing end point");
         return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, b[0] - a[0], b[1] - a[1], 0];
     }
   }

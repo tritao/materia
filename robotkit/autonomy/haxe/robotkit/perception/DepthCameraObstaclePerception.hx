@@ -78,14 +78,13 @@ class DepthCameraObstaclePerception implements Perception {
     }
     if (sensor == null) throw 'Camera sensor "$sensorId" is missing from the robot model';
     if (sensor.kind != "camera") throw 'Sensor "$sensorId" must use the camera kind for depth images';
-    var configuredSensor:robotkit.model.Sensor = cast sensor;
     if (bodyFrameId == null || bodyFrameId.length == 0
       || outputFrameId != bodyLinkId) throw "Depth obstacle output must use the authored body link frame";
-    if (configuredSensor.frame != null
-      && configuredSensor.frame.link.id != bodyLinkId) throw "Depth camera must be mounted on the body link";
-    var sourceFrame = configuredSensor.frame == null ? bodyLinkId : configuredSensor.frame.id;
-    var position = configuredSensor.frame == null ? [0.0, 0.0, 0.0] : configuredSensor.frame.position.copy();
-    var rotation = configuredSensor.frame == null ? [0.0, 0.0, 0.0, 1.0] : configuredSensor.frame.rotation.copy();
+    if (sensor.frame != null
+      && sensor.frame.link.id != bodyLinkId) throw "Depth camera must be mounted on the body link";
+    var sourceFrame = sensor.frame == null ? bodyLinkId : sensor.frame.id;
+    var position = sensor.frame == null ? [0.0, 0.0, 0.0] : sensor.frame.position.copy();
+    var rotation = sensor.frame == null ? [0.0, 0.0, 0.0, 1.0] : sensor.frame.rotation.copy();
     if (!Math.isFinite(maxRangeMeters) || maxRangeMeters <= 0.0 || !Math.isFinite(minRangeMeters) || minRangeMeters
       < 0.0 || minRangeMeters >= maxRangeMeters) throw "Depth camera range must be finite, non-negative, and ordered";
     var mountDistance = Math.pow(position[0] * position[0] + position[1] * position[1] + position[2] * position[2],

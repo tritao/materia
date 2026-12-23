@@ -205,7 +205,7 @@ class CandidateProblem {
     family = backend.family();
     externalJoints = (backend is CartesianAnalyticIk)
       ? [] : [for (i in 0...group.group.count()) if (group.external[i]) i];
-    var fallback:Null<NumericBranchIk> = (backend is NumericBranchIk) ? cast backend : null;
+    var fallback:Null<NumericBranchIk> = (backend is NumericBranchIk) ? cast(backend, NumericBranchIk) : null;
     diagnostic = fallback == null ? null : fallback.diagnostic;
     var cart:Null<CartesianCandidateSampler> = (backend is CartesianAnalyticIk)
       ? new CartesianCandidateSampler(group) : null;
@@ -361,7 +361,7 @@ class CandidateProblem {
       }
       var configurationPin = settings.configuration;
       if (configurationPin != null) {
-        var pin:SixAxisConfiguration = cast configurationPin;
+        var pin = configurationPin;
         if (cart != null || fallback != null) throw "Configuration pin requires a labelled six-axis geometric backend";
         candidates = [for (candidate in candidates) if (pin.accepts(candidate.configuration)) candidate];
       }

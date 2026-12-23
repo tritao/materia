@@ -201,7 +201,8 @@ class DatumFixtureLocation {
     }
     if (hasProfiles) reasons.push("Profile-derived datum contact needs an exact finite-face contact model");
     if (reasons.length == 0) {
-      var footprint:Box3 = cast footprintBounds(basis.footprint);
+      var footprint = footprintBounds(basis.footprint);
+      if (footprint == null) throw "Missing datum fixture footprint bounds";
       for (world in pieces) {
         var piece = materia.tooling.casting.CastingMoldPlanner.box(world.width,
           world.depth,

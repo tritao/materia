@@ -45,7 +45,8 @@ class DrawingSvgExporter {
           0.3;
       };
       var dash = line.style == "hidden" ? ' stroke-dasharray="1.5 1.0"' : "";
-      var id = line.faceName == null ? "" : ' data-face-name="${xml(cast line.faceName)}"';
+      var faceName = line.faceName;
+      var id = faceName == null ? "" : ' data-face-name="${xml(faceName)}"';
       out.append('<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="#17202a" stroke-width="$width" stroke-linecap="round"$dash data-style="${xml(line.style)}"$id/>\n');
     }
     for (callout in drawing.callouts) {

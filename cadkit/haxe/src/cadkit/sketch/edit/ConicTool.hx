@@ -26,8 +26,8 @@ class ConicTool implements SketchTool {
       return;
     clicks.push(snap);
     if (clicks.length == 4) {
-      var held:SketchSnap = cast clicks.pop();
-      create(editor, rhoFor(held));
+      final held = clicks.pop();
+      if (held != null) create(editor, rhoFor(held));
     }
   }
 
@@ -80,8 +80,8 @@ class ConicTool implements SketchTool {
     var result = new SketchPreview();
     result.snap = current;
     var points = clicks.copy();
-    if (current != null) {
-      var now:SketchSnap = cast current;
+    final now = current;
+    if (now != null) {
       result.hint = now.hint();
       for (guide in now.guides)
         result.guides.push(guide);

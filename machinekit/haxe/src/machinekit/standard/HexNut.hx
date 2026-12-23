@@ -79,7 +79,7 @@ class HexNut extends MachineComponent {
       }
     }) : designation, 'Hex nut ${spec.size}', "steel 8", codeOnly);
     this.spec = spec;
-    this.thread = thread == null ? FastenerThreads.coarse(spec.diameter).mating() : cast thread;
+    this.thread = thread == null ? FastenerThreads.coarse(spec.diameter).mating() : thread;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")

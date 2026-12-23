@@ -745,16 +745,16 @@ class DocumentBuilder implements std.Disposable {
     check();
     if (direction == null) {
       if ((source is ConstrainedSketchFeature)) {
-        var constrained:ConstrainedSketchFeature = cast source;
+        var constrained = cast(source, ConstrainedSketchFeature);
         direction = constrained.sketch().plane.normal;
       } else if ((source is SketchFeature)) {
-        var primitive:SketchFeature = cast source;
+        var primitive = cast(source, SketchFeature);
         direction = primitive.plane.normal;
       } else if ((source is PolygonFeature)) {
-        var polygon:PolygonFeature = cast source;
+        var polygon = cast(source, PolygonFeature);
         direction = polygon.plane.normal;
       } else if ((source is ProfileFeature)) {
-        var profile:ProfileFeature = cast source;
+        var profile = cast(source, ProfileFeature);
         direction = profile.plane.normal;
       } else {
         direction = Vector.Z();

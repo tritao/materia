@@ -278,7 +278,7 @@ class SceneArtifactValidator {
   public static function toolController(data:SceneArtifactData, tool:SceneArtifactRobotTool):Null<String> {
     var controllers = data.controllers, definition = data.assemblyDefinition;
     if (controllers == null || definition == null || tool == null || tool.contact == null) return null;
-    var flat = AssemblyDefinitionFlattener.flattenView(cast definition);
+    var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var start = tool.contact.occurrence;
     if (data.missions != null) for (program in data.missions) {
       // A changeable tool rides the changer master on the arm, not a joint of its own.

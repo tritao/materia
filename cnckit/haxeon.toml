@@ -13,3 +13,6 @@ toolpathkit = { path = "../toolpathkit" }
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
+
+[lint]
+enable = ["no-unsafe-cast", "no-untyped"]

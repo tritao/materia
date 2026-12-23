@@ -255,13 +255,13 @@ class RobotServer implements std.Disposable {
         && currentClient != null && source.rawValue == currentClient.rawValue) {
         receive(currentClient);
       } else if (kind == EventKind.TransportData) {
-        var observer = findObserver(cast source);
+        var observer = findObserver(source.rawValue);
         if (observer != null) receiveObserver(observer);
       } else if ((kind == EventKind.TransportClosed || kind == EventKind.TransportFailed)
         && currentClient != null && source.rawValue == currentClient.rawValue) {
         closeClient(currentClient);
       } else if (kind == EventKind.TransportClosed || kind == EventKind.TransportFailed) {
-        var observer = findObserver(cast source);
+        var observer = findObserver(source.rawValue);
         if (observer != null) closeObserver(observer);
       }
     case _:
@@ -349,8 +349,8 @@ class RobotServer implements std.Disposable {
     }
   }
 
-  function findObserver(value:TransportHandle):Null<TransportHandle> {
-    for (observer in observers) if (observer.rawValue == value.rawValue) return observer;
+  function findObserver(rawValue:Int):Null<TransportHandle> {
+    for (observer in observers) if (observer.rawValue == rawValue) return observer;
     return null;
   }
 

@@ -45,3 +45,6 @@ excludeHeaders = [
   "../../haxeon/vendor/nativekit/include/nativekit.h",
 ]
 sourceLabel = "runtime/bindings/robotkit_simkit_import.h"
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

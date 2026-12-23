@@ -248,7 +248,8 @@ class DatumFixtures {
       var selected = InsertFixturePlanner.select(hole, F.compose(p.document.setup.sourceToMold, i.pose), face, h);
       if (selected == null) continue;
       var entry = selected.entry, engagement = selected.engagement;
-      var thread:materia.casting.InsertHole.InsertThread = cast hole.thread;
+      var thread = hole.thread;
+      if (thread == null) continue;
       sourceCandidates++;
       var diameter = selected.clearanceDiameter;
       // A straight clearance bore must remain inside the supporting datum.
@@ -494,7 +495,8 @@ class DatumFixtures {
       var entry = F.compose(stock, hole.frame), axis = F.transformVector(entry, 0, 0, 1);
       var selected = InsertFixturePlanner.select(hole, stock, face, h);
       if (selected != null) {
-        var id = fixingId(p, insert.id, hole.id), thread:materia.casting.InsertHole.InsertThread = cast hole.thread;
+        var id = fixingId(p, insert.id, hole.id), thread = hole.thread;
+        if (thread == null) continue;
         access(id, hole, entry, selected.clearanceDiameter, selected.plug);
         var grip = panelGrip(panel, entry);
         var head = F.compose(F.compose(entry, F.translation(0, 0, -grip)),
@@ -655,7 +657,8 @@ class DatumFixtures {
       var masks = fixture.boreMasks.filter(mask -> mask.sourceHoleId == hole.id);
       if (fixings.length + masks.length != 1) throw "Source hole protection must be unique";
       if (fixings.length == 1) {
-        var thread:materia.casting.InsertHole.InsertThread = cast hole.thread;
+        var thread = hole.thread;
+        if (thread == null) continue;
         var fixing = fixings[0], selected = InsertFixturePlanner.select(hole, stock, face, p.document.recipe.hardware);
         if (selected == null || hole.thread == null || fixing.hardwareId != fixingId(p, source.id,
           hole.id) || fixing.panelId != panel.panel.id || fixing.operationId != fixing.hardwareId || fixing.engagement
@@ -783,7 +786,8 @@ class DatumFixtures {
       for (hole in precastHoles) {
         var fixings = f.fixings.filter(fixing -> fixing.sourceHoleId == hole.id);
         if (fixings.length > 0) {
-          var thread:materia.casting.InsertHole.InsertThread = cast hole.thread;
+          var thread = hole.thread;
+          if (thread == null) continue;
           var fixing = fixings[0], screws = p.hardware.filter(h -> h.id == fixing.hardwareId);
           var entry = F.compose(F.compose(p.document.setup.sourceToMold, source.pose), hole.frame);
           var selected = InsertFixturePlanner.select(hole,

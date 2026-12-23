@@ -88,7 +88,7 @@ class WeldPlan {
     this.segments = segments.copy();
     this.parameters = parameters;
     this.weaveStart = weaveStart;
-    this.weaveTotal = weaveTotal == null ? length() : cast weaveTotal;
+    this.weaveTotal = weaveTotal == null ? length() : weaveTotal;
     if (!Math.isFinite(weaveStart) || weaveStart < 0 || !Math.isFinite(this.weaveTotal)
       || weaveStart + length() > this.weaveTotal + 1e-10) throw "Invalid complete-pass weave coordinates";
   }

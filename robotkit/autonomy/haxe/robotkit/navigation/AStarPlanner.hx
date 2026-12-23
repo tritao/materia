@@ -30,8 +30,8 @@ class AStarPlanner implements Planner {
     var goalCell = costmap.grid.worldToCell(goal);
     if (startCell == null) throw "AStarPlanner start lies outside the costmap";
     if (goalCell == null) throw "AStarPlanner goal lies outside the costmap";
-    var startIndex = index(cast startCell);
-    var goalIndex = index(cast goalCell);
+    var startIndex = index(startCell);
+    var goalIndex = index(goalCell);
     if (!costmap.isTraversable(goalCell.x, goalCell.y)) throw "AStarPlanner goal lies in a blocked cell";
 
     var count = costmap.grid.width * costmap.grid.height;

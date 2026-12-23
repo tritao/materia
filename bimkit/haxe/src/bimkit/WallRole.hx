@@ -41,11 +41,10 @@ class WallRole {
 
   private function get_length():Float {
     if (profile != null) return profile.length;
-    if (body != null) {
-      var box:BlockFeature = cast body;
-      return box.x.value;
-    }
-    var level:LevelBoxFeature = cast levelBody;
+    var box = body;
+    if (box != null) return box.x.value;
+    var level = levelBody;
+    if (level == null) throw new BimError("straight wall is missing its body feature");
     return level.width.value;
   }
 
@@ -53,11 +52,10 @@ class WallRole {
 
   private function get_thickness():Float {
     if (profile != null) return profile.thickness;
-    if (body != null) {
-      var box:BlockFeature = cast body;
-      return box.y.value;
-    }
-    var level:LevelBoxFeature = cast levelBody;
+    var box = body;
+    if (box != null) return box.y.value;
+    var level = levelBody;
+    if (level == null) throw new BimError("straight wall is missing its body feature");
     return level.depth.value;
   }
 
@@ -65,19 +63,18 @@ class WallRole {
 
   private function get_height():Float {
     if (profile != null) return profile.height;
-    if (body != null) {
-      var box:BlockFeature = cast body;
-      return box.z.value;
-    }
-    var level:LevelBoxFeature = cast levelBody;
+    var box = body;
+    if (box != null) return box.z.value;
+    var level = levelBody;
+    if (level == null) throw new BimError("straight wall is missing its body feature");
     var doc = uncutOutput.document;
     if (doc == null) throw new BimError("Wall feature has no owning document");
     return level.height(doc);
   }
 
   public function baseElevation():Float {
-    if (levelBody == null) return 0;
-    var level:LevelBoxFeature = cast levelBody;
+    var level = levelBody;
+    if (level == null) return 0;
     var doc = uncutOutput.document;
     if (doc == null) throw new BimError("Wall feature has no owning document");
     return level.baseElevation(doc);

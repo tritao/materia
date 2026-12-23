@@ -4,3 +4,6 @@ sourceRoots = ["src"]
 
 [package]
 name = "drawingkit"
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -304,7 +304,7 @@ class GantrySwitches {
       if (!carried || !member.component.hasGeometry()) continue;
       var box:GantryBox;
       if (head != null && member.id.startsWith("head/")) {
-        var origin:AssemblyFrame = cast gantry.headMountZero;
+        var origin:AssemblyFrame = (cast gantry.headMountZero:AssemblyFrame);
         box = {
           min: [origin.x - head.radialEnvelopeMm, origin.y - head.radialEnvelopeMm, origin.z - head.axialEnvelopeMm],
           max: [origin.x + head.radialEnvelopeMm, origin.y + head.radialEnvelopeMm, origin.z]

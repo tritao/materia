@@ -44,7 +44,8 @@ class ContactRegistrationRunner {
       startJoints = [for (index in probe.motion.jointIndices) snapshot.positions.get(index)];
       beginStage(sequence.start());
     } catch (error:Exception) fail('$error');
-    if (probe.failure != null) fail(cast probe.failure);
+    var probeFailure = probe.failure;
+    if (probeFailure != null) fail(probeFailure);
   }
 
   public function update(dt:Float):Void {
@@ -58,7 +59,8 @@ class ContactRegistrationRunner {
           if (probe.motion.failure != null) throw 'Contact registration return failed: ${probe.motion.failure}';
           if (!probe.motion.completed) return;
         }
-        if (returnTarget == null || returnTarget.length
+        var target = returnTarget;
+        if (target == null || target.length
           != probe.motion.jointIndices.length) throw "Contact registration return has no valid checked target";
         var snapshot = probe.motion.robot.snapshot();
         var restDeadline = returnRestDeadline;
@@ -81,7 +83,6 @@ class ContactRegistrationRunner {
         // The native program's end is a setpoint event. Publish its work frame
         // only after a fresh encoder sample confirms the contact owner's rest.
         for (index in probe.motion.jointIndices) if (Math.abs(snapshot.velocities.get(index)) > 1e-5) return;
-        var target:Array<Float> = cast returnTarget;
         for (joint in 0...target.length) if (Math.abs(snapshot.positions.get(probe.motion.jointIndices[joint])
           - target[joint])
           > 0.005) throw 'Contact registration return missed joint ${probe.motion.jointIndices[joint]}';
@@ -121,8 +122,8 @@ class ContactRegistrationRunner {
         if (registrationResult == null) throw "Contact registration finished without a result";
         acceptedFrame = registrationResult.require();
         var current = [for (index in probe.motion.jointIndices) probe.motion.robot.snapshot().positions.get(index)];
-        if (startJoints == null) throw "Contact registration lost its saved starting posture";
-        var target:Array<Float> = cast startJoints;
+        var target = startJoints;
+        if (target == null) throw "Contact registration lost its saved starting posture";
         var moved = false;
         for (joint in 0...target.length) if (Math.abs(current[joint] - target[joint]) > 1e-12) moved = true;
         if (!moved) {

@@ -177,14 +177,14 @@ class CastingRecordCodec {
   public static function asObject(raw:Dynamic):Null<JsonObject> {
     if (raw == null || (raw is Bool) || (raw is Int) || (raw is Float) || (raw is String) || (raw is Array))
       return null;
-    if ((raw is JsonObject)) return cast raw;
+    if ((raw is JsonObject)) return cast(raw, JsonObject);
     if ((raw is JsonValue)) return (cast raw:JsonValue).asObject();
     return CanonicalJson.toJsonValue(raw).asObject();
   }
 
   public static function asList(raw:Dynamic):Null<Array<Dynamic>> {
     if (raw == null) return null;
-    if ((raw is Array)) return cast raw;
+    if ((raw is Array)) return (cast raw:Array<Dynamic>);
     if ((raw is JsonValue)) {
       var list = (cast raw:JsonValue).asList();
       return list == null ? null : [for (item in list)(item:Dynamic)];

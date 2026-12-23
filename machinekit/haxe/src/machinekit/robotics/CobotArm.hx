@@ -94,7 +94,7 @@ class CobotArm extends MachineAssembly {
         addMate('$id-mount', "fixed", linkId, '${side}Bolt$bolt', id, "head");
       }
       if (i == 1 || i == 2) {
-        var shell:CobotArmLink = cast link;
+        var shell = cast(link, CobotArmLink);
         var coverId = 'linkCover${i + 1}', gasketId = 'linkGasket${i + 1}';
         addComponent(coverId, new CobotLinkCover(drawing(coverId), shell.serviceLength, shell.serviceWidth));
         addComponent(gasketId, new CobotLinkCover(drawing(gasketId), shell.serviceLength, shell.serviceWidth, true));

@@ -223,7 +223,7 @@ class HoleFeature extends Feature {
     // Each body is named, so the bore and its recess keep separate face names (plans/TOPOLOGICAL_NAMING.md).
     var bore = Shape.instance(cylinderAt(plane, diameter.value / 2, boreLength, margin), "bore");
     if (style == "tapped") {
-      var spec:ThreadSpec = cast thread;
+      final spec = thread ?? throw new ParametricError("tapped hole requires a thread specification");
       defer bore.close();
       if (diameter.value >= spec.majorDiameter || (mode == "blind" && threadDepth.value > depth.value))
         throw new ParametricError("tap drill must be below major diameter and thread depth must fit the bore");

@@ -794,8 +794,7 @@ class RobotRuntime implements std.Disposable {
       break;
     }
     if (config == null) throw 'Robot model has no externally sourced sensor "$sensorId"';
-    var mounted:RobotRuntimeSensorBlueprint = cast config;
-    switch mounted.kind {
+    switch config.kind {
       case "camera":
         if (image == null || values.length != 0) throw 'Camera "$sensorId" publication requires an image and no values';
       case "gnss_pose":
@@ -836,20 +835,20 @@ class RobotRuntime implements std.Disposable {
           throw 'Heater sensor "$sensorId" publication requires temperature, target, duty, at-target and fault values';
       case _:
     }
-    var frame = new SensorFrame(mounted.id,
-      mounted.kind,
-      mounted.frameId,
+    var frame = new SensorFrame(config.id,
+      config.kind,
+      config.frameId,
       sequence,
       sourceTimestampNs,
       values,
       NativeKit.nk_time_now_ns(),
-      mounted.linkId,
+      config.linkId,
       null,
       null,
       sourceClockId,
       "robotkit.monotonic",
       image,
-      mounted.mount);
+      config.mount);
     externalMutex.acquire();
     var previous = externalFrames.get(sensorId);
     if (previous != null && Int64.compare(sequence, previous.sequence) <= 0) {

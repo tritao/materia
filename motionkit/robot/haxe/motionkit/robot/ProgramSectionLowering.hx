@@ -109,7 +109,8 @@ class ProgramSectionLowering {
       case ExactStop, FlyBy:
     }
     var pending:PendingMotion;
-    if (blended != null) {
+    var nextPose = blendNextPose;
+    if (blended != null && nextPose != null) {
       var nextFeed = switch c.program.ops[index + 1] {
         case MoveL(_, _, speed, _, _):
           speed;
@@ -122,7 +123,7 @@ class ProgramSectionLowering {
         Math.max(feed, nextFeed),
         [],
         index,
-        [compiler.solver.forward(q), pose, cast blendNextPose],
+        [compiler.solver.forward(q), pose, nextPose],
         blendTolerance);
       c.skip = 1;
       c.sink.note('Motion program ops $index and ${index + 1} tolerance blended');
@@ -268,7 +269,7 @@ class ProgramSectionLowering {
     }
     try {
       if (k == 0 && c.sections.length > 1 && (compiler.jointPathPlanner is StructuredJointPathPlanner)) {
-        var structured:StructuredJointPathPlanner = cast compiler.jointPathPlanner;
+        var structured = cast(compiler.jointPathPlanner, StructuredJointPathPlanner);
         var distances:Array<Float> = [],
           poses:Array<Transform3> = [],
           freedoms:Array<motionkit.path.OrientationPolicy> = [],
@@ -405,7 +406,8 @@ class ProgramSectionLowering {
           c.currentIndex,
           curve);
         var native:StreamingPathTimingBackend = compiler.publicationClock == null
-          ? cast compiler.timing : new PublishedPathTiming(cast compiler.timing,
+          ? cast(compiler.timing, StreamingPathTimingBackend)
+          : new PublishedPathTiming(cast(compiler.timing, StreamingPathTimingBackend),
           compiler.limits,
           compiler.publicationClock);
         // The immutable sample budget bounds the queue without duplicating native grid-window constants.
@@ -429,7 +431,7 @@ class ProgramSectionLowering {
         var currentTiming = compiler.timing;
         var mergeProof = currentTiming != null && compiler.mergeSegmentsSeconds > 0
           && compiler.mergeBudgetForMotion == null && (compiler.solver is AxisKinematics)
-          ? new PathMergeBudget(cast compiler.solver,
+          ? new PathMergeBudget(cast(compiler.solver, AxisKinematics),
           currentTiming,
           section.path,
           prepared.jointPath,

@@ -691,7 +691,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         carrier = robot.part("project:" + tool.contact.occurrence),
         tip = robot.toolFrames.get(tool.contact.occurrence);
       if (tip == null) throw "Contact registration lost its selected probe TCP";
-      var probeTip:Frame = cast tip;
+      var probeTip:Frame = tip;
       var toolKinematicsEntry = handling.kinematics.get(tool.channel);
       if (toolKinematicsEntry == null) handling.kinematics.set(tool.channel,
         {
@@ -1278,7 +1278,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     runner.cancel();
     interruptedScrewSkill = code == RobotCellAlarm.EmergencyStop
       && mission.steps[stepIndex].kind == "screw" && (activeSkill is robotkit.skill.ResumableSkill) && cast(activeSkill,
-      robotkit.skill.ResumableSkill).canResume() ? cast activeSkill : null;
+      robotkit.skill.ResumableSkill).canResume() ? cast(activeSkill, robotkit.skill.ResumableSkill) : null;
     signals.deenergize();
     if (welding != null) welding.releaseLaser();
   }
@@ -1443,8 +1443,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   function configurationFor(step:SceneArtifactMissionStep):Null<motionkit.kinematics.SixAxisConfiguration> {
-    if (step.configuration == null) return null;
-    var pin:materia.project.SceneArtifact.SceneArtifactArmConfiguration = cast step.configuration;
+    var pin = step.configuration;
+    if (pin == null) return null;
     return new motionkit.kinematics.SixAxisConfiguration(pin.shoulder, pin.elbow, pin.wrist, pin.turns);
   }
 
@@ -1469,11 +1469,13 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       case "goTo":
         if (welding != null) welding.leaveStation();
         registeredWork = new Map<String, RegisteredWorkEvidence>();
-        var activeNavigator:Navigator = cast navigator;
+        var activeNavigator = navigator;
+        if (activeNavigator == null) throw "GoTo mission step has no navigator";
         var contact:Null<SceneContactWork> = null;
         if (stepIndex + 1 < mission.steps.length) {
           var next = mission.steps[stepIndex + 1];
-          if (next.kind == "findWork" && next.contactWork != null) contact = cast next.contactWork;
+          var nextContact = next.contactWork;
+          if (next.kind == "findWork" && nextContact != null) contact = nextContact;
         }
         var tolerances = contactNavigationTolerances(contact);
         return new GoTo(activeNavigator,
@@ -1605,8 +1607,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       || previous.attempts.length > 2 || (previous.attempts.length == 2 && installed != recovery.replacement.screw)))
       throw 'Final fastening "${job.fastening}" has an inconsistent snug supply history';
     var tools = [for (tool in ownTools) if (tool.kind == "screwdriver") tool];
-    if (tools.length != 1 || tools[0].sensor == null) throw "Fastening recovery lost its screwdriver sensor";
-    var sensor:String = cast tools[0].sensor;
+    var sensor = tools.length == 1 ? tools[0].sensor : null;
+    if (sensor == null) throw "Fastening recovery lost its screwdriver sensor";
+    final activeSensor = sensor;
     var bin = assemblyParts.get("project:" + recovery.rejectMember);
     final activeJob = job;
     final activeRecovery = recovery;
@@ -1618,7 +1621,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       }, (failed) -> new processkit.skill.RecoverScrew(failed,
         localization,
         () -> livePart(bin).compose(ScrewScenePlan.frame(activeRecovery.reject)),
-        sensor), attemptLimit, pass);
+        activeSensor), attemptLimit, pass);
     screwRun = sequence;
     return sequence;
   }
@@ -1642,7 +1645,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         var tcp:Null<Frame> = robot.toolFrames.get(tool.contact.occurrence);
         if (mountedSensorFrame == null || tcp == null || mountedSensorFrame.link
           != tcp.link) throw 'Fastening "${job.fastening}" force/torque sensor must share the screwdriver TCP link';
-        var sensorFrame:Frame = cast mountedSensorFrame;
+        var sensorFrame:Frame = mountedSensorFrame;
         var sensorPose = Transform3.from(new Vec3(sensorFrame.position[0], sensorFrame.position[1],
           sensorFrame.position[2]),
           new Quat(sensorFrame.rotation[0], sensorFrame.rotation[1], sensorFrame.rotation[2], sensorFrame.rotation[3]));
@@ -1965,10 +1968,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   function acceptRegisteredWork(job:SceneContactWork, registration:processkit.ContactRegistrationRunner):Void {
-    if (registration == null
-      || registration.workFrame == null || registration.sequence == null || registration.sequence.result
+    if (registration == null || registration.sequence == null || registration.sequence.result
       == null) throw "Contact registration completed without its accepted pose and source evidence";
-    var measured:Transform3 = cast registration.workFrame;
+    var measured = registration.workFrame;
+    if (measured == null) throw "Contact registration completed without its accepted pose and source evidence";
     var envelope = registration.sequence.envelope;
     var measurements = registration.sequence.measurements;
     if (!envelope.containsWorkFrame(measured) || measurements.length
@@ -2401,7 +2404,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var sequence:Null<Int64> = null;
     for (frame in snapshot.streamSequences) if (frame.streamId == name) sequence = frame.sequence;
     if (sequence == null) return idle;
-    var latest:Int64 = cast sequence;
+    var latest:Int64 = sequence;
     var before = scanned;
     if (before != null && Int64.compare(before, latest) == 0) return sensed;
     scanned = latest;
@@ -2430,12 +2433,12 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var map = costmap;
     var driver = navigator;
     var base = robot.mobile;
-    if (map == null || driver == null || base == null || base.footprint == null) return null;
+    var footprint = base == null ? null : base.footprint;
+    if (map == null || driver == null || base == null || footprint == null) return null;
     var path = driver.activePath;
     var estimate = wheels == null ? null : wheels.state();
     var outline:Array<Pose2> = [];
     if (estimate != null) {
-      var footprint:robotkit.mobile.Footprint = cast base.footprint;
       outline = [for (corner in footprint.vertices()) estimate.pose.compose(new Pose2(corner.x, corner.y))];
     }
     return {

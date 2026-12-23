@@ -31,7 +31,7 @@ class CameraFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<CameraFacet> {
-    for (facet in component.facets()) if ((facet is CameraFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is CameraFacet)) return cast(facet, CameraFacet);
     return null;
   }
 }

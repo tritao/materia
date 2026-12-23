@@ -22,7 +22,7 @@ class MachineAssemblySensors {
     if (trigger == null) throw "Switch registration requires a trigger connector";
     var member = assembly.requireMember(part);
     if (!(member is machinekit.motion.SwitchPart)) throw 'Part "$part" is not a switch';
-    var source:machinekit.motion.SwitchPart = cast member;
+    var source = cast(member, machinekit.motion.SwitchPart);
     assembly.requireConnector(trigger.instanceId, trigger.connectorName);
     assembly.requireMember(part).connector(source.tripConnector());
     var contact:materia.assembly.AssemblyDefinition.AssemblySwitch = {

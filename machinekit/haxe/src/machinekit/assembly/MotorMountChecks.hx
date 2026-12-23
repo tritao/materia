@@ -15,7 +15,7 @@ class MotorMountChecks {
     final flat = assembly.flat();
     final plates = new Map<String, MotorPlate>();
     for (member in flat.members) if (member.component is MotorPlate)
-      plates.set(member.id, cast member.component);
+      plates.set(member.id, cast(member.component, MotorPlate));
     if (!plates.keys().hasNext()) return out;
 
     final mounts = new Map<String, MotorFlange>();
@@ -70,7 +70,7 @@ class MotorMountChecks {
         continue;
       }
       occupied.set(key, link.member);
-      checkScrew(out, link.member, cast part, plate, flange);
+      checkScrew(out, link.member, cast(part, machinekit.standard.SocketHeadCapScrew), plate, flange);
     }
     return out;
   }

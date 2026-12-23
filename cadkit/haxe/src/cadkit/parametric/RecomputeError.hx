@@ -13,7 +13,7 @@ class RecomputeError extends Exception {
     this.cause = cause;
     var state:Null<ReferenceState> = null;
     if ((cause is ParametricError)) {
-      var parametric:ParametricError = cast cause;
+      var parametric = cast(cause, ParametricError);
       state = parametric.referenceState;
     }
     referenceState = state;

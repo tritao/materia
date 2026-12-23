@@ -18,11 +18,11 @@ class RackMesh {
     if ((rack is GearRackRun)) return cast(rack, GearRackRun).section.spec.pitchHeightMm;
     if ((rack is GearRack)) return cast(rack, GearRack).spec.pitchHeightMm;
     if ((rack is Rack)) {
-      var r:Rack = cast rack;
+      var r = cast(rack, Rack);
       return 1.25 * r.moduleSize + r.barHeight;
     }
     if ((rack is HelicalRack)) {
-      var r:HelicalRack = cast rack;
+      var r = cast(rack, HelicalRack);
       return 1.25 * r.n("normalModule") + r.n("barHeight");
     }
     throw "Rack recipe has no back datum";

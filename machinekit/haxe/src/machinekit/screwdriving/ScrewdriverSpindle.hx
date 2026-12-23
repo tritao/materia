@@ -17,7 +17,9 @@ class ScrewdriverSpindle extends MachineAssembly {
     super();
     this.bit = bit;
     var carrier = new ScrewdriverCarrier(bit, maxTorque, maxSpeed, strokeMm, springRate);
-    capability = cast ScrewdriverFacet.of(carrier);
+    var facet = ScrewdriverFacet.of(carrier);
+    if (facet == null) throw "ScrewdriverCarrier is missing its ScrewdriverFacet";
+    capability = facet;
     var body =
       new ScrewdriverHousing('Screwdriver motor gearbox ${machinekit.component.Dimension.format(maxTorque)}Nm-${machinekit.component.Dimension.format(maxSpeed)}radps-${machinekit.component.Dimension.format(strokeMm)}mm-${machinekit.component.Dimension.format(springRate)}Npermm',
       120,

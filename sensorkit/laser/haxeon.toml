@@ -4,3 +4,6 @@ target = "host"
 nullSafety = "strict"
 [package]
 name = "sensorkit-laser"
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

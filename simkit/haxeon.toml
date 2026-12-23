@@ -65,3 +65,6 @@ sourceLabel = "sim_mujoco/bindings/nativekit_sim_mujoco_import.h"
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
+
+[lint]
+enable = ["no-unsafe-cast", "no-untyped"]

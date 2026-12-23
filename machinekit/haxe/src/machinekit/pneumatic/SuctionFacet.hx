@@ -31,7 +31,7 @@ class SuctionFacet implements ComponentFacet {
 
   /** The facet of this kind on `component`, or null. */
   public static function of(component:MachineComponent):Null<SuctionFacet> {
-    for (facet in component.facets()) if ((facet is SuctionFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is SuctionFacet)) return cast(facet, SuctionFacet);
     return null;
   }
 }

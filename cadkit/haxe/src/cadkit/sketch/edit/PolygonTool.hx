@@ -27,19 +27,21 @@ class PolygonTool implements SketchHudTool {
 
   /** The snap with the locked radius applied along the cursor's direction. */
   private function locked(snap:SketchSnap):SketchSnap {
-    if (center == null || lockedRadius == null)
+    final first = center;
+    final radius = lockedRadius;
+    if (first == null || radius == null)
       return snap;
-    var first:SketchSnap = cast center;
     var dx = snap.x - first.x, dy = snap.y - first.y, length = Math.sqrt(dx * dx + dy * dy);
-    var radius:Float = cast lockedRadius;
     return length < 1e-12 ? new SketchSnap("free", first.x + radius, first.y) : new SketchSnap("free",
       first.x + dx / length * radius, first.y + dy / length * radius);
   }
 
   public function hudFields(editor:SketchEditor):Array<HudField> {
-    if (center == null || current == null)
+    final first = center;
+    final currentSnap = current;
+    if (first == null || currentSnap == null)
       return [];
-    var first:SketchSnap = cast center, now = locked(cast current);
+    var now = locked(currentSnap);
     var distance = Math.sqrt((now.x - first.x) * (now.x - first.x) + (now.y - first.y) * (now.y - first.y));
     return [
       new HudField("radius", mode == "inscribed" ? "Radius" : "Apothem", ParameterKind.Length, distance,
@@ -65,9 +67,11 @@ class PolygonTool implements SketchHudTool {
   }
 
   public function commitFromHud(editor:SketchEditor):Bool {
-    if (center == null || current == null)
+    final first = center;
+    final currentSnap = current;
+    if (first == null || currentSnap == null)
       return false;
-    var first:SketchSnap = cast center, now = locked(cast current);
+    var now = locked(currentSnap);
     if (Math.abs(now.x - first.x) + Math.abs(now.y - first.y) < 1e-9)
       return false;
     create(editor, first, now);
@@ -78,11 +82,12 @@ class PolygonTool implements SketchHudTool {
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
     var snap = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
     current = snap;
-    if (center == null) {
+    final first = center;
+    if (first == null) {
       center = snap;
       return;
     }
-    create(editor, cast center, snap);
+    create(editor, first, snap);
     center = null;
   }
 
@@ -132,14 +137,14 @@ class PolygonTool implements SketchHudTool {
   public function preview():SketchPreview {
     var result = new SketchPreview();
     result.snap = current;
-    if (current == null)
+    final now = current;
+    if (now == null)
       return result;
-    var now:SketchSnap = cast current;
-    result.hint = center == null ? now.hint() : sides + " sides, " + mode;
+    final first = center;
+    result.hint = first == null ? now.hint() : sides + " sides, " + mode;
     for (guide in now.guides)
       result.guides.push(guide);
-    if (center != null) {
-      var first:SketchSnap = cast center;
+    if (first != null) {
       var points = corners(first.x, first.y, now.x, now.y);
       for (index in 0...(points.length / 2).toInt()) {
         var next = (index + 1) % sides;

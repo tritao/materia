@@ -357,7 +357,7 @@ class HobberXAssembly {
     }];
     var ribs = [for (p in machine.components()) if (p.id.startsWith("Xrib-")) p];
     for (entry in ribs) {
-      var rib:HobberCarriageRib = cast entry.component, band = rib.band();
+      var rib = cast(entry.component, HobberCarriageRib), band = rib.band();
       sections.push({width: band.high - band.low, height: bottom - band.bottom, z: (bottom + band.bottom) / 2});
     }
     var area = 0.0, first = 0.0;

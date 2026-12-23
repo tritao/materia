@@ -537,7 +537,9 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         cost:Float,
         unreachable:Bool
       } {
-    var began = std.time.Clock.unixTime(), group = cast(compiler.solver, ManipulatorKinematics).manipulator;
+    var began = std.time.Clock.unixTime(),
+      kinematics = cast(compiler.solver, ManipulatorKinematics),
+      group = kinematics.manipulator;
     var inputs = selectionInputs(compiler, problem, start, configuration, resolution);
     var candidates = new motionkit.robot.CandidateProblem(group, inputs.request, inputs.sampling, true);
     var unreachable = false;
@@ -555,7 +557,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       return {cost: Math.POSITIVE_INFINITY, unreachable: true};
     }
     candidates.pruneUnreachableBounds();
-    var preferences = new motionkit.robot.JointPathPreferences(cast compiler.solver);
+    var preferences = new motionkit.robot.JointPathPreferences(kinematics);
     var cost = preferences.forProblem(group, candidates);
     // Weight each sparse state by its nearest fine-grid samples. Curved
     // primitives can retain the fine density even at a coarse resolution.

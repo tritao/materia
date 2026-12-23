@@ -28,7 +28,7 @@ class FoundationIntegrity {
       var actual = poses.get(row.id), expected = F.compose(bodyPose, row.pose);
       if (actual == null) throw "missing insert pose";
       var part = foundation.components().filter(m -> m.id == row.id)[0].component;
-      var insert:CastInsert = cast part, tolerance = insert.parameterNumber("positionTolerance");
+      var insert = cast(part, CastInsert), tolerance = insert.parameterNumber("positionTolerance");
       var distance = Math.sqrt(Math.pow(actual.x - expected.x, 2) + Math.pow(actual.y - expected.y,
         2) + Math.pow(actual.z - expected.z,
         2));

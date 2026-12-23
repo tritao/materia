@@ -323,10 +323,10 @@ class ManipulatorKinematics implements RedundantPathSolver {
     // The redundancy moves exactly at the asked rate: its values' rows join the tool's, G q̇ = ṗ, as long
     // as they leave a solvable system. A group with redundancy left over takes the smallest rate.
     var param = parameterization;
-    var named = redundancyRate == null || param == null ? null : param.valuesJacobian(q);
-    if (named != null && param != null && 6 + param.dimension() <= n) {
+    var asked = redundancyRate;
+    var named = asked == null || param == null ? null : param.valuesJacobian(q);
+    if (named != null && asked != null && param != null && 6 + param.dimension() <= n) {
       var extra = param.dimension();
-      var asked:Array<Float> = cast redundancyRate;
       if (asked.length != extra) throw 'Differential IK redundancy rate needs $extra values';
       for (k in 0...extra) {
         for (joint in 0...n) jacobian.push(named[k * n + joint]);
@@ -364,10 +364,10 @@ class ManipulatorKinematics implements RedundantPathSolver {
     }
     var rows = projection.length;
     var param = parameterization;
-    var named = redundancyRate == null || param == null ? null : param.valuesJacobian(q);
-    if (named != null && param != null && rows + param.dimension() <= n) {
+    var requested = redundancyRate;
+    var named = requested == null || param == null ? null : param.valuesJacobian(q);
+    if (named != null && requested != null && param != null && rows + param.dimension() <= n) {
       var extra = param.dimension();
-      var requested:Array<Float> = cast redundancyRate;
       if (requested.length != extra) throw 'Differential IK redundancy rate needs $extra values';
       for (k in 0...extra) {
         for (joint in 0...n) reduced.push(named[k * n + joint]);

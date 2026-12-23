@@ -407,7 +407,9 @@ class MoldOpenings {
   public static function sourceProtection(plan:CastingMoldPlan, operationId:String):OpeningProtection {
     var matches = plan.openings.filter(open -> open.operationId == operationId && open.protection != null);
     if (matches.length != 1) throw "Expected one protected source opening: " + operationId;
-    return cast matches[0].protection;
+    var protection = matches[0].protection;
+    if (protection == null) throw "Expected protected source opening protection: " + operationId;
+    return protection;
   }
 }
 

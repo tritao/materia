@@ -169,9 +169,13 @@ class ExternalProjection {
         continue;
       if (entity.kind == "circle")
         sketch.replaceEntity(SketchEntity.circle(id, entity.first, projected.radius, entity.construction));
-      else if (entity.kind == "arc")
-        sketch.replaceEntity(SketchEntity.arc(id, entity.first, cast entity.second, cast entity.third,
-          projected.clockwise, entity.construction));
+      else if (entity.kind == "arc") {
+        final second = entity.second;
+        final third = entity.third;
+        if (second != null && third != null)
+          sketch.replaceEntity(SketchEntity.arc(id, entity.first, second, third,
+            projected.clockwise, entity.construction));
+      }
     }
   }
 

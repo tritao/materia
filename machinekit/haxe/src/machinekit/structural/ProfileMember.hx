@@ -83,7 +83,7 @@ class ProfileMember extends MachineComponent {
   override public function componentType():Null<ComponentType> {
     if ((profile is DrawingExtrusionProfile)) return drawingRecipeType();
     if ((profile is TSlotExtrusion)) {
-      var slot:TSlotExtrusion = cast profile;
+      var slot = cast(profile, TSlotExtrusion);
       if (portableSlot(slot)) return tslotRecipeType();
     }
     return null;
@@ -92,7 +92,7 @@ class ProfileMember extends MachineComponent {
   static function hasPortableRecipe(profile:StructuralProfile):Bool {
     if ((profile is DrawingExtrusionProfile)) return true;
     if ((profile is TSlotExtrusion)) {
-      var slot:TSlotExtrusion = cast profile;
+      var slot = cast(profile, TSlotExtrusion);
       return portableSlot(slot);
     }
     return false;
@@ -101,11 +101,11 @@ class ProfileMember extends MachineComponent {
   override public function values():ComponentValues {
     var values = new ComponentValues().setNumber("length", length).setToken("material", materialSpec());
     if ((profile is DrawingExtrusionProfile)) {
-      var drawing:DrawingExtrusionProfile = cast profile;
+      var drawing = cast(profile, DrawingExtrusionProfile);
       return values.setToken("section", drawing.sectionText());
     }
     if ((profile is TSlotExtrusion)) {
-      var slot:TSlotExtrusion = cast profile;
+      var slot = cast(profile, TSlotExtrusion);
       if (portableSlot(slot)) {
         var systemId = slot.systemId;
         if (systemId == null) throw "Structural profile has no portable recipe";

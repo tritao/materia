@@ -7,3 +7,6 @@ name = "framingkit"
 "steelkit" = { path = "../steelkit" }
 "bimkit.core" = { path = "../bimkit/core" }
 "drawingkit" = { path = "../drawingkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -29,7 +29,7 @@ class GantryDrives {
   public static function driverPart(gantry:Gantry, part:MachineComponent):MotorDriver {
     var spec = gantry.spec;
     if ((part is NemaStepper)) {
-      var motor:NemaStepper = cast part, rating = motor.rating();
+      var motor = cast(part, NemaStepper), rating = motor.rating();
       if (rating == null) throw "Gantry stepper needs rated drive data";
       var family = rating.ratedCurrent <= 2 && spec.supplyVoltage.volts() <= 29 ? "GENERIC-TMC2209" : "GENERIC-DM542";
       return new MotorDriver(family,
@@ -180,7 +180,7 @@ class GantryDrives {
           // The catalogue BK support on the fixed journal; its foot is carried back to the motor mounting plate.
           var bearing = point(-driveMargin - endRoom + supportCentre);
           var bearingPose = AxisBuilder.orient(bearing[0], bearing[1], bearing[2], transverse, direction);
-          var motorPlate:GantryPlate = cast gantry.component(motorId + "Plate");
+          var motorPlate = cast(gantry.component(motorId + "Plate"), GantryPlate);
           var foot = unit.connector("mount").frame.y;
           var thickness = motorPlate.height;
           var begin = point(-driveMargin - endRoom - shaft + thickness);
@@ -211,7 +211,7 @@ class GantryDrives {
           }
           gantry.attach(screwId + "Fixed", unit, bearingPose, bracketId);
         }
-        var nut:LeadScrewNut = cast gantry.component(screwId + "Nut");
+        var nut = cast(gantry.component(screwId + "Nut"), LeadScrewNut);
         var faceDistance = nut.bodyLength + nut.flangeThickness;
         var nutFace = point(faceDistance);
         var mount = new GantryNutMount(gantry.drawing(screwId + "NutMount"), nut);
@@ -344,7 +344,7 @@ class GantryDrives {
         var pinionPose = AxisBuilder.orient(origin[0], origin[1], origin[2], transverse, normal);
         if (spec.catalogueRackMount) {
           if (spec.preload == null) throw "Catalogue router mount requires its physical preload carrier";
-          var host:GantryPlate = cast gantry.component(moving), hostPose = gantry.zeroPose(moving);
+          var host = cast(gantry.component(moving), GantryPlate), hostPose = gantry.zeroPose(moving);
           var hostFace = axis.id == "y" ? AssemblyFrames.translation(hostPose.x - normal[0] * host.width / 2,
             hostPose.y,
             hostPose.z + host.height) : hostPose;
@@ -387,10 +387,10 @@ class GantryDrives {
             6));
           rackPart = run;
           var host = axis.id == "y" ? "railPad" + suffix : fixed;
-          var tube:machinekit.structural.RectTubeMember = cast gantry.component(fixed);
+          var tube = cast(gantry.component(fixed), machinekit.structural.RectTubeMember);
           var facePoint = AssemblyFrames.transformPoint(gantry.zeroPose(fixed), 0, tube.profile.height / 2, 0);
           if (host != fixed) {
-            var pad:GantryPlate = cast gantry.component(host);
+            var pad = cast(gantry.component(host), GantryPlate);
             var top = AssemblyFrames.transformPoint(gantry.zeroPose(host), 0, 0, pad.height);
             facePoint = top;
           }
@@ -422,11 +422,11 @@ class GantryDrives {
         } else {
           var host = gantry.component(fixed), hostWidth:Float, hostHeight:Float;
           if ((host is GantryExtrusion)) {
-            var p:GantryExtrusion = cast host;
+            var p = cast(host, GantryExtrusion);
             hostWidth = p.profile.size;
             hostHeight = p.profile.height;
           } else if ((host is machinekit.structural.RectTubeMember)) {
-            var p:machinekit.structural.RectTubeMember = cast host;
+            var p = cast(host, machinekit.structural.RectTubeMember);
             hostWidth = p.profile.width;
             hostHeight = p.profile.height;
           } else throw "Rack gantry requires an explicitly dimensioned structural host";

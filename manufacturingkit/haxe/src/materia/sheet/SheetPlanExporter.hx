@@ -19,7 +19,7 @@ class SheetPlanExporter {
     for (placement in plan.placements) {
       var found:Null<SheetPartRequirement> = byId.get(placement.requirementId);
       if (found == null) throw 'Missing requirement "${placement.requirementId}" during export';
-      var requirement:SheetPartRequirement = cast found;
+      var requirement = found;
       lines.push(row([
         "blank",
         '${sequence++}',
@@ -124,7 +124,7 @@ class SheetPlanExporter {
       out.append('<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="#bed9ee" stroke="#174c76" stroke-width="2"/>\n');
       var found:Null<SheetPartRequirement> = byId.get(placement.requirementId);
       if (found == null) throw 'Missing requirement "${placement.requirementId}" during export';
-      var requirement:SheetPartRequirement = cast found;
+      var requirement = found;
       var label = '${requirement.partId} · ${placement.id} · ${fmt(w)} × ${fmt(h)} mm';
       textAt(out, x + w / 2, y + h / 2, label);
     }

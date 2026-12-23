@@ -452,7 +452,7 @@ class ManipulatorMotion {
           candidate.dispose();
           throw "Held restart lost its progress metadata";
         }
-        var progress:PathExecutionContext = cast context;
+        var progress = cast(context, PathExecutionContext);
         var duration = candidate.durationSeconds;
         var steps = Math.max(1, Math.ceil(duration / 0.001)).toInt();
         var times = [for (i in 0...steps + 1) duration * i / steps];
@@ -551,7 +551,7 @@ class ManipulatorMotion {
       if (owned != null) owned.dispose();
       return null;
     }
-    var context:PathExecutionContext = cast owned;
+    var context = cast(owned, PathExecutionContext);
     defer context.dispose();
     var distance = context.distanceOffset
       + context.distanceAt(motionkit.trajectory.Trajectory.nanoseconds(Math.min(source.durationSeconds,

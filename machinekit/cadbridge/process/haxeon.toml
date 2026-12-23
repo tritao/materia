@@ -13,3 +13,6 @@ haxeon-platform = { path = "../../../haxeon/packages/platform" }
 processkit = { path = "../../../processkit" }
 robotkit-core = { path = "../../../robotkit/core" }
 spatialkit = { path = "../../../spatialkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

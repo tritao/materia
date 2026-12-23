@@ -844,49 +844,68 @@ class ToolingCodec {
   /** `value` as plain JSON data: each tooling type as its record, arrays and objects through their items. */
   public static function record(value:Dynamic):Dynamic {
     if ((value is materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit))
-      return record(materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(cast value));
+      return record(materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(cast(value,
+        materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit)));
     if ((value is materia.casting.CastingInput))
-      return record(materia.casting.CastingInput.CastingInputs.record(cast value));
+      return record(materia.casting.CastingInput.CastingInputs.record(cast(value, materia.casting.CastingInput)));
     if ((value is materia.casting.CastingInput.CastingTextInput))
-      return record(materia.casting.CastingInput.CastingInputs.textRecord(cast value));
+      return record(materia.casting.CastingInput.CastingInputs.textRecord(cast(value,
+        materia.casting.CastingInput.CastingTextInput)));
     if ((value is materia.tooling.casting.FormerConstruction.FormerBuild))
-      return record(materia.tooling.casting.FormerConstruction.buildRecord(cast value));
+      return record(materia.tooling.casting.FormerConstruction.buildRecord(cast(value,
+        materia.tooling.casting.FormerConstruction.FormerBuild)));
     if ((value is materia.casting.CastingRegion))
-      return record(materia.casting.CastingRegion.CastingRegionCodec.record(cast value));
+      return record(materia.casting.CastingRegion.CastingRegionCodec.record(cast(value,
+        materia.casting.CastingRegion)));
     if ((value is materia.tooling.process.FillAnalysis.FillPocketGeometry))
-      return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.pocket(cast value));
+      return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.pocket(cast(value,
+        materia.tooling.process.FillAnalysis.FillPocketGeometry)));
     if ((value is materia.tooling.process.FillAnalysis.FillOpeningGeometry))
-      return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.opening(cast value));
+      return record(materia.tooling.process.FillAnalysis.FillGeometryRecords.opening(cast(value,
+        materia.tooling.process.FillAnalysis.FillOpeningGeometry)));
     if ((value is materia.casting.InsertManufacturing.InsertBlank))
-      return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.blankRecord(cast value));
+      return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.blankRecord(cast(value,
+        materia.casting.InsertManufacturing.InsertBlank)));
     if ((value is materia.casting.InsertManufacturing.InsertInspection))
-      return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.inspectionRecord(cast value));
+      return record(materia.casting.InsertManufacturing.InsertManufacturingCodec.inspectionRecord(cast(value,
+        materia.casting.InsertManufacturing.InsertInspection)));
     if ((value is materia.casting.CastingInterfaceContext.InterfaceContextSource))
-      return record(materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceRecord(cast value));
+      return record(materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceRecord(cast(value,
+        materia.casting.CastingInterfaceContext.InterfaceContextSource)));
     if ((value is materia.casting.InterfaceRelationship.InterfaceMember))
-      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.memberRecord(cast value));
+      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.memberRecord(cast(value,
+        materia.casting.InterfaceRelationship.InterfaceMember)));
     if ((value is materia.casting.InterfaceRelationship.InterfaceRelationshipKind))
-      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.kindRecord(cast value));
+      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.kindRecord(cast(value,
+        materia.casting.InterfaceRelationship.InterfaceRelationshipKind)));
     if ((value is materia.casting.InterfaceRelationship.RelationshipTolerance))
-      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.toleranceRecord(cast value));
+      return record(materia.casting.InterfaceRelationship.InterfaceRelationships.toleranceRecord(cast(value,
+        materia.casting.InterfaceRelationship.RelationshipTolerance)));
     if ((value is materia.casting.FoundationDatumScheme.DatumReference))
-      return record(materia.casting.FoundationDatumScheme.FoundationDatums.referenceRecord(cast value));
+      return record(materia.casting.FoundationDatumScheme.FoundationDatums.referenceRecord(cast(value,
+        materia.casting.FoundationDatumScheme.DatumReference)));
     if ((value is materia.casting.InterfaceRequirement.PrecisionGeometry))
-      return record(materia.casting.InterfaceRequirement.InterfaceRequirements.geometryRecord(cast value));
+      return record(materia.casting.InterfaceRequirement.InterfaceRequirements.geometryRecord(cast(value,
+        materia.casting.InterfaceRequirement.PrecisionGeometry)));
     if ((value is materia.casting.InsertSpec.InsertBody))
-      return record(materia.casting.InsertSpec.InsertBodyCodec.record(cast value));
+      return record(materia.casting.InsertSpec.InsertBodyCodec.record(cast(value,
+        materia.casting.InsertSpec.InsertBody)));
     if ((value is materia.casting.CastingFeature.CastingGeometrySolid))
-      return record(materia.casting.CastingFeature.CastingGeometrySolids.record(cast value));
+      return record(materia.casting.CastingFeature.CastingGeometrySolids.record(cast(value,
+        materia.casting.CastingFeature.CastingGeometrySolid)));
     if ((value is materia.casting.InsertAnchorage.InsertAnchorLock))
-      return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.lockingRecord(cast value));
+      return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.lockingRecord(cast(value,
+        materia.casting.InsertAnchorage.InsertAnchorLock)));
     if ((value is materia.casting.InsertAnchorage))
-      return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(cast value));
+      return record(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(cast(value,
+        materia.casting.InsertAnchorage)));
     if ((value is materia.casting.InsertOrigin))
-      return record(materia.casting.InsertOrigin.InsertOriginCodec.record(cast value));
-    if ((value is CastingSolid)) return record(materia.casting.CastingSolid.CastingSolidCodec.record(cast value));
+      return record(materia.casting.InsertOrigin.InsertOriginCodec.record(cast(value, materia.casting.InsertOrigin)));
+    if ((value is CastingSolid)) return record(materia.casting.CastingSolid.CastingSolidCodec.record(cast(value,
+      CastingSolid)));
     if (value == null || (value is String) || (value is Bool) || (value is Float)
       || (value is std.json.JsonValue)) return value;
-    if ((value is std.json.JsonObject)) return std.json.JsonValue.Object(cast value);
+    if ((value is std.json.JsonObject)) return std.json.JsonValue.Object(cast(value, std.json.JsonObject));
     if ((value is Array)) return [for (item in (cast value:Array<Dynamic>)) record(item)];
     return std.json.JsonValue.Object(std.json.JsonObject.of([
       for (key in runtime.DynamicAccess.fields(value))

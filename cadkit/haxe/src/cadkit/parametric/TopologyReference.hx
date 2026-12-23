@@ -204,7 +204,7 @@ class TopologyReference implements std.Disposable {
             }
           } catch (error:Exception) {
             if ((error is ParametricError)) {
-              var parametric:ParametricError = cast error;
+              var parametric = cast(error, ParametricError);
               nextAmbiguous = parametric.referenceState == ReferenceState.Ambiguous;
             } else {
               throw error;

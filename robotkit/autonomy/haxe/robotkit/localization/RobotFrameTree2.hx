@@ -6,7 +6,6 @@ import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.runtime.RobotRuntimeIdentity;
 import spatialkit.Pose2;
 
 /** Builds a current planar frame tree from authored robot kinematics and joint state. */
@@ -22,11 +21,11 @@ class RobotFrameTree2 {
       bodyLinkId:String):FrameTree2 {
     if (model == null || blueprint == null || snapshot == null || bodyLinkId == null || bodyLinkId.length
       == 0) throw "Robot frame construction requires a model, blueprint, snapshot, and body link ID";
-    if (blueprint.identity == null || blueprint.linkCount != model.links.length
+    var identity = blueprint.identity;
+    if (identity == null || blueprint.linkCount != model.links.length
       || blueprint.jointCount != model.joints.length || blueprint.frameCount != model.frames.length
       || blueprint.joints.length != model.joints.length || snapshot.positions.length
       != blueprint.jointCount) throw "Robot frame inputs do not describe the same compiled joint state";
-    var identity:RobotRuntimeIdentity = cast blueprint.identity;
 
     var linkIds:Array<String> = [];
     var roots:Array<Link> = [];
@@ -66,11 +65,11 @@ class RobotFrameTree2 {
       for (index in 0...model.joints.length) {
         if (jointResolved[index]) continue;
         var joint:Joint = model.joints[index];
-        if (!rootFromLink.exists(joint.parent.id)) continue;
+        var rootFromParent = rootFromLink.get(joint.parent.id);
+        if (rootFromParent == null) continue;
         var jointIndex = identity.jointIndex(joint.id);
         var position = snapshot.positions.get(jointIndex);
         if (!Math.isFinite(position)) throw 'Snapshot has a non-finite position for joint "${joint.id}"';
-        var rootFromParent:SpatialPose3 = cast rootFromLink.get(joint.parent.id);
         var parentFromJoint = new SpatialPose3(joint.parentFramePosition, joint.parentFrameRotation);
         var childFromJoint = new SpatialPose3(joint.childFramePosition, joint.childFrameRotation);
         var motion = jointMotion(joint, position);
@@ -83,28 +82,31 @@ class RobotFrameTree2 {
       if (!madeProgress) throw "Robot frame model has a disconnected or cyclic joint graph";
     }
 
-    var bodyFromRoot:SpatialPose3 = cast rootFromLink.get(bodyLinkId);
-    bodyFromRoot = bodyFromRoot.inverse();
+    var rawBodyFromRoot = rootFromLink.get(bodyLinkId);
+    if (rawBodyFromRoot == null) throw 'Robot frame model is missing body link "$bodyLinkId"';
+    var bodyFromRoot = rawBodyFromRoot.inverse();
     var result = new FrameTree2();
     var bodyFromLink = new Map<String, SpatialPose3>();
     for (link in model.links) {
-      var rootFromCurrent:SpatialPose3 = cast rootFromLink.get(link.id);
+      var rootFromCurrent = rootFromLink.get(link.id);
+      if (rootFromCurrent == null) throw 'Robot frame model is missing link "${link.id}"';
       var transform = bodyFromRoot.compose(rootFromCurrent);
       bodyFromLink.set(link.id, transform);
       if (link.id == bodyLinkId) continue;
       var planar = transform.toPlanar();
-      if (planar != null) result.add(new FrameTransform2(bodyLinkId, link.id, cast planar));
+      if (planar != null) result.add(new FrameTransform2(bodyLinkId, link.id, planar));
     }
 
     for (frame in model.frames) {
       if (frame == null
-        || frame.id == null || frame.id.length == 0 || frame.link == null || model.links.indexOf(frame.link) < 0
-        || !bodyFromLink.exists(frame.link.id)) throw "Robot frame model has a frame attached to a missing link";
+        || frame.id == null || frame.id.length == 0 || frame.link == null || model.links.indexOf(frame.link) < 0)
+        throw "Robot frame model has a frame attached to a missing link";
+      var bodyFromFrame = bodyFromLink.get(frame.link.id);
+      if (bodyFromFrame == null) throw "Robot frame model has a frame attached to a missing link";
       var frameIndex = identity.frameIndex(frame.id);
       if (frameIndex < 0 || identity.frameId(frameIndex) != frame.id || identity.frameLinkId(frameIndex)
         != frame.link.id) throw 'Compiled robot identity is missing model frame "${frame.id}"';
       var linkFromFrame = new SpatialPose3(frame.position, frame.rotation);
-      var bodyFromFrame:SpatialPose3 = cast bodyFromLink.get(frame.link.id);
       var transform = bodyFromFrame.compose(linkFromFrame).toPlanar();
       if (transform != null) result.add(new FrameTransform2(bodyLinkId, frame.id, transform));
     }

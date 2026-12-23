@@ -8,3 +8,6 @@ name = "scenekit-gizmo"
 
 [dependencies]
 spatialkit = { path = "../../../spatialkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

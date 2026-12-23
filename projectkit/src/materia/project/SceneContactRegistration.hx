@@ -33,23 +33,23 @@ class SceneContactRegistration {
   static function fail():Void throw "Scene artifact contact registration is invalid";
   static function object(value:Null<JsonValue>):JsonObject {
     var result = value == null ? null : value.asObject();
-    if (result == null) fail();
-    return cast result;
+    if (result == null) throw "Scene artifact contact registration is invalid";
+    return result;
   }
   static function array(value:Null<JsonValue>):Array<JsonValue> {
     var result = value == null ? null : value.asList();
-    if (result == null) fail();
-    return cast result;
+    if (result == null) throw "Scene artifact contact registration is invalid";
+    return result;
   }
   static function number(value:Null<JsonValue>):Float {
     var result = value == null ? null : value.asNumber();
-    if (result == null) fail();
-    return cast result;
+    if (result == null) throw "Scene artifact contact registration is invalid";
+    return result;
   }
   static function text(value:Null<JsonValue>):String {
     var result = value == null ? null : value.asText();
-    if (result == null) fail();
-    return cast result;
+    if (result == null) throw "Scene artifact contact registration is invalid";
+    return result;
   }
   static function vector(value:Null<JsonValue>):Array<Float> {
     var values = array(value);

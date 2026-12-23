@@ -64,8 +64,8 @@ class OrthogonalSections {
   public static function assessRegions(geometry:materia.tooling.casting.CastingSourceRegions.CastingBoxRegions,
       sourceFingerprint:String):OrthogonalSectionAssessment {
     var checks = materia.tooling.casting.CastingSourceRegions.checks(geometry, "process.sections.geometry");
-    if (geometry.regions == null) return {report: null, validation: checks};
-    var regions:{resin:Array<MoldBox>, boundaries:Array<FillBoundary>} = cast geometry.regions;
+    var regions = geometry.regions;
+    if (regions == null) return {report: null, validation: checks};
     var report = analyze(geometry.sourceId, sourceFingerprint, regions.resin, regions.boundaries);
     var validation = report.validation.concat(checks);
     var merged:OrthogonalSectionReport = {

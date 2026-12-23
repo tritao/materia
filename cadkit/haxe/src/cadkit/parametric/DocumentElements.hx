@@ -207,8 +207,9 @@ class DocumentElements {
       for (property in source.properties()) result.restoreProperty(property.name, property);
       return result;
     }
-    if (source.output == null) throw new ParametricError("datum duplication requires its typed API");
-    return createElement(doc, name == null ? source.name + " copy" : name, cast source.output);
+    final output = source.output;
+    if (output == null) throw new ParametricError("datum duplication requires its typed API");
+    return createElement(doc, name == null ? source.name + " copy" : name, output);
   }
 
   public static function removeElement(doc:Document, id:ElementId):Void {
@@ -250,7 +251,7 @@ class DocumentElements {
   }
 
   static function resolveLevel(doc:Document, reference:ElementReference, visiting:Map<String, Bool>):Float {
-    var level:LevelElement = cast resolveElement(doc, reference, "level");
+    var level = cast(resolveElement(doc, reference, "level"), LevelElement);
     if (visiting.exists(level.id.value)) throw new ParametricError("level reference cycle: " + level.id.value);
     visiting.set(level.id.value, true);
     var value = level.elevation + level.offset;
@@ -349,7 +350,7 @@ class DocumentElements {
 
   public static function validatePropertyReferences(doc:Document, property:TypedProperty):Void {
     if (!(property.value is PersistentReference)) return;
-    var reference:PersistentReference = cast property.value;
+    var reference = cast(property.value, PersistentReference);
     if (reference.documentId != doc.id.value) return;
     switch reference.targetType {
       case PersistentReference.ElementTarget:
@@ -400,7 +401,7 @@ class DocumentElements {
         target.id.value)) throw new ParametricError("element is still referenced by property "
         + property.name + ": " + target.id.value);
       if (element.kind == ElementKind.Level) {
-        var level:LevelElement = cast element;
+        var level = cast(element, LevelElement);
         if (level.relativeTo != null
           && level.relativeTo.documentId.value == doc.id.value && level.relativeTo.elementId.value
           == target.id.value) throw new ParametricError("element is still referenced by a level: " + target.id.value);
@@ -429,7 +430,7 @@ class DocumentElements {
 
   static function propertyReferencesElement(doc:Document, property:TypedProperty, elementId:String):Bool {
     if (!(property.value is PersistentReference)) return false;
-    var reference:PersistentReference = cast property.value;
+    var reference = cast(property.value, PersistentReference);
     return reference.documentId == doc.id.value
       && reference.targetType == PersistentReference.ElementTarget && reference.targetId == elementId;
   }

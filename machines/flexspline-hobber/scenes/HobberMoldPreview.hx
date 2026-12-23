@@ -17,7 +17,8 @@ class HobberMoldPreview {
   public static function columnScene():std.bytes.Bytes return linkedScene(HobberMoldCasting.Column);
   static function linkedScene(casting:HobberMoldCasting):std.bytes.Bytes {
     var data = materia.project.SceneArtifact.decode(scene(casting));
-    var project:materia.project.SceneArtifact.SceneArtifactProject = cast data.project;
+    var project = data.project;
+    if (project == null) throw "Missing scene project metadata";
     project.navigation = [{
       occurrence: machinekit.tooling.CastingMoldView.REFERENCE_ID,
       label: "Back to Machine",

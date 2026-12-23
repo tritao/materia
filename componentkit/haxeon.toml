@@ -9,3 +9,6 @@ name = "componentkit"
 "haxeon-expression" = { path = "../haxeon/packages/expression" }
 "haxeon-document" = { path = "../haxeon/packages/document" }
 "haxeon-schema" = { path = "../haxeon/packages/schema" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

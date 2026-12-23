@@ -11,3 +11,6 @@ materia-automation = { path = "../../automationkit" }
 robotkit-autonomy = { path = "../../robotkit/autonomy" }
 robotkit-core = { path = "../../robotkit/core" }
 spatialkit = { path = "../../spatialkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

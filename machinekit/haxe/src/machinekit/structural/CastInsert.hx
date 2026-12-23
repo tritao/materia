@@ -121,7 +121,7 @@ class CastInsert extends MachineComponent {
       materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(anchorage)));
     if (v.number("positionTolerance") <= 0) throw "Insert tolerance must be positive";
     if (v.token("label").trim().length == 0) throw "Insert needs a label";
-    var materialId = stockMaterialId(cast v.token("stockMaterial"));
+    var materialId = stockMaterialId((cast v.token("stockMaterial"):materia.casting.InsertMaterial));
     if (v.get("material") != null && materia.project.MaterialLibrary.fromSpec(v.token("material"))
       != materialId) throw "Cast insert material differs from its declared stock grade";
     super("CAST-IN-INSERT",

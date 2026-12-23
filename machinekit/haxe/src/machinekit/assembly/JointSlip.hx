@@ -210,7 +210,7 @@ class JointSlip {
     text +=
       '; ${slip.primary} ${Math.round(slip.capacity)} $unit against peak ${r(slip.peak)} = x${r(slip.peakFactor)}';
     var momentary:Null<Float> = slip.momentary, factor:Null<Float> = slip.momentaryFactor;
-    if (momentary != null && factor != null) text += ', momentary ${r(cast momentary)} = x${r(cast factor)}';
+    if (momentary != null && factor != null) text += ', momentary ${r(momentary)} = x${r(factor)}';
     return text + (slip.passes ? "" : " FAILS");
   }
 }

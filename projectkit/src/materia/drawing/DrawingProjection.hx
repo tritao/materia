@@ -190,8 +190,8 @@ class DrawingProjection {
     if (Math.abs(dot(direction, up)) > 1e-6) throw 'Drawing view "${view.id}" axes must be perpendicular';
     var right = unitPoint(cross(up, direction), 'Drawing view "${view.id}" horizontal axis');
     var section:Null<{origin:Point3, normal:Point3, sign:Float}> = null;
-    if (view.section != null) {
-      var sectionSpec:DrawingSectionSpec = cast view.section;
+    var sectionSpec = view.section;
+    if (sectionSpec != null) {
       section = {
         origin: point(sectionSpec.origin, 'Drawing view "${view.id}" section origin'),
         normal: unit(sectionSpec.normal, 'Drawing view "${view.id}" section normal'),
@@ -227,8 +227,8 @@ class DrawingProjection {
       if (ia < 0 || ib < 0 || ic < 0 || ia >= vertices.length || ib >= vertices.length
         || ic >= vertices.length) throw 'Drawing part "${part.id}" has a triangle index outside its vertex stream';
       var a = vertices[ia], b = vertices[ib], c = vertices[ic];
-      if (section != null) {
-        var sectionValue:{origin:Point3, normal:Point3, sign:Float} = cast section;
+      var sectionValue = section;
+      if (sectionValue != null) {
         var onPlaneA = Math.abs(signedSection(a, sectionValue)) <= 1e-10;
         var onPlaneB = Math.abs(signedSection(b, sectionValue)) <= 1e-10;
         var onPlaneC = Math.abs(signedSection(c, sectionValue)) <= 1e-10;
@@ -250,7 +250,8 @@ class DrawingProjection {
           }
         }
       }
-      var polygon = section == null ? [a, b, c] : clipTriangle(a, b, c, cast section);
+      var sectionForClip = section;
+      var polygon = sectionForClip == null ? [a, b, c] : clipTriangle(a, b, c, sectionForClip);
       if (polygon.length >= 3) {
         var first = projectPoint(polygon[0]);
         for (index in 1...polygon.length - 1) {
@@ -277,10 +278,11 @@ class DrawingProjection {
       var a:Point3 = {x: edges.getDouble(offset), y: edges.getDouble(offset + 8), z: edges.getDouble(offset + 16)};
       var b:Point3 = {x: edges.getDouble(offset + 24),
         y: edges.getDouble(offset + 32), z: edges.getDouble(offset + 40)};
-      var clipped = section == null ? {
+      var sectionForEdge = section;
+      var clipped = sectionForEdge == null ? {
         a: a, b: b
       }
-        : clipEdge(a, b, cast section);
+        : clipEdge(a, b, sectionForEdge);
       if (clipped == null) continue;
       appendClassifiedEdge(edgeLines,
         clipped,
@@ -391,12 +393,13 @@ class DrawingProjection {
           end = interval.end;
         } else if (interval.start <= end + 1e-7) end = Math.max(end, interval.end);
         else {
-          appendHatch(output, cast start, end, offset, axis, normalX, normalY);
+          appendHatch(output, (cast start:Float), end, offset, axis, normalX, normalY);
           start = interval.start;
           end = interval.end;
         }
       }
-      if (start != null) appendHatch(output, cast start, end, offset, axis, normalX, normalY);
+      var finalStart = start;
+      if (finalStart != null) appendHatch(output, finalStart, end, offset, axis, normalX, normalY);
     }
   }
 
@@ -489,7 +492,7 @@ class DrawingProjection {
       for (triangle in candidates) {
         var overlap = segmentTriangleInterval(a, b, triangle);
         if (overlap == null) continue;
-        var interval:{start:Float, end:Float} = cast overlap;
+        var interval = overlap;
         var first = pointAlong(a, b, interval.start), last = pointAlong(a, b, interval.end);
         var firstTriangleDepth = triangle.depthAt(first.x, first.y),
           lastTriangleDepth = triangle.depthAt(last.x,
@@ -518,16 +521,18 @@ class DrawingProjection {
         activeEnd = interval.end;
       } else if (interval.start <= activeEnd + 1e-12) activeEnd = Math.max(activeEnd, interval.end);
       else {
-        appendEdgeRange(output, a, b, cursor, cast activeStart, visibleStyle, faceName);
-        if (showHidden) appendEdgeRange(output, a, b, cast activeStart, activeEnd, "hidden", faceName);
+        var spanStart:Float = (cast activeStart:Float);
+        appendEdgeRange(output, a, b, cursor, spanStart, visibleStyle, faceName);
+        if (showHidden) appendEdgeRange(output, a, b, spanStart, activeEnd, "hidden", faceName);
         cursor = activeEnd;
         activeStart = interval.start;
         activeEnd = interval.end;
       }
     }
-    if (activeStart != null) {
-      appendEdgeRange(output, a, b, cursor, cast activeStart, visibleStyle, faceName);
-      if (showHidden) appendEdgeRange(output, a, b, cast activeStart, activeEnd, "hidden", faceName);
+    var finalActiveStart = activeStart;
+    if (finalActiveStart != null) {
+      appendEdgeRange(output, a, b, cursor, finalActiveStart, visibleStyle, faceName);
+      if (showHidden) appendEdgeRange(output, a, b, finalActiveStart, activeEnd, "hidden", faceName);
       cursor = activeEnd;
     }
     appendEdgeRange(output, a, b, cursor, 1.0, visibleStyle, faceName);
@@ -578,7 +583,7 @@ class DrawingProjection {
       style:String,
       faceName:Null<String>,
       section:Null<{origin:Point3, normal:Point3, sign:Float}>):Void {
-    var clipped = section == null ? segment : clipEdge(segment.a, segment.b, cast section);
+    var clipped = section == null ? segment : clipEdge(segment.a, segment.b, section);
     if (clipped != null) appendProjectedLine(output, project(clipped.a), project(clipped.b), style, faceName);
   }
 
@@ -591,7 +596,7 @@ class DrawingProjection {
       epsilon:Float,
       style:String,
       faceName:String):Void {
-    var clipped = section == null ? segment : clipEdge(segment.a, segment.b, cast section);
+    var clipped = section == null ? segment : clipEdge(segment.a, segment.b, section);
     if (clipped != null) appendClassifiedEdge(output,
       clipped, project, occlusion, showHidden, epsilon, style, faceName);
   }
@@ -752,8 +757,9 @@ class DrawingProjection {
     for (step in 0...segments + 1) {
       var angle = start + (finish - start) * step / segments;
       var current = add(centre, add(scale(axisX, radius * Math.cos(angle)), scale(axisY, radius * Math.sin(angle))));
-      if (previous != null) appendThreadLine(lines,
-        {a: cast previous, b: current},
+      var prev = previous;
+      if (prev != null) appendThreadLine(lines,
+        {a: prev, b: current},
         project,
         section,
         occlusion,

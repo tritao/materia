@@ -22,7 +22,7 @@ class SketchHud {
 
   private function tool():Null<SketchHudTool> {
     var active = editor.tool();
-    return (active is SketchHudTool) ? cast active : null;
+    return (active is SketchHudTool) ? cast(active, SketchHudTool) : null;
   }
 
   /** The fields to show, with what has been typed in each and any complaint. */
@@ -127,8 +127,9 @@ class SketchHud {
     if (!input.ok) {
       while (errors.length <= index)
         errors.push("");
-      errors[index] = cast input.error;
-      return SketchActionResult.failure(cast input.error);
+      final message = input.error ?? "";
+      errors[index] = message;
+      return SketchActionResult.failure(message);
     }
     source.lockField(editor, index, input);
     return SketchActionResult.success();

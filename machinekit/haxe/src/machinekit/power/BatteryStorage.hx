@@ -61,7 +61,7 @@ class BatteryStorage implements ComponentFacet {
   public function describe():String return 'battery storage $nominalVolts V, $capacityWh Wh, '
     + '$emptyVoltage-$fullVoltage V, $cutoffVoltage V cutoff';
   public static function of(component:MachineComponent):Null<BatteryStorage> {
-    for (facet in component.facets()) if ((facet is BatteryStorage)) return cast facet;
+    for (facet in component.facets()) if ((facet is BatteryStorage)) return cast(facet, BatteryStorage);
     return null;
   }
 }

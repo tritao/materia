@@ -123,9 +123,9 @@ class EndEffectorSet extends EndEffector {
     var masterCoupled = masterCoupling != null;
     var toolCoupled = toolCoupling != null;
     if (masterCoupled != toolCoupled) throw 'Changer tool "$id" needs a matching coupling interface';
-    if (masterCoupled) {
-      var robotHalf:machinekit.component.CouplingFacet = cast masterCoupling;
-      var toolHalf:machinekit.component.CouplingFacet = cast toolCoupling;
+    if (masterCoupling != null && toolCoupling != null) {
+      var robotHalf = masterCoupling;
+      var toolHalf = toolCoupling;
       if (changer.connectorName != robotHalf.connector || mount.connectorName != toolHalf.connector
         || robotHalf.key != toolHalf.key) throw 'Changer tool "$id" does not fit the master interface';
     }

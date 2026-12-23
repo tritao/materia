@@ -84,9 +84,8 @@ class WheelImuLocalization implements Localization {
       sensor = candidate;
     }
     if (sensor == null || sensor.kind != "imu") throw 'IMU sensor "$imuSensorId" is missing or not an imu';
-    var configured:robotkit.model.Sensor = cast sensor;
-    var frameId = configured.frame == null ? bodyLinkId : configured.frame.id;
-    if (configured.frame != null && configured.frame.link.id
+    var frameId = sensor.frame == null ? bodyLinkId : sensor.frame.id;
+    if (sensor.frame != null && sensor.frame.link.id
       != bodyLinkId) throw 'IMU sensor "$imuSensorId" must be mounted on body link "$bodyLinkId"';
     return new WheelImuLocalization(base,
       imuSensorId,
@@ -96,21 +95,22 @@ class WheelImuLocalization implements Localization {
       imuYawVariance,
       maximumAgeNs,
       frameId,
-      configured.frame == null ? null : configured.frame.rotation);
+      sensor.frame == null ? null : sensor.frame.rotation);
   }
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
     if (snapshot == null) throw "Wheel and IMU localization requires a robot snapshot";
     odometry.update(snapshot);
     var clockChanged = previousClock != null && previousClock != snapshot.sourceClockId;
-    var advancing = previousTimestamp != null && !clockChanged && Int64.compare(snapshot.sourceTimestampNs,
-      previousTimestamp) > 0;
+    var prevTimestamp = previousTimestamp;
+    var advancing = prevTimestamp != null && !clockChanged && Int64.compare(snapshot.sourceTimestampNs,
+      prevTimestamp) > 0;
     var wheelHeading = advancing ? odometry.lastHeadingChange : 0.0;
     var distance = advancing ? odometry.lastDistance : 0.0;
     var heading = wheelHeading;
     var imu = advancing ? latestImu(snapshot) : null;
-    if (imu != null) {
-      var intervalSeconds = Int64.toFloat(Int64.sub(snapshot.sourceTimestampNs, cast previousTimestamp)) * 1e-9;
+    if (imu != null && prevTimestamp != null) {
+      var intervalSeconds = Int64.toFloat(Int64.sub(snapshot.sourceTimestampNs, prevTimestamp)) * 1e-9;
       var gyroHeading = imu * intervalSeconds;
       heading += fusionWeight * Pose2.wrapAngle(gyroHeading - wheelHeading);
       varianceYaw += imuYawVariance * intervalSeconds * intervalSeconds;
@@ -158,7 +158,7 @@ class WheelImuLocalization implements Localization {
       else if (frame.receivedClockId == snapshot.receivedClockId) age = Int64.sub(snapshot.receivedTimestampNs,
         frame.receivedTimestampNs);
       if (age == null) continue;
-      var absoluteAge:Int64 = cast age;
+      var absoluteAge:Int64 = age;
       if (Int64.compare(absoluteAge, Int64.ofInt(0)) < 0) absoluteAge = Int64.sub(Int64.ofInt(0), absoluteAge);
       if (Int64.compare(absoluteAge, maximumAgeNs) > 0) continue;
       if (selected == null || Int64.compare(frame.sourceTimestampNs, selected.sourceTimestampNs) > 0) selected = frame;

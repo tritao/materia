@@ -54,13 +54,13 @@ class PlanCertification {
     var timedMotion = transforms.executed, shaped = transforms.shaped;
     var plan:Null<ExecutionPlan> = null;
     try {
-      if (pending.geometryCurve != null
+      var curve = pending.geometryCurve;
+      if (curve != null
         && pending.geometryClearance
         && (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_VERIFY_CLEARANCE") #end)
         == "1") {
-        var curve:JointPathSamples = cast pending.geometryCurve;
         if ((curve.clearanceProof is JointCurveClearance)) {
-          var proof:JointCurveClearance = cast curve.clearanceProof;
+          var proof = cast(curve.clearanceProof, JointCurveClearance);
           proof.auditTrajectory(curve, pending.trajectory, pending.taskSampleDistances);
         }
       }
@@ -123,7 +123,7 @@ class PlanCertification {
         if ((context.solver is ManipulatorKinematics)) arm = cast(context.solver, ManipulatorKinematics).manipulator;
         else if ((context.solver is EaikKinematics)) arm = cast(context.solver, EaikKinematics).manipulator;
         if (arm != null) {
-          var nativeTiming:StreamingPathTimingBackend = cast context.timing;
+          var nativeTiming = cast(context.timing, StreamingPathTimingBackend);
           taskProof = JointCurveTask.prove(arm,
             geometryPath,
             geometryCurve,
@@ -376,12 +376,12 @@ class PlanCertification {
       plan.evaluatePositionsInto(time, positions);
       var actual = context.solver.forward(positions);
       var authoredBound:Null<Float> = null;
-      if (authoredPolyline == null && path.authoredGeometry != null && path.geometryDeviationBound != null) {
+      var deviation = path.geometryDeviationBound;
+      if (authoredPolyline == null && path.authoredGeometry != null && deviation != null) {
         // Triangle inequality: the authored corner certificate plus the error
         // against this exact path point bounds distance to the authored path.
         // An inconclusive bound retains the original nearest-geometry query.
         var scale = Math.max(1.0, Math.max(Math.max(Math.abs(actual.x), Math.abs(actual.y)), Math.abs(actual.z)));
-        var deviation:Float = cast path.geometryDeviationBound;
         var bound = PoseMath.distance(actual, desired.pose) + deviation + 64 * 2.220446049250313e-16 * scale;
         if (bound <= path.blendTolerance) authoredBound = bound;
       }
@@ -394,7 +394,7 @@ class PlanCertification {
       var primitiveIndex = path.indexAfter(distance), primitive = path.primitives[primitiveIndex];
       if ((primitive is RuledPathPrimitive)) {
         if (!(context.solver is RuledKinematics)) throw "Wire certification needs both physical station points";
-        var wire:RuledPathPrimitive = cast primitive, kinematics:RuledKinematics = cast context.solver;
+        var wire = cast(primitive, RuledPathPrimitive), kinematics = cast(context.solver, RuledKinematics);
         var problem = kinematics.ruledProblem(positions);
         if (problem != null) throw 'Motion program op $index wire state at $time seconds: $problem';
         var local = Math.max(0.0, Math.min(primitive.length(), distance - path.startOf(primitiveIndex)));

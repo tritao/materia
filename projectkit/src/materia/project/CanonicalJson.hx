@@ -66,8 +66,8 @@ class CanonicalJson {
   /** Converts a `JsonValue`, `JsonObject`, or dynamic record value into a `JsonValue`. */
   public static function toJsonValue(value:Dynamic):JsonValue {
     if (value == null) return JsonValue.Null;
-    if ((value is JsonValue)) return cast value;
-    if ((value is JsonObject)) return JsonValue.Object(cast value);
+    if ((value is JsonValue)) return (cast value:JsonValue);
+    if ((value is JsonObject)) return JsonValue.Object((cast value:JsonObject));
     if ((value is Bool)) {
       var flag:Bool = value;
       return JsonValue.Bool(flag);

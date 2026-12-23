@@ -298,7 +298,20 @@ class WeldPathPlanner {
         });
         if (found != null) return found;
       } else {
-        var found = follow(requested, start, index, turned, rolled, rolls, styles, cast carry, roll, cast entry, label);
+        var activeCarry = carry;
+        var activeEntry = entry;
+        if (activeCarry == null || activeEntry == null) return null;
+        var found = follow(requested,
+          start,
+          index,
+          turned,
+          rolled,
+          rolls,
+          styles,
+          activeCarry,
+          roll,
+          activeEntry,
+          label);
         if (found != null) return found;
       }
     }
@@ -448,9 +461,10 @@ class WeldPathPlanner {
           }
           line(from, segment.start.rotation(), segment.start.translation(), segment.start.rotation(), steps, true);
           var done = chain(steps, [goal], '$label, ${way.name}');
-          if (done.q != null) {
+          var doneQ = done.q;
+          if (doneQ != null) {
             entryMotionBlocked = false;
-            var accepted = accept(new WeldEntry(way.name, goal, poses.slice(1)), cast done.q);
+            var accepted = accept(new WeldEntry(way.name, goal, poses.slice(1)), doneQ);
             if (accepted != null) return accepted;
           }
         }

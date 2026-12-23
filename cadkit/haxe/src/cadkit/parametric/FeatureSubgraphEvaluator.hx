@@ -26,9 +26,10 @@ class FeatureSubgraphEvaluator implements DefinitionEvaluator {
         || !feature.active) throw new ParametricError("definition output feature is missing or inactive: " + output);
       var shape = feature.currentShape();
       if (shape == null) throw new ParametricError("definition output has not produced geometry: " + output);
-      result = shape.cloneShape();
+      final cloned = shape.cloneShape();
+      result = cloned;
       graph.close();
-      return cast result;
+      return cloned;
     } catch (error:Exception) {
       graph.close();
       if (result != null) result.close();

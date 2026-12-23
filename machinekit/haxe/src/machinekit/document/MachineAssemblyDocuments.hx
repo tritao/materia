@@ -62,7 +62,7 @@ class MachineAssemblyDocuments {
 
   public static function describeDocument(assembly:MachineAssembly):MachineDocumentRecord {
     if ((assembly is EndEffectorSet)) {
-      var set:EndEffectorSet = cast assembly;
+      var set = cast(assembly, EndEffectorSet);
       var description = set.describeSet();
       return {
         assembly: description.base.assembly,
@@ -70,7 +70,7 @@ class MachineAssemblyDocuments {
       };
     }
     if ((assembly is EndEffector)) {
-      var effector:EndEffector = cast assembly;
+      var effector = cast(assembly, EndEffector);
       var description = effector.describeEndEffector();
       return {assembly: description.assembly, kind: MachineDocumentKind.Effector(description.endEffector)};
     }
@@ -288,20 +288,20 @@ class MachineAssemblyDocuments {
 
   static function propertyText(element:Element, name:String):Null<String> {
     var property = element.property(name);
-    return property == null ? null : cast property.value;
+    return property == null ? null : (cast property.value:String);
   }
 
   static function belongsToCadKit(element:Element, root:Element):Bool {
     var owner = element.property("cadkit.assembly.owner");
     if (owner == null || owner.type != TypedProperty.TypeElementReference) return false;
-    var reference:PersistentReference = cast owner.value;
+    var reference = cast(owner.value, PersistentReference);
     return reference.documentId == root.document.id.value && reference.targetId == root.id.value;
   }
 
   static function belongsToMachineKit(element:Element, root:Element):Bool {
     var owner = element.property(PREFIX + "owner");
     if (owner == null || owner.type != TypedProperty.TypeElementReference) return false;
-    var reference:PersistentReference = cast owner.value;
+    var reference = cast(owner.value, PersistentReference);
     return reference.documentId == root.document.id.value && reference.targetId == root.id.value;
   }
 
@@ -318,7 +318,7 @@ class MachineAssemblyDocuments {
       throw 'schema v$version is unsupported; expected v${MachineAssembly.SCHEMA_VERSION}';
     var property = root.property(PREFIX + "side");
     if (property == null) throw "Assembly document has no MachineKit side record";
-    var savedText:String = cast property.value;
+    var savedText = cast(property.value, String);
     var saved:MachineDocumentRecord = switch JsonWire.decode<MachineDocumentRecord>(savedText) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
@@ -355,14 +355,14 @@ class MachineAssemblyDocuments {
         var owner = ownersOfTool == null ? null : ownersOfTool.get(path);
         if (owner == null || levelsOfTool == null) throw 'Tool instance "$toolId/$path" is not a tool member';
         toolEndpoints.set(element.id.value, {tool: toolId, occurrence: path});
-        requireLevel(levelsOfTool, owner.level).members.push(memberRecord(cast element, owner.local));
+        requireLevel(levelsOfTool, owner.level).members.push(memberRecord(cast(element, InstanceElement), owner.local));
         continue;
       }
       if (!belongsToCadKit(element, root)) continue;
       var owner = owners.get(path);
       if (owner == null) throw 'Instance "$path" is not an assembly member';
       endpoints.set(element.id.value, path);
-      requireLevel(levelByPath, owner.level).members.push(memberRecord(cast element, owner.local));
+      requireLevel(levelByPath, owner.level).members.push(memberRecord(cast(element, InstanceElement), owner.local));
     }
     for (relationship in root.document.allRelationships()) if (relationship.typeName == PORT_CONNECTION) {
       var level = propertyTextRelationship(relationship, "level");
@@ -439,11 +439,11 @@ class MachineAssemblyDocuments {
   static function read(relationship:cadkit.parametric.Relationship, name:String):String {
     var property = relationship.property(PREFIX + name);
     if (property == null) throw 'Port connection is missing "$name"';
-    return cast property.value;
+    return (cast property.value:String);
   }
 
   static function propertyTextRelationship(relationship:cadkit.parametric.Relationship, name:String):Null<String> {
     var property = relationship.property(PREFIX + name);
-    return property == null ? null : cast property.value;
+    return property == null ? null : (cast property.value:String);
   }
 }

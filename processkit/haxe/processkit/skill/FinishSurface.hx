@@ -9,7 +9,6 @@ import processkit.work.WorkSurface;
 import robotkit.autonomy.skill.GoTo;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
-import robotkit.localization.LocalizationState;
 import robotkit.manipulation.Manipulator;
 import robotkit.manipulation.ToolPlanningContext;
 import robotkit.navigation.NavigationGoal;
@@ -244,8 +243,7 @@ class FinishSurface implements Skill {
       var patch = patches[patchIndex];
       var estimate = navigator.navigation.localization.state();
       if (estimate == null) throw "FinishSurface has no localization state to execute a patch from";
-      var state:LocalizationState = cast estimate;
-      var baseWorld = SpatialOps.fromPose2(state.pose, 0.0);
+      var baseWorld = SpatialOps.fromPose2(estimate.pose, 0.0);
       var base_T_work = baseWorld.inverse().compose(map_T_surface);
       runner.runPatch(patch, base_T_work, seed);
       var runnerFailure = runner.failure();
@@ -283,8 +281,7 @@ class FinishSurface implements Skill {
       var q = [for (index in indices) snapshot.positions.get(index)];
       var estimate = navigator.navigation.localization.state();
       if (estimate != null) {
-        var state:LocalizationState = cast estimate;
-        var baseWorld = SpatialOps.fromPose2(state.pose, 0.0);
+        var baseWorld = SpatialOps.fromPose2(estimate.pose, 0.0);
         var tcpWorld = baseWorld.compose(manipulator.tcpPose(q));
         var local = map_T_surface.inverse().transformPointVec(tcpWorld.translation());
         if (coverage != null) coverage.markFootprint(new Vec2(local.x, local.y), spec.footprintRadius);

@@ -110,7 +110,8 @@ class ScrewdrivingRunner {
     && phase == Failed && plan != null && tighteningResult == null;
   public function resume():Void {
     if (!canResume()) throw "Screw resume needs an interrupted, unfinished drive";
-    var selected:ScrewPlan = cast plan;
+    var selected = plan;
+    if (selected == null) throw "Screw resume needs an interrupted, unfinished drive";
     motion.resetAfterSafety();
     outputs.start(false);
     outputs.reverse(false);
@@ -269,7 +270,8 @@ class ScrewdrivingRunner {
             }
           }
         case EntrySearch:
-          var search:ScrewEntrySearch = cast entrySearch;
+          var search = entrySearch;
+          if (search == null) throw "Screw entry search is not active";
           if (entrySearchStartPending) {
             entrySearchStartPending = false;
             search.start();
@@ -291,7 +293,8 @@ class ScrewdrivingRunner {
             motion.move(ScrewPlan.along(located, selected.strokeMm / 1000), true);
           }
         case EntrySearchStopping:
-          var search:ScrewEntrySearch = cast entrySearch;
+          var search = entrySearch;
+          if (search == null) throw "Screw entry search is not active";
           search.update(reading.vacuum);
           if (!search.running()) {
             var reason = search.failureReason();
@@ -544,6 +547,7 @@ class ScrewdrivingRunner {
   }
 
   function driveEntry(selected:ScrewPlan):Transform3 {
-    return searchedEntry == null ? selected.entry : cast searchedEntry;
+    var measured = searchedEntry;
+    return measured == null ? selected.entry : measured;
   }
 }

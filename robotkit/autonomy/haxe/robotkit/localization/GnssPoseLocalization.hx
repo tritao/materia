@@ -100,9 +100,8 @@ class GnssPoseLocalization implements Localization {
     }
     if (sensor == null) throw 'GNSS sensor "$sensorId" is missing from the robot model';
     if (sensor.kind != "gnss_pose") throw 'Sensor "$sensorId" must use the gnss_pose kind';
-    var configuredSensor:robotkit.model.Sensor = cast sensor;
     var frameTree = FrameTree2.fromRobotModel(model, bodyLinkId);
-    var sensorFrame = configuredSensor.frame == null ? bodyLinkId : configuredSensor.frame.id;
+    var sensorFrame = sensor.frame == null ? bodyLinkId : sensor.frame.id;
     var antennaPose:Pose2;
     try {
       antennaPose = frameTree.lookup(bodyLinkId, sensorFrame);
@@ -129,8 +128,9 @@ class GnssPoseLocalization implements Localization {
     var position = enu(fix.latitude, fix.longitude);
     var antennaPose = new Pose2(position.x, position.y, fix.yaw);
     var rawPose = removeAntennaOffset(antennaPose, antennaPoseInBody);
-    if (pendingReset != null) {
-      correction = cast pendingReset.compose(inverse(rawPose));
+    var resetPose = pendingReset;
+    if (resetPose != null) {
+      correction = resetPose.compose(inverse(rawPose));
       pendingReset = null;
     }
     lastRawPose = rawPose;
@@ -156,14 +156,15 @@ class GnssPoseLocalization implements Localization {
   public function state():Null<LocalizationState> return currentState;
 
   public function reset(?pose:Pose2):Void {
+    var previousRaw = lastRawPose;
     if (pose == null) {
       correction = new Pose2();
       pendingReset = null;
       lastRawPose = null;
-    } else if (lastRawPose == null) {
+    } else if (previousRaw == null) {
       pendingReset = new Pose2(pose.x, pose.y, pose.yaw);
     } else {
-      correction = pose.compose(inverse(cast lastRawPose));
+      correction = pose.compose(inverse(previousRaw));
       pendingReset = null;
     }
     currentState = null;
@@ -180,7 +181,7 @@ class GnssPoseLocalization implements Localization {
       // older one; both are bounded by the same window.
       var age = sampleAgeNs(frame, snapshot);
       if (age == null) continue;
-      var span:Int64 = cast age;
+      var span:Int64 = age;
       if (Int64.compare(span, Int64.ofInt(0)) < 0) span = Int64.sub(Int64.ofInt(0), span);
       if (Int64.compare(span, maximumAgeNs) > 0) continue;
       if (selected == null || Int64.compare(frame.sourceTimestampNs, selected.sourceTimestampNs) > 0) selected = frame;

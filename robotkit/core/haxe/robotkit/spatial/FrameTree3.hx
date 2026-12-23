@@ -34,7 +34,7 @@ class FrameTree3 {
         break;
       }
       if (parent == null) break;
-      current = cast parent;
+      current = parent;
     }
   }
 
@@ -64,9 +64,8 @@ class FrameTree3 {
         break;
       }
       if (edge == null) return new FrameRootTransform(current, rootFromFrame);
-      var value:FrameTransform3 = cast edge;
-      rootFromFrame = value.parent_T_child.compose(rootFromFrame);
-      current = value.parentFrame;
+      rootFromFrame = edge.parent_T_child.compose(rootFromFrame);
+      current = edge.parentFrame;
     }
   }
 }

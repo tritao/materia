@@ -336,7 +336,8 @@ class InsertFixturePlanner {
       for (hole in availableHoles(insert)) {
         var fixing = select(hole, pose, supportFace, hardware);
         if (fixing == null) continue;
-        var thread:InsertThread = cast hole.thread;
+        var thread = hole.thread;
+        if (thread == null) continue;
         var sealRadius = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(insert.body) {
           case Box(boxWidth, boxDepth, _):
             Math.min(boxWidth / 2 - Math.abs(hole.frame.x), boxDepth / 2 - Math.abs(hole.frame.y));
@@ -597,8 +598,8 @@ class InsertFixturePlanner {
         plug:Null<{diameter:Float, length:Float, materialSpec:String}>
       }> {
     var entry = F.compose(insertToMold, hole.frame);
-    if (hole.thread == null || !facing(entry, supportFace)) return null;
-    var thread:InsertThread = cast hole.thread;
+    var thread = hole.thread;
+    if (thread == null || !facing(entry, supportFace)) return null;
     if (hole.extent == Through
       && hardware.plugMaterial != "steel") throw "Unsupported threaded fixing plug material: " + hardware.plugMaterial;
     var plug = hole.extent == Through ? {

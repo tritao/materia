@@ -13,3 +13,6 @@ robotkit-remote = { path = "../remote" }
 robotkit-serial = { path = "../serial" }
 spatialkit = { path = "../../spatialkit" }
 visionkit = { path = "../../visionkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

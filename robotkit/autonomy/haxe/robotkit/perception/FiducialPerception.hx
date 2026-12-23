@@ -73,19 +73,18 @@ class FiducialPerception implements Perception {
     if (sensor == null) throw 'Camera sensor "$sensorId" is missing from the robot model';
     if (sensor.kind != "camera"
       && sensor.kind != "camera_detections") throw 'Sensor "$sensorId" must use the camera kind';
-    var configuredSensor:robotkit.model.Sensor = cast sensor;
     if (outputFrameId != bodyLinkId
       && outputFrameId != bodyFrameId) throw "Model-driven 3D fiducials must output in the body frame";
-    if (configuredSensor.frame != null
-      && configuredSensor.frame.link.id != bodyLinkId) throw "Fiducial camera must be mounted on the body link";
-    var sourceFrame = configuredSensor.frame == null ? bodyLinkId : configuredSensor.frame.id;
-    var mountPose = configuredSensor.frame == null ? Transform3.identity()
-      : Transform3.checked(Transform3.fromArrays(configuredSensor.frame.position, configuredSensor.frame.rotation),
+    if (sensor.frame != null
+      && sensor.frame.link.id != bodyLinkId) throw "Fiducial camera must be mounted on the body link";
+    var sourceFrame = sensor.frame == null ? bodyLinkId : sensor.frame.id;
+    var mountPose = sensor.frame == null ? Transform3.identity()
+      : Transform3.checked(Transform3.fromArrays(sensor.frame.position, sensor.frame.rotation),
       "Camera mount",
       1e-6);
     var tree:Null<FrameTree2> = null;
-    if (configuredSensor.frame != null
-      && Math.abs(configuredSensor.frame.rotation[0]) < 1e-6 && Math.abs(configuredSensor.frame.rotation[1]) < 1e-6) {
+    if (sensor.frame != null
+      && Math.abs(sensor.frame.rotation[0]) < 1e-6 && Math.abs(sensor.frame.rotation[1]) < 1e-6) {
       tree = new FrameTree2();
       tree.add(new FrameTransform2(bodyLinkId, sourceFrame, new Pose2(mountPose.x, mountPose.y, mountPose.toYaw())));
     }
@@ -164,7 +163,7 @@ class FiducialPerception implements Perception {
     var target = targetsByMarkerId.get(observation.markerId);
     if (target == null) return;
     var pose = observation.pose;
-    var outputFrame = outputFrameId == null ? frame.frameId : cast outputFrameId;
+    var outputFrame = outputFrameId == null ? frame.frameId : outputFrameId;
     var sourceFrame = frame.frameId;
     var observationPose3 = observation.pose3;
     if (observationPose3 != null && cameraMountPose3 != null && bodyLinkId != null) {
@@ -174,7 +173,8 @@ class FiducialPerception implements Perception {
       outputFrame = bodyLinkId;
     }
     if (outputFrame != sourceFrame) {
-      var transforms:FrameTree2 = cast frameTree;
+      var transforms = frameTree;
+      if (transforms == null) throw "Fiducial output frame requires a frame tree";
       pose = transforms.lookup(outputFrame, sourceFrame).compose(pose);
     }
     var detection = new Detection('${sensorId}:${frame.sequence}:$index',
@@ -192,7 +192,8 @@ class FiducialPerception implements Perception {
       case "pallet":
         pallets.push(new Pallet(detection, target.lengthMeters, target.widthMeters, target.heightMeters));
       case "dock":
-        var approachOffset:Pose2 = cast target.approachOffset;
+        var approachOffset = target.approachOffset;
+        if (approachOffset == null) throw "Dock fiducial target requires an approach offset";
         dockingTargets.push(new DockingTarget(detection, pose.compose(approachOffset)));
       case _:
         // Constructor validation makes other kinds unreachable.

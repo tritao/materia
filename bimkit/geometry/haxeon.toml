@@ -9,3 +9,6 @@ name = "bimkit.geometry"
 "bimkit.core" = { path = "../core" }
 "bimkit" = { path = ".." }
 "cadkit" = { path = "../../cadkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

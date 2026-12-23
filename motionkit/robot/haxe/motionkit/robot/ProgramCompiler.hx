@@ -325,12 +325,12 @@ class ProgramCompiler {
   }
 
   static function defaultJointPathPlanner(solver:KinematicsSolver):Null<JointPathPlanner> {
-    if ((solver is RuledKinematics)) return new RuledJointPathPlanner(cast solver);
-    if ((solver is AxisKinematics)) return new AxisJointPathPlanner(cast solver);
+    if ((solver is RuledKinematics)) return new RuledJointPathPlanner(cast(solver, RuledKinematics));
+    if ((solver is AxisKinematics)) return new AxisJointPathPlanner(cast(solver, AxisKinematics));
     if ((solver is EaikKinematics))
       return StructuredJointPathPlanner.forGroup((cast solver:EaikKinematics).manipulator);
     if ((solver is ManipulatorKinematics)) {
-      var adapter:ManipulatorKinematics = cast solver;
+      var adapter = cast(solver, ManipulatorKinematics);
       // A seven-joint arm keeps its swivel resolver until the ladder has a
       // swivel coordinate. Any other group with external axes, or a six-axis
       // arm, plans its redundancy through the ladder.
@@ -367,8 +367,8 @@ class ProgramCompiler {
     for (value in initialQ) if (!Math.isFinite(value)) throw "Non-finite program start position";
     resetClearanceScene();
     var compiler = this;
-    if (program.configuration != null) {
-      var pin:motionkit.kinematics.SixAxisConfiguration = cast program.configuration;
+    var pin = program.configuration;
+    if (pin != null) {
       if (jointPathPlanner == null) throw "Configuration-pinned program requires a joint path planner";
       compiler = withJointPathPlanner(jointPathPlanner.withConfiguration(pin));
       compiler.configurationConstraint = new ConfigurationConstraint(solver, pin);
@@ -488,7 +488,7 @@ class ProgramCompiler {
     if (clearanceEvents.length == 0 || jointPathPlanner == null) return;
     var world = jointPathPlanner.clearanceWorld();
     if (world != null && (world is robotkit.manipulation.ClearanceScene)) {
-      var scene:robotkit.manipulation.ClearanceScene = cast world;
+      var scene = cast(world, robotkit.manipulation.ClearanceScene);
       scene.reset();
     }
   }

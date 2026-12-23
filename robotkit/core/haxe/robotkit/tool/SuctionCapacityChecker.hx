@@ -35,9 +35,9 @@ class SuctionCapacityChecker {
       worstShear = Math.min(worstShear, shearMargin);
       var cupToCom = sample.baseTFlange.transformPointVec(workpieceAtFlange.centerOfMass).sub(cupPose.translation());
       var moment = cupToCom.cross(requiredForce).norm();
-      if (grip.ratedMomentNm != null) {
-        var momentRating:Float = cast grip.ratedMomentNm;
-        var previousWorst:Float = cast worstMoment;
+      var momentRating = grip.ratedMomentNm;
+      var previousWorst = worstMoment;
+      if (momentRating != null && previousWorst != null) {
         worstMoment = Math.min(previousWorst, momentRating / grip.safetyFactor - moment);
       }
       var reason:Null<String> = null;

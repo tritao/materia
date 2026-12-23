@@ -23,11 +23,16 @@ class EllipseTool implements SketchTool {
     if (clicks.length < 3)
       return;
     var minor = minorRadius(snap);
-    if (minor == null || minor < 1e-9) {
+    if (minor == null) {
       clicks.pop();
       return;
     }
-    var held = clicks.copy(), radius:Float = cast minor;
+    final radius:Float = minor;
+    if (radius < 1e-9) {
+      clicks.pop();
+      return;
+    }
+    var held = clicks.copy();
     clicks = [];
     editor.hud.reset();
     editor.edit("Ellipse", function(draft:ConstrainedSketch):Void {
@@ -67,22 +72,22 @@ class EllipseTool implements SketchTool {
   public function preview():SketchPreview {
     var result = new SketchPreview();
     result.snap = current;
-    if (current == null)
+    final now = current;
+    if (now == null)
       return result;
-    var now:SketchSnap = cast current;
     result.hint = now.hint();
     for (guide in now.guides)
       result.guides.push(guide);
     if (clicks.length == 1) {
       result.line(clicks[0].x, clicks[0].y, now.x, now.y);
     } else if (clicks.length == 2) {
-      var minor = minorRadius(now);
+      final minor = minorRadius(now);
       var dx = clicks[1].x - clicks[0].x, dy = clicks[1].y - clicks[0].y;
       if (minor != null && minor > 1e-9) {
         result.ellipses.push(clicks[0].x);
         result.ellipses.push(clicks[0].y);
         result.ellipses.push(Math.sqrt(dx * dx + dy * dy));
-        result.ellipses.push(cast minor);
+        result.ellipses.push(minor);
         result.ellipses.push(Math.atan2(dy, dx));
       }
     }

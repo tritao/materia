@@ -140,7 +140,7 @@ class RadialPinionAssembly {
     }
     // Transfer-drilled host holes at the declared mounting face. Preserve
     // existing drilling and material, including the aluminium X carriage.
-    var host:GantryPlate = cast builder.component(hostId), drilling:Array<InsertHole> = [];
+    var host = cast(builder.component(hostId), GantryPlate), drilling:Array<InsertHole> = [];
     if ((host is MountDrilledPlate)) drilling = cast(host, MountDrilledPlate).holes();
     var washer = FlatWasher.metric("M8");
     for (bore in anchor.bores) if (bore.id.startsWith("host-")) {
@@ -151,7 +151,9 @@ class RadialPinionAssembly {
       drilling.push(record);
       var screw = SocketHeadCapScrew.metric("M8", topMount ? 25 : 35, Steel88);
       var grip = bore.depth + washer.thickness, engagement = screw.length - grip;
-      var threadEnd:Float = cast record.threadDepth,
+      var threadDepth = record.threadDepth;
+      if (threadDepth == null) throw "Anchor host thread is missing thread depth";
+      var threadEnd:Float = threadDepth,
         rules = materia.casting.InsertHole.InsertHoleCodec.threadLimits(record);
       if (engagement < MountHostThreads.minimumEngagement(host.materialSpec()) || threadEnd - engagement
         < rules.minTipGap || record.depth - engagement < 2.5) throw "Anchor screw does not fit its blind host thread";

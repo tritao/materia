@@ -307,7 +307,7 @@ class DocumentHxdCompiler {
                 };
               case "pad", "pocket":
                 if (!(src is ConstrainedSketchFeature)) throw new ParametricError("Choose a sketch on a solid face");
-                final sketch:ConstrainedSketchFeature = cast src;
+                final sketch = cast(src, ConstrainedSketchFeature);
                 final target = sketch.support ?? throw new ParametricError("Pad and pocket require a face sketch");
                 if (node.field("direction") != null || data.reversed || data.symmetric)
                   throw new ParametricError("Pad and pocket use the supporting face normal");

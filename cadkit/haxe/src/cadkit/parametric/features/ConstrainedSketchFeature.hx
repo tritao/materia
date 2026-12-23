@@ -160,7 +160,9 @@ class ConstrainedSketchFeature extends Feature {
       }
       solvedFrom = candidate;
     }
-    var geometry = SketchGeometry.build(solvedFrom, cast solved);
+    var currentSolved = solved;
+    if (currentSolved == null) return [];
+    var geometry = SketchGeometry.build(solvedFrom, currentSolved);
     defer geometry.close();
     var found = geometry.regions();
     return found;
@@ -301,9 +303,10 @@ class ConstrainedSketchFeature extends Feature {
       catch (_:cadkit.CadKitError)
         x = authored.plane.xDirection;
     }
+    var finalX = x ?? authored.plane.xDirection;
     var fingerprint = TopologyFingerprint.capture(face);
     // Refuses a face the x direction cannot lie in, before anything changes.
-    cadkit.sketch.FaceWorkplane.fromFace(face, cast x, offset, flipped);
+    cadkit.sketch.FaceWorkplane.fromFace(face, finalX, offset, flipped);
     var after = new ConstrainedSketchPlacement(source, null, x, offset, flipped, fingerprint, authored.plane);
     restorePlacement(after);
     doc.recordDocumentChange(new ConstrainedSketchPlacementChange(this, before, after));
@@ -641,7 +644,7 @@ class ConstrainedSketchFeature extends Feature {
       lastSolveSeconds = std.time.Clock.unixTime() - solveStarted;
       context.recordSketchSolve(lastSolveSeconds);
       if ((error is SketchSolveError)) {
-        var solveError:SketchSolveError = cast error;
+        var solveError = cast(error, SketchSolveError);
         lastAttemptDiagnostic = solveError.diagnostic;
       }
       throw error;
@@ -766,17 +769,21 @@ class ConstrainedSketchFeature extends Feature {
     var next = externalList.copy();
     var ids:Array<String> = [];
     for (request in requests) {
+      final reqElement = request.element;
       var projected = switch request.kind {
-        case "edge": ExternalProjection.edge(cast request.element, plane, factor);
-        case "vertex": ExternalProjection.vertex(cast request.element, plane, factor);
+        case "edge": ExternalProjection.edge(reqElement
+          ?? throw new ParametricError("edge projection requires an element"), plane, factor);
+        case "vertex": ExternalProjection.vertex(reqElement
+          ?? throw new ParametricError("vertex projection requires an element"), plane, factor);
         case "origin": ExternalProjection.origin(plane, factor);
         default: ExternalProjection.axis(plane, factor, request.axis);
       };
       var id = freshExternalId(next, after, "x");
       var external = new ExternalGeometry(id, request.kind, projected.shape, request.source, mode, request.axis, null,
         group);
-      if (request.element != null && request.source != null)
-        external.reference = TopologyReference.fromShape(this, request.element.cloneShape(), cast request.source);
+      final reqSource = request.source;
+      if (reqElement != null && reqSource != null)
+        external.reference = TopologyReference.fromShape(this, reqElement.cloneShape(), reqSource);
       ExternalProjection.build(external, projected, after);
       next.push(external);
       ids.push(id);
@@ -944,21 +951,22 @@ class ConstrainedSketchFeature extends Feature {
     for (external in externalList) {
       var projected:Null<ProjectedCurve> = null;
       try {
+        var found:ProjectedCurve;
         switch external.kind {
-          case "origin": projected = ExternalProjection.origin(plane, factor);
-          case "axis": projected = ExternalProjection.axis(plane, factor, external.axis);
+          case "origin": found = ExternalProjection.origin(plane, factor);
+          case "axis": found = ExternalProjection.axis(plane, factor, external.axis);
           default:
             var reference = external.reference, source = external.source;
             if (reference == null || source == null)
               throw new ParametricError("the link to the model is detached");
             var element = reference.resolveFor(context.shape(source));
             defer element.close();
-            projected = external.kind == "vertex" ? ExternalProjection.vertex(element, plane,
+            found = external.kind == "vertex" ? ExternalProjection.vertex(element, plane,
               factor) : ExternalProjection.edge(element, plane, factor);
         }
-        var found:ProjectedCurve = cast projected;
         if (found.shape != external.shape)
           throw new ParametricError("the model element is now a " + found.shape + ", not a " + external.shape);
+        projected = found;
         external.state = "linked";
         external.message = "";
       } catch (error:Exception) {
@@ -968,10 +976,10 @@ class ConstrainedSketchFeature extends Feature {
         external.message = '$error';
         projected = null;
       }
-      if (projected != null) {
-        var found:ProjectedCurve = cast projected;
-        ExternalProjection.refresh(external, found, candidate);
-        pendingExternals.push(new ExternalRefresh(external, found));
+      final linked = projected;
+      if (linked != null) {
+        ExternalProjection.refresh(external, linked, candidate);
+        pendingExternals.push(new ExternalRefresh(external, linked));
       }
     }
   }
@@ -991,10 +999,11 @@ class ConstrainedSketchFeature extends Feature {
       for (region in regions)
         if (region.name == name)
           found = region;
-      if (found == null)
+      final matched = found;
+      if (matched == null)
         throw new ParametricError("sketch region " + name + " no longer exists; the sketch has "
           + [for (region in regions) region.name].join(", "));
-      chosen.push(cast found);
+      chosen.push(matched);
     }
     return SketchProfile.fromRegions(candidate, solved, chosen);
   }

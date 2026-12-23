@@ -266,8 +266,8 @@ class AssemblyDocuments {
       var drivenFlag:Null<Bool> = driven != null && (cast driven.value:Bool) ? true : null;
       var joint:KinematicJoint = {
         id: readRelationship(relationship, "id"),
-        type: cast readRelationship(relationship, "type"),
-        role: cast readRelationship(relationship, "role"),
+        type: readRelationship(relationship, "type"),
+        role: readRelationship(relationship, "role"),
         parent: parent.id,
         parentConnector: readRelationship(relationship, "parentConnector"),
         child: child.id,
@@ -317,7 +317,7 @@ class AssemblyDocuments {
       var value = optionalNumber(relationship, "value");
       var mate:AssemblyMate = {
         id: readRelationship(relationship, "id"),
-        kind: cast readRelationship(relationship, "kind"),
+        kind: readRelationship(relationship, "kind"),
         first: first.id,
         firstConnector: readRelationship(relationship, "firstConnector"),
         second: second.id,
@@ -387,7 +387,7 @@ class AssemblyDocuments {
         list = [];
         instances.set(key, list);
       }
-      list.push(cast element);
+      list.push(cast(element, InstanceElement));
     }
     try {
       return GeometricConnectors.reframe(definition,
@@ -561,7 +561,7 @@ class AssemblyDocuments {
 
   static function optionalNumber(relationship:Relationship, name:String):Null<Float> {
     var property = relationship.property(PREFIX + name);
-    return property == null ? null : cast property.value;
+    return property == null ? null : (cast property.value:Float);
   }
 
   static function readAxis(relationship:Relationship):AssemblyVector {
@@ -609,7 +609,7 @@ class AssemblyDocuments {
   static function belongsTo(element:Element, root:Element):Bool {
     var property = element.property(PREFIX + "owner");
     if (property == null || property.type != TypedProperty.TypeElementReference) return false;
-    var reference:PersistentReference = cast property.value;
+    var reference = cast(property.value, PersistentReference);
     return reference.documentId == root.document.id.value && reference.targetId == root.id.value;
   }
 
@@ -620,23 +620,23 @@ class AssemblyDocuments {
   static function read(element:Element, name:String):String {
     var property = element.property(PREFIX + name);
     if (property == null) throw 'Missing assembly property "$name"';
-    return cast property.value;
+    return cast(property.value, String);
   }
 
   static function readRelationship(relationship:Relationship, name:String):String {
     var property = relationship.property(PREFIX + name);
     if (property == null) throw 'Missing assembly relationship property "$name"';
-    return cast property.value;
+    return cast(property.value, String);
   }
 
   static function readRelationshipOrNull(relationship:Relationship, name:String):Null<String> {
     var property = relationship.property(PREFIX + name);
-    return property == null ? null : cast property.value;
+    return property == null ? null : cast(property.value, String);
   }
 
   static function readOrNull(element:Element, name:String):Null<String> {
     var property = element.property(PREFIX + name);
-    return property == null ? null : cast property.value;
+    return property == null ? null : cast(property.value, String);
   }
 
   static function bool(element:Element, name:String):Bool {
@@ -647,12 +647,12 @@ class AssemblyDocuments {
   static function integer(element:Element, name:String):Int {
     var property = element.property(PREFIX + name);
     if (property == null) throw 'Missing assembly integer property "$name"';
-    return cast property.value;
+    return (cast property.value:Int);
   }
 
   static function number(relationship:Relationship, name:String):Float {
     var property = relationship.property(PREFIX + name);
     if (property == null) throw 'Missing assembly numeric property "$name"';
-    return cast property.value;
+    return (cast property.value:Float);
   }
 }

@@ -9,3 +9,6 @@ name = "robotkit-remote"
 haxeon-platform = { path = "../../haxeon/packages/platform" }
 robotkit-core = { path = "../core" }
 trajectorykit = { path = "../../trajectorykit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

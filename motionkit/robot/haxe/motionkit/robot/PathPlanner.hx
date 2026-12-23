@@ -167,11 +167,11 @@ class PathPlanner {
         previousEnd = primitive.pointAt(length);
         var count = 1;
         if (primitive.kind() == PathPrimitiveKind.Arc) {
-          var arc:ArcSegment = cast primitive;
+          var arc = cast(primitive, ArcSegment);
           count = Math.ceil(Math.abs(arc.sweepAngle) * 16.0);
         }
         if (primitive.kind() == PathPrimitiveKind.Circular) {
-          var circular:motionkit.path.CircularSegment = cast primitive;
+          var circular = cast(primitive, motionkit.path.CircularSegment);
           count = Math.ceil(Math.abs(circular.sweepAngle) * 16.0);
         }
         if (primitive.kind() == PathPrimitiveKind.Blend) count = 32;
@@ -324,7 +324,7 @@ class PathPlanner {
     var closest = Math.POSITIVE_INFINITY;
     for (primitive in path.primitives) {
       if (primitive.kind() == PathPrimitiveKind.Line) {
-        var line:LineSegment = cast primitive;
+        var line = cast(primitive, LineSegment);
         var length = line.length();
         if (length <= 0.0) {
           closest = Math.min(closest, point.distanceTo(line.start));
@@ -335,7 +335,7 @@ class PathPlanner {
           * direction[0] + (point.y - line.start.y) * direction[1] + (point.z - line.start.z) * direction[2];
         closest = Math.min(closest, point.distanceTo(line.pointAt(Math.max(0.0, Math.min(length, projection)))));
       } else if (primitive.kind() == PathPrimitiveKind.Arc) {
-        var arc:ArcSegment = cast primitive;
+        var arc = cast(primitive, ArcSegment);
         var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
         var baseShift = Math.round((arc.startAngle - angle) / (2.0 * Math.PI));
         for (shift in -2...3) {
@@ -345,7 +345,7 @@ class PathPlanner {
           closest = Math.min(closest, point.distanceTo(arc.pointAt(distance)));
         }
       } else if (primitive.kind() == PathPrimitiveKind.Circular) {
-        var circular:motionkit.path.CircularSegment = cast primitive;
+        var circular = cast(primitive, motionkit.path.CircularSegment);
         closest = Math.min(closest, circular.distanceTo(point));
       } else {
         for (sample in 0...129) closest = Math.min(closest,
@@ -376,6 +376,6 @@ class PathPlanner {
   function requireAxis(id:String):MotionAxis {
     var result = axis(id);
     if (result == null) throw 'Motion system needs a "$id" axis';
-    return cast result;
+    return result;
   }
 }

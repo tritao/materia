@@ -9,7 +9,7 @@ class IncludedInPurchase implements ComponentFacet {
   public function check(component:MachineComponent):Void {}
   public function describe():String return 'Included in purchase $ownerPartNumber';
   public static function of(component:MachineComponent):Null<IncludedInPurchase> {
-    for (f in component.facets()) if ((f is IncludedInPurchase)) return cast f;
+    for (f in component.facets()) if ((f is IncludedInPurchase)) return cast(f, IncludedInPurchase);
     return null;
   }
 }

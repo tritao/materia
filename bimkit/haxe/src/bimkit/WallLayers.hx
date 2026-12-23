@@ -27,7 +27,7 @@ class WallLayers {
   internal static function detach(model:BimDocument, wall:Element):Null<ToolCollectionFeature> {
     final stack = (cast ToolCollectionFeature:Class<ToolCollectionFeature>).downcast(wall.output);
     if (stack == null) return null;
-    final first:BooleanFeature = cast stack.tools[0];
+    final first = cast(stack.tools[0], BooleanFeature);
     wall.setOutput(first.first);
     model.cad.setFeatureActive(stack, false);
     for (part in stack.tools) model.cad.setFeatureActive(part, false);
@@ -38,7 +38,7 @@ class WallLayers {
     if (stack == null) return;
     final masks:Array<Feature> = [];
     for (part in stack.tools) {
-      final cut:BooleanFeature = cast part;
+      final cut = cast(part, BooleanFeature);
       masks.push(cut.second);
     }
     attach(model, wall, masks, stack.labels);
@@ -48,8 +48,8 @@ class WallLayers {
     final stack = detach(model, wall);
     if (stack == null) return;
     for (part in stack.tools) {
-      final cut:BooleanFeature = cast part;
-      final mask:PlaceFeature = cast cut.second;
+      final cut = cast(part, BooleanFeature);
+      final mask = cast(cut.second, PlaceFeature);
       model.cad.setFeatureActive(mask, false);
       model.cad.setFeatureActive(mask.source, false);
     }
@@ -72,9 +72,9 @@ class WallLayers {
         final block = track(model, BlockFeature.corner(span + 2, depths[i], height + 2));
         masks.push(track(model, PlaceFeature.offset(block, -1, offset, -1)));
       } else {
-        final cut:BooleanFeature = cast stack.tools[i];
-        final mask:PlaceFeature = cast cut.second;
-        final block:BlockFeature = cast mask.source;
+        final cut = cast(stack.tools[i], BooleanFeature);
+        final mask = cast(cut.second, PlaceFeature);
+        final block = cast(mask.source, BlockFeature);
         block.x.set(span + 2);
         block.y.set(depths[i]);
         block.z.set(height + 2);

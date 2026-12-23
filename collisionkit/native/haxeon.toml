@@ -23,3 +23,6 @@ interface = "CollisionKitNative"
 profile = "portable"
 includes = ["include"]
 sourceLabel = "native/bindings/collisionkit_import.h"
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

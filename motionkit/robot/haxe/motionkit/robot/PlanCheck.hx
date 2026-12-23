@@ -458,7 +458,7 @@ class PlanCheckOptions {
           over[slot]));
       }
       if ((actuator.drive is ServoDrive) && duration > 0.0) {
-        var drive:ServoDrive = cast actuator.drive;
+        var drive = cast(actuator.drive, ServoDrive);
         var rms = Math.sqrt(squares[slot] / duration);
         var rated = options.margin * drive.ratedTorque;
         if (rms > rated * (1.0 + 1e-6)) diagnostics.push(new PlanDiagnostic(PlanDiagnosticKind.ServoRatedTorque,
@@ -475,7 +475,9 @@ class PlanCheckOptions {
       var load = loads[axis];
       if (lostTimes[axis].length > 0 && lostCumulative[axis] != 0.0) {
         var first = load.motors[0];
-        var drive:StepperDrive = cast first.actuator.drive;
+        var rawDrive = first.actuator.drive;
+        if (rawDrive == null) throw "Missing actuator drive";
+        var drive = cast(rawDrive, StepperDrive);
         var steps = Math.abs(lostCumulative[axis] * first.ratio) / (2.0 * Math.PI / drive.fullStepsPerRevolution);
         slips.push(new PlanSlip(load.axis,
           [for (motor in load.motors) motor.actuator.id],

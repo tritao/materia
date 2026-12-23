@@ -20,7 +20,7 @@ class ProcurementIntent implements ComponentFacet {
     var result:Null<ProcurementIntent> = null;
     for (facet in component.facets()) if ((facet is ProcurementIntent)) {
       if (result != null) throw 'Duplicate procurement intent on "${component.designation}"';
-      result = cast facet;
+      result = cast(facet, ProcurementIntent);
     }
     return result;
   }

@@ -31,7 +31,7 @@ class CastingProfileCodec {
       var start = CastingRecordCodec.jsonField(row, "start");
       var end = CastingRecordCodec.jsonField(row, "end");
       result.push({
-        kind: cast CastingRecordCodec.jsonString(row, "kind"),
+        kind: (cast CastingRecordCodec.jsonString(row, "kind"): CastingCurveKind),
         start: point(start == null ? JsonValue.Null : start),
         end: point(end == null ? JsonValue.Null : end),
         center: c == null ? null : point(c),

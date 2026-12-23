@@ -32,7 +32,7 @@ class EaikChain implements std.Disposable {
       break;
     }
     if (root == null) throw "EAIK cannot locate the arm root";
-    armRoot = cast root;
+    armRoot = root;
     chain = new Manipulator(group.robot,
       armRoot, group.flangeFrame, group.flangeTTcp, group.model, null, group.profile);
     if (chain.group.count() != 6) throw "EAIK external joints must lie upstream of the arm or on the workpiece";

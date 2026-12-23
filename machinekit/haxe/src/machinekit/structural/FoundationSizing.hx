@@ -20,7 +20,7 @@ class FoundationSizing {
         part = new MineralCasting(part.values().copy().setToken("buildStage",
           materia.casting.InsertStages.InsertStage.BeforeCasting));
       } else if ((part is CastInsert)) {
-        var steel:CastInsert = cast part;
+        var steel = cast(part, CastInsert);
         part = new CastInsert(steel.values().copy().setToken("buildStage",
           materia.casting.InsertStages.InsertStage.BeforeCasting));
       }
@@ -99,7 +99,8 @@ class FoundationSizing {
         .snapshot(materia.project.CanonicalJson.toJsonValue(materia.casting.CastingLiftingPoint
         .CastingLiftingPoints.records(liftingPoints == null ? [] : liftingPoints)));
       materia.casting.CastingLiftingPoint.CastingLiftingPoints.validate(points, [for (row in rows) {
-        id: row.id, role: cast row.part.parameterToken("role"), spec: row.part.insertSpec()
+        id: row.id, role: (cast row.part.parameterToken("role"): materia.casting.InsertSpec.InsertRole),
+        spec: row.part.insertSpec()
       }]);
       for (row in lifting) if (points.filter(point -> point.insertId
         == row.id).length == 0) throw "Lifting anchor demand requires declared source threads: " + row.id;

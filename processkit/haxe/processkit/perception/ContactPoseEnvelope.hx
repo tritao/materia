@@ -358,7 +358,8 @@ class ContactPoseEnvelope {
       sensitivities[5] = Math.max(sensitivities[5], radius * horizontalNormal);
     }
     while (pending.length > 0) {
-      var box:PoseBox = cast pending.shift();
+      var box = pending.shift();
+      if (box == null) continue;
       if (!contract(box, constraints)) continue;
       var axis = -1, width = 1.0;
       for (i in 0...6) if (sensitivities[i] > 1e-12) {

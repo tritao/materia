@@ -88,14 +88,17 @@ class Fastenings {
           screwId = joint.parent;
           clampedId = joint.child;
         } else continue;
-        var id:String = cast screwId, clamp:String = cast clampedId;
+        var id = screwId, clamp = clampedId;
+        if (id == null || clamp == null) continue;
         if (visited.exists(id)) {
           ambiguousSeats.set(id, true);
           diagnostics.error("fastening.ambiguous-seat", id, '$id has more than one fixed head seat');
           continue;
         }
         visited.set(id, true);
-        var screw:ScrewFastener = cast components.get(id);
+        var rawScrew = components.get(id);
+        if (rawScrew == null) continue;
+        var screw = cast(rawScrew, ScrewFastener);
         var screwThreads = threads.get(id), clampPart = parts.get(clamp);
         if (screwThreads == null || screwThreads.length != 1 || clampPart == null) {
           diagnostics.error("fastening.missing-geometry",
@@ -104,8 +107,12 @@ class Fastenings {
           continue;
         }
         var external = screwThreads[0];
-        var component:MachineComponent = cast components.get(id);
-        var head = AssemblyFrames.compose(cast poses.get(id), component.connector("head").frame);
+        var rawComponent = components.get(id);
+        if (rawComponent == null) continue;
+        var component = cast(rawComponent, MachineComponent);
+        var pose = poses.get(id);
+        if (pose == null) throw "Missing pose for fastening " + id;
+        var head = AssemblyFrames.compose(pose, component.connector("head").frame);
         var origin = new Vector(head.x, head.y, head.z), axis = external.frame.normal;
         var clearances:Array<Bore> = [];
         for (index in 0...clampPart.shape.subshapeCount(CadKit.ShapeKind.Face)) {
@@ -138,7 +145,8 @@ class Fastenings {
             var last = projection(thread.frame.toWorld(new Vector(0, 0, thread.length)), origin, axis);
             var low = Math.min(first, last), high = Math.max(first, last);
             if (low < clearance.maximum - TOLERANCE) continue;
-            var memberPart:Part = cast parts.get(member);
+            var memberPart = parts.get(member);
+            if (memberPart == null) continue;
             var bore = boreOnAxis(memberPart.shape, thread.faceIndex, origin, axis, true);
             if (bore != null) candidates.push({member: member,
               thread: thread, minimum: low, maximum: high, bore: bore});
@@ -170,7 +178,8 @@ class Fastenings {
           continue;
         }
         var start = projection(external.frame.origin, origin, axis), end = start + external.length;
-        var actualScrew:Part = cast parts.get(id);
+        var actualScrew = parts.get(id);
+        if (actualScrew == null) continue;
         var tip = axialEnd(actualScrew, origin, external.frame.xDirection, axis);
         var intervening = false;
         for (member in memberIds) {
@@ -242,6 +251,7 @@ class Fastenings {
           diagnostics.error("fastening.torque-target", id, '$subject: $error');
           valid = false;
         }
+        if (tightening == null) throw "Missing tightening spec for fastening " + id;
         if (valid) fastenings.push(new Fastening({member: id, faceName: external.attribute.faceName},
           {member: clamp, faceName: clearance.name},
           {member: target.member, faceName: target.thread.attribute.faceName},
@@ -250,7 +260,7 @@ class Fastenings {
           engagement,
           minimum,
           external.attribute.spec,
-          cast tightening,
+          tightening,
           policy == null ? null : policy.angleWindow,
           torqueTarget));
       }

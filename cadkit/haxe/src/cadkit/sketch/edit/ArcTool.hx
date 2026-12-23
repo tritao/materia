@@ -30,28 +30,29 @@ class ArcTool implements SketchHudTool {
   private function locked(snap:SketchSnap):SketchSnap {
     if (mode != "center")
       return snap;
-    if (clicks.length == 1 && lockedRadius != null) {
+    final radius = lockedRadius;
+    if (clicks.length == 1 && radius != null) {
       var dx = snap.x - clicks[0].x, dy = snap.y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
-      var radius:Float = cast lockedRadius;
       return length < 1e-12 ? new SketchSnap("free", clicks[0].x + radius, clicks[0].y)
         : new SketchSnap("free", clicks[0].x + dx / length * radius, clicks[0].y + dy / length * radius);
     }
-    if (clicks.length == 2 && lockedSweep != null) {
-      var radius = Math.sqrt((clicks[1].x - clicks[0].x) * (clicks[1].x - clicks[0].x) + (clicks[1].y - clicks[0].y)
+    final sweep = lockedSweep;
+    if (clicks.length == 2 && sweep != null) {
+      var distance = Math.sqrt((clicks[1].x - clicks[0].x) * (clicks[1].x - clicks[0].x) + (clicks[1].y - clicks[0].y)
         * (clicks[1].y - clicks[0].y));
-      var sweep:Float = cast lockedSweep;
       var turn = travelled < 0 ? -sweep : sweep;
       var from = Math.atan2(clicks[1].y - clicks[0].y, clicks[1].x - clicks[0].x);
-      return new SketchSnap("free", clicks[0].x + radius * Math.cos(from + turn),
-        clicks[0].y + radius * Math.sin(from + turn));
+      return new SketchSnap("free", clicks[0].x + distance * Math.cos(from + turn),
+        clicks[0].y + distance * Math.sin(from + turn));
     }
     return snap;
   }
 
   public function hudFields(editor:SketchEditor):Array<HudField> {
-    if (mode != "center" || current == null)
+    final currentSnap = current;
+    if (mode != "center" || currentSnap == null)
       return [];
-    var now = locked(cast current);
+    var now = locked(currentSnap);
     if (clicks.length == 1) {
       var radius =
         Math.sqrt((now.x - clicks[0].x) * (now.x - clicks[0].x) + (now.y - clicks[0].y) * (now.y - clicks[0].y));
@@ -85,9 +86,10 @@ class ArcTool implements SketchHudTool {
 
   /** Acts as the next click at the cursor: the start point after the centre, the end point after that. */
   public function commitFromHud(editor:SketchEditor):Bool {
-    if (mode != "center" || current == null || clicks.length < 1)
+    final currentSnap = current;
+    if (mode != "center" || currentSnap == null || clicks.length < 1)
       return false;
-    var snap = locked(cast current);
+    var snap = locked(currentSnap);
     advance(editor, snap);
     return true;
   }
@@ -156,7 +158,7 @@ class ArcTool implements SketchHudTool {
   private function shape(point:Null<SketchSnap>):Null<Array<Float>> {
     if (point == null || clicks.length < 2)
       return null;
-    var extra:SketchSnap = cast point;
+    final extra = point;
     if (mode == "center") {
       var cx = clicks[0].x, cy = clicks[0].y, sx = clicks[1].x, sy = clicks[1].y;
       var radius = Math.sqrt((sx - cx) * (sx - cx) + (sy - cy) * (sy - cy));
@@ -178,17 +180,16 @@ class ArcTool implements SketchHudTool {
   public function preview():SketchPreview {
     var result = new SketchPreview();
     result.snap = current;
-    if (current != null) {
-      var now:SketchSnap = cast current;
+    final now = current;
+    if (now != null) {
       result.hint = now.hint();
       for (guide in now.guides)
         result.guides.push(guide);
       if (mode == "center" && clicks.length == 1)
         result.line(clicks[0].x, clicks[0].y, now.x, now.y);
     }
-    var found = shape(current);
-    if (found != null) {
-      var arc:Array<Float> = cast found;
+    final arc = shape(current);
+    if (arc != null) {
       var start = Math.atan2(arc[4] - arc[1], arc[3] - arc[0]), end = Math.atan2(arc[6] - arc[1], arc[5] - arc[0]);
       var sweep = end - start;
       if (arc[7] > 0.5) {
@@ -206,10 +207,9 @@ class ArcTool implements SketchHudTool {
   }
 
   private function create(editor:SketchEditor):Void {
-    var found = shape(clicks[2]);
-    if (found == null)
+    final arc = shape(clicks[2]);
+    if (arc == null)
       return;
-    var arc:Array<Float> = cast found;
     var held = clicks.copy();
     var asCenter = mode == "center";
     var clockwise = arc[7] > 0.5;

@@ -149,7 +149,11 @@ class CncInterpreter {
       }
     }
     if (useBlend) {
-      var blendP:CncWord = cast values.get("P");
+      var blendP = values.get("P");
+      if (blendP == null) {
+        fail(line, gWords[0].column, "G64 requires P tolerance");
+        return;
+      }
       lineBlend = blendP.value * (unitChange == 20 ? 0.0254 : unitChange == 21 ? 0.001 : unitScale());
       if (!Math.isFinite(lineBlend) || lineBlend <= 0.0) fail(line, blendP.column, "G64 P tolerance must be positive");
     }
@@ -257,7 +261,11 @@ class CncInterpreter {
     }
 
     if (dwell) {
-      var dwellP:CncWord = cast p;
+      var dwellP = p;
+      if (dwellP == null) {
+        fail(line, gWords[0].column, "G4 requires P seconds");
+        return;
+      }
       if (dwellP.value <= 0.0) fail(line, dwellP.column, "G4 P seconds must be positive");
       emit(ToolpathOp.Dwell(dwellP.value, block.span));
     }
@@ -294,7 +302,11 @@ class CncInterpreter {
     }
     if (retractChange >= 0) state.retractToInitial = retractChange == 98;
     if (setToolOffset) {
-      var hWord:CncWord = cast h;
+      var hWord = h;
+      if (hWord == null) {
+        fail(line, gWords[0].column, "G43 requires H tool length");
+        return;
+      }
       var number = integer(hWord, line);
       try state.toolLength = controller.toolLength(number) catch (error:Exception) fail(line,
         hWord.column,
@@ -341,7 +353,8 @@ class CncInterpreter {
         "I/J/K are unsupported in drilling cycles");
       drill(state.cycleCode, x, y, z, r, q, p, l, state.cycleSpan == null ? block.span : state.cycleSpan, line);
     } else if (values.get("A") != null) {
-      var a:CncWord = cast values.get("A");
+      var a = values.get("A");
+      if (a == null) throw "unreachable";
       index(line, a, hasCoordinates, machineCoordinates, block.span);
     } else if (hasCoordinates) {
       if (state.motionMode < 0) fail(line, words[0].column, "axis words need G0-G3 motion mode");
@@ -372,7 +385,10 @@ class CncInterpreter {
   /** A 3+1 index: the configured rotary joint moves to A (degrees, modal G90/G91) on its own, between cuts. */
   function index(line:Int, a:CncWord, hasCoordinates:Bool, machineCoordinates:Bool, span:Provenance):Void {
     var joint = controller.rotaryJoint;
-    if (joint == null) fail(line, a.column, "this controller has no rotary axis for A");
+    if (joint == null) {
+      fail(line, a.column, "this controller has no rotary axis for A");
+      return;
+    }
     if (hasCoordinates) fail(line, a.column, "A indexes on its own: move X, Y and Z in another block");
     if (machineCoordinates) fail(line, a.column, "A cannot index in G53 machine coordinates");
     if (state.cycleCode != 0) fail(line, a.column, "cancel the drilling cycle with G80 before indexing A");
@@ -381,7 +397,7 @@ class CncInterpreter {
     var target = state.absolute ? a.value : state.rotary + a.value;
     if (!Math.isFinite(target)) fail(line, a.column, "A needs a finite angle");
     state.rotary = target;
-    emit(ToolpathOp.PositionJoint(cast joint, target * Math.PI / 180, span));
+    emit(ToolpathOp.PositionJoint(joint, target * Math.PI / 180, span));
   }
 
   function move(line:Int,
@@ -423,19 +439,19 @@ class CncInterpreter {
     } else {
       if (machineCoordinates) fail(line, span.column, "G53 requires G0/G1 motion");
       var plane = state.plane;
-      var first:CncWord = switch plane {
+      var first:Null<CncWord> = switch plane {
         case 17, 18:
-          cast i;
+          i;
         case 19:
-          cast j;
+          j;
         case _:
           throw "invalid CNC plane";
       };
-      var second:CncWord = switch plane {
+      var second:Null<CncWord> = switch plane {
         case 17:
-          cast j;
+          j;
         case 18, 19:
-          cast k;
+          k;
         case _:
           throw "invalid CNC plane";
       };
@@ -484,12 +500,14 @@ class CncInterpreter {
     var axes = [x, y, z], intermediate = state.position.copy();
     var offset = controller.workOffset(state.wcs);
     var anyAxis = false;
-    for (axis in 0...3) if (axes[axis] != null) {
-      anyAxis = true;
-      var axisWord:CncWord = cast axes[axis];
-      var value = axisWord.value * unitScale();
-      intermediate[axis] = state.absolute
-        ? value + offset[axis] + (axis == 2 ? state.toolLength : 0.0) : intermediate[axis] + value;
+    for (axis in 0...3) {
+      var axisWord = axes[axis];
+      if (axisWord != null) {
+        anyAxis = true;
+        var value = axisWord.value * unitScale();
+        intermediate[axis] = state.absolute
+          ? value + offset[axis] + (axis == 2 ? state.toolLength : 0.0) : intermediate[axis] + value;
+      }
     }
     if (anyAxis) rapidTo(intermediate, span);
     var stored = controller.homePosition(code), destination = state.position.copy();

@@ -117,10 +117,10 @@ class DriveMotors {
     if (gearbox != null) {
       var part = flat.member(gearbox);
       if (part.reducerSpec() == null) throw 'Motor "${record.actuator}": "$gearbox" is not a gearbox part';
-      var gear:machinekit.motion.ReducerSpec = cast part.reducerSpec();
+      var gear:machinekit.motion.ReducerSpec = (cast part.reducerSpec():machinekit.motion.ReducerSpec);
       var housing = flat.member(record.motor);
       if ((housing is machinekit.robotics.GearedArmJoint)) {
-        var pocket:machinekit.robotics.GearedArmJoint = cast housing;
+        var pocket = cast(housing, machinekit.robotics.GearedArmJoint);
         if (gear.diameter >= pocket.pocketDiameter || gear.length + 0.5
           >= pocket.pocketLength) throw 'Gearbox "$gearbox" does not fit motor housing "${record.motor}"';
       }
@@ -215,7 +215,7 @@ class DriveMotors {
       for (motor in flat.motors) if (motor.actuator == record.actuator) found = true;
       if (!found) throw 'Encoder "${record.encoder}" reads unknown motor "${record.actuator}"';
     }
-    var part:machinekit.motion.EncoderPart = cast member;
+    var part = cast(member, machinekit.motion.EncoderPart);
     part.encoder(record.encoder, record.joint);
   }
 
@@ -279,7 +279,7 @@ class DriveMotors {
     }
     var sensorIds:Map<String, Bool> = [];
     for (record in flat.encoders) {
-      var part:machinekit.motion.EncoderPart = cast flat.member(record.part);
+      var part = cast(flat.member(record.part), machinekit.motion.EncoderPart);
       var sensor = part.encoder(record.encoder, record.joint);
       sensors.push(sensor);
       sensorIds.set(sensor.id, true);

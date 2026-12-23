@@ -290,12 +290,12 @@ class Shape implements std.Disposable {
   public function elementAliases(kind:CadKit.ShapeKind):Array<Array<String>> {
     var cached = kind == CadKit.ShapeKind.Face ? faceAliases : kind == CadKit.ShapeKind.Solid ? solidAliases : null;
     if (cached == null) {
-      cached = readAliases(kind);
-      if (kind == CadKit.ShapeKind.Face) faceAliases = cached;
-      else if (kind == CadKit.ShapeKind.Solid) solidAliases = cached;
+      var loaded = readAliases(kind);
+      if (kind == CadKit.ShapeKind.Face) faceAliases = loaded;
+      else if (kind == CadKit.ShapeKind.Solid) solidAliases = loaded;
+      return [for (aliases in loaded) aliases.copy()];
     }
-    var known:Array<Array<String>> = cast cached;
-    return [for (aliases in known) aliases.copy()];
+    return [for (aliases in cached) aliases.copy()];
   }
 
   function readAliases(kind:CadKit.ShapeKind):Array<Array<String>> {

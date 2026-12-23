@@ -40,11 +40,19 @@ class SimSession implements std.Disposable {
       SimWorld.check(statusResult.status, "session.status");
     }
     var level = profile.get_fidelity();
-    if (level < NativeKitSimConstants.NKSIM_FIDELITY_PHYSICAL || level > NativeKitSimConstants.NKSIM_FIDELITY_TEST) {
-      owner.close();
-      throw "Simulation world did not declare a concrete fidelity level";
-    }
-    fidelity = cast level;
+    fidelity = switch level {
+      case NativeKitSimConstants.NKSIM_FIDELITY_PHYSICAL:
+        SimulationFidelity.Physical;
+      case NativeKitSimConstants.NKSIM_FIDELITY_IDEAL:
+        SimulationFidelity.Ideal;
+      case NativeKitSimConstants.NKSIM_FIDELITY_KINEMATIC:
+        SimulationFidelity.Kinematic;
+      case NativeKitSimConstants.NKSIM_FIDELITY_TEST:
+        SimulationFidelity.Test;
+      case _:
+        owner.close();
+        throw "Simulation world did not declare a concrete fidelity level";
+    };
     modelLayers = new SimulationModelLayers(profile.get_model_layers());
     try SimulationAcceptance.observe(fidelity) catch (error:Exception) {
       owner.close();

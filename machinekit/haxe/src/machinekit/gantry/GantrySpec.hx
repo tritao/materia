@@ -170,12 +170,13 @@ class GantrySpec {
       frontGuides.carriageThickness,
       frontGuides.movingThickness
     ]) if (!Math.isFinite(value) || value <= 0) throw "Front guide dimensions must be finite and positive";
-    if (frontGuides != null && frontGuides.zGuideOffset != null && (!Math.isFinite(cast frontGuides.zGuideOffset)
-      || (cast frontGuides.zGuideOffset:Float) < 0)) throw "Z guide offset must be finite and non-negative";
+    var zGuideOffset = frontGuides == null ? null : frontGuides.zGuideOffset;
+    if (zGuideOffset != null && (!Math.isFinite(zGuideOffset)
+      || zGuideOffset < 0)) throw "Z guide offset must be finite and non-negative";
     if (frontGuides != null && frontGuides.zRibDepth != null) {
       var ribs:Array<Null<Float>> = [frontGuides.zRibDepth, frontGuides.zRibWidth, frontGuides.zRibWall];
       for (v in ribs) if (v == null
-        || !Math.isFinite(cast v) || (cast v:Float) <= 0) throw "Z stiffeners require depth, width and wall";
+        || !Math.isFinite(v) || v <= 0) throw "Z stiffeners require depth, width and wall";
     }
     railProfileY = selected.railProfileY == null ? railProfile : selected.railProfileY;
     yBlockSpacing = selected.yBlockSpacing == null ? 0 : selected.yBlockSpacing;

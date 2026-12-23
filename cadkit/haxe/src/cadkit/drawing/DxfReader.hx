@@ -400,7 +400,11 @@ class DxfReader {
       if (unitOverride == null && units != 0 && !scales.exists(units)) return Err(UnsupportedUnits(units));
       var scale:Float = 1.0;
       if (unitOverride != null) scale = unitOverride;
-      else if (units != 0) scale = cast scales.get(units);
+      else if (units != 0) {
+        var unitScale = scales.get(units);
+        if (unitScale == null) return Err(UnsupportedUnits(units));
+        scale = unitScale;
+      }
       var tolerance:Float = options == null || options.tolerance == null ? 0.01 : options.tolerance;
       if (!Math.isFinite(scale) || scale <= 0 || !Math.isFinite(tolerance) || tolerance <= 0)
         return Err(InvalidDocument("Invalid DXF unit scale or tolerance"));

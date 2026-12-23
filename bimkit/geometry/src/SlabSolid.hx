@@ -102,13 +102,13 @@ internal class SlabSolid {
       block.y.set(s.depth);
       block.z.set(thickness);
     }
-    if (panel.layers.length == 0) resize(cast member.output, panel.thickness);
+    if (panel.layers.length == 0) resize(cast(member.output, BlockFeature), panel.thickness);
     else {
-      final stack:ToolCollectionFeature = cast member.output;
+      final stack = cast(member.output, ToolCollectionFeature);
       for (i in 0...panel.layers.length) {
         final part = panel.layers[i];
-        final placed:PlaceFeature = cast stack.tools[i];
-        resize(cast placed.source, part.layer.thickness);
+        final placed = cast(stack.tools[i], PlaceFeature);
+        resize(cast(placed.source, BlockFeature), part.layer.thickness);
         placed.z.set(part.offset);
       }
     }

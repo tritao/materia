@@ -52,7 +52,7 @@ class ScrewdriverFacet implements ComponentFacet {
   public function describe():String return 'screwdriver $maxTorque Nm, $maxSpeed rad/s, $strokeMm mm, $springRate N/mm';
 
   public static function of(component:MachineComponent):Null<ScrewdriverFacet> {
-    for (facet in component.facets()) if ((facet is ScrewdriverFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is ScrewdriverFacet)) return cast(facet, ScrewdriverFacet);
     return null;
   }
 }

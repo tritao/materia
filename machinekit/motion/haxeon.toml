@@ -15,3 +15,6 @@ motionkit-robot = { path = "../../motionkit/robot" }
 projectkit = { path = "../../projectkit" }
 robotkit-core = { path = "../../robotkit/core" }
 robotkit-serial = { path = "../../robotkit/serial" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

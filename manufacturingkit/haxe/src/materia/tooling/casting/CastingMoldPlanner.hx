@@ -119,8 +119,9 @@ typedef CastingMoldAssessment = {
 
   public static function plan(document:ToolingDocument, authored:CastingMoldOptions):CastingMoldPlan {
     var assessment = assess(document, authored);
-    if (assessment.plan == null) throw [for (check in assessment.validation) check.message].join("\n");
-    return cast assessment.plan;
+    var plan = assessment.plan;
+    if (plan == null) throw [for (check in assessment.validation) check.message].join("\n");
+    return plan;
   }
 
   /** Ownership ordering accepts raw caller order, before codec canonicalisation. */

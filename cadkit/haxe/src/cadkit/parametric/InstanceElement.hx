@@ -35,7 +35,7 @@ class InstanceElement extends Element {
   public function resolved(name:String):Float {
     var input = document.definition(definitionId).input(name);
     if (!input.isNumeric()) throw new ParametricError("definition input is not numeric: " + name);
-    return cast resolvedValue(name);
+    return (cast resolvedValue(name):Float);
   }
 
   public function resolvedValue(name:String):Dynamic {
@@ -46,19 +46,19 @@ class InstanceElement extends Element {
   public function resolvedBoolean(name:String):Bool {
     if (document.definition(definitionId).input(name).kind
       != TypedProperty.TypeBoolean) throw new ParametricError("definition input is not boolean: " + name);
-    return cast resolvedValue(name);
+    return (cast resolvedValue(name):Bool);
   }
 
   public function resolvedInteger(name:String):Int {
     if (document.definition(definitionId).input(name).kind
       != TypedProperty.TypeInteger) throw new ParametricError("definition input is not integer: " + name);
-    return cast resolvedValue(name);
+    return (cast resolvedValue(name):Int);
   }
 
   public function resolvedToken(name:String):String {
     if (document.definition(definitionId).input(name).kind
       != TypedProperty.TypeToken) throw new ParametricError("definition input is not a token: " + name);
-    return cast resolvedValue(name);
+    return cast(resolvedValue(name), String);
   }
 
   public function setOverride(name:String, value:Float, ?unit:String):Void document.setInstanceOverride(this,

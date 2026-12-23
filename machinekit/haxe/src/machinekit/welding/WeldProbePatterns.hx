@@ -101,21 +101,24 @@ class WeldProbePatterns {
         var first:Vector = initial, second:Vector = initial;
         for (_ in 0...4) {
           var origin = first;
-          second = cast reachableBest(candidates, (point) -> {
+          var next = reachableBest(candidates, (point) -> {
             var delta = point.subtract(origin);
             return delta.dot(delta);
           }, face, uncertainty, possible, screened);
+          if (next == null) break;
+          second = next;
           var swap = first;
           first = second;
           second = swap;
         }
         var anchor = first, edge = second.subtract(first);
-        var third:Vector = cast reachableBest(candidates,
+        var third = reachableBest(candidates,
           (point) -> Math.abs(edge.cross(point.subtract(anchor)).dot(face.normal)),
           face,
           uncertainty,
           possible,
           screened);
+        if (third == null) continue;
         var area = Math.abs(edge.cross(third.subtract(anchor)).dot(face.normal));
         if (area < clearance * clearance) continue;
         points = [first, second, third];
@@ -128,13 +131,14 @@ class WeldProbePatterns {
         var axis = normals[0].cross(face.normal).normalized();
         var checkedPoints = new Map<String, Bool>();
         var pairScreen:Null<WeldProbeFace->Vector->WeldProbeRegionBounds->Bool> = null;
-        if (possible != null) {
-          var check:WeldProbeFace->Vector->WeldProbeRegionBounds->Bool = cast possible;
+        var check = possible;
+        if (check != null) {
+          final screenFn = check;
           pairScreen = (candidateFace, point, region) -> {
             var key = point.x + ":" + point.y + ":" + point.z;
             var cached = checkedPoints.get(key);
             if (cached != null) return cached;
-            var reachable = check(candidateFace, point, region);
+            var reachable = screenFn(candidateFace, point, region);
             checkedPoints.set(key, reachable);
             return reachable;
           };
@@ -187,7 +191,8 @@ class WeldProbePatterns {
           // A single contact has no observability benefit from a farthest-point
           // pattern. Screen a bounded spread, ordered toward the face centre;
           // the checked planner still proves each selected approach.
-          var screen:WeldProbeFace->Vector->WeldProbeRegionBounds->Bool = cast possible;
+          var screen = possible;
+          if (screen == null) throw "unreachable";
           candidates.sort((a, b) -> {
             var da = a.subtract(face.centre), db = b.subtract(face.centre);
             var sa = da.dot(da), sb = db.dot(db);
@@ -233,8 +238,9 @@ class WeldProbePatterns {
           travel = bounds.normalTravel + clearance;
           break;
         }
-        if (chosen == null) continue;
-        points = [cast chosen];
+        var selected = chosen;
+        if (selected == null) continue;
+        points = [selected];
         score = -distance;
       }
       stages.push(new WeldProbeStage(face, points, travel, score));

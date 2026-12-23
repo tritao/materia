@@ -45,7 +45,7 @@ class LaserLineProfilerFacet implements ComponentFacet {
   }
 
   public static function of(component:MachineComponent):Null<LaserLineProfilerFacet> {
-    for (facet in component.facets()) if ((facet is LaserLineProfilerFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is LaserLineProfilerFacet)) return cast(facet, LaserLineProfilerFacet);
     return null;
   }
 }

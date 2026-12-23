@@ -134,7 +134,7 @@ class ProgramPathLowering {
         freedoms);
       // A redundant solver also reports how its redundancy changes along the path it chose, exactly.
       if ((compiler.solver is RedundantPathSolver)) {
-        var redundant:RedundantPathSolver = cast compiler.solver;
+        var redundant = cast(compiler.solver, RedundantPathSolver);
         var solved = redundant.solvePathWithRates(request);
         selected = solved.configurations;
         redundancyRates = solved.redundancyRates;
@@ -210,7 +210,7 @@ class ProgramPathLowering {
       motionkit.planner.PathPieceMetadata.of(path, distances)) : refined;
     var geometryClearance = false;
     if (planner != null && (compiler.timing is StreamingPathTimingBackend) && compiler.projection == null) {
-      var nativeTiming:StreamingPathTimingBackend = cast compiler.timing;
+      var nativeTiming = cast(compiler.timing, StreamingPathTimingBackend);
       geometryClearance = planner.checkPathClearance(jointPath,
         nativeTiming.loweringJointTolerances(jointPath.jointCount));
     }
@@ -264,7 +264,7 @@ class ProgramPathLowering {
     var motors = compiler.motorSpace;
     var timingBegan = std.time.Clock.unixTime();
     var backend:PathTimingBackend = compiler.publicationClock == null
-      ? compiler.timing : new PublishedPathTiming(cast compiler.timing,
+      ? compiler.timing : new PublishedPathTiming(cast(compiler.timing, StreamingPathTimingBackend),
       compiler.limits,
       compiler.publicationClock);
     var timed = motors == null ? backend.time(jointPath, timingLimits) : motors.time(backend, jointPath, timingLimits);
@@ -472,7 +472,7 @@ class ProgramPathLowering {
 
   public static function solverFailure(compiler:ProgramCompiler):String {
     if ((compiler.solver is ManipulatorKinematics)) {
-      var numeric:ManipulatorKinematics = cast compiler.solver;
+      var numeric = cast(compiler.solver, ManipulatorKinematics);
       return numeric.lastFailure == null ? "" : ': ${numeric.lastFailure}';
     }
     return "";

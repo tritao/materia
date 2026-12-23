@@ -21,8 +21,11 @@ class SceneArtifactRobotValidator {
   static function validateRobotTools(tools:Array<SceneArtifactRobotTool>, data:SceneArtifactData):Void {
     function fail(detail:String):Void throw 'Scene artifact robot tool $detail';
     var definition = data.assemblyDefinition;
-    if (definition == null) fail("needs the robot's assembly definition");
-    var flat = AssemblyDefinitionFlattener.flattenView(cast definition);
+    if (definition == null) {
+      fail("needs the robot's assembly definition");
+      return;
+    }
+    var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var channels = new Map<String, Bool>();
     var torches = new Map<String, Int>(), drivers = new Map<String, Int>();
     function count(counts:Map<String, Int>, owner:String):Int {
@@ -221,8 +224,11 @@ class SceneArtifactRobotValidator {
   static function validateRobotSensors(sensors:Array<SceneArtifactRobotSensor>, data:SceneArtifactData):Void {
     function fail(detail:String):Void throw 'Scene artifact robot sensor $detail';
     var definition = data.assemblyDefinition;
-    if (definition == null) fail("needs the robot's assembly definition");
-    var flat = AssemblyDefinitionFlattener.flattenView(cast definition);
+    if (definition == null) {
+      fail("needs the robot's assembly definition");
+      return;
+    }
+    var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var ids = new Map<String, Bool>();
     for (sensor in sensors) {
       if (sensor == null || (sensor.kind != "lidar" && sensor.kind != "camera" && sensor.kind != "laser"
@@ -326,9 +332,9 @@ class SceneArtifactRobotValidator {
       base.maxLinearAcceleration,
       base.maxAngularAcceleration
     ]) if (!SceneArtifactValidator.finite(value) || value <= 0) fail("needs positive dimensions and limits");
-    if ((base.footprintLength == null) != (base.footprintWidth == null)) fail("needs both footprint sides or neither");
-    if (base.footprintLength != null) {
-      var length:Float = cast base.footprintLength, width:Float = cast base.footprintWidth;
+    var length = base.footprintLength, width = base.footprintWidth;
+    if ((length == null) != (width == null)) fail("needs both footprint sides or neither");
+    if (length != null && width != null) {
       if (!SceneArtifactValidator.finite(length) || length <= 0 || !SceneArtifactValidator.finite(width)
         || width <= 0) fail("needs a positive footprint");
     }

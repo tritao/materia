@@ -26,14 +26,14 @@ class DependencyIndex {
         DependencyNode.ElementNode(element.id.value));
 
       if ((element is LevelElement)) {
-        var level:LevelElement = cast element;
+        var level = cast(element, LevelElement);
         if (level.relativeTo != null && level.relativeTo.documentId.value == document.id.value)
           add(DependencyNode.ElementNode(level.relativeTo.elementId.value),
             DependencyNode.ElementNode(level.id.value));
       }
 
       if ((element is InstanceElement)) {
-        var instance:InstanceElement = cast element;
+        var instance = cast(element, InstanceElement);
         add(DependencyNode.DefinitionNode(instance.definitionId.value), DependencyNode.ElementNode(instance.id.value));
       }
     }

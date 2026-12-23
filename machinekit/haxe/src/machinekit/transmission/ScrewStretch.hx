@@ -11,7 +11,7 @@ import materia.assembly.AssemblyFrames;
 class ScrewStretch {
   public static function law(flat:FlatAssembly, screwId:String, nutId:String,
       leader:String, ?context:BeltPoseContext):Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring> {
-    var screw:LeadScrew = cast flat.member(screwId), nut:LeadScrewNut = cast flat.member(nutId);
+    var screw = cast(flat.member(screwId), LeadScrew), nut = cast(flat.member(nutId), LeadScrewNut);
     if (context == null) context = new BeltPoseContext(flat.definition);
     context.reset();
     var state = context.state, inverse = AssemblyFrames.inverse(state.worldPose(screwId));
@@ -20,11 +20,11 @@ class ScrewStretch {
       // A fixed bearing pair: a fixed screw support, or a motor mount with its own (a connector at the bearing centre).
       var rigidity:Null<Float> = null, connector = "axis";
       if ((member.component is ScrewSupportUnit)) {
-        var unit:ScrewSupportUnit = cast member.component;
+        var unit = cast(member.component, ScrewSupportUnit);
         if (!unit.fixed) continue;
         rigidity = unit.axialStiffness();
       } else if ((member.component is machinekit.motion.MotorMount)) {
-        var mount:machinekit.motion.MotorMount = cast member.component;
+        var mount = cast(member.component, machinekit.motion.MotorMount);
         if (mount.axialStiffness() == null) continue;
         rigidity = mount.axialStiffness();
         connector = "bearingAxis";

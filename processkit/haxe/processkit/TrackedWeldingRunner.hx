@@ -122,7 +122,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
     var servo = new ServoSession(robot, group, 0.01, 1e-3, 1e-4,
       new ServoPlanOptions(limits.modelRevision, limits.calibrationRevision, 0.02, limits.acceleration,
       limits.velocity));
-    var driveCheck:motionkit.robot.PlanCheck = cast servo.planCheck;
+    var driveCheck = servo.planCheck;
+    if (driveCheck == null) throw "Tracked welding servo has no plan check";
     driveCheck.options.rejects = true;
     servo.clearance = clearance;
     servo.clearanceContactAt = (q, bound) -> {
@@ -169,7 +170,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   /** One owner survives the pass; each checked run releases at native idle,
    * then replans from the observed posture before another measured alignment. */
   function beginRun():Void {
-    var plan:WeldPlan = cast pendingRuns.shift();
+    var plan = pendingRuns.shift();
+    if (plan == null) throw "Tracked welding has no pending run";
     runIndex++;
     var began = std.time.Clock.unixTime(), before = group.numericSolveCount();
     var selection = checked.checked(plan, positions(), ORIENTATION_POLICY, viewRolls, configuration);
@@ -204,7 +206,9 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   public function update(dtSeconds:Float, reading:WeldReading):Void {
     if (!running()) return;
     feedback.value = reading;
-    var process:ProcessRun = cast current, selected:WeldPathProblem = cast problem;
+    var process = current;
+    var selected = problem;
+    if (process == null || selected == null) throw "Tracked welding has no active run";
     try {
       if (!Math.isFinite(dtSeconds) || dtSeconds <= 0) throw "Tracked welding update needs a positive duration";
       switch phase {
@@ -262,7 +266,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
             phase = Depositing;
           }
         case Depositing:
-          var timed:WeldTrackingSchedule = cast schedule;
+          var timed = schedule;
+          if (timed == null) throw "Tracked welding has no active schedule";
           var elapsed = Int64.toFloat(tracking.servo.nowNs()) * 1e-9 - depositionEpoch;
           distance = timed.distanceAt(elapsed);
           process.update(distance);
@@ -334,10 +339,12 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   }
 
   function launchApproach():Void {
-    var source:WeldPathProgram = cast pendingApproach;
+    var source = pendingApproach;
+    if (source == null) throw "Tracked welding has no pending approach";
     var compiled = source.compileApproach(checked.compiler, group, positions(), motion.compilationPlanId(),
       clearance, configuration);
-    var process:ProcessRun = cast current;
+    var process = current;
+    if (process == null) throw "Tracked welding has no active process";
     recoveringEntry = process.state == ProcessRunState.Recovery;
     var currentProblem = problem;
     if (currentProblem == null) throw "Tracked welding has no active problem";
@@ -349,7 +356,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   }
 
   function track(at:Float, feed:Float):Null<processkit.WeldTrackingMotion.WeldTrackingTick> {
-    var selected:WeldPathProblem = cast problem;
+    var selected = problem;
+    if (selected == null) throw "Tracked welding has no active problem";
     var local = Math.max(0.0, Math.min(selected.seam.length(), at - selected.startDistance));
     var reference = selected.seam.poseAt(local);
     var nearest:Null<WeldSegment> = null, best = Math.POSITIVE_INFINITY, fraction = 0.0;
@@ -366,7 +374,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
     }
     var nearestSegment = nearest;
     if (nearestSegment == null) throw "Tracked welding seam has no segments";
-    var joint:WeldJointGeometry = cast nearestSegment.joint;
+    var joint = nearestSegment.joint;
+    if (joint == null) throw "Tracked welding segment has no joint geometry";
     var tangent = joint.stop.sub(joint.start).normalized();
     var root = joint.start.add(joint.stop.sub(joint.start).scale(fraction));
     var offset = 0.0, linear = Vec3.zero(), angular = Vec3.zero();
@@ -386,10 +395,11 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
     var events:Null<(Float, Float) -> Array<robotkit.execution.ProcessTimedEvent>>;
     if (following && timed != null) {
       final activeSchedule = timed;
+      final activeProblem = selected;
       future = advance -> activeSchedule.referenceAt(elapsed + advance);
       events = (advance, period) -> [
         new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), channels.wireSpeed,
-          robotkit.execution.ProcessEventValue.Analog(WeldWireRate.forProgress(selected.plan.parameters,
+          robotkit.execution.ProcessEventValue.Analog(WeldWireRate.forProgress(activeProblem.plan.parameters,
           activeSchedule.distanceAt(elapsed + advance), activeSchedule.distanceAt(elapsed + advance + period), period,
           recoveringEntry ? overlapEnd : 0.0)))
       ];
@@ -404,7 +414,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   }
 
   function launchExit():Void {
-    var selected:WeldPathProblem = cast problem;
+    var selected = problem;
+    if (selected == null) throw "Tracked welding has no active problem";
     var start = checked.compiler.solver.forward(positions());
     var lifted = start.translation().sub(start.rotation().rotate(new Vec3(0, 0, 1)).scale(WeldingPlanRunner.LIFT));
     var lift = new Transform3(lifted.x, lifted.y, lifted.z, start.qx, start.qy, start.qz, start.qw);

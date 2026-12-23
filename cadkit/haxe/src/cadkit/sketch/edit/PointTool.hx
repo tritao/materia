@@ -34,8 +34,8 @@ class PointTool implements SketchTool {
   public function preview():SketchPreview {
     var result = new SketchPreview();
     result.snap = current;
-    if (current != null) {
-      var now:SketchSnap = cast current;
+    final now = current;
+    if (now != null) {
       result.hint = now.hint();
     }
     return result;

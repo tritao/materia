@@ -82,7 +82,7 @@ class Path {
       && !Math.isFinite(maximumDistance))) throw "Path projection requires a pose and finite progress";
     var minimum = minimumDistance < 0.0 ? 0.0 : minimumDistance;
     if (minimum > length) minimum = length;
-    var maximum = maximumDistance == null ? length : cast maximumDistance;
+    var maximum = maximumDistance == null ? length : maximumDistance;
     if (maximum < 0.0) maximum = 0.0;
     if (maximum > length) maximum = length;
     if (maximum < minimum) throw "Path projection maximum progress must not precede its minimum";
@@ -125,7 +125,7 @@ class Path {
     if (bestPose == null) throw "Path projection could not find a non-degenerate segment";
     return new PathProjection(bestProgress,
       bestSegment,
-      cast bestPose,
+      bestPose,
       bestTangent,
       bestCrossTrack,
       Math.pow(bestDistance, 0.5));

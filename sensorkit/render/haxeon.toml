@@ -8,3 +8,6 @@ name = "sensorkit-render"
 [dependencies]
 scenekit = { path = "../../scenekit" }
 sensorkit-laser = { path = "../laser" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -256,7 +256,7 @@ class CollisionHullFacet implements ComponentFacet {
   }
   public function describe():String return '${hulls.length} convex collision pieces';
   public static function of(component:MachineComponent):Null<CollisionHullFacet> {
-    for (facet in component.facets()) if ((facet is CollisionHullFacet)) return cast facet;
+    for (facet in component.facets()) if ((facet is CollisionHullFacet)) return cast(facet, CollisionHullFacet);
     return null;
   }
 }

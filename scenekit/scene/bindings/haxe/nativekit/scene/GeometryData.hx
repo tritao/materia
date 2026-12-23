@@ -163,7 +163,8 @@ class GeometryData {
 
   public function vertexCount():Int {
     if (vertices.length != 0) return vertices.length;
-    return positionStreamCount == null ? 0 : cast positionStreamCount;
+    var count = positionStreamCount;
+    return count == null ? 0 : count;
   }
 
   public function triangleCount():Int return ((packedIndices

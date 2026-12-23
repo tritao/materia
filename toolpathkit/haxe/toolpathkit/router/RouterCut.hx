@@ -17,7 +17,8 @@ class RouterCut {
     if (operation.length == 0) throw "Cut needs an operation name";
     for (v in [rpm, chipMm, minChipMm, maxChipMm, energyJPerMm3, depthMm,
       widthMm, maxFeedMPerMinute, maxRpm]) if (!Math.isFinite(v) || v <= 0) throw operation + ": invalid cutting input";
-    var flute:Float = cast bit.tool.fluteLength;
+    var flute = bit.tool.fluteLength;
+    if (flute == null) throw operation + ": cutter needs flute length";
     if (minChipMm > maxChipMm || depthMm > flute * 1000
       || widthMm > bit.tool.diameter * 1000) throw operation + ": invalid chip range or engagement exceeds cutter";
     var speed = Math.min(rpm, maxRpm), requested = rpm * bit.flutes * chipMm / 1000;

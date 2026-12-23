@@ -69,8 +69,11 @@ class HobberScenePresentation {
         liftMm: hobber.HobberSkeleton.reference().frontLift
       };
     }
-    if (scene.project == null) scene.project = {dynamicParts: [], motions: []};
-    var project:materia.project.SceneArtifact.SceneArtifactProject = cast scene.project;
+    var project = scene.project;
+    if (project == null) {
+      project = {dynamicParts: [], motions: []};
+      scene.project = project;
+    }
     project.navigation = [
       {
         occurrence: "machine/bed/casting",

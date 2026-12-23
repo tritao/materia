@@ -16,9 +16,10 @@ class SketchChirality {
     var result = new Map<String, Float>();
     // Lines meeting at a point, found through the points, so the work grows with the sketch and not with its square.
     var linesAt = new Map<String, Array<SketchEntity>>();
-    for (entity in sketch.entities())
-      if (entity.kind == "line" && entity.second != null)
-        for (end in [entity.first, cast entity.second]) {
+    for (entity in sketch.entities()) {
+      final lineSecond = entity.second;
+      if (entity.kind == "line" && lineSecond != null)
+        for (end in [entity.first, lineSecond]) {
           var list = linesAt.get(end);
           if (list == null) {
             list = [];
@@ -26,6 +27,7 @@ class SketchChirality {
           }
           list.push(entity);
         }
+    }
     for (shared => meeting in linesAt)
       for (i in 0...meeting.length)
         for (j in i + 1...meeting.length) {
@@ -55,8 +57,9 @@ class SketchChirality {
       if (first == null || second == null || (first.kind == "line") == (second.kind == "line"))
         continue;
       var line = first.kind == "line" ? first : second, round = first.kind == "line" ? second : first;
-      var a = line.second == null ? null : coordinates.get(line.first),
-        b = line.second == null ? null : coordinates.get(cast line.second);
+      final lineSecond = line.second;
+      var a = lineSecond == null ? null : coordinates.get(line.first),
+        b = lineSecond == null ? null : coordinates.get(lineSecond);
       var c = coordinates.get(round.first), r = radii.get(round.id);
       if (a == null || b == null || c == null || r == null || r <= 0)
         continue;

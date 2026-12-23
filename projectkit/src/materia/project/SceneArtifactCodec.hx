@@ -216,9 +216,10 @@ class SceneArtifactCodec {
         : part.materialDensity;
       var meshProperties = MeshMassProperties.compute(part.vertices, part.indices);
       var volume = part.volume == null ? meshProperties.volume : part.volume;
-      var physicalMass = part.physicalMassKg == null
+      var partMass = part.physicalMassKg;
+      var physicalMass = partMass == null
         ? volume * density * Math.pow(data.metresPerUnit, 3)
-        : cast part.physicalMassKg;
+        : partMass;
       var physicalInertia = part.physicalInertiaKgM2 == null
         ? [
           for (value in (part.inertia == null ? meshProperties.inertia : part.inertia))
@@ -377,7 +378,7 @@ class SceneArtifactCodec {
 
   /** Decode the portable project settings from JSON without retaining dynamic object graphs. */
   public static function decodeProject(raw:Dynamic):SceneArtifactProject
-    return decodeProjectJson((raw is JsonValue) ? cast raw : CanonicalJson.toJsonValue(raw));
+    return decodeProjectJson((raw is JsonValue) ? (cast raw:JsonValue) : CanonicalJson.toJsonValue(raw));
 
   static function decodeProjectJson(raw:JsonValue):SceneArtifactProject {
     var obj = raw.asObject();

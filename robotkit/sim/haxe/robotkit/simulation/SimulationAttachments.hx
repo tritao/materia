@@ -7,6 +7,7 @@ import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
 import robotkit.runtime.NativeRuntimeEndpoint;
 import robotkit.runtime.RobotContact;
+import robotkit.runtime.RobotContactOtherKind;
 import robotkit.runtime.RobotRuntime;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -48,7 +49,7 @@ class SimulationAttachments {
           carriedObject: value.get_carried_object().rawValue,
           active: value.get_active() != 0,
           stepIndex: stepResult.out_step_index,
-          otherKind: cast value.get_other_kind(),
+          otherKind: (cast value.get_other_kind(): RobotContactOtherKind),
           otherRobot: value.get_other_robot(),
           otherLink: value.get_other_link()
         });
@@ -103,12 +104,13 @@ class SimulationAttachments {
       "simulation.observeRobotMount");
     var parent = observed.get_parent_pose();
     var root = observed.get_root_pose();
-    var parentRobotIndex:Null<Int> = observed.get_parent_robot_index() == 0xffffffff
-      ? null : cast observed.get_parent_robot_index();
+    var rawParentRobotIndex = observed.get_parent_robot_index();
+    var parentRobotIndex:Null<Int> = rawParentRobotIndex == 0xffffffff
+      ? null : (cast rawParentRobotIndex:Int);
     return {
       mounted: observed.get_mounted() != 0,
       parentRobotIndex: parentRobotIndex,
-      rootLinkIndex: cast observed.get_child_root_link_index(),
+      rootLinkIndex: (cast observed.get_child_root_link_index(): Int),
       joint: observed.get_joint(),
       parentBody: observed.get_parent_body(),
       parentPose: SimulationRobotDescBuilder.poseValue(parent),

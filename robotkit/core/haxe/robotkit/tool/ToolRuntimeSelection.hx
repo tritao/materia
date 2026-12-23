@@ -27,14 +27,13 @@ class ToolRuntimeSelection {
     if (owner == null || owner.length == 0) throw "Tool process needs a non-empty owner";
     var selected:Null<ToolRuntime> = current;
     if (selected == null) throw 'Tool process "$owner" has no selected mounted tool';
-    var mounted:ToolRuntime = cast selected;
     if (processOwner != null) throw 'Tool process "$owner" cannot take the tool from live process "$processOwner"';
-    var unsafe = mounted.unsafeChannels();
+    var unsafe = selected.unsafeChannels();
     if (unsafe.length
       != 0) throw 'Tool process "$owner" cannot start while tool outputs are unsafe: ${unsafe.join(", ")}';
     processOwner = owner;
-    processToolId = mounted.changerToolId == null ? mounted.tool.id : mounted.changerToolId;
-    processRuntimeToolId = mounted.tool.id;
+    processToolId = selected.changerToolId == null ? selected.tool.id : selected.changerToolId;
+    processRuntimeToolId = selected.tool.id;
   }
 
   /** Release the exact process lease only after its runner stopped and declared outputs are safe. */
@@ -44,8 +43,7 @@ class ToolRuntimeSelection {
     var selected:Null<ToolRuntime> = current;
     if (selected == null
       || selected.tool.id != processRuntimeToolId) throw 'Tool process "$owner" lost its mounted tool "$processToolId"';
-    var mounted:ToolRuntime = cast selected;
-    var unsafe = mounted.unsafeChannels();
+    var unsafe = selected.unsafeChannels();
     if (unsafe.length
       != 0) throw 'Tool process "$owner" cannot release its lease while outputs are unsafe: ${unsafe.join(", ")}';
     processOwner = null;
@@ -97,8 +95,7 @@ class ToolRuntimeSelection {
     if (processOwner != null) throw 'Tool output needs owner "$processOwner" while that process is active';
     var selected:Null<ToolRuntime> = current;
     if (selected == null) throw "No mounted tool configuration is selected";
-    var mounted:ToolRuntime = cast selected;
-    mounted.apply(event);
+    selected.apply(event);
   }
 
   /** Apply a process event only while its named process owns the currently selected tool. */
@@ -108,7 +105,6 @@ class ToolRuntimeSelection {
     var selected:Null<ToolRuntime> = current;
     if (selected == null || selected.tool.id
       != processRuntimeToolId) throw 'Tool process "$processOwner" lost its mounted tool "$processToolId"';
-    var mounted:ToolRuntime = cast selected;
-    mounted.apply(event);
+    selected.apply(event);
   }
 }

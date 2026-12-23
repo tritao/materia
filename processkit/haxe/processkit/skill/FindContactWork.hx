@@ -29,9 +29,14 @@ class FindContactWork implements Skill {
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
     try {
-      var active:ContactRegistrationRunner = cast runner;
+      var active = runner;
+      if (active == null) {
+        lifecycle.fail("Contact registration skill has no active runner");
+        return lifecycle.status();
+      }
       active.update(durationSeconds);
-      if (active.failure != null) lifecycle.fail(cast active.failure);
+      var activeFailure = active.failure;
+      if (activeFailure != null) lifecycle.fail(activeFailure);
       else if (active.completed()) {
         accept(active);
         lifecycle.succeed("work frame measured from contacts");

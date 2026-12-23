@@ -1,7 +1,6 @@
 package motionkit.robot;
 
 import robotkit.execution.ExecutionPlanSubmission;
-import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
 import std.Int64;
 
@@ -68,7 +67,7 @@ class ServoChunkClearance {
     var found = world.violation(q, allowed, null, world.displacementBounds(q, errors));
     if (found == null) return;
     if (depth >= 12) {
-      var failure:ClearanceViolation = cast found;
+      var failure = found;
       throw 'Servo clearance cannot certify ${failure.a} against ${failure.b}: ${failure.distance} m, needs ${failure.required} m';
     }
     certify(world, coefficients, reserve, from, middle, contact, contactAt, depth + 1);

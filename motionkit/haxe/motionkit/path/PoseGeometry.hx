@@ -15,10 +15,10 @@ class PoseGeometry implements PosePrimitive implements PosePositionBound {
       case Line:
         return (cast geometry:motionkit.path.LineSegment).positionErrorBound(control, from, to);
       case Arc:
-        var arc:motionkit.path.ArcSegment = cast geometry;
+        var arc = cast(geometry, motionkit.path.ArcSegment);
         motionkit.path.HermitePositionBound.circle(arc.radius, (to - from) / arc.radius);
       case Circular:
-        var arc:motionkit.path.CircularSegment = cast geometry;
+        var arc = cast(geometry, motionkit.path.CircularSegment);
         motionkit.path.HermitePositionBound.circle(arc.radius, arc.sweepAngle * (to - from) / arc.length());
       case Blend:
         return (cast geometry:motionkit.path.QuinticBlend).positionErrorBound(control, from, to);

@@ -7,7 +7,6 @@ import machinekit.robotics.EndEffectorSet;
 import robotkit.runtime.RobotRuntime;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;
-import robotkit.tool.SimulatedVacuum;
 import robotkit.tool.ToolRuntimeSelection;
 import std.Int64;
 
@@ -101,9 +100,10 @@ class EndEffectorVacuumFeedback implements SimulationStepObserver {
     var sourceClockId = robot.sourceClockId;
     if (selection.active() == bundle.runtime && selection.selectedClockId()
       != sourceClockId) throw "Vacuum feedback selection needs the robot endpoint's current source clock";
-    var vacuum:SimulatedVacuum = cast bundle.runtime.vacuum;
+    var vacuum = bundle.runtime.vacuum;
     var sealed = false;
     if (selection.active() == bundle.runtime
+      && vacuum != null
       && vacuum.isEnabled()) for (contact in robot.contacts()) if (contact.toolPieceIndex == cupPieceIndex
       && contact.distance <= 0.0) {
       sealed = true;

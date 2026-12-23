@@ -227,7 +227,8 @@ class SketchLayout {
   public function characteristicScale(x:Array<Float>):Float {
     var minimumX = 1e300, maximumX = -1e300, minimumY = 1e300, maximumY = -1e300;
     for (point in sketch.points()) {
-      var index:Int = cast pointIndex.get(point.id);
+      final index = pointIndex.get(point.id);
+      if (index == null) continue;
       minimumX = Math.min(minimumX, x[index]);
       maximumX = Math.max(maximumX, x[index]);
       minimumY = Math.min(minimumY, x[index + 1]);
@@ -236,7 +237,8 @@ class SketchLayout {
     var scale = sketch.points().length == 0 ? 1 : Math.max(maximumX - minimumX, maximumY - minimumY);
     for (entity in sketch.entities())
       if (SketchEntity.hasRadius(entity.kind)) {
-        var index:Int = cast radiusIndex.get(entity.id);
+        final index = radiusIndex.get(entity.id);
+        if (index == null) continue;
         scale = Math.max(scale, Math.abs(x[index]));
       }
     for (constraint in constraintList)

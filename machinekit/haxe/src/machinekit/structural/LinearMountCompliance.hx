@@ -153,7 +153,7 @@ class LinearMountCompliance implements ComponentFacet {
     var found:Null<LinearMountCompliance> = null;
     for (facet in component.facets()) if ((facet is LinearMountCompliance)) {
       if (found != null) throw "Duplicate mount compliance facet";
-      found = cast facet;
+      found = cast(facet, LinearMountCompliance);
     }
     return found;
   }

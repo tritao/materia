@@ -29,7 +29,7 @@ class SerialCellModel {
       break;
     }
     if (root == null) throw "Serial cell export cannot locate its arm root";
-    armRoot = cast root;
+    armRoot = root;
     native = new mk_serial_cell_model();
     native.set_struct_size(mk_serial_cell_model.byteSize());
     native.set_joint_count(group.group.count());
@@ -70,7 +70,7 @@ class SerialCellModel {
         break;
       }
       if (link == null) throw "Serial cell export cannot locate work frame";
-      collect(KinematicGroup.walk(group.robot, group.rootLink, cast link), 1);
+      collect(KinematicGroup.walk(group.robot, group.rootLink, link), 1);
     }
     for (i in 0...externalIndices.length) {
       var joint = externalIndices[i], entry = entries.get(joint);

@@ -86,7 +86,8 @@ class ToolingReleaseExport {
         var area = face.shape.area();
         if (area <= 0) continue;
         var wet = scope.own(new Model(face.shape.common(resin.shape))), wetArea = wet.shape.area();
-        var seal = substrate == Board && (stock == null || exposed(face, cast stock));
+        var stockModel = stock;
+        var seal = substrate == Board && (stockModel == null || exposed(face, stockModel));
         // Keep dry exposed board faces for sealing and all source steel
         // for clean handling; only real wet patches receive release.
         if (wetArea <= 0 && !seal && !ReleasePlans.isBonding(substrate) && substrate != EPSCovering) continue;
@@ -239,7 +240,7 @@ class ToolingReleaseExport {
       var kind:ReleaseSubstrate = insert.length > 0 ? BondingSteel : ToolingMetal;
       var stock:Null<ReleaseStockFrame> = null;
       if ((row.component is ToolingPanel)) {
-        var panel:ToolingPanel = cast row.component;
+        var panel = cast(row.component, ToolingPanel);
         stock = {stock: panel.plan().stock, pose: pose};
         kind = Board;
       }
@@ -255,14 +256,14 @@ class ToolingReleaseExport {
     var result = fromGeometry(document.input.id,
       document.recipe.releaseSystem,
       document.recipe.linerThickness,
-      cast resin,
+      (cast resin:cadkit.modeling.Part),
       parts);
     return result;
   }
 
   static function timing(input:Null<materia.casting.CastingInput>):String {
     if (input == null) return "";
-    var value:materia.casting.CastingInput = cast input;
+    var value:materia.casting.CastingInput = (cast input:materia.casting.CastingInput);
     return switch value {
       case Known(seconds):
         '$seconds' + " s";
@@ -295,11 +296,13 @@ class ToolingReleaseExport {
       dir:String,
       chemical:Null<materia.tooling.ToolingValidation>):Array<materia.tooling.ToolingValidation> {
     var checks = ReleasePlans.validate(release);
-    if (chemical == null) {
-      chemical = materia.tooling.ToolingValidation.ToolingReadiness.pending("fabrication.materials.compatibility",
+    var resolvedChemical = chemical;
+    if (resolvedChemical == null) {
+      resolvedChemical =
+        materia.tooling.ToolingValidation.ToolingReadiness.pending("fabrication.materials.compatibility",
         [release.sourceId],
         "Physical resin/EPS/adhesive/release coupon evidence has not been supplied to this review export.");
-      checks.push(cast chemical);
+      checks.push(resolvedChemical);
     }
     var baseObj = materia.casting.CastingRecordCodec.requireObject(ReleasePlans.record(release), "release plan");
     var fields = [for (entry in baseObj) entry];

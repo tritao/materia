@@ -42,23 +42,23 @@ class ToolingFabricationExport {
         diameterMm: null
       };
     if ((component is machinekit.standard.SocketHeadCapScrew)) {
-      var screw:machinekit.standard.SocketHeadCapScrew = cast component;
+      var screw = cast(component, machinekit.standard.SocketHeadCapScrew);
       return {classification: SupportedHardware, lengthMm: screw.length, diameterMm: screw.diameter};
     }
     if ((component is machinekit.standard.HexFlangeBolt)) {
-      var bolt:machinekit.standard.HexFlangeBolt = cast component;
+      var bolt = cast(component, machinekit.standard.HexFlangeBolt);
       return {classification: SupportedHardware, lengthMm: bolt.length, diameterMm: bolt.thread.majorDiameter};
     }
     if ((component is machinekit.standard.FlatWasher)) {
-      var washer:machinekit.standard.FlatWasher = cast component;
+      var washer = cast(component, machinekit.standard.FlatWasher);
       return {classification: SupportedHardware, lengthMm: washer.thickness, diameterMm: washer.outerDiameter};
     }
     if ((component is machinekit.standard.HexNut)) {
-      var nut:machinekit.standard.HexNut = cast component;
+      var nut = cast(component, machinekit.standard.HexNut);
       return {classification: SupportedHardware, lengthMm: nut.height, diameterMm: null};
     }
     if ((component is machinekit.standard.SocketSetScrew)) {
-      var plug:machinekit.standard.SocketSetScrew = cast component;
+      var plug = cast(component, machinekit.standard.SocketSetScrew);
       return {classification: SupportedHardware, lengthMm: plug.length, diameterMm: plug.thread.majorDiameter};
     }
     if ((component is ToolingPin)) return {
@@ -588,7 +588,7 @@ class ToolingFabricationExport {
     classificationChecks = classificationChecks.concat(foundationJoints(p, f, dir));
     var anchorReport = insertAnchorageReport(p, f.sourceFingerprint, f.spec);
     data(dir, "insert-anchorage.json", anchorReport);
-    classificationChecks = classificationChecks.concat(cast anchorReport.validation);
+    classificationChecks = classificationChecks.concat(anchorReport.validation);
     data(dir, "shop-inputs.json", FabricationSpecs.copy(f.spec));
     data(dir, "load-estimates.json", f.loads);
     data(dir, "panel-blank-requirements.json", f.panelRequirements);

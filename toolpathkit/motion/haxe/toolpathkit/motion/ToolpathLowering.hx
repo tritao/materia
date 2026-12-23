@@ -339,7 +339,7 @@ class ToolpathLowering {
     for (primitive in pendingWire) speed = Math.max(speed, primitive.speedLimit());
     var events:Array<PathEvent> = [], opIndex = motionOps.length;
     for (i in 0...pendingWire.length) {
-      var primitive:RuledWirePrimitive = cast pendingWire[i];
+      var primitive = cast(pendingWire[i], RuledWirePrimitive);
       sourceMap.add(opIndex, path.startOf(i), i + 1 == pendingWire.length ? path.length() : path.startOf(i + 1),
         wireSpans[i], primitive.processContext);
     }

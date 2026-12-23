@@ -146,10 +146,12 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
         && !shapes.exists(asset.id + "-spigot")) throw "Missing output spigot; rerun the corresponding CAD preparation";
       for (occurrence in layout.occurrences) {
         var pose = matrixFrame(occurrence.matrix);
-        var count:Int = cast assetCounts.get(occurrence.asset);
+        var count = assetCounts.get(occurrence.asset);
+        if (count == null) throw "Missing asset count for " + occurrence.asset;
         if (occurrence.statorSolid != null) {
           modulePoses.set(occurrence.id, pose);
-          var statorIndex:Int = cast occurrence.statorSolid, rotorIndex:Int = cast occurrence.rotorSolid;
+          var statorIndex = occurrence.statorSolid, rotorIndex = occurrence.rotorSolid;
+          if (statorIndex == null || rotorIndex == null) throw "Missing solid index for " + occurrence.id;
           addSolid(occurrence.id + "-stator", occurrence.asset, statorIndex, pose);
           addSolid(occurrence.id + "-rotor", occurrence.asset, rotorIndex, pose);
           if (shapes.exists(occurrence.asset + "-spigot")) addSourceSolid(occurrence.id + "-outputSpigot",
@@ -166,7 +168,8 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
       }
       // Hardware attached to each module is assigned to its physical side.
       for (occurrence in layout.occurrences) {
-        var count:Int = cast assetCounts.get(occurrence.asset);
+        var count = assetCounts.get(occurrence.asset);
+        if (count == null) throw "Missing asset count for " + occurrence.asset;
         if (occurrence.statorSolid != null) {
           if (shapes.exists(occurrence.asset + "-spigot")) fixed(occurrence.id + "-rotor",
             occurrence.id + "-outputSpigot");

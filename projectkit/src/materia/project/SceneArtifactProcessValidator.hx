@@ -12,8 +12,12 @@ import materia.project.artifact.SceneArtifactTypes;
 class SceneArtifactProcessValidator {
   static function validatePrinting(job:SceneArtifactPrinting, data:SceneArtifactData):Void {
     function fail(detail:String):Void throw 'Scene artifact print job $detail';
-    if (data.assemblyDefinition == null) fail("needs the printer's assembly definition");
-    var definition = AssemblyDefinitionFlattener.flattenView(cast data.assemblyDefinition);
+    var assemblyDefinition = data.assemblyDefinition;
+    if (assemblyDefinition == null) {
+      fail("needs the printer's assembly definition");
+      return;
+    }
+    var definition = AssemblyDefinitionFlattener.flattenView(assemblyDefinition);
     var joints = new Map<String, String>();
     for (joint in definition.joints) joints.set(joint.id, '${joint.type}');
     var occurrences = [for (item in definition.occurrences) item.id];

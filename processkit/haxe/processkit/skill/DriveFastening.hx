@@ -48,7 +48,11 @@ class DriveFastening implements FasteningExecution implements ResumableSkill {
     if (canResume()) {
       lifecycle.begin();
       report.resumeAfterStop();
-      var selected:Skill = cast active;
+      var selected = active;
+      if (selected == null) {
+        fail("Fastening resume lost its active skill");
+        return;
+      }
       try selected.start() catch (error:Exception) fail('$error');
       return;
     }

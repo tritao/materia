@@ -156,7 +156,7 @@ class InsertHoles {
         thread = {
           spec: threadSpec(h.thread),
           tapDrill: tap,
-          usableDepth: cast h.threadDepth,
+          usableDepth: (cast h.threadDepth: Float),
           cylindricalDepth: h.depth,
           point: 0,
           stock: [width, depth, height][materia.casting.InsertHoleGeometry.axis(h)],

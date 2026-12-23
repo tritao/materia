@@ -215,7 +215,7 @@ class AxisPlanner {
     for (target in targets) {
       var axisValue = axis(target.axis);
       if (axisValue == null) throw 'Unknown motion axis "${target.axis}"';
-      var resolvedAxis:MotionAxis = cast axisValue;
+      var resolvedAxis = axisValue;
       var axisVelocity = resolvedAxis.maxVelocity;
       var axisAcceleration = resolvedAxis.maxAcceleration;
       if (axisVelocity > 0.0) maxVelocity = maxVelocity <= 0.0 ? axisVelocity : Math.min(maxVelocity, axisVelocity);

@@ -547,7 +547,7 @@ class MotionSystem {
     }
     var scopedStop:Null<Void->Bool> = null;
     if (sides != null && (sides is robotkit.runtime.HomingStopControl)) {
-      var stopControl:robotkit.runtime.HomingStopControl = cast sides;
+      var stopControl = cast(sides, robotkit.runtime.HomingStopControl);
       scopedStop = () -> stopControl.controlledStop();
     }
     function refreshRevision():Void {

@@ -84,7 +84,7 @@ class Parallel {
     var extra = claim(tasks.length - 1);
     if (extra == 0) {
       for (index in 0...tasks.length) results[index] = tasks[index]();
-      return cast results;
+      return (cast results:Array<T>);
     }
     var queue = new Mutex(), next = 0, finished = new Semaphore();
     function work():Void {
@@ -113,7 +113,7 @@ class Parallel {
       var err = errors[index];
       if (err != null) throw err;
     }
-    return cast results;
+    return (cast results:Array<T>);
   }
 
   /** Up to `wanted` helper threads, within the cap: how many were granted. */

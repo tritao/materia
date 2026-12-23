@@ -107,12 +107,12 @@ class SceneArtifactMissionValidator {
       fail("physical screw engagement needs an explicit positive axial-force cap");
       return;
     }
-    var forceN:Float = cast force;
+    var forceN:Float = force;
     if (!SceneArtifactValidator.finite(forceN)
       || forceN <= 0) fail("physical screw engagement needs an explicit positive axial-force cap");
     var stiffness = engagement.threadStiffnessNPerM;
-    if (stiffness == null || !SceneArtifactValidator.finite(cast stiffness)
-      || (cast stiffness:Float) <= 0) fail("physical screw engagement needs an explicit positive thread stiffness");
+    if (stiffness == null || !SceneArtifactValidator.finite(stiffness)
+      || stiffness <= 0) fail("physical screw engagement needs an explicit positive thread stiffness");
   }
 
 
@@ -281,7 +281,7 @@ class SceneArtifactMissionValidator {
         var mc = missionController;
         if (mc == null || mc.joints.indexOf(target.joint)
           < 0) fail('step $index targets joint "${target.joint}" outside its controller');
-        var mechanism:AssemblyDefinition = cast flat;
+        var mechanism:AssemblyDefinition = (cast flat:AssemblyDefinition);
         var found = [for (joint in mechanism.joints) if (joint.id == target.joint) joint];
         if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
           && '${found[0].type}' != "continuous" && '${found[0].type}'
@@ -434,7 +434,7 @@ class SceneArtifactMissionValidator {
             if (target == null || !SceneArtifactValidator.finite(target.position)
               || seen.exists(target.joint)) fail('step $index has an invalid or repeated joint target');
             seen.set(target.joint, true);
-            var mechanism:AssemblyDefinition = cast flat;
+            var mechanism:AssemblyDefinition = (cast flat:AssemblyDefinition);
             var found = [for (joint in mechanism.joints) if (joint.id == target.joint) joint];
             if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
               && '${found[0].type}' != "continuous" && '${found[0].type}'
@@ -571,7 +571,9 @@ class SceneArtifactMissionValidator {
                 != 1) fail('step $index needs one digital tool-contact sensor mounted at the screwdriver TCP');
             }
           }
-          SceneContactRegistration.validate(cast step.contactWork,
+          var contactWork = step.contactWork;
+          if (contactWork == null) fail('step $index needs contactWork registration data');
+          else SceneContactRegistration.validate(contactWork,
             flat == null ? [] : [for (item in flat.occurrences) item.id]);
         case "stow":
           welds = true;

@@ -97,8 +97,8 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   public function withConfiguration(configuration:motionkit.kinematics.SixAxisConfiguration):JointPathPlanner {
     if (configuration == null) throw "Configuration pin is required";
     var original = sampling == null ? new CandidateSamplingOptions() : sampling;
-    if (original.configuration != null) {
-      var existing:motionkit.kinematics.SixAxisConfiguration = cast original.configuration;
+    var existing = original.configuration;
+    if (existing != null) {
       var geometric = new motionkit.kinematics.SixAxisConfiguration(configuration.shoulder,
         configuration.elbow,
         configuration.wrist);
@@ -124,10 +124,10 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   public function withSolver(solver:motionkit.kinematics.KinematicsSolver):JointPathPlanner {
     var workerGroup:KinematicGroup;
     if ((solver is ManipulatorKinematics)) {
-      var adapter:ManipulatorKinematics = cast solver;
+      var adapter = cast(solver, ManipulatorKinematics);
       workerGroup = adapter.manipulator;
     } else if ((solver is EaikKinematics)) {
-      var adapter:EaikKinematics = cast solver;
+      var adapter = cast(solver, EaikKinematics);
       workerGroup = adapter.manipulator;
     } else throw "Structured planner worker requires compiled group kinematics";
     return new StructuredJointPathPlanner(workerGroup,
@@ -141,7 +141,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       weights,
       rollWeight,
       preferenceSource == null ? null : (solver is ManipulatorKinematics)
-      ? cast solver : throw "Planner preference worker requires manipulator kinematics",
+      ? cast(solver, ManipulatorKinematics) : throw "Planner preference worker requires manipulator kinematics",
       contactPose,
       contactGuard);
   }
@@ -185,14 +185,15 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     if (contactPose != null && contactGuard == null) return false;
     var retained = path.clearanceProof;
     if ((retained is JointCurveClearance)) {
-      var proof:JointCurveClearance = cast retained;
+      var proof = cast(retained, JointCurveClearance);
       if (proof.samePolicy(clearance, contact, contactPose, contactGuard) && proof.covers(path, tolerance)) return true;
     }
     var proof = new JointCurveClearance(clearance,
       path, tolerance, contact, contactPose, contactGuard),
       began = std.time.Clock.unixTime();
     if (!proof.check()) {
-      var failure:ClearanceViolation = cast proof.failure;
+      var failure = proof.failure;
+      if (failure == null) throw 'refined curve clearance failed at span ${proof.failedSpan}';
       throw 'refined curve clearance (${failure.a}, ${failure.b}): ${failure.distance} < ${failure.required} at span ${proof.failedSpan}';
     }
     path.clearanceProof = proof;
@@ -465,10 +466,13 @@ class StructuredJointPathPlanner implements JointPathPlanner {
                   contact,
                   contactPose,
                   contactGuard);
-              if (!proof.check())
+              if (!proof.check()) {
+                var failure = proof.failure;
+                if (failure == null) throw 'refined curve clearance failed at span ${proof.failedSpan}';
                 return new motionkit.robot.LazyCollisionLadder.RefinedCollision(base + proof.failedSpan + 1,
                   true,
-                  cast proof.failure);
+                  failure);
+              }
               curve.clearanceProof = proof;
               if (profile) println("PROCESS_PATH_GEOMETRY_CLEARANCE "
                 + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([

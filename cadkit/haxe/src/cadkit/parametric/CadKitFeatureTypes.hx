@@ -82,7 +82,7 @@ private class PlaceCodec extends CoreCodec {
   override public function type():String return "place";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var place:PlaceFeature = cast feature;
+    var place = cast(feature, PlaceFeature);
     var fields:Array<JsonField> = [
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(place.source)))),
       new JsonField("x", JsonValue.Number(place.x.value)),
@@ -111,7 +111,7 @@ private class PolygonCodec extends CoreCodec {
   override public function type():String return "polygon";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var polygon:PolygonFeature = cast feature;
+    var polygon = cast(feature, PolygonFeature);
     return JsonObject.of([
       new JsonField("points", JsonValue.List([for (p in polygon.points) JsonValue.Object(JsonObject.of([
         new JsonField("x", JsonValue.Number(p.x)),
@@ -145,7 +145,7 @@ private class ProfileCodec extends CoreCodec {
     ]));
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var profile:ProfileFeature = cast feature;
+    var profile = cast(feature, ProfileFeature);
     var edges:Array<JsonValue> = [for (edge in profile.edges) switch edge.edge {
       case Straight(from, to):
         JsonValue.Object(JsonObject.of([
@@ -222,7 +222,7 @@ private class BlockCodec extends CoreCodec {
   override public function type():String return "block";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var block:BlockFeature = cast feature;
+    var block = cast(feature, BlockFeature);
     return JsonObject.of([
       new JsonField("x", JsonValue.Number(block.x.value)),
       new JsonField("y", JsonValue.Number(block.y.value)),
@@ -242,7 +242,7 @@ private class BoxBetweenCodec extends CoreCodec {
   override public function type():String return "box-between";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var box:BoxBetweenFeature = cast feature;
+    var box = cast(feature, BoxBetweenFeature);
     return JsonObject.of([
       new JsonField("x0", JsonValue.Number(box.x0.value)),
       new JsonField("x1", JsonValue.Number(box.x1.value)),
@@ -265,7 +265,7 @@ private class CylinderAlongCodec extends CoreCodec {
   override public function type():String return "cylinder-along";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var cylinder:CylinderAlongFeature = cast feature;
+    var cylinder = cast(feature, CylinderAlongFeature);
     return JsonObject.of([
       new JsonField("origin", JsonValue.Object(context.encodeVector(cylinder.origin))),
       new JsonField("axis", JsonValue.Object(context.encodeVector(cylinder.axis))),
@@ -287,7 +287,7 @@ private class SphereCodec extends CoreCodec {
   override public function type():String return "sphere";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var sphere:SphereFeature = cast feature;
+    var sphere = cast(feature, SphereFeature);
     return JsonObject.of([
       new JsonField("centre", JsonValue.Object(context.encodeVector(sphere.centre))),
       new JsonField("radius", JsonValue.Number(sphere.radius.value))
@@ -305,7 +305,7 @@ private class UnionAllCodec extends CoreCodec {
   override public function type():String return "union-all";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var union:UnionAllFeature = cast feature;
+    var union = cast(feature, UnionAllFeature);
     final fields = [
       new JsonField("parts",
         JsonValue.List([for (part in union.parts) JsonValue.Integer(Int64.ofInt(context.featureId(part)))]))
@@ -325,7 +325,7 @@ private class CutAllCodec extends CoreCodec {
   override public function type():String return "cut-all";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var cut:CutAllFeature = cast feature;
+    var cut = cast(feature, CutAllFeature);
     return JsonObject.of([
       new JsonField("target", JsonValue.Integer(Int64.ofInt(context.featureId(cut.target)))),
       new JsonField("tools",
@@ -344,7 +344,7 @@ private class HolesCodec extends CoreCodec {
   override public function type():String return "holes";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var drilled:HolesFeature = cast feature;
+    var drilled = cast(feature, HolesFeature);
     var specs:Array<HoleSpec> = drilled.holes;
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(drilled.source)))),
@@ -368,7 +368,7 @@ private class StrokeTextCodec extends CoreCodec {
   override public function type():String return "stroke-text";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var text:StrokeTextFeature = cast feature;
+    var text = cast(feature, StrokeTextFeature);
     return JsonObject.of([
       new JsonField("text", JsonValue.Text(text.text)),
       new JsonField("height", JsonValue.Number(text.height.value)),
@@ -396,7 +396,7 @@ private class FaceDetailCodec extends CoreCodec {
   override public function type():String return "face-detail";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:FaceDetailFeature = cast feature;
+    var value = cast(feature, FaceDetailFeature);
     var detail:JsonValue = switch value.detail {
       case Thread(spec, start, length, offset):
         JsonValue.Object(JsonObject.of([

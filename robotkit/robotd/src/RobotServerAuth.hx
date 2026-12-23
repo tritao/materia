@@ -118,15 +118,13 @@ class RobotServerAuth {
 
   static function principalFor(s:RobotServer, transport:Null<TransportHandle>):robotkit.auth.AuthPrincipal {
     if (transport == null) throw "No session transport";
-    var handle:TransportHandle = cast transport;
-    var value = s.principals.get(handle.rawValue);
+    var value = s.principals.get(transport.rawValue);
     if (value == null) throw "Session is not authenticated";
     return value;
   }
 
   static function authenticateHello(s:RobotServer, transport:Null<TransportHandle>, value:Hello):Void {
     if (transport == null) throw "No client";
-    var authenticatedTransport:TransportHandle = cast transport;
     var principal = s.authorization.authenticate(value.identity, value.token);
     if (!principal.mayObserve) throw "Observation permission denied";
     if (value.requestedRole != "controller" && value.requestedRole != "observer"
@@ -135,7 +133,7 @@ class RobotServerAuth {
     if (value.requestedRole == "deployment" && !principal.mayDeploy) throw "Deployment permission denied";
     for (subscription in value.subscriptions) if (value.requestedRole == "controller" && (subscription.family
       == "camera" || subscription.family == "observation")) throw "Bulk streams require a separate stream connection";
-    s.principals.set(authenticatedTransport.rawValue, principal);
+    s.principals.set(transport.rawValue, principal);
   }
   static function handleDeploymentChange(s:RobotServer, transport:TransportHandle, targetSession:Int64,
       frame:RobotFrame):Void {

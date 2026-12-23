@@ -72,7 +72,7 @@ class DesignInterfaces implements ComponentFacet {
   public function precisionRequirements():Array<materia.casting.InterfaceRequirement> return materia.casting
     .InterfaceRequirement.InterfaceRequirements.copy(precision);
   public static function of(component:MachineComponent):Null<DesignInterfaces> {
-    for (facet in component.facets()) if ((facet is DesignInterfaces)) return cast facet;
+    for (facet in component.facets()) if ((facet is DesignInterfaces)) return cast(facet, DesignInterfaces);
     return null;
   }
   public function describe():String return 'Manufacturing interfaces: ${holes.length} holes, ${datums.length} datums, ${material.length} material regions';

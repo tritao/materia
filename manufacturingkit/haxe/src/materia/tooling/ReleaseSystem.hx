@@ -63,7 +63,7 @@ class ReleaseSystems {
     var pva:Null<ReleaseFilm> = null;
     if (pvaCoats != null) pva = {
       reference: CastingTextInput.Unresolved(film),
-      coats: cast pvaCoats,
+      coats: (cast pvaCoats: Int),
       drySeconds: CastingInput.Unresolved(film)
     };
     return copy({
@@ -225,7 +225,7 @@ class ReleaseSystems {
         recoatSeconds: CastingInputs.record(system.agent.recoatSeconds),
         cureSeconds: CastingInputs.record(system.agent.cureSeconds)
       },
-      pva: system.pva == null ? null : filmRecord(cast system.pva),
+      pva: system.pva == null ? null : filmRecord(system.pva),
       epsCovering: {
         kind: (system.epsCovering.kind: String),
         reference: CastingInputs.textRecord(system.epsCovering.reference)
@@ -270,8 +270,8 @@ class ReleaseSystems {
       time(system.agent.buffSeconds, "release-agent buffing");
       time(system.agent.recoatSeconds, "release-agent recoating");
       time(system.agent.cureSeconds, "assembly after release cure");
-      if (system.pva != null) {
-        var film:ReleaseFilm = cast system.pva;
+      var film = system.pva;
+      if (film != null) {
         text(film.reference, "PVA coating");
         time(film.drySeconds, "assembly after PVA drying");
       }

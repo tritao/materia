@@ -66,8 +66,9 @@ class SimulatedElectricGripper implements SimulationStepObserver implements std.
     desired = commanded;
   }
   public function afterSimulationStep(sourceTimestampNs:Int64):Void {
-    var dt = lastTime == null ? simulation.fixedTimestepSeconds : std.Int64.toFloat(std.Int64.sub(sourceTimestampNs,
-      cast lastTime)) * 1e-9;
+    var prevTime = lastTime;
+    var dt = prevTime == null ? simulation.fixedTimestepSeconds : std.Int64.toFloat(std.Int64.sub(sourceTimestampNs,
+      prevTime)) * 1e-9;
     lastTime = sourceTimestampNs;
     if (stopped || !(dt > 0) || desired == commanded) return;
     var delta = desired - commanded, step = Math.min(Math.abs(delta), maxSpeed * dt);

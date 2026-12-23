@@ -249,7 +249,7 @@ class AssemblyDesignChecks {
       cache:PosedParts):Void {
     var component = members.get(screwId);
     if (!(component is ScrewFastener)) throw 'Unsupported screw "$screwId"';
-    var screw:ScrewFastener = cast component, h = facet(target, members).hole(target.feature), t = h.thread;
+    var screw = cast(component, ScrewFastener), h = facet(target, members).hole(target.feature), t = h.thread;
     if (t == null) throw "Fastener target is not a tapped hole";
     if (!screw.threadSpec().matches(t.spec) || screw.threadSpec().internal) out.error("design.fastener-size",
       id,

@@ -1,6 +1,5 @@
 package robotkit.manipulation;
 
-import robotkit.tool.MassProperties;
 import robotkit.tool.Tool;
 import robotkit.tool.WorkpieceLoad;
 import spatialkit.Vec3;
@@ -22,8 +21,8 @@ class PayloadChecker {
     if (tool.flangeTTcp.translation().sub(manipulator.flangeTTcp.translation()).norm() > 1e-6
       || tool.flangeTTcp.rotation().angularDistance(manipulator.flangeTTcp.rotation())
       > 1e-6) throw "Payload check tool TCP does not match the manipulator TCP";
-    if (tool.massProperties == null) throw "Payload check requires the tool's centre of mass, not mass alone";
-    var load:MassProperties = cast tool.massProperties;
+    var load = tool.massProperties;
+    if (load == null) throw "Payload check requires the tool's centre of mass, not mass alone";
     if (workpiece != null) load = load.combined(workpiece.atFlange());
     var dof = manipulator.dofCount();
     for (waypoint in waypoints) {

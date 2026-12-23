@@ -81,7 +81,7 @@ class WeldContactSelection {
               0.04,
               PROBE_AIR_STANDOFF);
             if (lift == null) return false;
-            lifts.set(pointKey(geometry.faces.indexOf(face), point), cast lift);
+            lifts.set(pointKey(geometry.faces.indexOf(face), point), lift);
             return true;
           };
         }
@@ -93,7 +93,7 @@ class WeldContactSelection {
             0.01,
             PROBE_AIR_STANDOFF);
           if (lift == null) return false;
-          lifts.set(pointKey(geometry.faces.indexOf(face), point), cast lift);
+          lifts.set(pointKey(geometry.faces.indexOf(face), point), lift);
           return true;
         };
       }
@@ -234,7 +234,7 @@ class WeldContactSelection {
               var rootPoint = estimate.transformPointVec(metres(point));
               var rootNormal = estimate.rotation().rotate(normal);
               var screenedLift = screenedLifts.get(pointKey(geometry.faces.indexOf(stage.face), point));
-              var initialLift = screenedLift == null ? 0.0 : cast screenedLift;
+              var initialLift = screenedLift == null ? 0.0 : screenedLift;
               var checked = discover ? prepare.prepare(rootPoint,
                 rootNormal,
                 bounds.normalTravel * 0.001,
@@ -264,7 +264,9 @@ class WeldContactSelection {
                 bounds.normalTravel * 0.001) - robotkit.collision.CollisionClearance.CONTACT_MARGIN;
               if (!(checkedTravel
                 > 0)) throw "Probe approach has no static clearance interval before its named contact window";
-              var blocked = prepare.motion.sensingCorridorViolation(cast checked.approachJoints,
+              var approachJoints = checked.approachJoints;
+              if (approachJoints == null) throw "Probe approach is missing joint configuration";
+              var blocked = prepare.motion.sensingCorridorViolation(approachJoints,
                 checked.direction,
                 checkedTravel);
               if (blocked != null) throw 'Probe sensing corridor is blocked: ${blocked.a} against ${blocked.b}, '
@@ -273,7 +275,7 @@ class WeldContactSelection {
               if (contactToolPrefix != null) request = request.withContactWindow(contactToolPrefix, stage.face.member);
               probes.push(request);
               // Retreat restores this proved configuration before the next search begins.
-              from = cast checked.approachJoints;
+              from = approachJoints;
             }
             return new ContactRegistrationStage(normal, stage.face.offset() * 0.001, probes);
           } catch (error:Exception) {

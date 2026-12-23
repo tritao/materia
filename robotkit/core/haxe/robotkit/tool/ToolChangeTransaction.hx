@@ -39,19 +39,17 @@ class ToolChangeTransaction {
     var shared:Null<ChangerLock> = null;
     for (candidate in runtimes) {
       if (candidate == null) throw "Tool change runtimes need a physical changer lock and tool identity";
-      var runtime:ToolRuntime = cast candidate;
-      var runtimeLock = runtime.changerLock;
-      var runtimeId = runtime.changerToolId;
+      var runtimeLock = candidate.changerLock;
+      var runtimeId = candidate.changerToolId;
       if (runtimeLock == null || runtimeId == null
         || runtimeId.length == 0) throw "Tool change runtimes need a physical changer lock and tool identity";
-      var checkedLock:ChangerLock = cast runtimeLock;
-      var checkedId:String = cast runtimeId;
-      if (shared == null) shared = checkedLock;
-      else if (shared != checkedLock) throw "Tool change runtimes must share one physical changer lock";
-      if (tools.exists(checkedId)) throw 'Tool change repeats physical identity "$checkedId"';
-      tools.set(checkedId, runtime);
+      if (shared == null) shared = runtimeLock;
+      else if (shared != runtimeLock) throw "Tool change runtimes must share one physical changer lock";
+      if (tools.exists(runtimeId)) throw 'Tool change repeats physical identity "$runtimeId"';
+      tools.set(runtimeId, candidate);
     }
-    lock = cast shared;
+    if (shared == null) throw "Tool change runtimes need a physical changer lock and tool identity";
+    lock = shared;
   }
 
   /**
@@ -72,27 +70,25 @@ class ToolChangeTransaction {
       != null) throw 'Tool change cannot interrupt process "${selection.activeProcessOwner()}"';
     var selected = selection.active();
     if (selected == null) throw "Tool change needs a currently selected changer tool";
-    var current:ToolRuntime = cast selected;
-    var selectedToolId = current.changerToolId;
+    var selectedToolId = selected.changerToolId;
     if (selectedToolId == null) throw "Tool change needs a currently selected changer tool";
-    var currentToolId:String = cast selectedToolId;
-    if (tools.get(currentToolId)
-      != current) throw 'Selected physical tool "$currentToolId" is not managed by this changer transaction';
+    if (tools.get(selectedToolId)
+      != selected) throw 'Selected physical tool "$selectedToolId" is not managed by this changer transaction';
     var incoming = tools.get(targetToolId);
     if (incoming == null) throw 'Tool change requested unknown physical tool "$targetToolId"';
-    if (incoming == current) throw 'Tool change already has physical tool "$targetToolId" selected';
-    if (current.changerLock != lock
+    if (incoming == selected) throw 'Tool change already has physical tool "$targetToolId" selected';
+    if (selected.changerLock != lock
       || incoming.changerLock != lock) throw "Tool change lost the shared physical changer lock";
     var observed = observationAt(timestampNs, sourceClockId);
     previousEventNs = timestampNs;
     if (!observed.locked
-      || observed.toolId != currentToolId) throw 'Tool change expected locked tool "$currentToolId"; feedback is '
+      || observed.toolId != selectedToolId) throw 'Tool change expected locked tool "$selectedToolId"; feedback is '
       + '${observed.locked ? "locked" : "unlocked"} with identity "${observed.toolId}"';
-    var unsafe = current.unsafeChannels();
+    var unsafe = selected.unsafeChannels();
     if (unsafe.length != 0) throw 'Tool change cannot begin with unsafe outgoing channels: ${unsafe.join(", ")}';
 
     selection.select(null, timestampNs, sourceClockId);
-    outgoingToolId = currentToolId;
+    outgoingToolId = selectedToolId;
     incomingToolId = targetToolId;
     clockId = sourceClockId;
     phase = UnlockRequested;

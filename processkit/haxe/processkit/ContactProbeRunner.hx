@@ -185,7 +185,8 @@ class ContactProbeRunner {
     this.channels = channels;
     this.sensor = sensor;
     this.makeServo = makeServo;
-    clearanceScene = planner.clearance != null && (planner.clearance is ClearanceScene) ? cast planner.clearance : null;
+    var clearance = planner.clearance;
+    clearanceScene = clearance != null && (clearance is ClearanceScene) ? cast(clearance, ClearanceScene) : null;
     this.mappings = mappings;
     this.sensorKind = sensorKind;
     this.coordinateFrame = coordinateFrame;
@@ -227,7 +228,8 @@ class ContactProbeRunner {
   }
 
   function beginSearch(speed:Float, distance:Float):Void {
-    var requested:ContactProbeRequest = cast request;
+    var requested = request;
+    if (requested == null) throw "Contact probe has no active request";
     var checkedSpeed = planner.sensingSpeed(positions(),
       requested.direction,
       distance,
@@ -280,7 +282,8 @@ class ContactProbeRunner {
     if (!Math.isFinite(dt) || !(dt > 0)) throw "Contact probe update needs a positive finite duration";
     try {
       if (motion.robot.snapshot().sourceClockId != sourceClock) throw "Contact probe joint clock changed epoch";
-      var requested:ContactProbeRequest = cast request;
+      var requested = request;
+      if (requested == null) throw "Contact probe has no active request";
       switch phase {
         case Approaching | Backoff | Retreat:
           motion.update(dt);
@@ -317,7 +320,8 @@ class ContactProbeRunner {
             phase = Fine;
           }
         case Coarse | Fine:
-          var active:ContactSearchRunner = cast search;
+          var active = search;
+          if (active == null) throw "Contact probe lost its active search";
           var snapshot = motion.robot.snapshot();
           var indices = motion.jointIndices;
           var joints = [for (index in indices) snapshot.positions.get(index)];
@@ -339,7 +343,8 @@ class ContactProbeRunner {
               var reason = active.search.failure;
               throw reason == null ? "Contact search failed" : reason;
             }
-            var measured:Vec3 = cast active.search.contact;
+            var measured = active.search.contact;
+            if (measured == null) throw "Contact probe completed without a contact point";
             contactMeasurement = active.search.measurement;
             if (contactMeasurement == null) throw "Contact probe completed without its typed measurement record";
             releaseSearch();
@@ -356,7 +361,8 @@ class ContactProbeRunner {
           motion.reset();
           var q = positions();
           var current = planner.arm.tcpPose(q);
-          var measured:Vec3 = cast pendingContact;
+          var measured = pendingContact;
+          if (measured == null) throw "Contact probe lost its pending contact point";
           if (phase == HandoffBackoff) {
             var withdrawn = Transform3.from(measured.sub(requested.direction.scale(requested.backoff)),
               current.rotation());
@@ -365,7 +371,9 @@ class ContactProbeRunner {
             phase = Backoff;
           } else {
             contact = measured;
-            var move = planner.retreat(requested.approach, q, requested.coarseSpeed, cast approachGoal);
+            var goal = approachGoal;
+            if (goal == null) throw "Contact probe lost its approach goal";
+            var move = planner.retreat(requested.approach, q, requested.coarseSpeed, goal);
             motion.run(move.program);
             phase = Retreat;
           }
@@ -377,7 +385,8 @@ class ContactProbeRunner {
   public function cancel():Void if (running()) fail("contact probe cancelled");
 
   function openContactWindow(hit:ClearanceViolation, joints:Array<Float>):Bool {
-    var requested:ContactProbeRequest = cast request;
+    var requested = request;
+    if (requested == null) throw "Contact probe has no active request";
     var prefix = requested.contactToolPrefix, target = requested.contactTarget;
     if (prefix == null || target == null) return false;
     function isTool(name:String):Bool return name == prefix || name.startsWith(prefix + "/");

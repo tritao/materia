@@ -309,7 +309,8 @@ class CastingFillAnalysis {
       "No recipe air-escape-width limit declared.",
       []));
     else {
-      var widthLimit:Float = cast settings.maximumAirEscapeWidthMm;
+      var widthLimit = settings.maximumAirEscapeWidthMm;
+      if (widthLimit == null) throw "Missing maximumAirEscapeWidthMm";
       try {
         var ceilings = geometry.ceilingWidths(open), offending:Array<String> = [];
         for (ceiling in ceilings) own(resources, ceiling.face);

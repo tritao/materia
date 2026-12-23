@@ -9,3 +9,6 @@ name = "robotkit-recording"
 robotkit-core = { path = "../core" }
 robotkit-remote = { path = "../remote" }
 trajectorykit = { path = "../../trajectorykit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-untyped"]

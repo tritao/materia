@@ -23,3 +23,6 @@ sensorkit-laser = { path = "../../sensorkit/laser" }
 simkit = { path = "../../simkit" }
 spatialkit = { path = "../../spatialkit" }
 visionkit = { path = "../../visionkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-untyped"]

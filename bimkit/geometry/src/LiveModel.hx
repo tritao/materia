@@ -49,7 +49,7 @@ class LiveModel {
     for (e in model.cad.allElements()) {
       final tag = e.property(Materialize.SourceProperty);
       if (tag == null) continue;
-      final key:String = cast tag.value;
+      final key = (cast tag.value:String);
       if (result.exists(key)) throw new Exception("Duplicate source ID " + key);
       result.set(key, e);
     }
@@ -165,7 +165,7 @@ class LiveModel {
       for (part in building.polygonParts(l)) if (removed(part.id)) {
         final member = element(part.id);
         for (o in part.openings) {
-          final instance:InstanceElement = cast element(o.id);
+          final instance = cast(element(o.id), InstanceElement);
           final type = model.cad.definition(instance.definitionId);
           model.removeOpening(instance.id);
           _ = model.cad.removeUnusedDefinition(type);
@@ -178,7 +178,7 @@ class LiveModel {
       }
       for (w in l.walls) {
         for (o in w.openings) if (removed(o.id)) {
-          final instance:InstanceElement = cast element(o.id);
+          final instance = cast(element(o.id), InstanceElement);
           final type = model.cad.definition(instance.definitionId);
           model.removeOpening(instance.id);
           _ = model.cad.removeUnusedDefinition(type);
@@ -215,7 +215,7 @@ class LiveModel {
   }
 
   function datum(key:String, label:String, z:Int):Void {
-    final level:LevelElement = cast element(key);
+    final level = cast(element(key), LevelElement);
     level.rename(label);
     level.setElevation(z);
   }
@@ -223,7 +223,7 @@ class LiveModel {
   static function updateMember(member:Element, label:String, x:Float, y:Float, z:Float,
       sizeX:Float, sizeY:Float, sizeZ:Float):Void {
     member.rename(label);
-    final box:BlockFeature = cast member.output;
+    final box = cast(member.output, BlockFeature);
     box.x.set(sizeX);
     box.y.set(sizeY);
     box.z.set(sizeZ);
@@ -327,7 +327,7 @@ class LiveModel {
         Materialize.describe(wall, w);
         for (o in w.openings) {
           if (lookup(o.id) == null) continue;
-          final instance:InstanceElement = cast element(o.id);
+          final instance = cast(element(o.id), InstanceElement);
           instance.rename(o.label);
           final frame = o.frame();
           if (frame < instance.resolved("frameThickness"))

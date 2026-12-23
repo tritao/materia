@@ -68,7 +68,8 @@ class HobbingStock implements std.Disposable {
     var height = config.cupLength, thickness = config.cupEndThickness;
     if (height == null) cupBody = null;
     else {
-      var cupHeight:Float = cast height, end:Float = thickness == null ? 2 : cast thickness;
+      if (height == null) throw "Invalid cup body dimensions";
+      var cupHeight:Float = height, end:Float = thickness == null ? 2 : thickness;
       if (!Math.isFinite(cupHeight) || end <= 0 || cupHeight <= config.width + end) throw "Invalid cup body dimensions";
       cupBody = HobbingCupDisplay.body(stock.grid.radiusMin,
         spec.rootRadius(),

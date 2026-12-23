@@ -29,7 +29,7 @@ class PathPieceMetadata {
           case Arc:
             rate = 1 / (cast geometry:ArcSegment).radius;
           case Circular:
-            var circular:CircularSegment = cast geometry;
+            var circular = cast(geometry, CircularSegment);
             rate = Math.abs(circular.sweepAngle) / circular.length();
           case Line, Blend:
         }

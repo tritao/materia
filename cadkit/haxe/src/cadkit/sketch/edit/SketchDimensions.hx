@@ -41,7 +41,9 @@ class SketchDimensions {
     var shape = classify(editor);
     switch shape {
       case "line":
-        draft = SketchConstraint.distance(id, entities[0].first, cast entities[0].second, 1);
+        final second = entities[0].second;
+        if (second == null) return SketchActionResult.failure("that line is missing its second point");
+        draft = SketchConstraint.distance(id, entities[0].first, second, 1);
       case "round":
         draft = mode == 1 ? SketchConstraint.diameter(id, entities[0].id, 1) : SketchConstraint.radius(id,
           entities[0].id, 1);
@@ -60,10 +62,13 @@ class SketchDimensions {
       default:
         return SketchActionResult.failure("select a line, a circle or arc, two points, a point and a line, or two lines to dimension");
     }
-    var measured = measure(sketch, solved, cast draft);
+    final created = draft;
+    if (created == null)
+      return SketchActionResult.failure("that cannot be measured here");
+    var measured = measure(sketch, solved, created);
     if (measured == null)
       return SketchActionResult.failure("that cannot be measured here");
-    var constraint:SketchConstraint = cast draft;
+    var constraint:SketchConstraint = created;
     constraint = constraint.withValue(measured);
     if (SketchConstraint.mustBePositive(constraint.kind) && measured <= 0)
       return SketchActionResult.failure("that has no size to dimension");
@@ -100,16 +105,17 @@ class SketchDimensions {
     for (constraint in sketch.constraints())
       if (constraint.id == id)
         found = constraint;
-    if (found == null)
+    final matched = found;
+    if (matched == null)
       return SketchActionResult.failure("no such dimension: " + id);
-    var constraint:SketchConstraint = cast found;
+    var constraint:SketchConstraint = matched;
     if (constraint.reference) return SketchActionResult.failure("reference dimensions are measured");
     if (!SketchConstraint.isDimension(constraint.kind))
       return SketchActionResult.failure("that constraint has no value");
     var kind = constraint.kind == "angle" ? ParameterKind.Angle : ParameterKind.Length;
     var input = DimensionInput.parse(text, kind, sketch.units, resolve);
     if (!input.ok)
-      return SketchActionResult.failure(cast input.error);
+      return SketchActionResult.failure(input.error ?? "");
     var value = kind == ParameterKind.Angle ? input.canonical : input.shown;
     if (SketchConstraint.mustBePositive(constraint.kind) && value <= 0)
       return SketchActionResult.failure("that must be larger than zero");

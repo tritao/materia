@@ -87,7 +87,7 @@ class RecipeAssembly {
         for (element in cad.allElements()) if (element.kind == "instance") {
           final property = element.property(RecipeDocument.occurrenceProperty)
             ?? throw new Exception("Missing member identity");
-          final id:String = cast property.value;
+          final id = cast(property.value, String);
           final pose = solved.get(id) ?? throw new Exception("Missing pose for #" + id);
           element.setPlacement(PlacementFrames.fromAssemblyFrame(pose));
         }

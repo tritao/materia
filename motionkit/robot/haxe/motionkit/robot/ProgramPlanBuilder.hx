@@ -128,7 +128,8 @@ class ProgramPlanBuilder {
       if (compiler.mergeSegmentsSeconds > 0 && pending.path != null) {
         if (compiler.mergeBudgetForMotion != null) budget = compiler.mergeBudgetForMotion(pending);
         else if (pending.geometryMergeBudget != null) budget = pending.geometryMergeBudget.budget;
-        else if ((compiler.solver is AxisKinematics)) budget = PathMergeBudget.derive(cast compiler.solver,
+        else if ((compiler.solver is AxisKinematics)) budget = PathMergeBudget.derive(cast(compiler.solver,
+          AxisKinematics),
           compiler.timing,
           pending,
           compiler.mergeSegmentsSeconds,

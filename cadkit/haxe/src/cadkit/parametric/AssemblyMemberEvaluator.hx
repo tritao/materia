@@ -26,17 +26,17 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
     var scopeProperty = definition.property("cadkit.assembly.subdefinition");
     var ownerProperty = instance.property("cadkit.assembly.owner");
     if (scopeProperty == null || ownerProperty == null) return Shape.box(0.001, 0.001, 0.001);
-    var scope:String = cast scopeProperty.value;
-    var owner:PersistentReference = cast ownerProperty.value;
+    var scope = cast(scopeProperty.value, String);
+    var owner = cast(ownerProperty.value, PersistentReference);
     var result:Null<Shape> = null;
     try {
       for (element in instance.document.allElements()) if (element.kind == "instance") {
         var childScope = element.property("cadkit.assembly.scope");
         var childOwner = element.property("cadkit.assembly.owner");
         if (childScope == null || childOwner == null || childScope.value != scope) continue;
-        var reference:PersistentReference = cast childOwner.value;
+        var reference = cast(childOwner.value, PersistentReference);
         if (reference.documentId != owner.documentId || reference.targetId != owner.targetId) continue;
-        var child:InstanceElement = cast element;
+        var child = cast(element, InstanceElement);
         var childDefinition = instance.document.definition(child.definitionId);
         var geometry = instance.document.definitionOutput(child, childDefinition.primaryGeometryOutput().name);
         var placed = child.localPlacement.location.apply(geometry);
@@ -72,7 +72,7 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
   static function connectors(definition:Definition):Array<AssemblyConnector> {
     var property = definition.property("cadkit.assembly.connectors");
     if (property == null) return [];
-    var encoded:String = cast property.value;
+    var encoded = cast(property.value, String);
     return switch JsonWire.decode<Array<AssemblyConnector>>(encoded) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);

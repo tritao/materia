@@ -11,7 +11,7 @@ class JointDetents {
   /** Detents are finite, strictly ascending and within the travel limits that are set; at least one. */
   public static function valid(detents:Null<Array<Float>>, lower:Null<Float>, upper:Null<Float>):Bool {
     if (detents == null) return true;
-    var list:Array<Float> = cast detents;
+    var list:Array<Float> = detents;
     if (list.length == 0) return false;
     for (i in 0...list.length) {
       var value = list[i];
@@ -23,16 +23,15 @@ class JointDetents {
 
   /** Whether the limits give the joint detents. */
   public static function has(limits:Null<AssemblyJointLimits>):Bool {
-    if (limits == null || limits.detents == null) return false;
-    var list:Array<Float> = cast limits.detents;
-    return list.length > 0;
+    if (limits == null) return false;
+    var list = limits.detents;
+    return list != null && list.length > 0;
   }
 
   /** The detent closest to `value`. */
   public static function nearest(detents:Array<Float>, value:Float):Float {
-    var list:Array<Float> = cast detents;
-    var best = list[0];
-    for (candidate in list) if (Math.abs(candidate - value) < Math.abs(best - value)) best = candidate;
+    var best = detents[0];
+    for (candidate in detents) if (Math.abs(candidate - value) < Math.abs(best - value)) best = candidate;
     return best;
   }
 
@@ -41,14 +40,12 @@ class JointDetents {
     if (limits == null) return value;
     var detents = limits.detents;
     if (detents == null) return value;
-    var list:Array<Float> = cast detents;
-    return list.length == 0 ? value : nearest(detents, value);
+    return detents.length == 0 ? value : nearest(detents, value);
   }
 
   /** The index of the detent at `value`, or -1 when it is between two. */
   public static function indexAt(detents:Array<Float>, value:Float, tolerance:Float = 1e-6):Int {
-    var list:Array<Float> = cast detents;
-    for (i in 0...list.length) if (Math.abs(list[i] - value) <= tolerance) return i;
+    for (i in 0...detents.length) if (Math.abs(detents[i] - value) <= tolerance) return i;
     return -1;
   }
 }

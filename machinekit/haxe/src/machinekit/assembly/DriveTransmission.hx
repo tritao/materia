@@ -38,7 +38,8 @@ class DriveTransmission {
       if (!reduction) continue;
       try {
         // Only the motors that turn one of this belt's pulleys load it.
-        var beltContext:BeltPoseContext = cast context;
+        var beltContext = context;
+        if (beltContext == null) throw new TransmissionDesignError("Belt drive requires pose context");
         var beltActuators:Array<AssemblyActuator> = [];
         for (record in flat.motors) {
           var drives = false;
@@ -52,7 +53,7 @@ class DriveTransmission {
                 false));
           }
         }
-        var belt:machinekit.transmission.TimingBelt = cast flat.member(path.belt);
+        var belt = cast(flat.member(path.belt), machinekit.transmission.TimingBelt);
         var network = machinekit.transmission.BeltElasticity.build(belt,
           path,
           flat.transmissions,
@@ -141,15 +142,16 @@ class DriveTransmission {
             var part = flat.member(record.rackReducer);
             if (!(part is machinekit.motion.PlanetaryReducer))
               throw new TransmissionDesignError("Rack reducer has no torsional allowance");
-            reducer = cast part;
+            reducer = cast(part, machinekit.motion.PlanetaryReducer);
           }
           if (record.rackPreload != null) {
             var part = flat.member(record.rackPreload);
             if (!(part is machinekit.transmission.PreloadedPinionMount))
               throw new TransmissionDesignError("Rack preload has no spring allowance");
-            preload = cast part;
+            preload = cast(part, machinekit.transmission.PreloadedPinionMount);
           }
-          var compliance = machinekit.sizing.RackDriveSizing.compliance(cast flat.member(pinionId),
+          var compliance = machinekit.sizing.RackDriveSizing.compliance(cast(flat.member(pinionId),
+            machinekit.transmission.HelicalPinion),
             machinekit.transmission.RackGeometry.nominalHelical(flat.member(rackId)),
             reducer,
             preload);
@@ -165,7 +167,7 @@ class DriveTransmission {
           }
         }
       case LeadScrew(screwId, nutId):
-        var screw:machinekit.motion.LeadScrew = cast flat.member(screwId);
+        var screw = cast(flat.member(screwId), machinekit.motion.LeadScrew);
         // During addTransmission the screw's rotary mate may not exist yet. The complete
         // assembly derivation resolves the physical bearing/nut path after all mates are present.
         if (strict && record.stiffness == null
@@ -187,7 +189,7 @@ class DriveTransmission {
           if (strict)
             throw new TransmissionDesignError('Belt "$beltId" needs its clamp and wrap attachments; add a belt path');
         } else {
-          var belt:machinekit.transmission.TimingBelt = cast flat.member(beltId);
+          var belt = cast(flat.member(beltId), machinekit.transmission.TimingBelt);
           if (record.stiffness == null) relation.stiffnessLaw = machinekit.transmission.BeltStretch.law(belt,
             paths[0],
             leader,
@@ -206,9 +208,9 @@ class DriveTransmission {
         if (paths.length != 1 || leader == null || follower == null) {
           if (strict) throw new TransmissionDesignError('Belt "$beltId" needs its wrap attachments; add a belt path');
         } else {
-          var belt:machinekit.transmission.TimingBelt = cast flat.member(beltId);
+          var belt = cast(flat.member(beltId), machinekit.transmission.TimingBelt);
           for (pulleyId in [driver, driven]) {
-            var part:machinekit.transmission.TimingPulley = cast flat.member(pulleyId);
+            var part = cast(flat.member(pulleyId), machinekit.transmission.TimingPulley);
             var index = machinekit.transmission.BeltStretch.wrapIndex(paths[0], pulleyId);
             if (Math.abs(belt.wraps()[index].radius - part.pitchDiameter / 2)
               > 1e-5) throw new TransmissionDesignError('Pulley "$pulleyId" tooth count does not match its belt wrap');
@@ -239,7 +241,7 @@ class DriveTransmission {
         case _:
           throw new TransmissionDesignError("Resonance calibration requires a carriage timing belt");
       };
-      var belt:machinekit.transmission.TimingBelt = cast flat.member(beltId);
+      var belt = cast(flat.member(beltId), machinekit.transmission.TimingBelt);
       var factor = measured.rigidityPerWidth / belt.cordRigidityPerWidth();
       if (!(factor > 0)
         || !Math.isFinite(factor)) throw new TransmissionDesignError("Invalid measured rigidity correction");

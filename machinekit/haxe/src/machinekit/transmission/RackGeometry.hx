@@ -13,7 +13,7 @@ class RackGeometry {
     hand:Int
   } {
     if ((part is SpurGear)) {
-      var p:SpurGear = cast part;
+      var p = cast(part, SpurGear);
       return {
         diameter: p.pitchDiameter,
         moduleSize: p.moduleSize,
@@ -24,7 +24,7 @@ class RackGeometry {
       };
     }
     if ((part is HelicalPinion)) {
-      var p:HelicalPinion = cast part;
+      var p = cast(part, HelicalPinion);
       return {
         diameter: p.pitchDiameter(),
         moduleSize: p.transverseModule(),
@@ -39,7 +39,7 @@ class RackGeometry {
   public static function rack(part:MachineComponent):{length:Float,
     width:Float, teeth:Int, helix:Float, hand:Int} {
     if ((part is GearRackRun)) {
-      var run:GearRackRun = cast part;
+      var run = cast(part, GearRackRun);
       return {
         length: run.length,
         width: run.section.spec.faceWidthMm,
@@ -49,15 +49,15 @@ class RackGeometry {
       };
     }
     if ((part is GearRack)) {
-      var r:GearRack = cast part;
+      var r = cast(part, GearRack);
       return {length: r.spec.lengthMm, width: r.spec.faceWidthMm, teeth: r.spec.teeth, helix: r.helixAngle(), hand: 1};
     }
     if ((part is Rack)) {
-      var r:Rack = cast part;
+      var r = cast(part, Rack);
       return {length: r.length, width: r.faceWidth, teeth: r.teethCount, helix: 0.0, hand: 0};
     }
     if ((part is HelicalRack)) {
-      var r:HelicalRack = cast part;
+      var r = cast(part, HelicalRack);
       return {
         length: r.length(),
         width: r.n('faceWidth'),
@@ -72,7 +72,7 @@ class RackGeometry {
   public static function nominalHelical(part:MachineComponent):HelicalRack {
     if ((part is GearRackRun)) return cast(part, GearRackRun).nominalRack();
     if ((part is GearRack)) return cast(part, GearRack).nominalRack();
-    if ((part is HelicalRack)) return cast part;
+    if ((part is HelicalRack)) return cast(part, HelicalRack);
     throw new TransmissionDesignError("Rack has no helical mesh model");
   }
   public static function relation(pinion:MachineComponent,
@@ -81,10 +81,11 @@ class RackGeometry {
     if ((rack is GearRack)) return relation(pinion, cast(rack, GearRack).nominalRack(), alignment);
     if ((pinion is SpurGear)) {
       if (rack != null && !(rack is Rack)) throw new TransmissionDesignError('Straight pinion needs a straight rack');
-      return Rack.relation(cast pinion, cast rack, alignment);
+      var straightRack:Null<Rack> = rack == null ? null : cast(rack, Rack);
+      return Rack.relation(cast(pinion, SpurGear), straightRack, alignment);
     }
     if (!(pinion is HelicalPinion) || rack == null || !(rack is HelicalRack))
       throw new TransmissionDesignError('Helical drive needs both matching physical rack and pinion');
-    return cast(rack, HelicalRack).relation(cast pinion, alignment);
+    return cast(rack, HelicalRack).relation(cast(pinion, HelicalPinion), alignment);
   }
 }

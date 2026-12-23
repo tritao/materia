@@ -42,7 +42,7 @@ class PanelAssemblyBuilder {
       var target = groupOf.exists(c.id) ? groupOf.get(c.id) : assembly;
       var pose = AssemblyFrames.translation(c.x, c.y, layout.thickness);
       // A device made of several finished bodies goes in as a subassembly of them; a one-solid part goes in as itself.
-      var device:Null<HmiPart> = (c.part is HmiPart) ? cast c.part : null;
+      var device:Null<HmiPart> = (c.part is HmiPart) ? cast(c.part, HmiPart) : null;
       var expanded = device == null ? null : device.expand();
       if (device != null) for (h in device.hardware()) partHardware.push(h.placed(c.id + "-" + h.id,
         c.x,

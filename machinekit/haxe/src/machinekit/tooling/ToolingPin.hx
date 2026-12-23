@@ -61,7 +61,7 @@ class ToolingPin extends MachineComponent {
       if (hole.counterbore != null) throw "Threaded counterbore protection needs a sealing cap: " + hole.id;
       return machinekit.standard.SocketSetScrew
         .forThread(machinekit.structural.InsertHoles.threadSpec(hole.thread).mating(),
-        cast plugLength);
+        (cast plugLength:Float));
     }
     return new ToolingPin(new ComponentValues().setNumber("diameter",
       hole.diameter).setNumber("length", hole.depth).setNumber("headDiameter",

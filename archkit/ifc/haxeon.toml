@@ -10,3 +10,6 @@ name = "archkit-ifc"
 "framingkit.geometry" = { path = "../../framingkit/geometry" }
 "archkit" = { path = ".." }
 "bimkit.geometry" = { path = "../../bimkit/geometry" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

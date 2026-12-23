@@ -10,8 +10,12 @@ class SketchJoin {
   /** The points that decide how a curve leaves `joint`: a line's two ends, an arc's three, the control points near a spline's end. */
   public static function involved(entity:SketchEntity, joint:String):Array<String> {
     return switch entity.kind {
-      case "line": [entity.first, cast entity.second];
-      case "arc", "conic": [entity.first, cast entity.second, cast entity.third];
+      case "line": [entity.first, entity.second ?? throw "line missing end point"];
+      case "arc", "conic": [
+        entity.first,
+        entity.second ?? throw "entity missing second point",
+        entity.third ?? throw "entity missing third point"
+      ];
       case "spline":
         var atEnd = entity.controls[entity.controls.length - 1] == joint;
         var count = entity.degree + 1;
@@ -23,10 +27,13 @@ class SketchJoin {
   /** Whether the curve can be joined: lines, arcs and splines, at one of their ends. */
   public static function endsOf(entity:SketchEntity):Array<String> {
     return switch entity.kind {
-      case "line": [entity.first, cast entity.second];
-      case "arc": [cast entity.second, cast entity.third];
-      case "spline": [entity.first, cast entity.second];
-      case "conic": [entity.first, cast entity.third];
+      case "line": [entity.first, entity.second ?? throw "line missing end point"];
+      case "arc": [
+        entity.second ?? throw "arc missing start point",
+        entity.third ?? throw "arc missing end point"
+      ];
+      case "spline": [entity.first, entity.second ?? throw "spline missing end point"];
+      case "conic": [entity.first, entity.third ?? throw "conic missing end point"];
       default: [];
     };
   }

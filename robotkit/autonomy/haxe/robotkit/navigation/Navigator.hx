@@ -89,7 +89,7 @@ class Navigator {
     switch status {
       case Navigating:
         var path:Null<Path> = activePath;
-        if (path == null || !remainingRouteIsClear(cast path)) {
+        if (path == null || !remainingRouteIsClear(path)) {
           replanCount++;
           blockedElapsedSeconds = 0.0;
           if (!planRoute()) return status;
@@ -122,10 +122,9 @@ class Navigator {
       return false;
     }
     try {
-      var estimate:Null<LocalizationState> = navigation.localization.state();
-      if (estimate == null
-        || estimate.quality == LocalizationQuality.Invalid) throw "Navigator has no valid localization state";
-      var state:LocalizationState = cast estimate;
+      var state:Null<LocalizationState> = navigation.localization.state();
+      if (state == null
+        || state.quality == LocalizationQuality.Invalid) throw "Navigator has no valid localization state";
       if (state.referenceFrame != activeGoal.frameId)
         throw 'Navigator localization frame ${state.referenceFrame} does not match goal frame ${activeGoal.frameId}';
       var planned = planner.plan(state.pose, activeGoal.pose);

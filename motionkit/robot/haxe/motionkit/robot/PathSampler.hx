@@ -114,7 +114,7 @@ class PathSampler {
    */
   public static function stationTurn(before:PosePrimitive, after:PosePrimitive):Float {
     if (!(before is RuledPathPrimitive) || !(after is RuledPathPrimitive)) return 0;
-    var a:RuledPathPrimitive = cast before, b:RuledPathPrimitive = cast after;
+    var a = cast(before, RuledPathPrimitive), b = cast(after, RuledPathPrimitive);
     var arriving = stationValues(a.stationRatesAt(a.length())), leaving = stationValues(b.stationRatesAt(0));
     var turn = 0.0;
     for (i in 0...6) turn = Math.max(turn, Math.abs(arriving[i] - leaving[i]));
@@ -127,7 +127,7 @@ class PathSampler {
    */
   public static function stationFeed(primitive:PosePrimitive, distance:Float, feed:Float):Float {
     if (!(primitive is RuledPathPrimitive)) return feed;
-    var wire:RuledPathPrimitive = cast primitive, rates = stationValues(wire.stationRatesAt(distance));
+    var wire = cast(primitive, RuledPathPrimitive), rates = stationValues(wire.stationRatesAt(distance));
     var a = rates[0] * rates[0] + rates[1] * rates[1] + rates[2] * rates[2];
     var b = rates[3] * rates[3] + rates[4] * rates[4] + rates[5] * rates[5];
     var fastest = Math.sqrt(Math.max(a, b));

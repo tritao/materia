@@ -93,8 +93,9 @@ class LoadSafetyPolicy implements Safety {
 
   /** Returns the last policy result; call refresh at the application's control frequency. */
   public function state():SafetyState {
-    if (currentState == null) return refresh();
-    return cast currentState;
+    var current = currentState;
+    if (current == null) return refresh();
+    return current;
   }
 
   static function raisedLiftRatio(height:Float, maximum:Float, threshold:Float):Float {

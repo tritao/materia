@@ -29,7 +29,8 @@ class RectangleTool implements SketchHudTool {
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
     var snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
     current = snap;
-    if (corner == null) {
+    final first = corner;
+    if (first == null) {
       corner = snap;
       pressedAtCorner = true;
       pressX = event.x;
@@ -37,7 +38,7 @@ class RectangleTool implements SketchHudTool {
       moved = false;
       return;
     }
-    create(editor, cast corner, opposite(snap));
+    create(editor, first, opposite(snap));
   }
 
   public function pointerMove(editor:SketchEditor, event:SketchPointerEvent):Void {
@@ -49,18 +50,20 @@ class RectangleTool implements SketchHudTool {
 
   /** The far corner for a cursor snap, with locked width and height applied (the cursor still picks the side). */
   private function opposite(snap:SketchSnap):SketchSnap {
-    if (corner == null || (lockedWidth == null && lockedHeight == null))
+    final first = corner;
+    if (first == null || (lockedWidth == null && lockedHeight == null))
       return snap;
-    var first:SketchSnap = cast corner;
     var x = lockedWidth == null ? snap.x : first.x + (snap.x < first.x ? -1.0 : 1.0) * cast(lockedWidth, Float);
     var y = lockedHeight == null ? snap.y : first.y + (snap.y < first.y ? -1.0 : 1.0) * cast(lockedHeight, Float);
     return new SketchSnap("free", x, y);
   }
 
   public function hudFields(editor:SketchEditor):Array<HudField> {
-    if (corner == null || current == null)
+    final first = corner;
+    final currentSnap = current;
+    if (first == null || currentSnap == null)
       return [];
-    var first:SketchSnap = cast corner, far = opposite(cast current);
+    var far = opposite(currentSnap);
     return [
       new HudField("width", "Width", ParameterKind.Length, Math.abs(far.x - first.x), lockedWidth != null),
       new HudField("height", "Height", ParameterKind.Length, Math.abs(far.y - first.y), lockedHeight != null),
@@ -84,10 +87,11 @@ class RectangleTool implements SketchHudTool {
   }
 
   public function commitFromHud(editor:SketchEditor):Bool {
-    if (corner == null || current == null)
+    final first = corner;
+    final currentSnap = current;
+    if (first == null || currentSnap == null)
       return false;
-    var far = opposite(cast current);
-    var first:SketchSnap = cast corner;
+    var far = opposite(currentSnap);
     if (Math.abs(far.x - first.x) < 1e-9 || Math.abs(far.y - first.y) < 1e-9)
       return false;
     create(editor, first, far);
@@ -95,8 +99,9 @@ class RectangleTool implements SketchHudTool {
   }
 
   public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {
-    if (corner != null && pressedAtCorner && moved)
-      create(editor, cast corner, opposite(editor.snap(event.x, event.y, event.pixel, null, event.ctrl)));
+    final first = corner;
+    if (first != null && pressedAtCorner && moved)
+      create(editor, first, opposite(editor.snap(event.x, event.y, event.pixel, null, event.ctrl)));
     pressedAtCorner = false;
   }
 
@@ -116,14 +121,14 @@ class RectangleTool implements SketchHudTool {
   public function preview():SketchPreview {
     var result = new SketchPreview();
     result.snap = current;
-    if (current != null) {
-      var now:SketchSnap = cast current;
+    final now = current;
+    final first = corner;
+    if (now != null) {
       for (guide in now.guides)
         result.guides.push(guide);
-      result.hint = corner != null ? "click the opposite corner" : now.hint();
+      result.hint = first != null ? "click the opposite corner" : now.hint();
     }
-    if (corner != null && current != null) {
-      var first:SketchSnap = cast corner, now:SketchSnap = cast current;
+    if (first != null && now != null) {
       var far = opposite(now);
       var x0 = first.x, y0 = first.y, x1 = far.x, y1 = far.y;
       result.line(x0, y0, x1, y0);
@@ -160,10 +165,12 @@ class RectangleTool implements SketchHudTool {
           if (heightLock == null) w.distance(b, c, Math.abs(opposite.y - first.y));
         }
       }
-      if (widthLock != null)
-        w.distance(a, b, cast widthLock);
-      if (heightLock != null)
-        w.distance(b, c, cast heightLock);
+      final lockedW = widthLock;
+      if (lockedW != null)
+        w.distance(a, b, lockedW);
+      final lockedH = heightLock;
+      if (lockedH != null)
+        w.distance(b, c, lockedH);
       w.horizontal(bottom);
       w.vertical(right);
       w.horizontal(top);

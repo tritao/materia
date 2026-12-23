@@ -512,8 +512,8 @@ class CastabilityAnalysis {
       var proposed:Null<Float> = limits.minimumInsertEdgeMm == null ? null : dimensions.width - 2 * Math.max(0,
         limits.minimumInsertEdgeMm - edge);
       // Only propose a width change when it actually improves the limiting edge.
-      if (proposed != null) {
-        var candidateWidth:Float = cast proposed;
+      var candidateWidth = proposed;
+      if (candidateWidth != null) {
         for (hole in insert.holes) if (materia.casting.InsertHoleGeometry.radialWall(candidateWidth,
           dimensions.depth,
           dimensions.height,
@@ -527,8 +527,8 @@ class CastabilityAnalysis {
           var improved = Math.min(Math.min(smaller.x - envelope.x,
             envelope.x + envelope.width - smaller.x - smaller.width),
             Math.min(smaller.y - envelope.y, envelope.y + envelope.depth - smaller.y - smaller.depth));
-          var requiredEdge:Float = cast limits.minimumInsertEdgeMm;
-          if (improved < requiredEdge - 1e-7) proposed = null;
+          var requiredEdge = limits.minimumInsertEdgeMm;
+          if (requiredEdge != null && improved < requiredEdge - 1e-7) proposed = null;
         }
       }
       if (proposed != null) {
@@ -573,8 +573,8 @@ class CastabilityAnalysis {
         null);
 
     }
-    if (limits.minimumLiftingPoints != null && liftCount < limits.minimumLiftingPoints && envelope != null) {
-      var requiredLifts:Int = cast limits.minimumLiftingPoints;
+    var requiredLifts = limits.minimumLiftingPoints;
+    if (requiredLifts != null && liftCount < requiredLifts && envelope != null) {
       // Embedded-anchor moments have their own exact analytic mass path;
       // needing native fill does not itself prevent a source mass estimate.
       var massNeedsKernel = materia.tooling.casting.CastingBoxSupport.check(d.input,
@@ -615,7 +615,8 @@ class CastabilityAnalysis {
       var feature = d.input.features.filter(f -> f.id == strategy.featureId)[0],
         box = CastingMoldPlanner.featureBox(d,
           feature);
-      var clearance:Float = cast limits.removalClearanceMm;
+      var clearance = limits.removalClearanceMm;
+      if (clearance == null) continue;
       var distance = envelope.width + envelope.depth + envelope.height + clearance;
       var bx = box.x, by = box.y, bz = box.z, bw = box.width, bd = box.depth, bh = box.height;
       if (Math.abs(direction.x) < 1e-7) {
@@ -714,7 +715,8 @@ class CastabilityAnalysis {
     var d = ToolingCodec.copy(document);
     var inserts = d.input.inserts.filter(i -> proposal.sourceParameterId
       == "input.inserts." + i.id + ".body.solid.width");
-    var proposedValue:Float = cast proposal.proposedValue;
+    var proposedValue = proposal.proposedValue;
+    if (proposedValue == null) throw "Unsupported accepted source parameter";
     if (inserts.length != 1 || proposedValue <= 0) throw "Unsupported accepted source parameter";
     var insert = inserts[0];
     var dimensions = InsertBodies.box(insert.body, insert.id);

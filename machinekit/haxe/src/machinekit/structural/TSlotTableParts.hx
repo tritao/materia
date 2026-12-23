@@ -130,9 +130,8 @@ class TableExtrusion extends MachineComponent {
     this.profile = profile;
     this.length = length;
     this.foot = foot;
-    var footHardware:TSlotTableHardware = cast foot;
     super('TABLE-${profile.designation}-L$length' + (foot
-      == null ? "" : '-TAP-${footHardware.footThread}-${footHardware.footEngagement}'),
+      == null ? "" : '-TAP-${foot.footThread}-${foot.footEngagement}'),
       foot == null ? "Table extrusion" : "Table post with tapped foot bore",
       "aluminium 6061",
       true);
@@ -143,7 +142,7 @@ class TableExtrusion extends MachineComponent {
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (detail == Envelope) return Part.box(profile.size, profile.height, length);
     if (foot == null) return profile.geometry(length);
-    var footHardware:TSlotTableHardware = cast foot;
+    var footHardware = cast(foot, TSlotTableHardware);
     return Solids.building([], owned -> {
       var body = profile.geometry(length);
       owned.push(body);

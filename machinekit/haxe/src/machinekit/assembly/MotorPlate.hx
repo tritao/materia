@@ -102,7 +102,7 @@ class MotorPlate extends MachineComponent {
   }
   public function profileHolePositions():Array<{x:Float, y:Float}> {
     if (profileMount == null) return [];
-    var m:ProfilePlateMount = cast profileMount;
+    var m:ProfilePlateMount = (cast profileMount:ProfilePlateMount);
     return [for (x in [-m.railSpacing / 2, m.railSpacing / 2]) for (y in [-m.alongPitch / 2, m.alongPitch / 2]) {
       x: x, y: y
     }];
@@ -136,7 +136,7 @@ class MotorPlate extends MachineComponent {
 
   function motorModel():Null<String> {
     if ((motor is NemaStepper)) {
-      var stepper:NemaStepper = cast motor;
+      var stepper = cast(motor, NemaStepper);
       return stepper.componentType() == NemaStepper.namedRecipeType() ? stepper.variant.designation : null;
     }
     if ((motor is LeadshineServo)) return cast(motor, LeadshineServo).rating.designation;
@@ -205,7 +205,7 @@ class MotorPlate extends MachineComponent {
       .concat(machinekit.component.MountingHoles.clearance([for (p in flange.holes) {x: p.x, y: p.y}],
       boltBoreDiameter(), thickness));
     if (profileMount != null) {
-      var m:ProfilePlateMount = cast profileMount;
+      var m:ProfilePlateMount = (cast profileMount:ProfilePlateMount);
       holes = holes.concat(machinekit.component.MountingHoles.clearance([for (p in profileHolePositions()) {
         x: p.x,
         y: p.y

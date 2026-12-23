@@ -24,3 +24,6 @@ interface = "RobotKitRuntime"
 profile = "portable"
 includes = ["../runtime/include"]
 sourceLabel = "runtime/bindings/robotkit_runtime_import.h"
+
+[lint]
+enable = ["no-unsafe-cast", "no-untyped"]

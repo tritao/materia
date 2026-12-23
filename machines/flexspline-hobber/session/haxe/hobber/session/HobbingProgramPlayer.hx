@@ -92,8 +92,8 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       project:SessionBuildContext) {
     var configHandling = config.handling;
     handling = configHandling == null
-      ? null : new HobbingHandling(configHandling.frontApproachMm == null ? 0 : cast configHandling.frontApproachMm,
-      configHandling.liftMm == null ? 120 : cast configHandling.liftMm);
+      ? null : new HobbingHandling(configHandling.frontApproachMm == null ? 0 : configHandling.frontApproachMm,
+      configHandling.liftMm == null ? 120 : configHandling.liftMm);
     this.config = config;
     this.robot = robot;
     this.simulation = simulation;

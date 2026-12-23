@@ -227,17 +227,17 @@ class DocumentDefinitions {
       var scopeProperty = definition.property("cadkit.assembly.subdefinition");
       var ownerProperty = instance.property("cadkit.assembly.owner");
       if (scopeProperty == null || ownerProperty == null) return parts.join("|");
-      var scope:String = cast scopeProperty.value;
-      var owner:PersistentReference = cast ownerProperty.value;
+      var scope = cast(scopeProperty.value, String);
+      var owner = cast(ownerProperty.value, PersistentReference);
       parts.push(owner.targetId);
       var children:Array<InstanceElement> = [];
       for (element in doc.elements) if (element.kind == "instance") {
         var childScope = element.property("cadkit.assembly.scope");
         var childOwner = element.property("cadkit.assembly.owner");
         if (childScope == null || childOwner == null || childScope.value != scope) continue;
-        var reference:PersistentReference = cast childOwner.value;
+        var reference = cast(childOwner.value, PersistentReference);
         if (reference.documentId == owner.documentId
-          && reference.targetId == owner.targetId) children.push(cast element);
+          && reference.targetId == owner.targetId) children.push(cast(element, InstanceElement));
       }
       children.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
       for (child in children) {
@@ -277,7 +277,7 @@ class DocumentDefinitions {
   public static function refreshDefinition(doc:Document, definition:Definition):Void {
     var staged:Array<{instance:InstanceElement, shape:Shape}> = [];
     for (element in doc.elements) if (element.kind == "instance") {
-      var instance:InstanceElement = cast element;
+      var instance = cast(element, InstanceElement);
       if (instance.definitionId.value == definition.id.value) staged.push({
         instance: instance,
         shape: resolveInstanceShape(doc, instance)

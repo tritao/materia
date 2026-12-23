@@ -72,8 +72,9 @@ class MissionExecutor {
       || durationSeconds <= 0.0) return fail("mission update duration must be finite and positive");
     var robotValue = assignedRobot();
     if (robotValue == null) return fail("assigned robot is no longer attached to RobotWorld");
-    if (currentSkill == null) return fail("mission has no skill for its current task");
-    var robot:Robot = cast robotValue;
+    var activeSkill = currentSkill;
+    if (activeSkill == null) return fail("mission has no skill for its current task");
+    var robot:Robot = robotValue;
     if (!currentSkillStarted) {
       if (!startCurrentSkillIfReserved()) {
         if (!(switch (status) {
@@ -83,7 +84,7 @@ class MissionExecutor {
         return status;
       }
     }
-    var skill:Skill = cast currentSkill;
+    var skill:Skill = activeSkill;
     var skillStatus:SkillStatus;
     try skillStatus = skill.update(robot.snapshot(),
       durationSeconds) catch (error:Exception) return fail('$error');
@@ -143,13 +144,13 @@ class MissionExecutor {
       fail("running mission has no current task");
       return;
     }
-    var task:materia.automation.task.Task = cast taskValue;
+    var task:materia.automation.task.Task = taskValue;
     var robotValue = assignedRobot();
     if (robotValue == null) {
       fail("assigned robot is no longer attached to RobotWorld");
       return;
     }
-    var robot:Robot = cast robotValue;
+    var robot:Robot = robotValue;
     try {
       currentSkill = skillFactory.create(task, robot, facility);
       if (currentSkill == null) {
@@ -167,7 +168,7 @@ class MissionExecutor {
     if (trafficManager == null) return null;
     return switch task.kind {
       case TaskKind.Transport:
-        var transport:Transport = cast task;
+        var transport = cast(task, Transport);
         new FacilityRouter(facility).route(transport.pickupStationId, transport.destinationStationId);
       case _:
         null;
@@ -177,9 +178,13 @@ class MissionExecutor {
   /** Starts the task only after its complete route reservation is available. */
   function startCurrentSkillIfReserved():Bool {
     if (currentSkillStarted) return true;
-    if (currentTrafficRoute != null) {
-      var manager:TrafficManager = cast trafficManager;
-      var route:FacilityRoute = cast currentTrafficRoute;
+    var route = currentTrafficRoute;
+    if (route != null) {
+      var manager = trafficManager;
+      if (manager == null) {
+        fail("mission has a traffic route without a traffic manager");
+        return false;
+      }
       try {
         if (!manager.reserveRoute(route, assignment.robotId, trafficPriority)) return false;
       } catch (error:Exception) {
@@ -187,7 +192,11 @@ class MissionExecutor {
         return false;
       }
     }
-    var skill:Skill = cast currentSkill;
+    var skill = currentSkill;
+    if (skill == null) {
+      fail("mission has no skill for its current task");
+      return false;
+    }
     try skill.start() catch (error:Exception) {
       fail('could not start task skill: ${error}');
       return false;
@@ -197,9 +206,9 @@ class MissionExecutor {
   }
 
   function releaseCurrentTrafficRoute():Void {
-    if (currentTrafficRoute != null && trafficManager != null) {
-      var manager:TrafficManager = cast trafficManager;
-      manager.releaseRoute(cast currentTrafficRoute, assignment.robotId);
+    var route = currentTrafficRoute, manager = trafficManager;
+    if (route != null && manager != null) {
+      manager.releaseRoute(route, assignment.robotId);
     }
     currentTrafficRoute = null;
   }

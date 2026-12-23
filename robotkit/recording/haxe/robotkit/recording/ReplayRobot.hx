@@ -79,8 +79,9 @@ class ReplayRobot implements Robot implements std.Disposable {
 
   public function fault():Null<RobotFault> {
     ensureLive();
-    if (source.length == 0 || source[index].fault == null) return null;
-    var value:RobotFault = cast source[index].fault;
+    if (source.length == 0) return null;
+    var value = source[index].fault;
+    if (value == null) return null;
     return new RobotFault(value.id, value.code, value.message, value.fatal);
   }
 
@@ -185,7 +186,7 @@ class ReplayRobot implements Robot implements std.Disposable {
           source.push(new ReplayObservation(current, currentFault, null, frames));
         }
       case Channel(robotId, "perception.image_detections", payload) if (robotId == logicalId):
-        var event:RobotEvent = cast payload;
+        var event:RobotEvent = cast(payload, RobotEvent);
         source.push(new ReplayObservation(current, currentFault, [event], frames));
       case Command(_), WorldEvent(_), RobotSnapshot(_), Sensor(_, _), Fault(_), ProcessEvent(_), Channel(_, _, _):
     }

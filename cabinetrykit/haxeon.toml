@@ -5,3 +5,6 @@ name = "cabinetrykit"
 
 [dependencies]
 "bimkit.core" = { path = "../bimkit/core" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

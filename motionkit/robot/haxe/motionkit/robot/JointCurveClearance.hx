@@ -130,7 +130,6 @@ class JointCurveClearance implements JointPathClearanceProof {
       ]))));
   }
   function piece(control:Array<Array<Float>>, depth:Int):Bool {
-    var predicate:(Transform3, Float) -> Bool = cast guard;
     var halves = JointPathPolynomial.split(control), q = [for (row in halves[0]) row[5]];
     var errors = [for (j in 0...q.length) {
       var e = 0.0;
@@ -139,7 +138,8 @@ class JointCurveClearance implements JointPathClearanceProof {
     }];
     var delta = envelope.bounds(errors);
     var contactHere = contact;
-    if (policy != null) {
+    var predicate = guard;
+    if (policy != null && predicate != null) {
       contactHere = predicate(world.group().tcpPose(q), envelope.tcp(errors));
     }
     queries++;

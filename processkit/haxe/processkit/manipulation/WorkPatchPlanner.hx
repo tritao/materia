@@ -134,10 +134,11 @@ class WorkPatchPlanner {
           var candidatePosMap = map_T_surface.transformPointVec(candidateLocal);
           var wallPointMap = map_T_surface.transformPointVec(new Vec3(midX + lateral, patchCenterY, 0.0));
 
-          if (obstacleList.objects.length > 0 && !CollisionClearance.placementClear(obstacleList,
-            candidatePosMap,
-            clearance,
-            cast makeWorld)) continue;
+          if (obstacleList.objects.length > 0) {
+            var createWorld = makeWorld;
+            if (createWorld == null) throw "Work obstacles require a collision backend";
+            if (!CollisionClearance.placementClear(obstacleList, candidatePosMap, clearance, createWorld)) continue;
+          }
 
           var yaw = Math.atan2(wallPointMap.y - candidatePosMap.y, wallPointMap.x - candidatePosMap.x);
           var candidateTransform = Transform3.from(candidatePosMap, Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), yaw));
@@ -167,7 +168,9 @@ class WorkPatchPlanner {
               second,
               toolClearance,
               toolClearance);
-            collisionChecker = new CollisionClearance(manipulator, scene, seed, cast makeWorld);
+            var createWorld = makeWorld;
+            if (createWorld == null) throw "Work obstacles require a collision backend";
+            collisionChecker = new CollisionClearance(manipulator, scene, seed, createWorld);
           }
           var result:ReachabilityChecker.ReachabilityResult;
           {

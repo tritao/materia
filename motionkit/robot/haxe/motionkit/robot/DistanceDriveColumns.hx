@@ -19,7 +19,7 @@ class DistanceDriveColumns {
     var drive = path.drive;
     if (drive == null) return null;
     if ((solver is AxisKinematics)) {
-      var axis:AxisKinematics = cast solver;
+      var axis = cast(solver, AxisKinematics);
       projection = axis.derivedProjection();
     }
     return new DistanceDriveColumns(drive, start, projection);

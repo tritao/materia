@@ -31,7 +31,7 @@ class DefinitionOutputFeature extends Feature {
     var resolved = context.owner().resolveElement(instance);
     if (resolved.kind != "instance") throw new ParametricError("definition output reference is not an instance: "
       + instance.elementId.value);
-    var typed:InstanceElement = cast resolved;
+    var typed = cast(resolved, InstanceElement);
     var local = context.owner().definitionOutput(typed, outputName);
     return EvaluationResult.fromShape(typed.localPlacement.location.apply(local));
   }

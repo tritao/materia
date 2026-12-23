@@ -32,7 +32,7 @@ class RuledJointPathPlanner implements JointPathPlanner {
 
   public function withSolver(worker:KinematicsSolver):JointPathPlanner {
     if (!(worker is RuledKinematics)) throw "Ruled planner worker requires station kinematics";
-    return new RuledJointPathPlanner(cast worker);
+    return new RuledJointPathPlanner(cast(worker, RuledKinematics));
   }
 
   public function allowsFreeStart():Bool return false;
@@ -60,7 +60,7 @@ class RuledJointPathPlanner implements JointPathPlanner {
     var before:Array<Array<Float>> = [];
     for (i in 0...request.distances.length) {
       var distance = request.distances[i], index = path.indexAfter(distance);
-      var primitive:RuledPathPrimitive = cast path.primitives[index];
+      var primitive = cast(path.primitives[index], RuledPathPrimitive);
       var local = Math.max(0.0, Math.min(primitive.length(), distance - path.startOf(index)));
       var waypoint = primitive.waypointAt(local);
       if (!StructuredJointPathPlanner.sameFreedom(primitive.orientationPolicy(), request.freedoms[i])
@@ -96,14 +96,14 @@ class RuledJointPathPlanner implements JointPathPlanner {
       first.push(map.mapCoordinates(PathSampler.stationValues(primitive.stationRatesAt(local))));
       second.push(map.mapCoordinates(PathSampler.stationValues(primitive.stationSecondAt(local))));
       if (index > 0 && local == 0) {
-        var previous:RuledPathPrimitive = cast path.primitives[index - 1];
+        var previous = cast(path.primitives[index - 1], RuledPathPrimitive);
         if (PathSampler.stationTurn(previous, primitive) > 1e-6)
           throw "Ruled refinement must stop at a station-rate discontinuity";
         before.push(map.mapCoordinates(PathSampler.stationValues(previous.stationSecondAt(previous.length()))));
       } else before.push(second[i]);
       if (i > 0) {
         var middle = (request.distances[i - 1] + distance) * 0.5;
-        var span:RuledPathPrimitive = cast path.primitives[path.indexAfter(middle)];
+        var span = cast(path.primitives[path.indexAfter(middle)], RuledPathPrimitive);
         if (span.stationsLinear()) {
           var failure = solver.linearSpanProblem(positions[i - 1], q);
           if (failure != null) throw 'Ruled path span $i: $failure';

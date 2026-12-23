@@ -9,3 +9,6 @@ name = "machinekit-robot"
 cadkit = { path = "../../cadkit" }
 machinekit = { path = ".." }
 projectkit = { path = "../../projectkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

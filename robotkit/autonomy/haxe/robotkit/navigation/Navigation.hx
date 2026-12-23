@@ -87,7 +87,7 @@ class Navigation {
         > path.length + 1e-9) throw "Navigation path speed limits must be ordered and fit within the path";
       previousEnd = limit.endDistanceMeters;
     }
-    var initialProgress = startDistance == null ? 0.0 : cast startDistance;
+    var initialProgress = startDistance == null ? 0.0 : startDistance;
     var initialEstimate:Null<LocalizationState> = localization.state();
     if (startDistance == null && initialEstimate != null && initialEstimate.referenceFrame == path.frameId) {
       var start = path.start();
@@ -146,22 +146,22 @@ class Navigation {
     if (!isFollowing()) return status;
     if (!Math.isFinite(durationSeconds)
       || durationSeconds <= 0.0) return fail("Navigation update duration must be finite and positive");
-    var estimate = localization.state();
-    if (estimate == null) return fail("Navigation has no localization state");
-    var state:LocalizationState = cast estimate;
+    var state = localization.state();
+    if (state == null) return fail("Navigation has no localization state");
     if (switch state.quality {
       case LocalizationQuality.Invalid:
         true;
       case _:
         false;
     }) return fail("Localization quality is invalid");
-    var goal:NavigationGoal = cast currentGoal;
+    var goal = currentGoal;
+    if (goal == null) return fail("Navigation has no active goal");
+    var trajectory = currentTrajectory;
+    var path = currentPath;
     var frameId:String;
-    if (currentTrajectory != null) frameId = currentTrajectory.frameId;
-    else {
-      var activePath:Path = cast currentPath;
-      frameId = activePath.frameId;
-    }
+    if (trajectory != null) frameId = trajectory.frameId;
+    else if (path != null) frameId = path.frameId;
+    else return fail("Navigation has no active path");
     if (state.referenceFrame != frameId || state.referenceFrame
       != goal.frameId) return fail('Navigation frame mismatch: state=${state.referenceFrame}, target=$frameId');
 
@@ -185,8 +185,7 @@ class Navigation {
       status = Succeeded;
       return status;
     }
-    if (currentTrajectory != null) {
-      var trajectory:Trajectory = cast currentTrajectory;
+    if (trajectory != null) {
       if (goalDistance <= goal.positionTolerance && trajectoryElapsedSeconds >= trajectory.durationSeconds) {
         if (!base.driveModel
           .supportsInPlaceRotation())
@@ -196,7 +195,7 @@ class Navigation {
         if (angular < -maxAngularSpeed) angular = -maxAngularSpeed;
         return command(new Twist2(0.0, angular), durationSeconds);
       }
-      return updateTrajectory(state, cast currentTrajectory, durationSeconds);
+      return updateTrajectory(state, trajectory, durationSeconds);
     }
 
     if (positionReached) {
@@ -209,7 +208,7 @@ class Navigation {
       return command(new Twist2(0.0, angular), durationSeconds);
     }
 
-    var path:Path = cast currentPath;
+    if (path == null) return fail("Navigation has no active path");
     if (lastProjectionPose == null && progressDistance == 0.0) {
       var start = path.start();
       var startX = state.pose.x - start.x;
@@ -219,8 +218,8 @@ class Navigation {
         0.0).distanceAlongPath;
     }
     var maxProgressAdvance = 0.05;
-    if (lastProjectionPose != null) {
-      var previousPose:Pose2 = cast lastProjectionPose;
+    var previousPose = lastProjectionPose;
+    if (previousPose != null) {
       var movedX = state.pose.x - previousPose.x;
       var movedY = state.pose.y - previousPose.y;
       var observedTravel = Math.pow(movedX * movedX + movedY * movedY, 0.5);

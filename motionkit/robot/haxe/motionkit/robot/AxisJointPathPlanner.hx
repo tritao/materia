@@ -19,7 +19,7 @@ class AxisJointPathPlanner implements JointPathPlanner {
     .SixAxisConfiguration):JointPathPlanner throw "Configuration pin requires a labelled six-axis geometric backend";
   public function withSolver(worker:KinematicsSolver):JointPathPlanner {
     if (!(worker is AxisKinematics)) throw "Axis planner worker requires axis kinematics";
-    return new AxisJointPathPlanner(cast worker);
+    return new AxisJointPathPlanner(cast(worker, AxisKinematics));
   }
   public function allowsFreeStart():Bool return false;
   public function retreatTarget():Null<Array<Float>> return null;

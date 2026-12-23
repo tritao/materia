@@ -170,7 +170,7 @@ class SketchEquations {
   function point(id:String, x:Array<Float>):Array<Float> {
     var found = layout.pointIndex.get(id);
     if (found == null) throw layout.invalid("missing point: " + id, [id]);
-    var i:Int = cast found;
+    final i:Int = found;
     return [x[i], x[i + 1]];
   }
   function needPoint(id:String, owner:String):SketchPoint {
@@ -212,7 +212,7 @@ class SketchEquations {
   function radius(id:String, x:Array<Float>, owner:String):Float {
     var found = layout.radiusIndex.get(id);
     if (found == null) throw layout.invalid("constraint requires a circle or arc", [owner]);
-    var i:Int = cast found;
+    final i:Int = found;
     return x[i];
   }
   function measureXY(id:String, x:Array<Float>, owner:String):Float {
@@ -316,7 +316,7 @@ class SketchEquations {
       var signedDistance = crossXY(x[cc] - x[e0], x[cc + 1] - x[e0 + 1], dx, dy)
         / Math.pow(dotXY(dx, dy, dx, dy), 0.5);
       var storedSide = tangentSides.get(owner);
-      var side:Float = storedSide == null ? (signedDistance < 0 ? -1 : 1) : cast storedSide;
+      var side:Float = storedSide == null ? (signedDistance < 0 ? -1 : 1) : storedSide;
       var round = entity(circleId, owner);
       if (round.kind == "ellipse" || round.kind == "ellipseArc") {
         var m = pointVar(needEntityPoint(round.second, owner));
@@ -333,7 +333,7 @@ class SketchEquations {
       var firstRadius = radius(aid, x, owner);
       var secondRadius = radius(bid, x, owner);
       var storedBranch = tangentBranches.get(owner);
-      var external:Bool = storedBranch == null ? true : cast storedBranch;
+      var external:Bool = storedBranch == null ? true : storedBranch;
       out.push(external
         ? separation - (firstRadius + secondRadius) : separation - Math.abs(firstRadius - secondRadius));
     }
@@ -691,10 +691,11 @@ class SketchEquations {
           for (end in endsB)
             if ((other.first == joint && other.second == end) || (other.second == joint && other.first == end))
               jointB = end;
-    if (jointB == null)
+    final foundJointB = jointB;
+    if (foundJointB == null)
       throw layout.invalid("the curves do not meet at the joint", [c.id]);
     var ids:Array<String> = [];
-    var rows = SketchJoin.rows(c.kind, a, b, joint, cast jointB, function(id:String):Array<Float> return point(id, x),
+    var rows = SketchJoin.rows(c.kind, a, b, joint, foundJointB, function(id:String):Array<Float> return point(id, x),
       ids);
     return new JoinRows(rows, ids);
   }
@@ -744,7 +745,10 @@ class SketchEquations {
   }
 
   function conicFoot(p:Array<Float>, e:SketchEntity, x:Array<Float>, owner:String):ConicFoot {
-    var s = point(e.first, x), pp = point(cast e.second, x), en = point(cast e.third, x), rho = radius(e.id, x, owner);
+    var s = point(e.first, x),
+      pp = point(needEntityPoint(e.second, owner), x),
+      en = point(needEntityPoint(e.third, owner), x),
+      rho = radius(e.id, x, owner);
     var hint = conicHints.exists(owner) ? conicHints.get(owner) : -1.0;
     var found = SketchConic.foot(s[0], s[1], pp[0], pp[1], en[0], en[1], rho, p[0], p[1], hint);
     conicHints.set(owner, found.u);
@@ -754,7 +758,12 @@ class SketchEquations {
   /** The row of "point on conic": the gradient of the signed distance over the point, the three control points and rho. */
   function conicOnRow(w:SketchRowWriter, x:Array<Float>, pid:String, e:SketchEntity, owner:String):Void {
     var p = point(pid, x), found = conicFoot(p, e, x, owner);
-    var variables = [pointVar(pid), pointVar(e.first), pointVar(cast e.second), pointVar(cast e.third)];
+    var variables = [
+      pointVar(pid),
+      pointVar(e.first),
+      pointVar(needEntityPoint(e.second, owner)),
+      pointVar(needEntityPoint(e.third, owner))
+    ];
     for (index in 0...variables.length) {
       w.entry(0, variables[index], found.g[2 * index]);
       w.entry(0, variables[index] + 1, found.g[2 * index + 1]);
@@ -766,12 +775,12 @@ class SketchEquations {
   function conicTangentRow(w:SketchRowWriter, x:Array<Float>, lineId:String, conicId:String, owner:String):Void {
     var l = line(lineId, x, owner), le = entity(lineId, owner), o = entity(conicId, owner);
     var s = point(o.first, x),
-      pp = point(cast o.second, x),
-      en = point(cast o.third, x),
+      pp = point(needEntityPoint(o.second, owner), x),
+      en = point(needEntityPoint(o.third, owner), x),
       rho = radius(conicId, x, owner);
     var found = SketchConic.contact(s[0], s[1], pp[0], pp[1], en[0], en[1], rho, l[0][0], l[0][1], l[1][0], l[1][1]);
     var g = splineTouch(l, new SplineContact(found.u, 0, [], found.x, found.y)).g;
-    var a = pointVar(le.first), b = pointVar(cast le.second);
+    var a = pointVar(le.first), b = pointVar(needEntityPoint(le.second, owner));
     w.entry(0, a, g[2]);
     w.entry(0, a + 1, g[3]);
     w.entry(0, b, g[4]);
@@ -779,8 +788,8 @@ class SketchEquations {
     var weights = [found.wS, found.wP, found.wE],
       variables = [
         pointVar(o.first),
-        pointVar(cast o.second),
-        pointVar(cast o.third)
+        pointVar(needEntityPoint(o.second, owner)),
+        pointVar(needEntityPoint(o.third, owner))
       ];
     for (index in 0...3) {
       w.entry(0, variables[index], weights[index] * g[0]);
@@ -799,7 +808,7 @@ class SketchEquations {
       controls = splineControls(s, x, owner);
     var found = SketchSpline.contact(controls.xs, controls.ys, controls.degree, l[0][0], l[0][1], l[1][0], l[1][1]);
     var g = splineTouch(l, found).g;
-    var a = pointVar(e.first), b = pointVar(cast e.second);
+    var a = pointVar(e.first), b = pointVar(needEntityPoint(e.second, owner));
     w.entry(0, a, g[2]);
     w.entry(0, a + 1, g[3]);
     w.entry(0, b, g[4]);
@@ -813,7 +822,10 @@ class SketchEquations {
 
   /** The row of `SketchEllipse.onEllipse` for the point at variable `p` and the ellipse `eid`. */
   function ellipseOnRow(w:SketchRowWriter, x:Array<Float>, p:Int, eid:String, owner:String):Void {
-    var e = entity(eid, owner), c = pointVar(e.first), m = pointVar(cast e.second), b = radiusVar(eid);
+    var e = entity(eid, owner),
+      c = pointVar(e.first),
+      m = pointVar(needEntityPoint(e.second, owner)),
+      b = radiusVar(eid);
     var g = SketchEllipse.onEllipse(x[p], x[p + 1], x[c], x[c + 1], x[m], x[m + 1], x[b]).g;
     var variables = [p, p + 1, c, c + 1, m, m + 1, b];
     for (k in 0...variables.length)
@@ -824,9 +836,9 @@ class SketchEquations {
   function ellipseTangentRow(w:SketchRowWriter, x:Array<Float>, lineId:String, eid:String, owner:String):Void {
     var l = entity(lineId, owner), e = entity(eid, owner);
     var a = pointVar(l.first),
-      b = pointVar(cast l.second),
+      b = pointVar(needEntityPoint(l.second, owner)),
       c = pointVar(e.first),
-      m = pointVar(cast e.second),
+      m = pointVar(needEntityPoint(e.second, owner)),
       r = radiusVar(eid);
     var storedSide = tangentSides.get(owner);
     var side:Float = storedSide == null ? 1 : storedSide;
@@ -888,7 +900,10 @@ class SketchEquations {
   /** f = r · sweep: ∂/∂r = sweep, and the sweep's angle between the radius vectors u = start − centre and v = end − centre. */
   function arcLengthRow(w:SketchRowWriter, x:Array<Float>, id:String, owner:String):Void {
     var e = entity(id, owner), measured = arcSweep(id, x, owner);
-    var c = pointVar(e.first), s = pointVar(cast e.second), t = pointVar(cast e.third), r = radiusVar(id);
+    var c = pointVar(e.first),
+      s = pointVar(needEntityPoint(e.second, owner)),
+      t = pointVar(needEntityPoint(e.third, owner)),
+      r = radiusVar(id);
     var ux = x[s] - x[c], uy = x[s + 1] - x[c + 1], vx = x[t] - x[c], vy = x[t + 1] - x[c + 1];
     var crossValue = ux * vy - uy * vx,
       dotValue = ux * vx + uy * vy,

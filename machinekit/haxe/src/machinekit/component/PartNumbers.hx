@@ -32,9 +32,9 @@ class PartNumbers {
   /** Canonical records of defining scalar inputs; binary64 numbers never use display rounding. */
   public static function exactKey(value:Dynamic):String {
     if (value == null) return "n";
-    if ((value is std.json.JsonValue)) return exactJsonKey(cast value);
+    if ((value is std.json.JsonValue)) return exactJsonKey(cast(value, std.json.JsonValue));
     if ((value is String)) {
-      var text:String = cast value;
+      var text = cast(value, String);
       return "s" + text.length + ":" + text;
     }
     if ((value is Bool)) return value ? "b1" : "b0";
@@ -43,7 +43,7 @@ class PartNumbers {
       return "f" + ComponentNumberKey.encode(number) + ";";
     }
     if ((value is Array)) {
-      var items:Array<Dynamic> = cast value;
+      var items = (cast value:Array<Dynamic>);
       return "a[" + items.map(exactKey).join("") + "]";
     }
     return exactJsonKey(materia.project.CanonicalJson.toJsonValue(value));

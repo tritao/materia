@@ -137,7 +137,7 @@ private class SketchCodec extends SolidCodec {
   override public function type():String return "sketch";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var sketch:SketchFeature = cast feature;
+    var sketch = cast(feature, SketchFeature);
     var record:SketchRecord = {
       profile: sketch.profile,
       width: sketch.width.value,
@@ -164,7 +164,7 @@ private class DatumSketchCodec extends SolidCodec {
   override public function type():String return "datum-sketch";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var sketch:DatumSketchFeature = cast feature;
+    var sketch = cast(feature, DatumSketchFeature);
     var record:DatumSketchRecord = {
       profile: sketch.profile,
       width: sketch.width.value,
@@ -191,7 +191,7 @@ private class LevelExtrudeCodec extends SolidCodec {
   override public function type():String return "level-extrude";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var extrusion:LevelExtrudeFeature = cast feature;
+    var extrusion = cast(feature, LevelExtrudeFeature);
     var record:LevelExtrudeRecord = {
       source: context.featureId(extrusion.source),
       base: SolidFeatureTypes.toElementRef(extrusion.base),
@@ -218,7 +218,7 @@ private class LevelBoxCodec extends SolidCodec {
   override public function type():String return "level-box";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var wall:LevelBoxFeature = cast feature;
+    var wall = cast(feature, LevelBoxFeature);
     var record:LevelBoxRecord = {
       width: wall.width.value,
       depth: wall.depth.value,
@@ -265,7 +265,7 @@ private class PinnedAssetCodec extends SolidCodec {
   override public function type():String return "pinned-asset";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var asset:PinnedAssetFeature = cast feature;
+    var asset = cast(feature, PinnedAssetFeature);
     var record:PinnedAssetRecord = {library: asset.library, sha256: asset.sha256, solids: asset.solids};
     return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
@@ -285,7 +285,7 @@ private class FaceCodec extends SolidCodec {
   override public function type():String return "face";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var face:FaceFeature = cast feature;
+    var face = cast(feature, FaceFeature);
     var record:FaceRecord = {
       source: context.featureId(face.source),
       index: face.index,
@@ -310,7 +310,7 @@ private class ExtrudeCodec extends SolidCodec {
   override public function type():String return "extrude";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var extrude:ExtrudeFeature = cast feature;
+    var extrude = cast(feature, ExtrudeFeature);
     var record:ExtrudeRecord = {
       source: context.featureId(extrude.source),
       x: extrude.x.value,
@@ -341,7 +341,7 @@ private class PocketCodec extends SolidCodec {
   override public function type():String return "pocket";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var pocket:PocketFeature = cast feature;
+    var pocket = cast(feature, PocketFeature);
     var record:PocketRecord = {
       target: context.featureId(pocket.target),
       profile: context.featureId(pocket.profile),
@@ -366,7 +366,7 @@ private class RevolveCodec extends SolidCodec {
   override public function type():String return "revolve";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var revolve:RevolveFeature = cast feature;
+    var revolve = cast(feature, RevolveFeature);
     var record:RevolveRecord = {
       source: context.featureId(revolve.source),
       originX: revolve.originX.value,
@@ -399,7 +399,7 @@ private class FilletCodec extends SolidCodec {
     return (cast feature:FilletFeature).edgeReferences;
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var fillet:FilletFeature = cast feature;
+    var fillet = cast(feature, FilletFeature);
     var record:EdgeFinishRecord = {
       source: context.featureId(fillet.source),
       size: fillet.radius.value,
@@ -428,7 +428,7 @@ private class ChamferCodec extends SolidCodec {
     return (cast feature:ChamferFeature).edgeReferences;
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var chamfer:ChamferFeature = cast feature;
+    var chamfer = cast(feature, ChamferFeature);
     var record:EdgeFinishRecord = {
       source: context.featureId(chamfer.source),
       size: chamfer.distance.value,
@@ -454,7 +454,7 @@ private class RotationCodec extends SolidCodec {
   override public function type():String return "rotation";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var rotation:RotationFeature = cast feature;
+    var rotation = cast(feature, RotationFeature);
     var record:RotationRecord = {
       source: context.featureId(rotation.source),
       pivot: SolidFeatureTypes.toVector(rotation.pivot),
@@ -480,7 +480,7 @@ private class MirrorCodec extends SolidCodec {
   override public function type():String return "mirror";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var mirror:MirrorFeature = cast feature;
+    var mirror = cast(feature, MirrorFeature);
     var record:MirrorRecord = {
       source: context.featureId(mirror.source),
       planeOrigin: SolidFeatureTypes.toVector(mirror.planeOrigin),
@@ -506,7 +506,7 @@ private class BooleanCodec extends SolidCodec {
   override public function type():String return "boolean";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:BooleanFeature = cast feature;
+    var value = cast(feature, BooleanFeature);
     var operation = switch value.operation {
       case Fuse: "fuse";
       case Cut: "cut";
@@ -541,7 +541,7 @@ private class DefinitionOutputCodec extends SolidCodec {
   override public function type():String return "definition-output";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var output:DefinitionOutputFeature = cast feature;
+    var output = cast(feature, DefinitionOutputFeature);
     var record:DefinitionOutputRecord = {
       instance: SolidFeatureTypes.toElementRef(output.instance),
       output: output.outputName
@@ -565,7 +565,7 @@ private class ToolCollectionCodec extends SolidCodec {
   override public function type():String return "tool-collection";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var collection:ToolCollectionFeature = cast feature;
+    var collection = cast(feature, ToolCollectionFeature);
     var record:ToolCollectionRecord = {
       tools: [for (tool in collection.tools) context.featureId(tool)],
       labels: collection.labels.copy()
@@ -588,7 +588,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
   override public function type():String return "constrained-sketch";
 
   override public function ownedReferences(feature:Feature):Array<TopologyReference> {
-    var selectedSketch:ConstrainedSketchFeature = cast feature;
+    var selectedSketch = cast(feature, ConstrainedSketchFeature);
     var references:Array<TopologyReference> = [];
     if (selectedSketch.supportFaceReference != null) references.push(selectedSketch.supportFaceReference);
     for (external in selectedSketch.externals()) {
@@ -599,7 +599,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
   }
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:ConstrainedSketchFeature = cast feature;
+    var value = cast(feature, ConstrainedSketchFeature);
     var sketch = value.sketch();
     var constraints:Array<SketchConstraintRecord> = [];
     for (constraint in sketch.constraints()) {

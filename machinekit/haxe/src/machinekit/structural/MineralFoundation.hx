@@ -77,7 +77,8 @@ class MineralFoundation extends MachineAssembly {
         openings: copy.openings});
     }
     materia.casting.CastingLiftingPoint.CastingLiftingPoints.validate(declaredLifting, [for (row in inserts) {
-      id: row.id, role: cast row.part.parameterToken("role"), spec: row.part.insertSpec()
+      id: row.id, role: (cast row.part.parameterToken("role"): materia.casting.InsertSpec.InsertRole),
+      spec: row.part.insertSpec()
     }]);
     if (rootInsert != null
       && (rootInsert == "casting" || !ids.exists(rootInsert))) throw "Unknown foundation root insert";
@@ -278,7 +279,7 @@ class MineralFoundation extends MachineAssembly {
         if (hole.extent != Through || hole.thread == null) continue;
         var frame = F.compose(row.pose, hole.frame);
         var exit = F.compose(frame, F.translation(0, 0, hole.depth));
-        var thread:materia.casting.InsertHole.InsertThread = cast hole.thread;
+        var thread:materia.casting.InsertHole.InsertThread = (cast hole.thread:materia.casting.InsertHole.InsertThread);
         if (materia.casting.CastingHoleExits.intersectsMaterial(body.castingEnvelope(),
           cavities,
           body.castingFeatures(),

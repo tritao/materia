@@ -181,7 +181,7 @@ import std.json.JsonValue;
   public function removeUnusedDefinition(target:Definition):Bool {
     DocumentElements.validateOwnedDefinition(this, target);
     for (element in elements) if (element.kind == "instance") {
-      final instance:InstanceElement = cast element;
+      final instance = cast(element, InstanceElement);
       if (instance.definitionId.value == target.id.value) return false;
     }
     final index = definitions.indexOf(target);

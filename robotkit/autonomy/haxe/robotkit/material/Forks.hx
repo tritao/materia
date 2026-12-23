@@ -31,17 +31,18 @@ class Forks {
     if (robot == null || blueprint == null) throw "Robot blueprint has no fork-mechanism configuration";
     var configuration:Null<RobotRuntimeConfiguration> = blueprint.configuration;
     if (configuration == null) throw "Robot blueprint has no fork-mechanism configuration";
-    var maybeConfig:Null<RobotRuntimeForkConfiguration> = configuration.forks;
-    if (maybeConfig == null) throw "Robot blueprint has no fork-mechanism configuration";
-    var config:RobotRuntimeForkConfiguration = cast maybeConfig;
+    var config:Null<RobotRuntimeForkConfiguration> = configuration.forks;
+    if (config == null) throw "Robot blueprint has no fork-mechanism configuration";
     requireJoint(robot, config.lift);
-    if (config.tilt != null) requireJoint(robot, cast config.tilt);
-    if (config.spread != null) requireJoint(robot, cast config.spread);
+    var tilt = config.tilt;
+    var spread = config.spread;
+    if (tilt != null) requireJoint(robot, tilt);
+    if (spread != null) requireJoint(robot, spread);
     return new Forks(robot,
       new ForkConfig(axisConfig(config.lift),
       new LoadLimits(config.maxMassKg, config.maxLoadMomentKgMeters, config.maxLiftHeightMeters),
-      config.tilt == null ? null : axisConfig(cast config.tilt),
-      config.spread == null ? null : axisConfig(cast config.spread)));
+      tilt == null ? null : axisConfig(tilt),
+      spread == null ? null : axisConfig(spread)));
   }
 
   static function axisConfig(value:RobotRuntimeForkAxisConfiguration):ForkAxisConfig return new ForkAxisConfig(value.jointName,
@@ -67,10 +68,12 @@ class Forks {
 
   public function state():ForkState {
     var snapshot = robot.snapshot();
+    var tiltIdx = tiltIndex;
+    var spreadIdx = spreadIndex;
     return new ForkState(robot.id(),
       readAxis(snapshot, config.lift, liftIndex),
-      config.tilt == null ? null : readAxis(snapshot, config.tilt, cast tiltIndex),
-      config.spread == null ? null : readAxis(snapshot, config.spread, cast spreadIndex),
+      config.tilt == null || tiltIdx == null ? null : readAxis(snapshot, config.tilt, tiltIdx),
+      config.spread == null || spreadIdx == null ? null : readAxis(snapshot, config.spread, spreadIdx),
       snapshot.sourceTimestampNs,
       snapshot.receivedTimestampNs,
       snapshot.sourceClockId,
@@ -99,9 +102,11 @@ class Forks {
     if (violation != null) throw violation;
 
     var targets:Array<JointTarget> = [];
+    var tiltIdx = tiltIndex;
+    var spreadIdx = spreadIndex;
     if (lift != null) targets.push(JointTarget.position(liftIndex, lift));
-    if (tilt != null) targets.push(JointTarget.position(cast tiltIndex, tilt));
-    if (spread != null) targets.push(JointTarget.position(cast spreadIndex, spread));
+    if (tilt != null && tiltIdx != null) targets.push(JointTarget.position(tiltIdx, tilt));
+    if (spread != null && spreadIdx != null) targets.push(JointTarget.position(spreadIdx, spread));
     var capabilities = robot.capabilities();
     if (capabilities.jointCount > 0) {
       if (!capabilities.accepts(robotkit.core.JointTargetMode.Position))

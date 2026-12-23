@@ -91,8 +91,9 @@ class LinearMountDatum {
     if (inputs.minimumMm != null && inputs.maximumMm != null
       && inputs.maximumMm < inputs.minimumMm) throw "Replication maximum is below its minimum";
     if (missing.length > 0) return AwaitLayerInputs(missing);
-    var fixture:Float = cast inputs.fixtureErrorMm, cure:Float = cast inputs.cureDistortionMm;
-    var minimum:Float = cast inputs.minimumMm, maximum:Float = cast inputs.maximumMm;
+    var fixture = inputs.fixtureErrorMm, cure = inputs.cureDistortionMm;
+    var minimum = inputs.minimumMm, maximum = inputs.maximumMm;
+    if (fixture == null || cure == null || minimum == null || maximum == null) throw "Incomplete mount datum inputs";
     var error = fixture + cure;
     var low = minimum + error, high = maximum - error;
     if (high < low) throw "Replication error envelope cannot fit the compound thickness range";

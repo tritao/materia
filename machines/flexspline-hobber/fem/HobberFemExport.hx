@@ -98,9 +98,10 @@ class HobberFemExport {
       throw "no part " + designation;
     }
     for (design in ["GE-X-carriage", "GE-Z-saddle", "GE-spindle-seat", "GE-motor-cradle"]) {
-      var saddle = cast(member("HOBBER-" + design), HobberMadePart);
+      var part = member("HOBBER-" + design);
+      var saddle = cast(part, HobberMadePart);
       var geo = saddle.geometry(), entryId = "";
-      for (entry in machine.components()) if (entry.component == cast saddle) entryId = entry.id;
+      for (entry in machine.components()) if (entry.component == part) entryId = entry.id;
       var o = at(entryId, 0, 0, 0), ax = at(entryId, 1, 0, 0), ay = at(entryId, 0, 1, 0), az = at(entryId, 0, 0, 1);
       var pose = {
         id: entryId,

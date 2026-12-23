@@ -9,3 +9,6 @@ name = "projectkit.authoring"
 "haxeon-schema" = { path = "../../haxeon/packages/schema" }
 "haxeon-document" = { path = "../../haxeon/packages/document" }
 "haxeon-expression" = { path = "../../haxeon/packages/expression" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

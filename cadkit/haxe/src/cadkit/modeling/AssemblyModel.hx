@@ -161,7 +161,7 @@ class AssemblyModel {
       ?limits:AssemblyJointLimits):Void {
     require(parent);
     require(child);
-    if (attached.exists(child) || isAncestor(child, parent) || AssemblyDefinitionCodec.closureOnlyType(cast kind)) {
+    if (attached.exists(child) || isAncestor(child, parent) || AssemblyDefinitionCodec.closureOnlyType(kind)) {
       if (value != 0) throw 'Joint "$id" closes a loop, so it has no coordinate of its own; its value must be 0';
       constrainOnAxis(id, kind, parent, parentConnector, child, childConnector, axis, null, limits);
       return;
@@ -177,7 +177,7 @@ class AssemblyModel {
     attached.set(child, true);
     data.joints.push({
       id: id,
-      type: cast kind,
+      type: kind,
       role: AssemblyJointRole.Tree,
       parent: parent,
       parentConnector: parentConnector,
@@ -346,7 +346,7 @@ class AssemblyModel {
     requireConnector(child, childConnector);
     var joint:materia.assembly.AssemblyDefinition.KinematicJoint = {
       id: id,
-      type: cast kind,
+      type: kind,
       role: AssemblyJointRole.Closure,
       parent: parent,
       parentConnector: parentConnector,
@@ -535,7 +535,7 @@ class AssemblyModel {
   }
 
   static function validJointKind(kind:String):Bool return kind == "fixed" || kind == "revolute"
-    || kind == "continuous" || kind == "prismatic" || AssemblyDefinitionCodec.closureOnlyType(cast kind);
+    || kind == "continuous" || kind == "prismatic" || AssemblyDefinitionCodec.closureOnlyType(kind);
 
   static function validateAxis(axis:AssemblyVector):Void {
     if (axis == null || !Math.isFinite(axis.x) || !Math.isFinite(axis.y)

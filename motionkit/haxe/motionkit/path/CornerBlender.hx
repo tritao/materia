@@ -241,8 +241,8 @@ class CornerBlender {
         }
         continue;
       }
-      var first:LineSegment = cast before;
-      var second:LineSegment = cast after;
+      var first = cast(before, LineSegment);
+      var second = cast(after, LineSegment);
       if (first.end.distanceTo(second.start) > 1e-8) throw 'Corner ${i + 1} is disconnected';
       var incoming = first.tangentAt(first.length());
       var outgoing = second.tangentAt(0.0);
@@ -299,10 +299,10 @@ class CornerBlender {
     for (i in 0...count) {
       var primitive = path.primitives[i];
       if (primitive.kind() == PathPrimitiveKind.Line) {
-        var line:LineSegment = cast primitive;
+        var line = cast(primitive, LineSegment);
         primitives.push(new LineSegment(line.pointAt(startCuts[i]), line.pointAt(line.length() - endCuts[i])));
       } else if (primitive.kind() == PathPrimitiveKind.Arc) {
-        var arc:ArcSegment = cast primitive;
+        var arc = cast(primitive, ArcSegment);
         var direction = arc.sweepAngle < 0.0 ? -1.0 : 1.0;
         primitives.push(new ArcSegment(arc.center,
           arc.radius,
@@ -326,13 +326,13 @@ class CornerBlender {
 
   static function distanceToPrimitive(point:PathPoint, primitive:PathPrimitive):Float {
     if (primitive.kind() == PathPrimitiveKind.Line) {
-      var line:LineSegment = cast primitive;
+      var line = cast(primitive, LineSegment);
       var tangent = line.tangentAt(0.0);
       var projection = (point.x
         - line.start.x) * tangent[0] + (point.y - line.start.y) * tangent[1] + (point.z - line.start.z) * tangent[2];
       return point.distanceTo(line.pointAt(Math.max(0.0, Math.min(line.length(), projection))));
     }
-    var arc:ArcSegment = cast primitive;
+    var arc = cast(primitive, ArcSegment);
     var angle = Math.atan2(point.y - arc.center.y, point.x - arc.center.x);
     var best = Math.POSITIVE_INFINITY;
     for (shift in -2...3) {

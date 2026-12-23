@@ -83,7 +83,8 @@ class SplineTool implements SketchTool {
       }
       // The fit points stay (an existing point is used as it is); the control points are new.
       var through = [for (snap in held) w.snapped(snap)];
-      var spec:Array<Array<Float>> = cast fitted;
+      final spec = fitted;
+      if (spec == null) return;
       var controls = [for (index in 0...spec[0].length) w.point(spec[0][index], spec[1][index])];
       var id = w.spline(controls, degree);
       for (index in 0...through.length)
@@ -102,8 +103,8 @@ class SplineTool implements SketchTool {
     var result = new SketchPreview();
     result.snap = current;
     var points = clicks.copy();
-    if (current != null) {
-      var now:SketchSnap = cast current;
+    final now = current;
+    if (now != null) {
       result.hint = now.hint();
       for (guide in now.guides)
         result.guides.push(guide);

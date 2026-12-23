@@ -76,7 +76,7 @@ private class PolylineCodec extends ModelingCodec {
   override public function type():String return "polyline";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:PolylineFeature = cast feature;
+    var value = cast(feature, PolylineFeature);
     return JsonObject.of([
       new JsonField("points", JsonValue.List([for (point in value.points())
         JsonValue.Object(context.encodeVector(point))])),
@@ -95,7 +95,7 @@ private class LoftCodec extends ModelingCodec {
   override public function type():String return "loft";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:LoftFeature = cast feature;
+    var value = cast(feature, LoftFeature);
     return JsonObject.of([
       new JsonField("sections", JsonValue.List([for (section in value.dependencyFeatures())
         JsonValue.Integer(Int64.ofInt(context.featureId(section)))])),
@@ -115,7 +115,7 @@ private class SweepCodec extends ModelingCodec {
   override public function type():String return "sweep";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:SweepFeature = cast feature;
+    var value = cast(feature, SweepFeature);
     return JsonObject.of([
       new JsonField("profile", JsonValue.Integer(Int64.ofInt(context.featureId(value.profile)))),
       new JsonField("path", JsonValue.Integer(Int64.ofInt(context.featureId(value.path)))),
@@ -136,7 +136,7 @@ private class OffsetCodec extends ModelingCodec {
   override public function type():String return "offset";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:OffsetFeature = cast feature;
+    var value = cast(feature, OffsetFeature);
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("distance", JsonValue.Number(value.distance.value))
@@ -153,7 +153,7 @@ private class DraftCodec extends ModelingCodec {
   override public function type():String return "draft";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    final value:DraftFeature = cast feature;
+    final value = cast(feature, DraftFeature);
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("selection", context.encodeSelection(value.selection)),
@@ -175,7 +175,7 @@ private class ShellCodec extends ModelingCodec {
   override public function type():String return "shell";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:ShellFeature = cast feature;
+    var value = cast(feature, ShellFeature);
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("thickness", JsonValue.Number(value.thickness.value)),
@@ -194,7 +194,7 @@ private class ProjectCodec extends ModelingCodec {
   override public function type():String return "project";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:ProjectFeature = cast feature;
+    var value = cast(feature, ProjectFeature);
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("target", JsonValue.Integer(Int64.ofInt(context.featureId(value.target)))),
@@ -215,7 +215,7 @@ private class GridCodec extends ModelingCodec {
   override public function type():String return "grid";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:GridFeature = cast feature;
+    var value = cast(feature, GridFeature);
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("columns", JsonValue.Integer(Int64.ofInt(value.columns))),
@@ -237,7 +237,7 @@ private class LinearPatternCodec extends ModelingCodec {
   override public function type():String return "linear-pattern";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:LinearPatternFeature = cast feature;
+    var value = cast(feature, LinearPatternFeature);
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("count", JsonValue.Number(value.count.value)),
@@ -265,7 +265,7 @@ private class PolarPatternCodec extends ModelingCodec {
   override public function type():String return "polar-pattern";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:PolarPatternFeature = cast feature;
+    var value = cast(feature, PolarPatternFeature);
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
       new JsonField("count", JsonValue.Number(value.count.value)),
@@ -294,7 +294,7 @@ private class HoleCodec extends ModelingCodec {
   override public function type():String return "hole";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var value:HoleFeature = cast feature;
+    var value = cast(feature, HoleFeature);
     return JsonObject.of([
       new JsonField("target", JsonValue.Integer(Int64.ofInt(context.featureId(value.target)))),
       new JsonField("selection", context.encodeSelection(value.selection)),

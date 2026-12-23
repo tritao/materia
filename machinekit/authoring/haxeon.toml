@@ -10,3 +10,6 @@ name = "machinekit.authoring"
 "componentkit" = { path = "../../componentkit" }
 "cadkit" = { path = "../../cadkit" }
 "projectkit" = { path = "../../projectkit" }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

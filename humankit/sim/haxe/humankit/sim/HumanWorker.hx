@@ -141,8 +141,8 @@ class HumanWorker implements std.Disposable {
 
   function bind(action:HumanAction, object:SimObject, graspPoint:Array<Float>, hand:HumanLimb, both:Bool):Void {
     if (graspPoint.length < 3 || (hand != ArmL && hand != ArmR)) throw "A binding needs a grasp point and hand";
-    if ((action is Pick)) lastPick = cast action;
-    if ((action is Place)) lastPlace = cast action;
+    if ((action is Pick)) lastPick = cast(action, Pick);
+    if ((action is Place)) lastPlace = cast(action, Place);
     bindings.push({action: action, object: object, hand: hand, both: both, grasp: graspPoint.copy()});
   }
 
@@ -189,11 +189,13 @@ class HumanWorker implements std.Disposable {
         break;
       }
       if ((hold.action is Pick)) {
-        if (both) bindBothPick(cast hold.action, object, hold.grasp);
-        else bindPick(cast hold.action, object, hold.grasp, hold.hand);
+        var pick = cast(hold.action, Pick);
+        if (both) bindBothPick(pick, object, hold.grasp);
+        else bindPick(pick, object, hold.grasp, hold.hand);
       } else {
-        if (both) bindBothPlace(cast hold.action, object, hold.grasp);
-        else bindPlace(cast hold.action, object, hold.grasp, hold.hand);
+        var place = cast(hold.action, Place);
+        if (both) bindBothPlace(place, object, hold.grasp);
+        else bindPlace(place, object, hold.grasp, hold.hand);
       }
     }
     run(built.job);
@@ -241,7 +243,7 @@ class HumanWorker implements std.Disposable {
     var worst = 0.0;
     if (job != null) for (action in job.orderedActions()) {
       if ((action is ApproachFor)) {
-        var approach:ApproachFor = cast action;
+        var approach = cast(action, ApproachFor);
         worst = Math.max(worst, approach.shortfall);
       }
     }

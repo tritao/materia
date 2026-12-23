@@ -43,15 +43,15 @@ class SketchGeometry implements std.Disposable {
     var result:Array<SketchCurveSpec> = [];
     for (entity in sketch.viewEntities()) {
       if (entity.kind == "line") {
-        var a = solved.viewPoint(entity.first), b = solved.viewPoint(cast entity.second);
+        var a = solved.viewPoint(entity.first), b = solved.viewPoint(entity.second ?? throw "line missing end point");
         result.push(SketchCurveSpec.line(entity.id, a[0], a[1], b[0], b[1], entity.construction));
       } else if (entity.kind == "circle") {
         var c = solved.viewPoint(entity.first);
         result.push(SketchCurveSpec.circle(entity.id, c[0], c[1], solved.radius(entity.id), entity.construction));
       } else if (entity.kind == "conic") {
         var s = solved.viewPoint(entity.first),
-          pp = solved.viewPoint(cast entity.second),
-          e = solved.viewPoint(cast entity.third);
+          pp = solved.viewPoint(entity.second ?? throw "conic missing apex point"),
+          e = solved.viewPoint(entity.third ?? throw "conic missing end point");
         result.push(SketchCurveSpec.conic(entity.id, s[0], s[1], pp[0], pp[1], e[0], e[1],
           SketchConic.weight(solved.radius(entity.id)), entity.construction));
       } else if (entity.kind == "spline") {
@@ -63,22 +63,24 @@ class SketchGeometry implements std.Disposable {
         }
         result.push(SketchCurveSpec.spline(entity.id, poles, entity.degree, entity.construction));
       } else if (entity.kind == "ellipse" || entity.kind == "ellipseArc") {
-        var c = solved.viewPoint(entity.first), m = solved.viewPoint(cast entity.second);
+        var c = solved.viewPoint(entity.first),
+          m = solved.viewPoint(entity.second ?? throw "ellipse missing major point");
         var along = Math.sqrt((m[0] - c[0]) * (m[0] - c[0]) + (m[1] - c[1]) * (m[1] - c[1])),
           across = solved.radius(entity.id);
         var rotation = Math.atan2(m[1] - c[1], m[0] - c[0]);
         if (entity.kind == "ellipse") {
           result.push(SketchCurveSpec.ellipse(entity.id, c[0], c[1], along, across, rotation, entity.construction));
         } else {
-          var s = solved.viewPoint(cast entity.third), e = solved.viewPoint(cast entity.fourth);
+          var s = solved.viewPoint(entity.third ?? throw "ellipse arc missing start point"),
+            e = solved.viewPoint(entity.fourth ?? throw "ellipse arc missing end point");
           result.push(SketchCurveSpec.ellipseArc(entity.id, c[0], c[1], along, across, rotation,
             eccentricAngle(c, along, across, rotation, s),
             eccentricAngle(c, along, across, rotation, e), entity.clockwise, entity.construction));
         }
       } else {
         var center = solved.viewPoint(entity.first),
-          start = solved.viewPoint(cast entity.second),
-          end = solved.viewPoint(cast entity.third);
+          start = solved.viewPoint(entity.second ?? throw "arc missing start point"),
+          end = solved.viewPoint(entity.third ?? throw "arc missing end point");
         result.push(SketchCurveSpec.arc(entity.id, center[0], center[1], solved.radius(entity.id),
           Math.atan2(start[1] - center[1], start[0] - center[0]),
           Math.atan2(end[1] - center[1], end[0] - center[0]), entity.clockwise, entity.construction));

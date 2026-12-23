@@ -55,7 +55,7 @@ class RobotMotionTrack {
 
   public static function decode(raw:Dynamic):Array<RobotMotionTrack> {
     if (raw == null) return [];
-    var value:JsonValue = (raw is JsonValue) ? cast raw : CanonicalJson.toJsonValue(raw);
+    var value:JsonValue = (raw is JsonValue) ? cast(raw, JsonValue) : CanonicalJson.toJsonValue(raw);
     if (value == JsonValue.Null) return [];
     var items = value.asList();
     if (items == null) throw "Robot motions must be an array";

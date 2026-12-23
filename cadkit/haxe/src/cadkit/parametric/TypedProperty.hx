@@ -82,8 +82,9 @@ class TypedProperty {
       || type != other.type || unit != other.unit || tokenDomain != other.tokenDomain
       || !jsonEquals(metadata == null ? JsonValue.Null : metadata,
       other.metadata == null ? JsonValue.Null : other.metadata)) return false;
-    if ((value is PersistentReference)) return cast(value, PersistentReference).equals(cast other.value);
-    if ((value is Placement)) return placementEquals(cast value, cast other.value);
+    if ((value is PersistentReference)) return cast(value,
+      PersistentReference).equals(cast(other.value, PersistentReference));
+    if ((value is Placement)) return placementEquals(cast(value, Placement), cast(other.value, Placement));
     if (value == null || other.value == null || (value is String) || (value is Bool) || (value is Int)
       || (value is Float)) return value == other.value;
     return jsonEquals(DocumentCodec.toJsonValue(value), DocumentCodec.toJsonValue(other.value));
@@ -155,7 +156,7 @@ class TypedProperty {
         value;
       case TypeInteger:
         if (!(value is Int)
-          || !Math.isFinite(cast value)) throw new ParametricError("integer property value must be an integer");
+          || !Math.isFinite((cast value:Int))) throw new ParametricError("integer property value must be an integer");
         value;
       case TypeText, TypeToken:
         if (!(value is String)) throw new ParametricError("text property value must be a string");
@@ -163,7 +164,7 @@ class TypedProperty {
       case QuantityKind.Scalar, QuantityKind.Length, QuantityKind.Angle, QuantityKind.Area, QuantityKind.Volume:
         if (!(value is Int) && !(value is Float)) throw new ParametricError("quantity property value must be numeric");
         if (unit == null) throw new ParametricError("quantity property needs a unit");
-        var numeric:Float = cast value;
+        var numeric:Float = (cast value:Float);
         UnitConversion.validateUnit(type, unit);
         if (!Math.isFinite(numeric)) throw new ParametricError("quantity property value must be finite");
         numeric;
@@ -185,7 +186,7 @@ class TypedProperty {
   private static function validateReference(value:Dynamic, expectedType:String):PersistentReference {
     if (!(value is PersistentReference))
       throw new ParametricError("persistent reference property value must be a typed reference");
-    var reference:PersistentReference = cast value;
+    var reference = cast(value, PersistentReference);
     if (reference.targetType
       != expectedType) throw new ParametricError("persistent reference property has the wrong target type");
     return reference;

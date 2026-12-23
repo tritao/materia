@@ -32,7 +32,7 @@ class DatumSketchFeature extends Feature {
       Vector.X(),
       Vector.Z());
     else if (element.kind == "reference-plane") {
-      var source:ReferencePlaneElement = cast element;
+      var source = cast(element, ReferencePlaneElement);
       plane = new Plane(source.plane.origin.add(source.plane.normal.scale(offset.value)),
         source.plane.xDirection,
         source.plane.normal);
