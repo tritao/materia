@@ -3086,7 +3086,7 @@
       {
        "name": "catalog",
        "kind": "method",
-       "signature": "():Array<SteelPreset>",
+       "signature": "():ReadonlyArray<SteelPreset>",
        "static": true
       },
       {

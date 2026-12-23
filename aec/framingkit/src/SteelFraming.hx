@@ -130,7 +130,7 @@ class SteelFraming implements WallContribution {
     if (assembly.wallContribution != ID)
       throw new Exception('Steel framing settings on wall #${id} need the $ID contribution');
     if (core != 0 && core != selected.web
-      && !SteelPreset.catalog().exists(p -> p.web == core && SteelPreset.compatible(selected, p)))
+      && !SteelPreset.catalog().any(p -> p.web == core && SteelPreset.compatible(selected, p)))
       throw new Exception('Wall #${id} needs a ${selected.web} mm steel core for ${selected.profile}');
     return selected;
   }

@@ -1,5 +1,7 @@
 package kinematicskit;
 
+import std.collections.ReadonlyArray;
+
 /**
  * Tasks to meet, the DOFs a solver may move (all by default; the others stay
  * at the seed), and the DOF limits (the model's by default). Solvers read a
@@ -82,7 +84,7 @@ class KinematicProblem {
   /** The Jacobian columns of a solve: one per active DOF, in active order. */
   public function layout():JacobianLayout return columns;
 
-  public function activeDofs():Array<Int> return active.copy();
+  public function activeDofs():ReadonlyArray<Int> return active;
 
   /** Overrides one DOF's range; infinite bounds mean unlimited. */
   public function setLimits(dof:Int, lowerBound:Float, upperBound:Float):KinematicProblem {
