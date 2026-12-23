@@ -15,8 +15,12 @@ import cadkit.parametric.ParametricError;
 class SketchFeature extends Feature {
   public final profile:String;
   public final plane:Plane;
-  public var width(get, never):Parameter;
-  public var height(get, never):Parameter;
+  public var width:Parameter {
+    get return parameter("sketch.width");
+  }
+  public var height:Parameter {
+    get return parameter("sketch.height");
+  }
   /** Only the rounded-rectangle profile has a corner radius. */
   public final radius:Null<Parameter>;
 
@@ -31,9 +35,6 @@ class SketchFeature extends Feature {
     radius = profile == "rounded-rectangle" ? new Parameter(this, "sketch.radius", radiusValue, 0, false, 1e300,
       ParameterKind.Length) : null;
   }
-
-  function get_width():Parameter return parameter("sketch.width");
-  function get_height():Parameter return parameter("sketch.height");
 
   override public function serializationType():String {
     return "sketch";

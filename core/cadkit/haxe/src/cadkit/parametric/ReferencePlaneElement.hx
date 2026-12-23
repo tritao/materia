@@ -3,7 +3,7 @@ package cadkit.parametric;
 import cadkit.modeling.Plane;
 
 class ReferencePlaneElement extends Element {
-  public var plane(default, null):Plane;
+  public private(set) var plane:Plane;
   public function new(document:Document, id:ElementId, name:String, plane:Plane) {
     super(document, id, name, ElementKind.ReferencePlane);
     this.plane = plane;

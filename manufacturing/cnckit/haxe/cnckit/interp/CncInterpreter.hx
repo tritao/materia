@@ -18,9 +18,9 @@ import toolpathkit.path.ToolpathOp;
 class CncInterpreter {
   public final controller:CncController;
   public final start:Vec3;
-  public var state(default, null):CncState;
-  public var ops(default, null):Array<CncInterpOp> = [];
-  public var diagnostics(default, null):Array<CncDiagnostic> = [];
+  public private(set) var state:CncState;
+  public private(set) var ops:Array<CncInterpOp> = [];
+  public private(set) var diagnostics:Array<CncDiagnostic> = [];
 
   public function new(controller:CncController, start:Vec3) {
     this.controller = controller;

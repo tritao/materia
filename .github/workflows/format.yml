@@ -52,8 +52,9 @@ jobs:
       # Guards against `.unwrap()` inside `try`/`catch`, uncommented empty `catch` blocks, boilerplate Result propagation switches,
       # `public function dispose():Void` without `implements std.Disposable`, shadowed local bindings, `catch (e:String)` (which never
       # matches), `catch (e:Dynamic)`, cleanup repeated before a rethrow where `defer` would do, `{x: x}` for `{x}`, `@:escaping` for
-      # `escaping`, and a `switch` with one non-empty enum case for `if (value is Case(...))` (exclusions in materia.workspace.toml).
-      - run: haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch,result-try,disposable-interface,shadowed-local,catch-string,catch-exception,catch-cleanup-defer,object-init-shorthand,escaping-metadata,single-arm-switch --workspace materia.workspace.toml
+      # `escaping`, a `switch` with one non-empty enum case for `if (value is Case(...))`, and `var x(default, null)` or `var x(get, never)`
+      # for `private(set) var x` or `var x { get ... }` (exclusions in materia.workspace.toml).
+      - run: haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch,result-try,disposable-interface,shadowed-local,catch-string,catch-exception,catch-cleanup-defer,object-init-shorthand,escaping-metadata,single-arm-switch,legacy-property --workspace materia.workspace.toml
       # Guards against a Mutex acquired and never released in the same function. Only a file that calls `.acquire()` can break
       # the rule, so only those are typed, each in the workspace project that owns it.
       - run: |

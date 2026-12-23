@@ -13,12 +13,24 @@ import cadkit.parametric.ParametricError;
 
 /** An axis-aligned box between two corners, each extent a length parameter (bindable to named dimensions). */
 class BoxBetweenFeature extends Feature {
-  public var x0(get, never):Parameter;
-  public var x1(get, never):Parameter;
-  public var y0(get, never):Parameter;
-  public var y1(get, never):Parameter;
-  public var z0(get, never):Parameter;
-  public var z1(get, never):Parameter;
+  public var x0:Parameter {
+    get return parameter("box.x0");
+  }
+  public var x1:Parameter {
+    get return parameter("box.x1");
+  }
+  public var y0:Parameter {
+    get return parameter("box.y0");
+  }
+  public var y1:Parameter {
+    get return parameter("box.y1");
+  }
+  public var z0:Parameter {
+    get return parameter("box.z0");
+  }
+  public var z1:Parameter {
+    get return parameter("box.z1");
+  }
 
   public function new(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float) {
     super();
@@ -29,13 +41,6 @@ class BoxBetweenFeature extends Feature {
     extent("box.z0", z0);
     extent("box.z1", z1);
   }
-
-  function get_x0():Parameter return parameter("box.x0");
-  function get_x1():Parameter return parameter("box.x1");
-  function get_y0():Parameter return parameter("box.y0");
-  function get_y1():Parameter return parameter("box.y1");
-  function get_z0():Parameter return parameter("box.z0");
-  function get_z1():Parameter return parameter("box.z1");
 
   function extent(name:String, value:Float):Parameter return new Parameter(this, name, value, -1e300, false, 1e300,
     ParameterKind.Length);

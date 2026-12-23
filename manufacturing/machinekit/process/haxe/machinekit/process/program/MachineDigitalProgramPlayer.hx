@@ -22,8 +22,8 @@ class MachineDigitalProgramPlayer implements SessionMember {
   var started:Bool = false;
   var finished:Bool = false;
   var fired:Int = 0;
-  public var passes(default, null):Int = 0;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var passes:Int = 0;
+  public private(set) var failure:Null<String> = null;
 
   public function new(authored:SceneArtifactDigitalProgram, robot:AssemblyRobot) {
     this.authored = authored;

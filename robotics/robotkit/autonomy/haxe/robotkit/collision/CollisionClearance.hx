@@ -43,7 +43,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   public static inline var CONTACT_MARGIN:Float = 0.0005;
 
   public final arm:KinematicGroup;
-  public var world(default, null):CollisionWorld;
+  public private(set) var world:CollisionWorld;
   final makeWorld:Void->CollisionWorld;
   final reference:Array<Float>;
   final data:collisionkit.CollisionDescription;

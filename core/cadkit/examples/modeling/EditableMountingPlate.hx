@@ -12,11 +12,11 @@ import cadkit.parametric.recording.DocumentBuilder;
 /** Reusable document example: dimensions, hole spacing, thickness and fillets are parameters. */
 class EditableMountingPlate {
   public final document:Document;
-  public var outline(default, null):SketchFeature;
-  public var hole(default, null):SketchFeature;
-  public var holes(default, null):GridFeature;
-  public var extrusion(default, null):ExtrudeFeature;
-  public var finish(default, null):FilletFeature;
+  public private(set) var outline:SketchFeature;
+  public private(set) var hole:SketchFeature;
+  public private(set) var holes:GridFeature;
+  public private(set) var extrusion:ExtrudeFeature;
+  public private(set) var finish:FilletFeature;
 
   public function new() {
     var built = build();

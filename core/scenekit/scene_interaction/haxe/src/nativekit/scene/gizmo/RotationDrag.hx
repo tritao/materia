@@ -6,8 +6,8 @@ import spatialkit.Vec3;
 class RotationDrag {
   public final handle:TranslationHandle;
   public final axis:Vec3;
-  public var lastDegrees(default, null):Float = 0;
-  public var closed(default, null):Bool = false;
+  public private(set) var lastDegrees:Float = 0;
+  public private(set) var closed:Bool = false;
   final camera:GizmoCamera;
   final pivot:Vec3;
   final initial:Vec3;

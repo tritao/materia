@@ -11,10 +11,10 @@ class JointTarget {
   public final mode:JointTargetMode;
   public final target:Float;
   /** Servo terms, used only in Servo mode, in the joint's SI units. */
-  public var servoVelocity(default, null):Float = 0.0;
-  public var stiffness(default, null):Float = 0.0;
-  public var damping(default, null):Float = 0.0;
-  public var feedforward(default, null):Float = 0.0;
+  public private(set) var servoVelocity:Float = 0.0;
+  public private(set) var stiffness:Float = 0.0;
+  public private(set) var damping:Float = 0.0;
+  public private(set) var feedforward:Float = 0.0;
 
   public function new(joint:Int, mode:JointTargetMode, target:Float) {
     if (joint < 0 || joint >= MAX_BATCH_SIZE) throw 'Invalid joint target index $joint';

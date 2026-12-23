@@ -43,7 +43,7 @@ class CabinetToolExchange implements std.Disposable {
   public final planner:CabinetPathPlanner;
   public final cell:KinematicCell;
   public final runtime:cadbridge.EndEffectorRuntimeBridge.EndEffectorChangerRuntimeBundle;
-  public var active(default, null):Null<String> = "gripper";
+  public private(set) var active:Null<String> = "gripper";
   final lock:SimulatedChangerLock;
   final driverRoot = "arm/tool/tool/half";
   final gripperRoot = "gripper/half";

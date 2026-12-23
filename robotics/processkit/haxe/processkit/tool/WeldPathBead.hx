@@ -36,19 +36,21 @@ class WeldPathBead {
   }
 
   /** Metal in all the beads, in cubic metres. */
-  public var deposited(get, never):Float;
-  function get_deposited():Float {
-    var sum = 0.0;
-    for (bead in beads) sum += bead.deposited;
-    return sum;
+  public var deposited:Float {
+    get {
+      var sum = 0.0;
+      for (bead in beads) sum += bead.deposited;
+      return sum;
+    }
   }
 
   /** Metal that went anywhere but into a seam, in cubic metres. */
-  public var stray(get, never):Float;
-  function get_stray():Float {
-    var sum = strayAway;
-    for (bead in beads) sum += bead.stray;
-    return sum;
+  public var stray:Float {
+    get {
+      var sum = strayAway;
+      for (bead in beads) sum += bead.stray;
+      return sum;
+    }
   }
 
   public function reset():Void {

@@ -25,8 +25,12 @@ class ShaftCollar extends MachineComponent {
   static final table = new machinekit.cache.Once<Catalog<ShaftCollarSpec>>();
 
   public final spec:ShaftCollarSpec;
-  public var boreDiameter(get, never):Float;
-  public var width(get, never):Float;
+  public var boreDiameter:Float {
+    get return spec.boreDiameter;
+  }
+  public var width:Float {
+    get return spec.width;
+  }
 
   static function rows():Array<ShaftCollarSpec> return [
     {boreDiameter: 5, outerDiameter: 12, width: 8, setScrew: "M3"},
@@ -79,9 +83,6 @@ class ShaftCollar extends MachineComponent {
   override public function geometry(detail:ComponentDetail =
     Preview):Part return Solids.cut(Solids.named(Part.cylinderSpan(spec.outerDiameter / 2, 0, spec.width), "body"),
     [Solids.named(Part.cylinderSpan(spec.boreDiameter / 2, -0.1, spec.width + 0.1), "bore")]);
-
-  function get_boreDiameter():Float return spec.boreDiameter;
-  function get_width():Float return spec.width;
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

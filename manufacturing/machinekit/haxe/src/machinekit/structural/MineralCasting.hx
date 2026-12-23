@@ -15,7 +15,7 @@ import materia.casting.BoxAlgebra;
 
 /** Source design cuts and openings; finished cavities have one neutral derivation. */
 class MineralCasting extends MachineComponent {
-  public var collisionHullQualification(default, null):CastingCollisionQualification =
+  public private(set) var collisionHullQualification:CastingCollisionQualification =
     new CastingCollisionQualification(CastingCollisionStatus.Unsupported, "");
   final features:Array<CastingFeature>;
   final envelope:Array<CastingPrism>;

@@ -12,7 +12,7 @@ class ContactSearchRunner {
   public final servo:ServoSession;
   public final search:ContactSearch;
   public final sensor:String;
-  public var stopped(default, null):Bool = false;
+  public private(set) var stopped:Bool = false;
   var sequence = 0;
   var previous:Null<Int64> = null;
   var stopDeadline:Null<Int64> = null;

@@ -33,7 +33,9 @@ import trajectorykit.validation.ValidationGuarantee;
 class RobotRuntime implements std.Disposable {
   public final endpoint:RuntimeEndpoint;
   /** Current identity of the endpoint timeline, including its reset epoch. */
-  public var sourceClockId(get, never):String;
+  public var sourceClockId:String {
+    get return endpoint.sourceClockId();
+  }
   var references:JointReferenceState;
   final referenceMutex = new Mutex();
   final defaultMaxRates:Array<Null<Float>>;
@@ -118,7 +120,6 @@ class RobotRuntime implements std.Disposable {
     }
   }
 
-  function get_sourceClockId():String return endpoint.sourceClockId();
 
   /** Starts a standalone runtime worker; Simulation-owned runtimes reject this. */
   public function start():Void {

@@ -70,21 +70,26 @@ class PickingStationConfig {
 
   public static function defaults():PickingStationConfig return new PickingStationConfig();
 
-  public var rackWidth(get, never):Float;
-  function get_rackWidth():Float return binsPerShelf
-    * binWidth + (binsPerShelf - 1) * BIN_GAP + 2 * BIN_SIDE_CLEARANCE + 2 * FRAME_SIZE;
+  public var rackWidth:Float {
+    get return binsPerShelf
+      * binWidth + (binsPerShelf - 1) * BIN_GAP + 2 * BIN_SIDE_CLEARANCE + 2 * FRAME_SIZE;
+  }
 
-  public var usableShelfWidth(get, never):Float;
-  function get_usableShelfWidth():Float return rackWidth - 2 * FRAME_SIZE;
+  public var usableShelfWidth:Float {
+    get return rackWidth - 2 * FRAME_SIZE;
+  }
 
-  public var shelfWidth(get, never):Float;
-  function get_shelfWidth():Float return rackWidth - 2 * FRAME_SIZE;
+  public var shelfWidth:Float {
+    get return rackWidth - 2 * FRAME_SIZE;
+  }
 
-  public var shelfDepth(get, never):Float;
-  function get_shelfDepth():Float return rackDepth - 2 * FRAME_SIZE;
+  public var shelfDepth:Float {
+    get return rackDepth - 2 * FRAME_SIZE;
+  }
 
-  public var rackHeight(get, never):Float;
-  function get_rackHeight():Float return FOOT_HEIGHT + shelfSpacing * (shelfCount + 1);
+  public var rackHeight:Float {
+    get return FOOT_HEIGHT + shelfSpacing * (shelfCount + 1);
+  }
 
   public function shelfZ(shelfIndex:Int):Float {
     if (shelfIndex < 1 || shelfIndex > shelfCount) throw 'Shelf index $shelfIndex is outside 1..$shelfCount';

@@ -9,7 +9,7 @@ import spatialkit.Transform3;
  * nothing per iteration.
  */
 class SolverWorkspace {
-  public var snapshot(default, null):Null<KinematicSnapshot> = null;
+  public private(set) var snapshot:Null<KinematicSnapshot> = null;
   public final residual:Array<Float> = [];
   public final jacobian:Array<Float> = [];
   public final scaled:Array<Float> = [];

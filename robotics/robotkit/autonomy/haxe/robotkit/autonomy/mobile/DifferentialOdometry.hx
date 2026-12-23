@@ -13,8 +13,8 @@ class DifferentialOdometry {
   /** +1 when a positive joint rate rolls the wheel forward, -1 when it rolls it back. */
   public final leftDirection:Int;
   public final rightDirection:Int;
-  public var lastDistance(default, null):Float = 0.0;
-  public var lastHeadingChange(default, null):Float = 0.0;
+  public private(set) var lastDistance:Float = 0.0;
+  public private(set) var lastHeadingChange:Float = 0.0;
   var pose:Pose2;
   var previousLeft:Null<Float> = null;
   var previousRight:Null<Float> = null;

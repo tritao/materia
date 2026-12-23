@@ -13,7 +13,7 @@ class StockPreview {
   public final chunkTiles:Int;
   public final chunksX:Int;
   public final chunksY:Int;
-  public var coloring(default, null):StockColoring;
+  public private(set) var coloring:StockColoring;
   /** Current mesh of each chunk, row by row; null until the first update. */
   public final meshes:Array<Null<StockMesh>>;
   var seen:Array<Int64> = [];

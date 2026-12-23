@@ -47,9 +47,9 @@ class TendingElectricEdgeExecutor {
   var elapsed = 0.0;
   var guardedTravel = 0.0;
   var guard:Null<TendingGuardedAction> = null;
-  public var stopped(default, null) = false;
-  public var complete(default, null) = false;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var stopped = false;
+  public private(set) var complete = false;
+  public private(set) var failure:Null<String> = null;
   public function edgeIndex():Int return index;
   public function new(edges:Array<TendingElectricEdge>,
       driver:TendingElectricEdgeDriver,

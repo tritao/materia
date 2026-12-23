@@ -36,7 +36,7 @@ class KinematicCell implements std.Disposable {
   // Poses/attachments are authoritative here. The private collision world is
   // a query cache; observations need no native work until a query consumes it.
   var posesDirty = false;
-  public var timeSeconds(default, null) = 0.0;
+  public private(set) var timeSeconds = 0.0;
 
   public function new(world:CollisionWorld, clearanceM:Float) {
     if (world == null || world.bodyCount() != 0) throw "Kinematic cell requires an empty collision world";

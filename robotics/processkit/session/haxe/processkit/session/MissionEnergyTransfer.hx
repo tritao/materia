@@ -60,9 +60,9 @@ class MissionEnergyTransfer {
   var chargeStartWattHours:Float = 0.0;
   /** The weld step that has its energy, after a trip, so it is not reserved again. */
   var readyStep:Int = -1;
-  public var dockTrips(default, null):Int = 0;
-  public var chargedWattHours(default, null):Float = 0.0;
-  public var chargeSeconds(default, null):Float = 0.0;
+  public private(set) var dockTrips:Int = 0;
+  public private(set) var chargedWattHours:Float = 0.0;
+  public private(set) var chargeSeconds:Float = 0.0;
 
   /** `stow` plans the torch's clearance-checked stow; `registered` says whether a work frame was contact-registered. */
   public function new(power:MissionPower,

@@ -19,7 +19,7 @@ class HouseManual {
   public final plan:AssemblyPlan;
   public final joints:Array<HouseJoint> = [];
   public final walls:Array<WallGuide> = [];
-  public var unlinked(default, null) = 0;
+  public private(set) var unlinked = 0;
 
   public function new(plan:AssemblyPlan) {
     this.plan = plan;

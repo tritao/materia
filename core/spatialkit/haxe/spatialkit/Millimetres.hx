@@ -10,9 +10,9 @@ package spatialkit;
 abstract Millimetres(Float) {
   inline function new(value:Float) this = value;
 
-  public var value(get, never):Float;
-
-  inline function get_value():Float return this;
+  public var value:Float {
+    inline get return this;
+  }
 
   public static inline function of(value:Float):Millimetres return new Millimetres(value);
 

@@ -37,7 +37,7 @@ class WallGuide {
   public final fixings:Array<GuideFixing> = [];
   public final datum:Float;
   public final elevation:Float;
-  public var unlinked(default, null) = 0;
+  public private(set) var unlinked = 0;
 
   public function new(plan:AssemblyPlan, id:String) {
     this.plan = plan;

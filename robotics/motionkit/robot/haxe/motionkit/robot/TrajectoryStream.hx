@@ -81,14 +81,14 @@ class TrajectoryStream {
     }
     checkedTrajectory = trajectory;
   }
-  public var elapsedSeconds(default, null):Float = 0.0;
-  public var submitted(default, null):Bool = false;
-  public var nextSegment(default, null):Int = 0;
-  public var chunkStartSeconds(default, null):Float = 0.0;
-  public var chunkEndSeconds(default, null):Float = 0.0;
-  public var finalTag(default, null):Int64 = Int64.ofInt(0);
-  public var finalEndSeconds(default, null):Float = 0.0;
-  public var finalDurationNs(default, null):Int64 = Int64.ofInt(0);
+  public private(set) var elapsedSeconds:Float = 0.0;
+  public private(set) var submitted:Bool = false;
+  public private(set) var nextSegment:Int = 0;
+  public private(set) var chunkStartSeconds:Float = 0.0;
+  public private(set) var chunkEndSeconds:Float = 0.0;
+  public private(set) var finalTag:Int64 = Int64.ofInt(0);
+  public private(set) var finalEndSeconds:Float = 0.0;
+  public private(set) var finalDurationNs:Int64 = Int64.ofInt(0);
   var segments:StreamSegments = new ArrayStreamSegments([]);
   /** Segments before this one have run: the submitted ones that are still to run are queued whatever the snapshot has seen. */
   var finishedSegments:Int = 0;

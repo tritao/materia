@@ -38,10 +38,9 @@ class DimensionInput {
     this.error = error;
   }
 
-  public var ok(get, never):Bool;
-
-  private function get_ok():Bool
-    return error == null;
+  public var ok:Bool {
+    get return error == null;
+  }
 
   /**
 		`kind` is `ParameterKind.Length` or `ParameterKind.Angle`; `units` is the sketch's length unit;

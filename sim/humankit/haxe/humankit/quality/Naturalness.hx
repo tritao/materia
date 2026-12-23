@@ -29,25 +29,25 @@ class Naturalness {
   static inline var PLANTED_SAMPLES = 3;
 
   /** The furthest a foot moved from where it was planted while it stayed planted, in metres. */
-  public var maxSlide(default, null):Float = 0.0;
+  public private(set) var maxSlide:Float = 0.0;
   /** The sample at which that furthest slide was reached, and the one at which that foot was planted. */
-  public var maxSlideAt(default, null):Int = -1;
-  public var maxSlideFrom(default, null):Int = -1;
+  public private(set) var maxSlideAt:Int = -1;
+  public private(set) var maxSlideFrom:Int = -1;
   /** The slide of every plant added up, in metres, and the seconds a foot was planted. */
-  public var slideTotal(default, null):Float = 0.0;
-  public var plantedSeconds(default, null):Float = 0.0;
+  public private(set) var slideTotal:Float = 0.0;
+  public private(set) var plantedSeconds:Float = 0.0;
   /** Least margin of the centre of mass inside the feet's support, in metres, while both were planted; infinite if never. */
-  public var minSupportMargin(default, null):Float = Math.POSITIVE_INFINITY;
+  public private(set) var minSupportMargin:Float = Math.POSITIVE_INFINITY;
   /** Lowest a foot went below where it first stood, in metres (positive: it went into the floor). */
-  public var floorPenetration(default, null):Float = 0.0;
+  public private(set) var floorPenetration:Float = 0.0;
   /** Largest jerk of the pelvis and of either wrist, in metres per second cubed. */
-  public var maxPelvisJerk(default, null):Float = 0.0;
-  public var maxWristJerk(default, null):Float = 0.0;
+  public private(set) var maxPelvisJerk:Float = 0.0;
+  public private(set) var maxWristJerk:Float = 0.0;
   /** The most a planted foot tilted from the way it first stood (ankle to toe, pitched up or down), in degrees. */
-  public var maxFootTilt(default, null):Float = 0.0;
+  public private(set) var maxFootTilt:Float = 0.0;
   /** Largest jerk of either ankle: a foot held in the world and let go again must not pop. */
-  public var maxFootJerk(default, null):Float = 0.0;
-  public var samples(default, null):Int = 0;
+  public private(set) var maxFootJerk:Float = 0.0;
+  public private(set) var samples:Int = 0;
 
   var restHeight:Array<Float> = [];
   var restPitch:Array<Null<Float>> = [null, null];

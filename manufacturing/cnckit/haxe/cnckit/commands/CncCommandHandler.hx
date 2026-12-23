@@ -34,15 +34,15 @@ class CncCommandHandler implements CncCommandService {
   static final OFFSETS = [WorkOffset.G54, G55, G56, G57, G58, G59];
 
   /** The program that is open, for a caller to simulate or show. */
-  public var program(get, never):Null<ToolpathProgram>;
+  public var program:Null<ToolpathProgram> {
+    get return open?.program;
+  }
 
   var open:Null<OpenProgram>;
   var machine = CncMachine([], [for (offset in OFFSETS) WorkOrigin(offset, CncPoint(0, 0, 0))],
     CncPoint(0, 0, 500), null);
 
   public function new() {}
-
-  function get_program():Null<ToolpathProgram> return open?.program;
 
   function current():Result<OpenProgram, CncCommandError> {
     final shown = open;

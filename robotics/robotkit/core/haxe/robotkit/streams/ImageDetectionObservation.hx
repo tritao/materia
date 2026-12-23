@@ -21,7 +21,9 @@ class ImageDetectionObservation {
   public final completedClockId:String;
   public final droppedFrames:Int;
   final values:Array<ImageDetection>;
-  public var detections(get, never):ReadonlyArray<ImageDetection>;
+  public var detections:ReadonlyArray<ImageDetection> {
+    get return values;
+  }
 
   public function new(producerId:String,
       pipelineId:String,
@@ -62,5 +64,4 @@ class ImageDetectionObservation {
     this.values = detections.copy();
     this.droppedFrames = droppedFrames;
   }
-  function get_detections():ReadonlyArray<ImageDetection> return values;
 }

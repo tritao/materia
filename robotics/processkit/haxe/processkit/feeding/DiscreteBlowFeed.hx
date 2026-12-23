@@ -130,7 +130,7 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
 }
 private class ObservedBlowIo implements ScrewFeederIo {
   final source:ScrewFeederIo;
-  public var latest(default, null):Null<ScrewFeederIoSample> = null;
+  public private(set) var latest:Null<ScrewFeederIoSample> = null;
   public function new(source:ScrewFeederIo) this.source = source;
   public function write(pin:Int, on:Bool):Void source.write(pin, on);
   public function sample():Null<ScrewFeederIoSample> {

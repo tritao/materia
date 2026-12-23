@@ -7,7 +7,7 @@ class MoveTool implements SketchTool {
   var move:Null<SketchMove>;
   var x:Float = 0;
   var y:Float = 0;
-  public var message(default, null):String = "";
+  public private(set) var message:String = "";
 
   public function new() {}
   public function name():String return "move";

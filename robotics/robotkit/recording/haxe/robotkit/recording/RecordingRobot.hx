@@ -17,7 +17,7 @@ class RecordingRobot implements Robot implements std.Disposable {
   public final source:Robot;
   public final recording:RobotRecordingSink;
   /** First logging failure; robot operations continue and callers can inspect this value. */
-  public var recordingError(default, null):Null<String> = null;
+  public private(set) var recordingError:Null<String> = null;
 
   var lastRecordedFaultCode:Int = 0;
   var lastRecordedEventOrdinal:Int64 = std.Int64.ofInt(0);

@@ -30,8 +30,25 @@ class AssemblyFasteningCapture {
   var refusal:Null<String> = null;
   var rejectingDrive:Null<FasteningAcquisition> = null;
   var rejectingWithdrawal:Null<FasteningRetentionAcquisition> = null;
-  public var phase(get, never):FasteningPhase;
-  public var failure(get, never):Null<String>;
+  public var phase:FasteningPhase {
+    get {
+      if (failure != null) return Failed;
+      var retained = retention;
+      if (retained != null) return retained.phase;
+      var acquired = drive;
+      return acquired == null ? Rundown : acquired.phase;
+    }
+  }
+  public var failure:Null<String> {
+    get {
+      if (refusal != null) return refusal;
+      if (run.generation != generation) return "Assembly rework invalidated this fastening capture";
+      var retained = retention;
+      if (retained != null && retained.failure != null) return retained.failure;
+      var acquired = drive;
+      return acquired == null ? null : acquired.failure;
+    }
+  }
 
   public function new(run:AssemblyRun, operationId:String, checkId:String) {
     if (run == null || run.mode == "walkthrough")
@@ -66,23 +83,6 @@ class AssemblyFasteningCapture {
     }
     refusal = reason;
     return Failed;
-  }
-
-  function get_phase():FasteningPhase {
-    if (failure != null) return Failed;
-    var retained = retention;
-    if (retained != null) return retained.phase;
-    var acquired = drive;
-    return acquired == null ? Rundown : acquired.phase;
-  }
-
-  function get_failure():Null<String> {
-    if (refusal != null) return refusal;
-    if (run.generation != generation) return "Assembly rework invalidated this fastening capture";
-    var retained = retention;
-    if (retained != null && retained.failure != null) return retained.failure;
-    var acquired = drive;
-    return acquired == null ? null : acquired.failure;
   }
 
   /**

@@ -21,11 +21,11 @@ import robotkit.core.RobotSnapshot;
  * waiting for a controlled stop is owned by its caller, not by this session.
  */
 class MotionSession {
-  public var state(default, null):SessionState = Idle;
-  public var pending(default, null):Array<MotionRequest> = [];
-  public var jogAxis(default, null):Null<String> = null;
-  public var resumePending(default, null):Bool = false;
-  public var faultCode(default, null):Int = 0;
+  public private(set) var state:SessionState = Idle;
+  public private(set) var pending:Array<MotionRequest> = [];
+  public private(set) var jogAxis:Null<String> = null;
+  public private(set) var resumePending:Bool = false;
+  public private(set) var faultCode:Int = 0;
 
   public function new() {}
 

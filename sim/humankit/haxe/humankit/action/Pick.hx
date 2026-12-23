@@ -18,9 +18,9 @@ class Pick extends HumanActionBase {
   /** The box of the object being picked up, so the fingers close to its size; null for the plain grip. */
   public final object:Null<HumanTargetBox>;
   /** Becomes true for one full-weight tick at the grasp point. */
-  public var grip(default, null):Bool = false;
+  public private(set) var grip:Bool = false;
   /** Largest palm distance from its grasp point when the hands closed, in metres. */
-  public var pickError(default, null):Float = 0.0;
+  public private(set) var pickError:Float = 0.0;
   var elapsed:Float = 0.0;
   var fullTick:Bool = false;
   var from:Array<Array<Float>> = [];

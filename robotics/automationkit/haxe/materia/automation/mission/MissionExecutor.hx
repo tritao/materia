@@ -21,8 +21,8 @@ class MissionExecutor {
   public final skillFactory:TaskSkillFactory;
   public final trafficManager:Null<TrafficManager>;
   public final trafficPriority:Int;
-  public var status(default, null):MissionExecutionStatus = Idle;
-  public var currentSkill(default, null):Null<Skill> = null;
+  public private(set) var status:MissionExecutionStatus = Idle;
+  public private(set) var currentSkill:Null<Skill> = null;
 
   var hasStarted = false;
   var currentSkillStarted = false;

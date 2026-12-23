@@ -17,14 +17,14 @@ class ProcessRun {
   public final channel:String;
   public final motionState:ProcessMotionState;
   public final transitions:Array<ProcessTransition> = [];
-  public var state(default, null):Null<ProcessRunState> = null;
-  public var currentFeed(default, null):Float;
-  public var lastProgramStart(default, null):Float = 0.0;
-  public var interruptedAt(default, null):Float = 0.0;
+  public private(set) var state:Null<ProcessRunState> = null;
+  public private(set) var currentFeed:Float;
+  public private(set) var lastProgramStart:Float = 0.0;
+  public private(set) var interruptedAt:Float = 0.0;
   /** Index, in the program `takeProgram` last returned, of the operation that follows the path. */
-  public var followOp(default, null):Int = 0;
+  public private(set) var followOp:Int = 0;
   /** Why the run failed to begin, when it is `Failed`. */
-  public var failure(default, null):Null<String> = null;
+  public private(set) var failure:Null<String> = null;
   var pendingBackoff:Float = 0.0;
   var pausedForFeed:Bool = false;
   var preparing:Float = 0.0;

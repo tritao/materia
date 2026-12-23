@@ -25,11 +25,11 @@ class OpenProtocolClient implements std.Disposable {
   final stream = new OpenProtocolStream();
   final queue:Array<Command> = [];
   final results:Array<OpenProtocolResult> = [];
-  public var initialized(default, null) = false;
-  public var selectedProgram(default, null) = 0;
-  public var enabled(default, null) = false;
-  public var fault(default, null):Null<String> = null;
-  public var faultError(default, null):Null<OpenProtocolError> = null;
+  public private(set) var initialized = false;
+  public private(set) var selectedProgram = 0;
+  public private(set) var enabled = false;
+  public private(set) var fault:Null<String> = null;
+  public private(set) var faultError:Null<OpenProtocolError> = null;
   var pending:Null<Command> = null;
   var lastResult:Null<OpenProtocolResult> = null;
   var deadline = 0.0;

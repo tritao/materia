@@ -31,9 +31,9 @@ class MachineProgramPlayer implements SessionMember {
   final tolerance:Float;
   final synchronizationDelay:Float;
   var readyAt:Float;
-  public var motion(default, null):ManipulatorMotion;
-  public var passes(default, null):Int = 0;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var motion:ManipulatorMotion;
+  public private(set) var passes:Int = 0;
+  public private(set) var failure:Null<String> = null;
   var started = false;
   var finished = false;
 

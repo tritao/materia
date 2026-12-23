@@ -48,9 +48,9 @@ interface MissionBendingAdapter {
  */
 class MissionBending {
   /** Latest physical bend operation, retained for measured process diagnostics. */
-  public var lastBend(default, null):Null<BendOperation> = null;
+  public private(set) var lastBend:Null<BendOperation> = null;
   /** Latest physical regrip operation, retained for release ownership checks. */
-  public var lastRegrip(default, null):Null<Regrip> = null;
+  public private(set) var lastRegrip:Null<Regrip> = null;
   final host:MissionBendingHost;
   final adapter:Null<MissionBendingAdapter>;
 

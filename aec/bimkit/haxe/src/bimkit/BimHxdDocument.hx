@@ -55,17 +55,17 @@ class BimHxdDocument implements std.Disposable {
     this.definitionsById = definitionsById;
   }
 
-  public var binding(get, never):Binding<HxdFacility>;
+  public var binding:Binding<HxdFacility> {
+    get return hxd.binding;
+  }
 
-  function get_binding():Binding<HxdFacility> return hxd.binding;
+  public var source:String {
+    get return hxd.source;
+  }
 
-  public var source(get, never):String;
-
-  function get_source():String return hxd.source;
-
-  public var facility(get, never):HxdFacility;
-
-  function get_facility():HxdFacility return hxd.value;
+  public var facility:HxdFacility {
+    get return hxd.value;
+  }
 
   /** Parse an HXD facility source string and compile it to a live BimDocument. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<BimHxdDocument, String> {

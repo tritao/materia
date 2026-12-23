@@ -151,13 +151,13 @@ class SurveyImport implements std.Observable {
   public final faces:Array<String> = [];
   public final boundary:Array<String> = [];
   public final breaklines:Array<Array<String>> = [];
-  public var drawing(default, null):Null<DxfSurvey>;
+  public private(set) var drawing:Null<DxfSurvey>;
   public final exclusions:Array<Array<String>> = [];
   public final surfaces:Array<LandSurface> = [];
-  public var surface(default, null):Null<LandSurface>;
-  public var hidden(default, null) = 0;
-  public var declaredUnits(default, null) = "";
-  public var file(default, null) = "";
+  public private(set) var surface:Null<LandSurface>;
+  public private(set) var hidden = 0;
+  public private(set) var declaredUnits = "";
+  public private(set) var file = "";
   var selectionError = "";
   public final warnings:Array<String> = [];
   internal final paths:Array<{outer:Bool, hole:Bool, vertices:Array<Array<String>>}> = [];
@@ -171,7 +171,7 @@ class SurveyImport implements std.Observable {
   public var format = "Table";
   public var header = false;
   public var status = "";
-  public var controlsOnly(default, null) = false;
+  public private(set) var controlsOnly = false;
   public var check:Null<SurveyCheck>;
   public var candidate:Null<Plan>;
   public var error = "";

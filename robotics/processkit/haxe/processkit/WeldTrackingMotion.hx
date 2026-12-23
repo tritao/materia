@@ -37,7 +37,7 @@ class WeldTrackingTick {
 class WeldTrackingMotion {
   public final servo:ServoSession;
   public final tracker:LaserSeamTracker;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var failure:Null<String> = null;
   final capture:Void->Null<LaserProfileCapture>;
   final indices:Array<Int>;
   var sequence:Int = 0;

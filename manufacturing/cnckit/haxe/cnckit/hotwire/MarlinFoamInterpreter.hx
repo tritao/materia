@@ -12,7 +12,7 @@ import toolpathkit.path.ToolpathOp;
   firmware features are diagnosed; refused lines restore all modal state.
 **/
 class MarlinFoamInterpreter {
-  public var diagnostics(default, null):Array<CncDiagnostic> = [];
+  public private(set) var diagnostics:Array<CncDiagnostic> = [];
   final settings:HotWireSettings;
   final firmware:MarlinFoamSettings;
   final initial:Array<Float>;

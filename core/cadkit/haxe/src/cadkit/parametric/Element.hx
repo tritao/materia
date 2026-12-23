@@ -13,11 +13,11 @@ class Element implements Observable {
   public final document:Document;
   public final id:ElementId;
   public final kind:String;
-  public var name(default, null):String;
-  public var output(default, null):Null<Feature>;
-  public var localPlacement(default, null):Placement;
-  public var placementParent(default, null):Null<ElementReference>;
-  public var placementDerived(default, null):Bool;
+  public private(set) var name:String;
+  public private(set) var output:Null<Feature>;
+  public private(set) var localPlacement:Placement;
+  public private(set) var placementParent:Null<ElementReference>;
+  public private(set) var placementDerived:Bool;
 
   private var propertyValues:Map<String, TypedProperty>;
   private var committedOutput:Null<Feature>;

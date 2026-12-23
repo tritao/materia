@@ -51,9 +51,9 @@ import spatialkit.Vec3;
  */
 class MissionWelding {
   /** The runner of the pass running now, or of the last one. */
-  public var runner(default, null):WeldRunner;
+  public private(set) var runner:WeldRunner;
   /** The tracked runner of the pass running now, or null for an offline-planned pass. */
-  public var tracked(default, null):Null<TrackedWeldingRunner> = null;
+  public private(set) var tracked:Null<TrackedWeldingRunner> = null;
   /** Rendered laser profiler host supplied by the application session, when mounted. */
   public var laserHost:Null<MissionLaserHost> = null;
   var laserSubscription:Null<MissionLaserSubscription> = null;

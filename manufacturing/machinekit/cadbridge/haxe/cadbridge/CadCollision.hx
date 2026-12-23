@@ -28,7 +28,7 @@ enum CadPartCollision {
 /** Decompositions per part, kept with the parts so a part is decomposed again only when it changes (CL-D11). */
 class CadDecompositionCache {
   final entries = new Map<String, ConvexDecomposition>();
-  public var decompositions(default, null) = 0;
+  public private(set) var decompositions = 0;
 
   public function new() {}
 

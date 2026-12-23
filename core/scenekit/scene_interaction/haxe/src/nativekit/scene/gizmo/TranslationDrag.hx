@@ -5,8 +5,8 @@ import spatialkit.Vec3;
 /** Frozen constraint producing absolute World displacement from pointer-down. */
 class TranslationDrag {
   public final handle:TranslationHandle;
-  public var lastDelta(default, null):Vec3 = Vec3.zero();
-  public var closed(default, null):Bool = false;
+  public private(set) var lastDelta:Vec3 = Vec3.zero();
+  public private(set) var closed:Bool = false;
   final camera:GizmoCamera;
   final pivot:Vec3;
   final normal:Vec3;

@@ -12,7 +12,9 @@ class CncTestRig {
   public final controller:CncController;
   public final binding:MachineBinding;
   public final start:Vec3;
-  public var toolLibrary(get, never):ToolLibrary;
+  public var toolLibrary:ToolLibrary {
+    get return controller.toolLibrary;
+  }
 
   public function new(frameId:String,
       xAxisId:String,
@@ -38,8 +40,6 @@ class CncTestRig {
     if (initial.length != 3) throw "CNC test start needs three coordinates";
     start = new Vec3(initial[0], initial[1], initial[2]);
   }
-
-  function get_toolLibrary():ToolLibrary return controller.toolLibrary;
 
   public function setTravelEnvelope(lower:Array<Float>,
       upper:Array<Float>):Void binding.setTravel(new TravelEnvelope(new Vec3(lower[0], lower[1], lower[2]),

@@ -25,7 +25,7 @@ class PrinterBinding {
   /** Input shapers by axis id (the axes of the machine binding): those axes' motion is shaped, everything else is delayed to match. */
   public final shapers:Map<String, InputShaper> = new Map<String, InputShaper>();
   /** The extruder joint's index in the machine, set by the `ToolpathMotionBinding` that finds it. */
-  public var extruderIndex(default, null):Int = -1;
+  public private(set) var extruderIndex:Int = -1;
 
   public function new(extruderJoint:String,
       filamentDiameter:Float,

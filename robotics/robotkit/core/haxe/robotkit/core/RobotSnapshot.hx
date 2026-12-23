@@ -17,7 +17,9 @@ class RobotSnapshot {
   public final efforts:ImmutableFloatArray;
   public final sensors:ImmutableSensorArray;
   final sequences:Array<robotkit.streams.StreamSequence>;
-  public var streamSequences(get, never):ReadonlyArray<robotkit.streams.StreamSequence>;
+  public var streamSequences:ReadonlyArray<robotkit.streams.StreamSequence> {
+    get return sequences;
+  }
   public final mode:Int;
   public final faultCode:Int;
   /** Current runtime safety state: ready, stopping, emergency-stop, or fault. */
@@ -108,5 +110,4 @@ class RobotSnapshot {
       : new ImmutableFloatArray(setpointPositions == null ? positions : setpointPositions);
   }
 
-  function get_streamSequences():ReadonlyArray<robotkit.streams.StreamSequence> return sequences;
 }

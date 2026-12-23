@@ -7,17 +7,17 @@ class PlanCheckSummary {
   /** Findings kept, most recent last; later ones are only counted. */
   public static inline final MAX_KEPT = 1000;
 
-  public var plans(default, null):Int = 0;
+  public private(set) var plans:Int = 0;
   /** Plans with at least one finding. */
-  public var flagged(default, null):Int = 0;
+  public private(set) var flagged:Int = 0;
   public final diagnostics:Array<PlanDiagnostic> = [];
   /** Hardware ceilings that explain the compiled planning speeds. */
   public final speedLimits:Array<String> = [];
-  public var findings(default, null):Int = 0;
-  public var worstTorqueRatio(default, null):Float = 0.0;
-  public var worstMotor(default, null):String = "";
-  public var worstDeviation(default, null):Float = 0.0;
-  public var worstAxis(default, null):String = "";
+  public private(set) var findings:Int = 0;
+  public private(set) var worstTorqueRatio:Float = 0.0;
+  public private(set) var worstMotor:String = "";
+  public private(set) var worstDeviation:Float = 0.0;
+  public private(set) var worstAxis:String = "";
   final byKind = new Map<String, Int>();
 
   public function new() {}

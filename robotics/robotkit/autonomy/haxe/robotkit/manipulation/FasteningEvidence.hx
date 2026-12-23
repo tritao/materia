@@ -30,10 +30,12 @@ class FasteningEvidence {
   final monitor:FasteningAcceptance;
   final stream:FasteningAcquisitionStream;
   final samples:Array<FasteningAcquisition> = [];
-  public var phase(get, never):FasteningPhase;
-  function get_phase():FasteningPhase return monitor.phase;
-  public var failure(get, never):Null<String>;
-  function get_failure():Null<String> return monitor.failure;
+  public var phase:FasteningPhase {
+    get return monitor.phase;
+  }
+  public var failure:Null<String> {
+    get return monitor.failure;
+  }
 
   public static function parseTorqueSource(value:String):FasteningTorqueSource {
     return switch value {

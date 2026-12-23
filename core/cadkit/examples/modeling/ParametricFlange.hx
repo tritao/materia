@@ -9,9 +9,9 @@ import cadkit.parametric.recording.DocumentBuilder;
 /** Circular flange with an editable full-circle bolt-hole pattern. */
 class ParametricFlange {
   public final document:Document;
-  public var body(default, null):CylinderAlongFeature;
-  public var holes(default, null):PolarPatternFeature;
-  public var finish(default, null):BooleanFeature;
+  public private(set) var body:CylinderAlongFeature;
+  public private(set) var holes:PolarPatternFeature;
+  public private(set) var finish:BooleanFeature;
 
   public function new() {
     var built = build();

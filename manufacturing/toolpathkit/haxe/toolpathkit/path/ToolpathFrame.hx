@@ -19,11 +19,11 @@ import toolpathkit.tool.ToolLibrary;
   Call `advance` with each operation in order, before using its geometry.
 **/
 class ToolpathFrame {
-  public var setup(default, null):Setup;
+  public private(set) var setup:Setup;
   /** The tool number in the spindle; -1 before the first tool change. */
-  public var toolNumber(default, null):Int = -1;
+  public private(set) var toolNumber:Int = -1;
   /** The active G43 length; zero after G49 or before any G43. */
-  public var toolLength(default, null):Float = 0.0;
+  public private(set) var toolLength:Float = 0.0;
   final tools:ToolLibrary;
   final setups:Array<Setup>;
 

@@ -10,9 +10,9 @@ class ProgramBlocks implements ProgramSink implements std.Disposable {
   public final blocks:Array<ProgramBlock> = [ProgramBlock.open()];
   public final notes:Array<String> = [];
   /** Whether the whole program is planned. */
-  public var done(default, null):Bool = false;
+  public private(set) var done:Bool = false;
   /** The next unused plan id, once `done`. */
-  public var nextPlanId(default, null):Null<Int64> = null;
+  public private(set) var nextPlanId:Null<Int64> = null;
 
   public function new() {}
 

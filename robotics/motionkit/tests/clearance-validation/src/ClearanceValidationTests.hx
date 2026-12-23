@@ -32,12 +32,12 @@ class ClearanceValidationTests {
   static final START = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
   static var assertions = 0;
   static var armValue:Null<Manipulator> = null;
-  static var arm(get, never):Manipulator;
-
-  static function get_arm():Manipulator {
-    var value = armValue;
-    if (value == null) throw "ClearanceValidationTests arm is not initialized";
-    return value;
+  static var arm:Manipulator {
+    get {
+      var value = armValue;
+      if (value == null) throw "ClearanceValidationTests arm is not initialized";
+      return value;
+    }
   }
 
   public static function main():Void {

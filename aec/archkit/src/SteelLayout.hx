@@ -55,8 +55,8 @@ class SteelLayout {
   public final cuts:Map<String, Float> = [];
   public final finishes:Map<String, Float> = [];
   public final walls:Array<String> = [];
-  public var clashes(default, null):Array<WallClash>= [];
-  public var adjustments(default, null):Array<String>= [];
+  public private(set) var clashes:Array<WallClash>= [];
+  public private(set) var adjustments:Array<String>= [];
 
   public static function category(w:Wall):String {
     if (w.bearing == "yes") return "Bearing";

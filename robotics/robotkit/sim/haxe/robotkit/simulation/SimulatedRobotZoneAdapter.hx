@@ -40,7 +40,7 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver implements std
   final grippers:Array<SimulatedGripperContacts>;
   var sequence:Int64 = Int64.ofInt(0);
   /** What occupied each zone at the last tick: `robot R link L` or `object N`, empty while it is clear. */
-  public var intruders(default, null):Array<Array<String>> = [];
+  public private(set) var intruders:Array<Array<String>> = [];
 
   public function new(simulation:Simulation,
       runtime:RobotRuntime,

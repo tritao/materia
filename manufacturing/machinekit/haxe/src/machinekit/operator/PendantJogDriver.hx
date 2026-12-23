@@ -27,7 +27,7 @@ class PendantJogDriver {
   var stateSequence = 0;
 
   /** Text for the HMI status line from the latest event, "" when nothing was refused. */
-  public var refusal(default, null):String = "";
+  public private(set) var refusal:String = "";
   /** Called with the buttons newly pressed in an event (PendantState bit order), when any. */
   public var onKeys:Null<(pressed:Int) -> Void> = null;
 

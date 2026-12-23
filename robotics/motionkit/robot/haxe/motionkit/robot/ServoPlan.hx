@@ -65,11 +65,11 @@ class ServoPlan {
   /** Effective velocity cap for each arm joint, clamped to hardware limits. */
   public final velocityLimits:Array<Float>;
   /** True while the queue holds this stream's chunks. */
-  public var streaming(default, null) = false;
+  public private(set) var streaming = false;
   /** True once the stream's last chunk ended at rest. */
-  public var endedAtRest(default, null) = false;
+  public private(set) var endedAtRest = false;
   /** End of the queue on the plan clock, and every joint's state there. */
-  public var endNs(default, null):Int64 = Int64.ofInt(0);
+  public private(set) var endNs:Int64 = Int64.ofInt(0);
   public final endPosition:Array<Float>;
   public final endVelocity:Array<Float>;
   public final endAcceleration:Array<Float>;

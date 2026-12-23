@@ -28,8 +28,9 @@ class ScrewdriverBit extends MachineComponent {
   public final noseBoreRadius:Null<Float>;
   public final noseHeadRadius:Null<Float>;
   public final noseSocketDepth:Null<Float>;
-  public var sleeveEnd(get, never):Float;
-  function get_sleeveEnd():Float return noseSocketDepth == null ? length - TIP_LENGTH : length - noseSocketDepth;
+  public var sleeveEnd:Float {
+    get return noseSocketDepth == null ? length - TIP_LENGTH : length - noseSocketDepth;
+  }
 
   /**
    * Reference nose sized from the selected screw. The 0.25 mm sealing land is

@@ -15,7 +15,7 @@ class HxdSketchPatch {
   final ids = new Map<String, String>();
   final candidate:ConstrainedSketch;
   final solved:SolvedSketch;
-  public var source(default, null):String = "";
+  public private(set) var source:String = "";
 
   function new(candidate:ConstrainedSketch, solved:SolvedSketch) {
     this.candidate = candidate;

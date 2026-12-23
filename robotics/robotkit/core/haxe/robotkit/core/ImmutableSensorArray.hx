@@ -5,7 +5,9 @@ package robotkit.core;
 /** Read-only collection of sensor frames, which are immutable and so shared, not copied. */
 class ImmutableSensorArray {
   final values:Array<SensorFrame>;
-  public var length(get, never):Int;
+  public var length:Int {
+    inline get return values.length;
+  }
 
   /** Shared empty immutable sensor frame sequence. */
   @:allow(robotkit.runtime.RobotSnapshot) static final EMPTY:ImmutableSensorArray = new ImmutableSensorArray([],
@@ -23,5 +25,4 @@ class ImmutableSensorArray {
   public function get(index:Int):SensorFrame return values[index];
   public function toArray():Array<SensorFrame> return values.copy();
 
-  inline function get_length():Int return values.length;
 }

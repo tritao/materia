@@ -166,7 +166,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   public final channels:WelderChannels;
   public final maxRestarts:Int;
   /** The process run of the weld in progress. */
-  public var current(default, null):Null<ProcessRun> = null;
+  public private(set) var current:Null<ProcessRun> = null;
 
   final wrist:WristLimits;
   final clearance:Null<ClearanceWorld>;
@@ -186,9 +186,9 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   var seam:Null<PosePath> = null;
   var planned:Null<PlannedWeld> = null;
   /** How long the last weld took to plan, in seconds, and what the plan is (for reports). */
-  public var planningSeconds(default, null):Float = 0.0;
+  public private(set) var planningSeconds:Float = 0.0;
   /** Numeric pose queries used by the complete geometric and compiled-motion check. */
-  public var planningIkSolves(default, null):Int = 0;
+  public private(set) var planningIkSolves:Int = 0;
   public function lastPlan():Null<PlannedWeld> return planned;
 
   /** The weld's complete motion, validated without arc outputs or robot submission. Exact stops match the process program. */

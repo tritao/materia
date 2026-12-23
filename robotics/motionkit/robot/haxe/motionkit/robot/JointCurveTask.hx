@@ -18,10 +18,10 @@ class JointCurveTask {
   final curve:JointPathSamples;
   final envelope:ClearanceMotionEnvelope;
   final lowering:Array<Float>;
-  public var positionBound(default, null):Float = 0.0;
-  public var orientationBound(default, null):Float = 0.0;
-  public var positionTolerance(default, null):Float = Math.POSITIVE_INFINITY;
-  public var queries(default, null):Int = 0;
+  public private(set) var positionBound:Float = 0.0;
+  public private(set) var orientationBound:Float = 0.0;
+  public private(set) var positionTolerance:Float = Math.POSITIVE_INFINITY;
+  public private(set) var queries:Int = 0;
 
   function new(arm:KinematicGroup, path:PosePath, curve:JointPathSamples, tolerance:Array<Float>) {
     this.arm = arm;

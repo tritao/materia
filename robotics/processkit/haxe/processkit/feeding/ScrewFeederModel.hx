@@ -25,8 +25,8 @@ class ScrewFeederModel implements ScrewFeederDevice {
   var fault:Null<String> = null;
   var jammed = false;
   var latest:Null<ScrewFeederReading> = null;
-  public var delivered(default, null):Null<String> = null;
-  public var deliveries(default, null):Int = 0;
+  public private(set) var delivered:Null<String> = null;
+  public private(set) var deliveries:Int = 0;
   public function new(inventory:Array<String>,
       capacity:Int,
       trackDelay:Float,

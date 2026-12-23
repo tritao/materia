@@ -195,12 +195,51 @@ class MachineComponent {
 
   public final designation:String;
   /** Author-declared drawing identity, independent of the scene designation. */
-  public var drawingNumber(default, null):Null<String>;
+  public private(set) var drawingNumber:Null<String>;
   /** Physical material changes go through setMaterial, so mechanically typed parts can enforce their class. */
-  public var materialId(default, null):String;
+  public private(set) var materialId:String;
   /** True when this component was built from explicit, non-catalog specifications. */
   public final codeOnly:Bool;
-  public var bom(get, never):BomItem;
+  public var bom:BomItem {
+    get {
+      if (cachedBom != null) return cachedBom;
+      var recipe = type;
+      var valuesKey = recipe == null ? null : recipe.bomKey(values());
+      var intent = ProcurementIntent.of(this);
+      var procurement = intent != null ? intent.value : recipe == null ? null : recipe.procurement(values());
+      var requirements = intent != null ? intent.requirements() : recipe == null ? [] : recipe.requirements(values());
+      var basis = engineeringMaturity();
+      var maturity:Null<String> = basis == null ? null : '$basis';
+      var familyId:Null<String> = null;
+      var manufacturingVariant:Null<String> = null;
+      var manufacturingProcess:Null<String> = null;
+      if (recipe != null && recipe.manufacturingFamily != null) {
+        var family = recipe.manufacturingFamily;
+        var variant = family.variant(values().token(family.variantParameter));
+        familyId = family.id;
+        manufacturingVariant = variant.id;
+        manufacturingProcess = variant.process;
+      }
+      var bom:BomItem = {
+        partNumber: recipe == null ? (drawingNumber == null ? designation : drawingNumber) : recipe.partNumber(this),
+        description: description,
+        quantity: 1,
+        material: MaterialLibrary.require(materialId).physical.spec,
+        familyId: familyId,
+        manufacturingVariant: manufacturingVariant,
+        manufacturingProcess: manufacturingProcess,
+        typeId: recipe == null ? null : recipe.id,
+        valuesKey: valuesKey,
+        fingerprint: recipe == null ? machinedRevision(revisionFingerprint())
+          : BomRevision.fingerprint(recipe.bomKey(values()) + machinedSuffix(), recipe.generatorVersion),
+        procurement: procurement,
+        maturity: maturity,
+        requirements: requirements
+      };
+      cachedBom = bom;
+      return bom;
+    }
+  }
   public final description:String;
   var cachedBom:Null<BomItem>;
   final recipeInputs:Null<ComponentValues>;
@@ -218,7 +257,9 @@ class MachineComponent {
   var declaredMass:Null<MassProperties>;
   var statedMassOverGeometry:Null<Float>;
   /** Null for code-only parts and assemblies outside the v1 recipe registry. */
-  public var type(get, never):Null<ComponentType>;
+  public var type:Null<ComponentType> {
+    get return componentType();
+  }
   final connectorList:Array<Connector> = [];
   final portList:Array<ComponentPort> = [];
   final bridgeList:Array<PortBridge> = [];
@@ -274,45 +315,6 @@ class MachineComponent {
     cachedMass = null;
     cachedMassMaterialId = null;
     cachedMassDetail = null;
-  }
-
-  function get_bom():BomItem {
-    if (cachedBom != null) return cachedBom;
-    var recipe = type;
-    var valuesKey = recipe == null ? null : recipe.bomKey(values());
-    var intent = ProcurementIntent.of(this);
-    var procurement = intent != null ? intent.value : recipe == null ? null : recipe.procurement(values());
-    var requirements = intent != null ? intent.requirements() : recipe == null ? [] : recipe.requirements(values());
-    var basis = engineeringMaturity();
-    var maturity:Null<String> = basis == null ? null : '$basis';
-    var familyId:Null<String> = null;
-    var manufacturingVariant:Null<String> = null;
-    var manufacturingProcess:Null<String> = null;
-    if (recipe != null && recipe.manufacturingFamily != null) {
-      var family = recipe.manufacturingFamily;
-      var variant = family.variant(values().token(family.variantParameter));
-      familyId = family.id;
-      manufacturingVariant = variant.id;
-      manufacturingProcess = variant.process;
-    }
-    var bom:BomItem = {
-      partNumber: recipe == null ? (drawingNumber == null ? designation : drawingNumber) : recipe.partNumber(this),
-      description: description,
-      quantity: 1,
-      material: MaterialLibrary.require(materialId).physical.spec,
-      familyId: familyId,
-      manufacturingVariant: manufacturingVariant,
-      manufacturingProcess: manufacturingProcess,
-      typeId: recipe == null ? null : recipe.id,
-      valuesKey: valuesKey,
-      fingerprint: recipe == null ? machinedRevision(revisionFingerprint())
-        : BomRevision.fingerprint(recipe.bomKey(values()) + machinedSuffix(), recipe.generatorVersion),
-      procurement: procurement,
-      maturity: maturity,
-      requirements: requirements
-    };
-    cachedBom = bom;
-    return bom;
   }
 
   /** Rating maturity is supplied by engineering metadata when available. */
@@ -610,8 +612,6 @@ class MachineComponent {
 
   /** Whether this is a `type` itself, not of a class extending it: a subclass has no use for its base's recipe or metadata. */
   function isExactly<T:MachineComponent>(type:Class<T>):Bool return type.isExactInstance(this);
-
-  function get_type():Null<ComponentType> return componentType();
 
   /** Snapshot of constructor inputs, with the current physical material. Existing components
 	 * may continue to compute their own values by overriding this method.

@@ -33,10 +33,10 @@ class RoofPanelLayout {
 
   public final product:PanelProduct;
   public final pieces:Array<PanelCut> = [];
-  public var ordered(default, null) = 0.0;
-  public var net(default, null) = 0.0;
-  public var endLaps(default, null) = 0.0;
-  public var sideSeams(default, null) = 0.0;
+  public private(set) var ordered = 0.0;
+  public private(set) var net = 0.0;
+  public private(set) var endLaps = 0.0;
+  public private(set) var sideSeams = 0.0;
 
   public function new(product:PanelProduct) this.product = product;
 

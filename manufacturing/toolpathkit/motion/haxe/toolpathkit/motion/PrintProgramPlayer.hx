@@ -120,7 +120,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
   /** The ray spacing of the printed material, in metres; read when the print lays its first bead. */
   public var stockSpacing:Float = STOCK_SPACING;
   /** The printed material, once the print has laid some, and the object that shows it. */
-  public var stock(default, null):Null<PrintingStock> = null;
+  public private(set) var stock:Null<PrintingStock> = null;
   final newStock:Null<Void->PrintingStock>;
   final stockObject:Null<String>;
   var stockShownAt = Math.NEGATIVE_INFINITY;
@@ -141,20 +141,20 @@ class PrintProgramPlayer extends ToolpathPlayer {
 	 * metres, and the time of it. Where the controller's view of the nozzle lags the physical one by the device's reporting
 	 * latency (a speed times the interval), the stretch is time-aligned: all of it is physics.
 	 */
-  public var nozzleDeviation(default, null):Float = 0.0;
-  public var nozzleDeviationAt(default, null):Float = 0.0;
+  public private(set) var nozzleDeviation:Float = 0.0;
+  public private(set) var nozzleDeviationAt:Float = 0.0;
   /** The G-code line under way when the largest stretch happened, and the stretch of each spring coupling then (metres). */
-  public var nozzleDeviationLine(default, null):Int = 0;
-  public var nozzleDeviationDetail(default, null):String = "";
+  public private(set) var nozzleDeviationLine:Int = 0;
+  public private(set) var nozzleDeviationDetail:String = "";
   /** What the program says of each G-code line: the layer height in force and the feature printed. */
   final printGeometry:PrintProgramGeometry;
   var lastHeight = 0.0;
   /** Wall-clock seconds spent laying and meshing the printed material, for profiling. */
-  public var depositSeconds(default, null):Float = 0.0;
-  public var meshingSeconds(default, null):Float = 0.0;
+  public private(set) var depositSeconds:Float = 0.0;
+  public private(set) var meshingSeconds:Float = 0.0;
   /** The layer the machine is printing (1 for the first, 0 before it), and the layers in the job. */
-  public var layer(default, null):Int = 0;
-  public var layerCount(default, null):Int = 0;
+  public private(set) var layer:Int = 0;
+  public private(set) var layerCount:Int = 0;
 
   public function new(job:SceneArtifactPrinting,
       robot:AssemblyRobot,

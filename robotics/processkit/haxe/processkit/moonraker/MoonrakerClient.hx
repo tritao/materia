@@ -45,14 +45,14 @@ class MoonrakerClient implements std.Disposable {
   public final host:String;
   public final port:Int;
   public final timeout:Float;
-  public var fault(default, null):Null<String> = null;
-  public var faultError(default, null):Null<MoonrakerError> = null;
+  public private(set) var fault:Null<String> = null;
+  public private(set) var faultError:Null<MoonrakerError> = null;
   final queue:Array<Pending> = [];
   var pending:Null<Pending> = null;
   var deadline = 0.0;
   var closed = false;
   /** Application body bytes submitted (wire headers are owned by the HTTP backend). */
-  public var sentBytes(default, null) = 0;
+  public private(set) var sentBytes = 0;
 
   public static function tryCreate(host:String, port:Int, events:EventPump, timeout:Float = 2.0,
       secure:Bool = false):std.Result<MoonrakerClient, MoonrakerError> {

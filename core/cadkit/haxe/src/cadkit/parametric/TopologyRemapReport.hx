@@ -4,16 +4,16 @@ import cadkit.parametric.TopologyResolution.ResolutionMethod;
 
 /** Aggregate topology-reference outcomes from one document recompute. */
 class TopologyRemapReport {
-  public var remapped(default, null):Int;
-  public var deleted(default, null):Int;
-  public var unresolved(default, null):Int;
-  public var ambiguous(default, null):Int;
+  public private(set) var remapped:Int;
+  public private(set) var deleted:Int;
+  public private(set) var unresolved:Int;
+  public private(set) var ambiguous:Int;
   /** How the found ones were found (plans/TOPOLOGICAL_NAMING.md): by name, as a relative, unchanged, by geometry, by selection. */
-  public var byName(default, null):Int;
-  public var byRelative(default, null):Int;
-  public var byIdentity(default, null):Int;
-  public var byGeometry(default, null):Int;
-  public var bySelection(default, null):Int;
+  public private(set) var byName:Int;
+  public private(set) var byRelative:Int;
+  public private(set) var byIdentity:Int;
+  public private(set) var byGeometry:Int;
+  public private(set) var bySelection:Int;
 
   public function new() {
     remapped = 0;

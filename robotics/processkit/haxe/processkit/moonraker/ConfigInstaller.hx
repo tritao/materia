@@ -7,9 +7,9 @@ package processkit.moonraker;
  * set when `done`.
  */
 class ConfigInstaller {
-  public var done(default, null) = false;
+  public private(set) var done = false;
   /** What differs between the file and the running configuration, or why Klippy did not come back; empty when they agree. */
-  public var mismatches(default, null):Array<String> = [];
+  public private(set) var mismatches:Array<String> = [];
   /** Seconds between asks after the restart, and how long Klippy has to be ready again. */
   public final interval:Float;
   public final readyTimeout:Float;

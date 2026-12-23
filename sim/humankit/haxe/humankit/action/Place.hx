@@ -16,11 +16,11 @@ class Place extends HumanActionBase {
   public final hands:Array<HumanLimb>;
   public final ramp:Float;
   /** False once the part should be released by the simulation layer. */
-  public var grip(default, null):Bool = true;
+  public private(set) var grip:Bool = true;
   /** True after the hands have reached the placing point. */
-  public var atTarget(default, null):Bool = false;
+  public private(set) var atTarget:Bool = false;
   /** Distance from the placed point to target when the hands opened, in metres. */
-  public var placementError(default, null):Float = 0.0;
+  public private(set) var placementError:Float = 0.0;
   var stage:Int = 0;
   var elapsed:Float = 0.0;
   var stableTime:Float = 0.0;

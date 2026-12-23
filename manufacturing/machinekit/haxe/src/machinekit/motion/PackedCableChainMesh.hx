@@ -7,11 +7,11 @@ import std.bytes.Bytes;
 /** Hollow runs and 32-section bend matching CableChain.geometryAt. No CAD calls;
  * vertex/normal storage is retained and index storage changes only at topology boundaries. */
 class PackedCableChainMesh {
-  public var positions(default, null) = Bytes.alloc(1120 * 12);
-  public var normals(default, null) = Bytes.alloc(1120 * 12);
-  public var indices(default, null) = Bytes.alloc(0);
-  public var vertexCount(default, null) = 0;
-  public var indexCount(default, null) = 0;
+  public private(set) var positions = Bytes.alloc(1120 * 12);
+  public private(set) var normals = Bytes.alloc(1120 * 12);
+  public private(set) var indices = Bytes.alloc(0);
+  public private(set) var vertexCount = 0;
+  public private(set) var indexCount = 0;
   public final minimum = [0.0, 0.0, 0.0];
   public final maximum = [0.0, 0.0, 0.0];
   final rings:Array<Float> = [for (_ in 0...35 * 24) 0.0];

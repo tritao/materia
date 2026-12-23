@@ -4,7 +4,7 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 
 /** Shared capture validity. The consumer supplies an opaque generation key and owns publication. */
 class GizmoPointerCapture {
-  public var pointer(default, null):Null<Int>;
+  public private(set) var pointer:Null<Int>;
   var generation:Null<String>;
   var width:Float = 0;
   var height:Float = 0;

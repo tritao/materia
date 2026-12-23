@@ -163,7 +163,7 @@ private typedef NearestBoundary = {
 }
 
 private class RulednessBudget {
-  public var used(default, null):Int = 0;
+  public private(set) var used:Int = 0;
   final limit:Int;
 
   public function new(limit:Int) this.limit = limit;

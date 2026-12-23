@@ -91,9 +91,9 @@ class RobotRuntimeSensorBlueprint {
   public static function isNativeKind(kind:String):Bool return kind == "joint_encoder" || kind == "imu" || kind
     == "lidar" || kind == "joint_switch" || kind == "at_speed" || kind == "presence" || kind == "brake_released";
 
-  public var external(get, never):Bool;
-
-  function get_external():Bool return isExternalKind(kind);
+  public var external:Bool {
+    get return isExternalKind(kind);
+  }
 
   public function nativeValue():rk_sensor_config {
     var value = new rk_sensor_config();

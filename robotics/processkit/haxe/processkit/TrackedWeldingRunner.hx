@@ -59,12 +59,12 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner implements std
   public final motion:ManipulatorMotion;
   public final tracking:WeldTrackingMotion;
   public var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
-  public var current(default, null):Null<ProcessRun> = null;
-  public var distance(default, null):Float = 0.0;
-  public var planningSeconds(default, null):Float = 0.0;
-  public var planningIkSolves(default, null):Int = 0;
-  public var runCount(default, null):Int = 0;
-  public var runIndex(default, null):Int = 0;
+  public private(set) var current:Null<ProcessRun> = null;
+  public private(set) var distance:Float = 0.0;
+  public private(set) var planningSeconds:Float = 0.0;
+  public private(set) var planningIkSolves:Int = 0;
+  public private(set) var runCount:Int = 0;
+  public private(set) var runIndex:Int = 0;
   final group:Manipulator;
   final checked:processkit.WeldingPlanRunner.WeldPlanning;
   final clearance:Null<ClearanceWorld>;

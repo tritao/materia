@@ -46,7 +46,7 @@ typedef CastingMoldAssessment = {
   }
 
   /** Application-owned exact kernel. A pure box-only process leaves it unset. */
-  public static var geometry(default, null):Null<CastingMoldKernel>;
+  public static private(set) var geometry:Null<CastingMoldKernel>;
 
   public static function setGeometry(kernel:Null<CastingMoldKernel>):Void geometry = kernel;
 

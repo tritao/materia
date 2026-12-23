@@ -2,9 +2,9 @@ package archkit;
 
 /** One gesture in world coordinates. Hold the first dominant axis until Shift is released. */
 class DraftVector {
-  public var axis(default, null) = "";
-  public var x(default, null) = 0.0;
-  public var y(default, null) = 0.0;
+  public private(set) var axis = "";
+  public private(set) var x = 0.0;
+  public private(set) var y = 0.0;
 
   public function new() {}
 

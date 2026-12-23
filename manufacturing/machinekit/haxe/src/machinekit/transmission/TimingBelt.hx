@@ -70,10 +70,10 @@ class BeltStrand {
 
 /** A point on the belt's pitch line in its plane, and the direction the belt travels through it. */
 class BeltPoint {
-  public var x(default, null):Float;
-  public var y(default, null):Float;
-  public var dx(default, null):Float;
-  public var dy(default, null):Float;
+  public private(set) var x:Float;
+  public private(set) var y:Float;
+  public private(set) var dx:Float;
+  public private(set) var dy:Float;
 
   public function new(x:Float, y:Float, dx:Float, dy:Float) {
     this.x = x;

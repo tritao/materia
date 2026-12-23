@@ -36,9 +36,9 @@ private typedef Contact = {a:Region, b:Region, length:Float}
 /** A derived bounded face. Never assigns a room identity or creates a slab. */
 class Enclosure {
   public final parts:Array<Strip> = [];
-  public var labelPart(default, null):Strip;
-  public var areaM2(default, null):Float = 0;
-  public var perimeterM(default, null):Float = 0;
+  public private(set) var labelPart:Strip;
+  public private(set) var areaM2:Float = 0;
+  public private(set) var perimeterM:Float = 0;
 
   function new(first:Strip) labelPart = first;
 

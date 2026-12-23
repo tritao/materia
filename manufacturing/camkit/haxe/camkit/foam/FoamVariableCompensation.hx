@@ -60,7 +60,7 @@ private class VariableCompensationBuilder {
   final maxCalculations:Int;
   final featureRadiiA:Array<Float>;
   final featureRadiiB:Array<Float>;
-  public var used(default, null):Int = 0;
+  public private(set) var used:Int = 0;
 
   public function new(nominal:RuledCurves, trace:FoamKerfTrace, tolerance:Float, maxSegments:Int, maxCalculations:Int) {
     this.nominal = nominal;

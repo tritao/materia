@@ -55,9 +55,9 @@ internal class MissionFastening {
   public final results:Array<TighteningResult> = [];
   public final runs:Array<FasteningRunReport> = [];
   /** The arm that works the screwdriver, with its spindle where it last stood; null when the mission needs none. */
-  public var screwArm(default, null):Null<Manipulator>;
+  public private(set) var screwArm:Null<Manipulator>;
   /** The runner of the attempt running now, or of the last one. */
-  public var screwing(default, null):Null<ScrewdrivingRunner> = null;
+  public private(set) var screwing:Null<ScrewdrivingRunner> = null;
   var screwRun:Null<FasteningExecution> = null;
   var recordedScrewRun:Null<FasteningExecution> = null;
   var recordedScrew:Null<ScrewdrivingRunner> = null;

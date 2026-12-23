@@ -6,8 +6,8 @@ package cadkit.sketch;
 	Owned by one solve; callers consume the rows before writing again.
 */
 class SketchRowWriter {
-  public var rows(default, null):Array<SketchSparseRow> = [];
-  public var rowCount(default, null):Int = 0;
+  public private(set) var rows:Array<SketchSparseRow> = [];
+  public private(set) var rowCount:Int = 0;
   var storage:Array<SketchSparseRow> = [];
   var base:Int = 0;
   var scale:Float = 1;

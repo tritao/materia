@@ -23,7 +23,7 @@ class HumanBody {
 	 */
   public final palmReach:Float;
   /** True between a completed pick and its matching place. */
-  public var grip(default, null):Bool = false;
+  public private(set) var grip:Bool = false;
 
   /** The four limbs, indexed by HumanLimb. */
   final limbs:Array<LimbControl>;

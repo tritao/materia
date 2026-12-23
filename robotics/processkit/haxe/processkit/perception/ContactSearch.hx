@@ -20,9 +20,9 @@ class ContactSearch {
   public final contactOffset:Float;
   /** Maximum measured contact travel past the nominal endpoint while fresh feedback is stopping the servo. */
   public final maximumOvershoot:Float;
-  public var contact(default, null):Null<Vec3> = null;
-  public var measurement(default, null):Null<ContactMeasurement> = null;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var contact:Null<Vec3> = null;
+  public private(set) var measurement:Null<ContactMeasurement> = null;
+  public private(set) var failure:Null<String> = null;
   final sensorKind:String;
   final coordinateFrame:String;
   final calibratedError:Float;

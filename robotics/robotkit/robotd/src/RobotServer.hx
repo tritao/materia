@@ -47,7 +47,7 @@ class RobotServer implements std.Disposable {
   final authorization:robotkit.auth.RobotAuthorization;
   final principals:Map<Int, robotkit.auth.AuthPrincipal> = [];
   final deploymentSequences:Map<Int, Int64> = [];
-  public var nextDeployment(default, null):Null<String> = null;
+  public private(set) var nextDeployment:Null<String> = null;
   final listenAddress:String;
   final robotId:Int;
   var subscription:Null<EventSubscription> = null;

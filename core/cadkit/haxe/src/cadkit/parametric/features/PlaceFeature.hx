@@ -23,9 +23,15 @@ import cadkit.parametric.ReferencePlaneElement;
  */
 class PlaceFeature extends Feature {
   public final source:Feature;
-  public var x(get, never):Parameter;
-  public var y(get, never):Parameter;
-  public var z(get, never):Parameter;
+  public var x:Parameter {
+    get return parameter("place.x");
+  }
+  public var y:Parameter {
+    get return parameter("place.y");
+  }
+  public var z:Parameter {
+    get return parameter("place.z");
+  }
   public final xDirection:Vector;
   public final normal:Vector;
   public final datum:Null<ElementReference>;
@@ -41,10 +47,6 @@ class PlaceFeature extends Feature {
     new Parameter(this, "place.y", frame.origin.y, -1e300, false, 1e300, ParameterKind.Length);
     new Parameter(this, "place.z", frame.origin.z, -1e300, false, 1e300, ParameterKind.Length);
   }
-
-  function get_x():Parameter return parameter("place.x");
-  function get_y():Parameter return parameter("place.y");
-  function get_z():Parameter return parameter("place.z");
 
   /** `source` moved by (`x`, `y`, `z`) without turning. */
   public static function offset(source:Feature, x:Float, y:Float, z:Float):PlaceFeature

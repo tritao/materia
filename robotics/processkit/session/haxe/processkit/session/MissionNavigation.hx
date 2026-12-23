@@ -37,7 +37,7 @@ internal class MissionNavigation {
   /** The software guard that slows and stops the base for what the lidar sees, when the robot has a lidar. */
   public final guard:Null<MotionGuard>;
   /** What the lidar found beyond the map in its latest scan, in the map frame. */
-  public var sensed(default, null):PerceptionSnapshot = new PerceptionSnapshot();
+  public private(set) var sensed:PerceptionSnapshot = new PerceptionSnapshot();
   public final navigator:Null<Navigator>;
   /** The lidar's perception, in the map frame, and the sensor it reads. */
   final scanning:Null<FrameAwarePerception>;

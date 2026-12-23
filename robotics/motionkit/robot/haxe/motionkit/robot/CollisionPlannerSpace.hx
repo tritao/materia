@@ -64,7 +64,7 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   final stateScratch:kinematicskit.KinematicState;
   final modelPoses:Array<Float> = [];
   /** Halvings run for the edges checked so far (diagnostics). */
-  public var queries(default, null):Int = 0;
+  public private(set) var queries:Int = 0;
 
   public function new(description:CollisionDescription,
       build:CollisionBuild,
@@ -153,8 +153,8 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   }
 
   /** Complete-model state at a rejected interval, for local geometry refinement. */
-  public var blockedState(default, null):Null<Array<Float>>;
-  public var lastViolation(default, null):Null<collisionkit.CollisionViolation>;
+  public private(set) var blockedState:Null<Array<Float>>;
+  public private(set) var lastViolation:Null<collisionkit.CollisionViolation>;
 
   public function edgesClear(edges:Array<Float>, count:Int):Array<Bool> {
     blockedState = null;

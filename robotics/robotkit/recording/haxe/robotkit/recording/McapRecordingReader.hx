@@ -10,7 +10,7 @@ class McapRecordingReader implements std.Disposable {
   final owner:Ownedrk_recording_reader_handle;
   public final channels:RecordingChannels;
   public final strict:Bool;
-  public var skippedUnknown(default, null):Int = 0;
+  public private(set) var skippedUnknown:Int = 0;
   var previous:Int64 = Int64.ofInt(0);
   var hasPrevious:Bool = false;
   var closed:Bool = false;

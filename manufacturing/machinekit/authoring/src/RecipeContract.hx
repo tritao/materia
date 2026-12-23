@@ -35,10 +35,12 @@ class RecipeContract {
 
   /** Single-recipe accessors for existing callers. A mixed document must
       select its recipe by block kind or persistent member ID. */
-  public var recipe(get, never):ComponentType;
-  public var contract(get, never):ComponentContract;
-  function get_recipe():ComponentType return single().recipe;
-  function get_contract():ComponentContract return single().contract;
+  public var recipe:ComponentType {
+    get return single().recipe;
+  }
+  public var contract:ComponentContract {
+    get return single().contract;
+  }
 
   function single():RecipeFamily {
     if (mixed) throw new Exception("Select a recipe family for an assembly");

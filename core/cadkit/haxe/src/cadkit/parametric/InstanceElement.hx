@@ -4,7 +4,7 @@ import cadkit.parametric.DefinitionInput;
 import std.json.JsonValue;
 
 class InstanceElement extends Element {
-  public var definitionId(default, null):DefinitionId;
+  public private(set) var definitionId:DefinitionId;
 
   private var overrides:Map<String, JsonValue>;
 

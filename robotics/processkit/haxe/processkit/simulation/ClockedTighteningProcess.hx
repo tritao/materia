@@ -13,7 +13,7 @@ import robotkit.tool.ScrewdriverContract;
 class ClockedTighteningProcess implements ScrewdriverOutputs implements ScrewdriverFeedback {
   public final model:TighteningModel;
   public final slot:Int;
-  public var elapsedSeconds(default, null) = 0.0;
+  public private(set) var elapsedSeconds = 0.0;
   final geometry:TighteningInput;
   final attach:Void->Void;
   var driving = false;

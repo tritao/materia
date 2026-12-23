@@ -8,7 +8,7 @@ import framingkit.SteelPreset;
 
 /** Snapshot of the Casa Pátio assembly specification. No live plan references. */
 class HousingMeasures {
-  public var panels(default, null):Null<RoofPanelLayout>;
+  public private(set) var panels:Null<RoofPanelLayout>;
   final values:Map<String, Float> = [];
   public final keys:Array<String> = [];
   public function get(key:String):Float return values.get(key) ?? 0.0;

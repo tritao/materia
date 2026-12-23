@@ -37,7 +37,7 @@ class VelocityReference {
   var lastSequence:Int = 0;
   var lastSampleNs:Null<Int64> = null;
   /** Whether the last accepted command's deadline has passed. */
-  public var expired(default, null):Bool = true;
+  public private(set) var expired:Bool = true;
 
   /**
    * `limit` and `acceleration` are per axis (forward, lateral, yaw): the

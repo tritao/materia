@@ -10,12 +10,12 @@ class PosePath implements MotionPath {
   public final primitives:Array<PosePrimitive>;
   public final events:Array<PathEvent>;
   /** Original geometry for paths that replace corners with tolerance blends. */
-  public var authoredGeometry(default, null):Null<GeometricPath> = null;
-  public var blendTolerance(default, null):Float = 0.0;
+  public private(set) var authoredGeometry:Null<GeometricPath> = null;
+  public private(set) var blendTolerance:Float = 0.0;
   /** Proven deviation of the rounded geometry itself; null when the author supplies no bound. */
-  public var geometryDeviationBound(default, null):Null<Float> = null;
+  public private(set) var geometryDeviationBound:Null<Float> = null;
   /** A joint driven by distance along the path (an extruder), if any. */
-  public var drive(default, null):Null<DistanceDrive> = null;
+  public private(set) var drive:Null<DistanceDrive> = null;
   /** Primitive boundaries that must be reached at rest, even with matching tangents. */
   var restBoundaries:Array<Int> = [];
   final totalLength:Float;

@@ -68,8 +68,8 @@ class PrintingStock implements std.Disposable {
   /** Volume fed and not laid, in cubic metres: negative when beads have laid more than they were fed. */
   var shortfall = 0.0;
   /** Volume laid so far, in cubic metres, and the beads it was laid in. */
-  public var deposited(default, null):Float = 0.0;
-  public var beads(default, null):Int = 0;
+  public private(set) var deposited:Float = 0.0;
+  public private(set) var beads:Int = 0;
 
   /**
 	 * `minimum` and `maximum` bound what can be laid in the part's frame and `center` is the part's preview centre,

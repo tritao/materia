@@ -24,7 +24,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
   final manipulator:Manipulator;
   final contactPairs:Array<collisionkit.CollisionPair> = [];
   final contactNames:Array<String> = [];
-  public var lastEdgeReason(default, null):Null<String> = null;
+  public private(set) var lastEdgeReason:Null<String> = null;
   final continuous:CollisionPlannerSpace;
   final space:CachedPlannerSpace;
   public final buildSeconds:Float;

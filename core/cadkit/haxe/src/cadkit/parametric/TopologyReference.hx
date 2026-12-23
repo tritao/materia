@@ -19,7 +19,7 @@ import std.collections.ReadonlyArray;
 class TopologyReference implements std.Disposable {
   public final feature:Feature;
   public final kind:CadKit.ShapeKind;
-  public var state(default, null):ReferenceState;
+  public private(set) var state:ReferenceState;
 
   private final remapFeature:Feature;
   /** Explicit geometric intent used only when identity/history cannot resolve the topology. */

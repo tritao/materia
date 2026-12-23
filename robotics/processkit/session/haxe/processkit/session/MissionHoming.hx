@@ -13,11 +13,11 @@ import robotkit.simulation.Simulation;
  */
 internal class MissionHoming {
   /** The motion system that homes the robot's switched joints, or null when it has none. */
-  public var system(default, null):Null<MotionSystem> = null;
+  public private(set) var system:Null<MotionSystem> = null;
   /** Homing was commanded, which waits for every home switch to report. */
-  public var started(default, null):Bool = false;
+  public private(set) var started:Bool = false;
   /** Every home axis is referenced, or the robot has none. */
-  public var complete(default, null):Bool = false;
+  public private(set) var complete:Bool = false;
   final robot:AssemblyRobot;
   final simulation:Simulation;
   final robotIndex:Int;

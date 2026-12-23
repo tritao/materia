@@ -120,9 +120,9 @@ class TendingElectricSimCell implements std.Disposable {
   final registeredStarts:Map<String, Bool> = [];
   public final releasedStockReturnChecks:Array<TendingReturnProof> = [];
   final stoppedSearches:Map<String, TendingLocatingCorridor> = [];
-  public var routeObservation(default, null):Null<TendingRouteObservation> = null;
-  public var running(default, null) = false;
-  public var plcAlarm(default, null) = 0;
+  public private(set) var routeObservation:Null<TendingRouteObservation> = null;
+  public private(set) var running = false;
+  public private(set) var plcAlarm = 0;
   var request = 0;
   var completePulse = false;
   var lastOutput:Null<cnckit.controller.RobotInterfaceOutputs> = null;

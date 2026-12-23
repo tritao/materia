@@ -39,9 +39,9 @@ internal typedef RegisteredWorkEvidence = {
  */
 internal class MissionRegistration {
   /** Accepted pose, remaining bounds and source observations retained across dock excursions. */
-  public var work(default, null) = new Map<String, RegisteredWorkEvidence>();
+  public private(set) var work = new Map<String, RegisteredWorkEvidence>();
   /** What the last probe was planned clear of, when a mission without a welding torch probes. */
-  public var clearance(default, null):Null<CollisionClearance> = null;
+  public private(set) var clearance:Null<CollisionClearance> = null;
   var joints:Array<Int> = [];
   final newRegistration:Null<SceneContactWork->processkit.ContactRegistrationRunner>;
   final mission:SceneArtifactMission;

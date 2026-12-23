@@ -26,9 +26,16 @@ class DifferentialDrivePlant {
    * Planar base pose after the latest step or teleport: position on the floor
    * and heading (unwrapped). The base keeps its authored roll and pitch.
    */
-  public var pose(get, never):Pose2;
+  public var pose:Pose2 {
+    get {
+      var state = simulation.differentialDriveState(robotIndex);
+      return new Pose2(state.x, state.y, state.yaw);
+    }
+  }
   /** Base height, preserved while the plant drives the planar pose. */
-  public var baseHeight(get, never):Float;
+  public var baseHeight:Float {
+    get return simulation.differentialDriveState(robotIndex).height;
+  }
 
   public function new(harness:SimulationHarness, robotIndex:Int, base:MobileBase, ?initialPose:Pose2) {
     if (harness == null || robotIndex < 0
@@ -71,11 +78,4 @@ class DifferentialDrivePlant {
     var state = simulation.differentialDriveState(robotIndex);
     return {left: state.leftWheelRate, right: state.rightWheelRate};
   }
-
-  function get_pose():Pose2 {
-    var state = simulation.differentialDriveState(robotIndex);
-    return new Pose2(state.x, state.y, state.yaw);
-  }
-
-  function get_baseHeight():Float return simulation.differentialDriveState(robotIndex).height;
 }

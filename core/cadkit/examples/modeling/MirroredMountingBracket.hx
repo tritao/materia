@@ -11,11 +11,11 @@ import cadkit.parametric.recording.DocumentBuilder;
 /** Half-bracket workflow with fused body symmetry and mirrored counterbore tools. */
 class MirroredMountingBracket {
   public final document:Document;
-  public var half(default, null):BlockFeature;
-  public var body(default, null):MirrorFeature;
-  public var counterbore(default, null):HoleFeature;
-  public var counterbores(default, null):MirrorFeature;
-  public var finish(default, null):BooleanFeature;
+  public private(set) var half:BlockFeature;
+  public private(set) var body:MirrorFeature;
+  public private(set) var counterbore:HoleFeature;
+  public private(set) var counterbores:MirrorFeature;
+  public private(set) var finish:BooleanFeature;
 
   public function new() {
     var built = build();

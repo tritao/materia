@@ -415,12 +415,14 @@ class AssemblyRecipe {
 class AssemblyRun {
   public static inline final REPORT_VERSION:Int = 6;
   /** A detached view; editing it cannot change this execution's acceptance rules. */
-  public var recipe(get, never):AssemblyRecipe;
+  public var recipe:AssemblyRecipe {
+    get return AssemblyRecipe.decode(boundRecipe.encode());
+  }
   final boundRecipe:AssemblyRecipe;
   public final recipeSha256:String;
   public final mode:String;
   /** Rework invalidates in-flight captures as well as recorded completions. */
-  public var generation(default, null):Int = 0;
+  public private(set) var generation:Int = 0;
   final records:Map<String, Array<AssemblyEvidence>> = [];
 
   public function new(recipe:AssemblyRecipe, mode:String) {
@@ -433,8 +435,6 @@ class AssemblyRun {
     recipeSha256 = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(boundRecipe.encode())).toHex();
     this.mode = mode;
   }
-
-  function get_recipe():AssemblyRecipe return AssemblyRecipe.decode(boundRecipe.encode());
 
   public function ready():Array<AssemblyOperation> return [for (op in recipe.data.operations)
     if (!records.exists(op.id) && prerequisitesMet(op)) op];

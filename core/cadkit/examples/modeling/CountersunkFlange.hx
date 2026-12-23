@@ -11,10 +11,10 @@ import cadkit.parametric.recording.DocumentBuilder;
 /** Resizable flange with a face-attached polar pattern of through countersunk holes. */
 class CountersunkFlange {
   public final document:Document;
-  public var flange(default, null):CylinderAlongFeature;
-  public var hole(default, null):HoleFeature;
-  public var holes(default, null):PolarPatternFeature;
-  public var finish(default, null):BooleanFeature;
+  public private(set) var flange:CylinderAlongFeature;
+  public private(set) var hole:HoleFeature;
+  public private(set) var holes:PolarPatternFeature;
+  public private(set) var finish:BooleanFeature;
 
   public function new() {
     var built = build();

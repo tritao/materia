@@ -20,7 +20,9 @@ class DriveWheel extends MachineComponent {
   public final boreDiameter:Float;
   public final hubDiameter:Float;
   public final hubLength:Float;
-  public var radius(get, never):Float;
+  public var radius:Float {
+    get return diameter / 2;
+  }
 
   /** Depth of the dish in the outer face, and the tread ring it leaves round it. */
   static inline var DISH_DEPTH:Float = 3;
@@ -47,8 +49,6 @@ class DriveWheel extends MachineComponent {
     addConnector("bore", Shaft, AssemblyFrames.axial(0, 0, 0));
     addConnector("centre", Axis, AssemblyFrames.axial(0, 0, hubLength + width / 2));
   }
-
-  function get_radius():Float return diameter / 2;
 
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

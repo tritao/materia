@@ -121,13 +121,15 @@ class Plan {
 
   public final building:Building;
   public final binding:Binding<BuildingInput>;
-  public var levels(get, never):Array<Storey>;
-  public var id(get, never):String;
-  public var label(get, never):String;
-
-  function get_levels():Array<Storey> return building.storeys;
-  function get_id():String return building.id;
-  function get_label():String return building.label;
+  public var levels:Array<Storey> {
+    get return building.storeys;
+  }
+  public var id:String {
+    get return building.id;
+  }
+  public var label:String {
+    get return building.label;
+  }
 
   function new(building:Building, binding:Binding<BuildingInput>) {
     this.building = building;

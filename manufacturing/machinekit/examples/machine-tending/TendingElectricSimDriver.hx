@@ -47,7 +47,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     grip:SimulatedElectricGripper,
     mass:robotkit.tool.MassProperties
   }> = [];
-  public var retentionFault(default, null):Null<TendingRetentionFault> = null;
+  public private(set) var retentionFault:Null<TendingRetentionFault> = null;
   public function carrying(side:String):Bool return payloads.exists(side);
   public function carriedObjects():Array<nativekit.sim.SimObject> return [for (payload in payloads) payload.object];
   public function carriedGrasps():Array<{side:String, object:nativekit.sim.SimObject}> {
@@ -105,7 +105,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     // Separation supervision observes the robot and its carried payloads.
     observeTargetSupport = edge.kind == "guardedJointEdge" && !edge.separating;
   }
-  public var stopped(default, null) = false;
+  public private(set) var stopped = false;
   public function new(harness:SimulationHarness,
       runtime:RobotRuntime,
       scene:TendingElectricSimScene,

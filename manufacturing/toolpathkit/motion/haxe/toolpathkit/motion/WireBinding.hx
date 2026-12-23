@@ -14,9 +14,9 @@ import toolpathkit.setup.WireSet;
 class WireBinding {
   public final kinematics:RuledKinematics;
   public final axisIds:Array<String>;
-  public var lower(default, null):Null<Array<Float>> = null;
-  public var upper(default, null):Null<Array<Float>> = null;
-  public var process(default, null):Null<WireProcessSettings> = null;
+  public private(set) var lower:Null<Array<Float>> = null;
+  public private(set) var upper:Null<Array<Float>> = null;
+  public private(set) var process:Null<WireProcessSettings> = null;
 
   public function setProcess(value:WireProcessSettings):Void {
     if (value == null) throw "Wire process envelope is required";

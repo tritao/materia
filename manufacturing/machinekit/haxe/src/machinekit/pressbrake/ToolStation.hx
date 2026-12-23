@@ -8,9 +8,15 @@ class ToolStation {
   public final punches:ToolRow;
   public final dies:ToolRow;
   public final offset:Float;
-  public var length(get, never):Float;
-  public var span(get, never):Float;
-  public var end(get, never):Float;
+  public var length:Float {
+    get return punches.length;
+  }
+  public var span:Float {
+    get return Math.max(punches.span, dies.span);
+  }
+  public var end:Float {
+    get return offset + span;
+  }
 
   public function new(id:String, punches:ToolRow, dies:ToolRow, offset:Float) {
     if (id == null
@@ -26,9 +32,6 @@ class ToolStation {
   }
 
   /** Punch material length; die material length remains available from the die row. */
-  function get_length():Float return punches.length;
-  function get_span():Float return Math.max(punches.span, dies.span);
-  function get_end():Float return offset + span;
 
   /** Derive contact dimensions from the installed parts whenever a process is rebuilt. */
   public function processTooling():ProcessTooling {

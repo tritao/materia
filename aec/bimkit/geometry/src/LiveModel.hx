@@ -25,7 +25,7 @@ private class SnapshotChange implements DocumentChange {
 /** A session owns its BIM document and retains the building snapshot on its undo stack. */
 class LiveModel {
   public final model:BimDocument;
-  public var building(default, null):Building;
+  public private(set) var building:Building;
 
   // Invalidate on history replay. CadKit restores individual elements in reverse order.
   var solids = new SolidChecks();

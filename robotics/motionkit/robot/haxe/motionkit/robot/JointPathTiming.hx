@@ -13,8 +13,8 @@ class JointPathTiming {
   var lowerTimes:Map<String, Float> = [];
   var edgeTimeCount = 0;
   var lowerTimeCount = 0;
-  public var durationCacheHits(default, null):Int = 0;
-  public var lowerBoundCacheHits(default, null):Int = 0;
+  public private(set) var durationCacheHits:Int = 0;
+  public private(set) var lowerBoundCacheHits:Int = 0;
 
   public function new(rates:Array<JointMotionRates>) {
     if (rates == null || rates.length == 0) throw "Joint path timing needs joint rates";

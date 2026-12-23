@@ -14,7 +14,7 @@ class OpeningMarks {
   public final labels = new Map<String, String>();
   final numbers = new Map<String, Int>();
   final data = new Map<String, Annotation>();
-  public var problem(default, null):String = "";
+  public private(set) var problem:String = "";
 
   static function label(prefix:String, n:Int):String return prefix + (n < 10 ? "0" : "") + n;
 

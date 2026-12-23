@@ -39,9 +39,9 @@ class ProgramPlanner implements std.Disposable {
   /** What is planned so far; frame thread only. */
   public final blocks:ProgramBlocks = new ProgramBlocks();
   /** Why planning stopped, if it failed. */
-  public var failure(default, null):Null<String> = null;
+  public private(set) var failure:Null<String> = null;
   /** The next unused plan id: one past the last plan delivered. */
-  public var nextPlanId(default, null):Int64;
+  public private(set) var nextPlanId:Int64;
   final lookaheadSeconds:Float;
   final condition = new Condition();
   // Shared with the worker, under `condition`.

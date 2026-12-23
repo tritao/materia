@@ -16,10 +16,18 @@ class LinearPatternFeature extends Feature {
   public final source:Feature;
   public final direction:Vector;
   public final secondDirection:Null<Vector>;
-  public var count(get, never):Parameter;
-  public var spacing(get, never):Parameter;
-  public var secondCount(get, never):Parameter;
-  public var secondSpacing(get, never):Parameter;
+  public var count:Parameter {
+    get return parameter("linear.count");
+  }
+  public var spacing:Parameter {
+    get return parameter("linear.spacing");
+  }
+  public var secondCount:Parameter {
+    get return parameter("linear.secondCount");
+  }
+  public var secondSpacing:Parameter {
+    get return parameter("linear.secondSpacing");
+  }
 
   public function new(source:Feature,
       countValue:Float,
@@ -48,11 +56,6 @@ class LinearPatternFeature extends Feature {
       1e300,
       ParameterKind.Length);
   }
-
-  function get_count():Parameter return parameter("linear.count");
-  function get_spacing():Parameter return parameter("linear.spacing");
-  function get_secondCount():Parameter return parameter("linear.secondCount");
-  function get_secondSpacing():Parameter return parameter("linear.secondSpacing");
 
   override public function serializationType():String {
     return "linear-pattern";

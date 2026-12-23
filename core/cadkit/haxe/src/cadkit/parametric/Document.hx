@@ -54,14 +54,14 @@ import std.json.JsonValue;
   private final relationships:DocumentIndex<Relationship>;
   private var issuedRelationshipIds:Map<String, Bool>;
 
-  public var definitionEvaluationCount(default, null):Int;
-  public var implicitOutputEnabled(default, null):Bool;
-  public var recomputeAttemptCount(default, null):Int;
-  public var lastRecomputeSeconds(default, null):Float;
-  public var lastRecomputeFeatureCount(default, null):Int;
-  public var lastSketchSolveSeconds(default, null):Float;
-  public var lastSketchSolveCount(default, null):Int;
-  public var lastSketchProfileSeconds(default, null):Float;
+  public private(set) var definitionEvaluationCount:Int;
+  public private(set) var implicitOutputEnabled:Bool;
+  public private(set) var recomputeAttemptCount:Int;
+  public private(set) var lastRecomputeSeconds:Float;
+  public private(set) var lastRecomputeFeatureCount:Int;
+  public private(set) var lastSketchSolveSeconds:Float;
+  public private(set) var lastSketchSolveCount:Int;
+  public private(set) var lastSketchProfileSeconds:Float;
 
   private var updatingNamedParameter:Bool;
   private var selectedOutput:Null<Feature>;
@@ -77,7 +77,7 @@ import std.json.JsonValue;
   private final closeHooks:Array<Void->Void>;
   private var nextHookId:Int;
 
-  public var lastRemapReport(default, null):TopologyRemapReport;
+  public private(set) var lastRemapReport:TopologyRemapReport;
 
   /** Legacy single callback, retained as a compatibility adapter. Prefer hook registration. */
   public var beforeRecompute:Null<Void->Void>;
@@ -98,7 +98,7 @@ import std.json.JsonValue;
    * Session view state, never saved or undone: while it is not -1, features after this index are left out of
    * recompute and the document shows the last active feature at or before it. See `rollTo`.
    */
-  public var rollbackIndex(default, null):Int = -1;
+  public private(set) var rollbackIndex:Int = -1;
 
   public function new(?id:DocumentId, implicitOutputEnabled:Bool = true, lengthUnit:String = "mm") {
     this.id = id == null ? new DocumentId() : id;
@@ -867,7 +867,7 @@ import std.json.JsonValue;
 private class DocumentIndex<T> implements Observable {
   final ordered:Array<T> = [];
   final byId:Map<String, T> = [];
-  public var length(default, null):Int = 0;
+  public private(set) var length:Int = 0;
 
   public function new() {}
 

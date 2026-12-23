@@ -10,7 +10,7 @@ import spatialkit.Vec3;
 
 /** The assertion count and fixtures the CadBridge test groups share. */
 class CadBridgeTestSupport {
-  public static var assertions(default, null) = 0;
+  public static private(set) var assertions = 0;
 
   public static function approx(a:Float, b:Float, tolerance:Float):Bool return Math.abs(a - b) <= tolerance;
 

@@ -42,10 +42,10 @@ typedef PickingScenarioState = {
 class PickingScenario {
   public final station:PickingStation;
   public final orderLines:Array<PickingOrderLine>;
-  public var status(default, null):PickingScenarioStatus = Idle;
-  public var feedback(default, null):String = "Fixture loaded. Start the sample order.";
-  public var currentLineIndex(default, null):Int = 0;
-  public var selectedPositionId(default, null):Null<String> = null;
+  public private(set) var status:PickingScenarioStatus = Idle;
+  public private(set) var feedback:String = "Fixture loaded. Start the sample order.";
+  public private(set) var currentLineIndex:Int = 0;
+  public private(set) var selectedPositionId:Null<String> = null;
   final positions:Map<String, StoragePosition> = new Map();
   final inventory:Map<String, BinContents> = new Map();
   final initialQuantities:Map<String, Int> = new Map();

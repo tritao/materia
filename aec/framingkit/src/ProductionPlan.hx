@@ -55,8 +55,8 @@ class ProductionPiece {
 
 class StockBar {
   public final pieces:Array<ProductionPiece> = [];
-  public var used(default, null):Float;
-  public var length(default, null):Float;
+  public private(set) var used:Float;
+  public private(set) var length:Float;
 
   public function new(limit:Float, trim:Float) {
     length = limit;
@@ -81,12 +81,12 @@ class ProductionBatch {
   public final families:Array<PartFamily> = [];
   public final bars:Array<StockBar> = [];
   public final oversize:Array<ProductionPiece> = [];
-  public var netKg(default, null) = 0.0;
-  public var feedMm(default, null) = 0.0;
-  public var kerfTrimKg(default, null) = 0.0;
-  public var remnantKg(default, null) = 0.0;
-  public var separateKg(default, null) = 0.0;
-  public var coilLossKg(default, null) = 0.0;
+  public private(set) var netKg = 0.0;
+  public private(set) var feedMm = 0.0;
+  public private(set) var kerfTrimKg = 0.0;
+  public private(set) var remnantKg = 0.0;
+  public private(set) var separateKg = 0.0;
+  public private(set) var coilLossKg = 0.0;
 
   public function new(first:PartFamily) {
     stock = first.stock;
@@ -189,13 +189,13 @@ class ProductionPlan {
   public final held:Array<ProductionPiece> = [];
   public final limits:ProductionLimits;
   public final audit:ManufacturingAudit;
-  public var stockHolds(default, null) = 0;
-  public var channelKg(default, null) = 0.0;
-  public var orderedKg(default, null) = 0.0;
-  public var isolatedKg(default, null) = 0.0;
-  public var coilLossKg(default, null) = 0.0;
-  public var trimKg(default, null) = 0.0;
-  public var tailKg(default, null) = 0.0;
+  public private(set) var stockHolds = 0;
+  public private(set) var channelKg = 0.0;
+  public private(set) var orderedKg = 0.0;
+  public private(set) var isolatedKg = 0.0;
+  public private(set) var coilLossKg = 0.0;
+  public private(set) var trimKg = 0.0;
+  public private(set) var tailKg = 0.0;
 
   public function new(audit:ManufacturingAudit, limits:ProductionLimits) {
     limits.validate();

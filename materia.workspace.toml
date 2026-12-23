@@ -198,13 +198,27 @@ shadowed-local = [
   "manufacturing/machinekit/examples/reference-arms/CellRegistration.hx",
 ]
 escaping-metadata = ["app/**", "foam-cutter/**"]
-# Validation evidence records the hashes of the single files listed here.
+# Validation evidence records the hashes of the single files listed for these two rules.
 single-arm-switch = [
   "app/**",
   "foam-cutter/**",
   "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
   "manufacturing/machinekit/examples/sheet-router/SheetRouterAtcChecks.hx",
+]
+legacy-property = [
+  "app/**",
+  "foam-cutter/**",
+  "robotics/processkit/haxe/processkit/foam/**",
+  "machines/flexspline-hobber/session/haxe/hobber/session/HobbingHandling.hx",
+  "machines/flexspline-hobber/session/haxe/hobber/session/HobbingProgramPlayer.hx",
+  "machines/flexspline-hobber/session/haxe/hobber/session/HobbingStock.hx",
+  "manufacturing/machinekit/examples/reference-arms/OriginalRouteRefinement.hx",
+  "manufacturing/machinekit/examples/sheet-router/SheetRouterAtc.hx",
+  "manufacturing/machinekit/examples/sheet-router/SheetRouterAtcSimulation.hx",
+  "manufacturing/machinekit/examples/sheet-router/SheetRouterFramePreparation.hx",
+  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
+  "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 # The workspace types these through the humanoid tests, which leave out the machinekit-motion the mixed scene needs.
 discarded-result = ["tools/humanoid/src/humanoid/Main.hx", "tools/humanoid/src/humanoid/MixedScene.hx"]

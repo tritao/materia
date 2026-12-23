@@ -54,9 +54,9 @@ class CasterWheel extends MachineComponent {
   }
 
   /** Height of the wheel axle above the floor. */
-  public var axleHeight(get, never):Float;
-
-  function get_axleHeight():Float return wheelDiameter / 2;
+  public var axleHeight:Float {
+    get return wheelDiameter / 2;
+  }
 
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

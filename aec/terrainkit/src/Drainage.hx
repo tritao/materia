@@ -27,9 +27,9 @@ class Drainage {
   public final nodes:Array<FlowNode> = [];
   public final outlets:Array<FlowNode> = [];
   public final lows:Array<FlowNode> = [];
-  public var trappedM2(default, null) = 0.0;
-  public var cut(default, null):Null<ChannelCut>;
-  public var channelM(default, null) = 0.0;
+  public private(set) var trappedM2 = 0.0;
+  public private(set) var cut:Null<ChannelCut>;
+  public private(set) var channelM = 0.0;
 
   final indices:Map<String, Int> = [];
   function new() {}

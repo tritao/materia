@@ -109,17 +109,18 @@ class LatticeCandidate {
   public final singularityKnown:Bool;
   var labelledConfiguration:Null<SixAxisConfiguration>;
   var armIndices:Null<Array<Int>>;
-  public var configuration(get, set):Null<SixAxisConfiguration>;
-  function get_configuration():Null<SixAxisConfiguration> {
-    if (labelledConfiguration == null && armIndices != null) labelledConfiguration = SixAxisConfiguration.of("EAIK",
-      branch,
-      [for (index in armIndices) q[index]]);
-    return labelledConfiguration;
-  }
-  function set_configuration(value:Null<SixAxisConfiguration>):Null<SixAxisConfiguration> {
-    armIndices = null;
-    labelledConfiguration = value;
-    return value;
+  public var configuration:Null<SixAxisConfiguration> {
+    get {
+      if (labelledConfiguration == null && armIndices != null) labelledConfiguration = SixAxisConfiguration.of("EAIK",
+        branch,
+        [for (index in armIndices) q[index]]);
+      return labelledConfiguration;
+    }
+    set(value) {
+      armIndices = null;
+      labelledConfiguration = value;
+      return value;
+    }
   }
   /** Preserve native branch/joint evidence; materialize display labels and
    * turn arrays only when a pin, selected route or caller requests them. */

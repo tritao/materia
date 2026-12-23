@@ -13,13 +13,13 @@ import toolpathkit.tool.ToolLibrary;
 class CamTestRig {
   public final controller:CncController = new CncController();
   public final binding:MachineBinding;
-  public var toolLibrary(get, never):ToolLibrary;
+  public var toolLibrary:ToolLibrary {
+    get return controller.toolLibrary;
+  }
 
   public function new() {
     binding = new MachineBinding("work", "x", "y", "z", 0.2, new toolpathkit.motion.ToolpathChannels(""));
   }
-
-  function get_toolLibrary():ToolLibrary return controller.toolLibrary;
 
   public function setTravelEnvelope(lower:Array<Float>,
       upper:Array<Float>):Void binding.setTravel(new TravelEnvelope(new Vec3(lower[0], lower[1], lower[2]),

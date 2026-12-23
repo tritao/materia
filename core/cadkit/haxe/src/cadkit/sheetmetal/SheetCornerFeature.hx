@@ -13,9 +13,15 @@ class SheetCornerFeature extends SheetFeature implements SheetGraphEvaluator {
   public final second:SheetEdgeReference;
   public final join:CornerJoin;
   public final relief:CornerRelief;
-  public var gap(get, never):Parameter;
-  public var overlap(get, never):Parameter;
-  public var reliefSize(get, never):Parameter;
+  public var gap:Parameter {
+    get return requireParameter(_gap, "sheet.corner.gap");
+  }
+  public var overlap:Parameter {
+    get return requireParameter(_overlap, "sheet.corner.overlap");
+  }
+  public var reliefSize:Parameter {
+    get return requireParameter(_reliefSize, "sheet.corner.relief-size");
+  }
   private var _gap:Null<Parameter> = null;
   private var _overlap:Null<Parameter> = null;
   private var _reliefSize:Null<Parameter> = null;
@@ -48,9 +54,6 @@ class SheetCornerFeature extends SheetFeature implements SheetGraphEvaluator {
     if (value == null) throw "uninitialized parameter: " + name;
     return value;
   }
-  function get_gap():Parameter return requireParameter(_gap, "sheet.corner.gap");
-  function get_overlap():Parameter return requireParameter(_overlap, "sheet.corner.overlap");
-  function get_reliefSize():Parameter return requireParameter(_reliefSize, "sheet.corner.relief-size");
   override public function dependencies():Array<FeatureId> {
     return [source.id];
   }

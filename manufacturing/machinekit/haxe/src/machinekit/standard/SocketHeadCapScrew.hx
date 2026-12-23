@@ -43,10 +43,16 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   public final thread:ThreadSpec;
   /** A code-only screw's defining values (size spec, length, class), from which its number and revision come; null for catalogue screws. */
   final customIdentity:Null<String>;
-  public var diameter(get, never):Float;
-  public var pitch(get, never):Float;
+  public var diameter:Float {
+    get return spec.diameter;
+  }
+  public var pitch:Float {
+    get return spec.pitch;
+  }
   /** Threaded length measured from the tip. */
-  public var threadLength(get, never):Float;
+  public var threadLength:Float {
+    get return Math.min(length, spec.threadLength);
+  }
 
   static function rows():Array<MetricScrewSpec> return [
     row("M3", 3, 0.5, 5.5, 3, 2.5, 1.3, 18, 2.5, 3.2, 3.4, 3.6, 6.5, 3.4),
@@ -378,10 +384,6 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
       Part.cylinderSpan(spec.counterboreDiameter / 2, -spec.counterboreDepth, 0),
     ]);
   }
-
-  function get_diameter():Float return spec.diameter;
-  function get_pitch():Float return spec.pitch;
-  function get_threadLength():Float return Math.min(length, spec.threadLength);
 
   override public function toolSpecs():Array<ToolSpec> return [
     new ToolSpec("clearanceHole",

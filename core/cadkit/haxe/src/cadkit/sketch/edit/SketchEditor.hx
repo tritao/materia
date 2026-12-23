@@ -33,7 +33,7 @@ class SketchEditor implements std.Disposable {
   /** Use authored coordinates when the document reproduces edits without a prior solution. */
   public var solveFromAuthored:Bool = false;
   /** The draft's session (replaced when an undo or redo restores an earlier draft, so do not keep it). */
-  public var session(default, null):SketchSession;
+  public private(set) var session:SketchSession;
   private var undoStack:Array<SketchHistoryEntry> = [];
   private var redoStack:Array<SketchHistoryEntry> = [];
   private var activeTool:SketchTool;
@@ -328,11 +328,11 @@ class SketchEditor implements std.Disposable {
   // ---- Typing into a dimension in place ------------------------------------------------------------------
 
   /** The dimension whose value is being typed over on the canvas, or null. */
-  public var editingDimension(default, null):Null<String> = null;
+  public private(set) var editingDimension:Null<String> = null;
   /** What has been typed for it so far. */
-  public var dimensionText(default, null):String = "";
+  public private(set) var dimensionText:String = "";
   /** Why the last Enter did not take, or empty. */
-  public var dimensionError(default, null):String = "";
+  public private(set) var dimensionError:String = "";
   /** The text is as it was when the edit began: the first key replaces it instead of adding to it. */
   private var dimensionFresh:Bool = false;
 

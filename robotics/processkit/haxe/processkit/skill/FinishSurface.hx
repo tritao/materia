@@ -80,7 +80,7 @@ class FinishSurface implements Skill {
   public final toolPlanning:Null<ToolPlanningContext>;
 
   /** Cumulative coverage across every executed patch; available once planning succeeds. */
-  public var coverage(default, null):Null<CoverageMap> = null;
+  public private(set) var coverage:Null<CoverageMap> = null;
 
   final lifecycle:SkillLifecycle = new SkillLifecycle();
   var patches:Array<WorkPatch> = [];

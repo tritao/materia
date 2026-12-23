@@ -9,9 +9,9 @@ import cadkit.parametric.ParametricError;
 class EvaluationContext {
   private final document:Document;
   private final staged:Map<Int, Shape>;
-  public var sketchSolveSeconds(default, null):Float = 0;
-  public var sketchSolveCount(default, null):Int = 0;
-  public var sketchProfileSeconds(default, null):Float = 0;
+  public private(set) var sketchSolveSeconds:Float = 0;
+  public private(set) var sketchSolveCount:Int = 0;
+  public private(set) var sketchProfileSeconds:Float = 0;
 
   public function new(document:Document) {
     this.document = document;

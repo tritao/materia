@@ -87,11 +87,11 @@ private enum BendRunnerPhase {
 
 /** Registration and one bend use measured cabinet feedback; no cycle time selects a pose. */
 class BendRunner implements Skill {
-  public var maximumDeviationMetres(default, null):Float = 0;
-  public var clampRegripCompleted(default, null):Bool = false;
-  public var registeredTravelMetres(default, null):Float = 0;
-  public var preparationTravelMetres(default, null):Float = 0;
-  public var observation(default, null):Null<BendFollowObservation> = null;
+  public private(set) var maximumDeviationMetres:Float = 0;
+  public private(set) var clampRegripCompleted:Bool = false;
+  public private(set) var registeredTravelMetres:Float = 0;
+  public private(set) var preparationTravelMetres:Float = 0;
+  public private(set) var observation:Null<BendFollowObservation> = null;
   final robot:Robot;
   final arm:Manipulator;
   final press:PressBrakeDevice;

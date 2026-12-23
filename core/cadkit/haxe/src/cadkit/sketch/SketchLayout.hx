@@ -25,23 +25,24 @@ class SketchLayout {
   public final radiusEntityIds:Array<String> = [];
   var cachedVariableNames:Null<Array<String>> = null;
   /** Each variable's name (point id with #x/#y, entity id with #r), built lazily so solves that only hash ids avoid allocating strings. */
-  public var variableNames(get, never):Array<String>;
-
-  function get_variableNames():Array<String> {
-    var names = cachedVariableNames;
-    if (names != null) return names;
-    var built:Array<String> = [];
-    built.reserve(variableCount);
-    for (point in sketch.viewPoints()) {
-      built.push(point.id + "#x");
-      built.push(point.id + "#y");
+  public var variableNames:Array<String> {
+    get {
+      var names = cachedVariableNames;
+      if (names != null) return names;
+      var built:Array<String> = [];
+      built.reserve(variableCount);
+      for (point in sketch.viewPoints()) {
+        built.push(point.id + "#x");
+        built.push(point.id + "#y");
+      }
+      for (entityId in radiusEntityIds)
+        built.push(entityId + "#r");
+      cachedVariableNames = built;
+      return built;
     }
-    for (entityId in radiusEntityIds)
-      built.push(entityId + "#r");
-    cachedVariableNames = built;
-    return built;
   }
-  public var variableCount(default, null):Int = 0;
+
+  public private(set) var variableCount:Int = 0;
   /** Lengths are solved divided by this (see `characteristicScale`). */
   public var normalizationScale:Float = 1;
   /** Variables that are ratios (a conic's rho), not lengths: they are solved unscaled. */

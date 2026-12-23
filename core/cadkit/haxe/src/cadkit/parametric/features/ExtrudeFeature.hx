@@ -13,9 +13,15 @@ import cadkit.parametric.ParameterKind;
 /** Sweeps a face or wire feature by a translation vector. */
 class ExtrudeFeature extends Feature {
   public final source:Feature;
-  public var x(get, never):Parameter;
-  public var y(get, never):Parameter;
-  public var z(get, never):Parameter;
+  public var x:Parameter {
+    get return parameter("extrude.x");
+  }
+  public var y:Parameter {
+    get return parameter("extrude.y");
+  }
+  public var z:Parameter {
+    get return parameter("extrude.z");
+  }
   public final amount:Null<Parameter>;
   public final reversed:Bool;
   public final symmetric:Bool;
@@ -43,10 +49,6 @@ class ExtrudeFeature extends Feature {
       1e300,
       ParameterKind.Length);
   }
-
-  function get_x():Parameter return parameter("extrude.x");
-  function get_y():Parameter return parameter("extrude.y");
-  function get_z():Parameter return parameter("extrude.z");
 
   public static function along(source:Feature,
       amount:Float,
