@@ -76,7 +76,13 @@ class ToolingSectionReview {
     return result;
   }
 
-  public static function record(review:ToolingSectionReviewResult, sourceFingerprint:String):Dynamic return {
+  public static function record(review:ToolingSectionReviewResult, sourceFingerprint:String):{
+    format:String,
+    version:Int,
+    sourceFingerprint:String,
+    drawings:Array<ToolingSectionRecord>,
+    validation:Array<ToolingValidation>
+  } return {
     format: "materia.tooling.section-drawings",
     version: 1,
     sourceFingerprint: sourceFingerprint,

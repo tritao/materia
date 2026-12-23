@@ -79,20 +79,21 @@ class CastingProfileTests {
       "concave/convex fillets have analytic signed area");
     rejects(() -> P.roundedPolygon([{x: 0, y: 0}, {x: 40, y: 0}, {x: 40, y: 30}, {x: 0, y: 30}], 16),
       "Corner radius does not fit polygon");
-    var copy = CastingProfileCodec.snapshot(profile);
+    var copy = CastingProfileCodec.snapshot(materia.project.CanonicalJson.toJsonValue(profile));
     copy[0] = withSegment(copy[0], {x: copy[0].start.x + 1, y: copy[0].start.y});
     check(copy[0].start.x != profile[0].start.x, "profile codec owns its points");
-    var broken = CastingProfileCodec.snapshot(profile);
+    var broken = CastingProfileCodec.snapshot(materia.project.CanonicalJson.toJsonValue(profile));
     // Keep the loop endpoints intact; only the arc description is inconsistent.
     broken[1] = withSegment(broken[1], null, broken[1].sweep + 0.1);
     rejects(() -> G.validate(broken), "Invalid profile arc");
     var raw:Array<Dynamic> =
       cast materia.casting.CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(profile));
     raw[0].center = {x: 0, y: 0};
-    rejects(() -> CastingProfileCodec.snapshot(raw), "Invalid profile line");
+    rejects(() -> CastingProfileCodec.snapshot(materia.project.CanonicalJson.toJsonValue(raw)), "Invalid profile line");
     raw = cast materia.casting.CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(profile));
     raw[0].extra = 1;
-    rejects(() -> CastingProfileCodec.snapshot(raw), "Unexpected casting record fields");
+    rejects(() -> CastingProfileCodec.snapshot(materia.project.CanonicalJson.toJsonValue(raw)),
+      "Unexpected casting record fields");
     var cut = CastingPatterns.box("profile-port",
       ServiceOpening,
       [CastingPatterns.face("body.z-min"), CastingPatterns.face("body.z-max")],

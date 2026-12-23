@@ -9,64 +9,81 @@ import std.json.JsonValue;
 
 /** Typed boundaries for the embedded catalog and saved supplier snapshots. */
 class MotedisProductCodec {
-  static function asObject(value:Dynamic):Null<JsonObject> {
-    if (value == null) return null;
-    if ((value is JsonObject)) return cast value;
-    if ((value is JsonValue)) return (cast value:JsonValue).asObject();
-    return CanonicalJson.toJsonValue(value).asObject();
-  }
+  static function asObject(value:JsonValue):Null<JsonObject> return value.asObject();
 
-  static function text(value:Dynamic, key:String):String {
-    var obj = asObject(value);
-    var result = obj == null ? null : obj.string(key);
+  static function text(obj:JsonObject, key:String):String {
+    var result = obj.string(key);
     if (result == null) throw "Invalid Motedis product field: " + key;
     return result;
   }
 
-  static function array(value:Dynamic, key:String):Array<JsonValue> {
-    var obj = asObject(value);
-    var result = obj == null ? null : obj.array(key);
+  static function array(obj:JsonObject, key:String):Array<JsonValue> {
+    var result = obj.array(key);
     if (result == null) throw "Invalid Motedis product array: " + key;
     return result;
   }
 
+  /** Polymorphic boundary retained for `app/src/CadImportedModel.hx` (`DocumentCodec.fromJson`). */
   public static function decode(value:Dynamic):MotedisProduct {
-    var sku = text(value, "sku"), id = text(value, "id");
+    var obj:Null<JsonObject> = value == null ? null : (value is JsonObject) ? (cast value:JsonObject)
+      : (value is JsonValue) ? (cast value:JsonValue).asObject()
+      : CanonicalJson.toJsonValue(value).asObject();
+    if (obj == null) throw "Invalid Motedis product field: sku";
+    return decodeObject(obj);
+  }
+
+  static function decodeObject(obj:JsonObject):MotedisProduct {
+    var sku = text(obj, "sku"), id = text(obj, "id");
     if (id != "motedis:" + sku || sku == "") throw "Invalid Motedis supplier identity";
     var categories:Array<String> = [];
-    for (category in array(value, "categories")) {
+    for (category in array(obj, "categories")) {
       var label = category.asText();
       if (label == null) throw "Invalid Motedis category";
       categories.push(label);
     }
     var properties:Array<MotedisProperty> = [];
-    for (property in array(value, "properties")) properties.push({
-      name: text(property, "name"),
-      value: text(property, "value")
-    });
+    for (property in array(obj, "properties")) {
+      var propObj = asObject(property);
+      if (propObj == null) throw "Invalid Motedis product field: name";
+      properties.push({
+        name: text(propObj, "name"),
+        value: text(propObj, "value")
+      });
+    }
     var downloads:Array<MotedisDownload> = [];
-    for (download in array(value, "downloads")) downloads.push({
-      url: text(download, "url"),
-      format: text(download, "format"),
-      size: text(download, "size")
-    });
+    for (download in array(obj, "downloads")) {
+      var dlObj = asObject(download);
+      if (dlObj == null) throw "Invalid Motedis product field: url";
+      downloads.push({
+        url: text(dlObj, "url"),
+        format: text(dlObj, "format"),
+        size: text(dlObj, "size")
+      });
+    }
     return {
       id: id,
-      supplier: text(value, "supplier"),
+      supplier: text(obj, "supplier"),
       sku: sku,
-      articleNumber: text(value, "articleNumber"),
-      mpn: text(value, "mpn"),
-      name: text(value, "name"),
-      brand: text(value, "brand"),
-      productUrl: text(value, "productUrl"),
-      sourceSha256: text(value, "sourceSha256"),
-      retrievedAt: text(value, "retrievedAt"),
+      articleNumber: text(obj, "articleNumber"),
+      mpn: text(obj, "mpn"),
+      name: text(obj, "name"),
+      brand: text(obj, "brand"),
+      productUrl: text(obj, "productUrl"),
+      sourceSha256: text(obj, "sourceSha256"),
+      retrievedAt: text(obj, "retrievedAt"),
       categories: categories,
       properties: properties,
       downloads: downloads
     };
   }
 
-  public static function products(value:Dynamic):Array<MotedisProduct> return [for (row in array(value, "products"))
-    decode(row)];
+  public static function products(value:JsonValue):Array<MotedisProduct> {
+    var obj = asObject(value);
+    if (obj == null) throw "Invalid Motedis product array: products";
+    return [for (row in array(obj, "products")) {
+      var rowObj = asObject(row);
+      if (rowObj == null) throw "Invalid Motedis product field: sku";
+      decodeObject(rowObj);
+    }];
+  }
 }

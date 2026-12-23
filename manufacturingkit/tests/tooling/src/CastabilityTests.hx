@@ -523,10 +523,11 @@ class CastabilityTests {
     sections = withSections(sections, source);
     rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "stale-process"),
       "Mismatched castability fill process");
-    var rawSpec:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
-    rawSpec.castability.maximumAggregateSizeMm = -1;
-    rejects(() -> ProcessSpecs.fromRecord(rawSpec), "Invalid casting process number");
-    rawSpec = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s));
+    var rawSpec = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s));
+    var badCast = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.field(rawSpec,
+      "castability"), "maximumAggregateSizeMm", -1);
+    rejects(() -> ProcessSpecs.fromRecord(materia.casting.CastingRecordCodec.withField(rawSpec, "castability",
+      badCast)), "Invalid casting process number");
     var stripped = materia.casting.CastingRecordCodec.withoutField(materia.casting.CastingRecordCodec.field(rawSpec,
       "castability"), "minimumPassageAggregateRatio");
     rawSpec = materia.casting.CastingRecordCodec.withField(rawSpec, "castability", stripped);

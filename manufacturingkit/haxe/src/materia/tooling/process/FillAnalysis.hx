@@ -41,19 +41,19 @@ enum FillOpeningGeometry {
 }
 
 class FillGeometryRecords {
-  public static function pocket(value:FillPocketGeometry):Dynamic return switch value {
+  public static function pocket(value:FillPocketGeometry):std.json.JsonValue return switch value {
     case Rectilinear(boxes, ceilings):
-      {kind: "rectilinear", boxes: boxes, ceilingFaces: ceilings};
+      materia.project.CanonicalJson.toJsonValue({kind: "rectilinear", boxes: boxes, ceilingFaces: ceilings});
     case CadAirAbove(height, key):
       if (!Math.isFinite(height)) throw "Invalid CAD air-region height";
       ToolingIds.validate(key);
-      {
-        kind:"cad-air-above", heightMm:height, componentKey:key
-      };
+      materia.project.CanonicalJson.toJsonValue({
+        kind: "cad-air-above", heightMm: height, componentKey: key
+      });
   };
-  public static function opening(value:FillOpeningGeometry):Dynamic return switch value {
+  public static function opening(value:FillOpeningGeometry):std.json.JsonValue return switch value {
     case RectilinearOpening(boxes):
-      {kind: "rectilinear", footprints: boxes};
+      materia.project.CanonicalJson.toJsonValue({kind: "rectilinear", footprints: boxes});
     case CadOpening(height, ids):
       if (!Math.isFinite(height)) throw "Invalid CAD opening height";
       var seen = new Map<String, Bool>();
@@ -62,9 +62,9 @@ class FillGeometryRecords {
         if (seen.exists(id)) throw "Duplicate CAD opening blocker ID";
         seen.set(id, true);
       }
-      {
-        kind:"cad-opening", heightMm:height, blockerIds:ids
-      };
+      materia.project.CanonicalJson.toJsonValue({
+        kind: "cad-opening", heightMm: height, blockerIds: ids
+      });
   };
 }
 

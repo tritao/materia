@@ -261,17 +261,18 @@ class ReleasePlans {
     return result;
   }
 
-  public static function record(plan:ReleasePlan):Dynamic return {
-    sourceId: plan.sourceId,
-    system: ReleaseSystems.record(plan.system),
-    coveringThicknessMm: plan.coveringThicknessMm,
-    faces: plan.faces,
-    coatedFaceIds: plan.coatedFaceIds,
-    mustNotCoatFaceIds: plan.mustNotCoatFaceIds,
-    prepareBeforePartIds: plan.prepareBeforePartIds,
-    steps: [for (step in plan.steps) {
-      id: step.id, partId: step.partId, action: (step.action: String), faceIds: step.faceIds,
-      coat: step.coat, seconds: step.seconds == null ? null : CastingInputs.record(cast step.seconds)
-    }]
-  };
+  public static function record(plan:ReleasePlan):std.json.JsonValue
+    return materia.project.CanonicalJson.toJsonValue({
+      sourceId: plan.sourceId,
+      system: ReleaseSystems.record(plan.system),
+      coveringThicknessMm: plan.coveringThicknessMm,
+      faces: plan.faces,
+      coatedFaceIds: plan.coatedFaceIds,
+      mustNotCoatFaceIds: plan.mustNotCoatFaceIds,
+      prepareBeforePartIds: plan.prepareBeforePartIds,
+      steps: [for (step in plan.steps) {
+        id: step.id, partId: step.partId, action: (step.action: String), faceIds: step.faceIds,
+        coat: step.coat, seconds: step.seconds == null ? null : CastingInputs.record(cast step.seconds)
+      }]
+    });
 }

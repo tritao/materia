@@ -22,13 +22,13 @@ class PanelCodec {
   public static inline final LABEL_HEIGHT_MM = 8.0;
 
   public static function encode(panel:PanelPlan):String {
-    var text = ToolingCodec.canonical({format: "materia.tooling-panel", version: 3, panel: snapshot(panel)}) + "\n";
+    var text = ToolingCodec.canonical({format: "materia.tooling-panel", version: 3, panel: copy(panel)}) + "\n";
     if (std.bytes.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";
     return text;
   }
 
   public static function fingerprint(panel:PanelPlan):String
-    return ToolingCodec.digest({format: "materia.tooling-panel", version: 3, panel: snapshot(panel)});
+    return ToolingCodec.digest({format: "materia.tooling-panel", version: 3, panel: copy(panel)});
 
   public static function decode(text:String):PanelPlan {
     if (text == null || std.bytes.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";
@@ -46,11 +46,8 @@ class PanelCodec {
   public static function copy(panel:PanelPlan):PanelPlan
     return read(CastingRecordCodec.requireObject(CanonicalJson.toJsonValue(panel), "panel"));
 
-  public static function snapshot(raw:Dynamic):PanelPlan {
-    var obj = CastingRecordCodec.asObject(raw);
-    if (obj == null) throw "Expected panel object";
-    return read(obj);
-  }
+  public static function snapshot(raw:JsonValue):PanelPlan
+    return read(CastingRecordCodec.requireObject(raw, "panel"));
 
   public static function side(v:String):MachiningSide return switch v {
     case "positive-z":
@@ -264,11 +261,8 @@ class PanelCodec {
     }
   }
 
-  public static function operationSnapshot(o:Dynamic):PanelOperation {
-    var obj = CastingRecordCodec.asObject(o);
-    if (obj == null) throw "Expected panel object";
-    return readOperation(obj);
-  }
+  public static function operationSnapshot(o:JsonValue):PanelOperation
+    return readOperation(CastingRecordCodec.requireObject(o, "panel"));
 
   static function readOperation(o:JsonObject):PanelOperation {
     obj(o,
@@ -330,8 +324,8 @@ class PanelCodec {
     }
   }
 
-  public static function contourSnapshot(raw:Dynamic):Array<CastingSegment>
-    return readContour(CanonicalJson.toJsonValue(raw));
+  public static function contourSnapshot(raw:JsonValue):Array<CastingSegment>
+    return readContour(raw);
 
   static function readContour(raw:JsonValue):Array<CastingSegment> {
     var list = raw.asList();

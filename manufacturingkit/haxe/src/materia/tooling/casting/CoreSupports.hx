@@ -83,8 +83,9 @@ class CoreSupports {
       coreToMold:materia.assembly.AssemblyRecord.AssemblyFrame,
       axis:materia.tooling.ToolingRecipe.CoreWireAxis):materia.tooling.casting.CoreSupport.CoreCutting {
     if (!Math.isFinite(depth) || depth <= 0) throw "Invalid core cutting depth";
-    profile = materia.casting.CastingProfile.CastingProfileCodec.snapshot(profile);
-    coreToMold = materia.casting.CastingRecordCodec.frame(coreToMold);
+    profile = materia.casting.CastingProfile.CastingProfileCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue(profile));
+    materia.assembly.AssemblyCodec.validateFrame(coreToMold);
     var bounds = materia.casting.CastingProfileGeometry.bounds(profile);
     var dimensions:Array<Float>, rotation:Array<Float>;
     switch axis {

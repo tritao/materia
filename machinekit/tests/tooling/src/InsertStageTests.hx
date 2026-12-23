@@ -198,7 +198,9 @@ class InsertStageTests {
       limits: h0.limits
     };
     holes[0] = first;
-    var s0 = materia.casting.InsertHole.InsertHoleCodec.snapshot([first])[0], s0f = s0.frame;
+    var s0 = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([first]))[0],
+      s0f = s0.frame;
     var second:materia.casting.InsertHole = {
       id: "post",
       frame: {x: 12, y: s0f.y, z: s0f.z, qx: s0f.qx, qy: s0f.qy, qz: s0f.qz, qw: s0f.qw},

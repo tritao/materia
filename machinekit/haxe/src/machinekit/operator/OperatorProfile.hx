@@ -79,20 +79,20 @@ class OperatorProfile {
     return id == null ? "" : axis(id).label;
   }
 
-  public static function requireId(value:Dynamic, what:String):Void {
-    if (!(value is String) || (value:String).length == 0) throw 'Invalid $what';
-    for (i in 0...(value:String).length) {
-      var c = (value:String).charCodeAt(i);
+  public static function requireId(value:String, what:String):Void {
+    if (value == null || value.length == 0) throw 'Invalid $what';
+    for (i in 0...value.length) {
+      var c = value.charCodeAt(i);
       var ok = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 46 || c == 95;
       if (!ok) throw 'Invalid $what: lowercase letters, digits, - . _ only';
     }
   }
 
   /** Printable ASCII only, since the pendant OLED has one small font. */
-  public static function requireLabel(value:Dynamic, max:Int, what:String):Void {
-    if (!(value is String) || (value:String).length == 0 || (value:String).length > max) throw 'Invalid $what';
-    for (i in 0...(value:String).length) {
-      var c = (value:String).charCodeAt(i);
+  public static function requireLabel(value:String, max:Int, what:String):Void {
+    if (value == null || value.length == 0 || value.length > max) throw 'Invalid $what';
+    for (i in 0...value.length) {
+      var c = value.charCodeAt(i);
       if (c < 32 || c > 126) throw 'Invalid $what: printable ASCII only';
     }
   }

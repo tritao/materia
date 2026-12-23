@@ -61,30 +61,38 @@ enum CastingGeometrySolid {
 class CastingGeometrySolids {
   public static function copy(body:CastingGeometrySolid):CastingGeometrySolid return snapshot(record(body));
 
-  public static function snapshot(raw:Dynamic):CastingGeometrySolid {
-    return switch CastingRecordCodec.string(raw, "kind") {
+  public static function snapshot(raw:std.json.JsonValue):CastingGeometrySolid {
+    var obj = CastingRecordCodec.requireObject(raw, "casting geometry solid");
+    return switch CastingRecordCodec.jsonString(obj, "kind") {
       case "cut":
-        CastingFeatureCodec.fields(raw, ["kind", "solid"]);
-        Cut(CastingSolid.CastingSolidCodec.snapshot(CastingRecordCodec.field(raw, "solid")));
+        CastingRecordCodec.jsonFields(obj, ["kind", "solid"]);
+        var solid = CastingRecordCodec.jsonField(obj, "solid");
+        Cut(CastingSolid.CastingSolidCodec.snapshot(solid == null ? std.json.JsonValue.Null : solid));
       case "prism":
-        CastingFeatureCodec.fields(raw, ["kind", "profile", "height"]);
-        var height = CastingRecordCodec.number(raw, "height");
+        CastingRecordCodec.jsonFields(obj, ["kind", "profile", "height"]);
+        var height = CastingRecordCodec.jsonNumber(obj, "height");
         if (height <= 0) throw "Casting prism height must be positive";
-        Prism(CastingProfile.CastingProfileCodec.snapshot(CastingRecordCodec.field(raw, "profile")), height);
+        var profile = CastingRecordCodec.jsonField(obj, "profile");
+        Prism(CastingProfile.CastingProfileCodec.snapshot(profile == null ? std.json.JsonValue.Null : profile), height);
       case "insert":
-        CastingFeatureCodec.fields(raw, ["kind", "body"]);
-        Insert(InsertSpec.InsertBodyCodec.snapshot(CastingRecordCodec.field(raw, "body")));
+        CastingRecordCodec.jsonFields(obj, ["kind", "body"]);
+        var body = CastingRecordCodec.jsonField(obj, "body");
+        Insert(InsertSpec.InsertBodyCodec.snapshot(body == null ? std.json.JsonValue.Null : body));
       default:
         throw "Unknown casting geometry kind";
     };
   }
-  public static function record(value:CastingGeometrySolid):Dynamic return switch value {
+  public static function record(value:CastingGeometrySolid):std.json.JsonValue return switch value {
     case Cut(solid):
-      {kind: "cut", solid: CastingSolid.CastingSolidCodec.record(solid)};
+      materia.project.CanonicalJson.toJsonValue({kind: "cut", solid: CastingSolid.CastingSolidCodec.record(solid)});
     case Prism(profile, height):
-      {kind: "prism", profile: CastingProfile.CastingProfileCodec.snapshot(profile), height: height};
+      materia.project.CanonicalJson.toJsonValue({
+        kind: "prism",
+        profile: CastingProfile.CastingProfileCodec.snapshot(materia.project.CanonicalJson.toJsonValue(profile)),
+        height: height
+      });
     case Insert(body):
-      {kind: "insert", body: InsertSpec.InsertBodyCodec.record(body)};
+      materia.project.CanonicalJson.toJsonValue({kind: "insert", body: InsertSpec.InsertBodyCodec.record(body)});
   };
   public static function isBox(value:CastingGeometrySolid):Bool return switch value {
     case Cut(solid):

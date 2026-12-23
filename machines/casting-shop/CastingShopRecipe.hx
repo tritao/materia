@@ -40,7 +40,7 @@ class CastingShopRecipe {
     stock.materialSpec = "coated particleboard";
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var thicker = materia.tooling.ToolingCodec.stockSnapshot(stock);
+      var thicker = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
       thicker.nominalThickness = 25;
       thicker.measuredThickness = 25;
       formerStocks.push(thicker);

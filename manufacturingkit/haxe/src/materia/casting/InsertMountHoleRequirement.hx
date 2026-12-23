@@ -22,24 +22,34 @@ typedef InsertMountHoleRequirement = {
 }
 
 class InsertMountHoleRequirements {
-  public static function records(rows:Array<InsertMountHoleRequirement>):Array<Dynamic> {
-    return [for (row in rows) {
-      holeId: row.holeId, componentPath: row.componentPath,
-      componentFingerprint: row.componentFingerprint, connectorId: row.connectorId, connectorFrame: row.connectorFrame,
+  public static function records(rows:Array<InsertMountHoleRequirement>):Array<std.json.JsonValue> {
+    return [for (row in rows) materia.project.CanonicalJson.toJsonValue({
+      holeId: row.holeId,
+      componentPath: row.componentPath,
+      componentFingerprint: row.componentFingerprint,
+      connectorId: row.connectorId,
+      connectorFrame: row.connectorFrame,
       clearanceReference: CastingInput.CastingInputs.textRecord(row.clearanceReference),
-      permittedRoutes: row.permittedRoutes.copy(), budget: HoleClearanceBudgets.record(row.budget)
-    }];
+      permittedRoutes: row.permittedRoutes.copy(),
+      budget: HoleClearanceBudgets.record(row.budget)
+    })];
   }
 
-  public static function copy(rows:Array<InsertMountHoleRequirement>):Array<InsertMountHoleRequirement> return snapshot(records(rows));
+  public static function copy(rows:Array<InsertMountHoleRequirement>):Array<InsertMountHoleRequirement>
+    return readList(std.json.JsonValue.List(records(rows)));
 
-  public static function snapshot(raw:Dynamic):Array<InsertMountHoleRequirement> {
-    var rows = CastingRecordCodec.asList(raw);
+  /** Polymorphic boundary retained for Wave 34C `LinearMountSteel.hx` (`DocumentCodec.parseJson`). */
+  public static function snapshot(raw:Dynamic):Array<InsertMountHoleRequirement>
+    return readList(materia.project.CanonicalJson.toJsonValue(raw));
+
+  static function readList(raw:std.json.JsonValue):Array<InsertMountHoleRequirement> {
+    var rows = raw.asList();
     if (rows == null) throw "Invalid mounting-hole requirements";
     if (rows.length > 256) throw "Too many mounting-hole requirements";
     var result:Array<InsertMountHoleRequirement> = [], seen:Map<String, Bool> = [];
-    for (row in rows) {
-      CastingFeatureCodec.fields(row,
+    for (rowValue in rows) {
+      var row = CastingRecordCodec.requireObject(rowValue, "mounting-hole requirement");
+      CastingRecordCodec.jsonFields(row,
         [
           "holeId",
           "componentPath",
@@ -50,27 +60,28 @@ class InsertMountHoleRequirements {
           "permittedRoutes",
           "budget"
         ]);
-      var id = CastingRecordCodec.string(row, "holeId");
+      var id = CastingRecordCodec.jsonString(row, "holeId");
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate mounting-hole requirement: " + id;
       seen.set(id, true);
-      var component = CastingRecordCodec.string(row, "componentPath");
+      var component = CastingRecordCodec.jsonString(row, "componentPath");
       CastingRecordCodec.referencePath(component);
       if (component.length > 512) throw "Mounting component path is too long: " + id;
-      var fingerprint = CastingRecordCodec.string(row, "componentFingerprint");
+      var fingerprint = CastingRecordCodec.jsonString(row, "componentFingerprint");
       if (!std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(fingerprint))
         throw "Invalid mounting component fingerprint: " + id;
-      var connector = CastingRecordCodec.string(row, "connectorId");
+      var connector = CastingRecordCodec.jsonString(row, "connectorId");
       CastingFeatureCodec.identifier(connector);
-      var reference = CastingInput.CastingInputs.text(CastingRecordCodec.field(row, "clearanceReference"));
+      var clearanceRaw = CastingRecordCodec.jsonField(row, "clearanceReference");
+      var reference = CastingInput.CastingInputs.text(clearanceRaw == null ? std.json.JsonValue.Null : clearanceRaw);
       switch reference {
         case Known(value):
           if (value.length > 2048) throw "Invalid mounting clearance reference: " + id;
         case Unresolved(_):
       }
       var routes:Array<InsertHoleRoute> = [];
-      for (value in CastingRecordCodec.array(row, "permittedRoutes")) {
-        var text = CastingRecordCodec.asString(value);
+      for (value in CastingRecordCodec.jsonArray(row, "permittedRoutes")) {
+        var text = value.asText();
         if (text == null) throw "Invalid permitted mounting-hole route: " + id;
         var route:InsertHoleRoute = cast text;
         if (route != InsertHoleRoute.BeforeCasting
@@ -79,15 +90,16 @@ class InsertMountHoleRequirements {
         routes.push(route);
       }
       std.Comparison.sort(routes);
+      var budgetRaw = CastingRecordCodec.jsonField(row, "budget");
       result.push({
         holeId: id,
         componentPath: component,
         componentFingerprint: fingerprint,
         connectorId: connector,
-        connectorFrame: CastingRecordCodec.frame(CastingRecordCodec.field(row, "connectorFrame")),
+        connectorFrame: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(row, "connectorFrame")),
         clearanceReference: reference,
         permittedRoutes: routes,
-        budget: HoleClearanceBudgets.snapshot(CastingRecordCodec.field(row, "budget"))
+        budget: HoleClearanceBudgets.snapshot(budgetRaw == null ? std.json.JsonValue.Null : budgetRaw)
       });
     }
     result.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));

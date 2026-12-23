@@ -22,8 +22,8 @@ typedef ReducerCandidate = {
   var massKg:Value;
   var inertiaInputKgM2:Value;
   var envelope:ReducerEnvelope;
-  var inputInterface:Dynamic;
-  var outputInterface:Dynamic;
-  var design:Dynamic;
+  var inputInterface:Null<std.json.JsonValue>;
+  var outputInterface:Null<std.json.JsonValue>;
+  var design:Null<std.json.JsonValue>;
   var warnings:Array<String>;
 }

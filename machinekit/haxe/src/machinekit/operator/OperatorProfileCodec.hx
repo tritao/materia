@@ -1,5 +1,9 @@
 package machinekit.operator;
 import std.bytes.Bytes;
+import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonValue;
+
 /** The single saved operator profile format. Other schema versions are rejected. */
 class OperatorProfileCodec {
   static final FIELDS:Array<String> = [
@@ -15,13 +19,12 @@ class OperatorProfileCodec {
   ];
 
   public static function encode(profile:OperatorProfile):Bytes return Bytes.ofString(materia.project.CanonicalJson
-    .write(toRecord(profile)));
-  public static function decode(bytes:Bytes):OperatorProfile return fromRecord(cadkit.parametric.DocumentCodec
-    .parseJson(bytes.toString()));
+    .writeJson(toRecord(profile)));
+  public static function decode(bytes:Bytes):OperatorProfile return fromRecord(Json.parse(bytes.toString()).unwrap());
 
-  public static function toRecord(p:OperatorProfile):Dynamic {
+  public static function toRecord(p:OperatorProfile):JsonValue {
     if (p == null) throw "Operator profile is required";
-    return {
+    return materia.project.CanonicalJson.toJsonValue({
       schemaVersion: OperatorProfile.CURRENT_VERSION,
       name: p.name,
       axes: [for (a in p.axes) {
@@ -37,11 +40,11 @@ class OperatorProfileCodec {
       jogRules: [for (r in p.jogRules) {
         axis: r.axis, blockedWhen: conditionName(r.blockedWhen), reason: r.reason
       }]
-    };
+    });
   }
 
-  public static function fromRecord(value:Dynamic):OperatorProfile {
-    var record = materia.casting.CastingRecordCodec.asObject(value);
+  public static function fromRecord(value:JsonValue):OperatorProfile {
+    var record = value.asObject();
     var version = record == null ? null : record.field("schemaVersion");
     var validVersion = version != null && switch version {
       case Integer(v):
@@ -66,15 +69,17 @@ class OperatorProfileCodec {
       }
     }
     return new OperatorProfile(text(record, "name"),
-      [for (a in list(record, "axes")) new OperatorAxis(text(a, "id"), text(a, "label"))],
+      [for (a in list(record, "axes")) new OperatorAxis(text(requireObj(a, "axes"), "id"),
+      text(requireObj(a, "axes"), "label"))],
       pendant,
-      [for (k in list(record, "keys")) new OperatorKey(readAction(text2(k, "action")), text2(k, "label"))],
+      [for (k in list(record, "keys")) new OperatorKey(readAction(text2(requireObj(k, "keys"), "action")),
+      text2(requireObj(k, "keys"), "label"))],
       [for (m in list(record, "modes")) readMode(name(m))],
       flag(record, "hasSpindle"),
       flag(record, "hasDoor"),
-      [for (r in list(record, "jogRules")) new JogRule(text(r, "axis"),
-      readCondition(text(r, "blockedWhen")),
-      text(r, "reason"))]);
+      [for (r in list(record, "jogRules")) new JogRule(text(requireObj(r, "jogRules"), "axis"),
+      readCondition(text(requireObj(r, "jogRules"), "blockedWhen")),
+      text(requireObj(r, "jogRules"), "reason"))]);
   }
 
   static function actionName(a:KeyAction):String return switch a {
@@ -148,19 +153,23 @@ class OperatorProfileCodec {
       throw "Invalid OperatorProfile mode";
   };
 
-  static function name(value:std.json.JsonValue):String {
-    var text = materia.casting.CastingRecordCodec.asString(value);
+  static function name(value:JsonValue):String {
+    var text = value.asText();
     if (text == null) throw "Invalid OperatorProfile name";
     return text;
   }
-  static function required(value:Dynamic, name:String):std.json.JsonValue {
-    var obj = materia.casting.CastingRecordCodec.asObject(value);
-    if (obj == null || !obj.has(name)) throw 'Missing OperatorProfile field $name';
-    var field = obj.field(name);
-    return field == null ? std.json.JsonValue.Null : field;
+  static function requireObj(value:JsonValue, fieldName:String):JsonObject {
+    var obj = value.asObject();
+    if (obj == null) throw 'Invalid OperatorProfile field $fieldName';
+    return obj;
   }
-  static function list(value:Dynamic, name:String):Array<std.json.JsonValue> {
-    var result = required(value, name);
+  static function required(obj:JsonObject, name:String):JsonValue {
+    if (!obj.has(name)) throw 'Missing OperatorProfile field $name';
+    var field = obj.field(name);
+    return field == null ? JsonValue.Null : field;
+  }
+  static function list(obj:JsonObject, name:String):Array<JsonValue> {
+    var result = required(obj, name);
     return switch result {
       case List(items):
         items;
@@ -168,24 +177,19 @@ class OperatorProfileCodec {
         throw 'Invalid OperatorProfile field $name';
     };
   }
-  static function text(value:Dynamic, name:String):String {
-    var result = materia.casting.CastingRecordCodec.asString(required(value, name));
+  static function text(obj:JsonObject, name:String):String {
+    var result = required(obj, name).asText();
     if (result == null || result.trim().length == 0) throw 'Invalid OperatorProfile field $name';
     return result;
   }
   /** Like `text` but allows the empty string, which an unused key's label is. */
-  static function text2(value:Dynamic, name:String):String {
-    var result = materia.casting.CastingRecordCodec.asString(required(value, name));
+  static function text2(obj:JsonObject, name:String):String {
+    var result = required(obj, name).asText();
     if (result == null) throw 'Invalid OperatorProfile field $name';
     return result;
   }
-  static function number(value:Dynamic, name:String):Float {
-    var result = materia.casting.CastingRecordCodec.asNumber(required(value, name));
-    if (result == null) throw 'Invalid OperatorProfile field $name';
-    return result;
-  }
-  static function flag(value:Dynamic, name:String):Bool {
-    var result = materia.casting.CastingRecordCodec.asBool(required(value, name));
+  static function flag(obj:JsonObject, name:String):Bool {
+    var result = required(obj, name).asBool();
     if (result == null) throw 'Invalid OperatorProfile field $name';
     return result;
   }

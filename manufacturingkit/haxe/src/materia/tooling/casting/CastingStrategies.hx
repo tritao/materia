@@ -3,7 +3,6 @@ package materia.tooling.casting;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingCavities;
 import materia.casting.CastingFeature;
-import materia.casting.CastingFeatureCodec;
 import materia.casting.CastingRecordCodec as R;
 import materia.tooling.ToolingDocument;
 import materia.tooling.casting.CastingSetup;
@@ -75,17 +74,20 @@ class CastingStrategies {
     return rules;
   }
 
-  public static function snapshotRules(raw:Dynamic):Array<CastingStrategyRule> {
-    var rows = R.asList(raw);
+  public static function snapshotRules(raw:std.json.JsonValue):Array<CastingStrategyRule> {
+    var rows = raw.asList();
     if (rows == null) throw "Invalid casting strategy rules";
     var result:Array<CastingStrategyRule> = [], ids = new Map<String, Bool>();
-    for (row in rows) {
-      CastingFeatureCodec.fields(row,
+    for (rowValue in rows) {
+      var row = R.requireObject(rowValue, "casting strategy rule");
+      R.jsonFields(row,
         ["kind", "opening", "strategy", "priority", "preferredAxis", "useEPSAboveBoardThickness"]);
-      var limit = R.optionalBool(row, "useEPSAboveBoardThickness");
+      var limit = R.jsonOptionalBool(row, "useEPSAboveBoardThickness");
       if (limit == null) throw "Invalid casting strategy board limit";
-      var kind = R.string(row, "kind"), opening = R.string(row, "opening"), strategy = R.string(row, "strategy");
-      var axis = R.string(row, "preferredAxis"), priority = R.number(row, "priority");
+      var kind = R.jsonString(row, "kind"),
+        opening = R.jsonString(row, "opening"),
+        strategy = R.jsonString(row, "strategy");
+      var axis = R.jsonString(row, "preferredAxis"), priority = R.jsonNumber(row, "priority");
       if ((CastingFeatureKinds.tokens().indexOf(kind) < 0
         || kind == (CastingFeatureKind.InsertRecess:String))) throw "Unknown casting strategy feature kind: " + kind;
       if (StrategyOpenings.tokens().indexOf(opening) < 0) throw "Invalid casting strategy opening condition";

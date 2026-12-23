@@ -52,18 +52,22 @@ typedef UnresolvedFoundationDatum = {
 class FoundationDatums {
   public static function copy(scheme:FoundationDatumScheme):FoundationDatumScheme return snapshot(record(scheme));
 
-  public static function snapshot(raw:Dynamic):FoundationDatumScheme {
-    CastingFeatureCodec.fields(raw, ["id", "foundationId", "primary", "secondary", "tertiary"]);
-    var id = CastingRecordCodec.string(raw, "id");
-    var foundation = CastingRecordCodec.string(raw, "foundationId");
+  public static function snapshot(raw:std.json.JsonValue):FoundationDatumScheme {
+    var obj = CastingRecordCodec.requireObject(raw, "foundation datum scheme");
+    CastingRecordCodec.jsonFields(obj, ["id", "foundationId", "primary", "secondary", "tertiary"]);
+    var id = CastingRecordCodec.jsonString(obj, "id");
+    var foundation = CastingRecordCodec.jsonString(obj, "foundationId");
     CastingFeatureCodec.identifier(id);
     CastingFeatureCodec.identifier(foundation);
+    var p = CastingRecordCodec.jsonField(obj, "primary");
+    var s = CastingRecordCodec.jsonField(obj, "secondary");
+    var t = CastingRecordCodec.jsonField(obj, "tertiary");
     var result:FoundationDatumScheme = {
       id: id,
       foundationId: foundation,
-      primary: readDatum(CastingRecordCodec.field(raw, "primary")),
-      secondary: readDatum(CastingRecordCodec.field(raw, "secondary")),
-      tertiary: readDatum(CastingRecordCodec.field(raw, "tertiary"))
+      primary: readDatum(p == null ? std.json.JsonValue.Null : p),
+      secondary: readDatum(s == null ? std.json.JsonValue.Null : s),
+      tertiary: readDatum(t == null ? std.json.JsonValue.Null : t)
     };
     var ids:Array<String> = [];
     for (datum in ordered(result)) {
@@ -73,15 +77,15 @@ class FoundationDatums {
     return result;
   }
 
-  public static function record(scheme:FoundationDatumScheme):Dynamic {
+  public static function record(scheme:FoundationDatumScheme):std.json.JsonValue {
     var s = scheme;
-    return {
+    return materia.project.CanonicalJson.toJsonValue({
       id: s.id,
       foundationId: s.foundationId,
       primary: datumRecord(s.primary),
       secondary: datumRecord(s.secondary),
       tertiary: datumRecord(s.tertiary)
-    };
+    });
   }
 
   /** Datum order is semantic and never sorted alphabetically. */
@@ -123,7 +127,8 @@ class FoundationDatums {
       CastingFeatureCodec.identifier(insert.id);
       CastingRecordCodec.frame(insert.pose);
       if (result.insertHoles.exists(insert.id)) throw "Duplicate datum source insert: " + insert.id;
-      result.insertHoles.set(insert.id, [for (hole in InsertHole.InsertHoleCodec.snapshot(insert.holes)) hole.id]);
+      result.insertHoles.set(insert.id, [for (hole in InsertHole.InsertHoleCodec
+        .snapshot(materia.project.CanonicalJson.toJsonValue(insert.holes))) hole.id]);
       result.insertInterfaces.set(insert.id,
         [for (requirement in InterfaceRequirements.copy(insert.interfaces)) requirement.id]);
     }
@@ -181,37 +186,44 @@ class FoundationDatums {
     return values != null && values.indexOf(feature) >= 0;
   }
 
-  static function readDatum(raw:Dynamic):FoundationDatum {
-    CastingFeatureCodec.fields(raw, ["id", "reference", "frame"]);
-    var id = CastingRecordCodec.string(raw, "id");
+  static function readDatum(raw:std.json.JsonValue):FoundationDatum {
+    var obj = CastingRecordCodec.requireObject(raw, "foundation datum");
+    CastingRecordCodec.jsonFields(obj, ["id", "reference", "frame"]);
+    var id = CastingRecordCodec.jsonString(obj, "id");
     CastingFeatureCodec.identifier(id);
+    var refRaw = CastingRecordCodec.jsonField(obj, "reference");
     return {
       id: id,
-      reference: readReference(CastingRecordCodec.field(raw, "reference")),
-      frame: CastingRecordCodec.frame(CastingRecordCodec.field(raw, "frame"))
+      reference: readReference(refRaw == null ? std.json.JsonValue.Null : refRaw),
+      frame: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(obj, "frame"))
     };
   }
 
-  static function datumRecord(d:FoundationDatum):Dynamic return {
-    id: d.id,
-    reference: referenceRecord(d.reference),
-    frame: CastingRecordCodec.frame(d.frame)
-  };
+  static function datumRecord(d:FoundationDatum):std.json.JsonValue {
+    materia.assembly.AssemblyCodec.validateFrame(d.frame);
+    return materia.project.CanonicalJson.toJsonValue({
+      id: d.id,
+      reference: referenceRecord(d.reference),
+      frame: d.frame
+    });
+  }
 
-  static function readReference(raw:Dynamic):DatumReference {
-    var result = switch CastingRecordCodec.string(raw, "kind") {
+  static function readReference(raw:std.json.JsonValue):DatumReference {
+    var obj = CastingRecordCodec.requireObject(raw, "foundation datum reference");
+    var result = switch CastingRecordCodec.jsonString(obj, "kind") {
       case "body-face":
-        CastingFeatureCodec.fields(raw, ["kind", "faceId"]);
-        BodyFace(CastingRecordCodec.string(raw, "faceId"));
+        CastingRecordCodec.jsonFields(obj, ["kind", "faceId"]);
+        BodyFace(CastingRecordCodec.jsonString(obj, "faceId"));
       case "feature-face":
-        CastingFeatureCodec.fields(raw, ["kind", "featureId", "faceId"]);
-        FeatureFace(CastingRecordCodec.string(raw, "featureId"), CastingRecordCodec.string(raw, "faceId"));
+        CastingRecordCodec.jsonFields(obj, ["kind", "featureId", "faceId"]);
+        FeatureFace(CastingRecordCodec.jsonString(obj, "featureId"), CastingRecordCodec.jsonString(obj, "faceId"));
       case "insert-interface":
-        CastingFeatureCodec.fields(raw, ["kind", "insertId", "interfaceId"]);
-        InsertInterface(CastingRecordCodec.string(raw, "insertId"), CastingRecordCodec.string(raw, "interfaceId"));
+        CastingRecordCodec.jsonFields(obj, ["kind", "insertId", "interfaceId"]);
+        InsertInterface(CastingRecordCodec.jsonString(obj, "insertId"),
+          CastingRecordCodec.jsonString(obj, "interfaceId"));
       case "insert-hole":
-        CastingFeatureCodec.fields(raw, ["kind", "insertId", "holeId"]);
-        InsertHole(CastingRecordCodec.string(raw, "insertId"), CastingRecordCodec.string(raw, "holeId"));
+        CastingRecordCodec.jsonFields(obj, ["kind", "insertId", "holeId"]);
+        InsertHole(CastingRecordCodec.jsonString(obj, "insertId"), CastingRecordCodec.jsonString(obj, "holeId"));
       default:
         throw "Unknown foundation datum reference kind";
     };
@@ -219,26 +231,18 @@ class FoundationDatums {
     return result;
   }
 
-  public static function referenceRecord(reference:DatumReference):Dynamic return switch reference {
+  public static function referenceRecord(reference:DatumReference):std.json.JsonValue return switch reference {
     case BodyFace(face):
       CastingFeatureCodec.identifier(face);
-      {
-        kind:"body-face", faceId:face
-      };
+      materia.project.CanonicalJson.toJsonValue({kind: "body-face", faceId: face});
     case FeatureFace(feature, face):
       for (id in [feature, face]) CastingFeatureCodec.identifier(id);
-      {
-        kind:"feature-face", featureId:feature, faceId:face
-      };
+      materia.project.CanonicalJson.toJsonValue({kind: "feature-face", featureId: feature, faceId: face});
     case InsertInterface(insert, face):
       for (id in [insert, face]) CastingFeatureCodec.identifier(id);
-      {
-        kind:"insert-interface", insertId:insert, interfaceId:face
-      };
+      materia.project.CanonicalJson.toJsonValue({kind: "insert-interface", insertId: insert, interfaceId: face});
     case InsertHole(insert, hole):
       for (id in [insert, hole]) CastingFeatureCodec.identifier(id);
-      {
-        kind:"insert-hole", insertId:insert, holeId:hole
-      };
+      materia.project.CanonicalJson.toJsonValue({kind: "insert-hole", insertId: insert, holeId: hole});
   };
 }

@@ -3,6 +3,7 @@ package materia.casting;
 import materia.casting.CastingInput;
 import materia.casting.CastingInput.CastingInputs as I;
 import materia.casting.InsertManufacturing.InsertHoleRoute;
+import std.json.JsonValue;
 
 /** Manufacturing error allocations, separate from the numeric hole design limits.
  * In-plane magnitudes refer to the insert XY datum origin; the angular term
@@ -38,8 +39,9 @@ enum HoleRouteDecision {
 }
 
 class HoleClearanceBudgets {
-  public static function snapshot(raw:Dynamic):HoleClearanceBudget {
-    CastingFeatureCodec.fields(raw,
+  public static function snapshot(raw:JsonValue):HoleClearanceBudget {
+    var obj = CastingRecordCodec.requireObject(raw, "hole clearance budget");
+    CastingRecordCodec.jsonFields(obj,
       [
         "boltDiameterMm",
         "clearanceDiameterMm",
@@ -53,12 +55,13 @@ class HoleClearanceBudgets {
         "requiredMarginMm"
       ]);
     function nonnegative(name:String):Float {
-      var value = CastingRecordCodec.number(raw, name);
+      var value = CastingRecordCodec.jsonNumber(obj, name);
       if (value < 0) throw "Negative hole clearance budget: " + name;
       return value;
     }
     function input(name:String):CastingInput {
-      var result = I.number(CastingRecordCodec.field(raw, name));
+      var field = CastingRecordCodec.jsonField(obj, name);
+      var result = I.number(field == null ? JsonValue.Null : field);
       switch result {
         case Known(value):
           if (value < 0) throw "Negative hole clearance budget: " + name;
@@ -97,18 +100,19 @@ class HoleClearanceBudgets {
     return result;
   }
 
-  public static function record(value:HoleClearanceBudget):Dynamic return {
-    boltDiameterMm: value.boltDiameterMm,
-    distanceFromDatumMm: value.distanceFromDatumMm,
-    clearanceDiameterMm: I.record(value.clearanceDiameterMm),
-    placementOffsetMm: I.record(value.placementOffsetMm),
-    placementAngleRad: I.record(value.placementAngleRad),
-    assemblyAdjustmentMm: I.record(value.assemblyAdjustmentMm),
-    cureBowMm: I.record(value.cureBowMm),
-    machiningErrorMm: I.record(value.machiningErrorMm),
-    pitchAccumulationMm: I.record(value.pitchAccumulationMm),
-    requiredMarginMm: I.record(value.requiredMarginMm)
-  };
+  public static function record(value:HoleClearanceBudget):JsonValue
+    return materia.project.CanonicalJson.toJsonValue({
+      boltDiameterMm: value.boltDiameterMm,
+      distanceFromDatumMm: value.distanceFromDatumMm,
+      clearanceDiameterMm: I.record(value.clearanceDiameterMm),
+      placementOffsetMm: I.record(value.placementOffsetMm),
+      placementAngleRad: I.record(value.placementAngleRad),
+      assemblyAdjustmentMm: I.record(value.assemblyAdjustmentMm),
+      cureBowMm: I.record(value.cureBowMm),
+      machiningErrorMm: I.record(value.machiningErrorMm),
+      pitchAccumulationMm: I.record(value.pitchAccumulationMm),
+      requiredMarginMm: I.record(value.requiredMarginMm)
+    });
 
   public static function copy(value:HoleClearanceBudget):HoleClearanceBudget return snapshot(record(value));
 

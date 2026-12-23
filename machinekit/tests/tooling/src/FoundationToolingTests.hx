@@ -501,7 +501,7 @@ class FoundationToolingTests {
     };
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var bt = materia.tooling.ToolingCodec.stockSnapshot(stock);
+      var bt = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
       var thicker:materia.tooling.panel.PanelStockSpec = {
         materialSpec: bt.materialSpec,
         nominalThickness: 25,

@@ -55,13 +55,13 @@ class ProcessSpecs {
       && (!Math.isFinite(value) || value < minimum || value > maximum)) throw "Invalid casting process number";
     return value;
   }
-  public static function thicknessRecord(value:CompoundThicknessLimit):Dynamic return switch value {
+  public static function thicknessRecord(value:CompoundThicknessLimit):std.json.JsonValue return switch value {
     case Unresolved(reason):
-      {kind: "unresolved", reason: reason};
+      materia.project.CanonicalJson.toJsonValue({kind: "unresolved", reason: reason});
     case Section(maximum):
-      {kind: "section", maximumMm: maximum};
+      materia.project.CanonicalJson.toJsonValue({kind: "section", maximumMm: maximum});
     case Layer(maximum):
-      {kind: "layer", maximumMm: maximum};
+      materia.project.CanonicalJson.toJsonValue({kind: "layer", maximumMm: maximum});
   };
   public static function copy(input:CastingProcessSpec):CastingProcessSpec {
     materia.tooling.ToolingIds.validate(input.id);
@@ -80,7 +80,9 @@ class ProcessSpecs {
     }
     var thickness:CompoundThicknessLimit = switch compound.thickness {
       case Unresolved(reason):
-        materia.casting.CastingInput.CastingInputs.text({kind: "unresolved", reason: reason});
+        materia.casting.CastingInput.CastingInputs.text(materia.project.CanonicalJson.toJsonValue({
+          kind: "unresolved", reason: reason
+        }));
         CompoundThicknessLimit.Unresolved(reason);
       case Section(value):
         CompoundThicknessLimit.Section(positive(value));
@@ -100,8 +102,10 @@ class ProcessSpecs {
       recipeFingerprint: input.recipeFingerprint,
       pourRateMm3PerSecond: optional(input.pourRateMm3PerSecond, 1e-12, 1e15),
       maximumAirEscapeWidthMm: optional(input.maximumAirEscapeWidthMm, 1e-9, 1e6),
-      mixComposition: input.mixComposition == null ? null : PourPlanning.copyComposition(input.mixComposition),
-      mixer: input.mixer == null ? null : PourPlanning.copyMixer(input.mixer),
+      mixComposition: input.mixComposition == null
+        ? null : PourPlanning.copyComposition(materia.project.CanonicalJson.toJsonValue(input.mixComposition)),
+      mixer: input.mixer == null
+        ? null : PourPlanning.copyMixer(materia.project.CanonicalJson.toJsonValue(input.mixer)),
       castability: {
         maximumAggregateSizeMm: optional(limits.maximumAggregateSizeMm, 1e-9, 1e6),
         minimumPassageAggregateRatio: optional(limits.minimumPassageAggregateRatio, 1, 1e6),
@@ -113,15 +117,20 @@ class ProcessSpecs {
       compound: {reference: reference, thickness: thickness, maximumMassPerLiftKg: mass}
     };
   }
-  static function inputNumber(raw:Dynamic, key:String):Null<Float> {
-    var value = materia.casting.CastingRecordCodec.field(raw, key);
+  static function inputNumber(obj:std.json.JsonObject, key:String):Null<Float> {
+    var value = materia.casting.CastingRecordCodec.jsonField(obj, key);
     if (value == null) return null;
     var n = value.asNumber();
     if (n == null || !Math.isFinite(n)) throw "Invalid casting process number";
     return n;
   }
-  public static function fromRecord(raw:Dynamic):CastingProcessSpec {
-    materia.casting.CastingFeatureCodec.fields(raw,
+  /** Polymorphic boundary retained for Wave 34C `CastingShopExport.hx` (`DocumentCodec.parseJson`). */
+  public static function fromRecord(raw:Dynamic):CastingProcessSpec
+    return readRecord(materia.project.CanonicalJson.toJsonValue(raw));
+
+  static function readRecord(raw:std.json.JsonValue):CastingProcessSpec {
+    var obj = materia.casting.CastingRecordCodec.requireObject(raw, "casting process spec");
+    materia.casting.CastingRecordCodec.jsonFields(obj,
       [
         "id",
         "revision",
@@ -133,8 +142,8 @@ class ProcessSpecs {
         "castability",
         "compound"
       ]);
-    var limits = materia.casting.CastingRecordCodec.field(raw, "castability");
-    materia.casting.CastingFeatureCodec.fields(limits,
+    var limits = materia.casting.CastingRecordCodec.requireFieldObject(obj, "castability", "castability");
+    materia.casting.CastingRecordCodec.jsonFields(limits,
       [
         "maximumAggregateSizeMm",
         "minimumPassageAggregateRatio",
@@ -143,53 +152,53 @@ class ProcessSpecs {
         "steelSpacingAggregateRatio",
         "evidence"
       ]);
-    var c = materia.casting.CastingRecordCodec.field(raw, "compound");
-    materia.casting.CastingFeatureCodec.fields(c, ["reference", "thickness", "maximumMassPerLiftKg"]);
-    var t = materia.casting.CastingRecordCodec.field(c, "thickness");
-    var thickness:CompoundThicknessLimit = switch materia.casting.CastingRecordCodec.string(t, "kind") {
+    var c = materia.casting.CastingRecordCodec.requireFieldObject(obj, "compound", "compound");
+    materia.casting.CastingRecordCodec.jsonFields(c, ["reference", "thickness", "maximumMassPerLiftKg"]);
+    var t = materia.casting.CastingRecordCodec.requireFieldObject(c, "thickness", "thickness");
+    var thickness:CompoundThicknessLimit = switch materia.casting.CastingRecordCodec.jsonString(t, "kind") {
       case "unresolved":
-        materia.casting.CastingFeatureCodec.fields(t, ["kind", "reason"]);
-        CompoundThicknessLimit.Unresolved(materia.casting.CastingRecordCodec.string(t, "reason"));
+        materia.casting.CastingRecordCodec.jsonFields(t, ["kind", "reason"]);
+        CompoundThicknessLimit.Unresolved(materia.casting.CastingRecordCodec.jsonString(t, "reason"));
       case "section":
-        materia.casting.CastingFeatureCodec.fields(t, ["kind", "maximumMm"]);
-        CompoundThicknessLimit.Section(materia.casting.CastingRecordCodec.number(t, "maximumMm"));
+        materia.casting.CastingRecordCodec.jsonFields(t, ["kind", "maximumMm"]);
+        CompoundThicknessLimit.Section(materia.casting.CastingRecordCodec.jsonNumber(t, "maximumMm"));
       case "layer":
-        materia.casting.CastingFeatureCodec.fields(t, ["kind", "maximumMm"]);
-        CompoundThicknessLimit.Layer(materia.casting.CastingRecordCodec.number(t, "maximumMm"));
+        materia.casting.CastingRecordCodec.jsonFields(t, ["kind", "maximumMm"]);
+        CompoundThicknessLimit.Layer(materia.casting.CastingRecordCodec.jsonNumber(t, "maximumMm"));
       default:
         throw "Unknown compound thickness limit";
     };
     var evidence:Array<String> = [];
-    for (value in materia.casting.CastingRecordCodec.array(limits, "evidence")) {
-      var text = materia.casting.CastingRecordCodec.asString(value);
+    for (value in materia.casting.CastingRecordCodec.jsonArray(limits, "evidence")) {
+      var text = value.asText();
       if (text == null) throw "Invalid casting process evidence";
       evidence.push(text);
     }
-    var mixComp = materia.casting.CastingRecordCodec.field(raw, "mixComposition");
-    var mixer = materia.casting.CastingRecordCodec.field(raw, "mixer");
+    var mixComp = materia.casting.CastingRecordCodec.jsonField(obj, "mixComposition");
+    var mixer = materia.casting.CastingRecordCodec.jsonField(obj, "mixer");
+    var refRaw = materia.casting.CastingRecordCodec.jsonField(c, "reference");
+    var massRaw = materia.casting.CastingRecordCodec.jsonField(c, "maximumMassPerLiftKg");
     var result:CastingProcessSpec = {
-      id: materia.casting.CastingRecordCodec.string(raw, "id"),
-      revision: materia.casting.CastingRecordCodec.integer(raw, "revision"),
-      recipeFingerprint: materia.casting.CastingRecordCodec.string(raw, "recipeFingerprint"),
-      pourRateMm3PerSecond: inputNumber(raw, "pourRateMm3PerSecond"),
-      maximumAirEscapeWidthMm: inputNumber(raw, "maximumAirEscapeWidthMm"),
+      id: materia.casting.CastingRecordCodec.jsonString(obj, "id"),
+      revision: materia.casting.CastingRecordCodec.jsonInteger(obj, "revision"),
+      recipeFingerprint: materia.casting.CastingRecordCodec.jsonString(obj, "recipeFingerprint"),
+      pourRateMm3PerSecond: inputNumber(obj, "pourRateMm3PerSecond"),
+      maximumAirEscapeWidthMm: inputNumber(obj, "maximumAirEscapeWidthMm"),
       mixComposition: mixComp == null ? null : PourPlanning.copyComposition(mixComp),
       mixer: mixer == null ? null : PourPlanning.copyMixer(mixer),
       castability: {
         maximumAggregateSizeMm: inputNumber(limits, "maximumAggregateSizeMm"),
-        minimumWallAggregateRatio: materia.casting.CastingRecordCodec.number(limits, "minimumWallAggregateRatio"),
-        steelAggregateMarginMm: materia.casting.CastingRecordCodec.number(limits, "steelAggregateMarginMm"),
-        steelSpacingAggregateRatio: materia.casting.CastingRecordCodec.number(limits, "steelSpacingAggregateRatio"),
+        minimumWallAggregateRatio: materia.casting.CastingRecordCodec.jsonNumber(limits, "minimumWallAggregateRatio"),
+        steelAggregateMarginMm: materia.casting.CastingRecordCodec.jsonNumber(limits, "steelAggregateMarginMm"),
+        steelSpacingAggregateRatio: materia.casting.CastingRecordCodec.jsonNumber(limits, "steelSpacingAggregateRatio"),
         minimumPassageAggregateRatio: inputNumber(limits, "minimumPassageAggregateRatio"),
         evidence: evidence
       },
       compound: {
-        reference: materia.casting.CastingInput.CastingInputs.text(materia.casting.CastingRecordCodec.field(c,
-          "reference")),
+        reference: materia.casting.CastingInput.CastingInputs.text(refRaw == null ? std.json.JsonValue.Null : refRaw),
         thickness: thickness,
         maximumMassPerLiftKg: materia.casting.CastingInput.CastingInputs
-          .number(materia.casting.CastingRecordCodec.field(c,
-          "maximumMassPerLiftKg"))
+          .number(massRaw == null ? std.json.JsonValue.Null : massRaw)
       }
     };
 

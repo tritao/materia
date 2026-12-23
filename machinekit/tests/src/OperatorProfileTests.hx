@@ -60,16 +60,18 @@ class OperatorProfileTests {
       false,
       []));
 
-    var record = OperatorProfileCodec.toRecord(hobber);
-    record.schemaVersion = 2;
+    var record = materia.casting.CastingRecordCodec.withField(OperatorProfileCodec.toRecord(hobber), "schemaVersion",
+      2);
     rejects("other schema version", () -> OperatorProfileCodec.fromRecord(record));
     var extra = materia.casting.CastingRecordCodec.withField(OperatorProfileCodec.toRecord(hobber), "legacy", true);
     rejects("unknown field", () -> OperatorProfileCodec.fromRecord(extra));
-    var broken = OperatorProfileCodec.toRecord(hobber);
-    broken.pendantAxes = ["x"];
+    var broken = materia.casting.CastingRecordCodec.withField(OperatorProfileCodec.toRecord(hobber), "pendantAxes",
+      ["x"]);
     rejects("decode validates", () -> OperatorProfileCodec.fromRecord(broken));
-    var condition = OperatorProfileCodec.toRecord(hobber);
-    condition.jogRules[0].blockedWhen = "unknown";
+    var baseRec = OperatorProfileCodec.toRecord(hobber);
+    var jogRules = materia.casting.CastingRecordCodec.array(baseRec, "jogRules");
+    var badRule = materia.casting.CastingRecordCodec.withField(jogRules[0], "blockedWhen", "unknown");
+    var condition = materia.casting.CastingRecordCodec.withField(baseRec, "jogRules", [badRule]);
     rejects("unknown condition name", () -> OperatorProfileCodec.fromRecord(condition));
     trace("operator profile tests passed");
   }

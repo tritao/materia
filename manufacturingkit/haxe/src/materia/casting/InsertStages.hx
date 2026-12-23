@@ -106,7 +106,7 @@ class InsertStages {
         limits: hole.limits
       });
     }
-    return InsertHole.InsertHoleCodec.snapshot(updated);
+    return InsertHole.InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue(updated));
   }
 
   /** Check the service material, not the disposable stock, against the source

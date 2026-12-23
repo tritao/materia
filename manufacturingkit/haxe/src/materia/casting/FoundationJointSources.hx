@@ -1,7 +1,6 @@
 package materia.casting;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.casting.CastingFeatureCodec as Fields;
 import materia.casting.CastingRecordCodec as C;
 import materia.casting.InsertSpec.InsertSpecCodec;
 import materia.casting.InterfaceRequirement.InterfaceRequirements;
@@ -47,20 +46,23 @@ typedef FoundationJointOccurrence = {
 
 class FoundationJointSourceCodec {
   public static function empty():FoundationJointSources return {bodies: [], inserts: [], screws: []};
-  public static function snapshot(raw:Dynamic):FoundationJointSources {
-    Fields.fields(raw, ["bodies", "inserts", "screws"]);
+  public static function snapshot(raw:std.json.JsonValue):FoundationJointSources {
+    var obj = C.requireObject(raw, "foundation joint sources");
+    C.jsonFields(obj, ["bodies", "inserts", "screws"]);
     var result = empty(), seen:Map<String, Bool> = [];
-    for (row in bounded(raw, "bodies")) {
-      Fields.fields(row, ["member", "pose", "interfaces", "insertMembers"]);
+    for (rowValue in bounded(obj, "bodies")) {
+      var row = C.requireObject(rowValue, "foundation joint body");
+      C.jsonFields(row, ["member", "pose", "interfaces", "insertMembers"]);
+      var interfacesRaw = C.jsonField(row, "interfaces");
       var body:FoundationJointBody = {
         member: member(row, seen),
-        pose: C.frame(C.field(row, "pose")),
-        interfaces: InterfaceRequirements.snapshot(C.field(row, "interfaces")),
+        pose: C.jsonFrame(C.jsonField(row, "pose")),
+        interfaces: InterfaceRequirements.snapshot(interfacesRaw == null ? std.json.JsonValue.Null : interfacesRaw),
         insertMembers: []
       };
       var owners:Map<String, Bool> = [];
       for (value in bounded(row, "insertMembers")) {
-        var id = C.asString(value);
+        var id = value.asText();
         if (id == null) throw "Invalid foundation joint insert owner";
         C.referencePath(id);
         if (owners.exists(id)) throw "Duplicate foundation joint insert owner: " + id;
@@ -70,17 +72,20 @@ class FoundationJointSourceCodec {
       std.Comparison.sort(body.insertMembers);
       result.bodies.push(body);
     }
-    for (row in bounded(raw, "inserts")) {
-      Fields.fields(row, ["member", "pose", "spec"]);
+    for (rowValue in bounded(obj, "inserts")) {
+      var row = C.requireObject(rowValue, "foundation joint insert");
+      C.jsonFields(row, ["member", "pose", "spec"]);
+      var specRaw = C.jsonField(row, "spec");
       result.inserts.push({
         member: member(row, seen),
-        pose: C.frame(C.field(row, "pose")),
-        spec: InsertSpecCodec.snapshot(C.field(row, "spec"))
+        pose: C.jsonFrame(C.jsonField(row, "pose")),
+        spec: InsertSpecCodec.snapshot(specRaw == null ? std.json.JsonValue.Null : specRaw)
       });
     }
-    for (row in bounded(raw, "screws")) {
-      Fields.fields(row, ["member", "kind", "partNumber", "thread", "shankLength", "threadedLength", "bearingFrame"]);
-      var kind:FoundationJointScrewKind = switch C.string(row, "kind") {
+    for (rowValue in bounded(obj, "screws")) {
+      var row = C.requireObject(rowValue, "foundation joint screw");
+      C.jsonFields(row, ["member", "kind", "partNumber", "thread", "shankLength", "threadedLength", "bearingFrame"]);
+      var kind:FoundationJointScrewKind = switch C.jsonString(row, "kind") {
         case "iso4762-8.8":
           FoundationJointScrewKind.Iso4762Steel88;
         case "iso4026-nominal-steel":
@@ -88,17 +93,18 @@ class FoundationJointSourceCodec {
         default:
           throw "Unsupported foundation joint screw kind";
       };
-      var partNumber = C.string(row, "partNumber");
+      var partNumber = C.jsonString(row, "partNumber");
       if (partNumber.trim().length == 0 || partNumber.length > 2048
         || materia.assembly.AssemblyCodec.containsNul(partNumber)) throw "Invalid foundation joint screw part number";
+      var threadRaw = C.jsonField(row, "thread");
       var screw:FoundationJointScrew = {
         member: member(row, seen),
         kind: kind,
         partNumber: partNumber,
-        thread: InsertThreadCodec.snapshot(C.field(row, "thread")),
-        shankLength: C.number(row, "shankLength"),
-        threadedLength: C.number(row, "threadedLength"),
-        bearingFrame: C.frame(C.field(row, "bearingFrame"))
+        thread: InsertThreadCodec.snapshot(threadRaw == null ? std.json.JsonValue.Null : threadRaw),
+        shankLength: C.jsonNumber(row, "shankLength"),
+        threadedLength: C.jsonNumber(row, "threadedLength"),
+        bearingFrame: C.jsonFrame(C.jsonField(row, "bearingFrame"))
       };
       if (screw.thread.internal || screw.shankLength <= 0 || screw.threadedLength <= 0 || screw.threadedLength
         > screw.shankLength) throw "Invalid foundation joint external screw geometry: " + screw.member;
@@ -111,9 +117,9 @@ class FoundationJointSourceCodec {
   }
   public static function copy(source:FoundationJointSources):FoundationJointSources return snapshot(record(source));
 
-  public static function record(source:FoundationJointSources):Dynamic {
+  public static function record(source:FoundationJointSources):std.json.JsonValue {
     var s = source;
-    return {
+    return materia.project.CanonicalJson.toJsonValue({
       bodies: [for (body in s.bodies) {
         member: body.member,
         pose: body.pose, interfaces: InterfaceRequirements.records(body.interfaces), insertMembers: body.insertMembers
@@ -122,33 +128,38 @@ class FoundationJointSourceCodec {
         member: insert.member, pose: insert.pose, spec: InsertSpecCodec.record(insert.spec)
       }],
       screws: s.screws
-    };
+    });
   }
-  public static function occurrences(raw:Dynamic):Array<FoundationJointOccurrence> {
-    var rows = C.asList(raw);
+  public static function occurrences(raw:std.json.JsonValue):Array<FoundationJointOccurrence> {
+    var rows = raw.asList();
     if (rows == null) throw "Invalid foundation joint occurrence list";
     if (rows.length > 256) throw "Too many foundation joint occurrences";
     var result:Array<FoundationJointOccurrence> = [], seen:Map<String, Bool> = [];
-    for (row in rows) {
-      Fields.fields(row, ["id", "joint"]);
-      var id = C.string(row, "id");
+    for (rowValue in rows) {
+      var row = C.requireObject(rowValue, "foundation joint occurrence");
+      C.jsonFields(row, ["id", "joint"]);
+      var id = C.jsonString(row, "id");
       C.referencePath(id);
       if (seen.exists(id)) throw "Duplicate foundation joint occurrence: " + id;
       seen.set(id, true);
-      result.push({id: id, joint: FoundationJoint.FoundationJoints.snapshot(C.field(row, "joint"))});
+      var jointRaw = C.jsonField(row, "joint");
+      result.push({
+        id: id,
+        joint: FoundationJoint.FoundationJoints.snapshot(jointRaw == null ? std.json.JsonValue.Null : jointRaw)
+      });
     }
     result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
-  static function member(row:Dynamic, seen:Map<String, Bool>):String {
-    var value = C.string(row, "member");
+  static function member(row:std.json.JsonObject, seen:Map<String, Bool>):String {
+    var value = C.jsonString(row, "member");
     C.referencePath(value);
     if (seen.exists(value)) throw "Duplicate foundation joint source member: " + value;
     seen.set(value, true);
     return value;
   }
-  static function bounded(raw:Dynamic, name:String):Array<Dynamic> {
-    var rows = C.array(raw, name);
+  static function bounded(raw:std.json.JsonObject, name:String):Array<std.json.JsonValue> {
+    var rows = C.jsonArray(raw, name);
     if (rows.length > 512) throw "Too many foundation joint source records";
     return rows;
   }

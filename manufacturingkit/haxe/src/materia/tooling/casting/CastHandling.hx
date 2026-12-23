@@ -106,7 +106,8 @@ class CastHandling {
     var vertical = F.transformVector(relative, 0, 0, 1);
     return {
       liftingPoints: materia.casting.CastingLiftingPoint.CastingLiftingPoints
-        .snapshot(materia.casting.CastingLiftingPoint.CastingLiftingPoints.records(d.input.liftingPoints)),
+        .snapshot(materia.project.CanonicalJson.toJsonValue(materia.casting.CastingLiftingPoint.CastingLiftingPoints
+        .records(d.input.liftingPoints))),
       requiresFlip: vertical.z < 1 - 1e-8,
       moldToService: relative,
       castingMassKg: source.massKg,

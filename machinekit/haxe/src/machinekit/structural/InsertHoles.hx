@@ -130,7 +130,7 @@ class InsertHoles {
 
   public static function fromNeutral(holes:Array<InsertHole>):String return materia.project.CanonicalJson.write({
     version: 5,
-    holes: InsertHoleCodec.snapshot(holes)
+    holes: InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue(holes))
   });
 
   public static function records(text:String):Array<InsertHole> {
@@ -139,7 +139,7 @@ class InsertHoles {
       throw "Unsupported insert hole recipe";
     var holes = raw.array("holes");
     if (raw.int("version") != 5 || holes == null) throw "Unsupported insert hole recipe";
-    return InsertHoleCodec.snapshot(raw.field("holes"));
+    return InsertHoleCodec.snapshot(std.json.JsonValue.List(holes));
   }
 
   public static function facet(holes:Array<InsertHole>, width:Float, depth:Float, height:Float):DesignInterfaces {
@@ -201,7 +201,7 @@ class InsertHoles {
   }
 
   public static function copy(facet:DesignInterfaces):Array<InsertHole> {
-    return InsertHoleCodec.snapshot([for (h in facet.holes) {
+    return InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue([for (h in facet.holes) {
       id: h.id, limits: h.insertLimits, frame: h.frame, diameter: 2 * h.radius, depth: h.depth,
       extent: h.through == true ? Through : Blind, thread: h.thread == null ? null : threadRecord(h.thread.spec),
       tapDrill: h.thread == null ? null : h.thread.tapDrill,
@@ -212,6 +212,6 @@ class InsertHoles {
         diameter: 2 * h.counterbore.radius,
         depth: h.counterbore.depth
       }
-    }]);
+    }]));
   }
 }

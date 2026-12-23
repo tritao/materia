@@ -10,19 +10,21 @@ typedef CastingLiftingPoint = {
 }
 
 class CastingLiftingPoints {
-  public static function records(points:Array<CastingLiftingPoint>):Array<Dynamic> return [for (point in points) {
-    id: point.id, insertId: point.insertId, holeId: point.holeId
-  }];
+  public static function records(points:Array<CastingLiftingPoint>):Array<CastingLiftingPoint> return [for (point in points)
+    {
+      id: point.id, insertId: point.insertId, holeId: point.holeId
+    }];
 
-  public static function snapshot(raw:Dynamic):Array<CastingLiftingPoint> {
-    var rows = CastingRecordCodec.asList(raw);
+  public static function snapshot(raw:std.json.JsonValue):Array<CastingLiftingPoint> {
+    var rows = raw.asList();
     if (rows == null) throw "Invalid source lifting-point list";
     var result:Array<CastingLiftingPoint> = [];
     var ids = new Map<String, Bool>(), holes = new Map<String, Bool>();
-    for (row in rows) {
-      CastingFeatureCodec.fields(row, ["id", "insertId", "holeId"]);
-      var id = CastingRecordCodec.string(row, "id"), insert = CastingRecordCodec.string(row, "insertId");
-      var hole = CastingRecordCodec.string(row, "holeId");
+    for (rowValue in rows) {
+      var row = CastingRecordCodec.requireObject(rowValue, "source lifting point");
+      CastingRecordCodec.jsonFields(row, ["id", "insertId", "holeId"]);
+      var id = CastingRecordCodec.jsonString(row, "id"), insert = CastingRecordCodec.jsonString(row, "insertId");
+      var hole = CastingRecordCodec.jsonString(row, "holeId");
       for (value in [id, insert, hole]) CastingFeatureCodec.identifier(value);
       if (ids.exists(id)) throw "Duplicate source lifting point: " + id;
       var key = insert + "/" + hole;

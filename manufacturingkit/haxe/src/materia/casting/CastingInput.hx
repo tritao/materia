@@ -1,5 +1,8 @@
 package materia.casting;
 
+import std.json.JsonObject;
+import std.json.JsonValue;
+
 /** An input is either supplied or explicitly unresolved. Design-rule limits
  * remain ordinary numbers; this type carries missing accuracy/evidence inputs.
  */
@@ -39,11 +42,11 @@ class CastingInputs {
     return result;
   }
 
-  public static function record(input:CastingInput):Dynamic return switch input {
+  public static function record(input:CastingInput):JsonValue return switch input {
     case Known(value):
-      {kind: "known", value: value};
+      materia.project.CanonicalJson.toJsonValue({kind: "known", value: value});
     case Unresolved(reason):
-      {kind: "unresolved", reason: reason};
+      materia.project.CanonicalJson.toJsonValue({kind: "unresolved", reason: reason});
   };
 
   public static function requireText(input:CastingTextInput):String return switch input {
@@ -58,43 +61,45 @@ class CastingInputs {
     case Unresolved(_):
       false;
   };
-  public static function textRecord(input:CastingTextInput):Dynamic return switch input {
+  public static function textRecord(input:CastingTextInput):JsonValue return switch input {
     case Known(value):
-      {kind: "known", value: value};
+      materia.project.CanonicalJson.toJsonValue({kind: "known", value: value});
     case Unresolved(reason):
-      {kind: "unresolved", reason: reason};
+      materia.project.CanonicalJson.toJsonValue({kind: "unresolved", reason: reason});
   };
 
-  static function reason(raw:Dynamic):String {
-    CastingFeatureCodec.fields(raw, ["kind", "reason"]);
-    var value = CastingRecordCodec.string(raw, "reason");
+  static function reason(obj:JsonObject):String {
+    CastingRecordCodec.jsonFields(obj, ["kind", "reason"]);
+    var value = CastingRecordCodec.jsonString(obj, "reason");
     if (value.trim().length == 0) throw "Missing unresolved casting input reason";
     for (index in 0...value.length) if (value.charCodeAt(index) == 0) throw "Invalid unresolved casting input reason";
     return value;
   }
 
-  public static function number(raw:Dynamic):CastingInput {
-    return switch CastingRecordCodec.string(raw, "kind") {
+  public static function number(raw:JsonValue):CastingInput {
+    var obj = CastingRecordCodec.requireObject(raw, "casting input");
+    return switch CastingRecordCodec.jsonString(obj, "kind") {
       case "known":
-        CastingFeatureCodec.fields(raw, ["kind", "value"]);
-        Known(CastingRecordCodec.number(raw, "value"));
+        CastingRecordCodec.jsonFields(obj, ["kind", "value"]);
+        Known(CastingRecordCodec.jsonNumber(obj, "value"));
       case "unresolved":
-        Unresolved(reason(raw));
+        Unresolved(reason(obj));
       default:
         throw "Unknown casting input state";
     };
   }
 
-  public static function text(raw:Dynamic):CastingTextInput {
-    return switch CastingRecordCodec.string(raw, "kind") {
+  public static function text(raw:JsonValue):CastingTextInput {
+    var obj = CastingRecordCodec.requireObject(raw, "casting input");
+    return switch CastingRecordCodec.jsonString(obj, "kind") {
       case "known":
-        CastingFeatureCodec.fields(raw, ["kind", "value"]);
-        var value = CastingRecordCodec.string(raw, "value");
+        CastingRecordCodec.jsonFields(obj, ["kind", "value"]);
+        var value = CastingRecordCodec.jsonString(obj, "value");
         if (value.trim().length == 0) throw "Empty known casting input";
         for (index in 0...value.length) if (value.charCodeAt(index) == 0) throw "Invalid known casting input text";
         CastingTextInput.Known(value);
       case "unresolved":
-        CastingTextInput.Unresolved(reason(raw));
+        CastingTextInput.Unresolved(reason(obj));
       default:
         throw "Unknown casting input state";
     };

@@ -655,9 +655,11 @@ class CastingMoldTests {
     var twin = ToolingCodec.copy(d), plate = twin.input.inserts[0];
     var first = withHole(plate.holes[0], null, withFrame(plate.holes[0].frame, -10));
     plate.holes[0] = first;
-    var second = withHole(InsertHoleCodec.snapshot([first])[0], "second-lift", withFrame(first.frame, 10));
+    var second = withHole(InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue([first]))[0],
+      "second-lift", withFrame(first.frame, 10));
     plate.holes.push(second);
-    var fixture = withHole(InsertHoleCodec.snapshot([first])[0], "fixture-only", withFrame(first.frame, 0, 10));
+    var fixture = withHole(InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue([first]))[0],
+      "fixture-only", withFrame(first.frame, 0, 10));
     plate.holes.push(fixture);
     var routes = switch plate.origin {
       case Fabricated(plan):
@@ -962,7 +964,8 @@ class CastingMoldTests {
       6.6,
       null,
       threadLimits);
-    var second = withHole(InsertHoleCodec.snapshot(threads)[0], "second", withFrame(threads[0].frame, null, 5));
+    var second = withHole(InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue(threads))[0], "second",
+      withFrame(threads[0].frame, null, 5));
     threads.push(second);
     var rawUnused = TestInsertHoles.through(3, InsertBodies.height(sourceThreads.input.inserts[0].body))[0];
     var unused = withHole(rawUnused,
@@ -984,7 +987,7 @@ class CastingMoldTests {
     var fixed = CastingMoldPlanner.plan(sourceThreads, options(sourceThreads));
     check(fixed.fixtures[0].fixings.length == 2, "datum selects both accessible source steel threads");
     var offsetThread = ToolingCodec.copy(sourceThreads), offsetInsert = offsetThread.input.inserts[0];
-    var offsetHole = withHole(InsertHoleCodec.snapshot(threads)[0],
+    var offsetHole = withHole(InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue(threads))[0],
       null,
       withFrame(threads[0].frame, 17.5, 0));
     offsetInsert = withInsert(offsetInsert,
@@ -1264,7 +1267,7 @@ class CastingMoldTests {
     var legacyOptions = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec
       .parseJsonValue(ToolingCodec.canonical(o)), "anchorage", new Array<Dynamic>());
     rejects(() -> MoldOptions.read(legacyOptions), "obsolete duplicate process anchorage rejected");
-    var raw:Dynamic = materia.casting.CastingRecordCodec.withField(MoldOptions.record(o), "requiresFlip", 1);
+    var raw = materia.casting.CastingRecordCodec.withField(MoldOptions.record(o), "requiresFlip", 1);
     rejects(() -> MoldOptions.read(raw), "handling follows source orientation");
     var volume:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
       id: "test-former",
@@ -1276,7 +1279,7 @@ class CastingMoldTests {
     };
     var encoded = ToolingCodec.canonical(MoldVolumeRecords.record(volume));
     check(ToolingCodec.canonical(MoldVolumeRecords.record(MoldVolumeRecords.snapshot(materia.casting.CastingRecordCodec
-      .parseJson(encoded))))
+      .parseJsonValue(encoded))))
       == encoded,
       "delivered fixture geometry records are canonical");
     raw = materia.casting.CastingRecordCodec.withoutField(materia.casting.CastingRecordCodec.parseJsonValue(encoded),
@@ -1289,7 +1292,7 @@ class CastingMoldTests {
       2)]);
     var shapedText = ToolingCodec.canonical(MoldVolumeRecords.record(shaped));
     check(ToolingCodec.canonical(MoldVolumeRecords.record(MoldVolumeRecords.snapshot(materia.casting.CastingRecordCodec
-      .parseJson(shapedText))))
+      .parseJsonValue(shapedText))))
       == shapedText,
       "region-only tooling volume round-trips without box stand-ins");
     var stock = materia.tooling.casting.MoldVolumeBounds.pieces(shaped);

@@ -86,21 +86,23 @@ typedef FormerMachiningPlan = {
 }
 
 class FormerConstruction {
-  public static function recipeSnapshot(raw:Dynamic):FormerRecipe {
-    materia.casting.CastingFeatureCodec.fields(raw,
+  public static function recipeSnapshot(raw:std.json.JsonValue):FormerRecipe {
+    var obj = materia.casting.CastingRecordCodec.requireObject(raw, "former recipe");
+    materia.casting.CastingRecordCodec.jsonFields(obj,
       ["stocks", "cutters", "finishingStockMm", "toleranceMm", "pocketScrew"]);
-    var stocks = [for (row in materia.casting.CastingRecordCodec.array(raw,
+    var stocks = [for (row in materia.casting.CastingRecordCodec.jsonArray(obj,
       "stocks")) materia.tooling.ToolingCodec.stockSnapshot(row)];
     var cutters:Array<FormerCutter> = [], ids:Map<String, Bool> = [];
-    for (row in materia.casting.CastingRecordCodec.array(raw, "cutters")) {
-      materia.casting.CastingFeatureCodec.fields(row,
+    for (rowValue in materia.casting.CastingRecordCodec.jsonArray(obj, "cutters")) {
+      var row = materia.casting.CastingRecordCodec.requireObject(rowValue, "former cutter");
+      materia.casting.CastingRecordCodec.jsonFields(row,
         ["id", "tipDiameterMm", "taperDegrees", "fluteLengthMm", "stickOutMm"]);
       var tool:FormerCutter = {
-        id: materia.casting.CastingRecordCodec.string(row, "id"),
-        tipDiameterMm: materia.casting.CastingRecordCodec.number(row, "tipDiameterMm"),
-        taperDegrees: materia.casting.CastingRecordCodec.number(row, "taperDegrees"),
-        fluteLengthMm: materia.casting.CastingRecordCodec.number(row, "fluteLengthMm"),
-        stickOutMm: materia.casting.CastingRecordCodec.number(row, "stickOutMm")
+        id: materia.casting.CastingRecordCodec.jsonString(row, "id"),
+        tipDiameterMm: materia.casting.CastingRecordCodec.jsonNumber(row, "tipDiameterMm"),
+        taperDegrees: materia.casting.CastingRecordCodec.jsonNumber(row, "taperDegrees"),
+        fluteLengthMm: materia.casting.CastingRecordCodec.jsonNumber(row, "fluteLengthMm"),
+        stickOutMm: materia.casting.CastingRecordCodec.jsonNumber(row, "stickOutMm")
       };
       materia.casting.CastingFeatureCodec.identifier(tool.id);
       if (ids.exists(tool.id) || tool.tipDiameterMm <= 0 || tool.taperDegrees < 0 || tool.taperDegrees >= 90
@@ -117,18 +119,18 @@ class FormerConstruction {
     for (index in 1...stocks.length) if (materia.tooling.ToolingCodec.canonical(stocks[index - 1])
       == materia.tooling.ToolingCodec.canonical(stocks[index])) throw "Duplicate former stock";
     cutters.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var allowance = materia.casting.CastingRecordCodec.number(raw, "finishingStockMm");
-    var tolerance = materia.casting.CastingRecordCodec.number(raw, "toleranceMm");
+    var allowance = materia.casting.CastingRecordCodec.jsonNumber(obj, "finishingStockMm");
+    var tolerance = materia.casting.CastingRecordCodec.jsonNumber(obj, "toleranceMm");
     if (allowance < 0 || tolerance <= 0) throw "Invalid former finishing stock/tolerance";
-    var rawScrew = materia.casting.CastingRecordCodec.field(raw, "pocketScrew");
-    materia.casting.CastingFeatureCodec.fields(rawScrew,
+    var rawScrew = materia.casting.CastingRecordCodec.requireFieldObject(obj, "pocketScrew", "former pocket screw");
+    materia.casting.CastingRecordCodec.jsonFields(rawScrew,
       ["diameterMm", "lengthMm", "jigAngleDegrees", "edgeDistanceMm", "maximumPitchMm"]);
     var screw:FormerPocketScrew = {
-      diameterMm: materia.casting.CastingRecordCodec.number(rawScrew, "diameterMm"),
-      lengthMm: materia.casting.CastingRecordCodec.number(rawScrew, "lengthMm"),
-      jigAngleDegrees: materia.casting.CastingRecordCodec.number(rawScrew, "jigAngleDegrees"),
-      edgeDistanceMm: materia.casting.CastingRecordCodec.number(rawScrew, "edgeDistanceMm"),
-      maximumPitchMm: materia.casting.CastingRecordCodec.number(rawScrew, "maximumPitchMm")
+      diameterMm: materia.casting.CastingRecordCodec.jsonNumber(rawScrew, "diameterMm"),
+      lengthMm: materia.casting.CastingRecordCodec.jsonNumber(rawScrew, "lengthMm"),
+      jigAngleDegrees: materia.casting.CastingRecordCodec.jsonNumber(rawScrew, "jigAngleDegrees"),
+      edgeDistanceMm: materia.casting.CastingRecordCodec.jsonNumber(rawScrew, "edgeDistanceMm"),
+      maximumPitchMm: materia.casting.CastingRecordCodec.jsonNumber(rawScrew, "maximumPitchMm")
     };
     if (screw.diameterMm <= 0 || screw.lengthMm <= screw.diameterMm
       || screw.jigAngleDegrees <= 0 || screw.jigAngleDegrees >= 45 || screw.edgeDistanceMm < 2 * screw.diameterMm
@@ -136,13 +138,17 @@ class FormerConstruction {
     return {stocks: stocks, cutters: cutters, finishingStockMm: allowance, toleranceMm: tolerance, pocketScrew: screw};
   }
 
-  public static function buildRecord(value:FormerBuild):Dynamic return switch value {
+  public static function buildRecord(value:FormerBuild):std.json.JsonValue return switch value {
     case Solid(stock, facingDepth, cutter):
-      {kind: "solid-board", stock: stock, facingDepthMm: facingDepth, cutter: cutter};
+      materia.project.CanonicalJson.toJsonValue({
+        kind: "solid-board", stock: stock, facingDepthMm: facingDepth, cutter: cutter
+      });
     case PanelBox(stock, panels, body):
-      {kind: "panel-box", stock: stock, panels: panels, body: body};
+      materia.project.CanonicalJson.toJsonValue({
+        kind: "panel-box", stock: stock, panels: panels, body: body
+      });
     case Unsupported(reason):
-      {kind: "unsupported", reason: reason};
+      materia.project.CanonicalJson.toJsonValue({kind: "unsupported", reason: reason});
   };
 
   /** Smallest sufficient declared sheet, independent of declaration order.

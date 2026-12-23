@@ -219,13 +219,15 @@ class FoundationModelTests {
       7.5,
       null, false,
       withLimits(holes[0].limits, {minEngagement: 7, minTipGap: 1}, true));
-    var copied = materia.casting.InsertHole.InsertHoleCodec.snapshot(holes);
+    var copied = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue(holes));
     check(copied[0].thread != null && copied[0].thread.designation == "M7", "thread data has portable typed tokens");
     copied[0] = withHole(copied[0], 5);
     check(holes[0].diameter == 6, "hole snapshots are detached");
     holes[0] = withHole(holes[0], null, null, null, false, null, false, null, false, null, null, false,
       withLimits(holes[0].limits, null, false, 0));
-    rejects(() -> materia.casting.InsertHole.InsertHoleCodec.snapshot(holes), "Invalid insert hole limit: minWall");
+    rejects(() -> materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue(holes)), "Invalid insert hole limit: minWall");
     var near = 20.000000000000057;
     var sections:Array<materia.casting.Box3> = [
       {x: 0, y: 0, z: 0, width: 40, depth: 10, height: 10},
@@ -248,8 +250,12 @@ class FoundationModelTests {
   }
 
   static function insertBodies():Void {
-    var box = CastingSolidCodec.snapshot({kind: "box", width: 20, depth: 30, height: 40});
-    var cylinder = CastingSolidCodec.snapshot({kind: "cylinder", diameter: 8, height: 40});
+    var box = CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
+      kind: "box", width: 20, depth: 30, height: 40
+    }));
+    var cylinder = CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
+      kind: "cylinder", diameter: 8, height: 40
+    }));
     check(switch box {
       case Box(w, d, h):
         w == 20 && d == 30 && h == 40;
@@ -317,11 +323,17 @@ class FoundationModelTests {
       default:
         false;
     }, "snapshot detaches retention dimensions");
-    rejects(() -> CastingSolidCodec.snapshot({kind: "sphere", diameter: 8}), "Unsupported casting solid kind");
-    rejects(() -> CastingSolidCodec.snapshot({kind: "cylinder", diameter: 0, height: 40}), "finite and positive");
+    rejects(() -> CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
+      kind: "sphere", diameter: 8
+    })), "Unsupported casting solid kind");
+    rejects(() -> CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
+      kind: "cylinder", diameter: 0, height: 40
+    })), "finite and positive");
     rejects(() -> CastingSolidCodec.record(Cylinder(Math.NaN, 40)), "finite and positive");
     rejects(() -> CastingSolidCodec.record(Box(20, -30, 40)), "finite and positive");
-    rejects(() -> CastingSolidCodec.snapshot({kind: "cylinder", diameter: 8, height: 40, tail: null}),
+    rejects(() -> CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
+      kind: "cylinder", diameter: 8, height: 40, tail: null
+    })),
       "Unexpected casting record fields");
     rejects(() -> InsertBodyCodec.record(CrimpedSocket(Box(8, 8, 25),
       {length: 15, width: 11, thickness: 2.2, wave: 1.4, blend: 0.5})),
@@ -329,15 +341,19 @@ class FoundationModelTests {
     rejects(() -> InsertBodyCodec.record(CrimpedSocket(Cylinder(8, 25),
       {length: 15, width: 7, thickness: 2.2, wave: 1.4, blend: 0.5})),
       "Inconsistent insert crimped tail");
-    rejects(() -> CastingSolidCodec.snapshot({kind: "box", width: 20, depth: 30}), "Unexpected casting record fields");
-    rejects(() -> CastingSolidCodec.snapshot({kind: "cylinder", diameter: "8", height: 40}), "Invalid casting number");
-    rejects(() -> materia.casting.InsertSpec.InsertSpecCodec.snapshot({
+    rejects(() -> CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
+      kind: "box", width: 20, depth: 30
+    })), "Unexpected casting record fields");
+    rejects(() -> CastingSolidCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
+      kind: "cylinder", diameter: "8", height: 40
+    })), "Invalid casting number");
+    rejects(() -> materia.casting.InsertSpec.InsertSpecCodec.snapshot(materia.project.CanonicalJson.toJsonValue({
       body: InsertBodyCodec.record(Primitive(box)),
       holes: null,
       anchorage: {kind: "undeclared"},
       origin: {kind: "fabricated"},
       interfaces: new Array<materia.casting.InterfaceRequirement>()
-    }),
+    })),
       "Invalid insert hole list");
   }
 
@@ -359,19 +375,23 @@ class FoundationModelTests {
       6.6,
       {diameter: 6.2, start: 6.0}, true,
       withLimits(base.limits, {minEngagement: 6, minTipGap: 1}, true));
-    var copy = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    var copy = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole]))[0];
     check(copy.threadDepth == 6
       && copy.depth == 25 && copy.relief != null && copy.relief.start == 6 && copy.relief.diameter == 6.2,
       "short thread and deeper clearance bore remain distinct");
     hole = withHole(hole, null, null, null, false, null, false, null, false, null,
       {diameter: 6.2, start: 5.0}, true);
-    rejects(() -> materia.casting.InsertHole.InsertHoleCodec.snapshot([hole]), "Invalid insert thread relief");
+    rejects(() -> materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole])), "Invalid insert thread relief");
     hole = withHole(hole, null, null, null, false, null, false, null, false, null,
       {diameter: 6.0, start: 6.0}, true);
-    rejects(() -> materia.casting.InsertHole.InsertHoleCodec.snapshot([hole]), "Invalid insert thread relief");
+    rejects(() -> materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole])), "Invalid insert thread relief");
     hole = withHole(hole, null, Through, null, false, null, false, null, false, null,
       {diameter: 6.2, start: 6.0}, true);
-    rejects(() -> materia.casting.InsertHole.InsertHoleCodec.snapshot([hole]), "Invalid insert thread relief");
+    rejects(() -> materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole])), "Invalid insert thread relief");
   }
 
   static function solidFeatures():Void {

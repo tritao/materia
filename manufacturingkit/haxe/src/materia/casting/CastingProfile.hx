@@ -1,6 +1,7 @@
 package materia.casting;
 
 import materia.casting.CastingPrism.CastingPoint2;
+import std.json.JsonValue;
 
 enum abstract CastingCurveKind(String) to String {
   var Line = "line";
@@ -19,26 +20,30 @@ typedef CastingSegment = {
 
 /** Strict neutral records. The containing feature owns schema versioning. */
 class CastingProfileCodec {
-  public static function snapshot(raw:Dynamic):Array<CastingSegment> {
-    var rows = CastingRecordCodec.asList(raw);
+  public static function snapshot(raw:JsonValue):Array<CastingSegment> {
+    var rows = raw.asList();
     if (rows == null) throw "Invalid casting profile";
     var result:Array<CastingSegment> = [];
-    for (row in rows) {
-      CastingFeatureCodec.fields(row, ["kind", "start", "end", "center", "sweep"]);
-      var c = CastingRecordCodec.field(row, "center");
+    for (rowValue in rows) {
+      var row = CastingRecordCodec.requireObject(rowValue, "casting profile segment");
+      CastingRecordCodec.jsonFields(row, ["kind", "start", "end", "center", "sweep"]);
+      var c = CastingRecordCodec.jsonField(row, "center");
+      var start = CastingRecordCodec.jsonField(row, "start");
+      var end = CastingRecordCodec.jsonField(row, "end");
       result.push({
-        kind: cast CastingRecordCodec.string(row, "kind"),
-        start: point(CastingRecordCodec.field(row, "start")),
-        end: point(CastingRecordCodec.field(row, "end")),
+        kind: cast CastingRecordCodec.jsonString(row, "kind"),
+        start: point(start == null ? JsonValue.Null : start),
+        end: point(end == null ? JsonValue.Null : end),
         center: c == null ? null : point(c),
-        sweep: CastingRecordCodec.number(row, "sweep")
+        sweep: CastingRecordCodec.jsonNumber(row, "sweep")
       });
     }
     CastingProfileGeometry.validate(result);
     return result;
   }
-  static function point(raw:Dynamic):CastingPoint2 {
-    CastingFeatureCodec.fields(raw, ["x", "y"]);
-    return {x: CastingRecordCodec.number(raw, "x"), y: CastingRecordCodec.number(raw, "y")};
+  static function point(raw:JsonValue):CastingPoint2 {
+    var obj = CastingRecordCodec.requireObject(raw, "casting profile point");
+    CastingRecordCodec.jsonFields(obj, ["x", "y"]);
+    return {x: CastingRecordCodec.jsonNumber(obj, "x"), y: CastingRecordCodec.jsonNumber(obj, "y")};
   }
 }

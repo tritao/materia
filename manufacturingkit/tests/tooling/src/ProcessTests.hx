@@ -304,15 +304,17 @@ class ProcessTests {
       "overlapping core displacement counted once");
     var s = withSpec(spec(), ToolingCodec.recipeFingerprint(p.document.recipe));
     check(ToolingCodec.canonical(ProcessSpecs.fromRecord(materia.casting.CastingRecordCodec
-      .parseJson(ToolingCodec.canonical(s))))
+      .parseJsonValue(ToolingCodec.canonical(s))))
       == ToolingCodec.canonical(s),
       "delivered process shop records parse without an intermediate format");
     var tooMany = ProcessSpecs.copy(s);
     tooMany = withSpec(tooMany, null, null, null, false, null, false,
       withCastability(tooMany.castability, [for (_ in 0...513) "fixture"]));
     rejects(() -> ProcessSpecs.copy(tooMany), "Casting process array exceeds limit");
-    var highRate:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
-    highRate.pourRateMm3PerSecond = 1e14;
+    var highRate = materia.casting.CastingRecordCodec
+      .withField(materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s)),
+      "pourRateMm3PerSecond",
+      1e14);
     near(ProcessSpecs.fromRecord(highRate).pourRateMm3PerSecond,
       1e14,
       0,

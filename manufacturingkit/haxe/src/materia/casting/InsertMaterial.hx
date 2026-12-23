@@ -48,11 +48,12 @@ class InsertMaterials {
     return {grade: grade, minimumTensileStrengthMPa: strength};
   }
 
-  public static function snapshot(raw:Dynamic):InsertMaterialSpec {
-    CastingFeatureCodec.fields(raw, ["grade", "minimumTensileStrengthMPa"]);
-    var grade = read(CastingRecordCodec.string(raw, "grade"));
+  public static function snapshot(raw:std.json.JsonValue):InsertMaterialSpec {
+    var obj = CastingRecordCodec.requireObject(raw, "insert material");
+    CastingRecordCodec.jsonFields(obj, ["grade", "minimumTensileStrengthMPa"]);
+    var grade = read(CastingRecordCodec.jsonString(obj, "grade"));
     var expected = specification(grade);
-    var strength = CastingRecordCodec.number(raw, "minimumTensileStrengthMPa");
+    var strength = CastingRecordCodec.jsonNumber(obj, "minimumTensileStrengthMPa");
     if (strength
       != expected.minimumTensileStrengthMPa) throw "Insert tensile strength disagrees with its stock specification";
     return {grade: grade, minimumTensileStrengthMPa: strength};

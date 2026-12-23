@@ -17,7 +17,7 @@ class SheetRouterFemExport {
   static function pointVector(v:cadkit.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
   static function vector(v:{x:Float, y:Float, z:Float}):Array<Float> return [v.x, v.y, v.z];
   public static function packet(machine:SheetRouter, folder:String):{
-    parts:Array<Dynamic>,
+    parts:Array<machinekit.structural.fem.AssemblyFemExport.FemPartRecord>,
     beams:Array<Dynamic>
   } {
     if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();

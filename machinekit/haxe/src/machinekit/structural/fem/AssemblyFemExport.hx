@@ -7,6 +7,51 @@ import materia.assembly.AssemblyFrames as F;
 import materia.project.MaterialLibrary;
 import std.crypto.Sha256;
 
+typedef FemMountTermRecord = {
+  var name:String;
+  var members:Array<String>;
+  var flexibilityMPerN:{x:Float, y:Float, z:Float};
+  var reference:String;
+  var assumed:Bool;
+}
+
+typedef FemMountRecord = {
+  var receiverId:String;
+  var hostId:String;
+  var elementId:String;
+  var frameMm:materia.assembly.AssemblyRecord.AssemblyFrame;
+  var stiffnessNPerMLocal:{x:Float, y:Float, z:Float};
+  var terms:Array<FemMountTermRecord>;
+  var model:String;
+  var massSource:String;
+}
+
+typedef FemMaterialRecord = {
+  var id:String;
+  var densityKgPerM3:Float;
+  var youngsModulusPa:Null<Float>;
+  var propertiesAssumed:Bool;
+  var poissonRatio:Null<Float>;
+  var source:String;
+}
+
+typedef FemPartRecord = {
+  var id:String;
+  var parentId:Null<String>;
+  var materialId:String;
+  var representation:String;
+  var poseMm:materia.assembly.AssemblyRecord.AssemblyFrame;
+  var massKg:Float;
+  var massSource:String;
+  var centreOfMassMm:{x:Float, y:Float, z:Float};
+  var volumeMm3:Float;
+  var centroidalInertiaKgMm2World:cadkit.InertiaTensor;
+  var inertiaSource:String;
+  var boundsMm:machinekit.assembly.PosedParts.PartBox;
+  var stepFile:Null<String>;
+  var stepSha256:Null<String>;
+}
+
 /** Study-independent posed bodies. Callers own selections, interfaces and solver assumptions. */
 class AssemblyFemExport {
   /** Preserve geometry while stabilizing timestamps and OCCT's Product N labels. */
@@ -24,19 +69,19 @@ class AssemblyFemExport {
       state:AssemblyState,
       folder:String,
       exportSolid:String->Bool):{
-        parts:Array<Dynamic>,
-        materials:Array<Dynamic>,
+        parts:Array<FemPartRecord>,
+        materials:Array<FemMaterialRecord>,
         totalMassKg:Float,
         solidMassKg:Float,
-        mounts:Array<Dynamic>
+        mounts:Array<FemMountRecord>
       } {
     var poses = assembly.solvedPoses(state),
-      parts:Array<Dynamic> = [],
-      materials:Array<Dynamic> = [],
+      parts:Array<FemPartRecord> = [],
+      materials:Array<FemMaterialRecord> = [],
       materialIds:Array<String> = [];
     var members = assembly.components(), parents = assembly.mateParents();
     members.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var mounts:Array<Dynamic> = [], memberIds:Map<String, Bool> = [];
+    var mounts:Array<FemMountRecord> = [], memberIds:Map<String, Bool> = [];
     for (member in members) memberIds.set(member.id, true);
     // Resolve interfaces before expensive CAD work. Mass remains owned by bodies;
     // these records add flexibility only, never a second lumped mount mass.
@@ -51,7 +96,7 @@ class AssemblyFemExport {
         return path;
       }
       var host = resolve(record.host), element = resolve(record.element);
-      var terms:Array<Dynamic> = [];
+      var terms:Array<FemMountTermRecord> = [];
       for (term in record.terms) terms.push({
         name: term.name,
         members: term.members.map(resolve),
@@ -154,7 +199,7 @@ class AssemblyFemExport {
         });
       }
     });
-    materials.sort((a, b) -> std.Comparison.compare((a.id:String), (b.id:String)));
+    materials.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return {parts: parts, materials: materials, totalMassKg: totalMass, solidMassKg: solidMass, mounts: mounts};
   }
 }

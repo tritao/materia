@@ -370,7 +370,7 @@ class RegionMoldPlannerTests {
       mixed = withDoc(mixed, mixedInput, withSetup(mixed.setup, ToolingCodec.inputFingerprint(mixedInput)), {
         former: mr.former,
         featureRules: materia.tooling.casting.CastingStrategies
-          .snapshotRules(cadkit.parametric.DocumentCodec.parseJson(ToolingCodec.canonical(d.recipe.featureRules))),
+          .snapshotRules(cadkit.parametric.DocumentCodec.parseJsonValue(ToolingCodec.canonical(d.recipe.featureRules))),
         designReview: mr.designReview,
         id: mr.id,
         revision: mr.revision,

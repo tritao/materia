@@ -95,14 +95,15 @@ typedef InsertManufacturingJob = {
  * drilling operation; neither geometry nor a fixture screw decides its route.
  */
 class InsertManufacturingPlan {
-  public static function record(job:InsertManufacturingJob):Dynamic return {
-    insertId: job.insertId,
-    specification: InsertManufacturingCodec.record(job.specification),
-    holeBudgets: job.holeBudgets,
-    operations: job.operations,
-    inspectionRequirements: job.inspectionRequirements,
-    validation: job.validation
-  };
+  public static function record(job:InsertManufacturingJob):std.json.JsonValue
+    return materia.project.CanonicalJson.toJsonValue({
+      insertId: job.insertId,
+      specification: InsertManufacturingCodec.record(job.specification),
+      holeBudgets: job.holeBudgets,
+      operations: job.operations,
+      inspectionRequirements: job.inspectionRequirements,
+      validation: job.validation
+    });
 
   public static function build(insert:CastingToolingInsert):InsertManufacturingJob {
     var spec = switch insert.origin {

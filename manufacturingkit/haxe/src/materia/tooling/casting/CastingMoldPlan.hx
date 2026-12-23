@@ -426,9 +426,8 @@ class MoldOptions {
       liftingEvidence: authored.liftingEvidence
     });
 
-  public static function read(raw:Dynamic):CastingMoldOptions {
-    var parsed = materia.casting.CastingRecordCodec.asObject(raw);
-    if (parsed == null) throw "Invalid mold process record";
+  public static function read(raw:std.json.JsonValue):CastingMoldOptions {
+    var parsed = materia.casting.CastingRecordCodec.requireObject(raw, "mold process");
     return readOptions(parsed);
   }
 
@@ -555,10 +554,11 @@ class MoldOptions {
       });
     }
     precision.sort((a, b) -> std.Comparison.compare(a.insertId, b.insertId));
+    var jigsRaw = materia.casting.CastingRecordCodec.jsonField(o, "replicationJigs");
     return {
       foundationJointProcesses: joints,
-      replicationJigs: ReplicationJig.ReplicationJigCodec.snapshot(materia.casting.CastingRecordCodec.jsonField(o,
-        "replicationJigs")),
+      replicationJigs: ReplicationJig.ReplicationJigCodec.snapshot(jigsRaw == null
+        ? std.json.JsonValue.Null : jigsRaw),
       precision: precision,
       compaction: {
         method: method,

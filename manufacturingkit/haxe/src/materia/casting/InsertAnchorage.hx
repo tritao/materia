@@ -72,33 +72,35 @@ enum InsertAnchorage {
 class InsertAnchorageCodec {
   public static function copy(body:InsertAnchorage):InsertAnchorage return snapshot(record(body));
 
-  public static function snapshot(raw:Dynamic):InsertAnchorage {
-    return switch CastingRecordCodec.string(raw, "kind") {
+  public static function snapshot(raw:std.json.JsonValue):InsertAnchorage {
+    var obj = CastingRecordCodec.requireObject(raw, "insert anchorage");
+    return switch CastingRecordCodec.jsonString(obj, "kind") {
       case "undeclared":
-        CastingFeatureCodec.fields(raw, ["kind"]);
+        CastingRecordCodec.jsonFields(obj, ["kind"]);
         Undeclared;
       case "catalogue-retention":
-        CastingFeatureCodec.fields(raw, ["kind"]);
+        CastingRecordCodec.jsonFields(obj, ["kind"]);
         CatalogueRetention;
       case "bolted":
-        CastingFeatureCodec.fields(raw, ["kind", "rules", "anchors"]);
-        var r = CastingRecordCodec.field(raw, "rules");
-        CastingFeatureCodec.fields(r,
+        CastingRecordCodec.jsonFields(obj, ["kind", "rules", "anchors"]);
+        var r = CastingRecordCodec.requireFieldObject(obj, "rules", "anchor rules");
+        CastingRecordCodec.jsonFields(r,
           ["demand", "minimumEmbedmentMm", "minimumBearingAreaMm2", "minimumSpacingMm", "minimumCoverMm"]);
-        var d = CastingRecordCodec.field(r, "demand");
-        CastingFeatureCodec.fields(d,
+        var d = CastingRecordCodec.requireFieldObject(r, "demand", "anchor demand");
+        CastingRecordCodec.jsonFields(d,
           ["ruleId", "factor", "servicePreloads", "servicePreloadReference", "liftingShareN"]);
         var loads:Array<{holeId:String, preloadN:Float}> = [], loadIds:Map<String, Bool> = [];
-        for (load in CastingRecordCodec.array(d, "servicePreloads")) {
-          CastingFeatureCodec.fields(load, ["holeId", "preloadN"]);
-          var holeId = CastingRecordCodec.string(load, "holeId");
+        for (loadValue in CastingRecordCodec.jsonArray(d, "servicePreloads")) {
+          var load = CastingRecordCodec.requireObject(loadValue, "anchor service preload");
+          CastingRecordCodec.jsonFields(load, ["holeId", "preloadN"]);
+          var holeId = CastingRecordCodec.jsonString(load, "holeId");
           CastingFeatureCodec.identifier(holeId);
           if (loadIds.exists(holeId)) throw "Duplicate anchor service preload: " + holeId;
           loadIds.set(holeId, true);
           loads.push({holeId: holeId, preloadN: positive(load, "preloadN")});
         }
         loads.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));
-        var lifting = CastingRecordCodec.number(d, "liftingShareN"), factor = positive(d, "factor");
+        var lifting = CastingRecordCodec.jsonNumber(d, "liftingShareN"), factor = positive(d, "factor");
         if (lifting < 0 || factor < 1) throw "Invalid anchor design demand";
         var demand:InsertAnchorDemand = {
           ruleId: text(d, "ruleId"),
@@ -115,16 +117,17 @@ class InsertAnchorageCodec {
           minimumCoverMm: positive(r, "minimumCoverMm")
         };
         var anchors:Array<InsertBoltAnchor> = [], ids:Map<String, Bool> = [], holes:Map<String, Bool> = [];
-        for (a in CastingRecordCodec.array(raw, "anchors")) {
-          CastingFeatureCodec.fields(a, ["id", "holeId", "insertionMm", "screw", "locking"]);
-          var id = CastingRecordCodec.string(a, "id"), holeId = CastingRecordCodec.string(a, "holeId");
+        for (aValue in CastingRecordCodec.jsonArray(obj, "anchors")) {
+          var a = CastingRecordCodec.requireObject(aValue, "insert bolt anchor");
+          CastingRecordCodec.jsonFields(a, ["id", "holeId", "insertionMm", "screw", "locking"]);
+          var id = CastingRecordCodec.jsonString(a, "id"), holeId = CastingRecordCodec.jsonString(a, "holeId");
           CastingFeatureCodec.identifier(id);
           CastingFeatureCodec.identifier(holeId);
           if (ids.exists(id) || holes.exists(holeId)) throw "Duplicate anchor ID or source hole: " + id;
           ids.set(id, true);
           holes.set(holeId, true);
-          var s = CastingRecordCodec.field(a, "screw");
-          CastingFeatureCodec.fields(s,
+          var s = CastingRecordCodec.requireFieldObject(a, "screw", "anchor screw");
+          CastingRecordCodec.jsonFields(s,
             [
               "partNumber",
               "thread",
@@ -139,7 +142,8 @@ class InsertAnchorageCodec {
               "assemblyPreloadN",
               "preloadReference"
             ]);
-          var thread = InsertThreadCodec.snapshot(CastingRecordCodec.field(s, "thread"));
+          var threadRaw = CastingRecordCodec.jsonField(s, "thread");
+          var thread = InsertThreadCodec.snapshot(threadRaw == null ? std.json.JsonValue.Null : threadRaw);
           if (thread.internal || thread.profile
             != InsertThreadProfile.Metric) throw "Anchor requires an external metric ISO 4162 class 8.8 bolt: " + id;
           var screw:InsertAnchorScrew = {
@@ -161,7 +165,8 @@ class InsertAnchorageCodec {
             || screw.bearingOuterDiameterMm <= screw.bearingInnerDiameterMm
             || screw.flangeDiameterMm < screw.bearingOuterDiameterMm || screw.flangeDiameterMm
             < screw.headAcrossFlatsMm / Math.cos(Math.PI / 6)) throw "Inconsistent anchor hardware: " + id;
-          var locking = readLock(CastingRecordCodec.field(a, "locking"));
+          var lockRaw = CastingRecordCodec.jsonField(a, "locking");
+          var locking = readLock(lockRaw == null ? std.json.JsonValue.Null : lockRaw);
           var insertion = positive(a, "insertionMm");
           if (insertion >= screw.lengthMm) throw "Anchor flange must remain outside the insert entry: " + id;
           anchors.push({id: id, holeId: holeId, insertionMm: insertion, screw: screw, locking: locking});
@@ -174,38 +179,46 @@ class InsertAnchorageCodec {
     };
   }
 
-  public static function record(value:InsertAnchorage):Dynamic return switch value {
+  public static function record(value:InsertAnchorage):std.json.JsonValue return switch value {
     case Undeclared:
-      {kind: "undeclared"};
+      materia.project.CanonicalJson.toJsonValue({kind: "undeclared"});
     case CatalogueRetention:
-      {kind: "catalogue-retention"};
+      materia.project.CanonicalJson.toJsonValue({kind: "catalogue-retention"});
     case Bolted(rules, anchors):
-      {
+      materia.project.CanonicalJson.toJsonValue({
         kind: "bolted",
         rules: rules,
         anchors: [for (anchor in anchors) {
           id: anchor.id, holeId: anchor.holeId,
           insertionMm: anchor.insertionMm, screw: anchor.screw, locking: lockingRecord(anchor.locking)
         }]
-      };
+      });
   };
 
-  public static function lockingRecord(value:InsertAnchorLock):Dynamic return switch value {
+  public static function lockingRecord(value:InsertAnchorLock):std.json.JsonValue return switch value {
     case Shoulder:
-      {kind: "shoulder"};
+      materia.project.CanonicalJson.toJsonValue({kind: "shoulder"});
     case RetainingCompound(reference):
-      {kind: "retaining-compound", reference: CastingInput.CastingInputs.textRecord(reference)};
+      materia.project.CanonicalJson.toJsonValue({
+        kind: "retaining-compound",
+        reference: CastingInput.CastingInputs.textRecord(reference)
+      });
   };
-  static function readLock(raw:Dynamic):InsertAnchorLock return switch CastingRecordCodec.string(raw, "kind") {
-    case "shoulder":
-      CastingFeatureCodec.fields(raw, ["kind"]);
-      Shoulder;
-    case "retaining-compound":
-      CastingFeatureCodec.fields(raw, ["kind", "reference"]);
-      RetainingCompound(CastingInput.CastingInputs.text(CastingRecordCodec.field(raw, "reference")));
-    default:
-      throw "Unknown anchor locking method";
-  };
+  static function readLock(raw:std.json.JsonValue):InsertAnchorLock {
+    var obj = raw.asObject();
+    if (obj == null) throw "Invalid casting text: kind";
+    return switch CastingRecordCodec.jsonString(obj, "kind") {
+      case "shoulder":
+        CastingRecordCodec.jsonFields(obj, ["kind"]);
+        Shoulder;
+      case "retaining-compound":
+        CastingRecordCodec.jsonFields(obj, ["kind", "reference"]);
+        var refRaw = CastingRecordCodec.jsonField(obj, "reference");
+        RetainingCompound(CastingInput.CastingInputs.text(refRaw == null ? std.json.JsonValue.Null : refRaw));
+      default:
+        throw "Unknown anchor locking method";
+    };
+  }
 
   public static function references(value:InsertAnchorage,
       body:InsertSpec.InsertBody,
@@ -288,13 +301,13 @@ class InsertAnchorageCodec {
   public static function bearingArea(screw:InsertAnchorScrew):Float return Math.PI / 4 * (screw.bearingOuterDiameterMm
     * screw.bearingOuterDiameterMm - screw.bearingInnerDiameterMm * screw.bearingInnerDiameterMm);
 
-  static function positive(raw:Dynamic, name:String):Float {
-    var n = CastingRecordCodec.number(raw, name);
+  static function positive(obj:std.json.JsonObject, name:String):Float {
+    var n = CastingRecordCodec.jsonNumber(obj, name);
     if (n <= 0) throw "Invalid anchor dimension: " + name;
     return n;
   }
-  static function text(raw:Dynamic, name:String):String {
-    var s = CastingRecordCodec.string(raw, name);
+  static function text(obj:std.json.JsonObject, name:String):String {
+    var s = CastingRecordCodec.jsonString(obj, name);
     if (s.trim().length == 0
       || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid anchor reference: " + name;
     return s;
@@ -407,35 +420,41 @@ class EmbeddedAnchors {
     };
   }
 
-  public static function snapshot(raw:Dynamic):Array<EmbeddedInsertAnchors> {
-    var rows = CastingRecordCodec.asList(raw);
+  public static function snapshot(raw:std.json.JsonValue):Array<EmbeddedInsertAnchors> {
+    var rows = raw.asList();
     if (rows == null) throw "Invalid embedded anchor list";
     var result:Array<EmbeddedInsertAnchors> = [], seen:Map<String, Bool> = [];
     if (rows.length > 512) throw "Too many embedded anchor owners";
-    for (row in rows) {
-      CastingFeatureCodec.fields(row, ["owner", "pose", "spec"]);
-      var owner = CastingRecordCodec.string(row, "owner");
+    for (rowValue in rows) {
+      var row = CastingRecordCodec.requireObject(rowValue, "embedded anchor owner");
+      CastingRecordCodec.jsonFields(row, ["owner", "pose", "spec"]);
+      var owner = CastingRecordCodec.jsonString(row, "owner");
       CastingFeatureCodec.identifier(owner);
       if (seen.exists(owner)) throw "Duplicate embedded anchor owner: " + owner;
       seen.set(owner, true);
-      var spec = InsertSpec.InsertSpecCodec.snapshot(CastingRecordCodec.field(row, "spec"));
+      var specRaw = CastingRecordCodec.jsonField(row, "spec");
+      var spec = InsertSpec.InsertSpecCodec.snapshot(specRaw == null ? std.json.JsonValue.Null : specRaw);
       switch spec.anchorage {
         case Bolted(_, _):
         default:
           throw "Embedded hardware requires bolted source anchorage: " + owner;
       }
-      result.push({owner: owner, pose: CastingRecordCodec.frame(CastingRecordCodec.field(row, "pose")), spec: spec});
+      result.push({
+        owner: owner,
+        pose: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(row, "pose")),
+        spec: spec
+      });
     }
     result.sort((a, b) -> std.Comparison.compare(a.owner, b.owner));
     return result;
   }
-  public static function records(rows:Array<EmbeddedInsertAnchors>):Array<Dynamic> {
-    var raw:Array<Dynamic> = [for (row in rows) {
+  public static function records(rows:Array<EmbeddedInsertAnchors>):Array<std.json.JsonValue> {
+    var raw = std.json.JsonValue.List([for (row in rows) materia.project.CanonicalJson.toJsonValue({
       owner: row.owner, pose: row.pose, spec: InsertSpec.InsertSpecCodec.record(row.spec)
-    }];
-    return [for (row in snapshot(raw)) {
+    })]);
+    return [for (row in snapshot(raw)) materia.project.CanonicalJson.toJsonValue({
       owner: row.owner, pose: row.pose, spec: InsertSpec.InsertSpecCodec.record(row.spec)
-    }];
+    })];
   }
 }
 

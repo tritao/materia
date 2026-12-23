@@ -235,9 +235,8 @@ class MoldVolumeRecords {
   }
   public static function copy(volume:MoldVolume):MoldVolume return read(raw(volume));
   public static function record(volume:MoldVolume):std.json.JsonObject return raw(copy(volume));
-  public static function snapshot(raw:Dynamic):MoldVolume {
-    var o = materia.casting.CastingRecordCodec.asObject(raw);
-    if (o == null) throw "Invalid mold volume object";
+  public static function snapshot(raw:std.json.JsonValue):MoldVolume {
+    var o = materia.casting.CastingRecordCodec.requireObject(raw, "mold volume");
     return read(o);
   }
 

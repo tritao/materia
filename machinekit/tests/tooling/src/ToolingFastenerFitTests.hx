@@ -20,7 +20,8 @@ class ToolingFastenerFitTests {
 
   static function fixtureCounterbore():Void {
     var source = SinglePocketSetup.foundation().insertLocations()[0].part.insertSpec();
-    var baseHole = materia.casting.InsertHole.InsertHoleCodec.snapshot(source.holes)[0];
+    var baseHole = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue(source.holes))[0];
     var hole:materia.casting.InsertHole = {
       id: baseHole.id,
       frame: baseHole.frame,
@@ -54,7 +55,8 @@ class ToolingFastenerFitTests {
       F.identity());
     check(a.components().length == 2,
       "actual standard screw and washer include the source counterbore insertion depth");
-    var baseUnresolved = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    var baseUnresolved = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole]))[0];
     var unresolved:materia.casting.InsertHole = {
       id: baseUnresolved.id,
       frame: baseUnresolved.frame,

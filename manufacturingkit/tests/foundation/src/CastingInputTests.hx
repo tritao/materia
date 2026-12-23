@@ -9,7 +9,7 @@ class CastingInputTests {
   }
   static function rejects(raw:Dynamic):Void {
     var error = "";
-    try I.number(raw) catch (e:Exception) error = '$e';
+    try I.number(materia.project.CanonicalJson.toJsonValue(raw)) catch (e:Exception) error = '$e';
     check(error.length > 0, "Only explicit known/unresolved input records decode");
   }
   public static function run():Void {

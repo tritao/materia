@@ -216,12 +216,15 @@ class PourPlanningTests {
       "equipment choices enter fingerprint");
     var bad = composition();
     bad.ingredients[0] = withIngredient(bad.ingredients[0], null, 0.5);
-    rejects(() -> PourPlanning.copyComposition(bad), "fractions must sum to one");
+    rejects(() -> PourPlanning.copyComposition(materia.project.CanonicalJson.toJsonValue(bad)),
+      "fractions must sum to one");
     bad = composition();
     bad.ingredients[0] = withIngredient(bad.ingredients[0], bad.ingredients[1].id);
-    rejects(() -> PourPlanning.copyComposition(bad), "duplicate mix ingredient");
+    rejects(() -> PourPlanning.copyComposition(materia.project.CanonicalJson.toJsonValue(bad)),
+      "duplicate mix ingredient");
     equipment = mixer(0);
-    rejects(() -> PourPlanning.copyMixer(equipment), "Invalid mixer capacity");
+    rejects(() -> PourPlanning.copyMixer(materia.project.CanonicalJson.toJsonValue(equipment)),
+      "Invalid mixer capacity");
     var times = cube(100000, [50]);
     times.levels[1] = withLevelTime(times.levels[1], 4);
     rejects(() -> PourPlanning.analyze("cast", times, recipe, mixer()), "Fill times disagree");

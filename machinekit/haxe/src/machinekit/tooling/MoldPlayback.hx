@@ -216,7 +216,7 @@ class MoldPlayback {
       for (id in materia.tooling.casting.MoldCores.assemblyMembers(core)) id];
     var castCache = new Map<String, SceneArtifactPart>(), folder = dir + "/sequence";
     ToolingFiles.directory(folder);
-    var records:Array<Dynamic> = [], index = 0;
+    var records:Array<{file:String, frame:MoldPlaybackFrame}> = [], index = 0;
     var instructions = [
       "# Assembly and demolding playback",
       "",

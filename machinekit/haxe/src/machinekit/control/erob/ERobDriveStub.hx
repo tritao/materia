@@ -1,5 +1,15 @@
 package machinekit.control.erob;
 
+typedef ERobHardwareProfile = {
+  var hardwareArmAllowed:Null<Bool>;
+  var limitsConfirmed:Null<Bool>;
+  var driveCurvesConfirmed:Null<Bool>;
+  var vendorPositionLimitsRad:Null<Array<Array<Float>>>;
+  var commandSigns:Null<Array<Int>>;
+  var encoderZeroCounts:Null<Array<Int>>;
+  var esiRevision:Null<String>;
+}
+
 /** Deterministic command-loop stub. Never opens a NIC or enables a physical brake/drive. */
 class ERobDriveStub implements ERobDriveInterface implements std.Disposable {
   var count = 0;
@@ -21,9 +31,10 @@ class ERobDriveStub implements ERobDriveInterface implements std.Disposable {
     v = q.copy();
     tau = q.copy();
   }
-  public static function requireHardwareReady(profile:Dynamic):Void {
-    if (profile.hardwareArmAllowed != true || profile.limitsConfirmed != true || profile.driveCurvesConfirmed != true
-      || profile.vendorPositionLimitsRad == null || profile.commandSigns == null || profile.encoderZeroCounts == null
+  public static function requireHardwareReady(profile:Null<ERobHardwareProfile>):Void {
+    if (profile == null || profile.hardwareArmAllowed != true || profile.limitsConfirmed != true
+      || profile.driveCurvesConfirmed != true || profile.vendorPositionLimitsRad == null
+      || profile.commandSigns == null || profile.encoderZeroCounts == null
       || profile.esiRevision == null) throw "Uncommissioned eRob profile: physical operation unavailable";
     // A backend with a real master, ESI/PDO validation and tested safety/brake sequencing is still required.
     throw "Physical EtherCAT backend is not implemented";

@@ -10,6 +10,32 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InsertHole;
 
+typedef RackConnectionResult = {
+  var bearingMPa:Float;
+  var netMPa:Float;
+  var webBendingMPa:Float;
+  var boltTensionN:Float;
+  var boltTensionCapacityN:Float;
+  var slipDemandN:Float;
+  var slipCapacityN:Float;
+  var washerBearingMPa:Float;
+  var washerBearingLimitMPa:Float;
+  var punchingDemandN:Float;
+  var punchingCapacityN:Float;
+  var boltInteraction:Float;
+  var baseTearoutCapacityN:Float;
+  var baseBearingMPa:Float;
+  var webThreadEngagementMm:Float;
+  var webThreadStrippingCapacityN:Float;
+  var pass:Bool;
+}
+
+typedef RackConnectionScreen = {
+  var id:String;
+  var loadsN:{tangential:Float, radial:Float, axial:Float};
+  var result:RackConnectionResult;
+}
+
 /** Physical welded-host rack mount, assembled from the shared RM2 steel,
  * replication and source-hole derivation. Dimensions are engineering inputs.
  * Host face is explicit; this factory never guesses a side from a bounding box. */
@@ -17,8 +43,9 @@ class LinearRackMount {
   public final mount:RackMount;
   public final members:Array<String>;
   public final receiverFrames:Array<AssemblyFrame>;
-  public final connectionScreens:Array<Dynamic>;
-  function new(mount:RackMount, members:Array<String>, frames:Array<AssemblyFrame>, screens:Array<Dynamic>) {
+  public final connectionScreens:Array<RackConnectionScreen>;
+  function new(mount:RackMount, members:Array<String>, frames:Array<AssemblyFrame>,
+      screens:Array<RackConnectionScreen>) {
     this.mount = mount;
     this.members = members;
     receiverFrames = frames;
@@ -134,7 +161,7 @@ class LinearRackMount {
       members:Array<String> = [],
       links:Array<RackContactLink> = [],
       frames:Array<AssemblyFrame> = [],
-      screens:Array<Dynamic> = [];
+      screens:Array<RackConnectionScreen> = [];
     var parents:Map<String, String> = [];
     function attach(name:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
       builder.place(name, part, pose);

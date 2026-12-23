@@ -96,26 +96,27 @@ class ReleaseSystemTests {
       check(ReleaseSystems.copy(source).epsCovering.kind == value,
         "Every EPS covering token survives the complete raw codec");
     }
-    rejects(() -> ReleaseSystems.safety({kind: "probably-safe"}), "Unknown EPS release safety");
+    rejects(() -> ReleaseSystems.safety(materia.project.CanonicalJson.toJsonValue({kind: "probably-safe"})),
+      "Unknown EPS release safety");
     rejects(() -> ReleaseSystems.covering("paint"), "Unknown EPS covering kind");
-    var raw:Dynamic = ReleaseSystems.record(source);
-    raw.agent.coats = 0;
+    var baseRaw = ReleaseSystems.record(source);
+    var agentRaw = materia.casting.CastingRecordCodec.field(baseRaw, "agent");
+    var raw = materia.casting.CastingRecordCodec.withField(baseRaw, "agent",
+      materia.casting.CastingRecordCodec.withField(agentRaw, "coats", 0));
     rejects(() -> ReleaseSystems.snapshot(raw), "Invalid release coat count");
     raw = materia.casting.CastingRecordCodec
-      .parseJson(materia.project.CanonicalJson.write(ReleaseSystems.record(source)).replace('"coats":5',
+      .parseJsonValue(materia.project.CanonicalJson.write(baseRaw).replace('"coats":5',
       '"coats":1.5'));
     rejects(() -> ReleaseSystems.snapshot(raw), "Invalid release coat count");
-    raw = ReleaseSystems.record(source);
-    raw.agent.drySeconds = {kind: "known", value: -1};
+    raw = materia.casting.CastingRecordCodec.withField(baseRaw, "agent",
+      materia.casting.CastingRecordCodec.withField(agentRaw, "drySeconds", {kind: "known", value: -1}));
     rejects(() -> ReleaseSystems.snapshot(raw), "Negative release process time: drySeconds");
-    raw = ReleaseSystems.record(source);
-    raw.epsSafety = {kind: "yes"};
+    raw = materia.casting.CastingRecordCodec.withField(baseRaw, "epsSafety", {kind: "yes"});
     rejects(() -> ReleaseSystems.snapshot(raw), "Unknown EPS release safety");
-    raw = ReleaseSystems.record(source);
-    raw.agent.reference = {kind: "known", value: ""};
+    raw = materia.casting.CastingRecordCodec.withField(baseRaw, "agent",
+      materia.casting.CastingRecordCodec.withField(agentRaw, "reference", {kind: "known", value: ""}));
     rejects(() -> ReleaseSystems.snapshot(raw), "Empty known casting input");
-    raw = ReleaseSystems.record(source);
-    raw.unplanned = "extra";
+    raw = materia.casting.CastingRecordCodec.withField(baseRaw, "unplanned", "extra");
     rejects(() -> ReleaseSystems.snapshot(raw), "Unexpected casting record fields");
     println('ReleaseSystemTests: $assertions assertions passed');
   }

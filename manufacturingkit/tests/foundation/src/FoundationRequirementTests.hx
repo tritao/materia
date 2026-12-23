@@ -112,7 +112,7 @@ class FoundationRequirementTests {
     var encoded = materia.project.CanonicalJson.write(record);
     check(materia.project.CanonicalJson
       .write(InterfaceRequirements.records(InterfaceRequirements.snapshot(materia.casting.CastingRecordCodec
-      .parseJson(encoded))))
+      .parseJsonValue(encoded))))
       == encoded,
       "requirement round trip");
     var copy = InterfaceRequirements.copy([r])[0];
@@ -144,7 +144,7 @@ class FoundationRequirementTests {
     check(InterfaceRequirements.copy([r]).length == 1, "in-plane adjustment has an explicit permitted finish list");
     var badList = materia.casting.CastingRecordCodec.asList(materia.casting.CastingRecordCodec.parseJsonValue(encoded));
     if (badList == null) throw "Expected requirement list";
-    var bad:Array<Dynamic> = [materia.casting.CastingRecordCodec.withField(badList[0], "compat", true)];
+    var bad = std.json.JsonValue.List([materia.casting.CastingRecordCodec.withField(badList[0], "compat", true)]);
     rejects(() -> InterfaceRequirements.snapshot(bad), "Unexpected casting record fields");
 
     var rel = relationship(), first = materia.project.CanonicalJson.write(InterfaceRelationships.records([rel]));
@@ -153,7 +153,7 @@ class FoundationRequirementTests {
       "member order is canonical");
     check(materia.project.CanonicalJson
       .write(InterfaceRelationships.records(InterfaceRelationships.snapshot(materia.casting.CastingRecordCodec
-      .parseJson(first))))
+      .parseJsonValue(first))))
       == first,
       "relationship round trip");
     var margin = InterfaceRelationships.uncertaintyMargin(rel);
@@ -172,7 +172,7 @@ class FoundationRequirementTests {
       [MachineAxis("C"), ComponentInterface("column/railLeft", "rail-plane")],
       PerLength(0.005, 300));
     var axisRecords = InterfaceRelationships.records([rel]);
-    check(InterfaceRelationships.snapshot(axisRecords).length == 1,
+    check(InterfaceRelationships.snapshot(std.json.JsonValue.List(axisRecords)).length == 1,
       "machine axis participates without a fabricated insert reference");
     var scoped = InterfaceRelationships.remapMembers(rel, id -> "frame/" + id);
     check(scoped.id == rel.id && scoped.members.filter(member -> switch member {

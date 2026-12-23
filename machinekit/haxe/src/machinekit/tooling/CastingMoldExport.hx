@@ -202,7 +202,12 @@ class CastingMoldExport {
       sourceFeatures:Array<materia.project.SceneSourceMap.SceneSourceFeature>):Void {
     var record = sceneData(id, a, plan, review, castingMesh, sourceFeatures);
     std.fs.Files.write(dir + "/" + id + ".mtrg", SceneArtifact.encode(record)).unwrap();
-    var rows:Array<Dynamic> = [], poses = a.solvedPoses();
+    var rows:Array<{
+      id:String,
+      pose:Null<materia.assembly.AssemblyRecord.AssemblyFrame>,
+      color:Array<Float>
+    }> = [],
+      poses = a.solvedPoses();
     for (row in a.components()) {
       var mesh = AssemblyPreview.part(row.id,
         row.id, row.component.geometry(), row.component.materialId),

@@ -22,17 +22,17 @@ class SheetPlanExporter {
       var requirement:SheetPartRequirement = cast found;
       lines.push(row([
         "blank",
-        sequence++,
+        '${sequence++}',
         placement.id,
         requirement.partId,
-        requirement.partRevision,
+        '${requirement.partRevision}',
         requirement.materialId,
-        SheetPlanValidator.millimetres(requirement.thickness, requirement.lengthUnit),
-        SheetPlanValidator.millimetres(placement.width, plan.lengthUnit),
-        SheetPlanValidator.millimetres(placement.height, plan.lengthUnit),
-        placement.rotation,
-        SheetPlanValidator.millimetres(placement.x, plan.lengthUnit),
-        SheetPlanValidator.millimetres(placement.y, plan.lengthUnit),
+        '${SheetPlanValidator.millimetres(requirement.thickness, requirement.lengthUnit)}',
+        '${SheetPlanValidator.millimetres(placement.width, plan.lengthUnit)}',
+        '${SheetPlanValidator.millimetres(placement.height, plan.lengthUnit)}',
+        '${placement.rotation}',
+        '${SheetPlanValidator.millimetres(placement.x, plan.lengthUnit)}',
+        '${SheetPlanValidator.millimetres(placement.y, plan.lengthUnit)}',
         "",
         source == null ? "" : source.id
       ]));
@@ -42,35 +42,35 @@ class SheetPlanExporter {
       for (item in validation.cutLines) if (item.id == cut.id) line = item;
       if (line != null) lines.push(row([
         "cut",
-        sequence++,
+        '${sequence++}',
         cut.id,
         "",
         "",
         stock.materialId,
-        SheetPlanValidator.millimetres(stock.thickness, stock.lengthUnit),
+        '${SheetPlanValidator.millimetres(stock.thickness, stock.lengthUnit)}',
         "",
         "",
         "",
-        line.x1Mm,
-        line.y1Mm,
+        '${line.x1Mm}',
+        '${line.y1Mm}',
         cut.axis,
         source == null ? "" : source.id
       ]));
     }
     for (region in validation.regions) if (region.retained) lines.push(row([
       "remnant",
-      sequence++,
+      '${sequence++}',
       region.id,
       "",
       "",
       stock.materialId,
-      SheetPlanValidator.millimetres(source == null ? stock.thickness : source.thickness,
-        source == null ? stock.lengthUnit : source.lengthUnit),
-      region.widthMm,
-      region.heightMm,
+      '${SheetPlanValidator.millimetres(source == null ? stock.thickness : source.thickness,
+        source == null ? stock.lengthUnit : source.lengthUnit)}',
+      '${region.widthMm}',
+      '${region.heightMm}',
       "",
-      region.xMm,
-      region.yMm,
+      '${region.xMm}',
+      '${region.yMm}',
       "",
       source == null ? "" : source.id
     ]));
@@ -138,9 +138,9 @@ class SheetPlanExporter {
     out.append('<text x="${fmt(x)}" y="${fmt(y)}" transform="translate(0,${fmt(2 * y)}) scale(1,-1)" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="24" fill="#17202a">${xml(label)}</text>\n');
   }
 
-  static function row(values:Array<Dynamic>):String return [for (value in values) csvValue(value)].join(",");
-  static function csvValue(value:Dynamic):String {
-    var text = value == null ? "" : '$value';
+  static function row(values:Array<String>):String return [for (value in values) csvValue(value)].join(",");
+  static function csvValue(value:Null<String>):String {
+    var text = value == null ? "" : value;
     if (text.indexOf(",") >= 0 || text.indexOf("\"") >= 0 || text.indexOf("\n") >= 0) return '"'
       + text.replace('"', '""') + '"';
     return text;

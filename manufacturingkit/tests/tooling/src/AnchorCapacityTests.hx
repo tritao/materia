@@ -241,7 +241,7 @@ class AnchorCapacityTests {
     near(C.demandN(rules), 15000, "named design factor applies to the resolved demand");
     var lockingBase:Dynamic = C.record(insert.anchorage);
     var baseAnchors = materia.casting.CastingRecordCodec.array(lockingBase, "anchors");
-    function withFirstLocking(locking:Dynamic):Dynamic {
+    function withFirstLocking(locking:Dynamic):std.json.JsonValue {
       var updated = [for (i in 0...baseAnchors.length) i == 0
         ? materia.casting.CastingRecordCodec.withField(baseAnchors[i], "locking", locking) : baseAnchors[i]];
       return materia.casting.CastingRecordCodec.withField(lockingBase, "anchors", updated);

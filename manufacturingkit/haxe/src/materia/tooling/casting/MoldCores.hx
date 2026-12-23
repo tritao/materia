@@ -70,11 +70,12 @@ class MoldCores {
 
   /** The delivered single-pocket cutting sheet keeps its shop layout while the
 	 * allocation uses the common region/layer/support records in memory. */
-  public static function singlePocketRecord(core:CastingMoldCore, recipe:materia.tooling.ToolingRecipe):Dynamic {
+  public static function singlePocketRecord(core:CastingMoldCore,
+      recipe:materia.tooling.ToolingRecipe):std.json.JsonValue {
     if (core.layers.length != 1) throw "Single-pocket shop record requires one layer";
     var support = core.support;
     var evidence:Array<String> = [];
-    return {
+    return materia.project.CanonicalJson.toJsonValue({
       id: core.id,
       featureId: core.featureId,
       cavity: singleBox(core.cavity, core.id),
@@ -100,7 +101,7 @@ class MoldCores {
         padClosure: support.padClosure
       },
       restraintEvidence: evidence
-    };
+    });
   }
 
   public static function layerId(core:CastingMoldCore, index:Int):String {
@@ -118,7 +119,13 @@ class MoldCores {
     return result;
   }
 
-  public static function cuttingJobRecord(core:CastingMoldCore, cutting:CoreCutting):Dynamic return {
+  public static function cuttingJobRecord(core:CastingMoldCore, cutting:CoreCutting):{
+    featureId:String,
+    coreId:String,
+    cutting:CoreCutting,
+    adhesiveThickness:Float,
+    coveringThickness:Float
+  } return {
     featureId: core.featureId,
     coreId: core.id,
     cutting: cutting,
@@ -198,7 +205,13 @@ class MoldCores {
     }) assemblyLayerId(core, index)];
   }
 
-  public static function cuttingRecord(core:CastingMoldCore, index:Int):Dynamic {
+  public static function cuttingRecord(core:CastingMoldCore, index:Int):{
+    featureId:String,
+    coreId:String,
+    cutting:CoreCutting,
+    adhesiveThickness:Float,
+    coveringThickness:Float
+  } {
     layerId(core, index);
     return cuttingJobRecord(core, core.layers[index]);
   }

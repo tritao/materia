@@ -199,7 +199,8 @@ class ToolingFabricationExport {
               operation.kind,
               operation.sourceIds.join(";"),
               inputText(job.specification.processReference),
-              materia.project.CanonicalJson.write(materia.casting.InsertHole.InsertHoleCodec.snapshot(machiningHoles)),
+              materia.project.CanonicalJson.write(materia.casting.InsertHole.InsertHoleCodec
+                .snapshot(materia.project.CanonicalJson.toJsonValue(machiningHoles))),
               materia.tooling.casting.InsertManufacturingPlan.instructions(operation).join(" ")
             ]);
           }
@@ -283,7 +284,15 @@ class ToolingFabricationExport {
 
   public static function insertAnchorageReport(p:CastingMoldPlan,
       sourceFingerprint:String,
-      spec:materia.tooling.export.FabricationSpec):Dynamic {
+      spec:materia.tooling.export.FabricationSpec):{
+        format:String,
+        version:Int,
+        sourceFingerprint:String,
+        materialInputs:{mixBearingStressMPa:Null<Float>, mixTensileStrengthMPa:Null<Float>},
+        inputFingerprint:String,
+        inserts:Array<{id:String, pose:materia.assembly.AssemblyRecord.AssemblyFrame, spec:std.json.JsonValue}>,
+        validation:Array<materia.tooling.ToolingValidation>
+      } {
     var nativeChecks = InsertAnchorGeometry.review(p.document.input,
       spec.mixBearingStressMPa,
       spec.mixTensileStrengthMPa).concat(InsertAnchorGeometry.reviewMold(p));
@@ -322,7 +331,14 @@ class ToolingFabricationExport {
     };
   }
 
-  public static function foundationJointReport(p:CastingMoldPlan, sourceFingerprint:String):Dynamic {
+  public static function foundationJointReport(p:CastingMoldPlan, sourceFingerprint:String):{
+    format:String,
+    version:Int,
+    sourceFingerprint:String,
+    inputFingerprint:String,
+    processes:Array<materia.tooling.casting.CastingMoldPlan.FoundationJointProcess>,
+    validation:Array<materia.tooling.ToolingValidation>
+  } {
     var checks = materia.tooling.casting.FoundationJointQualification.analyze(p.document.input,
       p.options.foundationJointProcesses).concat(FoundationJointCad.review(p.document.input));
     var missing = materia.tooling.casting.FoundationJointQualification.missingSource(p.document.input);
@@ -403,10 +419,17 @@ class ToolingFabricationExport {
     text(dir, "foundation-joints.csv", ToolingFabrication.csv(rows));
     text(dir, "foundation-joint-hardware.csv", ToolingFabrication.csv(hardware));
     text(dir, "foundation-joint-sequence.csv", ToolingFabrication.csv(sequence));
-    return cast report.validation;
+    return report.validation;
   }
 
-  public static function replicationReport(p:CastingMoldPlan, sourceFingerprint:String):Dynamic {
+  public static function replicationReport(p:CastingMoldPlan, sourceFingerprint:String):{
+    format:String,
+    version:Int,
+    sourceFingerprint:String,
+    inputFingerprint:String,
+    jigs:Array<std.json.JsonValue>,
+    validation:Array<materia.tooling.ToolingValidation>
+  } {
     var jigs = p.options.replicationJigs;
     return {
       format: "materia.tooling.replication-jigs",
@@ -424,7 +447,7 @@ class ToolingFabricationExport {
       f:FabricationPlan, dir:String):Array<materia.tooling.ToolingValidation> {
     var jigs = p.options.replicationJigs, context = p.document.input.interfaceContext;
     var report = replicationReport(p, f.sourceFingerprint);
-    var reportChecks:Array<materia.tooling.ToolingValidation> = cast report.validation;
+    var reportChecks = report.validation;
     var cadChecks = reportChecks.filter(check -> check.rule.startsWith("tooling.replication.cad."));
     var jigChecks = reportChecks.filter(check -> !check.rule.startsWith("tooling.replication.cad."));
     data(dir, "replication-jigs.json", report);
@@ -514,8 +537,20 @@ class ToolingFabricationExport {
 
   /** Manual breakup does not claim an intact removal vector. */
   public static function coreSupportRecords(cores:Array<CastingMoldCore>,
-      panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>):Array<Dynamic> {
-    var records:Array<Dynamic> = [];
+      panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>):Array<{
+        coreId:String,
+        featureId:String,
+        support:materia.tooling.casting.CoreSupport,
+        removal:materia.tooling.casting.CastingMoldPlan.CoreRemoval,
+        ?withdrawal:Null<{x:Float, y:Float, z:Float}>
+      }> {
+    var records:Array<{
+      coreId:String,
+      featureId:String,
+      support:materia.tooling.casting.CoreSupport,
+      removal:materia.tooling.casting.CastingMoldPlan.CoreRemoval,
+      ?withdrawal:Null<{x:Float, y:Float, z:Float}>
+    }> = [];
     for (core in cores) {
       var removal = MoldCores.removal(core);
       if (!core.support.breakoutAfterLift) records.push({

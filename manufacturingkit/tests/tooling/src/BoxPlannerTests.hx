@@ -514,14 +514,16 @@ class BoxPlannerTests {
     var pattern = ToolingCodec.copy(d);
     var firstHole = pattern.input.inserts[0].holes[0];
     pattern.input.inserts[0].holes[0] = withHole(firstHole, null, withFrame(firstHole.frame, -8));
-    var second = withHole(materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0],
+    var second = withHole(materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole]))[0],
       "second", withFrame(hole.frame, 8));
     pattern.input.inserts[0].holes.push(second);
     TestInsertHoles.beforeCasting(pattern.input.inserts[0]);
     pattern = withDoc(pattern, null, withSetup(pattern.setup, ToolingCodec.inputFingerprint(pattern.input)));
     var patterned = CastingMoldPlanner.planSinglePocket(pattern);
     check(patterned.fixtures[0].fixings.length == 2, "both source threads produce independent fixings");
-    var shallowBase = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    var shallowBase = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole]))[0];
     var shallow = withHole(shallowBase, null, null,
       materia.casting.InsertHole.InsertHoleCodec.threadLimits(shallowBase).minEngagement + materia.casting
       .InsertHole.InsertHoleCodec.threadLimits(shallowBase).minTipGap + pattern.recipe.hardware.plugDepth - 0.1);

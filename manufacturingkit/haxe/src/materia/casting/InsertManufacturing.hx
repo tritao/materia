@@ -47,7 +47,7 @@ typedef InsertManufacturing = {
 class InsertManufacturingCodec {
   /** A complete typed draft with no invented stock, hole route or inspection limit. */
   public static function draft(material:InsertMaterialSpec):InsertManufacturing return {
-    material: InsertMaterial.InsertMaterials.snapshot(material),
+    material: InsertMaterial.InsertMaterials.snapshot(materia.project.CanonicalJson.toJsonValue(material)),
     blank: Unselected,
     holeRoutes: [],
     mountingRequirements: [],
@@ -56,30 +56,33 @@ class InsertManufacturingCodec {
       .Unresolved("shop process, including workholding and surface preparation")
   };
 
-  public static function snapshot(raw:Dynamic):InsertManufacturing {
-    CastingFeatureCodec.fields(raw,
+  public static function snapshot(raw:std.json.JsonValue):InsertManufacturing {
+    var obj = CastingRecordCodec.requireObject(raw, "insert manufacturing");
+    CastingRecordCodec.jsonFields(obj,
       ["material", "blank", "holeRoutes", "mountingRequirements", "inspections", "processReference"]);
-    var blankRaw = CastingRecordCodec.field(raw, "blank");
-    var blank:InsertBlank = switch CastingRecordCodec.string(blankRaw, "kind") {
+    var blankRaw = CastingRecordCodec.requireFieldObject(obj, "blank", "insert blank");
+    var blank:InsertBlank = switch CastingRecordCodec.jsonString(blankRaw, "kind") {
       case "unselected":
-        CastingFeatureCodec.fields(blankRaw, ["kind"]);
+        CastingRecordCodec.jsonFields(blankRaw, ["kind"]);
         Unselected;
       case "stock":
-        CastingFeatureCodec.fields(blankRaw, ["kind", "reference", "solid", "partToStock"]);
+        CastingRecordCodec.jsonFields(blankRaw, ["kind", "reference", "solid", "partToStock"]);
+        var solidRaw = CastingRecordCodec.jsonField(blankRaw, "solid");
         Stock(text(blankRaw, "reference"),
-          CastingSolid.CastingSolidCodec.snapshot(CastingRecordCodec.field(blankRaw, "solid")),
-          CastingRecordCodec.frame(CastingRecordCodec.field(blankRaw, "partToStock")));
+          CastingSolid.CastingSolidCodec.snapshot(solidRaw == null ? std.json.JsonValue.Null : solidRaw),
+          CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(blankRaw, "partToStock")));
       default:
         throw "Unknown insert blank kind";
     };
     var routes:Array<{holeId:String, route:InsertHoleRoute}> = [], seen:Map<String, Bool> = [];
-    for (row in limited(raw, "holeRoutes")) {
-      CastingFeatureCodec.fields(row, ["holeId", "route"]);
-      var id = CastingRecordCodec.string(row, "holeId");
+    for (rowValue in limited(obj, "holeRoutes")) {
+      var row = CastingRecordCodec.requireObject(rowValue, "insert manufacturing hole route");
+      CastingRecordCodec.jsonFields(row, ["holeId", "route"]);
+      var id = CastingRecordCodec.jsonString(row, "holeId");
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate insert manufacturing hole route: " + id;
       seen.set(id, true);
-      var route:InsertHoleRoute = switch CastingRecordCodec.string(row, "route") {
+      var route:InsertHoleRoute = switch CastingRecordCodec.jsonString(row, "route") {
         case "before-casting":
           InsertHoleRoute.BeforeCasting;
         case "transfer-after-casting":
@@ -91,26 +94,27 @@ class InsertManufacturingCodec {
     }
     routes.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));
     var inspections:Array<InsertInspection> = [], keys:Map<String, Bool> = [];
-    for (row in limited(raw, "inspections")) {
-      var kind = CastingRecordCodec.string(row, "kind");
+    for (rowValue in limited(obj, "inspections")) {
+      var row = CastingRecordCodec.requireObject(rowValue, "insert inspection");
+      var kind = CastingRecordCodec.jsonString(row, "kind");
       var inspection:InsertInspection = switch kind {
         case "material-identity":
-          CastingFeatureCodec.fields(row, ["kind"]);
+          CastingRecordCodec.jsonFields(row, ["kind"]);
           MaterialIdentity;
         case "bond-surface":
-          CastingFeatureCodec.fields(row, ["kind"]);
+          CastingRecordCodec.jsonFields(row, ["kind"]);
           BondSurface;
         case "blank-dimensions":
-          CastingFeatureCodec.fields(row, ["kind", "toleranceMm"]);
+          CastingRecordCodec.jsonFields(row, ["kind", "toleranceMm"]);
           BlankDimensions(tolerance(row));
         case "hole-position":
-          CastingFeatureCodec.fields(row, ["kind", "holeId", "toleranceMm"]);
+          CastingRecordCodec.jsonFields(row, ["kind", "holeId", "toleranceMm"]);
           HolePosition(identifier(row, "holeId"), tolerance(row));
         case "thread-gauge":
-          CastingFeatureCodec.fields(row, ["kind", "holeId"]);
+          CastingRecordCodec.jsonFields(row, ["kind", "holeId"]);
           ThreadGauge(identifier(row, "holeId"));
         case "face-flatness":
-          CastingFeatureCodec.fields(row, ["kind", "interfaceId", "toleranceMm"]);
+          CastingRecordCodec.jsonFields(row, ["kind", "interfaceId", "toleranceMm"]);
           FaceFlatness(identifier(row, "interfaceId"), tolerance(row));
         default:
           throw "Unknown insert inspection kind";
@@ -121,44 +125,46 @@ class InsertManufacturingCodec {
       inspections.push(inspection);
     }
     inspections.sort((a, b) -> std.Comparison.compare(inspectionKey(a), inspectionKey(b)));
-    var reference = CastingInput.CastingInputs.text(CastingRecordCodec.field(raw, "processReference"));
+    var refRaw = CastingRecordCodec.jsonField(obj, "processReference");
+    var reference = CastingInput.CastingInputs.text(refRaw == null ? std.json.JsonValue.Null : refRaw);
     switch reference {
       case Known(value):
         validText(value);
       case Unresolved(_):
     }
+    var materialRaw = CastingRecordCodec.jsonField(obj, "material");
+    var reqRaw = CastingRecordCodec.jsonField(obj, "mountingRequirements");
     return {
-      material: InsertMaterial.InsertMaterials.snapshot(CastingRecordCodec.field(raw, "material")),
+      material: InsertMaterial.InsertMaterials.snapshot(materialRaw == null ? std.json.JsonValue.Null : materialRaw),
       blank: blank,
       holeRoutes: routes,
       mountingRequirements: InsertMountHoleRequirement.InsertMountHoleRequirements
-        .snapshot(CastingRecordCodec.field(raw,
-        "mountingRequirements")),
+        .snapshot(reqRaw == null ? std.json.JsonValue.Null : reqRaw),
       inspections: inspections,
       processReference: reference
     };
   }
 
-  public static function record(plan:InsertManufacturing):Dynamic {
+  public static function record(plan:InsertManufacturing):std.json.JsonValue {
     if (plan == null) throw "Missing insert manufacturing record";
     if (plan.inspections == null
       || plan.holeRoutes == null || plan.mountingRequirements == null) throw "Invalid insert manufacturing lists";
-    var copy = snapshot({
+    var copy = snapshot(materia.project.CanonicalJson.toJsonValue({
       material: plan.material,
       blank: blankRecord(plan.blank),
       holeRoutes: plan.holeRoutes,
       mountingRequirements: InsertMountHoleRequirement.InsertMountHoleRequirements.records(plan.mountingRequirements),
       inspections: [for (inspection in plan.inspections) inspectionRecord(inspection)],
       processReference: CastingInput.CastingInputs.textRecord(plan.processReference)
-    });
-    return {
+    }));
+    return materia.project.CanonicalJson.toJsonValue({
       material: copy.material,
       blank: blankRecord(copy.blank),
       holeRoutes: copy.holeRoutes,
       mountingRequirements: InsertMountHoleRequirement.InsertMountHoleRequirements.records(copy.mountingRequirements),
       inspections: [for (inspection in copy.inspections) inspectionRecord(inspection)],
       processReference: CastingInput.CastingInputs.textRecord(copy.processReference)
-    };
+    });
   }
 
   public static function references(plan:InsertManufacturing,
@@ -200,32 +206,35 @@ class InsertManufacturingCodec {
     }
   }
 
-  public static function blankRecord(blank:InsertBlank):Dynamic {
+  public static function blankRecord(blank:InsertBlank):std.json.JsonValue {
     if (blank == null) throw "Missing insert blank selection";
     return switch blank {
       case Unselected:
-        {kind: "unselected"};
+        materia.project.CanonicalJson.toJsonValue({kind: "unselected"});
       case Stock(reference, solid, frame):
         validText(reference);
-        {
-          kind:"stock", reference:reference,
-            solid:CastingSolid.CastingSolidCodec.record(solid), partToStock:CastingRecordCodec.frame(frame)
-        };
+        materia.assembly.AssemblyCodec.validateFrame(frame);
+        materia.project.CanonicalJson.toJsonValue({
+          kind: "stock",
+          reference: reference,
+          solid: CastingSolid.CastingSolidCodec.record(solid),
+          partToStock: frame
+        });
     };
   }
-  public static function inspectionRecord(inspection:InsertInspection):Dynamic return switch inspection {
+  public static function inspectionRecord(inspection:InsertInspection):std.json.JsonValue return switch inspection {
     case MaterialIdentity:
-      {kind: "material-identity"};
+      materia.project.CanonicalJson.toJsonValue({kind: "material-identity"});
     case BondSurface:
-      {kind: "bond-surface"};
+      materia.project.CanonicalJson.toJsonValue({kind: "bond-surface"});
     case BlankDimensions(t):
-      {kind: "blank-dimensions", toleranceMm: t};
+      materia.project.CanonicalJson.toJsonValue({kind: "blank-dimensions", toleranceMm: t});
     case HolePosition(id, t):
-      {kind: "hole-position", holeId: id, toleranceMm: t};
+      materia.project.CanonicalJson.toJsonValue({kind: "hole-position", holeId: id, toleranceMm: t});
     case ThreadGauge(id):
-      {kind: "thread-gauge", holeId: id};
+      materia.project.CanonicalJson.toJsonValue({kind: "thread-gauge", holeId: id});
     case FaceFlatness(id, t):
-      {kind: "face-flatness", interfaceId: id, toleranceMm: t};
+      materia.project.CanonicalJson.toJsonValue({kind: "face-flatness", interfaceId: id, toleranceMm: t});
   };
   public static function inspectionKey(inspection:InsertInspection):String return switch inspection {
     case MaterialIdentity:
@@ -241,18 +250,18 @@ class InsertManufacturingCodec {
     case FaceFlatness(id, _):
       "face-flatness/" + id;
   };
-  static function identifier(raw:Dynamic, field:String):String {
-    var id = CastingRecordCodec.string(raw, field);
+  static function identifier(obj:std.json.JsonObject, field:String):String {
+    var id = CastingRecordCodec.jsonString(obj, field);
     CastingFeatureCodec.identifier(id);
     return id;
   }
-  static function tolerance(raw:Dynamic):Float {
-    var value = CastingRecordCodec.number(raw, "toleranceMm");
+  static function tolerance(obj:std.json.JsonObject):Float {
+    var value = CastingRecordCodec.jsonNumber(obj, "toleranceMm");
     if (value <= 0) throw "Insert inspection tolerance must be positive";
     return value;
   }
-  static function limited(raw:Dynamic, field:String):Array<Dynamic> {
-    var rows = CastingRecordCodec.array(raw, field);
+  static function limited(obj:std.json.JsonObject, field:String):Array<std.json.JsonValue> {
+    var rows = CastingRecordCodec.jsonArray(obj, field);
     if (rows.length > 512) throw "Too many insert manufacturing records: " + field;
     return rows;
   }
@@ -260,8 +269,8 @@ class InsertManufacturingCodec {
     if (value == null || value.trim().length == 0
       || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid insert manufacturing text";
   }
-  static function text(raw:Dynamic, field:String):String {
-    var value = CastingRecordCodec.string(raw, field);
+  static function text(obj:std.json.JsonObject, field:String):String {
+    var value = CastingRecordCodec.jsonString(obj, field);
     validText(value);
     return value;
   }

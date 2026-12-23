@@ -34,7 +34,7 @@ class CastingRegionTests {
       "intersection encoding is independent of operand order");
     var difference = CastingRegion.Difference(a, [b]);
     var restored = C.snapshot(materia.casting.CastingRecordCodec
-      .parseJson(materia.project.CanonicalJson.write(C.record(difference))));
+      .parseJsonValue(materia.project.CanonicalJson.write(C.record(difference))));
     check(materia.project.CanonicalJson.write(C.record(restored))
       == materia.project.CanonicalJson.write(C.record(difference)),
       "boolean expression round-trips through strict neutral records");
@@ -49,11 +49,13 @@ class CastingRegionTests {
       default:
         false;
     }, "drafted expression keeps source identity, opening, depth and angle");
-    rejects(() -> C.snapshot(a), "Invalid casting text: kind");
+    rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue(a)), "Invalid casting text: kind");
     var raw = materia.casting.CastingRecordCodec.withField(C.record(a), "bounds", {});
     rejects(() -> C.snapshot(raw), "Unexpected casting record fields");
-    rejects(() -> C.snapshot({kind: "bounds", box: {}}), "Unknown casting region kind");
-    rejects(() -> C.snapshot({kind: "union", regions: new Array<Dynamic>()}), "Invalid casting region operand count");
+    rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue({kind: "bounds", box: {}})),
+      "Unknown casting region kind");
+    rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue({kind: "union", regions: new Array<Dynamic>()})),
+      "Invalid casting region operand count");
     rejects(() -> C.copy(CastingRegion.Drafted("bad-former",
       materia.casting.CastingProfiles.roundedRectangle(-20, -15, 40, 30, 1),
       F.identity(),

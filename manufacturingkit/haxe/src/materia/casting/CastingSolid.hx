@@ -1,5 +1,7 @@
 package materia.casting;
 
+import std.json.JsonValue;
+
 /** Solid primitive in its own frame: centred in XY, from Z=0 to height.
  * Insert bodies and design cuts share this geometry. Insert holes remain separate.
  * A cylinder is exact geometry, never its bounding box for box-only analysis.
@@ -15,7 +17,7 @@ class CastingSolidCodec {
 
   public static function encode(body:CastingSolid):String return materia.project.CanonicalJson.write(record(body));
 
-  public static function decode(text:String):CastingSolid return snapshot(CastingRecordCodec.parseJson(text));
+  public static function decode(text:String):CastingSolid return snapshot(CastingRecordCodec.parseJsonValue(text));
 
   /** Explicit box-only gate; never projects a round body onto a rectangular one. */
   public static function box(body:CastingSolid, id:String):{width:Float, depth:Float, height:Float} {
@@ -36,17 +38,18 @@ class CastingSolidCodec {
     };
   }
 
-  public static function snapshot(raw:Dynamic):CastingSolid {
-    var kind = CastingRecordCodec.string(raw, "kind");
+  public static function snapshot(raw:JsonValue):CastingSolid {
+    var obj = CastingRecordCodec.requireObject(raw, "casting solid");
+    var kind = CastingRecordCodec.jsonString(obj, "kind");
     var body = switch kind {
       case "box":
-        CastingFeatureCodec.fields(raw, ["kind", "width", "depth", "height"]);
-        Box(CastingRecordCodec.number(raw, "width"),
-          CastingRecordCodec.number(raw, "depth"),
-          CastingRecordCodec.number(raw, "height"));
+        CastingRecordCodec.jsonFields(obj, ["kind", "width", "depth", "height"]);
+        Box(CastingRecordCodec.jsonNumber(obj, "width"),
+          CastingRecordCodec.jsonNumber(obj, "depth"),
+          CastingRecordCodec.jsonNumber(obj, "height"));
       case "cylinder":
-        CastingFeatureCodec.fields(raw, ["kind", "diameter", "height"]);
-        Cylinder(CastingRecordCodec.number(raw, "diameter"), CastingRecordCodec.number(raw, "height"));
+        CastingRecordCodec.jsonFields(obj, ["kind", "diameter", "height"]);
+        Cylinder(CastingRecordCodec.jsonNumber(obj, "diameter"), CastingRecordCodec.jsonNumber(obj, "height"));
       default:
         throw "Unsupported casting solid kind: " + kind;
     };
@@ -54,13 +57,13 @@ class CastingSolidCodec {
     return body;
   }
 
-  public static function record(body:CastingSolid):Dynamic {
+  public static function record(body:CastingSolid):JsonValue {
     validate(body);
     return switch body {
       case Box(width, depth, height):
-        {kind: "box", width: width, depth: depth, height: height};
+        materia.project.CanonicalJson.toJsonValue({kind: "box", width: width, depth: depth, height: height});
       case Cylinder(diameter, height):
-        {kind: "cylinder", diameter: diameter, height: height};
+        materia.project.CanonicalJson.toJsonValue({kind: "cylinder", diameter: diameter, height: height});
     };
   }
 

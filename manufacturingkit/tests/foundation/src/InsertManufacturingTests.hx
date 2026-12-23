@@ -76,12 +76,13 @@ class InsertManufacturingTests {
     var draft = Codec.draft(material), body = Primitive(Box(40, 30, 20));
     var encoded = materia.project.CanonicalJson.write(Codec.record(draft));
     check(materia.project.CanonicalJson
-      .write(Codec.record(Codec.snapshot(materia.casting.CastingRecordCodec.parseJson(encoded)))) == encoded,
+      .write(Codec.record(Codec.snapshot(materia.casting.CastingRecordCodec.parseJsonValue(encoded)))) == encoded,
       "manufacturing choices round trip");
     check(draft.holeRoutes.length == 0 && draft.inspections.length == 0
       && !materia.casting.CastingInput.CastingInputs.textIsKnown(draft.processReference),
       "a draft invents neither a route nor an inspection limit or process evidence");
-    rejects(() -> materia.casting.InsertOrigin.InsertOriginCodec.snapshot({kind: "fabricated"}, body, []),
+    rejects(() -> materia.casting.InsertOrigin.InsertOriginCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue({kind: "fabricated"}), body, []),
       "Unexpected casting record fields");
     check((switch (InsertBlankFit.assess(body, draft.blank)) {
       case Unselected: true;

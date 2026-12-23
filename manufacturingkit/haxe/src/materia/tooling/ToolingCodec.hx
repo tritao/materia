@@ -68,11 +68,8 @@ class ToolingCodec {
   /** Accepts typed records through exactly the same validation as decoded JSON. */
   public static function copy(document:ToolingDocument):ToolingDocument return readDocument(documentRecord(document));
 
-  public static function snapshot(raw:Dynamic):ToolingDocument {
-    var obj = CastingRecordCodec.asObject(raw);
-    if (obj == null) throw "Expected tooling object: document";
-    return readDocument(obj);
-  }
+  public static function snapshot(raw:JsonValue):ToolingDocument
+    return readDocument(CastingRecordCodec.requireObject(raw, "document"));
 
   static function readDocument(raw:JsonObject):ToolingDocument {
     object(raw, ["input", "setup", "recipe"], "document");
@@ -116,20 +113,20 @@ class ToolingCodec {
   }
 
   static function insertRecord(i:CastingToolingInsert):JsonValue {
-    var spec = materia.casting.InsertSpec.InsertSpecCodec.record({
+    var spec = CastingRecordCodec.requireObject(materia.casting.InsertSpec.InsertSpecCodec.record({
       body: i.body,
       holes: i.holes,
       origin: i.origin,
       anchorage: i.anchorage,
       interfaces: i.interfaces
-    });
+    }), "insert spec");
     return CanonicalJson.toJsonValue({
       id: i.id,
-      body: spec.body,
-      holes: spec.holes,
-      origin: spec.origin,
-      anchorage: spec.anchorage,
-      interfaces: spec.interfaces,
+      body: spec.field("body"),
+      holes: spec.field("holes"),
+      origin: spec.field("origin"),
+      anchorage: spec.field("anchorage"),
+      interfaces: spec.field("interfaces"),
       pose: i.pose,
       role: i.role,
       label: i.label,
@@ -146,11 +143,8 @@ class ToolingCodec {
       recipe: recipeRecord(document.recipe)
     }));
 
-  public static function inputSnapshot(raw:Dynamic):CastingToolingInput {
-    var obj = CastingRecordCodec.asObject(raw);
-    if (obj == null) throw "Expected tooling object: input";
-    return readInput(obj);
-  }
+  public static function inputSnapshot(raw:JsonValue):CastingToolingInput
+    return readInput(CastingRecordCodec.requireObject(raw, "input"));
 
   static function readInput(raw:JsonObject):CastingToolingInput {
     object(raw,
@@ -172,11 +166,12 @@ class ToolingCodec {
     var envelope:Array<CastingPrism> = [for (p in array(raw, "envelope"))
       readPrism(CastingRecordCodec.requireObject(p, "prism"))];
     if (envelope.length == 0) throw "Tooling input needs an envelope";
-    var features = materia.casting.CastingFeatureCodec.snapshot(array(raw, "features"));
+    var features = materia.casting.CastingFeatureCodec.snapshot(JsonValue.List(array(raw, "features")));
     var inserts:Array<CastingToolingInsert> = [for (i in array(raw, "inserts"))
       readInsert(CastingRecordCodec.requireObject(i, "insert"))];
-    var lifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints.snapshot(CastingRecordCodec.jsonField(raw,
-      "liftingPoints"));
+    var liftingRaw = CastingRecordCodec.jsonField(raw, "liftingPoints");
+    var lifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints.snapshot(liftingRaw == null
+      ? JsonValue.Null : liftingRaw);
     materia.casting.CastingLiftingPoint.CastingLiftingPoints.validate(lifting, [for (insert in inserts) {
       id: insert.id, role: insert.role, spec: {
         body: insert.body,
@@ -190,7 +185,9 @@ class ToolingCodec {
       var row = CastingRecordCodec.requireObject(rawRow, "post-cure insert");
       object(row, ["insert", "bond"], "post-cure insert");
       var insert = readInsert(requireObj(row, "insert", "post-cure insert"));
-      var bond = materia.casting.PostCureBond.PostCureBonds.snapshot([CastingRecordCodec.jsonField(row, "bond")])[0];
+      var bondRaw = CastingRecordCodec.jsonField(row, "bond");
+      var bond = materia.casting.PostCureBond.PostCureBonds
+        .snapshot(JsonValue.List([bondRaw == null ? JsonValue.Null : bondRaw]))[0];
       if (bond.insertId != insert.id || inserts.filter(other -> other.id
         == insert.id).length > 0) throw "Post-cure insert identity conflicts with the source: " + insert.id;
       {
@@ -218,9 +215,9 @@ class ToolingCodec {
     }
     for (i in inserts) if (!referenced.exists(i.id)) throw 'Missing recess for insert ${i.id}';
     materia.casting.CastingCavities.derive(envelope, features);
-    var interfaces =
-      materia.casting.InterfaceRequirement.InterfaceRequirements.snapshot(CastingRecordCodec.jsonField(raw,
-      "interfaces"));
+    var interfacesRaw = CastingRecordCodec.jsonField(raw, "interfaces");
+    var interfaces = materia.casting.InterfaceRequirement.InterfaceRequirements
+      .snapshot(interfacesRaw == null ? JsonValue.Null : interfacesRaw);
     var datumField = CastingRecordCodec.jsonField(raw, "datumScheme");
     var datumScheme = datumField == null
       ? null : materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(datumField);
@@ -365,17 +362,17 @@ class ToolingCodec {
       ],
       "insert");
     var source:materia.casting.InsertSpec;
-    try source = materia.casting.InsertSpec.InsertSpecCodec.snapshot({
+    try source = materia.casting.InsertSpec.InsertSpecCodec.snapshot(CanonicalJson.toJsonValue({
       body: CastingRecordCodec.jsonField(raw, "body"),
       holes: CastingRecordCodec.jsonField(raw, "holes"),
       origin: CastingRecordCodec.jsonField(raw, "origin"),
       anchorage: CastingRecordCodec.jsonField(raw, "anchorage"),
       interfaces: CastingRecordCodec.jsonField(raw, "interfaces")
-    }) catch (error:Exception) throw "Invalid insert " + string(raw,
+    })) catch (error:Exception) throw "Invalid insert " + string(raw,
       "id") + ": " + '$error';
     var body = source.body;
-    var material = materia.casting.InsertMaterial.InsertMaterials.snapshot(CastingRecordCodec.jsonField(raw,
-      "material"));
+    var matRaw = CastingRecordCodec.jsonField(raw, "material");
+    var material = materia.casting.InsertMaterial.InsertMaterials.snapshot(matRaw == null ? JsonValue.Null : matRaw);
     switch source.origin {
       case Fabricated(manufacturing):
         if (manufacturing.material.grade
@@ -424,11 +421,8 @@ class ToolingCodec {
     };
   }
 
-  public static function stockSnapshot(p:Dynamic):materia.tooling.panel.PanelStockSpec {
-    var obj = CastingRecordCodec.asObject(p);
-    if (obj == null) throw "Expected tooling object: panel stock";
-    return readStock(obj);
-  }
+  public static function stockSnapshot(p:JsonValue):materia.tooling.panel.PanelStockSpec
+    return readStock(CastingRecordCodec.requireObject(p, "panel stock"));
 
   static function readStock(p:JsonObject):materia.tooling.panel.PanelStockSpec {
     object(p,
@@ -619,10 +613,13 @@ class ToolingCodec {
         true);
     if ((strength == null) != (strain == null)
       || (strain != null && strain >= 1)) throw "Compression strength requires a strain fraction between zero and one";
-    return {featureRules: materia.tooling.casting.CastingStrategies.snapshotRules(CastingRecordCodec.jsonField(raw,
-      "featureRules")),
-      former: materia.tooling.casting.FormerConstruction.recipeSnapshot(CastingRecordCodec.jsonField(raw,
-      "former")), id: string(raw,
+    var featureRulesRaw = CastingRecordCodec.jsonField(raw, "featureRules");
+    var formerRaw = CastingRecordCodec.jsonField(raw, "former");
+    var releaseRaw = CastingRecordCodec.jsonField(raw, "releaseSystem");
+    return {featureRules: materia.tooling.casting.CastingStrategies.snapshotRules(featureRulesRaw == null
+      ? JsonValue.Null : featureRulesRaw),
+      former: materia.tooling.casting.FormerConstruction.recipeSnapshot(formerRaw == null
+      ? JsonValue.Null : formerRaw), id: string(raw,
       "id"), revision: revision(raw), panel: panel, core: {
         materialSpec: string(c, "materialSpec"),
         width: positive(c, "width"),
@@ -655,8 +652,8 @@ class ToolingCodec {
         "routerDiameter"), minimumLigament: positive(raw,
         "minimumLigament"), resinSpec: string(raw,
         "resinSpec"),
-        releaseSystem: materia.tooling.ReleaseSystem.ReleaseSystems.snapshot(CastingRecordCodec.jsonField(raw,
-        "releaseSystem")), adhesiveSpec: string(raw,
+        releaseSystem: materia.tooling.ReleaseSystem.ReleaseSystems.snapshot(releaseRaw == null
+        ? JsonValue.Null : releaseRaw), adhesiveSpec: string(raw,
         "adhesiveSpec"), processEvidence: evidence(raw,
         "processEvidence"), designReview: {
           minimumCornerRadiusMm: optionalLimit("minimumCornerRadiusMm"),

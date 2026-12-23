@@ -21,7 +21,7 @@ class CastingFeatureContours {
               CastingProfiles.circle(0, 0, diameter / 2);
           };
         case Prism(profile, _):
-          CastingProfile.CastingProfileCodec.snapshot(profile);
+          CastingProfile.CastingProfileCodec.snapshot(materia.project.CanonicalJson.toJsonValue(profile));
         case Insert(_):
           throw "Insert recess must use its source exterior";
       };

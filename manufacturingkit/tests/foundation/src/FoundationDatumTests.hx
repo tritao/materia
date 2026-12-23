@@ -80,7 +80,8 @@ class FoundationDatumTests {
   public static function run():Void {
     var s = scheme(), saved = materia.project.CanonicalJson.write(FoundationDatums.record(s));
     check(materia.project.CanonicalJson
-      .write(FoundationDatums.record(FoundationDatums.snapshot(materia.casting.CastingRecordCodec.parseJson(saved))))
+      .write(FoundationDatums.record(FoundationDatums.snapshot(materia.casting.CastingRecordCodec
+      .parseJsonValue(saved))))
       == saved,
       "datum scheme round trip");
     check(FoundationDatums.ordered(s)[0].id == "z-primary" && FoundationDatums.ordered(s)[2].id == "a-tertiary",

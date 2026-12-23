@@ -44,8 +44,9 @@ class MineralFoundation extends MachineAssembly {
     super();
     if (placements == null) throw "Foundation needs an insert list";
     inserts = [];
-    declaredLifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints.snapshot(materia.casting
-      .CastingLiftingPoint.CastingLiftingPoints.records(liftingPoints == null ? [] : liftingPoints));
+    declaredLifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints
+      .snapshot(materia.project.CanonicalJson.toJsonValue(materia.casting
+      .CastingLiftingPoint.CastingLiftingPoints.records(liftingPoints == null ? [] : liftingPoints)));
     var v = machinekit.component.ComponentRecipeSupport.resolve(MineralCasting.parameters(), bodyValues);
     var features = CastingPatterns.decode(v.token("features"));
     var ids:Map<String, Bool> = ["casting" => true];
@@ -90,7 +91,7 @@ class MineralFoundation extends MachineAssembly {
       }
     }
     if (materia.casting.InsertAnchorage.EmbeddedAnchors
-      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("embeddedAnchors"))).length
+      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("embeddedAnchors"))).length
       > 0) throw "Foundation anchor occupancy is derived from its source inserts, not authored twice";
     v.setToken("embeddedAnchors",
       materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.EmbeddedAnchors.records(embedded)));
@@ -164,7 +165,8 @@ class MineralFoundation extends MachineAssembly {
   };
 
   public function liftingPoints():Array<materia.casting.CastingLiftingPoint> return materia.casting.CastingLiftingPoint
-    .CastingLiftingPoints.snapshot(materia.casting.CastingLiftingPoint.CastingLiftingPoints.records(declaredLifting));
+    .CastingLiftingPoints.snapshot(materia.project.CanonicalJson.toJsonValue(materia.casting
+    .CastingLiftingPoint.CastingLiftingPoints.records(declaredLifting)));
 
   function validateBond(row:PostCureInsertPlacement, bond:materia.casting.PostCureBond):Void {
     var spec = row.part.insertSpec();
@@ -192,7 +194,8 @@ class MineralFoundation extends MachineAssembly {
     if (Math.abs(common.volume() - tool.volume())
       > 1e-6) throw "Post-cure receiver breaks into a cavity or outside the casting: " + row.id;
     // The declared back-wall rule is physical source geometry, not evidence.
-    var rawBack = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    var rawBack = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole]))[0];
     var back:materia.casting.InsertHole = {
       id: rawBack.id,
       frame: rawBack.frame,
@@ -211,7 +214,8 @@ class MineralFoundation extends MachineAssembly {
     var backCommon = scope.own(casting.intersect(backTool));
     if (Math.abs(backCommon.volume() - backTool.volume())
       > 1e-6) throw "Post-cure receiver lacks its declared back wall: " + row.id;
-    var rawWall = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    var rawWall = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole]))[0];
     var wall:materia.casting.InsertHole = {
       id: rawWall.id,
       frame: rawWall.frame,

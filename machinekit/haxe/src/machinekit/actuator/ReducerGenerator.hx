@@ -6,5 +6,5 @@ typedef ReducerProposal = {
 }
 interface ReducerGenerator {
   public function kind():String;
-  public function propose(space:ReducerSpace, load:ReducerLoad, opts:Dynamic):ReducerProposal;
+  public function propose(space:ReducerSpace, load:ReducerLoad, opts:Null<std.json.JsonValue>):ReducerProposal;
 }

@@ -52,18 +52,18 @@ class MineralCasting extends MachineComponent {
     v.setToken("postCureBonds",
       materia.project.CanonicalJson.write(materia.casting.PostCureBond.PostCureBonds
       .records(materia.casting.PostCureBond.PostCureBonds
-      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("postCureBonds"))))));
+      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("postCureBonds"))))));
     v.setToken("embeddedAnchors",
       materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.EmbeddedAnchors
       .records(materia.casting.InsertAnchorage.EmbeddedAnchors
-      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("embeddedAnchors"))))));
-    var datumRaw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(v.token("datumScheme"));
-    if (datumRaw != null) datumRaw = materia.casting.FoundationDatumScheme
+      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("embeddedAnchors"))))));
+    var datumRaw = cadkit.parametric.DocumentCodec.parseJsonValue(v.token("datumScheme"));
+    if (datumRaw != std.json.JsonValue.Null) datumRaw = materia.casting.FoundationDatumScheme
       .FoundationDatums.record(materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(datumRaw));
-    v.setToken("datumScheme", materia.project.CanonicalJson.write(datumRaw));
+    v.setToken("datumScheme", materia.project.CanonicalJson.writeJson(datumRaw));
     var interfaces =
       materia.casting.InterfaceRequirement.InterfaceRequirements
-      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("interfaces")));
+      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces")));
     v.setToken("interfaces",
       materia.project.CanonicalJson
       .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(interfaces)));
@@ -172,18 +172,17 @@ class MineralCasting extends MachineComponent {
     materia.casting.InsertStages.InsertStage.BeforeCasting)).geometry();
 
   public function postCureBonds():Array<materia.casting.PostCureBond> return materia.casting.PostCureBond.PostCureBonds
-    .snapshot(cadkit.parametric.DocumentCodec.parseJson(parameterToken("postCureBonds")));
+    .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(parameterToken("postCureBonds")));
 
   public function embeddedAnchors():Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> return materia.casting
     .InsertAnchorage.EmbeddedAnchors
-    .snapshot(cadkit.parametric.DocumentCodec.parseJson(parameterToken("embeddedAnchors")));
+    .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(parameterToken("embeddedAnchors")));
 
   public function foundationDatumScheme():Null<materia.casting.FoundationDatumScheme> {
     var raw = cadkit.parametric.DocumentCodec.parseJsonValue(parameterToken("datumScheme"));
     return switch raw {
       case Null: null;
-      case _: materia.casting.FoundationDatumScheme.FoundationDatums
-        .snapshot(cadkit.parametric.DocumentCodec.fromJson(raw));
+      case _: materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(raw);
     };
   }
 

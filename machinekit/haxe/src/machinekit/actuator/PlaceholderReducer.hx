@@ -16,7 +16,7 @@ class PlaceholderReducer implements ReducerGenerator {
       && c.ratedTorqueNm.value > 0 && c.peakTorqueNm.value >= c.ratedTorqueNm.value
       && c.shockTorqueNm.value >= c.peakTorqueNm.value)) throw "invalid reducer";
   }
-  public function propose(space:ReducerSpace, load:ReducerLoad, opts:Dynamic):ReducerProposal {
+  public function propose(space:ReducerSpace, load:ReducerLoad, opts:Null<std.json.JsonValue>):ReducerProposal {
     var c = candidate, reasons:Array<String> = [];
     if (opts != null) reasons.push("placeholder has no options");
     if (c.envelope.outerDiameterMm.value > space.outerDiameterMm || c.envelope.lengthMm.value > space.lengthMm

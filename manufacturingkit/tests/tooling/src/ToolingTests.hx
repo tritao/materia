@@ -459,10 +459,11 @@ class ToolingTests {
     var rawList =
       CastingRecordCodec.asList(CastingRecordCodec.parseJsonValue(CanonicalJson.write(document.recipe.featureRules)));
     if (rawList == null) throw "Expected feature rules list";
-    var raw:Array<Dynamic> = [
+    var raw = std.json.JsonValue.List([
       for (i in 0...rawList.length) i == 0
-        ? CastingRecordCodec.withField(rawList[i], "useEPSAboveBoardThickness", "yes") : rawList[i]
-    ];
+        ? CastingRecordCodec.withField(rawList[i], "useEPSAboveBoardThickness",
+        "yes") : CanonicalJson.toJsonValue(rawList[i])
+    ]);
     rejects(() -> materia.tooling.casting.CastingStrategies.snapshotRules(raw), "Invalid casting strategy board limit");
   }
 
@@ -802,7 +803,8 @@ class ToolingTests {
     options = withPlateOptions(options, ["seat", "seat"], [withScrewStock(options.screwStock[0], [30])]);
     rejects(() -> materia.tooling.casting.InsertFixturePlanner.plate(d, options), "Duplicate fixture insert");
     options = withPlateOptions(options, ["seat"]);
-    var baseSide = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    var baseSide = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(CanonicalJson.toJsonValue([hole]))[0];
     var side = withHole(baseSide, "side.service", F.fromRotationMatrix(20, 0, 10, [0, 0, -1, 0, 1, 0, 1, 0, 0]),
       null, 12, null, null, null, 10);
     d.input.inserts[0].holes.push(side);
@@ -945,7 +947,7 @@ class ToolingTests {
     };
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var thicker = withStock(materia.tooling.ToolingCodec.stockSnapshot(stock), 25, 25);
+      var thicker = withStock(materia.tooling.ToolingCodec.stockSnapshot(CanonicalJson.toJsonValue(stock)), 25, 25);
       formerStocks.push(thicker);
     }
     var recipe:ToolingRecipe = {
@@ -1081,7 +1083,7 @@ class ToolingTests {
     for (grade in materia.casting.InsertMaterial.InsertMaterials.values()) {
       var material = materia.casting.InsertMaterial.InsertMaterials.specification(grade);
       check(materia.casting.InsertMaterial.InsertMaterials
-        .snapshot(CastingRecordCodec.parseJson(CanonicalJson.write(material)))
+        .snapshot(CastingRecordCodec.parseJsonValue(CanonicalJson.write(material)))
         .grade
         == grade,
         "Every stock token survives its codec");
@@ -1109,14 +1111,14 @@ class ToolingTests {
     for (opening in materia.tooling
       .casting.CastingStrategies.StrategyOpenings.values()) for (axis in materia.tooling.casting.CastingStrategies
       .WithdrawalAxes.values()) for (strategy in materia.tooling.casting.CastingSetup.CoreStrategies.values()) {
-      var round = materia.tooling.casting.CastingStrategies.snapshotRules([{
+      var round = materia.tooling.casting.CastingStrategies.snapshotRules(CanonicalJson.toJsonValue([{
         kind: "lightening",
         opening: (opening: String),
         strategy: (strategy: String),
         priority: 0,
         preferredAxis: (axis: String),
         useEPSAboveBoardThickness: false
-      }])[0];
+      }]))[0];
       check(round.opening == opening && round.preferredAxis == axis && round.strategy == strategy,
         "Every strategy, opening and withdrawal token survives its codec");
     }

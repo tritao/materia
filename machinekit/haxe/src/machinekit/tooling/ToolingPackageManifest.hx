@@ -23,19 +23,9 @@ typedef MissingToolingInput = {
 
 /** Deterministic inventory of a freshly generated directory, excluding this manifest itself. */
 class ToolingPackageManifest {
-  static function fingerprint(manifest:Dynamic):String {
-    return ToolingCodec.digest({
-      format: manifest.format,
-      version: manifest.version,
-      phase: manifest.phase,
-      lengthUnit: manifest.lengthUnit,
-      sourceFingerprint: manifest.sourceFingerprint,
-      fabricationFingerprint: manifest.fabricationFingerprint,
-      files: manifest.files,
-      fabrication: manifest.fabrication,
-      validation: manifest.validation,
-      replacementGroups: manifest.replacementGroups
-    });
+  static function fingerprint(manifestObj:std.json.JsonObject):String {
+    var fields = [for (entry in manifestObj) if (entry.name != "packageFingerprint") entry];
+    return ToolingCodec.digest(std.json.JsonValue.Object(std.json.JsonObject.of(fields)));
   }
 
   static function digest(bytes:std.bytes.Bytes):String {
@@ -117,7 +107,8 @@ class ToolingPackageManifest {
       lengthUnit: draft.lengthUnit,
       sourceFingerprint: draft.sourceFingerprint,
       fabricationFingerprint: draft.fabricationFingerprint,
-      packageFingerprint: fingerprint(draft),
+      packageFingerprint: fingerprint(materia.casting.CastingRecordCodec
+        .requireObject(materia.project.CanonicalJson.toJsonValue(draft), "manifest")),
       files: draft.files,
       fabrication: draft.fabrication,
       validation: draft.validation,
@@ -405,24 +396,23 @@ class ToolingPackageManifest {
     if (normalized != s) std.fs.Files.writeText(path, normalized).unwrap();
   }
 
-  static function readValidation(raw:Dynamic):Array<ToolingValidation> {
-    var rows = materia.casting.CastingRecordCodec.asList(raw);
+  static function readValidation(raw:std.json.JsonValue):Array<ToolingValidation> {
+    var rows = raw.asList();
     if (rows == null) throw "Invalid tooling validation records";
     var result:Array<ToolingValidation> = [];
-    function strings(value:Dynamic):Array<String> {
-      var values = materia.casting.CastingRecordCodec.asList(value);
-      if (values == null) throw "Invalid tooling validation list";
-      return [for (entry in values) {
-        var text = materia.casting.CastingRecordCodec.asString(entry);
+    function strings(value:Array<std.json.JsonValue>):Array<String> {
+      return [for (entry in value) {
+        var text = entry.asText();
         if (text == null) throw "Invalid tooling validation text";
         text;
       }];
     }
-    for (row in rows) {
-      materia.casting.CastingFeatureCodec.fields(row,
+    for (rowValue in rows) {
+      var row = materia.casting.CastingRecordCodec.requireObject(rowValue, "tooling validation");
+      materia.casting.CastingRecordCodec.jsonFields(row,
         ["rule", "affectedIds", "status", "severity", "message", "evidence"]);
       var status:materia.tooling.ToolingDiagnostic.ToolingCheckStatus =
-        switch materia.casting.CastingRecordCodec.string(row,
+        switch materia.casting.CastingRecordCodec.jsonString(row,
         "status") {
           case "pass":
             materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass;
@@ -436,7 +426,7 @@ class ToolingPackageManifest {
             throw "Invalid tooling validation status";
         };
       var severity:materia.tooling.ToolingDiagnostic.ToolingSeverity =
-        switch materia.casting.CastingRecordCodec.string(row,
+        switch materia.casting.CastingRecordCodec.jsonString(row,
         "severity") {
           case "info":
             materia.tooling.ToolingDiagnostic.ToolingSeverity.Info;
@@ -448,12 +438,12 @@ class ToolingPackageManifest {
             throw "Invalid tooling validation severity";
         };
       var check:ToolingValidation = {
-        rule: materia.casting.CastingRecordCodec.string(row, "rule"),
-        affectedIds: strings(materia.casting.CastingRecordCodec.array(row, "affectedIds")),
+        rule: materia.casting.CastingRecordCodec.jsonString(row, "rule"),
+        affectedIds: strings(materia.casting.CastingRecordCodec.jsonArray(row, "affectedIds")),
         status: status,
         severity: severity,
-        message: materia.casting.CastingRecordCodec.string(row, "message"),
-        evidence: strings(materia.casting.CastingRecordCodec.array(row, "evidence"))
+        message: materia.casting.CastingRecordCodec.jsonString(row, "message"),
+        evidence: strings(materia.casting.CastingRecordCodec.jsonArray(row, "evidence"))
       };
       ToolingReadiness.validate(check);
       result.push(check);
@@ -510,7 +500,7 @@ class ToolingPackageManifest {
     if (validationName != "fabrication-validation.json" || validationCount != 1)
       throw "Missing hashed fabrication validation report";
     readValidation(std.json.Json.parse(std.fs.Files.readText(dir + "/" + validationName).unwrap()).unwrap());
-    var expected = fingerprint(cadkit.parametric.DocumentCodec.fromJson(manifestValue));
+    var expected = fingerprint(manifestObj);
     if (expected != manifestObj.string("packageFingerprint")) throw "Tooling package fingerprint differs";
   }
 }

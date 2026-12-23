@@ -32,10 +32,12 @@ class CastingDraftSections {
     CastingFeatureCodec.identifier(featureId);
     if (!Math.isFinite(depth) || depth <= 0
       || !Math.isFinite(degrees) || degrees < 0 || degrees >= 45) throw "Invalid draft section: " + featureId;
-    var opening = CastingProfile.CastingProfileCodec.snapshot(profile);
+    var opening = CastingProfile.CastingProfileCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue(profile));
+    materia.assembly.AssemblyCodec.validateFrame(pose);
     try return {
       featureId: featureId,
-      pose: CastingRecordCodec.frame(pose),
+      pose: pose,
       depth: depth,
       opening: opening,
       inner: CastingProfileOffsets.inward(opening, depth * Math.tan(degrees * Math.PI / 180))

@@ -380,7 +380,8 @@ class ReplicationJigTests {
 
   public static function run():Void {
     var source = input(), j = jig(), encoded = ToolingCodec.canonical(Codec.records([j]));
-    check(ToolingCodec.canonical(Codec.records(Codec.snapshot(materia.casting.CastingRecordCodec.parseJson(encoded))))
+    check(ToolingCodec.canonical(Codec.records(Codec.snapshot(materia.casting.CastingRecordCodec
+      .parseJsonValue(encoded))))
       == encoded,
       "strict jig records round trip");
     j.masters[0].members.reverse();
@@ -399,7 +400,7 @@ class ReplicationJigTests {
         "invented-master") : masters[i]
     ];
     var badJig = materia.casting.CastingRecordCodec.withField(rawList[0], "masters", updatedMasters);
-    rejects(() -> Codec.snapshot([badJig]), "Unknown replication master kind");
+    rejects(() -> Codec.snapshot(std.json.JsonValue.List([badJig])), "Unknown replication master kind");
     j = jig();
     j.masters[0] = withMaster(j.masters[0], null, null, null, null, null, null, InterfaceFinish.SelfLevelled);
     rejects(() -> Codec.copy([j]), "physical master finish");

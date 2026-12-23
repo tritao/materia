@@ -16,13 +16,20 @@ typedef InsertSpec = {
 
 /** Source and tooling use the same body and holes; document codecs own versions. */
 class InsertSpecCodec {
-  public static function snapshot(raw:Dynamic):InsertSpec {
-    CastingFeatureCodec.fields(raw, ["body", "holes", "origin", "interfaces", "anchorage"]);
-    var body = InsertBodyCodec.snapshot(CastingRecordCodec.field(raw, "body"));
-    var holes = InsertHole.InsertHoleCodec.snapshot(CastingRecordCodec.field(raw, "holes"));
-    var interfaces = InterfaceRequirement.InterfaceRequirements.snapshot(CastingRecordCodec.field(raw, "interfaces"));
-    var origin = InsertOrigin.InsertOriginCodec.snapshot(CastingRecordCodec.field(raw, "origin"), body, holes);
-    var anchorage = InsertAnchorage.InsertAnchorageCodec.snapshot(CastingRecordCodec.field(raw, "anchorage"));
+  public static function snapshot(raw:std.json.JsonValue):InsertSpec {
+    var obj = CastingRecordCodec.requireObject(raw, "insert spec");
+    CastingRecordCodec.jsonFields(obj, ["body", "holes", "origin", "interfaces", "anchorage"]);
+    var bodyRaw = CastingRecordCodec.jsonField(obj, "body");
+    var holesRaw = CastingRecordCodec.jsonField(obj, "holes");
+    var interfacesRaw = CastingRecordCodec.jsonField(obj, "interfaces");
+    var anchorageRaw = CastingRecordCodec.jsonField(obj, "anchorage");
+    var body = InsertBodyCodec.snapshot(bodyRaw == null ? std.json.JsonValue.Null : bodyRaw);
+    var holes = InsertHole.InsertHoleCodec.snapshot(holesRaw == null ? std.json.JsonValue.Null : holesRaw);
+    var interfaces = InterfaceRequirement.InterfaceRequirements.snapshot(interfacesRaw == null
+      ? std.json.JsonValue.Null : interfacesRaw);
+    var origin = InsertOrigin.InsertOriginCodec.snapshot(CastingRecordCodec.jsonField(obj, "origin"), body, holes);
+    var anchorage = InsertAnchorage.InsertAnchorageCodec.snapshot(anchorageRaw == null
+      ? std.json.JsonValue.Null : anchorageRaw);
     InsertAnchorage.InsertAnchorageCodec.references(anchorage, body, holes, origin, interfaces);
     switch origin {
       case Fabricated(manufacturing):
@@ -32,15 +39,15 @@ class InsertSpecCodec {
     return {body: body, holes: holes, origin: origin, anchorage: anchorage, interfaces: interfaces};
   }
 
-  public static function record(spec:InsertSpec):Dynamic {
+  public static function record(spec:InsertSpec):std.json.JsonValue {
     if (spec == null) throw "Missing insert specification";
-    return {
+    return materia.project.CanonicalJson.toJsonValue({
       body: InsertBodyCodec.record(spec.body),
       anchorage: InsertAnchorage.InsertAnchorageCodec.record(spec.anchorage),
-      holes: InsertHole.InsertHoleCodec.snapshot(spec.holes),
+      holes: InsertHole.InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue(spec.holes)),
       origin: InsertOrigin.InsertOriginCodec.record(spec.origin),
       interfaces: InterfaceRequirement.InterfaceRequirements.records(spec.interfaces)
-    };
+    });
   }
 }
 
@@ -62,23 +69,26 @@ class InsertBodyCodec {
   public static function copy(body:InsertBody):InsertBody return snapshot(record(body));
 
   public static function encode(body:InsertBody):String return materia.project.CanonicalJson.write(record(body));
-  public static function decode(text:String):InsertBody return snapshot(CastingRecordCodec.parseJson(text));
-  public static function snapshot(raw:Dynamic):InsertBody {
-    var result = switch CastingRecordCodec.string(raw, "kind") {
+  public static function decode(text:String):InsertBody return snapshot(CastingRecordCodec.parseJsonValue(text));
+  public static function snapshot(raw:std.json.JsonValue):InsertBody {
+    var obj = CastingRecordCodec.requireObject(raw, "insert body");
+    var result = switch CastingRecordCodec.jsonString(obj, "kind") {
       case "primitive":
-        CastingFeatureCodec.fields(raw, ["kind", "solid"]);
-        Primitive(CastingSolid.CastingSolidCodec.snapshot(CastingRecordCodec.field(raw, "solid")));
+        CastingRecordCodec.jsonFields(obj, ["kind", "solid"]);
+        var solid = CastingRecordCodec.jsonField(obj, "solid");
+        Primitive(CastingSolid.CastingSolidCodec.snapshot(solid == null ? std.json.JsonValue.Null : solid));
       case "crimped-socket":
-        CastingFeatureCodec.fields(raw, ["kind", "mouth", "tail"]);
-        var tail = CastingRecordCodec.field(raw, "tail");
-        CastingFeatureCodec.fields(tail, ["length", "width", "thickness", "wave", "blend"]);
-        CrimpedSocket(CastingSolid.CastingSolidCodec.snapshot(CastingRecordCodec.field(raw, "mouth")),
+        CastingRecordCodec.jsonFields(obj, ["kind", "mouth", "tail"]);
+        var mouth = CastingRecordCodec.jsonField(obj, "mouth");
+        var tail = CastingRecordCodec.requireFieldObject(obj, "tail", "insert crimped tail");
+        CastingRecordCodec.jsonFields(tail, ["length", "width", "thickness", "wave", "blend"]);
+        CrimpedSocket(CastingSolid.CastingSolidCodec.snapshot(mouth == null ? std.json.JsonValue.Null : mouth),
           {
-            length: CastingRecordCodec.number(tail, "length"),
-            width: CastingRecordCodec.number(tail, "width"),
-            thickness: CastingRecordCodec.number(tail, "thickness"),
-            wave: CastingRecordCodec.number(tail, "wave"),
-            blend: CastingRecordCodec.number(tail, "blend")
+            length: CastingRecordCodec.jsonNumber(tail, "length"),
+            width: CastingRecordCodec.jsonNumber(tail, "width"),
+            thickness: CastingRecordCodec.jsonNumber(tail, "thickness"),
+            wave: CastingRecordCodec.jsonNumber(tail, "wave"),
+            blend: CastingRecordCodec.jsonNumber(tail, "blend")
           });
       default:
         throw "Unknown insert body kind";
@@ -86,17 +96,20 @@ class InsertBodyCodec {
     validate(result);
     return result;
   }
-  public static function record(body:InsertBody):Dynamic {
+  public static function record(body:InsertBody):std.json.JsonValue {
     validate(body);
     return switch body {
       case Primitive(solid):
-        {kind: "primitive", solid: CastingSolid.CastingSolidCodec.record(solid)};
+        materia.project.CanonicalJson.toJsonValue({
+          kind: "primitive",
+          solid: CastingSolid.CastingSolidCodec.record(solid)
+        });
       case CrimpedSocket(mouth, tail):
-        {
+        materia.project.CanonicalJson.toJsonValue({
           kind: "crimped-socket",
           mouth: CastingSolid.CastingSolidCodec.record(mouth),
           tail: {length: tail.length, width: tail.width, thickness: tail.thickness, wave: tail.wave, blend: tail.blend}
-        };
+        });
     };
   }
   public static function validate(body:InsertBody):Void {

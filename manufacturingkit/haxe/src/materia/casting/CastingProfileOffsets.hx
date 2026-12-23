@@ -23,7 +23,7 @@ class CastingProfileOffsets {
   }
 
   static function parallel(profile:Array<CastingSegment>, distance:Float):Array<CastingSegment> {
-    var source = CastingProfile.CastingProfileCodec.snapshot(profile);
+    var source = CastingProfile.CastingProfileCodec.snapshot(materia.project.CanonicalJson.toJsonValue(profile));
     if (distance == 0) return source;
     var orientation = CastingProfileGeometry.area(source) > 0 ? 1.0 : -1.0;
     var shifted = [for (segment in source) shift(segment, distance * orientation)];

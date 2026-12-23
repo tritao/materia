@@ -15,7 +15,7 @@ struct DutySample implements Hashable {
 }
 typedef ReducerPreference = {
   var kind:String;
-  var options:Dynamic;
+  var options:Null<std.json.JsonValue>;
 }
 typedef JointSpec = {
   var ratedTorqueNm:Float;

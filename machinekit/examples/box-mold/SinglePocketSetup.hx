@@ -53,7 +53,7 @@ class SinglePocketSetup {
     };
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var baseThicker = materia.tooling.ToolingCodec.stockSnapshot(stock);
+      var baseThicker = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
       var thicker:materia.tooling.panel.PanelStockSpec.PanelStockSpec = {
         materialSpec: baseThicker.materialSpec,
         nominalThickness: 25,

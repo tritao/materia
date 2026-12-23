@@ -255,7 +255,7 @@ class ReviewContractTests {
       "Replication requirement differs from source interfaces and process choices");
     var oldBase = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(o));
     var oldPrecision = materia.casting.CastingRecordCodec.array(oldBase, "precision");
-    function withFirstPrecision(entry:Dynamic):Dynamic
+    function withFirstPrecision(entry:Dynamic):std.json.JsonValue
       return materia.casting.CastingRecordCodec.withField(oldBase, "precision", [
         for (i in 0...oldPrecision.length) i == 0 ? entry : oldPrecision[i]
       ]);

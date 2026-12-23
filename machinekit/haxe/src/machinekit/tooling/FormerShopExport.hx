@@ -46,7 +46,7 @@ typedef FormerShopReport = {
   var sourceFingerprint:String;
   var sealSpec:String;
   /** Raw declared process; wetted-face assignment is delivered separately. */
-  var releaseSystem:Dynamic;
+  var releaseSystem:std.json.JsonValue;
   var formers:Array<FormerShopItem>;
   var validation:Array<ToolingValidation>;
   var pocketScrews:Array<{

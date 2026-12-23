@@ -7,20 +7,29 @@ import materia.casting.CastingFeature.CastingDimensions;
 import materia.casting.CastingFeature.CastingFeatureKinds;
 import materia.casting.CastingFeature.CastingOpening;
 import materia.project.CanonicalJson;
+import std.json.JsonValue;
 
 /** Strict source schema; no old box-list encoding is accepted. */
 class CastingFeatureCodec {
   public static inline var VERSION = 5;
 
-  public static function records(features:Array<CastingFeature>):Array<Dynamic> return [for (feature in features) {
-    id: feature.id, kind: feature.kind, geometry: {
-      solid: CastingFeature.CastingGeometrySolids.record(feature.geometry.solid),
-      pose: feature.geometry.pose
-    }, openings: feature.openings,
-    draft: feature.draft, cornerRadius: feature.cornerRadius, owner: feature.owner, adjustable: feature.adjustable
-  }];
+  public static function records(features:Array<CastingFeature>):Array<JsonValue>
+    return [for (feature in features) CanonicalJson.toJsonValue({
+      id: feature.id,
+      kind: feature.kind,
+      geometry: {
+        solid: CastingFeature.CastingGeometrySolids.record(feature.geometry.solid),
+        pose: feature.geometry.pose
+      },
+      openings: feature.openings,
+      draft: feature.draft,
+      cornerRadius: feature.cornerRadius,
+      owner: feature.owner,
+      adjustable: feature.adjustable
+    })];
 
-  public static function copy(features:Array<CastingFeature>):Array<CastingFeature> return snapshot(records(features));
+  public static function copy(features:Array<CastingFeature>):Array<CastingFeature>
+    return snapshot(JsonValue.List(records(features)));
 
   public static function encode(features:Array<CastingFeature>):String return CanonicalJson.write({
     version: VERSION,
@@ -28,66 +37,71 @@ class CastingFeatureCodec {
   });
 
   public static function decode(text:String):Array<CastingFeature> {
-    var raw = CastingRecordCodec.parseJsonValue(text);
-    fields(raw, ["version", "features"]);
-    if (CastingRecordCodec.number(raw, "version") != VERSION) throw "Unsupported casting feature schema";
-    return snapshot(CastingRecordCodec.field(raw, "features"));
+    var raw = CastingRecordCodec.requireObject(CastingRecordCodec.parseJsonValue(text), "casting feature document");
+    CastingRecordCodec.jsonFields(raw, ["version", "features"]);
+    if (CastingRecordCodec.jsonNumber(raw, "version") != VERSION) throw "Unsupported casting feature schema";
+    var features = CastingRecordCodec.jsonField(raw, "features");
+    return snapshot(features == null ? JsonValue.Null : features);
   }
 
-  public static function snapshot(raw:Dynamic):Array<CastingFeature> {
-    var rows = CastingRecordCodec.asList(raw);
+  public static function snapshot(raw:JsonValue):Array<CastingFeature> {
+    var rows = raw.asList();
     if (rows == null || rows.length > 512) throw "Invalid casting feature list";
     var copy:Array<CastingFeature> = [];
-    for (row in rows) {
-      fields(row, ["id", "kind", "geometry", "openings", "draft", "cornerRadius", "owner", "adjustable"]);
-      var g = CastingRecordCodec.field(row, "geometry"),
-        d = CastingRecordCodec.field(row, "draft"),
-        axis = CastingRecordCodec.field(d, "axis");
-      fields(g, ["solid", "pose"]);
-      fields(d, ["degrees", "axis"]);
-      fields(axis, ["x", "y", "z"]);
+    for (rowValue in rows) {
+      var row = CastingRecordCodec.requireObject(rowValue, "casting feature");
+      CastingRecordCodec.jsonFields(row,
+        ["id", "kind", "geometry", "openings", "draft", "cornerRadius", "owner", "adjustable"]);
+      var g = CastingRecordCodec.requireFieldObject(row, "geometry", "casting feature geometry"),
+        d = CastingRecordCodec.requireFieldObject(row, "draft", "casting feature draft"),
+        axis = CastingRecordCodec.requireFieldObject(d, "axis", "casting feature draft axis");
+      CastingRecordCodec.jsonFields(g, ["solid", "pose"]);
+      CastingRecordCodec.jsonFields(d, ["degrees", "axis"]);
+      CastingRecordCodec.jsonFields(axis, ["x", "y", "z"]);
       var openings:Array<CastingOpening> = [];
-      for (o in CastingRecordCodec.array(row, "openings")) {
-        fields(o, ["kind", "target"]);
-        openings.push({kind: cast CastingRecordCodec.string(o,
-          "kind"), target: CastingRecordCodec.string(o, "target")});
+      for (oValue in CastingRecordCodec.jsonArray(row, "openings")) {
+        var o = CastingRecordCodec.requireObject(oValue, "casting feature opening");
+        CastingRecordCodec.jsonFields(o, ["kind", "target"]);
+        openings.push({
+          kind: cast CastingRecordCodec.jsonString(o, "kind"),
+          target: CastingRecordCodec.jsonString(o, "target")
+        });
       }
       var adjustable:Array<CastingDimension> = [];
-      for (value in CastingRecordCodec.array(row, "adjustable")) {
-        var text = CastingRecordCodec.asString(value);
+      for (value in CastingRecordCodec.jsonArray(row, "adjustable")) {
+        var text = value.asText();
         if (text == null) throw "Invalid adjustable dimension";
         adjustable.push(cast text);
       }
+      var solid = CastingRecordCodec.jsonField(g, "solid");
       copy.push({
-        id: CastingRecordCodec.string(row, "id"),
-        kind: cast CastingRecordCodec.string(row, "kind"),
+        id: CastingRecordCodec.jsonString(row, "id"),
+        kind: cast CastingRecordCodec.jsonString(row, "kind"),
         geometry: {
-          solid: CastingFeature.CastingGeometrySolids.snapshot(CastingRecordCodec.field(g, "solid")),
-          pose: CastingRecordCodec.frame(CastingRecordCodec.field(g, "pose"))
+          solid: CastingFeature.CastingGeometrySolids.snapshot(solid == null ? JsonValue.Null : solid),
+          pose: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(g, "pose"))
         },
         openings: openings,
         draft: {
-          degrees: CastingRecordCodec.number(d, "degrees"),
+          degrees: CastingRecordCodec.jsonNumber(d, "degrees"),
           axis: {
-            x: CastingRecordCodec.number(axis, "x"),
-            y: CastingRecordCodec.number(axis, "y"),
-            z: CastingRecordCodec.number(axis, "z")
+            x: CastingRecordCodec.jsonNumber(axis, "x"),
+            y: CastingRecordCodec.jsonNumber(axis, "y"),
+            z: CastingRecordCodec.jsonNumber(axis, "z")
           }
         },
-        cornerRadius: CastingRecordCodec.number(row, "cornerRadius"),
-        owner: CastingRecordCodec.optionalString(row, "owner"),
+        cornerRadius: CastingRecordCodec.jsonNumber(row, "cornerRadius"),
+        owner: CastingRecordCodec.jsonOptionalString(row, "owner"),
         adjustable: adjustable
       });
     }
     var ids = new Map<String, Bool>();
     for (f in copy) {
-      fields(f, ["id", "kind", "geometry", "openings", "draft", "cornerRadius", "owner", "adjustable"]);
       identifier(f.id);
       if (ids.exists(f.id)) throw "Duplicate casting feature: " + f.id;
       ids.set(f.id, true);
       if (CastingFeatureKinds.values().indexOf(f.kind) < 0) throw "Unknown casting feature kind: " + f.id;
       var g = f.geometry;
-      fields(g, ["solid", "pose"]);
       switch g.solid {
         case Cut(solid):
           if (f.kind == InsertRecess) throw "Insert recess requires source insert geometry: " + f.id;
@@ -112,8 +126,6 @@ class CastingFeatureCodec {
           };
       };
       AssemblyCodec.validateFrame(g.pose);
-      fields(f.draft, ["degrees", "axis"]);
-      fields(f.draft.axis, ["x", "y", "z"]);
       var a = f.draft.axis;
       if (!Math.isFinite(f.draft.degrees) || f.draft.degrees < 0 || f.draft.degrees >= 45
         || Math.abs(a.x * a.x + a.y * a.y + a.z * a.z - 1) > 1e-8) throw "Invalid casting feature draft: " + f.id;
@@ -123,7 +135,6 @@ class CastingFeatureCodec {
       if (f.openings == null || f.adjustable == null) throw "Missing casting feature declarations: " + f.id;
       var openings = new Map<String, Bool>();
       for (o in f.openings) {
-        fields(o, ["kind", "target"]);
         if (o.kind != BodyFace && o.kind != Feature) throw "Unknown casting opening kind: " + f.id;
         identifier(o.target);
         var key = o.kind + ":" + o.target;

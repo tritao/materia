@@ -96,30 +96,30 @@ class FabricationSpecs {
     return false;
   }
 
-  static function object(v:Dynamic, names:Array<String>):std.json.JsonObject {
-    var o = materia.casting.CastingRecordCodec.asObject(v);
+  static function object(v:std.json.JsonValue, names:Array<String>):std.json.JsonObject {
+    var o = v.asObject();
     if (o == null) throw "Invalid fabrication object";
     for (entry in o) if (names.indexOf(entry.name) < 0) throw "Unknown fabrication field: " + entry.name;
     for (k in names) if (!o.has(k)) throw "Missing fabrication field: " + k;
     return o;
   }
 
-  static function number(v:Dynamic):Void {
-    var n = materia.casting.CastingRecordCodec.asNumber(v);
+  static function number(v:Null<std.json.JsonValue>):Void {
+    var n = v == null ? null : v.asNumber();
     if (n == null || !Math.isFinite(n) || Math.abs(n) > 1e12) throw "Invalid fabrication number";
   }
 
-  static function list(v:Dynamic):Array<Dynamic> {
-    var a = materia.casting.CastingRecordCodec.asList(v);
+  static function list(v:Null<std.json.JsonValue>):Array<std.json.JsonValue> {
+    var a = v == null ? null : v.asList();
     if (a == null) throw "Invalid fabrication array";
     if (a.length > 1000) throw "Fabrication array exceeds limit";
     return a;
   }
 
-  static function strings(v:Dynamic, ids:Bool = false):Void {
+  static function strings(v:Null<std.json.JsonValue>, ids:Bool = false):Void {
     var seen = new Map<String, Bool>();
     for (x in list(v)) {
-      var s = materia.casting.CastingRecordCodec.asString(x);
+      var s = x.asText();
       if (s == null) throw "Invalid fabrication text";
       if (s.trim().length == 0
         || s.length > 1000 || hasNul(s) || seen.exists(s)) throw "Invalid/duplicate fabrication text";
@@ -128,7 +128,34 @@ class FabricationSpecs {
     }
   }
 
-  static function rows(v:Dynamic, ids:Array<String>, nums:Array<String>, references:Array<String>):Void {
+  static function checkTexts(values:Null<Array<String>>, ids:Bool = false):Array<String> {
+    if (values == null) throw "Invalid fabrication array";
+    if (values.length > 1000) throw "Fabrication array exceeds limit";
+    var seen = new Map<String, Bool>();
+    for (s in values) {
+      if (s == null || s.trim().length == 0 || s.length > 1000 || hasNul(s) || seen.exists(s))
+        throw "Invalid/duplicate fabrication text";
+      seen.set(s, true);
+      if (ids) ToolingIds.validate(s);
+    }
+    var result = values.copy();
+    std.Comparison.sort(result);
+    return result;
+  }
+
+  static function checkNum(n:Null<Float>):Float {
+    if (n == null || !Math.isFinite(n) || Math.abs(n) > 1e12) throw "Invalid fabrication number";
+    return n;
+  }
+
+  static function checkId(s:Null<String>):String {
+    if (s == null) throw "Invalid fabrication identifier";
+    ToolingIds.validate(s);
+    return s;
+  }
+
+  static function rows(v:Null<std.json.JsonValue>, ids:Array<String>, nums:Array<String>,
+      references:Array<String>):Void {
     for (row in list(v)) {
       var o = object(row, ids.concat(nums).concat(references).concat(["evidence"]));
       for (k in ids) {
@@ -142,15 +169,8 @@ class FabricationSpecs {
     }
   }
 
-  static function texts(v:Dynamic):Array<String> {
-    var result:Array<String> = [for (x in list(v)) materia.casting.CastingRecordCodec.asString(x) ?? ""];
-    std.Comparison.sort(result);
-    return result;
-  }
-
   public static function copy(input:FabricationSpec):FabricationSpec {
-    var v:Dynamic = input;
-    var obj = object(v,
+    var obj = object(materia.project.CanonicalJson.toJsonValue(input),
       [
         "revision",
         "sheetMaterialId",
@@ -173,7 +193,8 @@ class FabricationSpecs {
         "blankKerfMm",
         "couponClearancesMm"
       ]);
-    strings([obj.field("resinReference")]);
+    var resinRef = obj.field("resinReference");
+    strings(std.json.JsonValue.List([resinRef == null ? std.json.JsonValue.Null : resinRef]));
     for (k in ["mixBearingStressMPa", "mixTensileStrengthMPa"]) {
       var strengthField = obj.field(k);
       if (strengthField != null && strengthField != std.json.JsonValue.Null) {
@@ -192,8 +213,8 @@ class FabricationSpecs {
     if (compPressure != null && compPressure != std.json.JsonValue.Null) number(compPressure);
     for (k in ["compatibilityEvidence", "compactionEvidence"]) strings(obj.field(k));
     for (x in list(obj.field("couponClearancesMm"))) number(x);
-    if (v.blankMarginMm < 0 || v.blankKerfMm < 0 || list(obj.field("couponClearancesMm")).length == 0
-      || list(obj.field("couponClearancesMm")).length > 8) throw "Invalid fabrication blank/coupon settings";
+    if (input.blankMarginMm < 0 || input.blankKerfMm < 0 || input.couponClearancesMm.length == 0
+      || input.couponClearancesMm.length > 8) throw "Invalid fabrication blank/coupon settings";
     rows(obj.field("plates"),
       ["panelId"],
       ["spanXmm", "spanYmm", "youngPa", "poisson", "allowableStressPa", "maximumDeflectionMm"],
@@ -213,56 +234,63 @@ class FabricationSpecs {
     materia.tooling.ToolingIds.validate(sheetMaterialId);
     if (materia.project.MaterialLibrary.get(sheetMaterialId) == null) throw "Unknown sheet material reference";
     var result:FabricationSpec = {
-      revision: v.revision,
+      revision: rev,
       sheetMaterialId: sheetMaterialId,
-      solvent: cast v.solvent,
-      adhesiveContainsEPS: v.adhesiveContainsEPS,
-      resinReference: cast v.resinReference,
-      mixBearingStressMPa: v.mixBearingStressMPa,
-      mixTensileStrengthMPa: v.mixTensileStrengthMPa,
-      compatibilityEvidence: texts(v.compatibilityEvidence),
-      gravityMps2: v.gravityMps2,
-      loadFactor: v.loadFactor,
-      compactionPressurePa: v.compactionPressurePa,
-      compactionEvidence: texts(v.compactionEvidence),
-      blankMarginMm: v.blankMarginMm,
-      blankKerfMm: v.blankKerfMm,
-      couponClearancesMm: [for (x in list(v.couponClearancesMm)) cast(x,
-        Float)],
-      plates: [for (row in list(v.plates)) {
-        panelId: cast(row.panelId,
-          String), spanXmm: cast(row.spanXmm, Float), spanYmm: cast(row.spanYmm, Float), youngPa: cast(row.youngPa,
-          Float), poisson: cast(row.poisson,
-          Float), allowableStressPa: cast(row.allowableStressPa,
-          Float), maximumDeflectionMm: cast(row.maximumDeflectionMm,
-          Float), evidence: texts(row.evidence)
+      solvent: input.solvent,
+      adhesiveContainsEPS: input.adhesiveContainsEPS,
+      resinReference: input.resinReference,
+      mixBearingStressMPa: input.mixBearingStressMPa,
+      mixTensileStrengthMPa: input.mixTensileStrengthMPa,
+      compatibilityEvidence: checkTexts(input.compatibilityEvidence),
+      gravityMps2: checkNum(input.gravityMps2),
+      loadFactor: checkNum(input.loadFactor),
+      compactionPressurePa: input.compactionPressurePa == null ? null : checkNum(input.compactionPressurePa),
+      compactionEvidence: checkTexts(input.compactionEvidence),
+      blankMarginMm: checkNum(input.blankMarginMm),
+      blankKerfMm: checkNum(input.blankKerfMm),
+      couponClearancesMm: [for (x in input.couponClearancesMm) checkNum(x)],
+      plates: [for (row in input.plates) {
+        panelId: checkId(row.panelId),
+        spanXmm: checkNum(row.spanXmm),
+        spanYmm: checkNum(row.spanYmm),
+        youngPa: checkNum(row.youngPa),
+        poisson: checkNum(row.poisson),
+        allowableStressPa: checkNum(row.allowableStressPa),
+        maximumDeflectionMm: checkNum(row.maximumDeflectionMm),
+        evidence: checkTexts(row.evidence)
       }],
-      braces: [for (row in list(v.braces)) {
-        id: cast(row.id, String), panelIds: texts(row.panelIds), spanMm: cast(row.spanMm, Float),
-        tributaryWidthMm: cast(row.tributaryWidthMm,
-          Float), widthMm: cast(row.widthMm,
-          Float), depthMm: cast(row.depthMm,
-          Float), youngPa: cast(row.youngPa,
-          Float), allowableStressPa: cast(row.allowableStressPa,
-          Float), maximumDeflectionMm: cast(row.maximumDeflectionMm,
-          Float), evidence: texts(row.evidence)
+      braces: [for (row in input.braces) {
+        id: checkId(row.id),
+        panelIds: checkTexts(row.panelIds, true),
+        spanMm: checkNum(row.spanMm),
+        tributaryWidthMm: checkNum(row.tributaryWidthMm),
+        widthMm: checkNum(row.widthMm),
+        depthMm: checkNum(row.depthMm),
+        youngPa: checkNum(row.youngPa),
+        allowableStressPa: checkNum(row.allowableStressPa),
+        maximumDeflectionMm: checkNum(row.maximumDeflectionMm),
+        evidence: checkTexts(row.evidence)
       }],
-      fasteners: [for (row in list(v.fasteners)) {
-        id: cast(row.id, String), loadIds: texts(row.loadIds), hardwareIds: texts(row.hardwareIds),
-        allowableN: cast(row.allowableN,
-          Float), evidence: texts(row.evidence)
+      fasteners: [for (row in input.fasteners) {
+        id: checkId(row.id),
+        loadIds: checkTexts(row.loadIds, true),
+        hardwareIds: checkTexts(row.hardwareIds, true),
+        allowableN: checkNum(row.allowableN),
+        evidence: checkTexts(row.evidence)
       }],
-      rigidRestraints: [for (row in list(v.rigidRestraints)) {
-        memberId: cast(row.memberId, String), upliftCapacityN: cast(row.upliftCapacityN, Float),
-        lateralXCapacityN: cast(row.lateralXCapacityN,
-          Float), lateralYCapacityN: cast(row.lateralYCapacityN,
-          Float), evidence: texts(row.evidence)
+      rigidRestraints: [for (row in input.rigidRestraints) {
+        memberId: checkId(row.memberId),
+        upliftCapacityN: checkNum(row.upliftCapacityN),
+        lateralXCapacityN: checkNum(row.lateralXCapacityN),
+        lateralYCapacityN: checkNum(row.lateralYCapacityN),
+        evidence: checkTexts(row.evidence)
       }],
-      coreRestraints: [for (row in list(v.coreRestraints)) {
-        coreId: cast(row.coreId, String), allowableN: cast(row.allowableN, Float),
-        bearingAreaMm2: cast(row.bearingAreaMm2,
-          Float), allowableBearingPa: cast(row.allowableBearingPa,
-          Float), evidence: texts(row.evidence)
+      coreRestraints: [for (row in input.coreRestraints) {
+        coreId: checkId(row.coreId),
+        allowableN: checkNum(row.allowableN),
+        bearingAreaMm2: checkNum(row.bearingAreaMm2),
+        allowableBearingPa: checkNum(row.allowableBearingPa),
+        evidence: checkTexts(row.evidence)
       }]
     };
     result.plates.sort((a, b) -> std.Comparison.compare(a.panelId, b.panelId));

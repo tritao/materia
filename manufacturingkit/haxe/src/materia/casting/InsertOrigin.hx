@@ -40,21 +40,24 @@ class InsertOriginCodec {
           document: product.document
         },
         body: InsertSpec.InsertBodyCodec.record(body),
-        holes: InsertHole.InsertHoleCodec.snapshot(holes)
+        holes: InsertHole.InsertHoleCodec.snapshot(materia.project.CanonicalJson.toJsonValue(holes))
       });
 
-  public static function snapshot(raw:Dynamic, body:InsertSpec.InsertBody, holes:Array<InsertHole>):InsertOrigin {
-    if (raw == null) throw "Missing insert origin";
-    var kind = CastingRecordCodec.string(raw, "kind");
+  public static function snapshot(raw:Null<std.json.JsonValue>, body:InsertSpec.InsertBody,
+      holes:Array<InsertHole>):InsertOrigin {
+    if (raw == null || raw == std.json.JsonValue.Null) throw "Missing insert origin";
+    var obj = CastingRecordCodec.requireObject(raw, "insert origin");
+    var kind = CastingRecordCodec.jsonString(obj, "kind");
     if (kind == "fabricated") {
-      CastingFeatureCodec.fields(raw, ["kind", "manufacturing"]);
-      return Fabricated(InsertManufacturing.InsertManufacturingCodec.snapshot(CastingRecordCodec.field(raw,
-        "manufacturing")));
+      CastingRecordCodec.jsonFields(obj, ["kind", "manufacturing"]);
+      var mfg = CastingRecordCodec.jsonField(obj, "manufacturing");
+      return Fabricated(InsertManufacturing.InsertManufacturingCodec.snapshot(mfg == null
+        ? std.json.JsonValue.Null : mfg));
     }
     if (kind != "catalogue") throw "Unknown insert origin";
-    CastingFeatureCodec.fields(raw, ["kind", "product"]);
-    raw = CastingRecordCodec.field(raw, "product");
-    CastingFeatureCodec.fields(raw,
+    CastingRecordCodec.jsonFields(obj, ["kind", "product"]);
+    var product = CastingRecordCodec.requireFieldObject(obj, "product", "insert origin product");
+    CastingRecordCodec.jsonFields(product,
       [
         "manufacturer",
         "reference",
@@ -65,7 +68,7 @@ class InsertOriginCodec {
         "geometryFingerprint",
         "evidence"
       ]);
-    var basis:InsertGeometryBasis = switch CastingRecordCodec.string(raw, "geometryBasis") {
+    var basis:InsertGeometryBasis = switch CastingRecordCodec.jsonString(product, "geometryBasis") {
       case "nominal-study":
         NominalStudy;
       case "supplier-drawing":
@@ -76,17 +79,18 @@ class InsertOriginCodec {
         throw "Invalid insert geometry basis";
     };
     var result:CatalogueInsert = {
-      manufacturer: text(raw, "manufacturer"),
-      reference: text(raw, "reference"),
-      revision: text(raw, "revision"),
-      holePolicyId: text(raw, "holePolicyId"),
-      document: text(raw, "document"),
+      manufacturer: text(product, "manufacturer"),
+      reference: text(product, "reference"),
+      revision: text(product, "revision"),
+      holePolicyId: text(product, "holePolicyId"),
+      document: text(product, "document"),
       geometryBasis: basis,
-      geometryFingerprint: CastingRecordCodec.optionalString(raw, "geometryFingerprint"),
+      geometryFingerprint: CastingRecordCodec.jsonOptionalString(product, "geometryFingerprint"),
       evidence: []
     };
-    for (row in CastingRecordCodec.array(raw, "evidence")) {
-      CastingFeatureCodec.fields(row, ["reference", "sha256"]);
+    for (rowValue in CastingRecordCodec.jsonArray(product, "evidence")) {
+      var row = CastingRecordCodec.requireObject(rowValue, "insert evidence");
+      CastingRecordCodec.jsonFields(row, ["reference", "sha256"]);
       var hash = text(row, "sha256");
       if (!std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(hash)) throw "Invalid insert evidence SHA-256";
       result.evidence.push({reference: text(row, "reference"), sha256: hash});
@@ -102,13 +106,16 @@ class InsertOriginCodec {
     return Catalogue(result);
   }
 
-  public static function record(origin:InsertOrigin):Dynamic {
+  public static function record(origin:InsertOrigin):std.json.JsonValue {
     if (origin == null) throw "Missing insert origin";
     return switch origin {
       case Fabricated(manufacturing):
-        {kind: "fabricated", manufacturing: InsertManufacturing.InsertManufacturingCodec.record(manufacturing)};
+        materia.project.CanonicalJson.toJsonValue({
+          kind: "fabricated",
+          manufacturing: InsertManufacturing.InsertManufacturingCodec.record(manufacturing)
+        });
       case Catalogue(product):
-        {
+        materia.project.CanonicalJson.toJsonValue({
           kind: "catalogue",
           product: {
             manufacturer: product.manufacturer,
@@ -122,12 +129,12 @@ class InsertOriginCodec {
               reference: row.reference, sha256: row.sha256
             }]
           }
-        };
+        });
     };
   }
 
-  static function text(raw:Dynamic, name:String):String {
-    var value = CastingRecordCodec.string(raw, name);
+  static function text(obj:std.json.JsonObject, name:String):String {
+    var value = CastingRecordCodec.jsonString(obj, name);
     if (value.trim().length == 0
       || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid insert origin text: " + name;
     return value;

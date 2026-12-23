@@ -870,7 +870,8 @@ class InsertAnchorTests {
       }]),
       "Insert seat: Anchor");
     var encoded = materia.project.CanonicalJson.write(C.record(spec.anchorage));
-    check(materia.project.CanonicalJson.write(C.record(C.snapshot(cadkit.parametric.DocumentCodec.parseJson(encoded))))
+    check(materia.project.CanonicalJson
+      .write(C.record(C.snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(encoded))))
       == encoded,
       "strict source anchor round trip");
     var copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
@@ -996,7 +997,7 @@ class InsertAnchorTests {
       default:
         false;
     }, "shoulder intent never invents a flange-to-insert clamp or a thread-runout stop");
-    rejects(() -> C.snapshot({
+    rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue({
       kind: "bolted",
       rules: {
         demand: rules.demand,
@@ -1006,7 +1007,7 @@ class InsertAnchorTests {
         minimumCoverMm: 1
       },
       anchors: new Array<Dynamic>()
-    }),
+    })),
       "requires 1..256 anchors");
     var old = materia.casting.CastingRecordCodec.withoutField(InsertSpecCodec.record(spec), "anchorage");
     rejects(() -> InsertSpecCodec.snapshot(old), "Unexpected casting record fields");

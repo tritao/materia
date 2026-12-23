@@ -15,7 +15,7 @@ class FoundationJointDesignChecks {
       authored:FoundationJoint,
       members:Map<String, MachineComponent>,
       state:AssemblyState):Void {
-    var joint = FoundationJoints.snapshot(authored);
+    var joint = FoundationJoints.snapshot(materia.project.CanonicalJson.toJsonValue(authored));
     var source = FoundationJointSourceSupport.capture([{id: id, joint: joint}], members, state, F.identity());
     for (finding in FoundationJointAnalysis.check(source, joint)) if (!finding.passed)
       out.error("design.foundation-joint." + finding.code,

@@ -88,8 +88,8 @@ class PourPlanning {
       mixer:Null<PourMixerSpec>):PourAssessment {
     materia.tooling.ToolingIds.validate(sourceId);
     var mass = validateCurve(fill);
-    var recipe = composition == null ? null : copyComposition(composition);
-    var equipment = mixer == null ? null : copyMixer(mixer);
+    var recipe = composition == null ? null : copyComposition(materia.project.CanonicalJson.toJsonValue(composition));
+    var equipment = mixer == null ? null : copyMixer(materia.project.CanonicalJson.toJsonValue(mixer));
     var result:PourAssessment = {
       sourceFingerprint: fill.sourceFingerprint,
       fillProcessFingerprint: fill.processFingerprint,
@@ -256,18 +256,20 @@ class PourPlanning {
         ingredientId: i.id, materialReference: i.materialReference, massKg: mass * i.massFraction
       }];
 
-  public static function copyComposition(raw:Dynamic):MixComposition {
-    CastingFeatureCodec.fields(raw, ["reference", "compoundReference", "ingredients"]);
+  public static function copyComposition(raw:std.json.JsonValue):MixComposition {
+    var obj = CastingRecordCodec.requireObject(raw, "mix composition");
+    CastingRecordCodec.jsonFields(obj, ["reference", "compoundReference", "ingredients"]);
     var ingredients:Array<MixIngredient> = [], ids:Map<String, Bool> = [], total = 0.0;
-    var rows = CastingRecordCodec.array(raw, "ingredients");
+    var rows = CastingRecordCodec.jsonArray(obj, "ingredients");
     if (rows.length == 0 || rows.length > 128) throw "Invalid mix ingredient count";
-    for (row in rows) {
-      CastingFeatureCodec.fields(row, ["id", "kind", "materialReference", "massFraction"]);
-      var id = CastingRecordCodec.string(row, "id"), fraction = CastingRecordCodec.number(row, "massFraction");
+    for (rowValue in rows) {
+      var row = CastingRecordCodec.requireObject(rowValue, "mix ingredient");
+      CastingRecordCodec.jsonFields(row, ["id", "kind", "materialReference", "massFraction"]);
+      var id = CastingRecordCodec.jsonString(row, "id"), fraction = CastingRecordCodec.jsonNumber(row, "massFraction");
       CastingFeatureCodec.identifier(id);
       if (ids.exists(id) || fraction <= 0 || fraction > 1) throw "Invalid or duplicate mix ingredient: " + id;
       ids.set(id, true);
-      var kind:MixIngredientKind = switch CastingRecordCodec.string(row, "kind") {
+      var kind:MixIngredientKind = switch CastingRecordCodec.jsonString(row, "kind") {
         case "resin":
           MixIngredientKind.Resin;
         case "hardener":
@@ -285,29 +287,30 @@ class PourPlanning {
     if (Math.abs(total - 1) > RELATIVE_TOLERANCE) throw "Mix mass fractions must sum to one";
     ingredients.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return {
-      reference: text(raw, "reference"),
-      compoundReference: text(raw, "compoundReference"),
+      reference: text(obj, "reference"),
+      compoundReference: text(obj, "compoundReference"),
       ingredients: ingredients
     };
   }
 
-  public static function copyMixer(raw:Dynamic):PourMixerSpec {
-    CastingFeatureCodec.fields(raw,
+  public static function copyMixer(raw:std.json.JsonValue):PourMixerSpec {
+    var obj = CastingRecordCodec.requireObject(raw, "pour mixer");
+    CastingRecordCodec.jsonFields(obj,
       ["reference", "capacityKg", "mixingSeconds", "transferSeconds", "workingTimeSeconds", "workingTimeReference"]);
     var result:PourMixerSpec = {
-      reference: text(raw, "reference"),
-      capacityKg: CastingRecordCodec.number(raw, "capacityKg"),
-      mixingSeconds: CastingRecordCodec.number(raw, "mixingSeconds"),
-      transferSeconds: CastingRecordCodec.number(raw, "transferSeconds"),
-      workingTimeSeconds: CastingRecordCodec.number(raw, "workingTimeSeconds"),
-      workingTimeReference: text(raw, "workingTimeReference")
+      reference: text(obj, "reference"),
+      capacityKg: CastingRecordCodec.jsonNumber(obj, "capacityKg"),
+      mixingSeconds: CastingRecordCodec.jsonNumber(obj, "mixingSeconds"),
+      transferSeconds: CastingRecordCodec.jsonNumber(obj, "transferSeconds"),
+      workingTimeSeconds: CastingRecordCodec.jsonNumber(obj, "workingTimeSeconds"),
+      workingTimeReference: text(obj, "workingTimeReference")
     };
     if (result.capacityKg <= 0 || result.mixingSeconds <= 0
       || result.transferSeconds < 0 || result.workingTimeSeconds <= 0) throw "Invalid mixer capacity or times";
     return result;
   }
-  static function text(raw:Dynamic, field:String):String {
-    var value = CastingRecordCodec.string(raw, field);
+  static function text(obj:std.json.JsonObject, field:String):String {
+    var value = CastingRecordCodec.jsonString(obj, field);
     if (value.trim().length == 0
       || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid pour specification reference";
     return value;

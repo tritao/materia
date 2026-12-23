@@ -6,10 +6,11 @@ import materia.casting.InsertHole.InsertThreadProfile;
 
 /** Shared nominal thread encoding for source bores and real external screws. */
 class InsertThreadCodec {
-  public static function snapshot(t:Dynamic):InsertThread {
-    CastingFeatureCodec.fields(t,
+  public static function snapshot(t:std.json.JsonValue):InsertThread {
+    var obj = CastingRecordCodec.requireObject(t, "insert thread");
+    CastingRecordCodec.jsonFields(obj,
       ["designation", "majorDiameter", "pitch", "starts", "hand", "internal", "toleranceClass", "profile"]);
-    var hand = switch CastingRecordCodec.string(t, "hand") {
+    var hand = switch CastingRecordCodec.jsonString(obj, "hand") {
       case "right":
         Right;
       case "left":
@@ -17,7 +18,7 @@ class InsertThreadCodec {
       default:
         throw "Invalid thread hand";
     };
-    var profile = switch CastingRecordCodec.string(t, "profile") {
+    var profile = switch CastingRecordCodec.jsonString(obj, "profile") {
       case "metric":
         Metric;
       case "trapezoidal":
@@ -29,16 +30,17 @@ class InsertThreadCodec {
       default:
         throw "Invalid thread profile";
     };
-    var starts = CastingRecordCodec.number(t, "starts"), internal = CastingRecordCodec.optionalBool(t, "internal");
+    var starts = CastingRecordCodec.jsonNumber(obj, "starts");
+    var internal = CastingRecordCodec.jsonOptionalBool(obj, "internal");
     if (starts != Math.floor(starts) || internal == null) throw "Invalid thread specification";
     var thread:InsertThread = {
-      designation: CastingRecordCodec.string(t, "designation"),
-      majorDiameter: CastingRecordCodec.number(t, "majorDiameter"),
-      pitch: CastingRecordCodec.number(t, "pitch"),
+      designation: CastingRecordCodec.jsonString(obj, "designation"),
+      majorDiameter: CastingRecordCodec.jsonNumber(obj, "majorDiameter"),
+      pitch: CastingRecordCodec.jsonNumber(obj, "pitch"),
       starts: starts.toInt(),
       hand: hand,
       internal: internal,
-      toleranceClass: CastingRecordCodec.string(t, "toleranceClass"),
+      toleranceClass: CastingRecordCodec.jsonString(obj, "toleranceClass"),
       profile: profile
     };
     if (thread.designation.trim().length == 0

@@ -210,7 +210,8 @@ class HoleClearanceBudgetTests {
         overrides: []
       }
     };
-    var holes = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole]);
+    var holes = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole]));
     InsertMountHoleRequirements.references(copied, holes);
     check(holes[0].frame.z == 20, "validation preserves the one source entry frame below the rail connector");
     holes[0] = withFrame(holes[0], withFrameXY(holes[0].frame, 1, Math.sqrt(200 * 200 - 1)));
@@ -231,7 +232,8 @@ class HoleClearanceBudgetTests {
     error = "";
     try InsertMountHoleRequirements.snapshot([changed]) catch (e:Exception) error = '$e';
     check(error.length > 0, "unknown mounting requirement fields are rejected");
-    holes = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole]);
+    holes = materia.casting.InsertHole.InsertHoleCodec
+      .snapshot(materia.project.CanonicalJson.toJsonValue([hole]));
     var material =
       materia.casting.InsertMaterial.InsertMaterials.specification(materia.casting.InsertMaterial.C45Bright);
     var manufacturing = withManufacturing(materia.casting.InsertManufacturing.InsertManufacturingCodec.draft(material),

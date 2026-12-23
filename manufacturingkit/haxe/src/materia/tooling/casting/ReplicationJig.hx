@@ -55,25 +55,27 @@ typedef ReplicationJig = {
  * Records alone do not qualify rigidity, support hardware or measured alignment.
  */
 class ReplicationJigCodec {
-  public static function snapshot(raw:Dynamic):Array<ReplicationJig> {
-    var rows = C.asList(raw);
+  public static function snapshot(raw:std.json.JsonValue):Array<ReplicationJig> {
+    var rows = raw.asList();
     if (rows == null) throw "Invalid replication jig list";
     if (rows.length > 128) throw "Too many replication jigs";
     var result:Array<ReplicationJig> = [], ids:Map<String, Bool> = [];
-    for (row in rows) {
-      Fields.fields(row, ["id", "datumSchemeId", "frameReference", "pose", "masters"]);
+    for (rowValue in rows) {
+      var row = C.requireObject(rowValue, "replication jig");
+      C.jsonFields(row, ["id", "datumSchemeId", "frameReference", "pose", "masters"]);
       var jig:ReplicationJig = {
         id: id(row, "id"),
         datumSchemeId: id(row, "datumSchemeId"),
         frameReference: reference(row, "frameReference"),
-        pose: C.frame(C.field(row, "pose")),
+        pose: C.jsonFrame(C.jsonField(row, "pose")),
         masters: []
       };
       if (ids.exists(jig.id)) throw "Duplicate replication jig: " + jig.id;
       ids.set(jig.id, true);
       var masterIds:Map<String, Bool> = [], members:Map<String, Bool> = [];
-      for (m in bounded(row, "masters", 128)) {
-        Fields.fields(m,
+      for (mValue in bounded(row, "masters", 128)) {
+        var m = C.requireObject(mValue, "replication master");
+        C.jsonFields(m,
           [
             "id",
             "kind",
@@ -89,19 +91,20 @@ class ReplicationJigCodec {
           ]);
         var masterId = id(m, "id");
         var flatnessMm:Null<Float> = null;
-        if (C.field(m, "flatnessMm") != null) {
-          var value = C.number(m, "flatnessMm");
+        if (C.jsonField(m, "flatnessMm") != null) {
+          var value = C.jsonNumber(m, "flatnessMm");
           if (value < 0) throw "Negative master flatness: " + masterId;
           flatnessMm = value;
         }
+        var bodyRaw = C.jsonField(m, "body");
         var master:ReplicationMaster = {
           id: masterId,
-          kind: kind(C.string(m, "kind")),
-          body: CastingSolidCodec.snapshot(C.field(m, "body")),
-          pose: C.frame(C.field(m, "pose")),
-          reference: C.frame(C.field(m, "reference")),
+          kind: kind(C.jsonString(m, "kind")),
+          body: CastingSolidCodec.snapshot(bodyRaw == null ? std.json.JsonValue.Null : bodyRaw),
+          pose: C.jsonFrame(C.jsonField(m, "pose")),
+          reference: C.jsonFrame(C.jsonField(m, "reference")),
           members: [],
-          finish: InterfaceRequirements.readFinish(C.string(m, "finish")),
+          finish: InterfaceRequirements.readFinish(C.jsonString(m, "finish")),
           jacks: [],
           releaseSpec: optionalReference(m, "releaseSpec"),
           flatnessMm: flatnessMm,
@@ -126,13 +129,14 @@ class ReplicationJigCodec {
         master.members.sort((a, b) -> std.Comparison.compare(Relationships.memberKey(a), Relationships.memberKey(b)));
         var jackIds:Map<String, Bool> = [];
         for (value in bounded(m, "jacks", 16)) {
-          Fields.fields(value, ["id", "position", "lockReference"]);
-          var position = C.field(value, "position");
-          Fields.fields(position, ["x", "y", "z"]);
+          var jackObj = C.requireObject(value, "replication jack");
+          C.jsonFields(jackObj, ["id", "position", "lockReference"]);
+          var position = C.requireFieldObject(jackObj, "position", "replication jack position");
+          C.jsonFields(position, ["x", "y", "z"]);
           var jack:ReplicationJack = {
-            id: id(value, "id"),
-            position: {x: C.number(position, "x"), y: C.number(position, "y"), z: C.number(position, "z")},
-            lockReference: optionalReference(value, "lockReference")
+            id: id(jackObj, "id"),
+            position: {x: C.jsonNumber(position, "x"), y: C.jsonNumber(position, "y"), z: C.jsonNumber(position, "z")},
+            lockReference: optionalReference(jackObj, "lockReference")
           };
           if (jackIds.exists(jack.id)) throw "Duplicate replication jack: " + jack.id;
           jackIds.set(jack.id, true);
@@ -149,37 +153,40 @@ class ReplicationJigCodec {
     return result;
   }
 
-  public static function copy(jigs:Array<ReplicationJig>):Array<ReplicationJig> return snapshot(rawRecords(jigs));
+  public static function copy(jigs:Array<ReplicationJig>):Array<ReplicationJig>
+    return snapshot(std.json.JsonValue.List(rawRecords(jigs)));
 
-  public static function records(jigs:Array<ReplicationJig>):Array<Dynamic> return rawRecords(copy(jigs));
+  public static function records(jigs:Array<ReplicationJig>):Array<std.json.JsonValue>
+    return rawRecords(copy(jigs));
 
-  static function rawRecords(jigs:Array<ReplicationJig>):Array<Dynamic> return [for (jig in jigs) {
-    id: jig.id, datumSchemeId: jig.datumSchemeId,
-    frameReference: jig.frameReference, pose: jig.pose, masters: [for (m in jig.masters) {
-      id: m.id, kind: (m.kind: String), body: CastingSolidCodec.record(m.body), pose: m.pose, reference: m.reference,
-      members: [for (member in m.members) Relationships.memberRecord(member)], finish: (m.finish: String),
-      jacks: m.jacks, releaseSpec: m.releaseSpec, flatnessMm: m.flatnessMm, inspectionReference: m.inspectionReference
-    }]
-  }];
+  static function rawRecords(jigs:Array<ReplicationJig>):Array<std.json.JsonValue>
+    return [for (jig in jigs) materia.project.CanonicalJson.toJsonValue({
+      id: jig.id, datumSchemeId: jig.datumSchemeId,
+      frameReference: jig.frameReference, pose: jig.pose, masters: [for (m in jig.masters) {
+        id: m.id, kind: (m.kind: String), body: CastingSolidCodec.record(m.body), pose: m.pose, reference: m.reference,
+        members: [for (member in m.members) Relationships.memberRecord(member)], finish: (m.finish: String),
+        jacks: m.jacks, releaseSpec: m.releaseSpec, flatnessMm: m.flatnessMm, inspectionReference: m.inspectionReference
+      }]
+    })];
 
-  static function bounded(row:Dynamic, name:String, maximum:Int):Array<Dynamic> {
-    var values = C.array(row, name);
+  static function bounded(row:std.json.JsonObject, name:String, maximum:Int):Array<std.json.JsonValue> {
+    var values = C.jsonArray(row, name);
     if (values.length > maximum) throw "Too many replication jig records: " + name;
     return values;
   }
-  static function id(row:Dynamic, name:String):String {
-    var result = C.string(row, name);
+  static function id(row:std.json.JsonObject, name:String):String {
+    var result = C.jsonString(row, name);
     Fields.identifier(result);
     return result;
   }
-  static function reference(row:Dynamic, name:String):String {
-    var result = C.string(row, name);
+  static function reference(row:std.json.JsonObject, name:String):String {
+    var result = C.jsonString(row, name);
     if (result.trim().length == 0 || result.length > 2048
       || materia.assembly.AssemblyCodec.containsNul(result)) throw "Invalid replication reference: " + name;
     return result;
   }
-  static function optionalReference(row:Dynamic,
-      name:String):Null<String> return C.field(row, name) == null ? null : reference(row, name);
+  static function optionalReference(row:std.json.JsonObject,
+      name:String):Null<String> return C.jsonField(row, name) == null ? null : reference(row, name);
   static function kind(token:String):ReplicationMasterKind return switch token {
     case "ground-bar":
       ReplicationMasterKind.GroundBar;

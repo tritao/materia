@@ -301,15 +301,20 @@ class ToolingReleaseExport {
         "Physical resin/EPS/adhesive/release coupon evidence has not been supplied to this review export.");
       checks.push(cast chemical);
     }
-    var record:Dynamic = ReleasePlans.record(release);
-    record.format = "materia.tooling.release-system";
-    record.version = 1;
-    record.sourceFingerprint = fingerprint;
-    record.chemicalCompatibilityRule = "fabrication.materials.compatibility";
-    record.chemicalCompatibility = chemical;
-    record.validation = checks;
+    var baseObj = materia.casting.CastingRecordCodec.requireObject(ReleasePlans.record(release), "release plan");
+    var fields = [for (entry in baseObj) entry];
+    for (entry in [
+      new std.json.JsonField("format", std.json.JsonValue.Text("materia.tooling.release-system")),
+      new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
+      new std.json.JsonField("sourceFingerprint", std.json.JsonValue.Text(fingerprint)),
+      new std.json.JsonField("chemicalCompatibilityRule",
+        std.json.JsonValue.Text("fabrication.materials.compatibility")),
+      new std.json.JsonField("chemicalCompatibility", materia.project.CanonicalJson.toJsonValue(chemical)),
+      new std.json.JsonField("validation", materia.project.CanonicalJson.toJsonValue(checks))
+    ]) fields.push(entry);
     std.fs.Files.writeText(dir + "/release-system.json",
-      materia.tooling.ToolingCodec.canonical(record) + "\n").unwrap();
+      materia.tooling.ToolingCodec.canonical(std.json.JsonValue.Object(std.json.JsonObject.of(fields)))
+      + "\n").unwrap();
     var rows = [["sequence", "part_id", "action", "coat", "time", "face_ids"]],
       lines = [
         "# Release and sealing procedure",

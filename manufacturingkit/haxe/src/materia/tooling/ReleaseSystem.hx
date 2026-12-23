@@ -87,32 +87,35 @@ class ReleaseSystems {
     });
   }
 
-  public static function safety(raw:Dynamic):EPSReleaseSafety return switch CastingRecordCodec.string(raw, "kind") {
-    case "declared-safe":
-      CastingFeatureCodec.fields(raw, ["kind"]);
-      EPSReleaseSafety.DeclaredSafe;
-    case "unsafe":
-      CastingFeatureCodec.fields(raw, ["kind"]);
-      EPSReleaseSafety.Unsafe;
-    case "unresolved":
-      var reason = switch CastingInputs.text(raw) {
-        case Known(_):
-          throw "Expected unresolved EPS safety";
-        case Unresolved(value):
-          value;
-      };
-      EPSReleaseSafety.Unresolved(reason);
-    default:
-      throw "Unknown EPS release safety";
-  };
+  public static function safety(raw:std.json.JsonValue):EPSReleaseSafety {
+    var obj = CastingRecordCodec.requireObject(raw, "EPS release safety");
+    return switch CastingRecordCodec.jsonString(obj, "kind") {
+      case "declared-safe":
+        CastingRecordCodec.jsonFields(obj, ["kind"]);
+        EPSReleaseSafety.DeclaredSafe;
+      case "unsafe":
+        CastingRecordCodec.jsonFields(obj, ["kind"]);
+        EPSReleaseSafety.Unsafe;
+      case "unresolved":
+        var reason = switch CastingInputs.text(raw) {
+          case Known(_):
+            throw "Expected unresolved EPS safety";
+          case Unresolved(value):
+            value;
+        };
+        EPSReleaseSafety.Unresolved(reason);
+      default:
+        throw "Unknown EPS release safety";
+    };
+  }
 
-  public static function safetyRecord(value:EPSReleaseSafety):Dynamic return switch value {
+  public static function safetyRecord(value:EPSReleaseSafety):std.json.JsonValue return switch value {
     case DeclaredSafe:
-      {kind: "declared-safe"};
+      materia.project.CanonicalJson.toJsonValue({kind: "declared-safe"});
     case Unsafe:
-      {kind: "unsafe"};
+      materia.project.CanonicalJson.toJsonValue({kind: "unsafe"});
     case Unresolved(reason):
-      {kind: "unresolved", reason: reason};
+      materia.project.CanonicalJson.toJsonValue({kind: "unresolved", reason: reason});
   };
 
   public static function covering(token:String):EPSCoveringKind return switch token {
@@ -132,14 +135,15 @@ class ReleaseSystems {
 
   public static function coveringValues():Array<EPSCoveringKind> return [Tape, Film];
 
-  static function coats(raw:Dynamic):Int {
-    var count = CastingRecordCodec.number(raw, "coats");
+  static function coats(obj:std.json.JsonObject):Int {
+    var count = CastingRecordCodec.jsonNumber(obj, "coats");
     if (count != Math.floor(count) || count < 1 || count > 100) throw "Invalid release coat count";
     return count.toInt();
   }
 
-  static function seconds(raw:Dynamic, key:String):CastingInput {
-    var value = CastingInputs.number(CastingRecordCodec.field(raw, key));
+  static function seconds(obj:std.json.JsonObject, key:String):CastingInput {
+    var raw = CastingRecordCodec.jsonField(obj, key);
+    var value = CastingInputs.number(raw == null ? std.json.JsonValue.Null : raw);
     switch value {
       case Known(number):
         if (number < 0) throw "Negative release process time: " + key;
@@ -149,32 +153,40 @@ class ReleaseSystems {
   }
 
   /** Raw records only. Typed copies explicitly pass through record(). */
-  public static function snapshot(raw:Dynamic):ReleaseSystem {
-    CastingFeatureCodec.fields(raw, ["sealer", "agent", "pva", "epsCovering", "epsSafety"]);
-    var sealer = CastingRecordCodec.field(raw, "sealer"), agent = CastingRecordCodec.field(raw, "agent");
-    CastingFeatureCodec.fields(sealer, ["reference", "coats", "drySeconds", "cureSeconds"]);
-    CastingFeatureCodec.fields(agent,
+  public static function snapshot(raw:std.json.JsonValue):ReleaseSystem {
+    var obj = CastingRecordCodec.requireObject(raw, "release system");
+    CastingRecordCodec.jsonFields(obj, ["sealer", "agent", "pva", "epsCovering", "epsSafety"]);
+    var sealer = CastingRecordCodec.requireFieldObject(obj, "sealer", "release sealer"),
+      agent = CastingRecordCodec.requireFieldObject(obj, "agent", "release agent");
+    CastingRecordCodec.jsonFields(sealer, ["reference", "coats", "drySeconds", "cureSeconds"]);
+    CastingRecordCodec.jsonFields(agent,
       ["reference", "coats", "drySeconds", "buffSeconds", "recoatSeconds", "cureSeconds"]);
-    var pvaRaw = CastingRecordCodec.field(raw, "pva"), pva:Null<ReleaseFilm> = null;
+    var pvaRaw = CastingRecordCodec.jsonField(obj, "pva"), pva:Null<ReleaseFilm> = null;
     if (pvaRaw != null) {
-      CastingFeatureCodec.fields(pvaRaw, ["reference", "coats", "drySeconds"]);
+      var pvaObj = CastingRecordCodec.requireObject(pvaRaw, "release PVA film");
+      CastingRecordCodec.jsonFields(pvaObj, ["reference", "coats", "drySeconds"]);
+      var pvaRef = CastingRecordCodec.jsonField(pvaObj, "reference");
       pva = {
-        reference: CastingInputs.text(CastingRecordCodec.field(pvaRaw, "reference")),
-        coats: coats(pvaRaw),
-        drySeconds: seconds(pvaRaw, "drySeconds")
+        reference: CastingInputs.text(pvaRef == null ? std.json.JsonValue.Null : pvaRef),
+        coats: coats(pvaObj),
+        drySeconds: seconds(pvaObj, "drySeconds")
       };
     }
-    var eps = CastingRecordCodec.field(raw, "epsCovering");
-    CastingFeatureCodec.fields(eps, ["kind", "reference"]);
+    var eps = CastingRecordCodec.requireFieldObject(obj, "epsCovering", "EPS covering");
+    CastingRecordCodec.jsonFields(eps, ["kind", "reference"]);
+    var sealerRef = CastingRecordCodec.jsonField(sealer, "reference");
+    var agentRef = CastingRecordCodec.jsonField(agent, "reference");
+    var epsRef = CastingRecordCodec.jsonField(eps, "reference");
+    var epsSafetyRaw = CastingRecordCodec.jsonField(obj, "epsSafety");
     return {
       sealer: {
-        reference: CastingInputs.text(CastingRecordCodec.field(sealer, "reference")),
+        reference: CastingInputs.text(sealerRef == null ? std.json.JsonValue.Null : sealerRef),
         coats: coats(sealer),
         drySeconds: seconds(sealer, "drySeconds"),
         cureSeconds: seconds(sealer, "cureSeconds")
       },
       agent: {
-        reference: CastingInputs.text(CastingRecordCodec.field(agent, "reference")),
+        reference: CastingInputs.text(agentRef == null ? std.json.JsonValue.Null : agentRef),
         coats: coats(agent),
         drySeconds: seconds(agent, "drySeconds"),
         buffSeconds: seconds(agent, "buffSeconds"),
@@ -183,41 +195,43 @@ class ReleaseSystems {
       },
       pva: pva,
       epsCovering: {
-        kind: covering(CastingRecordCodec.string(eps, "kind")),
-        reference: CastingInputs.text(CastingRecordCodec.field(eps, "reference"))
+        kind: covering(CastingRecordCodec.jsonString(eps, "kind")),
+        reference: CastingInputs.text(epsRef == null ? std.json.JsonValue.Null : epsRef)
       },
-      epsSafety: safety(CastingRecordCodec.field(raw, "epsSafety"))
+      epsSafety: safety(epsSafetyRaw == null ? std.json.JsonValue.Null : epsSafetyRaw)
     };
   }
 
-  static function filmRecord(film:ReleaseFilm):Dynamic return {
-    reference: CastingInputs.textRecord(film.reference),
-    coats: film.coats,
-    drySeconds: CastingInputs.record(film.drySeconds)
-  };
+  static function filmRecord(film:ReleaseFilm):std.json.JsonValue
+    return materia.project.CanonicalJson.toJsonValue({
+      reference: CastingInputs.textRecord(film.reference),
+      coats: film.coats,
+      drySeconds: CastingInputs.record(film.drySeconds)
+    });
 
-  public static function record(system:ReleaseSystem):Dynamic return {
-    sealer: {
-      reference: CastingInputs.textRecord(system.sealer.reference),
-      coats: system.sealer.coats,
-      drySeconds: CastingInputs.record(system.sealer.drySeconds),
-      cureSeconds: CastingInputs.record(system.sealer.cureSeconds)
-    },
-    agent: {
-      reference: CastingInputs.textRecord(system.agent.reference),
-      coats: system.agent.coats,
-      drySeconds: CastingInputs.record(system.agent.drySeconds),
-      buffSeconds: CastingInputs.record(system.agent.buffSeconds),
-      recoatSeconds: CastingInputs.record(system.agent.recoatSeconds),
-      cureSeconds: CastingInputs.record(system.agent.cureSeconds)
-    },
-    pva: system.pva == null ? null : filmRecord(cast system.pva),
-    epsCovering: {
-      kind: (system.epsCovering.kind: String),
-      reference: CastingInputs.textRecord(system.epsCovering.reference)
-    },
-    epsSafety: safetyRecord(system.epsSafety)
-  };
+  public static function record(system:ReleaseSystem):std.json.JsonValue
+    return materia.project.CanonicalJson.toJsonValue({
+      sealer: {
+        reference: CastingInputs.textRecord(system.sealer.reference),
+        coats: system.sealer.coats,
+        drySeconds: CastingInputs.record(system.sealer.drySeconds),
+        cureSeconds: CastingInputs.record(system.sealer.cureSeconds)
+      },
+      agent: {
+        reference: CastingInputs.textRecord(system.agent.reference),
+        coats: system.agent.coats,
+        drySeconds: CastingInputs.record(system.agent.drySeconds),
+        buffSeconds: CastingInputs.record(system.agent.buffSeconds),
+        recoatSeconds: CastingInputs.record(system.agent.recoatSeconds),
+        cureSeconds: CastingInputs.record(system.agent.cureSeconds)
+      },
+      pva: system.pva == null ? null : filmRecord(cast system.pva),
+      epsCovering: {
+        kind: (system.epsCovering.kind: String),
+        reference: CastingInputs.textRecord(system.epsCovering.reference)
+      },
+      epsSafety: safetyRecord(system.epsSafety)
+    });
 
   public static function copy(system:ReleaseSystem):ReleaseSystem return snapshot(record(system));
 
