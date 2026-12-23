@@ -1870,7 +1870,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (workspace.isOpen("perspective")) workspace.activate("perspective");
       workspace.activate("sketch");
       // Starting a sketch turns the view to face its plane; the Look at button does it again after orbiting.
-      if (scene.part == null && perspectiveViewport != null) perspectiveViewport.lookAtSketch(true);
+      // In a part only a face sketch turns the view, and it keeps the zoom so the face stays in sight.
+      final part = scene.part;
+      if (part == null) perspectiveViewport?.lookAtSketch(true);
+      else if (part.activeSketch?.onOutput == true && !part.editingOnlyDimension) perspectiveViewport?.lookAtSketch();
     } else {
       commands.popScope(app.editor.SketchCommands.SCOPE);
       if (workspace.isOpen("sketch")) workspace.close("sketch");

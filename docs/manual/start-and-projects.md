@@ -110,8 +110,8 @@ These are for automated checks and kit development rather than everyday use.
 
 The Start page is a tab beside the 3D view. It has four parts, top to bottom:
 
-1. **New file**: **Empty scene** (the New command) and **Open file...** (the
-   Open command).
+1. **New file**: **Empty scene** (the New command), **New part** (the New part
+   command) and **Open file...** (the Open command).
 2. **Recent files**: the three most recent files that still exist. Click one
    to open it. Files appear here once you open or save them.
 3. **Examples**: a search field, category buttons, and one card per example.
@@ -130,8 +130,17 @@ and the elapsed time with **Cancel**. When it finishes the example opens in its
 own tab and the editor shows the 3D view, framed on the whole model. Cancelling,
 or a build that fails, leaves your open documents as they were.
 
-**Empty scene**, **Open file...** and recent files also bring the document to the
-front when they finish.
+**Empty scene**, **New part**, **Open file...** and recent files also bring the
+document to the front when they finish.
+
+**New part** starts an untitled CAD part with its first sketch already open on the
+XY plane. To make the first solid:
+
+1. Draw a closed profile and choose **Apply**.
+2. In the Hierarchy, set **Depth** and choose **Pad**.
+
+To start on another plane, choose **Cancel**, then **Sketch XZ** or **Sketch YZ**
+in the Hierarchy.
 
 The Start page is not part of any saved layout. To bring it back, run **Show
 Start page** from the **More** menu or the command palette.
@@ -144,13 +153,15 @@ Projects cannot add themselves to it; open any other project with `--project`.
 | Action | Command | Shortcut |
 |---|---|---|
 | Start an empty scene | New | Ctrl+N |
+| Start a CAD part | New part | |
 | Open a file | Open | Ctrl+O |
 | Save | Save | Ctrl+S |
 | Save under a new name | Save As | Ctrl+Shift+S |
 
-New, Open and Save are on the left of the top toolbar; Save As is in **More**.
-Open and Save use the system file chooser. Save suggests `Untitled.materia` for a
-scene that has never been saved.
+New, Open and Save are on the left of the top toolbar; New part and Save As are in
+**More**. Open and Save use the system file chooser. Save suggests
+`Untitled.materia` for a scene that has never been saved, and `Untitled.part.hxd`
+for a part. A part must keep the `.part.hxd` extension.
 
 **Open** accepts:
 
@@ -168,8 +179,8 @@ window does not respond until it is done.
 
 ### Document tabs
 
-Each document has its own tab, so opening one never replaces another. New, Open,
-recent files and examples use the current tab only if it is empty and untitled;
+Each document has its own tab, so opening one never replaces another. New, New part,
+Open, recent files and examples use the current tab only if it is empty and untitled;
 otherwise they add one. Opening a file that is already open switches to its tab.
 Open adds the tab only when the document is ready: declining the **Run project
 code?** prompt, cancelling the build, or a file that fails to open leaves your
@@ -220,6 +231,7 @@ Selection, camera, undo history and panel layout are not saved in documents.
 |---|---|---|
 | `materia.project.hxd` | A project manifest | The project's author |
 | `*.materia` | A saved scene or project document | Save |
+| `*.part.hxd` | A CAD part | Save, in a part document |
 | `*.mtrg` | A scene artifact produced by a project | The project build; the browser build's exports |
 | `~/.config/Materia/workspace.json` | The saved Design layout | The editor, automatically |
 | `~/.config/Materia/settings.json` | Settings, shortcuts and recent files | The editor, automatically |

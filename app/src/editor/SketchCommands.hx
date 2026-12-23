@@ -122,10 +122,10 @@ import haxeon.ui.core.UiKey;
     add("sketch.redo", "Redo", () -> app.scene.sketchRedo(), shared);
     add("sketch.look-at", "Look at sketch", () -> {
       if (app.perspectiveViewport != null) app.perspectiveViewport.lookAtSketch();
-    });
+    }, shared);
     add("sketch.slice", "Slice: cut away the model in front of the sketch", () -> {
       if (app.perspectiveViewport != null) app.perspectiveViewport.toggleSlice();
-    }, null, () -> app.perspectiveViewport != null && app.perspectiveViewport.isSliced());
+    }, shared, () -> app.perspectiveViewport != null && app.perspectiveViewport.isSliced());
     simple("sketch.copy", "Copy", "copy");
     simple("sketch.paste", "Paste", "paste");
     add("sketch.escape", "Cancel the gesture, then the tool, then the selection", () -> app.scene.sketchInput("Escape"),

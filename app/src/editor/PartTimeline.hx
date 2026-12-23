@@ -22,6 +22,7 @@ import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
@@ -147,19 +148,27 @@ private class FeatureStrip implements Stateful<StripDrag> {
     for (index in 0...steps.length) {
       final step = steps[index];
       final selected = dragging ? index == state.hover : part.focusedStep?.id == step.id;
-      final hint = (index + 1) + ". " + step.label + " (" + step.kind + ")" + (step.active ? "" : " • Suppressed");
+      final failure = part.stepFailure(step.id);
+      final name = (index + 1) + ". " + step.label + " (" + step.kind + ")" + (step.active ? "" : " • Suppressed");
       var glyph = step.active ? icon(step.kind) : IconName.Pause;
       if (dragging && index != state.from) glyph = state.targets[index] == null ? IconName.Check : IconName.ErrorCircle;
       final style = new LayoutStyle();
-      if (part.failedStep == step.id || part.brokenPicks.find(pick -> pick.owner == step.id) != null) {
+      var status = "";
+      if (failure != null) {
+        status = "Failed: " + failure;
         style.background = context.theme.tokens.danger;
         glyph = IconName.ErrorCircle;
-      } else if (part.affected.contains(step.id)) glyph = IconName.AlertTriangle;
+      } else if (part.affected.contains(step.id)) {
+        status = "Depends on the failed feature";
+        glyph = IconName.AlertTriangle;
+      }
       final button = new Button("" + (index + 1), style, () -> select(index),
         enabled && index <= part.shownIndex, selected ? ButtonVariant.Primary : ButtonVariant.Navigation,
-        selected, null, glyph, accessibilityLabel: hint);
+        selected, null, glyph,
+        accessibilityLabel: status == "" ? name : name + " • " + status);
       final measure = new RootModifier().onResolved(box -> bounds.set(index, box));
-      buttons.push(new Keyed("feature-" + step.id, measure.modify(new Tooltip(button, new Text(hint), 0, -32))));
+      buttons.push(new Keyed("feature-" + step.id, measure.modify(new Tooltip(button,
+        new Text(status == "" ? name : name + "\n" + status), placement: TooltipPlacement.Above, delaySeconds: 0.0))));
     }
     final caption = new LayoutStyle();
     caption.padding = new Insets(8, 10, 0, 10);

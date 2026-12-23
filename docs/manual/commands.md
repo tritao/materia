@@ -30,6 +30,7 @@ Defined in `app/src/editor/EditorDocumentCommands.hx`.
 | ID | Label | Shortcut | Where |
 |---|---|---|---|
 | `editor.new` | New | Ctrl+N | Toolbar; Start page **Empty scene** |
+| `editor.new-part` | New part | | Start page **New part**; **More** |
 | `editor.open` | Open | Ctrl+O | Toolbar; Start page **Open file...** |
 | `editor.save` | Save | Ctrl+S | Toolbar |
 | `editor.save-as` | Save As | Ctrl+Shift+S | **More** |
@@ -37,8 +38,8 @@ Defined in `app/src/editor/EditorDocumentCommands.hx`.
 | `editor.redo` | Redo | Ctrl+Shift+Z | Toolbar; **More**; Sensors panel (scripted setups) |
 | `editor.discard-stale-edits` | Discard stale edits | | Console, when there are stale edits |
 
-New and Open use the current tab only when it is empty and untitled; otherwise
-they open another one. While a sketch is being edited, Undo and Redo step
+New, New part and Open use the current tab only when it is empty and untitled;
+otherwise they open another one. While a sketch is being edited, Undo and Redo step
 through the sketch's own changes.
 
 ## Editor and workspace
@@ -195,8 +196,8 @@ are not listed here.
 | `extrusion.frame-edit` | Edit current extrusion frame… | | Palette only |
 | `motedis.browse` | Motedis product catalog… | | Palette only |
 
-Delete is disabled while a sketch is being edited, where the key deletes sketch
-geometry instead.
+Delete is disabled while a sketch is being edited, where the key deletes the
+selected sketch geometry or constraints instead.
 
 ## Assembly
 

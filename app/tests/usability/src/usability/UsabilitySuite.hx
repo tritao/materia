@@ -13,6 +13,7 @@ import haxeon.ui.core.UiContext;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
+import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
@@ -53,11 +54,14 @@ class UsabilitySuite {
     {name: "minimalWidth600", run: suite -> suite.minimalWidth600()},
     {name: "cadPartInspectAndEdit", run: suite -> suite.cadPartInspectAndEdit()},
     {name: "cadPartHistoryAndRecovery", run: suite -> suite.cadPartHistoryAndRecovery()},
-    {name: "cadPartBrokenReference", run: suite -> suite.cadPartBrokenReference()}
+    {name: "cadPartBrokenReference", run: suite -> suite.cadPartBrokenReference()},
+    {name: "cadNewPartAndDeleteFeature", run: suite -> suite.cadNewPartAndDeleteFeature()}
   ];
 
   /** The accessible name of the open command palette. */
   static inline var PALETTE = "Command palette";
+  /** The accessible name of the Delete button in PART TOOLS, which tells it from the scene's Delete. */
+  static inline var DELETE_FEATURE = "Delete feature";
   /** Where the example parts are, from the repository root. */
   static inline var PARTS = "core/cadkit/examples/";
   /** The window sizes the part screens are audited at. */
@@ -123,11 +127,16 @@ class UsabilitySuite {
       passed = false;
       println('FAIL $name: $error');
     }
+    closeEditor();
+    if (passed) println('ok   $name (' + Math.round((PlatformClock.now() - started) * 1000) + " ms)");
+    return passed;
+  }
+
+  /** Closes the editor the journey has open, if any. */
+  function closeEditor():Void {
     var editor = open;
     open = null;
     if (editor != null) editor.dispose();
-    if (passed) println('ok   $name (' + Math.round((PlatformClock.now() - started) * 1000) + " ms)");
-    return passed;
   }
 
   // Journeys
@@ -643,6 +652,73 @@ class UsabilitySuite {
     check(editor.visible("Unresolved picks • 2"), "the repairs are still offered after the refused save");
   }
 
+  /** Starts a part from the Start page, then deletes a feature of another one: refused while it is used, and undone. */
+  function cadNewPartAndDeleteFeature():Void {
+    startNewPart();
+    closeEditor();
+    deleteFeatures();
+  }
+
+  /** New part leaves the Start page for an empty untitled part, with its first sketch open for drawing. */
+  function startNewPart():Void {
+    var editor = launch(UiHostContext.detached(fonts, events));
+    editor.click("More editor actions");
+    editor.click("Show Start page", AccessibilityRole.MenuItem);
+    editor.click("New part", AccessibilityRole.Button);
+    check(!editor.visible("EXAMPLES", AccessibilityRole.Text), "the new part replaces the Start page");
+    check(editor.visible("Untitled"), "the new part is untitled and has no changes to save");
+    check(editor.visible("Sketch", AccessibilityRole.Tab), "the new part's first sketch is open");
+    // The Sketch panel repeats the 3D view's tools and the toolbar's Undo. With the Inspector in front, each is in
+    // sight once.
+    editor.click("Inspector", AccessibilityRole.Tab);
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      checkPartLeads(editor, "Part", at);
+      check(editor.timelineSteps().length == 0, "a new part has no features" + at);
+      check(editor.shows("Draw a closed profile, then Apply and Pad"), "PART TOOLS says what to do first" + at);
+      checkUsable(editor, ["Line", "Rectangle", "Circle", "Apply", "Cancel"], at);
+      step("new part" + at);
+    }
+    editor.click("Cancel", AccessibilityRole.Button);
+    check(!editor.visible("Sketch", AccessibilityRole.Tab), "Cancel leaves the first sketch");
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      checkPartLeads(editor, "Part", at);
+      for (plane in ["Sketch XY", "Sketch XZ", "Sketch YZ"])
+        check(isEnabledAfterReveal(editor, plane), '"$plane" can start the part again' + at);
+      step("empty part" + at);
+    }
+  }
+
+  /** Delete refuses a feature that another one uses, naming it, and removes an unused one in a single undo step. */
+  function deleteFeatures():Void {
+    var editor = launchPart(PARTS + "two-sketch-lug.part.hxd");
+    var original = editor.partSource();
+    var features = editor.timelineSteps();
+    check(features.length == 5, "the part opens with its five features, got " + features.join(" | "));
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      editor.click(editor.timelineStep("Body"), AccessibilityRole.Button);
+      editor.clickNode(editor.reveal(DELETE_FEATURE, AccessibilityRole.Button));
+      check(editor.shows("Delete Drilled lug first"), "a refused Delete names what needs the feature" + at);
+      check(editor.timelineSteps().join("|") == features.join("|"), "a refused Delete keeps every feature" + at);
+      check(!editor.showsUnsaved() && editor.partSource() == original, "a refused Delete changes nothing" + at);
+      step("delete refused" + at);
+
+      editor.click(editor.timelineStep("Drilled lug"), AccessibilityRole.Button);
+      editor.clickNode(editor.reveal(DELETE_FEATURE, AccessibilityRole.Button));
+      check(editor.timelineSteps().join("|") == features.slice(0, 4).join("|"),
+        "Delete removes only the unused feature" + at + ", got " + editor.timelineSteps().join(" | "));
+      check(editor.showsUnsaved(), "deleting a feature is an edit" + at);
+      step("feature deleted" + at);
+
+      editor.click("Undo", AccessibilityRole.Button);
+      check(editor.timelineSteps().join("|") == features.join("|"), "Undo brings the feature back" + at);
+      check(editor.partSource() == original && !editor.showsUnsaved(), "one Undo restores the part" + at);
+      step("delete undone" + at);
+    }
+  }
+
   // Checks of the audit itself
 
   /** Each rule reports the mistake it is for, and a correct screen reports nothing. */
@@ -686,11 +762,11 @@ class UsabilitySuite {
 
   // Helpers
 
-  /** A fresh editor in a desktop-sized window, with a workspace of its own. */
-  function launch():UiDriver {
+  /** A fresh editor in a desktop-sized window, with a workspace of its own. Its 3D panel needs a `host`. */
+  function launch(?host:UiHostContext):UiDriver {
     var workspace = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(workspace).unwrap();
-    var editor = new UiDriver(fonts, workspace, 1600.0, 1000.0);
+    var editor = new UiDriver(fonts, workspace, 1600.0, 1000.0, null, host);
     open = editor;
     step("launch");
     return editor;
@@ -715,7 +791,7 @@ class UsabilitySuite {
   static function checkPartLeads(editor:UiDriver, part:String, at:String):Void {
     var rows = editor.hierarchyRows();
     check(rows.length > 0 && rows[0] == part, 'the Hierarchy leads with "$part"' + at + ", got " + rows.join(" | "));
-    var row = editor.requireRow(part).viewportBounds();
+    var row = editor.require(part, AccessibilityRole.TreeItem).viewportBounds();
     var tools = editor.require("PART TOOLS", AccessibilityRole.Text).viewportBounds();
     check(row.y + row.height <= tools.y, '"$part" is above PART TOOLS' + at);
   }

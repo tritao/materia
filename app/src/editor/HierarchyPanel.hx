@@ -8,7 +8,10 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
@@ -185,6 +188,23 @@ import haxeon.ui.widgets.text.TextField;
           state.queue(haxeon.platform.app.PlatformClock.now());
           app.invalidateView();
         }
+        function apply():Void {
+          _ = project.applyFeature();
+          app.invalidateView();
+        }
+        function cancel():Void {
+          project.cancelFeature();
+          app.invalidateView();
+        }
+        // Enter applies what is typed, which a refused preview keeps open with its reason. Escape cancels the draft.
+        function field(text:String, label:String, editable:Bool, changed:String->Void):View {
+          return new RootModifier().on(UiEventKind.KeyDown, event -> {
+            if (event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
+            event.preventDefault();
+            event.stopPropagation();
+            cancel();
+          }).modify(new TextField(text, changed, label:, enabled: editable, onSubmit: _ -> apply()));
+        }
         final change = state.replacement;
         if (change != null) {
           if (change.picking) {
@@ -222,10 +242,10 @@ import haxeon.ui.widgets.text.TextField;
           final draft:app.PartLengthDraft = size;
           final label = draft.label + " (" + unit + ")";
           rows.push(new Keyed("trial-label", new Text(label)));
-          rows.push(new Keyed("trial-depth", new TextField(draft.text, text -> {
+          rows.push(new Keyed("trial-depth", field(draft.text, label, enabled, text -> {
             draft.setInput(text, draft.reversed);
             queue();
-          }, label:, enabled:)));
+          })));
           if (draft.canReverse) rows.push(new Keyed("reverse",
             new Button(draft.reversed ? "Use forward direction" : "Reverse direction",
             null, () -> {
@@ -277,12 +297,13 @@ import haxeon.ui.widgets.text.TextField;
               queue();
             }, style, enabled && pick.editable, pick.label)));
           }
-          for (field in solid.dimensions) {
-            rows.push(new Keyed("label-" + field.key, new Text(field.label)));
-            rows.push(new Keyed("field-" + field.key, new TextField(field.text, text -> {
-              field.text = text;
-              queue();
-            }, label: field.label, enabled: enabled && field.editable)));
+          for (dimension in solid.dimensions) {
+            rows.push(new Keyed("label-" + dimension.key, new Text(dimension.label)));
+            rows.push(new Keyed("field-" + dimension.key,
+              field(dimension.text, dimension.label, enabled && dimension.editable, text -> {
+                dimension.text = text;
+                queue();
+              })));
           }
         }
         final drilling = state.hole;
@@ -305,23 +326,20 @@ import haxeon.ui.widgets.text.TextField;
             hole.mode = value;
             queue();
           }, selectStyle, enabled && hole.modeEditable, "Depth mode")));
-          for (field in hole.fields) if (hole.visible(field.key)) {
-            final label = field.label + " (" + (field.key == "included_angle" ? "deg" : unit) + ")";
-            rows.push(new Keyed(field.key + "-label", new Text(label)));
-            rows.push(new Keyed(field.key, new TextField(field.text, text -> {
-              field.text = text;
+          for (dimension in hole.fields) if (hole.visible(dimension.key)) {
+            final label = dimension.label + " (" + (dimension.key == "included_angle" ? "deg" : unit) + ")";
+            rows.push(new Keyed(dimension.key + "-label", new Text(label)));
+            rows.push(new Keyed(dimension.key, field(dimension.text, label, enabled && dimension.editable, text -> {
+              dimension.text = text;
               queue();
-            }, label:, enabled: enabled && field.editable)));
+            })));
           }
         }
-        rows.push(new Keyed("finish", new Row([new Keyed("apply", new Button("Apply", null, () -> {
-          _ = project.applyFeature();
-          app.invalidateView();
-        }, enabled && (state.pending || state.validSource != null), ButtonVariant.Primary)),
-          new Keyed("cancel", new Button("Cancel", null, () -> {
-          project.cancelFeature();
-          app.invalidateView();
-        }))], ReferenceEditorApp.actionRowStyle())));
+        rows.push(new Keyed("finish", new Row([
+          new Keyed("apply", new Button("Apply", null, apply,
+            enabled && (state.pending || state.validSource != null), ButtonVariant.Primary)),
+          new Keyed("cancel", new Button("Cancel", null, cancel))
+        ], ReferenceEditorApp.actionRowStyle())));
       }
       if (focus != null && !part.rolledBack && !part.editingFeature) {
         final step:cadkit.parametric.DocumentHxd.HxdTimelineStep = focus;
@@ -336,7 +354,8 @@ import haxeon.ui.widgets.text.TextField;
           }
         }
         rows.push(new Keyed("feature", app.sectionHeading(step.label)));
-        if (part.canEditFeature(step))
+        // A sketch is edited by the one button under ACTIVE SKETCH.
+        if (step.kind != "constrained" && part.canEditFeature(step))
           rows.push(new Keyed("edit-feature", new Button("Edit feature", null, () -> {
             project.beginFeature(index);
             app.invalidateView();
@@ -374,7 +393,7 @@ import haxeon.ui.widgets.text.TextField;
           app.invalidateView();
         }, selectStyle, enabled && !part.editingSketch, "Active sketch")));
         if (!part.editingSketch) rows.push(new Keyed("edit-sketch", new Button("Edit sketch", null, () -> {
-          part.beginSketch();
+          part.editActiveSketch();
           app.invalidateView();
         }, enabled, ButtonVariant.Primary)));
         else rows.push(new Keyed("draft", new Text(part.editingOnlyDimension

@@ -11,10 +11,16 @@ were run. Every finding was checked against the code it cites. Findings marked
 Of the cited files, `HierarchyPanel.hx`, `Main.hx` and `SceneDocumentController.hx`
 had uncommitted changes, so their line numbers may move.
 
-**Status updated 2026-12-23**, after the wave 6D fixes in `44179b120`. P0-1, P0-2, P0-3
-and P0-7 are **Done**: the fix was read in the code. Nothing was run, and the "Done
-when" checks and scenarios C1 to C6 were not gone through. The P1 items were not
-rechecked. Descriptions of a problem, their line numbers and the "Today" predictions in
+**Status updated 2026-12-23**, after wave 7 in `18d99ddb99`. Every P0 is **Done**: P0-1,
+P0-2, P0-3 and P0-7 in `44179b120` (wave 6D), P0-4, P0-5 and P0-6 in `18d99ddb99`. The
+fixes were read in the code. `UsabilitySuite --strict` passes 15 of 15 checks, three of
+them CAD journeys, with 0 findings across 84 frames. The journeys do not exercise P0-4,
+P0-5 or P0-6, and the "Done when" checks and scenarios C1 to C6 were not gone through in
+full. The P1 items were not rechecked.
+
+Wave 7 also fixed seven Start page examples: flexspline hobber, machine tending, machine
+tending controllers, mill, press brake, robot screwdriver and sheet router. Their
+pictures in `app/assets/previews/` were added or retaken. Descriptions of a problem, their line numbers and the "Today" predictions in
 section 3 say how the code was at the audit.
 
 Paths are relative to `app/src/`. "Sketch core" means
@@ -38,9 +44,9 @@ CAD dimension typing is in sketch core `SketchEditor.hx:331-395`.
 | P0-1 | Clicking a failed step erases the error and the edit that caused it | Done |
 | P0-2 | With a feature or sketch draft open, choosing Save in the unsaved-changes prompt always fails | Done |
 | P0-3 | Enter on a dimension looks like it finishes the edit, but the solid needs a separate Apply | Done |
-| P0-4 | Delete in a part sketch switches tool; a constraint cannot be deleted at all | Open |
-| P0-5 | A feature cannot be deleted | Open |
-| P0-6 | A part cannot be created in the editor | Open |
+| P0-4 | Delete in a part sketch switches tool; a constraint cannot be deleted at all | Done |
+| P0-5 | A feature cannot be deleted | Done |
+| P0-6 | A part cannot be created in the editor | Done |
 | P0-7 | A failed sketch Apply shows nothing where the user clicked | Done |
 | P1-1 | "Edit sketch" and "Edit feature" open the same sketch in different modes | Not rechecked |
 | P1-2 | Look at sketch does not work in parts | Not rechecked |
@@ -56,8 +62,8 @@ CAD dimension typing is in sketch core `SketchEditor.hx:331-395`.
 | P1-12 | Recovery does not say what was lost, and repeats identical picks | Not rechecked |
 | P1-13 | The sketch toolbar lists every tool at once | Not rechecked |
 
-Suggested order: P0-4 and P0-5, then P1-1 and P1-6 (one consistent way in and out of
-an edit, following P0-3). P0-6 needs a decision on what an empty part contains.
+Suggested order: journeys for P0-4 to P0-6, then P1-1 and P1-6 (one consistent way in
+and out of an edit, following P0-3).
 
 ## 1. P0: broken or confusing basics
 
@@ -172,6 +178,14 @@ as a tool, reached by its button. Report `HxdSketchPatch` refusals as they are.
 **Done when.** Selecting a constraint and pressing Delete removes it, sketch Undo
 restores it, and Apply writes the change.
 
+**Status: Done.** Delete and Backspace run `sketch.delete` on the selection
+(`SketchEditController.hx`), and the Sketch panel shows its **Delete** button for parts.
+Selected constraints and geometry go together, along with every constraint that names
+deleted geometry (`SketchEditor.deleteSelection`). The solved shape is kept, so deleting a
+dimension does not move its geometry. With nothing selected, a message says so. While a
+gesture shows number fields, Backspace still corrects the number. **Remove contour** is
+now only a tool.
+
 ### P0-5. A feature cannot be deleted
 
 The actions for a selected step are Edit feature, Suppress or Restore, Earlier and
@@ -187,6 +201,12 @@ Deleting the output feature must also move `output` to its base solid. Add Renam
 
 **Done when.** Delete removes an unused step in one undo step, and refuses a used
 one by naming its dependents.
+
+**Status: Done.** The Hierarchy has **Delete** below Suppress. `HxdPartProject.deleteStep`
+publishes it as one undo step, and `DocumentHxd.deleteSource` refuses a used step by name:
+"Delete Drill first • it depends on Drill pattern". Suppressed dependents count too.
+Deleting the output moves `output` to the solid the step modified; an output written as an
+expression is refused. Remaining: Rename was not added.
 
 ### P0-6. A part cannot be created in the editor
 
@@ -206,6 +226,13 @@ template block. Add two example parts to the Start page.
 
 **Done when.** A user can go from the Start page to a saved part with one solid
 without leaving the editor.
+
+**Status: Done.** **New part** (`editor.new-part`) is on the Start page and in **More**. An
+empty part has no features (`HxdPartProject.EMPTY_SOURCE`) and opens with a sketch on XY;
+**Sketch XY**, **XZ** and **YZ** in the Hierarchy start closed profiles
+(`beginProfile`). **Pad** makes the first solid from one, along the plane's normal
+(`canPad`); Pocket stays disabled until there is a solid to cut. Save suggests
+`Untitled.part.hxd`. Remaining: no example parts were added to the Start page.
 
 ### P0-7. A failed sketch Apply is reported elsewhere
 
@@ -387,7 +414,18 @@ These journeys check that a person can find the controls and understand the resu
 
 ### Harness work needed first
 
-The suite cannot reach these screens yet:
+**Partly done in `18d99ddb99`.** `UiDriver.openPart` opens a copy of an example part under
+a detached host, which covers items 1 and 2: the toolbar and timeline are laid out, but no
+model is drawn. For item 4, `partSource` reads the source. Item 3 is open, so no journey
+clicks in the model yet. Three journeys use this, each at 1600 x 1000 and 900 x 720:
+
+- `cadPartInspectAndEdit`: Inspector edits, undo, redo and save. Covers C1 step 7.
+- `cadPartHistoryAndRecovery`: rollback, a refused Suppress, Suppress and Restore. Covers
+  parts of C4.
+- `cadPartBrokenReference`: the repairs on offer and the refused save. Covers C5 steps 1
+  and 2, without the **(new)** check.
+
+At the audit, the suite could not reach these screens:
 
 1. **Open a part.** `UiDriver` starts an empty editor (`UiDriver.hx:36-45`). Add an
    optional file, passed as the `projectPath` constructor argument, which already

@@ -2332,6 +2332,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     var constrained = new PathBuilder(), free = new PathBuilder(), construction = new PathBuilder();
     var selected = new PathBuilder(), hovered = new PathBuilder();
     var hasConstrained = false, hasFree = false, hasConstruction = false, hasSelected = false, hasHovered = false;
+    final conflicts = conflictingGeometry(sketch), conflicting = new PathBuilder();
+    var hasConflicting = false;
     // The grid of the sketch plane under the geometry.
     paintSketchGrid(canvas, space, project, width, height, pixel);
     final picker = scene.sketchProjectionTool();
@@ -2376,13 +2378,15 @@ class EditorPerspectiveViewport implements View implements Observable {
         if (strokePolyline(deletion, curve.points, project)) marked = true;
         continue;
       }
-      var path = curve.selected ? selected : curve.hovered ? hovered : curve.construction ? construction
-        : curve.free ? free : constrained;
+      final conflict = conflicts.exists(curve.entityId);
+      var path = curve.selected ? selected : curve.hovered ? hovered : conflict ? conflicting
+        : curve.construction ? construction : curve.free ? free : constrained;
       var drawn = curve.construction && !curve.selected && !curve.hovered
         ? dashPolyline(path, curve.points, project) : strokePolyline(path, curve.points, project);
       if (drawn) {
         if (curve.selected) hasSelected = true;
         else if (curve.hovered) hasHovered = true;
+        else if (conflict) hasConflicting = true;
         else if (curve.construction) hasConstruction = true;
         else if (curve.free) hasFree = true;
         else hasConstrained = true;
@@ -2391,6 +2395,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (hasConstruction) canvas.strokeTransient(construction.build(), CONSTRUCTION_SKETCH_COLOR, 1.0);
     if (hasConstrained) canvas.strokeTransient(constrained.build(), Color.rgba(1.0, 0.82, 0.22, 0.98), 2.0);
     if (hasFree) canvas.strokeTransient(free.build(), FREE_SKETCH_COLOR, 2.0);
+    if (hasConflicting) canvas.strokeTransient(conflicting.build(), CONFLICT_SKETCH_COLOR, 3.0);
     if (hasHovered) canvas.strokeTransient(hovered.build(), HOVER_SKETCH_COLOR, 3.0);
     if (hasSelected) canvas.strokeTransient(selected.build(), SELECTED_SKETCH_COLOR, 3.0);
     if (hasGhosts) canvas.strokeTransient(ghosts.build(), PREVIEW_SKETCH_COLOR, 2.0);
@@ -2412,7 +2417,8 @@ class EditorPerspectiveViewport implements View implements Observable {
       var isSelected = editor != null && editor.selection.hasPoint(point.id);
       var size = isSelected ? 8.0 : 6.0;
       canvas.fillRect(new Rect(projected.x - size / 2, projected.y - size / 2, size, size),
-        isSelected ? SELECTED_SKETCH_COLOR : isFree ? FREE_SKETCH_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0));
+        isSelected ? SELECTED_SKETCH_COLOR : conflicts.exists(point.id) ? CONFLICT_SKETCH_COLOR : isFree
+        ? FREE_SKETCH_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0));
     }
     var painter = sketchPainter;
     if (painter == null) {
@@ -2425,6 +2431,29 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (hudFields.length > 0)
       painter.paintHud(canvas, hudFields, scene.sketchHudFocus(), sketchPointerX, sketchPointerY);
     if (preview != null) paintSketchPreview(canvas, preview, project);
+  }
+
+  /**
+   * The points and curves the constraints in conflict are about, by id: what they name, and a curve when one of them names two of its
+   * points (a line's length is a distance between its ends). Empty while the sketch solves.
+   */
+  function conflictingGeometry(sketch:cadkit.sketch.ConstrainedSketch):Map<String, Bool> {
+    final result = new Map<String, Bool>();
+    final diagnostic = scene.sketchEditor()?.diagnostic();
+    if (diagnostic == null || (diagnostic.status != "conflicting" && diagnostic.status != "nonconvergent"))
+      return result;
+    for (constraint in sketch.viewConstraints()) {
+      if (!diagnostic.constraintIds.contains(constraint.id)) continue;
+      final named = [constraint.first, constraint.second, constraint.third];
+      for (id in named) if (id != null) result.set(id, true);
+      for (entity in sketch.viewEntities()) {
+        var shared = 0;
+        for (id in [entity.first, entity.second, entity.third, entity.fourth])
+          if (id != null && named.contains(id)) shared++;
+        if (shared >= 2) result.set(entity.id, true);
+      }
+    }
+    return result;
   }
 
   function paintSketchPreview(canvas:Canvas, preview:cadkit.sketch.edit.SketchPreview,
@@ -2654,6 +2683,9 @@ class EditorPerspectiveViewport implements View implements Observable {
   static final GRID_SKETCH_COLOR = Color.rgba(0.5, 0.55, 0.62, 0.22);
   static final PREVIEW_SKETCH_COLOR = Color.rgba(0.9, 0.95, 1.0, 0.95);
   static final GUIDE_SKETCH_COLOR = Color.rgba(0.6, 0.9, 0.6, 0.7);
+
+  /** Sketch geometry whose constraints contradict each other. */
+  static final CONFLICT_SKETCH_COLOR = Color.rgba(0.9, 0.1, 0.16, 1.0);
 
   /** Sketch geometry its constraints still leave free to move. */
   static final FREE_SKETCH_COLOR = Color.rgba(0.36, 0.72, 1.0, 0.98);

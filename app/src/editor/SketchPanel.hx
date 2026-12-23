@@ -4,6 +4,7 @@ import app.Main.ReferenceEditorApp;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchNumbers;
 import cadkit.sketch.edit.SketchConstrainer;
+import cadkit.sketch.edit.SketchEditor;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -17,6 +18,8 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
@@ -25,19 +28,18 @@ import haxeon.ui.widgets.text.TextField;
 @:access(app.Main.ReferenceEditorApp) class SketchPanel {
   /** Buttons per row in a tool group. */
   static inline var PER_ROW:Int = 4;
-  /** The constraint list shows this many rows, then says how many more there are. */
-  static inline var LIST_LIMIT:Int = 30;
+  /** The tools the strip over the viewport offers; the Sketch panel has them all. */
+  static final STRIP_TOOLS:Array<String> = ["select", "line", "rectangle", "circle", "arc", "trim", "dimension"];
 
   /** The corner of the viewport while sketching: where the sketch stands, and how to finish it (apply) or leave it (cancel). */
   public static function corner(app:ReferenceEditorApp):Null<View> {
     var scene = app.scene;
     var editor = scene.sketchEditor();
     if (editor == null) return null;
-    var diagnostic = editor.diagnostic();
+    // The editor changes in place; its revision is what says so.
+    var _ = scene.sketchRevision();
     var tool = scene.sketchToolName();
-    var label = "Sketch · " + (tool == null ? "" : tool)
-      + (diagnostic == null ? "" : " · " + diagnostic.status + " (" + diagnostic.degreesOfFreedom + ")");
-    if (scene.part?.editingSketch == true) label = "Sketch · " + tool;
+    var label = "Sketch · " + (tool == null ? "" : tool);
     if (tool == "project-face") label = scene.sketchMessage() == "" ? "Pick a solid face" : scene.sketchMessage();
     if (tool == "project-edge") label = scene.sketchMessage() == "" ? "Pick a solid edge" : scene.sketchMessage();
     var apply = new CommandButton("scene.apply-sketch", app.commands, variant: ButtonVariant.Primary,
@@ -46,11 +48,55 @@ import haxeon.ui.widgets.text.TextField;
       leadingIcon: IconName.Close);
     var style = ReferenceEditorApp.actionRowStyle();
     style.childGap = 6.0;
-    final items = [new Keyed("label", new Text(label)), new Keyed("apply", apply), new Keyed("cancel", cancel)];
+    final conflict = inConflict(editor);
+    final items = [
+      new Keyed("label", new Text(label)),
+      new Keyed("status",
+        new Text(statusText(editor), null, conflict ? app.appearance.theme.tokens.danger : null)),
+      new Keyed("apply", apply),
+      new Keyed("cancel", cancel)
+    ];
     final problem = scene.part?.sketchMessage ?? "";
     if (problem != "")
       items.push(new Keyed("problem", new Text(problem, null, app.appearance.theme.tokens.danger)));
+    // Last, so that a hint changing with the pointer does not move the buttons; in its own scope, so that only it is rebuilt.
+    items.push(new Keyed("hint", new ReadScope("sketch-hint", _ -> hint(app))));
     return new Row(items, style);
+  }
+
+  /** What the active tool asks for next ("click the opposite corner"). */
+  static function hint(app:ReferenceEditorApp):View {
+    final scene = app.scene;
+    var _ = scene.sketchRevision() + scene.sketchPreviewRevision();
+    return new Text(scene.sketchPreview()?.hint ?? "", null, app.appearance.theme.tokens.textSecondary);
+  }
+
+  static function inConflict(editor:SketchEditor):Bool {
+    final status = editor.diagnostic()?.status;
+    return status == "conflicting" || status == "nonconvergent";
+  }
+
+  /** Where the solver stands, in words. */
+  static function statusText(editor:SketchEditor):String {
+    if (editor.peek().viewPoints().length == 0) return "Empty";
+    final diagnostic = editor.diagnostic();
+    if (diagnostic == null) return "Not solved";
+    final freedom = diagnostic.degreesOfFreedom;
+    return switch diagnostic.status {
+      case "fully-constrained": "Fully defined";
+      case "under-constrained": freedom + (freedom == 1 ? " degree of freedom" : " degrees of freedom");
+      case "conflicting": "Conflict";
+      case "nonconvergent": "Could not solve";
+      case "redundant": "Redundant constraints";
+      default: diagnostic.status;
+    };
+  }
+
+  /** A tool's button, with its name and key on hover. */
+  static function toolButton(app:ReferenceEditorApp, name:String, label:String):View {
+    final command = "sketch.tool." + name;
+    return new Tooltip(new CommandButton(command, app.commands, displayLabel: label),
+      new Text(label + app.shortcutHint(command)), placement: TooltipPlacement.Below);
   }
 
   /** The sketch dock panel's rows, in sections that can be folded away (folded state is the app's, per section name). */
@@ -131,8 +177,8 @@ import haxeon.ui.widgets.text.TextField;
 
       var buttons:Array<Keyed> = [];
       for (tool in SketchCommands.tools())
-        if (tool[2] == group && scene.sketchSupportsTool(tool[0])) buttons.push(button("sketch-tool-" + tool[0],
-          "sketch.tool." + tool[0], tool[1]));
+        if (tool[2] == group && scene.sketchSupportsTool(tool[0])) buttons.push(new Keyed("sketch-tool-"
+          + tool[0], toolButton(app, tool[0], tool[1])));
       if (buttons.length == 0) continue;
       result.push(sectionHeader(app, group, title == null ? group : title));
       pack(result, "sketch-" + group, buttons, rowStyle);
@@ -149,9 +195,7 @@ import haxeon.ui.widgets.text.TextField;
     pack(result, "sketch-constraints", constraintButtons, rowStyle);
     result.push(sectionHeader(app, "solver", "SOLVER"));
     var diagnostic = editor.diagnostic();
-    var status = diagnostic == null ? "not solved"
-      : diagnostic.status + " · " + diagnostic.degreesOfFreedom + " degrees of freedom";
-    result.push(new Keyed("sketch-status", new Text(status)));
+    result.push(new Keyed("sketch-status", new Text(statusText(editor))));
     var message = scene.sketchMessage();
     if (message == "") message = scene.part?.sketchMessage ?? "";
     if (message != "") result.push(new Keyed("sketch-message", new Text(message)));
@@ -172,52 +216,68 @@ import haxeon.ui.widgets.text.TextField;
     repairs.push(button("sketch-copy", "sketch.copy", "Copy"));
     repairs.push(button("sketch-paste", "sketch.paste", "Paste"));
     repairs.push(button("sketch-delete", "sketch.delete", "Delete"));
-    if (scene.part == null) {
-      repairs.push(button("sketch-look-at", "sketch.look-at", "Look at"));
-      repairs.push(button("sketch-slice", "sketch.slice", "Slice"));
-    }
+    repairs.push(button("sketch-look-at", "sketch.look-at", "Look at"));
+    repairs.push(button("sketch-slice", "sketch.slice", "Slice"));
     pack(result, "sketch-repairs", repairs, rowStyle);
-    // The constraint list: pick one to select it; a selected dimension has a field for its value.
-    var constraints = editor.sketch().constraints();
+    // The constraint list: pick one to select it; a selected dimension has a field for its value, above the rows so a long list cannot hide it.
+    var constraints = [for (constraint in editor.peek().viewConstraints()) if (!constraint.id.startsWith("ext."))
+      constraint];
     if (constraints.length > 0) {
+      final names = authoredNames(app);
       result.push(sectionHeader(app, "list", "CONSTRAINT LIST (" + constraints.length + ")"));
-      var shown = 0;
-      for (constraint in constraints) {
-        if (constraint.id.startsWith("ext.")) continue;
-        if (shown++ >= LIST_LIMIT) break;
-        var id = constraint.id;
-        var row = new Button(describe(constraint, editor), null, () -> {
-          scene.sketchSelectConstraint(id);
-          app.invalidateView();
-        }, true, null, editor.selection.hasConstraint(id));
-        result.push(new Keyed("sketch-constraint-" + id, row));
-      }
-      if (constraints.length > LIST_LIMIT)
-        result.push(new Keyed("sketch-list-more", new Text("… " + (constraints.length - LIST_LIMIT) + " more")));
-    }
-    var picked = editor.selection.constraints();
-    if (scene.part == null && picked.length == 1) {
+      var picked = editor.selection.constraints();
       for (constraint in constraints)
-        if (constraint.id == picked[0] && !constraint.reference && SketchConstraint.isDimension(constraint.kind)) {
+        if (picked.length == 1 && constraint.id == picked[0] && canType(app, constraint)) {
           var id = constraint.id;
-          var field = new TextField(formatValue(constraint), null, null, constraint.kind + " " + id,
+          var field = new TextField(formatValue(constraint), null, null, constraint.kind + " " + (names.get(id) ?? id),
             onSubmit: (text:String) -> {
               scene.sketchCommand("dimension", id + "=" + text);
               app.invalidateView();
             });
           result.push(new Keyed("sketch-dimension-field:" + id + ":" + constraint.value, field));
         }
+      for (constraint in constraints) {
+        var id = constraint.id;
+        var row = new Button(describe(constraint, editor, names.get(id)), null, () -> {
+          scene.sketchSelectConstraint(id);
+          app.invalidateView();
+        }, true, null, editor.selection.hasConstraint(id));
+        result.push(new Keyed("sketch-constraint-" + id, row));
+      }
     }
     return result;
   }
 
-  static function describe(constraint:SketchConstraint, editor:cadkit.sketch.edit.SketchEditor):String {
+  /** The names the part's source gives its sketch's constraints ("Reach"), by constraint id. A block without one is labelled by its id or kind. */
+  static function authoredNames(app:ReferenceEditorApp):Map<String, String> {
+    final names = new Map<String, String>();
+    final part = app.scene.part;
+    final sketch = part?.activeSketch?.id;
+    if (part != null && sketch != null) for (node in part.current.sceneTree())
+      if (node.parentId == sketch && node.label != "" && node.label != node.id && node.label != node.kind)
+      names.set(node.id, node.label);
+    return names;
+  }
+
+  /** Whether a constraint's value can be typed over: a driving dimension, and in a part one the source gives as a number, not a formula. */
+  static function canType(app:ReferenceEditorApp, constraint:SketchConstraint):Bool {
+    if (constraint.reference || !SketchConstraint.isDimension(constraint.kind)) return false;
+    final part = app.scene.part;
+    if (part == null) return true;
+    final node = part.current.sceneNode(constraint.id);
+    // A constraint added in this draft is not in the source yet.
+    if (node == null) return true;
+    final field = cadkit.parametric.HxdSketch.dimensionField(node.kind);
+    return field != null && part.current.inspectorRow(node.id, field)?.isEditableLiteral == true;
+  }
+
+  static function describe(constraint:SketchConstraint, editor:SketchEditor, name:Null<String>):String {
     final pose = editor.solution();
     var value = constraint.reference
       && pose != null ? " = " + cadkit.sketch.edit.SketchAnnotations.valueText(constraint, pose)
       : SketchConstraint.isDimension(constraint.kind) ? " = " + formatValue(constraint) : "";
-    return constraint.kind + " · " + constraint.id + value + (constraint.reference ? " (ref)" : "")
-      + (constraint.inactive ? " (off)" : "");
+    return (name == null ? constraint.kind + " · " + constraint.id : name + " · " + constraint.kind) + value
+      + (constraint.reference ? " (ref)" : "") + (constraint.inactive ? " (off)" : "");
   }
 
   static function formatValue(constraint:SketchConstraint):String
@@ -288,9 +348,9 @@ import haxeon.ui.widgets.text.TextField;
     style.rowGap = 4.0;
     style.width = LayoutAxis.stretch();
     var buttons:Array<Keyed> = [];
-    for (tool in SketchCommands.tools()) if (app.scene.sketchSupportsTool(tool[0]))
-      buttons.push(new Keyed("sketch-strip-" + tool[0],
-      new CommandButton("sketch.tool." + tool[0], app.commands, displayLabel: tool[1])));
+    for (name in STRIP_TOOLS) for (tool in SketchCommands.tools())
+      if (tool[0] == name && app.scene.sketchSupportsTool(name))
+      buttons.push(new Keyed("sketch-strip-" + name, toolButton(app, name, tool[1])));
     return new Row(buttons, style);
   }
 }

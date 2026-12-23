@@ -447,6 +447,21 @@ class HxdPartProject implements std.Observable {
     report(describeFailure(reason));
   }
 
+  /** Why the step `id` is marked failed, without its name; null when it is not. */
+  public function stepFailure(id:String):Null<String> {
+    final picks = brokenPicks.filter(pick -> pick.owner == id);
+    if (failedStep != id && picks.length == 0) return null;
+    // Recovery reports what to do in general; the picks say what this step lost.
+    final reason = failedStep != id || recovering ? "" : failureReason == "" ? sketchMessage : failureReason;
+    if (reason != "") {
+      final step = timeline.find(step -> step.id == id);
+      final prefix = step == null ? "" : step.label + " • ";
+      return prefix != "" && reason.startsWith(prefix) ? reason.substr(prefix.length) : reason;
+    }
+    return picks.length == 0 ? "This feature could not be rebuilt"
+      : "Lost reference: " + picks.map(pick -> pick.label).join(", ");
+  }
+
   function describeFailure(reason:String):String {
     final failed = timeline.find(step -> failedStep == step.id);
     return failed == null ? reason : failed.label + " • " + reason;
@@ -678,6 +693,12 @@ class HxdPartProject implements std.Observable {
       report(problem.message);
       return false;
     }
+  }
+
+  /** Opens the active sketch at its own step of the history, as a double click on that step does. */
+  public function editActiveSketch():Bool {
+    final sketch = activeSketch;
+    return sketch != null && beginFeature(timeline.map(step -> step.id).indexOf(sketch.id));
   }
 
   public function beginSketch():Bool {
