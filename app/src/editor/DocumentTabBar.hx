@@ -134,7 +134,7 @@ class DocumentTabBar {
   }
 
   static function compactPath(path:String):String {
-    var home = std.process.Environment.variable("HOME");
+    var home = #if wasm (null:Null<String>) #else std.process.Environment.variable("HOME") #end;
     if (home != null && home.length > 1 && path.startsWith(home + "/"))
       return "~" + path.substr(home.length);
     return path;

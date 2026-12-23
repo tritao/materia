@@ -3,6 +3,7 @@ entry = "WebExampleExport"
 sourceRoots = ["."]
 target = "host"
 nullSafety = "warn"
+warningsAsErrors = false
 outputDir = "build"
 
 [package]
