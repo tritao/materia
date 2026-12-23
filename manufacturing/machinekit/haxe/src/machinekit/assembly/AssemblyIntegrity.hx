@@ -240,8 +240,8 @@ class AssemblyIntegrity {
   final movingPairs = new Map<String, Bool>();
   final gapReported = new Map<String, Bool>();
   final diagnostics = new Diagnostics();
-  /** Pairs the model says mesh, keyed "a|b" both ways, with the volume each may share. */
-  final interfaces = new Map<String, Float>();
+  /** Pairs the model says mesh, with the volume each may share. */
+  final interfaces:PairAllowances;
   final ids:Array<String> = [];
   final bodyOf = new Map<String, String>();
   /** Bodies a revolute or continuous joint turns relative to their parent, to the parent's body. */
@@ -272,13 +272,8 @@ class AssemblyIntegrity {
     for (joint in definition.joints) if (joint.type != AssemblyJointType.Fixed) {
       movingPairs.set(joint.parent + "|" + joint.child, true);
       movingPairs.set(joint.child + "|" + joint.parent, true);
-    } else if (joint.role == AssemblyJointRole.Tree
-      && ((flat.member(joint.parent) is machinekit.standard.ScrewFastener)
-      || (flat.member(joint.child) is machinekit.standard.ScrewFastener))) {
-      // A screw or bolt fixed to its part is threaded into it: the thread overlaps the hole's.
-      allow(joint.parent, joint.child, Math.POSITIVE_INFINITY);
     }
-    for (contact in options.processContacts ?? []) allow(contact.a, contact.b, Math.POSITIVE_INFINITY);
+    interfaces = PairAllowances.of(flat, meshOverlapLimit, options.processContacts);
     for (member in flat.members) ids.push(member.id);
     for (body in AssemblyBodies.of(definition)) for (id in body.occurrences) bodyOf.set(id, body.id);
     for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree
@@ -288,32 +283,10 @@ class AssemblyIntegrity {
       if (!turning.exists(body)) turning.set(body, new Map());
       turning.get(body).set(parent, true);
     }
-    for (record in flat.transmissions) switch record.source {
-      case LeadScrew(screw, nut):
-        allow(screw, nut, Math.POSITIVE_INFINITY);
-      case GearMesh(driver, driven):
-        allow(driver, driven, meshOverlapLimit);
-      case RackAndPinion(pinion, rack):
-        if (rack != null) allow(pinion, rack, meshOverlapLimit);
-      case TimingBelt(belt, pulley) | BeltIdler(belt, pulley):
-        allow(belt, pulley, Math.POSITIVE_INFINITY);
-      case BeltReduction(belt, driver, driven):
-        allow(belt, driver, Math.POSITIVE_INFINITY);
-        allow(belt, driven, Math.POSITIVE_INFINITY);
-      case RollerChain(chain, sprocket):
-        if (chain != null) allow(chain, sprocket, Math.POSITIVE_INFINITY);
-    }
-    for (path in flat.beltPaths) if (path.clamp != null) allow(path.belt,
-      path.clamp.instanceId, Math.POSITIVE_INFINITY);
-  }
-
-  function allow(a:String, b:String, volume:Float):Void {
-    interfaces.set(a + "|" + b, volume);
-    interfaces.set(b + "|" + a, volume);
   }
 
   function allowed(a:String, b:String):Float {
-    var volume = interfaces.get(a + "|" + b);
+    var volume = interfaces.volume(a, b);
     return volume == null ? overlapLimit : Math.max(volume, overlapLimit);
   }
 
@@ -593,7 +566,7 @@ class AssemblyIntegrity {
       b:String,
       sweep:SweepSample):Void {
     var margin = runningGap;
-    if (margin == null || interfaces.exists(a + "|" + b) || movingPairs.exists(a + "|" + b)
+    if (margin == null || interfaces.has(a, b) || movingPairs.exists(a + "|" + b)
       || gapReported.exists(a + "|" + b) || PosedParts.apart(need(boxes, a), need(boxes, b), margin)) return;
     var gap = need(parts, a).distance(need(parts, b));
     if (gap >= margin) return;

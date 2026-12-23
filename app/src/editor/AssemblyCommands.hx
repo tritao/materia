@@ -12,6 +12,11 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
     registerMate(app, "assembly.mate-coaxial", "Mate faces: Coaxial", AssemblyMateKind.Coaxial);
     registerMate(app, "assembly.mate-parallel", "Mate faces: Parallel", AssemblyMateKind.Parallel);
     registerMate(app, "assembly.mate-perpendicular", "Mate faces: Perpendicular", AssemblyMateKind.Perpendicular);
+    app.commands.register(new Command("assembly.check-interference", "Check interference", () -> {
+      try app.log(InterferenceResults.summary(app.session.checkInterference()))
+      catch (error:Exception) app.log("Could not check interference: " + error.message);
+      app.invalidateView();
+    }, null, () -> app.session.canCheckInterference() && !app.documents.blocked()));
     app.commands.register(new Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
       var id = app.scene.selectedId;
       if (id == null) return;

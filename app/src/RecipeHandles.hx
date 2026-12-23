@@ -171,6 +171,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
       p[0] = origin[0] + x * Math.cos(radians) - y * Math.sin(radians);
       p[1] = origin[1] + x * Math.sin(radians) + y * Math.cos(radians);
     }
+    session.invalidateInterference();
     preview({
       id: RecipeScene.objectId(active.id),
       position: p,

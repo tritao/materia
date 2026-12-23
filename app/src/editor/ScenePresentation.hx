@@ -220,6 +220,8 @@ import nativekit.scene.ChangeSet;
     var selection = new SelectionSet();
     var selectedKeys:Map<String, Bool> = [];
     for (id in selectedIds) selectedKeys.set(id, true);
+    final emphasized = owner.highlightedObjects;
+    if (emphasized != null) for (id in emphasized) selectedKeys.set(id, true);
     for (selected in owner.objects) {
       if (!selectedKeys.exists(selected.id)) continue;
       if (owner.part?.focusedStep != null || owner.partEdgeSegments != null) continue;

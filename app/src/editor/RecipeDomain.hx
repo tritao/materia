@@ -25,7 +25,12 @@ class RecipeDomain implements EditorDomain {
     final project = session.mechanical;
     return project == null ? null : new RecipeHierarchy(project.current.source);
   }
-  public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {}
+  public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {
+    // An interference pair stays highlighted only while one of its parts is selected. Runs every frame.
+    final highlighted = session.scene.highlightedObjects;
+    if (isActive(session) && highlighted != null && !highlighted.contains(session.scene.selectedId))
+      session.scene.highlightObjects(null);
+  }
   public function allowsGenericObjectEdits(session:ProjectDocumentSession):Bool return !isActive(session);
   public function supportsSimulation():Bool return false;
   public function statusSummary(session:ProjectDocumentSession):Null<String> {

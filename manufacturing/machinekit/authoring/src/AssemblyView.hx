@@ -4,6 +4,7 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.Document;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.PlacementFrames;
+import machinekit.assembly.PairAllowances;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -44,8 +45,12 @@ class AssemblyView {
   final configuration:AssemblyStateRecord;
   final entries:Array<AssemblyViewOccurrence>;
   final byPath:Map<String, AssemblyViewOccurrence>;
+  /** Engagement rules between generated components. Null without any. */
+  final allowances:Null<PairAllowances>;
 
-  function new(structure:AssemblyDefinition, configuration:AssemblyStateRecord, entries:Array<AssemblyViewOccurrence>) {
+  function new(structure:AssemblyDefinition, configuration:AssemblyStateRecord, entries:Array<AssemblyViewOccurrence>,
+      allowances:Null<PairAllowances>) {
+    this.allowances = allowances;
     this.structure = structure;
     this.configuration = configuration;
     this.entries = entries;
@@ -62,6 +67,12 @@ class AssemblyView {
 
   /** In authored order: generated components, then linked parts. */
   public function occurrences():Array<AssemblyViewOccurrence> return [for (entry in entries) copy(entry)];
+
+  /**
+   * The volume (mm³) two generated components may share because the recipe's machine says they engage, or null.
+   * Linked parts declare no engagement, so a pair with one always answers null.
+   */
+  public function engagementAllowance(a:String, b:String):Null<Float> return allowances?.volume(a, b);
 
   public function occurrence(path:String):AssemblyViewOccurrence {
     return copy(byPath.get(path) ?? throw new Exception("Unknown occurrence path " + path));
@@ -150,6 +161,7 @@ class AssemblyView {
       axes: ["x", "y", "z"].filter(axis -> mate.drives(axis)),
       orientation: true
     });
-    return new AssemblyView(definition, state.record(), entries);
+    return new AssemblyView(definition, state.record(), entries,
+      generated == null ? null : PairAllowances.ofAssembly(machine));
   }
 }

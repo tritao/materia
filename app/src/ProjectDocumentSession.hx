@@ -25,6 +25,9 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import machinekit.assembly.InterferenceCheck;
+import machinekit.assembly.InterferenceCheck.InterferencePair;
+import machinekit.assembly.InterferenceCheck.InterferenceReport;
 import machinekit.document.MachineKitRecipes;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
@@ -261,6 +264,54 @@ class ProjectDocumentSession implements Observable {
 
   var savedAssembly:Null<String>;
 
+  /** Advisory result of the last interference check. It is never saved and is not part of history. */
+  var interference:Null<{revision:app.RecipeProject.RecipeProjection, report:InterferenceReport}>;
+  /** Changes whenever the result or its highlighted pair does. */
+  public var interferenceRevision(default, null):Int = 0;
+
+  public function canCheckInterference():Bool return mechanical != null && mechanical.current.assembly != null;
+
+  /** Check the accepted revision. Runs synchronously, so only call it for an explicit user action. */
+  public function checkInterference():InterferenceReport {
+    final project = mechanical ?? throw new Exception("No assembly to check");
+    final current = project.current;
+    final view = current.assembly ?? throw new Exception("No assembly to check");
+    invalidateInterference();
+    final report = InterferenceCheck.run([for (entry in view.occurrences()) {
+      id: entry.occurrenceId,
+      borrow: () -> current.occurrenceInstance(entry.path).shape()
+    }], view.engagementAllowance);
+    interference = {revision: current, report: report};
+    interferenceRevision++;
+    return report;
+  }
+
+  /** Null when there is no result for the revision now shown. */
+  public function interferenceReport():Null<InterferenceReport> {
+    final held = interference;
+    final project = mechanical;
+    return held == null || project == null || held.revision != project.current ? null : held.report;
+  }
+
+  /** Highlight both occurrences of a reported pair and select the first. */
+  public function selectInterference(pair:InterferencePair):Bool {
+    final report = interferenceReport();
+    if (report == null || !report.interfering.contains(pair)) return false;
+    final ids = [RecipeScene.objectId(pair.a), RecipeScene.objectId(pair.b)];
+    scene.select(ids[0]);
+    scene.highlightObjects(ids);
+    interferenceRevision++;
+    return true;
+  }
+
+  /** Discard the result and its highlight after anything moves or changes. */
+  public function invalidateInterference():Void {
+    if (interference == null) return;
+    interference = null;
+    scene.highlightObjects(null);
+    interferenceRevision++;
+  }
+
   /** Manifest ID of the open assembly. With an occurrence path it identifies an occurrence in the project. */
   public function mechanicalDocumentId():Null<String> {
     final project = designProject;
@@ -306,6 +357,7 @@ class ProjectDocumentSession implements Observable {
           }
         }
         target.replaceGeneratedGeometry(update.records, update.meshes);
+        invalidateInterference();
         placementError = null;
       }
       return Ok();
@@ -1802,6 +1854,7 @@ class ProjectDocumentSession implements Observable {
       throw failure;
     }
     final previousMechanical = mechanical;
+    invalidateInterference();
     assemblyRefreshError = null;
     designProject = null;
     mechanical = null;

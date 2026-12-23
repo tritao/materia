@@ -105,6 +105,11 @@ import spatialkit.Radians;
         () -> app.session != session || app.documents.blocked());
       for (mate in mechanical.current.source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
         MateInspector.append(rows, session, mechanical, mate, () -> app.session != session || app.documents.blocked());
+      if (session.canCheckInterference()) {
+        rows.push(new Keyed("interference", sceneAction("assembly.check-interference", "Check interference", null)));
+        InterferenceResults.append(rows, session, () -> app.session != session || app.documents.blocked(),
+          app.appearance.theme.tokens.danger);
+      }
       rows.push(new Keyed("frame", sceneAction("scene.frame-selected", "Frame selection", null)));
       return scrollingRows(rows, style);
     }
