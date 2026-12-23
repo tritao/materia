@@ -65,6 +65,11 @@ class AssemblyViewTests {
     definition.occurrences.pop();
     published.state().rootPoses.pop();
     published.occurrences().pop();
+    final exposed = published.occurrence("c2").source;
+    final authored = project.current.source.document.byId("c2") ?? throw new Exception("Missing source occurrence");
+    final label = exposed.labels.pop();
+    check(label != null && published.occurrence("c2").source.labels[0] == label
+      && authored.labels[0] == label, "View exposed source labels");
     check(published.definition().occurrences.length == 2 && published.state().rootPoses.length == 2
       && published.occurrences().length == 2, "Reading mutated the view");
     check(project.current.source.document.source == pair, "Reading mutated the source");

@@ -7,7 +7,6 @@ import cadkit.parametric.PlacementFrames;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
-import std.document.Block;
 
 /** A directed source relation that evaluated part of a placement. It is not an editable constraint of the view. */
 typedef DirectedPlacement = {
@@ -26,8 +25,8 @@ typedef AssemblyViewOccurrence = {
   var path:String;
   /** ID of the occurrence in the published definition and of its CAD instance. */
   var occurrenceId:String;
-  /** The block that authors the occurrence. */
-  var source:Block;
+  /** Source location and labels, detached from the editable document tree. */
+  var source:{id:String, kind:String, start:Int, labels:Array<String>};
   /** Referenced project part, or null for a generated component. */
   var part:Null<String>;
   /** Empty when no directed rule evaluated this placement. */
@@ -44,11 +43,13 @@ class AssemblyView {
   final structure:AssemblyDefinition;
   final configuration:AssemblyStateRecord;
   final entries:Array<AssemblyViewOccurrence>;
+  final byPath:Map<String, AssemblyViewOccurrence>;
 
   function new(structure:AssemblyDefinition, configuration:AssemblyStateRecord, entries:Array<AssemblyViewOccurrence>) {
     this.structure = structure;
     this.configuration = configuration;
     this.entries = entries;
+    byPath = [for (entry in entries) entry.path => entry];
   }
 
   /** A fresh copy: changes by a consumer never reach this view. */
@@ -63,14 +64,18 @@ class AssemblyView {
   public function occurrences():Array<AssemblyViewOccurrence> return [for (entry in entries) copy(entry)];
 
   public function occurrence(path:String):AssemblyViewOccurrence {
-    for (entry in entries) if (entry.path == path) return copy(entry);
-    throw new Exception("Unknown occurrence path " + path);
+    return copy(byPath.get(path) ?? throw new Exception("Unknown occurrence path " + path));
   }
 
   static function copy(entry:AssemblyViewOccurrence):AssemblyViewOccurrence return {
     path: entry.path,
     occurrenceId: entry.occurrenceId,
-    source: entry.source,
+    source: {
+      id: entry.source.id,
+      kind: entry.source.kind,
+      start: entry.source.start,
+      labels: entry.source.labels.copy()
+    },
     part: entry.part,
     directed: [for (rule in entry.directed) {
       relation: rule.relation,
@@ -93,10 +98,13 @@ class AssemblyView {
       joints: []
     };
     final parts = new Map<String, String>();
+    final known = [for (entry in definition.definitions) entry.id => true];
     for (part in assembly.linked) {
       final componentId = "linked:" + part.key;
-      if (!definition.definitions.exists(entry -> entry.id == componentId))
+      if (!known.exists(componentId)) {
         definition.definitions.push({id: componentId, connectors: []});
+        known.set(componentId, true);
+      }
       definition.occurrences.push({id: part.id, definition: componentId, initialPose: part.pose});
       parts.set(part.id, part.key);
     }
@@ -113,23 +121,35 @@ class AssemblyView {
       state.setRootPose(part.id, PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance)));
     }
 
-    final blocks = source.document.roots[0].children;
     final entries:Array<AssemblyViewOccurrence> = [];
+    final relations = new Map<String, Array<DirectedPlacement>>();
     for (occurrence in definition.occurrences) {
       final id = occurrence.id;
-      final block = blocks.find(candidate -> candidate.id == id)
-        ?? throw new Exception("Missing source for occurrence #" + id);
+      final block = source.document.byId(id) ?? throw new Exception("Missing source for occurrence #" + id);
       final directed:Array<DirectedPlacement> = [];
-      for (mate in assembly.mates) if (mate.child == id)
-        directed.push({relation: mate.id, parent: mate.parent, axes: [mate.axis], orientation: false});
-      for (mate in assembly.coaxial) if (mate.child == id) directed.push({
-        relation: mate.id,
-        parent: mate.parent,
-        axes: ["x", "y", "z"].filter(axis -> mate.drives(axis)),
-        orientation: true
+      relations.set(id, directed);
+      entries.push({
+        path: id,
+        occurrenceId: id,
+        source: {id: id, kind: block.kind, start: block.start, labels: block.labels.copy()},
+        part: parts.get(id),
+        directed: directed
       });
-      entries.push({path: id, occurrenceId: id, source: block, part: parts.get(id), directed: directed});
     }
+    function rules(id:String):Array<DirectedPlacement> return relations.get(id)
+      ?? throw new Exception("Missing driven occurrence #" + id);
+    for (mate in assembly.mates) rules(mate.child).push({
+      relation: mate.id,
+      parent: mate.parent,
+      axes: [mate.axis],
+      orientation: false
+    });
+    for (mate in assembly.coaxial) rules(mate.child).push({
+      relation: mate.id,
+      parent: mate.parent,
+      axes: ["x", "y", "z"].filter(axis -> mate.drives(axis)),
+      orientation: true
+    });
     return new AssemblyView(definition, state.record(), entries);
   }
 }
