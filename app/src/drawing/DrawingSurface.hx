@@ -86,7 +86,7 @@ class DrawingSurface implements Disposable {
   }
 
   public function guide(canvas:Canvas, frame:DrawingFrame, mark:SnapTarget, horizontal:Bool,
-      width:Float, height:Float, color:Color):Void {
+      width:Float, height:Float, color:Color, marker:Bool = true):Void {
     final witness = mark.at + mark.guideOffset;
     final x = frame.x(horizontal ? witness : mark.across);
     final y = frame.y(horizontal ? mark.across : witness);
@@ -99,7 +99,7 @@ class DrawingSurface implements Disposable {
       i += 9;
     }
     canvas.strokeTransient(path.build(), color, 1.5);
-    canvas.drawRectBorder(new Rect(x - 5, y - 5, 10, 10), 2, color);
+    if (marker) canvas.drawRectBorder(new Rect(x - 5, y - 5, 10, 10), 2, color);
   }
 
   /** A horizontal dimension in local coordinates. Rotate the canvas for vertical spans. */

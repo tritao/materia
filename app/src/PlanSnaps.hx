@@ -6,18 +6,25 @@ import bimkit.core.Storey;
 /** Project stationary architectural features onto a single axis at pointer down. */
 class PlanSnaps {
   public static function build(level:Storey, horizontal:Bool, origin:Int, ?exclude:String,
-      ?reference:Storey):DrawingSnap
-    return project(level, horizontal, origin, exclude, reference);
+      ?reference:Storey, ?guides:Array<archkit.PlanGuide>):DrawingSnap
+    return project(level, horizontal, origin, exclude, reference, guides);
 
   // At overview zoom, do not pull an opening more than one grid interval.
   public static function openingRadius(scale:Float):Float return Math.min(8, 100 * scale);
 
   /** Opening offsets are always measured from the host baseline start. */
   public static function opening(level:Storey, host:bimkit.core.Wall, width:Int, ?exclude:String,
-      ?reference:Storey, ?moving:Int):DrawingSnap {
+      ?reference:Storey, ?moving:Int, ?guides:Array<archkit.PlanGuide>):DrawingSnap {
     final origin = host.vertical ? host.y : host.x;
     final cross = host.vertical ? host.x : host.y;
     final result = moving == null ? new DrawingSnap() : build(level, !host.vertical, moving, exclude, reference);
+    if (guides != null) for (line in guides) if (line.vertical != host.vertical) {
+      result.add(line.at, cross, Guide);
+      if (width > 0) {
+        result.add(line.at * 1.0 - width, cross, Guide, width);
+        if (width % 2 == 0) result.add(line.at - width / 2, cross, Guide, width / 2);
+      }
+    }
     // Place either jamb on a usable wall end, rounding half-mm trims inward.
     final first = Math.ceil(Math.max(0, host.startTrim));
     final last = host.length - width - Math.ceil(Math.max(0, host.endTrim));
@@ -50,12 +57,15 @@ class PlanSnaps {
   }
 
   /** Project stationary wall faces, corners, midpoints and jambs for the drawing pen. */
-  public static function creation(level:Storey, horizontal:Bool, ?reference:Storey):DrawingSnap
-    return project(level, horizontal, null, null, reference);
+  public static function creation(level:Storey, horizontal:Bool, ?reference:Storey,
+      ?guides:Array<archkit.PlanGuide>):DrawingSnap
+    return project(level, horizontal, null, null, reference, guides);
 
   static function project(level:Storey, horizontal:Bool, origin:Null<Int>, exclude:Null<String>,
-      reference:Null<Storey>):DrawingSnap {
+      reference:Null<Storey>, guides:Null<Array<archkit.PlanGuide>>):DrawingSnap {
     final result = new DrawingSnap();
+    if (guides != null) for (line in guides) if (line.vertical == horizontal)
+      result.add(line.at, 0, Guide);
     function point(x:Float, y:Float, middle:Bool):Void {
       final at = horizontal ? x : y, across = horizontal ? y : x;
       if ((origin != null && at == origin) || at != Math.fround(at)) return;

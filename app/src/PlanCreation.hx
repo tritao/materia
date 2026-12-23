@@ -89,8 +89,8 @@ class PlanCreation implements Observable {
     risers = dimension(editor.stairRisers);
     headroom = dimension(editor.stairHeadroom);
     depth = dimension(editor.roomDepth);
-    xs = PlanSnaps.creation(frame.level, true, frame.reference);
-    ys = PlanSnaps.creation(frame.level, false, frame.reference);
+    xs = PlanSnaps.creation(frame.level, true, frame.reference, frame.guides);
+    ys = PlanSnaps.creation(frame.level, false, frame.reference, frame.guides);
     length = dimension(editor.wallLength);
     assembly = editor.wallAssembly;
     final anchor = editor.wallStart;
@@ -283,9 +283,11 @@ class PlanCreation implements Observable {
       final snap = editor.camera.snap;
       final target = snap ? archkit.ObjectSnap.pick(level, x, y, frame.view.scale) : null;
       final cx = target?.x ?? coordinate(x,
-        snap ? PlanSnaps.creation(level, true, frame.reference).pick(x, y, frame.view.scale, 0, 6) : null, snap);
+        snap ? PlanSnaps.creation(level, true, frame.reference, frame.guides).pick(x, y, frame.view.scale, 0, 6) : null,
+        snap);
       final cy = target?.y ?? coordinate(y,
-        snap ? PlanSnaps.creation(level, false, frame.reference).pick(y, x, frame.view.scale, 0, 6) : null, snap);
+        snap ? PlanSnaps.creation(level, false, frame.reference, frame.guides).pick(y, x, frame.view.scale, 0,
+        6) : null, snap);
       return Authoring.column(editor.plan, level.id, editor.topStorey(), cx, cy, width, depth);
     }
     if (editor.tool == "Door" || editor.tool == "Window") {

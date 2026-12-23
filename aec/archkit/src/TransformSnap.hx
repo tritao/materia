@@ -54,7 +54,8 @@ class TransformSnap {
     PlanTransform.outlines(level, id -> copy || !ids.contains(id), (_, path) -> collect(path, fixed, true));
   }
 
-  public function pick(dx:Float, dy:Float, scale:Float, snap:Bool, axis:String = ""):TransformOffset {
+  public function pick(dx:Float, dy:Float, scale:Float, snap:Bool, axis:String = "",
+      ?guides:Array<PlanGuide>):TransformOffset {
     if (axis != "") {
       final horizontal = axis == "X";
       final raw = horizontal ? dx : dy;
@@ -68,6 +69,14 @@ class TransformSnap {
         best = distance;
         delta = Math.round(offset);
         guide = q;
+      }
+      if (snap && guides != null) for (p in moving) {
+        final line = PlanGuide.nearest(guides, p.x + dx, p.y + dy, best, horizontal);
+        if (line == null) continue;
+        final amount = line.at - (horizontal ? p.x : p.y);
+        best = Math.abs(amount - raw);
+        delta = Math.round(amount);
+        guide = {x: p.x + (horizontal ? delta : 0), y: p.y + (horizontal ? 0 : delta)};
       }
       return new TransformOffset(horizontal ? delta : 0, horizontal ? 0 : delta,
         horizontal ? guide : null, horizontal ? null : guide, axis + " locked");
@@ -106,6 +115,21 @@ class TransformSnap {
       }
     }
     if (point != null) return point;
+    if (guides != null) for (p in moving) {
+      final x = p.x + dx, y = p.y + dy;
+      final a = PlanGuide.nearest(guides, x, y, bestX, true);
+      final b = PlanGuide.nearest(guides, x, y, bestY, false);
+      if (a != null) {
+        bestX = Math.abs(x - a.at);
+        u = Math.round(a.at - p.x);
+        gx = {x: a.at * 1.0, y: y, middle: false};
+      }
+      if (b != null) {
+        bestY = Math.abs(y - b.at);
+        v = Math.round(b.at - p.y);
+        gy = {x: x, y: b.at * 1.0, middle: false};
+      }
+    }
     // A diagonal must capture both axes at once to remain exactly on its line.
     for (p in moving) for (edge in slopes) {
       final x = p.x + dx, y = p.y + dy;

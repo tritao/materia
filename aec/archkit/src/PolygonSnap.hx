@@ -73,7 +73,7 @@ struct PolygonSnap {
   }
 
   public static function pick(level:Storey, x:Float, y:Float, scale:Float, step:Int,
-      ?draft:Array<{x:Int, y:Int}>, ?moving:Corner):PolygonSnap {
+      ?draft:Array<{x:Int, y:Int}>, ?moving:Corner, ?guides:Array<PlanGuide>):PolygonSnap {
     final radius = 8 / scale;
     if (draft != null && draft.length >= 3 && Math.abs(x - draft[0].x) <= radius && Math.abs(y - draft[0].y) <= radius)
       return new PolygonSnap(draft[0].x, draft[0].y, "Close outline", null, null, true);
@@ -101,6 +101,18 @@ struct PolygonSnap {
     }
     for (room in level.polygons) for (p in room.corners) align(p.x, p.y);
     if (draft != null) for (p in draft) align(p.x, p.y);
+    if (guides != null) {
+      final a = PlanGuide.nearest(guides, x, y, radius, true);
+      final b = PlanGuide.nearest(guides, x, y, radius, false);
+      if (a != null && (gx == null || Math.abs(a.at - x) <= Math.abs(u - x))) {
+        u = a.at;
+        gx = y;
+      }
+      if (b != null && (gy == null || Math.abs(b.at - y) <= Math.abs(v - y))) {
+        v = b.at;
+        gy = x;
+      }
+    }
     return new PolygonSnap(u, v, gx != null || gy != null ? "Align" : "Grid", gx, gy);
   }
 }

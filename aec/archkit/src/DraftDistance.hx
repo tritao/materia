@@ -35,18 +35,19 @@ class DraftDistance {
     return value == "" ? -1 : mm;
   }
 
+  public static function signed(text:String):Null<Int> {
+    final negative = text.startsWith("-");
+    final mm = magnitude(negative || text.startsWith("+") ? text.substr(1) : text);
+    if (mm < 0) return null;
+    return negative ? -mm : mm;
+  }
+
   /** Signed plan offsets. Each component has its own optional unit. */
   public static function pair(text:String):Null<{x:Int, y:Int}> {
     final parts = text.split(",");
     if (parts.length != 2) return null;
-    final values:Array<Int> = [];
-    for (part in parts) {
-      final negative = part.startsWith("-");
-      final mm = magnitude(negative ? part.substr(1) : part);
-      if (mm < 0) return null;
-      values.push(negative ? -mm : mm);
-    }
-    return {x: values[0], y: values[1]};
+    final x = signed(parts[0]), y = signed(parts[1]);
+    return x == null || y == null ? null : {x: x, y: y};
   }
 
   public static function project(dx:Float, dy:Float, mm:Int):Null<{x:Int, y:Int}> {

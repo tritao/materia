@@ -81,6 +81,26 @@ Hold Shift to keep the current axis as you aim. Type the length and press
 Enter to place the wall and continue from its endpoint. The typed length
 overrides the toolbar length for that segment.
 
+### Construction guides
+
+Choose **Modify → Guides** and select **Vertical** for a fixed X coordinate
+or **Horizontal** for a fixed Y coordinate. Hover to preview the dashed
+line and its coordinate, then click to place it. With **Snap** on, the
+reference point follows nearby wall geometry, existing guides or the grid.
+
+Leave **Offset** blank to place the guide at the reference. For example,
+to mark a line 1.2 m west of a wall, choose **Vertical**, enter `-1.2m`
+and click the wall centreline. Positive offsets go east or north.
+The offset stays active for repeated placements.
+
+Choose **Done** to keep drawing. With **Snap** enabled, guides help position
+walls, rooms, polygon corners, columns, opening centres and jambs, and
+transformed selections. Switching Snap off keeps the guides visible.
+Choose **Remove** inside Guides and click a line to erase it, or use
+**Clear floor** to remove all guides on the current storey. Guides belong
+to the current document session. They disappear when the document closes
+and are excluded from HXD and exports.
+
 ### Selection and snapping
 
 With **Snap** on, hover near a wall baseline while drawing a wall or room

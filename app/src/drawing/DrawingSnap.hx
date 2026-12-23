@@ -6,6 +6,7 @@ enum SnapKind {
   Centre;
   Face;
   Alignment;
+  Guide;
   Grid;
 }
 
@@ -23,6 +24,7 @@ struct SnapTarget {
     case Centre: "Centreline";
     case Face: "Face";
     case Alignment: "Align";
+    case Guide: "Guide";
     case Grid: "Grid";
   };
 }
@@ -41,6 +43,7 @@ class DrawingSnap {
     case Centre: 2;
     case Face: 3;
     case Alignment: 4;
+    case Guide: 4;
     case Grid: 5;
   };
 
@@ -63,7 +66,7 @@ class DrawingSnap {
       final d = dx * dx;
       if (d > limit || (d == limit && best != null && !earlier(item, best))) continue;
       limit = d;
-      best = item;
+      best = item.kind == Guide ? new SnapTarget(item.at, across, Guide, item.guideOffset) : item;
     }
     if (best != null || grid <= 0) return best;
     final mark = DrawingCamera.quantize(at, grid);

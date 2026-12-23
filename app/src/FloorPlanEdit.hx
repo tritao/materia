@@ -19,6 +19,7 @@ import std.Observable;
 /** Fixed for a whole gesture so a changed footprint cannot move the pointer's origin. */
 class PlanFrame {
   public final view:DrawingFrame;
+  public final guides:Array<archkit.PlanGuide>;
   public final width:Float;
   public final height:Float;
   public final level:Storey;
@@ -29,7 +30,9 @@ class PlanFrame {
   public final south:Float;
 
   public function new(level:Storey, width:Float, height:Float, ?camera:DrawingCamera, ?basis:Storey, ?reference:Storey,
-      ?columns:Array<bimkit.core.Column>, ?site:terrainkit.Terrain, placing:Bool = false) {
+      ?columns:Array<bimkit.core.Column>, ?site:terrainkit.Terrain, placing:Bool = false,
+      ?guides:Array<archkit.PlanGuide>) {
+    this.guides = guides ?? [];
     this.reference = reference;
     this.width = width;
     this.height = height;
@@ -231,8 +234,9 @@ class FloorPlanEdit implements Observable {
     snaps = step <= 1 ? null : switch feature {
       case PolygonCorner(_): null;
       case Aperture(wall, cut, finish):
-        PlanSnaps.opening(frame.level, wall, finish == null ? cut.width : 0, cut.id, frame.reference, origin);
-      default: PlanSnaps.build(frame.level, horizontal, origin, exclude, frame.reference);
+        PlanSnaps.opening(frame.level, wall, finish == null ? cut.width : 0, cut.id, frame.reference, origin,
+          frame.guides);
+      default: PlanSnaps.build(frame.level, horizontal, origin, exclude, frame.reference, frame.guides);
     };
     preview = base;
   }
@@ -243,7 +247,7 @@ class FloorPlanEdit implements Observable {
         final dx = x - start, dy = startY - y;
         // A click without movement must never pull a point onto nearby geometry.
         final pick = dx * dx + dy * dy < 1 ? null : archkit.PolygonSnap.pick(frame.level,
-          p.x + dx / frame.view.scale, p.y + dy / frame.view.scale, frame.view.scale, step, null, p);
+          p.x + dx / frame.view.scale, p.y + dy / frame.view.scale, frame.view.scale, step, null, p, frame.guides);
         polygonTarget = pick;
         final px = pick == null ? p.x : pick.x;
         final py = pick == null ? p.y : pick.y;

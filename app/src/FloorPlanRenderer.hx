@@ -87,6 +87,8 @@ typedef PlanPresentation = {
   objectTarget:Null<archkit.ObjectSnap>,
   transform:Null<archkit.PlanTransform>,
   wallTools:WallTools,
+  guideTarget:Null<archkit.PlanGuide>,
+  removingGuide:Bool,
   selectionBox:Null<archkit.TransformBox>,
   transformSnap:Null<archkit.TransformSnap.TransformOffset>,
   wallStart:Null<{x:Int, y:Int}>,
@@ -110,6 +112,14 @@ class FloorPlanRenderer {
     this.fonts = fonts;
     this.t = t;
     this.view = view;
+  }
+
+  function drawGuide(line:archkit.PlanGuide, color:Color):Void {
+    final frame = view.frame;
+    final pos = line.vertical ? frame.x(line.at) : frame.y(line.at);
+    if (pos < 0 || pos > (line.vertical ? frame.width : frame.height)) return;
+    surface.guide(canvas, frame.view, new app.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
+      line.vertical, frame.width, frame.height, color, false);
   }
 
   function snapMarker(x:Float, y:Float, label:String, ink:Color):Void {
@@ -1208,6 +1218,8 @@ class FloorPlanRenderer {
         case "Promote": "Enter a name and click inside an enclosure";
         case "Bearing": view.floorIndex != 0
           ? "Choose the lowest storey" : "Click a wall span between junctions  ·  Esc to finish";
+        case "Guides": view.removingGuide
+          ? "Click a guide to remove it" : "Click to place  ·  Positive offsets go east or north";
         case "Walls": view.wallTools.hint();
         case "Transform": "Shift-drag to select · Drag to offset · R rotates · Enter applies · Esc cancels";
         case "Polygon": level.polygons.length > 0 ? "Snap to walls or corners · Enter to close · Backspace to undo"
@@ -1259,7 +1271,8 @@ class FloorPlanRenderer {
         final gx = creation.guideX, gy = creation.guideY;
         if (gx != null) surface.guide(canvas, frame.view, gx, true, width, height - 30, t.success);
         if (gy != null) surface.guide(canvas, frame.view, gy, false, width, height - 30, t.success);
-        if (gx != null || gy != null) caption = (gx?.kind == Midpoint || gy?.kind == Midpoint ? "Midpoint" : "Align")
+        if (gx != null || gy != null) caption = (gx?.kind == Guide || gy?.kind == Guide ? "Guide" : gx?.kind == Midpoint
+          || gy?.kind == Midpoint ? "Midpoint" : "Align")
           + "  ·  " + caption;
       }
       if (view.message != "") {
@@ -1406,6 +1419,13 @@ class FloorPlanRenderer {
       canvas.fillRect(rect, Color.rgba(color.red, color.green, color.blue, 0.10));
       canvas.drawRectBorder(rect, 1.5, color);
       caption = (box.crossing ? "Crossing" : "Window") + " · " + transform.ids.length + " selected";
+    }
+    final lineColor = Color.rgba(t.accent.red, t.accent.green, t.accent.blue, 0.55);
+    for (line in frame.guides) drawGuide(line, lineColor);
+    final candidate = view.guideTarget;
+    if (candidate != null) {
+      drawGuide(candidate, view.removingGuide ? t.danger : t.success);
+      if (view.message == "") caption = (candidate.vertical ? "X " : "Y ") + candidate.at + " mm  ·  " + caption;
     }
     final stroke = view.creation;
     if (stroke != null && stroke.tool == "Wall") {

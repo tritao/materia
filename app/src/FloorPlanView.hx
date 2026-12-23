@@ -300,7 +300,11 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       final frame = new PlanFrame(level, bounds.width, bounds.height - 30, camera, editor.basis,
         editor.referenceFloor(), editor.plan.building.columns,
         editor.tool == "Terrain" || editor.tool == "Place" ? editor.plan.building.terrain : null,
-        editor.tool == "Place");
+        editor.tool == "Place", editor.guides.onFloor(level.id));
+      if (editor.tool == "Guides") {
+        if (y < frame.height) editor.reportPreviewError(editor.guides.click(frame, x, y, camera.snap));
+        return;
+      }
       if (editor.tool == "Walls") {
         editor.wallTools.point(editor, frame, x, y, true);
         return;
@@ -379,7 +383,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         }
         final points = editor.polygonDraft;
         final pick = archkit.PolygonSnap.pick(level, frame.view.worldX(x), frame.view.worldY(y),
-          frame.view.scale, camera.snap ? 100 : 1, points);
+          frame.view.scale, camera.snap ? 100 : 1, points, null, frame.guides);
         final u = pick.x, v = pick.y;
         if (pick.close)
           editor.closePolygon();
@@ -693,7 +697,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         v.update(axis == "Y" ? 0 : dx / group.scale, axis == "X" ? 0 : dy / group.scale,
           axis != "" || event.modifiers.contains(UiModifier.Shift));
         final pick = group.targets.pick(v.x, v.y, group.scale, camera.snap && !event.modifiers.contains(UiModifier.Alt),
-          v.axis);
+          v.axis, editor.guides.onFloor(editor.plan.levels[editor.floorIndex].id));
         group.selection.drag(v, pick);
         state.groupSnap = pick;
         return;
@@ -737,7 +741,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           editor.wallTools.point(editor, frame, pos.x - bounds.x, pos.y - bounds.y, false);
           return;
         }
-        if (editor.tool == "Polygon" || (editor.tool == "Wall" && editor.wallStart == null)
+        if (editor.tool == "Guides" || editor.tool == "Polygon" || (editor.tool == "Wall" && editor.wallStart == null)
           || editor.tool == "Room" || editor.tool == "Column") {
           final point = bounds.viewportToLayout(event.x, event.y);
           state.draftPointer = point.y - bounds.y < bounds.height - 30 ? {
@@ -750,7 +754,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           final point = bounds.viewportToLayout(event.x, event.y);
           final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
             camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
-            editor.tool == "Terrain" ? editor.plan.building.terrain : null);
+            null, false, editor.guides.onFloor(editor.plan.levels[editor.floorIndex].id));
           final entry = state.dimension;
           if (entry != null && entry.current(editor, null)) return;
           final last = state.currentPlacement(editor);
@@ -780,7 +784,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           final point = bounds.viewportToLayout(event.x, event.y);
           final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
             camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
-            editor.tool == "Terrain" ? editor.plan.building.terrain : null);
+            null, false, editor.guides.onFloor(editor.plan.levels[editor.floorIndex].id));
           final hover = state.hover;
           final stroke = hover != null && hover.matchesWall(editor, frame)
             ? hover : new PlanCreation(editor, frame, point.x - bounds.x, point.y - bounds.y);
@@ -1023,7 +1027,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     final frame = drag == null ? new PlanFrame(level, width, height - 30, editor.camera, editor.basis,
       editor.referenceFloor(), editor.plan.building.columns,
       editor.tool == "Terrain" || editor.tool == "Place" ? editor.plan.building.terrain : null,
-      editor.tool == "Place") : drag.frame;
+      editor.tool == "Place", editor.guides.onFloor(level.id)) : drag.frame;
     final active = editor.tool != "Select" ? null : drag == null
       ? selected(level) : level.spaces.find(s -> s.id == drag.roomId);
     final hover = state.hover;
@@ -1031,7 +1035,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     final pointer = state.draftPointer;
     final polygonTarget = pointer != null && editor.tool == "Polygon" && level.spaces.length + level.walls.length == 0
       ? archkit.PolygonSnap.pick(level, frame.view.worldX(pointer.x), frame.view.worldY(pointer.y),
-      frame.view.scale, editor.camera.snap ? 100 : 1, editor.polygonDraft) : null;
+      frame.view.scale, editor.camera.snap ? 100 : 1, editor.polygonDraft, null, frame.guides) : null;
     final objectTarget = pointer != null && editor.camera.snap && creation == null
       && (editor.tool == "Room" || editor.tool == "Column" || (editor.tool == "Wall" && editor.wallStart == null))
       ? archkit.ObjectSnap.pick(level, frame.view.worldX(pointer.x), frame.view.worldY(pointer.y),
@@ -1041,6 +1045,9 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     final renderer = new FloorPlanRenderer(surface, canvas, fonts, t, {
       plan: plan, level: level, frame: frame, active: active, drag: drag, entry: entry,
       wallTools: editor.wallTools,
+      guideTarget: editor.tool == "Guides"
+        && pointer != null ? editor.guides.target(frame, pointer.x, pointer.y, editor.camera.snap) : null,
+      removingGuide: editor.guides.mode == "Remove",
       selectionBox: box,
       transformSnap: editor.groupEdit.typedPreview()
         ?? (state.groupDrag?.selection == editor.groupEdit ? state.groupSnap : null),
