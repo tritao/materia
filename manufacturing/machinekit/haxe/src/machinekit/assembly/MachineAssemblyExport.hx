@@ -52,10 +52,8 @@ class MachineAssemblyExport {
           || !Math.isFinite(centre.z)) throw "Assembly BOM mass and centre must be finite and positive";
       case Unknown:
     }
-    switch mass {
-      case Attached(_, instanceId, _):
-        assembly.requireMember(instanceId);
-      case _:
+    if (mass is Attached(_, instanceId, _)) {
+      assembly.requireMember(instanceId);
     }
     assembly.inventory.items.push({item: item, quantity: quantity, mass: mass});
     assembly.changed();
@@ -91,9 +89,8 @@ class MachineAssemblyExport {
       if (member != null) {
         var included = machinekit.component.IncludedInPurchase.of(member.component);
         var item = member.component.bom;
-        if (item.typeId == null && member.component.drawingNumber == null) switch item.procurement {
-          case Make(_): throw 'Made component at "$path" requires a drawing number';
-          default:
+        if (item.typeId == null && member.component.drawingNumber == null) if (item.procurement is Make(_)) {
+          throw 'Made component at "$path" requires a drawing number';
         }
         node.lines.push(BomDocument.occurrence(item, Member, path, 1,
           included == null ? null : included.ownerPartNumber));

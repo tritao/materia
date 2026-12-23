@@ -304,8 +304,8 @@ class InsertStageTests {
     near(rawStockHoles[0].frame.z - rawStockHoles[0].depth,
       first.frame.z - first.depth,
       "extending drilling through stock preserves the finished blind bottom");
-    near(rawStockHoles[0].frame.z - (cast rawStockHoles[0].threadDepth:Float),
-      first.frame.z - (cast first.threadDepth:Float),
+    near(rawStockHoles[0].frame.z - materia.casting.InsertHole.InsertHoleCodec.threadDepth(rawStockHoles[0]),
+      first.frame.z - materia.casting.InsertHole.InsertHoleCodec.threadDepth(first),
       "extending tapping through stock preserves usable service thread");
     var stockInput:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
       id: input.id,
@@ -322,11 +322,10 @@ class InsertStageTests {
       finish: input.finish
     };
     var rawSchedule = false;
-    for (entity in machinekit.tooling.InsertDrawing.review(stockInput).drawing.entities()) switch entity {
-      case Label(_, _, _, text):
-        if (text.indexOf("pre PRE-CAST machining entry XYZ=-12,0,21 / drill depth=" + rawStockHoles[0].depth)
-          == 0) rawSchedule = true;
-      default:
+    for (entity in machinekit.tooling.InsertDrawing.review(stockInput).drawing.entities()) if (entity is Label(_, _, _,
+      text)) {
+      if (text.indexOf("pre PRE-CAST machining entry XYZ=-12,0,21 / drill depth=" + rawStockHoles[0].depth)
+        == 0) rawSchedule = true;
     }
     check(rawSchedule,
       "raw manufacturing drawing gives the extended machining entry and depth, not only service dimensions");

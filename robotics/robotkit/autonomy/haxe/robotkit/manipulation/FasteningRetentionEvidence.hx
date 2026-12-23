@@ -32,10 +32,12 @@ class FasteningRetentionEvidence {
   public final toolId:String;
   public final minimumClearanceM:Float;
   final samples:Array<FasteningRetentionAcquisition> = [];
-  public var phase(get, never):FasteningPhase;
-  function get_phase():FasteningPhase return monitor.phase;
-  public var failure(get, never):Null<String>;
-  function get_failure():Null<String> return monitor.failure;
+  public var phase:FasteningPhase {
+    get return monitor.phase;
+  }
+  public var failure:Null<String> {
+    get return monitor.failure;
+  }
 
   public function new(accepted:FasteningEvidence, toolId:String, minimumClearanceM:Float) {
     if (accepted == null || accepted.phase != Complete) throw "Withdrawal retention needs accepted drive-stop evidence";

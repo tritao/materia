@@ -16,10 +16,8 @@ class FoundationToolingAdapter {
     var expected:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
     for (row in foundation.insertLocations()) {
       var spec = row.part.insertSpec();
-      switch spec.anchorage {
-        case Bolted(_, _):
-          expected.push({owner: row.id, pose: row.pose, spec: spec});
-        default:
+      if (spec.anchorage is Bolted(_, _)) {
+        expected.push({owner: row.id, pose: row.pose, spec: spec});
       }
     }
     if (ToolingCodec.canonical(materia.casting.InsertAnchorage.EmbeddedAnchors.records(expected))
@@ -60,10 +58,10 @@ class FoundationToolingAdapter {
       anchorage: source.anchorage,
       interfaces: source.interfaces,
       pose: row.pose,
-      role: (cast row.part.parameterToken("role"): materia.casting.InsertSpec.InsertRole),
+      role: materia.casting.InsertSpec.InsertRoles.read(row.part.parameterToken("role")),
       label: row.part.parameterToken("label"),
       positionTolerance: row.part.parameterNumber("positionTolerance"),
-      finish: (cast row.part.parameterToken("finish"): materia.casting.InsertSpec.InsertFinish)
+      finish: materia.casting.InsertSpec.InsertFinishes.read(row.part.parameterToken("finish"))
     };
   }
 }

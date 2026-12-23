@@ -16,7 +16,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
   public final spec:GantrySpec;
   public final drawingNamespace:String;
   public final axes:Array<AxisSpec>;
-  public var flangeZero(default, null):AssemblyFrame = AssemblyFrames.identity();
+  public private(set) var flangeZero:AssemblyFrame = AssemblyFrames.identity();
   public final railMargin:Float;
   public final head:Null<RotaryHead>;
   var headMountZero:Null<AssemblyFrame> = null;

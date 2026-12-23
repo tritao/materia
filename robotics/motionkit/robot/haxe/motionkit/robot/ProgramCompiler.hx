@@ -328,7 +328,7 @@ class ProgramCompiler {
     if ((solver is RuledKinematics)) return new RuledJointPathPlanner(cast(solver, RuledKinematics));
     if ((solver is AxisKinematics)) return new AxisJointPathPlanner(cast(solver, AxisKinematics));
     if ((solver is EaikKinematics))
-      return StructuredJointPathPlanner.forGroup((cast solver:EaikKinematics).manipulator);
+      return StructuredJointPathPlanner.forGroup(solver.manipulator);
     if ((solver is ManipulatorKinematics)) {
       var adapter = cast(solver, ManipulatorKinematics);
       // A seven-joint arm keeps its swivel resolver until the ladder has a

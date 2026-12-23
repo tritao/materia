@@ -153,10 +153,12 @@ class ExpandingMandrel extends MachineComponent {
   }
   override public function componentType():Null<ComponentType> return recipeType();
   /** Oil pressure inside the sleeve, Pa. */
-  public var oilPressure(get, never):Float;
-  function get_oilPressure():Float return parameterNumber("oilPressure");
-  public var eccentricity(get, never):Float;
-  function get_eccentricity():Float return parameterNumber("eccentricity");
+  public var oilPressure:Float {
+    get return parameterNumber("oilPressure");
+  }
+  public var eccentricity:Float {
+    get return parameterNumber("eccentricity");
+  }
   /** Pressure must start at or below the cup's open edge `rimStart` (work height) and cover the band plus `pressedMargin`. */
   public function pressesBand(rimStart:Float, band:Float):Bool {
     var start = parameterNumber("sleeveStart");

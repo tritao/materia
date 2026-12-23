@@ -80,17 +80,17 @@ class DocumentHxd implements std.Disposable {
     this.lastEditWasIncremental = lastEditWasIncremental;
   }
 
-  public var binding(get, never):Binding<HxdPart>;
+  public var binding:Binding<HxdPart> {
+    get return hxd.binding;
+  }
 
-  function get_binding():Binding<HxdPart> return hxd.binding;
+  public var source:String {
+    get return hxd.source;
+  }
 
-  public var source(get, never):String;
-
-  function get_source():String return hxd.source;
-
-  public var part(get, never):HxdPart;
-
-  function get_part():HxdPart return hxd.value;
+  public var part:HxdPart {
+    get return hxd.value;
+  }
 
   /** Primary evaluated OCCT solid/shape output of the parametric document. */
   @:borrowed public function result():Shape return document.result();

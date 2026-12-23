@@ -21,7 +21,7 @@ import spatialkit.Pose2;
 class FrameAwarePerception implements Perception {
   public final source:Perception;
   public final localization:Localization;
-  public var frames(default, null):FrameTree2;
+  public private(set) var frames:FrameTree2;
   /** Reads the sensor frames before `source` does, with each one's sensor placed in the reference frame. */
   public final scanFilter:Null<ScanFilter>;
   /** Reports, with each observation, the free space the LiDAR scans show (in the reference frame). */

@@ -96,15 +96,13 @@ class CastInsert extends MachineComponent {
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("origin")),
       body,
       holes);
-    switch origin {
-      case Fabricated(manufacturing):
-        if (manufacturing.material.grade
-          != v.token("stockMaterial")) throw "Insert manufacturing grade differs from source stock";
-        materia.casting.InsertManufacturing.InsertManufacturingCodec.references(manufacturing,
-          holes,
-          materia.casting.InterfaceRequirement.InterfaceRequirements
-          .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
-      case Catalogue(_):
+    if (origin is Fabricated(manufacturing)) {
+      if (manufacturing.material.grade
+        != v.token("stockMaterial")) throw "Insert manufacturing grade differs from source stock";
+      materia.casting.InsertManufacturing.InsertManufacturingCodec.references(manufacturing,
+        holes,
+        materia.casting.InterfaceRequirement.InterfaceRequirements
+        .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
     }
     v.setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));
@@ -121,7 +119,7 @@ class CastInsert extends MachineComponent {
       materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(anchorage)));
     if (v.number("positionTolerance") <= 0) throw "Insert tolerance must be positive";
     if (v.token("label").trim().length == 0) throw "Insert needs a label";
-    var materialId = stockMaterialId((cast v.token("stockMaterial"):materia.casting.InsertMaterial));
+    var materialId = stockMaterialId(materia.casting.InsertMaterial.InsertMaterials.read(v.token("stockMaterial")));
     if (v.get("material") != null && materia.project.MaterialLibrary.fromSpec(v.token("material"))
       != materialId) throw "Cast insert material differs from its declared stock grade";
     super("CAST-IN-INSERT",

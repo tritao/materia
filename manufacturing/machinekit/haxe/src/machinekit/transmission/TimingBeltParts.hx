@@ -4,10 +4,10 @@ import std.bytes.Bytes;
 
 /** Where a part of a belt is: turned about the belt frame's Z axis, then moved in its plane, in display units. */
 class BeltPlacement {
-  public var x(default, null):Float = 0.0;
-  public var y(default, null):Float = 0.0;
-  public var cos(default, null):Float = 1.0;
-  public var sin(default, null):Float = 0.0;
+  public private(set) var x:Float = 0.0;
+  public private(set) var y:Float = 0.0;
+  public private(set) var cos:Float = 1.0;
+  public private(set) var sin:Float = 0.0;
 
   public function new() {}
 

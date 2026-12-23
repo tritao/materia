@@ -97,14 +97,14 @@ class ScrewEntryController {
   public final entryDepth:Float;
   public final depthTolerance:Float;
   final admittance:CartesianAdmittance;
-  public var phase(default, null):ScrewEntryPhase = Approach;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var phase:ScrewEntryPhase = Approach;
+  public private(set) var failure:Null<String> = null;
   /** Depth at which the current or last search touched its surface. */
-  public var contactDepth(default, null):Null<Float> = null;
+  public private(set) var contactDepth:Null<Float> = null;
   /** Measured compression along the advance axis at the last step. */
-  public var compressionN(default, null):Float = 0.0;
+  public private(set) var compressionN:Float = 0.0;
   /** Surfaces searched so far: the flange face and the tapped plate are two. */
-  public var searches(default, null):Int = 0;
+  public private(set) var searches:Int = 0;
   var targetU = 0.0;
   var targetV = 0.0;
   var theta = 0.0;

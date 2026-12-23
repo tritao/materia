@@ -385,14 +385,12 @@ class CoreXyPrinterChecks {
         case TimingBelt(_, _), BeltIdler(_, _):
           near(Math.abs(coupling.ratio), 1 / radius, '${coupling.id} turns one pitch radius per radian', 1e-12);
           // The belts state their damping, and it rides on the coupling a belt's stiffness does (a carriage rings on it).
-          switch drive.source {
-            case TimingBelt(_, _):
-              if (coupling.dampingRatio == null) throw '${coupling.id} carries no damping ratio from its belt';
-              near(coupling.dampingRatio,
-                CoreXyPrinter.SHAPER_DAMPING,
-                '${coupling.id} carries its belt\'s damping ratio',
-                1e-12);
-            default:
+          if (drive.source is TimingBelt(_, _)) {
+            if (coupling.dampingRatio == null) throw '${coupling.id} carries no damping ratio from its belt';
+            near(coupling.dampingRatio,
+              CoreXyPrinter.SHAPER_DAMPING,
+              '${coupling.id} carries its belt\'s damping ratio',
+              1e-12);
           }
         case LeadScrew(_, _):
           near(Math.abs(coupling.ratio),

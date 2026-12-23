@@ -21,7 +21,12 @@ class SheetMaterial {
   /** Tooling and calibration that set air-bend radii; null when radii are authored. */
   public final process:Null<ProcessBendRule>;
   final mechanicalData:Null<SheetMechanical>;
-  public var mechanical(get, never):Null<MaterialMechanical>;
+  public var mechanical:Null<MaterialMechanical> {
+    get {
+      var data = mechanicalData;
+      return data == null ? null : {uts: data.uts, yield: data.yield, youngs: data.youngs};
+    }
+  }
   public final defaultRadiusRatio:Null<Float>;
   public final minRadiusRatio:Null<Float>;
   /** Undirected rolling axis in the root wall frame, radians modulo pi. */
@@ -91,10 +96,6 @@ class SheetMaterial {
     }
   }
   /** Strength data is plain wire data; return a copy so callers cannot alter authored stock. */
-  function get_mechanical():Null<MaterialMechanical> {
-    var data = mechanicalData;
-    return data == null ? null : {uts: data.uts, yield: data.yield, youngs: data.youngs};
-  }
   /** The same stock bent by `process` (null: radii authored again). */
   public function withProcess(process:Null<ProcessBendRule>):SheetMaterial {
     return new SheetMaterial(id, thickness, kFactors, process, mechanical, defaultRadiusRatio, minRadiusRatio,

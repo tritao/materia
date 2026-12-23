@@ -6,9 +6,9 @@ import archkit.ServiceLayout.ServiceSegment;
     segment once regardless of downstream device count. No conductor sizing. */
 class ServiceReview {
   public final circuitMetres:Map<String, Float> = [];
-  public var longest(default, null) = 0.0;
-  public var shared(default, null) = 0.0;
-  public var peak(default, null) = 0;
+  public private(set) var longest = 0.0;
+  public private(set) var shared = 0.0;
+  public private(set) var peak = 0;
   final groups:Map<String, Array<String>> = [];
   final segments:Array<ServiceSegment>;
 

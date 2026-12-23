@@ -30,8 +30,8 @@ class AssemblyKit {
   public final stockHold:Bool;
   public function status():String return stockHold ? "HOLD_STOCK / " + dispatch : dispatch;
   public final pieces:Array<ProductionPiece> = [];
-  public var kg(default, null) = 0.0;
-  public var span(default, null) = 0.0;
+  public private(set) var kg = 0.0;
+  public private(set) var span = 0.0;
 
   public function new(id:String, panel:String, dispatch:String, handling:String, stockHold:Bool) {
     this.id = id;
@@ -79,7 +79,7 @@ class AssemblyPlan {
   public final frame:ResolvedFraming;
   public final limits:KitLimits;
   public final label:String;
-  public var special(default, null) = 0;
+  public private(set) var special = 0;
   final stockHolds:Map<String, Bool> = [];
 
   public function new(frame:ResolvedFraming, limits:KitLimits, delivery:ProductionLimits) {

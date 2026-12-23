@@ -285,13 +285,18 @@ class TendingReach {
       if (previous.cls == ARM_CLASS && previous.riser == RISER_HEIGHT_MM) preferred = previous.armPlacement;
     }
     var result = study(inputs.cell, production, preferred, search ? null : previous, inputs, true);
-    var source = TendingReachLayout.certificateSource(result, fingerprint);
+    var modules = TendingReachLayout.certificateSources(result, fingerprint);
     var path = certificatePath();
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--certificate-output=")) {
       path = argument.substr("--certificate-output=".length);
       if (path.length == 0) throw "--certificate-output needs a file path";
     }
-    std.fs.Files.writeText(path, source).unwrap();
+    // The certificate's parts go beside it.
+    var parent = std.fs.Path.of(path).parent(), directory = parent == null ? "" : parent.toString() + "/";
+    for (module in modules) {
+      var target = module.module == "TendingReachCertificate" ? path : directory + module.module + ".hx";
+      std.fs.Files.writeText(target, module.source).unwrap();
+    }
     trace('Stored the tending reach layout in $path ($fingerprint)');
   }
 

@@ -398,18 +398,16 @@ class CastingMoldFormers {
       var replication = InterfaceQualification.replicationRequirement(source, seat);
       if (replication != null) result.validation.push(replication);
     }
-    for (insert in d.input.inserts) switch insert.origin {
-      case Fabricated(manufacturing):
-        for (report in InsertManufacturingPlan.mountingHoleReports(manufacturing)) if (report.status
-          == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) {
-          var rule = InsertManufacturingPlan.mountingRule(insert.id, report.holeId);
-          var finding = result.validation.filter(check -> check.rule == rule)[0];
-          CastingMoldSupport.requestDecision(result,
-            "hole-route-" + insert.id + "-" + report.holeId,
-            DesignChangeKind.MountingHoleRoute,
-            finding);
-        }
-      case Catalogue(_):
+    for (insert in d.input.inserts) if (insert.origin is Fabricated(manufacturing)) {
+      for (report in InsertManufacturingPlan.mountingHoleReports(manufacturing)) if (report.status
+        == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) {
+        var rule = InsertManufacturingPlan.mountingRule(insert.id, report.holeId);
+        var finding = result.validation.filter(check -> check.rule == rule)[0];
+        CastingMoldSupport.requestDecision(result,
+          "hole-route-" + insert.id + "-" + report.holeId,
+          DesignChangeKind.MountingHoleRoute,
+          finding);
+      }
     }
     var missingJoint = FoundationJointQualification.missingSource(d.input);
     if (missingJoint != null) CastingMoldSupport.requestDecision(result,

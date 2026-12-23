@@ -20,7 +20,7 @@ class ScanSurface implements Skill {
   public final scan:Void->PointCloud;
   public final dwellUpdates:Int;
   /** The captured cloud once this skill succeeds; null until then. */
-  public var cloud(default, null):Null<PointCloud> = null;
+  public private(set) var cloud:Null<PointCloud> = null;
 
   final lifecycle:SkillLifecycle = new SkillLifecycle();
   var remaining:Int = 0;

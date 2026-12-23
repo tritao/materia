@@ -27,8 +27,12 @@ private struct HeldMarginBase {
  */
 class CollisionDescription {
   /** Air and process margins belong to the same description as its pair rules. */
-  public var margins(get, never):CollisionMargins;
-  public var contactMargins(get, never):CollisionMargins;
+  public var margins:CollisionMargins {
+    get return marginTable(false);
+  }
+  public var contactMargins:CollisionMargins {
+    get return marginTable(true);
+  }
   public final defaultMargin:Float;
   var groups:Int = 1;
   final pairMargins:Map<String, DescriptionPairMargin> = new Map();
@@ -320,9 +324,6 @@ class CollisionDescription {
     else airTable = result;
     return result;
   }
-
-  function get_margins():CollisionMargins return marginTable(false);
-  function get_contactMargins():CollisionMargins return marginTable(true);
 
   /** Declares an articulation: its bodies, posed at the named reference configuration. */
   public function addArticulation(name:String, bodies:Array<Int>, reference:String):Int {

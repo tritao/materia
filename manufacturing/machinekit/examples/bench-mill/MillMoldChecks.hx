@@ -45,12 +45,10 @@ class MillMoldChecks {
     var support = materia.tooling.casting.CastingBoxSupport.check(p.document.input, "process.junction.box-geometry");
     if (support.filter(item -> item.status
       == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length > 0) {
-      for (insert in p.document.input.inserts) switch insert.anchorage {
-        case Bolted(_, _):
-          check(support.filter(item -> item.affectedIds.indexOf(insert.id) >= 0
-            && item.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
-            "box-only junction check reports the exact anchor owner: " + insert.id);
-        default:
+      for (insert in p.document.input.inserts) if (insert.anchorage is Bolted(_, _)) {
+        check(support.filter(item -> item.affectedIds.indexOf(insert.id) >= 0
+          && item.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
+          "box-only junction check reports the exact anchor owner: " + insert.id);
       }
       return;
     }

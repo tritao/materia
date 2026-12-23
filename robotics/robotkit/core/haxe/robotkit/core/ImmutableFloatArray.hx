@@ -6,7 +6,9 @@ package robotkit.core;
 class ImmutableFloatArray {
   final values:Array<Float>;
 
-  public var length(get, never):Int;
+  public var length:Int {
+    inline get return values.length;
+  }
 
   public function new(source:Null<Array<Float>>, copy:Bool = true) {
     values = source == null ? [] : (copy ? source.copy() : source);
@@ -30,7 +32,6 @@ class ImmutableFloatArray {
     return new ImmutableFloatArray(owned, false);
   }
 
-  inline function get_length():Int return values.length;
 
   @:arrayAccess public inline function get(index:Int):Float return values[index];
 

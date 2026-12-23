@@ -25,7 +25,7 @@ class FluidManifold extends MachineComponent {
       true);
     this.kind = kind;
     this.outlets = outlets;
-    if ((cast FluidManifold:Class<FluidManifold>).isExactInstance(this))
+    if (isExactly(FluidManifold))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     var iface:PortInterface = kind == Hydraulic ? Thread("G1/2") : PushIn(6);
@@ -67,8 +67,7 @@ class FluidManifold extends MachineComponent {
       ]));
   }
 
-  override public function componentType():Null<ComponentType> return (cast FluidManifold:Class<FluidManifold>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(FluidManifold) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setToken("kind",
     '$kind').setInteger("outlets",

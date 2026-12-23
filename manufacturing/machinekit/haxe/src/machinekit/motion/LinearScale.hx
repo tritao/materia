@@ -37,7 +37,7 @@ class LinearScale extends MachineComponent implements EncoderPart {
     this.countsPerMillimetre = countsPerMillimetre;
     this.absolute = absolute;
     this.hasIndex = hasIndex;
-    if ((cast LinearScale:Class<LinearScale>).isExactInstance(this))
+    if (isExactly(LinearScale))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -66,8 +66,7 @@ class LinearScale extends MachineComponent implements EncoderPart {
       ]));
   }
 
-  override public function componentType():Null<ComponentType> return (cast LinearScale:Class<LinearScale>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(LinearScale) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setNumber("length",

@@ -821,26 +821,24 @@ class CastingMoldCad {
         return rows.length == 1 && rows[0].members.filter(child -> includes(child, target)).length > 0;
       }
       var loads = new Map<String, Array<String>>();
-      for (fixture in p.fixtures) if (fixture.fixings.length > 0) switch fixture.support {
-        case OnPanel(panelId):
-          var receivers = p.panels.members.filter(panel -> panel.panel.id == panelId);
-          if (receivers.length != 1) throw "Unknown panel insert receiver: " + panelId;
-          var normal = F.transformVector(receivers[0].pose, 0, 0, 1);
-          // Bed-mounted inserts install independently along the open pour axis.
-          // Only side receivers need steel loaded before their vertical entry.
-          if (Math.abs(normal.z) > 1 - 1e-8) continue;
-          var panels = members.filter(member -> includes(member.id, panelId));
-          var steelId = materia.tooling.ToolingIds.derive("insert-", fixture.insertId);
-          var steel = members.filter(member -> includes(member.id, steelId));
-          if (panels.length != 1
-            || steel.length != 1) throw "Panel insert preassembly has no unique members: " + fixture.insertId;
-          var id = panels[0].id, items = loads.get(id);
-          if (items == null) {
-            items = [];
-            loads.set(id, items);
-          }
-          if (items.indexOf(steel[0].id) < 0) items.push(steel[0].id);
-        case OnDatum(_, _, _):
+      for (fixture in p.fixtures) if (fixture.fixings.length > 0) if (fixture.support is OnPanel(panelId)) {
+        var receivers = p.panels.members.filter(panel -> panel.panel.id == panelId);
+        if (receivers.length != 1) throw "Unknown panel insert receiver: " + panelId;
+        var normal = F.transformVector(receivers[0].pose, 0, 0, 1);
+        // Bed-mounted inserts install independently along the open pour axis.
+        // Only side receivers need steel loaded before their vertical entry.
+        if (Math.abs(normal.z) > 1 - 1e-8) continue;
+        var panels = members.filter(member -> includes(member.id, panelId));
+        var steelId = materia.tooling.ToolingIds.derive("insert-", fixture.insertId);
+        var steel = members.filter(member -> includes(member.id, steelId));
+        if (panels.length != 1
+          || steel.length != 1) throw "Panel insert preassembly has no unique members: " + fixture.insertId;
+        var id = panels[0].id, items = loads.get(id);
+        if (items == null) {
+          items = [];
+          loads.set(id, items);
+        }
+        if (items.indexOf(steel[0].id) < 0) items.push(steel[0].id);
       }
       var roots = [for (id in loads.keys()) id];
       std.Comparison.sort(roots);

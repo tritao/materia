@@ -5,10 +5,10 @@ class OperationTotals {
   public final opIndex:Int;
   public final operationId:Null<String>;
   public final toolId:Int;
-  public var moves(default, null) = 0;
-  public var removed(default, null) = 0.0;
-  public var shankContact(default, null) = 0.0;
-  public var holderContact(default, null) = 0.0;
+  public private(set) var moves = 0;
+  public private(set) var removed = 0.0;
+  public private(set) var shankContact = 0.0;
+  public private(set) var holderContact = 0.0;
 
   public function new(move:CutMove) {
     this.opIndex = move.opIndex;

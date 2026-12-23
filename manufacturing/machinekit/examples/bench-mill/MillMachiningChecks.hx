@@ -248,27 +248,25 @@ class MillMachiningChecks {
       var frame = ToolpathFrame.of(compiled.program), moves = 0;
       for (op in compiled.program.ops) {
         frame.advance(op);
-        switch (op) {
-          case Move(_, geometry, _, _, _):
-            var offset = frame.toMachine();
-            for (sample in 0...11) {
-              var p = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * (sample / 10)),
-                values = [
-                  p.x + offset[0],
-                  p.y + offset[1],
-                  p.z + offset[2]
-                ];
-              for (i in 0...3) {
-                var joint:materia.assembly.AssemblyDefinition.KinematicJoint = [for (j in model.joints) if (j.id
-                  == job.axes[i]) j][0];
-                var lower = joint.limits.lower, upper = joint.limits.upper;
-                if (lower == null || upper == null) throw "Unbounded axis";
-                check(values[i] >= lower / 1000 - 1e-7 && values[i] <= upper / 1000 + 1e-7,
-                  id + " program exceeds " + job.axes[i] + ": " + values[i]);
-              }
+        if (op is Move(_, geometry, _, _, _)) {
+          var offset = frame.toMachine();
+          for (sample in 0...11) {
+            var p = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * (sample / 10)),
+              values = [
+                p.x + offset[0],
+                p.y + offset[1],
+                p.z + offset[2]
+              ];
+            for (i in 0...3) {
+              var joint:materia.assembly.AssemblyDefinition.KinematicJoint = [for (j in model.joints) if (j.id
+                == job.axes[i]) j][0];
+              var lower = joint.limits.lower, upper = joint.limits.upper;
+              if (lower == null || upper == null) throw "Unbounded axis";
+              check(values[i] >= lower / 1000 - 1e-7 && values[i] <= upper / 1000 + 1e-7,
+                id + " program exceeds " + job.axes[i] + ": " + values[i]);
             }
-            moves++;
-          default:
+          }
+          moves++;
         }
       }
       check(moves > 10, id + " has actual cutting motion");

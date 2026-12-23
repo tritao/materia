@@ -31,8 +31,8 @@ class WallDraft {
     });
   }
   public final lines:Array<{x:Int, y:Int, ex:Int, ey:Int}> = [];
-  public var problem(default, null) = "";
-  public var caption(default, null) = "";
+  public private(set) var problem = "";
+  public private(set) var caption = "";
 
   function corner(w:Wall, target:Int, pick:Float):Void {
     if (target == low(w) || target == high(w)) return;

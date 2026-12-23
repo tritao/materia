@@ -17,7 +17,7 @@ class MachiningRun {
   public final recipe:MachiningRecipe;
   public final program:MotionProgram;
   public final motion:ManipulatorMotion;
-  public var spindleFaulted(default, null):Bool = false;
+  public private(set) var spindleFaulted:Bool = false;
 
   public function new(recipe:MachiningRecipe,
       program:MotionProgram,

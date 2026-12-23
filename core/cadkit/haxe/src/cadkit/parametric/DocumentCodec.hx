@@ -617,9 +617,7 @@ class DocumentCodec {
       return Ok(document);
     } catch (error:Exception) {
       if (document != null) document.close();
-      var detail = (error is ParametricError) ? (cast error:ParametricError).message
-        : (error is Exception) ? (cast error:Exception).message : '$error';
-      return Err(InvalidStructure(detail));
+      return Err(InvalidStructure(error.message));
     }
   }
 

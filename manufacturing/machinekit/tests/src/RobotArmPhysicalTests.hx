@@ -49,10 +49,8 @@ class RobotArmPhysicalTests {
     for (index in 0...6) {
       var id = arm.jointIds()[index];
       var motors:Array<robotkit.model.Actuator> = [];
-      for (motor in model.actuators) switch motor.transmission {
-        case SimpleTransmission(joint, _, _):
-          if (joint == id) motors.push(motor);
-        default:
+      for (motor in model.actuators) if (motor.transmission is SimpleTransmission(joint, _, _)) {
+        if (joint == id) motors.push(motor);
       }
       check(motors.length == 1, "Every industrial joint must have one servo");
       var motor = motors[0];

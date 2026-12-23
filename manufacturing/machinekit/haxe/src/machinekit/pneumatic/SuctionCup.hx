@@ -154,7 +154,7 @@ class SuctionCup extends MachineComponent {
     this.height = height;
     this.effectiveAreaMm2 = effectiveAreaMm2;
     this.ratedMomentNm = ratedMomentNm;
-    if ((cast SuctionCup:Class<SuctionCup>).isExactInstance(this))
+    if (isExactly(SuctionCup))
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", row == null ? "Assumed" : "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", row == null ? "" : catalog().metadata(row.designation).source)));
@@ -224,8 +224,7 @@ class SuctionCup extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return (cast SuctionCup:Class<SuctionCup>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(SuctionCup) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues {
     var values = new machinekit.component.ComponentValues().setNumber("diameter",

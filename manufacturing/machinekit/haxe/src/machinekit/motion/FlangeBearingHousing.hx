@@ -48,7 +48,7 @@ class FlangeBearingHousing extends MachineComponent {
     this.mountScrew = mountScrew;
     this.fit = fit;
     this.allowance = BearingFit.housingAllowance(fit, bearing.outside);
-    if ((cast FlangeBearingHousing:Class<FlangeBearingHousing>).isExactInstance(this))
+    if (isExactly(FlangeBearingHousing))
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("bore", Axis, AssemblyFrames.axial(0, 0, depth / 2));
@@ -110,8 +110,8 @@ class FlangeBearingHousing extends MachineComponent {
       .procured(_ -> Make("casting and machining")));
   }
 
-  override public function componentType():Null<ComponentType> return (cast FlangeBearingHousing:Class<FlangeBearingHousing>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(FlangeBearingHousing)
+    ? recipeType() : null;
 
   override public function values():ComponentValues {
     return new ComponentValues().setToken("bearing", this.bearing.spec.designation).setBoolean("shielded",

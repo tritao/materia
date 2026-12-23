@@ -6,21 +6,41 @@ import cadkit.parametric.ParameterKind;
 
 /** Edge flanges consume graph edge references and derive their walls and bends on every rebuild. */
 class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
-  public var angle(get, never):Parameter;
-  public var length(get, never):Parameter;
-  public var radius(get, never):Parameter;
-  public var offset(get, never):Parameter;
-  public var gap1(get, never):Parameter;
-  public var gap2(get, never):Parameter;
-  public var extend1(get, never):Parameter;
-  public var extend2(get, never):Parameter;
+  public var angle:Parameter {
+    get return requireParameter(_angle, "sheet.angle");
+  }
+  public var length:Parameter {
+    get return requireParameter(_length, "sheet.length");
+  }
+  public var radius:Parameter {
+    get return requireParameter(_radius, "sheet.radius");
+  }
+  public var offset:Parameter {
+    get return requireParameter(_offset, "sheet.offset");
+  }
+  public var gap1:Parameter {
+    get return requireParameter(_gap1, "sheet.gap1");
+  }
+  public var gap2:Parameter {
+    get return requireParameter(_gap2, "sheet.gap2");
+  }
+  public var extend1:Parameter {
+    get return requireParameter(_extend1, "sheet.extend1");
+  }
+  public var extend2:Parameter {
+    get return requireParameter(_extend2, "sheet.extend2");
+  }
   public final lengthSpec:LengthSpec;
   public final position:FlangePosition;
   public final useMaterialRadius:Bool;
   public final reliefType:ReliefType;
   public final reliefSizing:ReliefSizing;
-  public var reliefWidth(get, never):Parameter;
-  public var reliefDepth(get, never):Parameter;
+  public var reliefWidth:Parameter {
+    get return requireParameter(_reliefWidth, "sheet.relief.width");
+  }
+  public var reliefDepth:Parameter {
+    get return requireParameter(_reliefDepth, "sheet.relief.depth");
+  }
 
   private var _angle:Null<Parameter> = null;
   private var _length:Null<Parameter> = null;
@@ -81,17 +101,6 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature implements SheetGraphEvalu
     if (value == null) throw "uninitialized parameter: " + name;
     return value;
   }
-
-  function get_angle():Parameter return requireParameter(_angle, "sheet.angle");
-  function get_length():Parameter return requireParameter(_length, "sheet.length");
-  function get_radius():Parameter return requireParameter(_radius, "sheet.radius");
-  function get_offset():Parameter return requireParameter(_offset, "sheet.offset");
-  function get_gap1():Parameter return requireParameter(_gap1, "sheet.gap1");
-  function get_gap2():Parameter return requireParameter(_gap2, "sheet.gap2");
-  function get_extend1():Parameter return requireParameter(_extend1, "sheet.extend1");
-  function get_extend2():Parameter return requireParameter(_extend2, "sheet.extend2");
-  function get_reliefWidth():Parameter return requireParameter(_reliefWidth, "sheet.relief.width");
-  function get_reliefDepth():Parameter return requireParameter(_reliefDepth, "sheet.relief.depth");
 
   override public function serializationType():String {
     return "sheet-edge-flange";

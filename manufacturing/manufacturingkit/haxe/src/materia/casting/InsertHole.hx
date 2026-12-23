@@ -7,6 +7,14 @@ enum abstract HoleExtent(String) to String {
   var Blind = "blind";
 }
 
+class HoleExtents {
+  public static function read(token:String):HoleExtent return switch token {
+    case "through": Through;
+    case "blind": Blind;
+    default: throw "Invalid insert hole extent: " + token;
+  };
+}
+
 /** Drilling frame +Z points into the insert from its entry face. */
 enum abstract InsertThreadHand(String) to String {
   var Right = "right";
@@ -70,6 +78,10 @@ typedef InsertHole = {
 }
 
 class InsertHoleCodec {
+  /** Usable full-thread depth from the hole's entry face; only a threaded hole has one. */
+  public static function threadDepth(hole:InsertHole):Float
+    return hole.threadDepth ?? throw "Threaded hole requires its usable thread depth: " + hole.id;
+
   /** Thread-only design rules are absent on plain bores, never unknown on taps. */
   public static function threadLimits(hole:InsertHole):{minEngagement:Float, minTipGap:Float} {
     var threaded = hole.limits.threaded;
@@ -116,7 +128,7 @@ class InsertHoleCodec {
         frame: CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(row, "frame")),
         diameter: CastingRecordCodec.jsonNumber(row, "diameter"),
         depth: CastingRecordCodec.jsonNumber(row, "depth"),
-        extent: (cast CastingRecordCodec.jsonString(row, "extent"): HoleExtent),
+        extent: HoleExtents.read(CastingRecordCodec.jsonString(row, "extent")),
         thread: thread,
         tapDrill: CastingRecordCodec.jsonOptionalNumber(row, "tapDrill"),
         clearanceDiameter: CastingRecordCodec.jsonNumber(row, "clearanceDiameter"),
@@ -145,15 +157,15 @@ class InsertHoleCodec {
         var counterbore = h.counterbore;
         var threadStart = counterbore == null ? 0.0 : counterbore.depth;
         if (threadLimits(h).minEngagement
-          > (cast h.threadDepth:Float) - threadStart + 1e-8) throw "Insert thread cannot meet engagement rule: " + h.id;
+          > threadDepth(h) - threadStart + 1e-8) throw "Insert thread cannot meet engagement rule: " + h.id;
         if (!thread.internal || h.tapDrill == null || h.tapDrill <= 0 || h.tapDrill >= thread.majorDiameter
           || Math.abs(h.tapDrill - h.diameter) > 1e-8) throw "Invalid insert tapping geometry";
       } else if (h.tapDrill != null || h.threadDepth != null) throw "Tap drill requires a thread specification";
       var r = h.relief;
       if (r != null) {
-        if (h.thread == null || h.extent != Blind || h.counterbore != null
-          || r.start <= 0 || r.start >= h.depth || Math.abs(r.start - (cast h.threadDepth:Float)) > 1e-8
-          || r.diameter <= h.thread.majorDiameter) throw "Invalid insert thread relief: " + h.id;
+        if (thread == null || h.extent != Blind || h.counterbore != null
+          || r.start <= 0 || r.start >= h.depth || Math.abs(r.start - threadDepth(h)) > 1e-8
+          || r.diameter <= thread.majorDiameter) throw "Invalid insert thread relief: " + h.id;
       }
       var cb = h.counterbore;
       if (cb != null) {

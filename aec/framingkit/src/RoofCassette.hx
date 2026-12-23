@@ -24,10 +24,10 @@ class RoofCassette {
   public final index:Int;
   public final id:String;
   public final neighbor:Int;
-  public var origin(default, null):RoofVertex;
+  public private(set) var origin:RoofVertex;
   public final bearings:Array<EaveBearing> = [];
   public final rivets:Array<ConnectionPattern.Rivet> = [];
-  public var lift(default, null):Float = 0;
+  public private(set) var lift:Float = 0;
   public final x:RoofVertex;
   public final y:RoofVertex;
   public final normal:RoofVertex;

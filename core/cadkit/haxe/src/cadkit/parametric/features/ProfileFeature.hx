@@ -48,9 +48,8 @@ class ProfileFeature extends Feature {
         case Named(name, edge): {name: name, edge: edge};
         default: {name: 'e$i', edge: edges[i]};
       }
-      switch named.edge {
-        case Named(_, _): throw new ParametricError('profile edge "${named.name}" is named twice');
-        default:
+      if (named.edge is Named(_, _)) {
+        throw new ParametricError('profile edge "${named.name}" is named twice');
       }
       if (names.exists(named.name)) throw new ParametricError('a profile names two edges "${named.name}"');
       names.set(named.name, true);

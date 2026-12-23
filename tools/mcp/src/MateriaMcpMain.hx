@@ -60,7 +60,7 @@ function openPart(part:Null<String>):Result<Null<Document>, String> {
 
 function run():Result<Void, String> {
   final arguments = new ArgumentParser("materia-mcp",
-    "Serves Materia's project, building, CAD, assembly and simulation commands to an MCP client over standard input and output.")
+    "Serves Materia's project, building, CAD, assembly, CNC, stock and simulation commands to an MCP client over standard input and output.")
     .option("project", "Open a scene artifact (.mtrg), an .assembly.hxd file or an .assembly.json definition")
     .option("building", "Open a building .hxd file")
     .option("part", "Open the JSON of a parametric CAD document");

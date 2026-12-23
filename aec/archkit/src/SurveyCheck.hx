@@ -12,10 +12,10 @@ struct ControlSample {
 /** Independent checks of existing terrain. Absolute heights and residuals in mm. */
 class SurveyCheck {
   public final samples:Array<ControlSample> = [];
-  public var covered(default, null) = 0;
-  public var meanAbsolute(default, null):Null<Float>;
-  public var maximum(default, null):Null<Float>;
-  public var worst(default, null) = -1;
+  public private(set) var covered = 0;
+  public private(set) var meanAbsolute:Null<Float>;
+  public private(set) var maximum:Null<Float>;
+  public private(set) var worst = -1;
 
   function new() {}
 

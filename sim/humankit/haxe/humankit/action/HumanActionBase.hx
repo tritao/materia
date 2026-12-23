@@ -4,7 +4,7 @@ import humankit.HumanBody;
 
 /** Common completion and failure state for concrete actions. */
 class HumanActionBase implements HumanAction {
-  public var worker(default, null):Null<HumanBody> = null;
+  public private(set) var worker:Null<HumanBody> = null;
   var done:Bool = false;
   var error:Null<String> = null;
 

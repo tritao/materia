@@ -476,7 +476,7 @@ class ExtrusionLibraryTests {
         var kind = (entry.component is machinekit.extrusion.ExtrusionMember)
           ? "member"
           : (entry.component is machinekit.extrusion.ExtrusionAccessory)
-          ? (cast entry.component:machinekit.extrusion.ExtrusionAccessory).kind : "screw";
+          ? entry.component.kind : "screw";
         counts.set(kind, (counts.exists(kind) ? counts.get(kind) : 0) + 1);
         if (kind != "member") continue;
         var member = cast(entry.component, machinekit.extrusion.ExtrusionMember), pose = model.pose(entry.id);
@@ -641,7 +641,7 @@ class ExtrusionLibraryTests {
       if (finishCap == null) throw "Missing undone finish cap";
       near(finishCap.z, 0.2, "Undo length moves cap back");
       var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      check((cast saved.extrusionPlacement.mate(child):machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate).end == 1,
+      check(saved.extrusionPlacement.mate(child)?.end == 1,
         "Save/reopen preserves selected end");
       saved.dispose();
       var spec = scene.extrusionPlacement.pick(parent, [0.005, 0.005, 0], browser.accessory());
@@ -993,9 +993,8 @@ class ExtrusionLibraryTests {
       editor.extrusionBrowser.mountEnd = 1;
       editor.invalidateView();
       clickButton(editor, frame, "Confirm fixed end mate");
-      check((cast editor.scene.extrusionPlacement.mate(editor.scene.selectedId):machinekit.extrusion.ExtrusionMount
-        .ExtrusionSlotMate)
-        .end == 1, "Cap confirm saves the chosen end");
+      check(editor.scene.extrusionPlacement.mate(editor.scene.selectedId)?.end == 1,
+        "Cap confirm saves the chosen end");
       editor.extrusionBrowser.mountEnabled = false;
       editor.extrusionBrowser.select("profile:I5-1x1");
       editor.invalidateView();

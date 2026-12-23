@@ -55,17 +55,17 @@ class BimHxdDocument implements std.Disposable {
     this.definitionsById = definitionsById;
   }
 
-  public var binding(get, never):Binding<HxdFacility>;
+  public var binding:Binding<HxdFacility> {
+    get return hxd.binding;
+  }
 
-  function get_binding():Binding<HxdFacility> return hxd.binding;
+  public var source:String {
+    get return hxd.source;
+  }
 
-  public var source(get, never):String;
-
-  function get_source():String return hxd.source;
-
-  public var facility(get, never):HxdFacility;
-
-  function get_facility():HxdFacility return hxd.value;
+  public var facility:HxdFacility {
+    get return hxd.value;
+  }
 
   /** Parse an HXD facility source string and compile it to a live BimDocument. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<BimHxdDocument, String> {
@@ -181,7 +181,7 @@ class BimHxdDocument implements std.Disposable {
       return Ok({model: model, elementsById: elementsById, definitionsById: definitionsById});
     } catch (error:Exception) {
       model.close();
-      return Err(describeError(error));
+      return Err(error.message);
     }
   }
 
@@ -471,12 +471,5 @@ class BimHxdDocument implements std.Disposable {
 
   static function resolveRequiredLevel(name:String, levels:Map<String, ElementReference>):ElementReference {
     return resolveLookup(levels, name, "level");
-  }
-
-  static function describeError(error:Exception):String {
-    if ((error is BimError)) return (cast error:BimError).message;
-    if ((error is cadkit.parametric.ParametricError)) return (cast error:cadkit.parametric.ParametricError).message;
-    if ((error is Exception)) return (cast error:Exception).message;
-    return '$error';
   }
 }

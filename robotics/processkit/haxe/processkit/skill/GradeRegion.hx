@@ -63,8 +63,8 @@ class GradeRegion implements Skill {
   public final spec:GradeRegionSpec;
   public final planRunner:ToolpathPlanRunner;
 
-  public var cyclesCompleted(default, null):Int = 0;
-  public var totalRemovedVolume(default, null):Float = 0.0;
+  public private(set) var cyclesCompleted:Int = 0;
+  public private(set) var totalRemovedVolume:Float = 0.0;
 
   final lifecycle:SkillLifecycle = new SkillLifecycle();
   final initialSeed:Array<Float>;

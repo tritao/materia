@@ -9,8 +9,8 @@ class EncoderReading {
   public final encoder:Encoder;
   /** Joint position the encoder was powered up at, in joint units. */
   public final power:Float;
-  public var count(default, null):Float = 0.0;
-  public var indexPulses(default, null):Int = 0;
+  public private(set) var count:Float = 0.0;
+  public private(set) var indexPulses:Int = 0;
 
   public function new(encoder:Encoder, power:Float) {
     this.encoder = encoder;

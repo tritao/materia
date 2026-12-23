@@ -98,7 +98,7 @@ class TensionSpring extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType>
-    return (cast TensionSpring:Class<TensionSpring>).isExactInstance(this) ? recipeType() : null;
+    return isExactly(TensionSpring) ? recipeType() : null;
 
   override public function values():ComponentValues
     return new ComponentValues().setToken("designation", designation).setToken("material", materialSpec());

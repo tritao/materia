@@ -106,9 +106,9 @@ class ManufacturingAudit {
   public final tools:Map<String, Int> = [];
   public final options:Array<StandardisationOption> = [];
   public final window:Float;
-  public var members(default, null) = 0;
-  public var operations(default, null) = 0;
-  public var kg(default, null) = 0.0;
+  public private(set) var members = 0;
+  public private(set) var operations = 0;
+  public private(set) var kg = 0.0;
 
   public static function resolve(frame:ResolvedFraming, window:Float = 15):ManufacturingAudit {
     final parts:Array<ShopPart> = [];

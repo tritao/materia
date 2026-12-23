@@ -252,7 +252,7 @@ class PlanCertification {
         var t = duration * (i + 0.5) / 8, q = motion.evaluatePositions(t);
         var found = world.closest(q, false);
         if (found != null
-          && (closest == null || found.distance < (cast closest:robotkit.manipulation.ClearanceViolation).distance)) {
+          && (closest == null || found.distance < closest.distance)) {
           closest = found;
           when = t;
         }

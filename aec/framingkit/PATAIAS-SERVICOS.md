@@ -6,27 +6,34 @@ Estamos a estudar uma moradia térrea para arrendamento de longa duração na zo
 
 Podem orçamentar um ou mais dos cinco lotes abaixo? Pedimos fornecimento, instalação e ensaios discriminados. Digam que cálculos ou projetos faltam.
 
-Anexamos a planta A101, as folhas M101, M102 e E101, os mapas `services.csv`, `electrical.csv` e `rainwater.csv` e as zonas reservadas `housing-m3-zones.csv`. Os comprimentos vêm do modelo e não incluem desperdício nem ligações.
+Anexamos a planta A101, as folhas M101, M102, E101 e E102, os mapas `services.csv`, `electrical.csv` e `rainwater.csv` e as zonas reservadas `housing-m3-zones.csv`. Os comprimentos vêm do modelo e não incluem desperdício nem ligações.
 
 ## Lote A · Eletricidade e telecomunicações
 
 | Elemento no estudo | Quantidade |
 |---|---:|
 | Quadro de entrada | 1 |
-| Grupos de circuitos | 10 |
-| Pontos de luz | 8 |
+| Grupos de circuitos | 15 |
+| Pontos de luz, dois no exterior | 10 |
 | Interruptores | 7 |
-| Tomadas | 12 |
-| Ligações de equipamentos | 6 |
-| Percursos de tubagem, 20, 25 e 40 mm | 57,0 + 43,2 + 14,2 m |
+| Tomadas | 14 |
+| Ligações de equipamentos | 13 |
+| Tubagem elétrica, 20, 25 e 40 mm | 81,1 + 68,5 + 19,0 m |
+| Armário de telecomunicações | 1 |
+| Pontos de dados e TV | 3 |
+| Tubagem de telecomunicações, 25 e 40 mm | 24,5 + 4,3 m |
 
-As seis ligações são para placa, exaustor, frigorífico, máquina de lavar loiça, máquina de lavar roupa e aquecedor de água. **O estudo está incompleto.** Cotem à parte o que falta:
+As 13 ligações são para placa, forno, exaustor, frigorífico, máquina de lavar loiça, máquina de lavar roupa, aquecedor de água, dois ventiladores, ar condicionado na sala e aquecimento nos dois quartos e na casa de banho.
 
-1. Alimentação dos ventiladores da casa de banho e da lavandaria e da climatização.
-2. Circuito do forno.
-3. Tomada na casa de banho, tomada no corredor, iluminação exterior e outros pontos que considerem necessários.
-4. Telecomunicações, com entrada, armário e pontos nas divisões, conforme as regras ITED aplicáveis.
-5. Terra, proteções, potência a contratar, ensaios e certificação.
+**É uma proposta de localização, sem cálculo elétrico.** Confirmem ou corrijam a divisão dos circuitos e cotem à parte:
+
+1. Terra, proteções, potência a contratar, projeto se necessário, ensaios e certificação.
+2. Alimentação da unidade exterior de ar condicionado e, na solução 2 do lote E, das unidades nos quartos.
+3. Comando das duas luzes exteriores e classe de proteção dos pontos no exterior e na casa de banho.
+4. Regras ITED aplicáveis, entrada desde a rua e número de tomadas por ponto.
+5. Campainha, detetores de fumo e outros pontos que considerem necessários.
+
+Os dois ventiladores têm circuito próprio, para continuarem ligados quando o inquilino desliga outros circuitos.
 
 Os tubos partilham percursos e atravessam perfis de aço. Indiquem proteção dos cabos, caixas acessíveis e separação entre circuitos.
 

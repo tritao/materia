@@ -120,9 +120,9 @@ class TendingElectricSimCell implements std.Disposable {
   final registeredStarts:Map<String, Bool> = [];
   public final releasedStockReturnChecks:Array<TendingReturnProof> = [];
   final stoppedSearches:Map<String, TendingLocatingCorridor> = [];
-  public var routeObservation(default, null):Null<TendingRouteObservation> = null;
-  public var running(default, null) = false;
-  public var plcAlarm(default, null) = 0;
+  public private(set) var routeObservation:Null<TendingRouteObservation> = null;
+  public private(set) var running = false;
+  public private(set) var plcAlarm = 0;
   var request = 0;
   var completePulse = false;
   var lastOutput:Null<cnckit.controller.RobotInterfaceOutputs> = null;
@@ -434,7 +434,7 @@ class TendingElectricSimCell implements std.Disposable {
   }
   function executeEdges(profile:TendingRuntimeProfile,
       withdrawal:Bool, edges:Array<TendingElectricEdge>, ?pointSpeedLimitMmPerSecond:Float):Void {
-    var pointLimit = pointSpeedLimitMmPerSecond == null ? 0.0 : (cast pointSpeedLimitMmPerSecond:Float);
+    var pointLimit = pointSpeedLimitMmPerSecond == null ? 0.0 : pointSpeedLimitMmPerSecond;
     if (!Math.isFinite(pointLimit) || pointLimit < 0) throw "Invalid carried point-speed limit";
     lastExecutionPointSpeed = 0;
     var executor = new TendingElectricEdgeExecutor(edges, driver, 0.00001, driver.configure);

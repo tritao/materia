@@ -41,7 +41,7 @@ typedef Item = {
   var manufacturingVariant:Null<String>;
   var manufacturingProcess:Null<String>;
   /** Panel metadata of the engineering item, passed through unread. */
-  var properties:Null<Any>;
+  var properties:Null<JsonValue>;
   var cuts:Array<Cut>;
   var includedIn:Null<String>;
   var procurement:Null<Procurement>;

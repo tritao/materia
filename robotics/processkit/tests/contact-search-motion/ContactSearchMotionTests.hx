@@ -922,8 +922,8 @@ private class RetreatProbeSolver extends motionkit.robot.ManipulatorKinematics {
 private class StepLimitedProbeSolver extends motionkit.robot.ManipulatorKinematics {
   final arm:Manipulator;
   final maximumStep:Float;
-  public var largestRequest(default, null):Float = 0.0;
-  public var largestAcceptedStep(default, null):Float = 0.0;
+  public private(set) var largestRequest:Float = 0.0;
+  public private(set) var largestAcceptedStep:Float = 0.0;
   public function new(arm:Manipulator, maximumStep:Float) {
     super(arm, 1e-8);
     this.arm = arm;
@@ -943,7 +943,7 @@ private class StepLimitedProbeSolver extends motionkit.robot.ManipulatorKinemati
 }
 
 @:access(processkit.ContactProbeRunner) private class RegistrationReturnProbe extends ContactProbeRunner {
-  public var requests(default, null):Int = 0;
+  public private(set) var requests:Int = 0;
   public final starts:Array<Float> = [];
   var fakeRunning = false;
   var fakeCompleted = false;

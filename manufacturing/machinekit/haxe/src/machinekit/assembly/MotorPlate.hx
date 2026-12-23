@@ -101,8 +101,8 @@ class MotorPlate extends MachineComponent {
     }
   }
   public function profileHolePositions():Array<{x:Float, y:Float}> {
-    if (profileMount == null) return [];
-    var m:ProfilePlateMount = (cast profileMount:ProfilePlateMount);
+    var m = profileMount;
+    if (m == null) return [];
     return [for (x in [-m.railSpacing / 2, m.railSpacing / 2]) for (y in [-m.alongPitch / 2, m.alongPitch / 2]) {
       x: x, y: y
     }];
@@ -204,8 +204,8 @@ class MotorPlate extends MachineComponent {
     var holes = [machinekit.component.MountingHoles.bore("pilot", pilotBoreDiameter(), thickness)]
       .concat(machinekit.component.MountingHoles.clearance([for (p in flange.holes) {x: p.x, y: p.y}],
       boltBoreDiameter(), thickness));
-    if (profileMount != null) {
-      var m:ProfilePlateMount = (cast profileMount:ProfilePlateMount);
+    var m = profileMount;
+    if (m != null) {
       holes = holes.concat(machinekit.component.MountingHoles.clearance([for (p in profileHolePositions()) {
         x: p.x,
         y: p.y

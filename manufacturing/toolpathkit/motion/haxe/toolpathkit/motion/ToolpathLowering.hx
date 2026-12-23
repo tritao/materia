@@ -498,14 +498,12 @@ class ToolpathLowering {
       return;
     }
     var last = motionOps.length - 1;
-    if (last >= 0) switch motionOps[last] {
-      case FollowPath(path, frame, speed, events):
-        var attached = events.copy();
-        attached.push(new PathEvent(path.length(), channel, value));
-        motionOps[last] = MotionOp.FollowPath(path, frame, speed, attached);
-        sourceMap.add(last, path.length(), path.length(), span);
-        return;
-      case _:
+    if (last >= 0) if (motionOps[last] is FollowPath(path, frame, speed, events)) {
+      var attached = events.copy();
+      attached.push(new PathEvent(path.length(), channel, value));
+      motionOps[last] = MotionOp.FollowPath(path, frame, speed, attached);
+      sourceMap.add(last, path.length(), path.length(), span);
+      return;
     }
     queuedEvents.push({boundary: 0, channel: channel, value: value, span: span, wire: activeWireContext});
   }

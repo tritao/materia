@@ -196,7 +196,7 @@ class DesignInterfaceTests {
         cylinders: malformedMachine.cylinders,
         sensors: malformedMachine.sensors,
         switches: malformedMachine.switches,
-        designRequirements: (cast null: Array<machinekit.design.DesignRequirement>),
+        designRequirements: machinekit.testing.MissingValue.like(malformedMachine.designRequirements),
         counterbalances: malformedMachine.counterbalances,
         switchSources: malformedMachine.switchSources
       }

@@ -185,10 +185,8 @@ class PresentationEvaluator {
             if (StepMotions.installing(action)) removed.remove(id);
             else removed.set(id, member.motion);
           }
-          switch action {
-            case SetJoints(coordinates):
-              for (coordinate in coordinates) jointOverrides.set(coordinate.joint, coordinate.value);
-            case _:
+          if (action is SetJoints(coordinates)) {
+            for (coordinate in coordinates) jointOverrides.set(coordinate.joint, coordinate.value);
           }
         }
         for (id in removed.keys()) visibility.set(id, Hidden);

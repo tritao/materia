@@ -240,12 +240,10 @@ class FrameAssembly {
     if (!(m.profile is RecordedProfile)) throw 'Member "$name" has a profile a recording cannot extrude';
     var profile = cast(m.profile, RecordedProfile);
     var body = profile.record(b, at.length + at.startExtension + at.endExtension);
-    for (atStart in [true, false]) switch atStart ? m.startCut : m.endCut {
-      case Mitre(setback):
-        var tool = mitre(at.length, at.startExtension, at.section, atStart, setback);
-        body = b.label(b.intersect(body, b.extrude(b.polygon(tool.points, tool.plane), tool.depth)),
-          atStart ? "Start mitre" : "End mitre");
-      default:
+    for (atStart in [true, false]) if ((atStart ? m.startCut : m.endCut) is Mitre(setback)) {
+      var tool = mitre(at.length, at.startExtension, at.section, atStart, setback);
+      body = b.label(b.intersect(body, b.extrude(b.polygon(tool.points, tool.plane), tool.depth)),
+        atStart ? "Start mitre" : "End mitre");
     }
     body = b.placeIn(body, at.plane);
     for (atStart in [true, false]) if (isCope(atStart ? m.startCut : m.endCut)) {

@@ -3,13 +3,13 @@ package robotkit.model;
 /** Deterministic mechanical switch state with a distinct release threshold. */
 class SwitchReading {
   public final source:JointSwitch;
-  public var active(default, null):Bool = false;
-  public var changed(default, null):Bool = false;
+  public private(set) var active:Bool = false;
+  public private(set) var changed:Bool = false;
   /** Exact mechanical edge coordinate; null until an edge is observed. */
-  public var edgePosition(default, null):Null<Float> = null;
-  public var closingEdges(default, null):Int = 0;
+  public private(set) var edgePosition:Null<Float> = null;
+  public private(set) var closingEdges:Int = 0;
   /** Latest closing edge, retained separately from the release edge. */
-  public var closingEdgePosition(default, null):Null<Float> = null;
+  public private(set) var closingEdgePosition:Null<Float> = null;
   var state:Int;
   var variation:Float;
   var rearm:Bool = false;

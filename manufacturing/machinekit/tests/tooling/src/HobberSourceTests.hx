@@ -167,15 +167,13 @@ import materia.assembly.AssemblyFrames as F;
           face,
           document.recipe.hardware) != null).length > 0,
           "Every source insert has its own usable fixing thread: " + kind + "/" + insert.id);
-        switch insert.origin {
-          case Fabricated(_):
-            check(switch insert.anchorage {
-              case Bolted(_, anchors):
-                anchors.length >= 2;
-              default:
-                false;
-            }, "Made inserts use the shared demand-sized bolted anchor rule: " + kind + "/" + insert.id);
-          case Catalogue(_):
+        if (insert.origin is Fabricated(_)) {
+          check(switch insert.anchorage {
+            case Bolted(_, anchors):
+              anchors.length >= 2;
+            default:
+              false;
+          }, "Made inserts use the shared demand-sized bolted anchor rule: " + kind + "/" + insert.id);
         }
       }
       if (kind == Column) {

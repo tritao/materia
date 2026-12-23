@@ -30,7 +30,9 @@ class RetainingRing extends MachineComponent {
   static inline var GAP:Float = Math.PI * 2 / 9;
 
   public final spec:RetainingRingSpec;
-  public var thickness(get, never):Float;
+  public var thickness:Float {
+    get return spec.thickness;
+  }
 
   static function rows():Array<RetainingRingSpec> return [
     {shaftDiameter: 5, grooveDiameter: 4.8, outerDiameter: 8.7, grooveWidth: 0.7, thickness: 0.6},
@@ -99,8 +101,6 @@ class RetainingRing extends MachineComponent {
     diameter: spec.grooveDiameter,
     width: spec.grooveWidth
   };
-
-  function get_thickness():Float return spec.thickness;
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

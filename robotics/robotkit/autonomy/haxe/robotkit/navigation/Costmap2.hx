@@ -28,7 +28,7 @@ class Costmap2 {
    */
   public final obstacleMemorySeconds:Float;
   /** Counts the changes to the costs, so a view of them can tell when to redraw. */
-  public var revision(default, null):Int = 0;
+  public private(set) var revision:Int = 0;
 
   var dynamicObstacles:Array<Obstacle> = [];
   /** What `senseObstacles` has seen and not yet forgotten, with the layer's clock when each was last seen. */

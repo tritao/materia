@@ -1,0 +1,175 @@
+package app.editor;
+
+import app.workbench.Workbench.WorkbenchHost;
+import haxeon.ui.core.Command;
+import haxeon.ui.core.CommandRegistry;
+import machinekit.printing.KlipperConfig;
+
+/**
+ * The CNC workbench's commands: stock to cut, and a printer running Klipper behind Moonraker, to connect to, send the
+ * project's print or a Klipper config, and steer. What starts heaters, restarts the firmware or ends a print is only asked
+ * for by its command (`PrinterLink.confirmation`), and done when the user agrees.
+ */
+class MachiningCommands {
+  /** The name a print goes to the printer under: the printer assembly's own. */
+  static function printFileName(host:WorkbenchHost):String
+    return (host.session.projectAssemblyDefinition?.id ?? "materia") + ".gcode";
+
+  public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    commands.register(new Command("scene.create-stock-simulation", "Add stock simulation", () -> {
+      host.runSceneEdit("Could not add stock simulation", () -> host.scene.createStockSimulation());
+    }, null, () -> host.canEditObjects() && host.scene.canCreate()));
+    var link = host.printerLink;
+    function available():Bool return !host.documents.blocked();
+    function hasJob():Bool return host.session.printJob != null;
+    function guarded(action:Void->Void):Void->Void return () -> {
+      try action() catch (error:Exception) host.reportFailure("Printer: " + error.message);
+      host.invalidateView();
+    };
+    function configured():String {
+      var endpoint = host.preferences.store.getString(AppSettings.PRINTER_ENDPOINT).trim();
+      if (endpoint.length == 0) throw "Set the printer's address under Editor Settings > Machine > Printer first";
+      return endpoint;
+    }
+    function address():String return link.active() ? link.endpoint : configured();
+    function connect(endpoint:String):Void {
+      if (host.mirrorPrinter) host.log(host.stopPrinterMirror("the printer is being connected again"));
+      link.connect(endpoint);
+      host.log(link.note);
+    }
+    /** Runs `action` once the user agrees. `detail` also goes to the Console, for whoever answers from the palette. */
+    function ask(title:String, detail:String, label:String, action:Void->Void):Void {
+      link.ask(title, detail, label, guarded(action));
+      host.log('$title $detail Run "Printer: Confirm" to go on, or "Printer: Do not confirm".');
+    }
+    function send(print:Bool):Void {
+      var job = host.session.printJob;
+      if (job == null) throw "The project has no print job";
+      var where = address(), name = printFileName(host), source = job.source;
+      function go():Void {
+        if (!link.active()) connect(where);
+        link.send(name, source, print);
+        host.log(link.note);
+      }
+      if (!print) {
+        go();
+        return;
+      }
+      if (link.printing()) throw "The printer is already printing";
+      ask("Upload and print?",
+        '$name goes to the printer at $where, replacing a file of that name, and the print starts: ${heating(source)}. '
+        + "Check that the bed is clear.",
+        "Upload and print", go);
+    }
+    commands.register(new Command("printer.connect",
+      "Printer: Connect",
+      guarded(() -> connect(configured())),
+      null,
+      () -> available() && !link.connected() && !link.connecting()));
+    commands.register(new Command("printer.settings", "Printer: Open printer settings", () -> {
+      host.openSettings();
+      host.settingsPanel?.select("machine/printer");
+    }, null, available));
+    commands.register(new Command("printer.reconnect",
+      "Printer: Reconnect",
+      guarded(() -> link.reconnect()),
+      null,
+      () -> link.endpoint.length > 0 && !link.connected() && !link.connecting()));
+    commands.register(new Command("printer.disconnect", "Printer: Disconnect", guarded(() -> {
+      link.disconnect();
+      if (host.mirrorPrinter) host.log(host.stopPrinterMirror("the printer is disconnected"));
+      host.log("Disconnected from the printer");
+    }), null, () -> link.active()));
+    commands.register(new Command("printer.upload",
+      "Printer: Upload G-code",
+      guarded(() -> send(false)),
+      null,
+      () -> available() && hasJob() && link.sendProgress() == null));
+    commands.register(new Command("printer.send",
+      "Printer: Upload and print…",
+      guarded(() -> send(true)),
+      null,
+      () -> available() && hasJob() && !link.connecting() && !link.printing() && link.sendProgress() == null));
+    commands.register(new Command("printer.install-config", "Printer: Install Klipper config…", guarded(() -> {
+      var path = host.preferences.store.getString(AppSettings.PRINTER_CONFIG).trim();
+      if (path.length == 0) throw "Set the Klipper config file under Editor Settings > Machine > Printer first";
+      var text = std.fs.Files.readText(path).unwrap();
+      var expected = KlipperConfig.parse(text);
+      var where = address();
+      ask("Install the Klipper config?",
+        '$path replaces printer.cfg on the printer at $where, and the firmware restarts. The present file is kept as a backup.',
+        "Install and restart", () -> {
+          if (!link.active()) connect(where);
+          link.installConfig("printer.cfg", text, expected);
+          host.log(link.note);
+        });
+    }), null, () -> available() && !link.printing() && !link.installing()));
+    commands.register(new Command("printer.pause",
+      "Printer: Pause print",
+      guarded(() -> link.pause()),
+      null,
+      () -> link.pauseBlocked() == null));
+    commands.register(new Command("printer.resume",
+      "Printer: Resume print",
+      guarded(() -> link.resume()),
+      null,
+      () -> link.resumeBlocked() == null));
+    commands.register(new Command("printer.cancel", "Printer: Cancel print…", guarded(() -> {
+      var seen = link.status;
+      var file = seen == null || seen.filename.length == 0 ? "The print" : seen.filename;
+      ask("Cancel the print?", '$file on the printer at ${link.endpoint} ends, and cannot be resumed.', "Cancel print",
+        () -> link.cancel());
+    }), null, () -> link.cancelBlocked() == null));
+    commands.register(new Command("printer.confirm",
+      "Printer: Confirm",
+      guarded(() -> link.confirm()),
+      null,
+      () -> link.confirmation != null));
+    commands.register(new Command("printer.dismiss-confirmation",
+      "Printer: Do not confirm",
+      guarded(() -> link.dismissConfirmation()),
+      null,
+      () -> link.confirmation != null));
+    commands.register(new Command("printer.dismiss-error",
+      "Printer: Dismiss printer error",
+      guarded(() -> link.clearError()),
+      null,
+      () -> link.dismissable()));
+    commands.register(new Command("printer.mirror", "Printer: Mirror the machine in the model", guarded(() -> {
+      if (host.mirrorPrinter) {
+        host.log(host.stopPrinterMirror());
+        return;
+      }
+      host.startPrinterMirror();
+      host.log("The printer model follows the machine");
+    }), null, () -> host.mirrorPrinter || available() && hasJob() && link.connected(), () -> host.mirrorPrinter));
+  }
+
+  /** The highest temperatures `program` sets, for the user to check before it runs. */
+  public static function heating(program:String):String {
+    var hotend = highest(program, ["M104", "M109"]), bed = highest(program, ["M140", "M190"]);
+    if (hotend <= 0.0 && bed <= 0.0) return "the program sets no temperatures";
+    var parts:Array<String> = [];
+    if (hotend > 0.0) parts.push('hotend up to $hotend C');
+    if (bed > 0.0) parts.push('bed up to $bed C');
+    return parts.join(", ");
+  }
+
+  static function highest(program:String, words:Array<String>):Float {
+    var top = 0.0;
+    for (word in words) {
+      var at = program.indexOf(word);
+      while (at >= 0) {
+        var end = program.indexOf("\n", at);
+        var next = at + word.length;
+        if ((at == 0 || program.charAt(at - 1) == "\n") && program.charAt(next) == " ") {
+          var line = program.substring(next, end < 0 ? program.length : end).split(";")[0];
+          for (part in line.trim().split(" ")) if (part.charAt(0) == "S")
+            top = Math.max(top, Float.parse(part.substr(1).trim()).unwrapOr(0.0));
+        }
+        at = program.indexOf(word, next);
+      }
+    }
+    return top;
+  }
+}

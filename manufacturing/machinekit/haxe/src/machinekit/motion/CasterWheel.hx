@@ -46,7 +46,7 @@ class CasterWheel extends MachineComponent {
     this.height = height;
     this.trail = trail;
     this.plateSize = plateSize;
-    if ((cast CasterWheel:Class<CasterWheel>).isExactInstance(this))
+    if (isExactly(CasterWheel))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("swivel", Axis, AssemblyFrames.axial(0, 0, -PLATE_THICKNESS));
@@ -54,9 +54,9 @@ class CasterWheel extends MachineComponent {
   }
 
   /** Height of the wheel axle above the floor. */
-  public var axleHeight(get, never):Float;
-
-  function get_axleHeight():Float return wheelDiameter / 2;
+  public var axleHeight:Float {
+    get return wheelDiameter / 2;
+  }
 
   static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 
@@ -78,8 +78,7 @@ class CasterWheel extends MachineComponent {
       .requiringInputs(["wheelDiameter", "wheelWidth", "height", "trail", "plateSize"]));
   }
 
-  override public function componentType():Null<ComponentType> return (cast CasterWheel:Class<CasterWheel>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(CasterWheel) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("wheelDiameter",
     wheelDiameter).setNumber("wheelWidth",

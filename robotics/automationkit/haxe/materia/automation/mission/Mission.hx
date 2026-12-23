@@ -8,7 +8,7 @@ class Mission {
   public final id:String;
   public final name:String;
   final work:Array<Task>;
-  public var status(default, null):MissionStatus = Pending;
+  public private(set) var status:MissionStatus = Pending;
   var taskIndex:Int = 0;
 
   public function new(id:String, name:String, tasks:Array<Task>) {

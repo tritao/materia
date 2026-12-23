@@ -7,10 +7,11 @@ import archkit.ServiceLayout;
 import archkit.ServiceReview;
 import std.test.Expect;
 
-@:test function m3PreservesDevicesAndDrainageWithRevisedSteelCuts():Void {
+@:test function m3KeepsM2DevicesAndDrainageWithRevisedSteelCuts():Void {
   final before = Plan.load(Embed.text("../../examples/housing-t2-m2.hxd")).unwrap();
   final after = Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap();
-  Expect.equal(ElectricalLayout.csv(after), ElectricalLayout.csv(before));
+  final devices = ElectricalLayout.csv(after).split("\r\n");
+  for (row in ElectricalLayout.csv(before).split("\r\n")) Expect.that(devices.contains(row));
   function waste(p:Plan):String return ServiceLayout.csv(p).split("\n").filter(l -> l.contains('"waste"')).join("\n");
   Expect.that(waste(before).length > 0);
   Expect.equal(waste(after), waste(before));
@@ -19,10 +20,42 @@ import std.test.Expect;
   Expect.that(!routes.exists(s -> s.system == "electrical" && s.length() < 100));
   final m = HousingMeasures.read(after).unwrap();
   final cost = new HousingCost(m, HousingPrices.parse(HousingPrices.defaults()).unwrap());
-  Expect.equal(cost.get("services_package"), 18061.05);
-  Expect.equal(cost.get("self_house"), 125644.48);
+  Expect.equal(cost.get("services_package"), 21139.65);
+  Expect.equal(cost.get("self_house"), 128723.08);
   final delta = m.get("steel_kg") - HousingMeasures.read(before).unwrap().get("steel_kg");
   Expect.that(Math.abs(delta - 0.134304) < 0.00001);
+}
+
+@:test function m3PowersEveryRoomAndFan():Void {
+  final source = Embed.text("../../examples/housing-t2-m3.hxd");
+  final plan = Plan.load(source).unwrap();
+  final m = HousingMeasures.read(plan).unwrap();
+  Expect.equal(m.get("electrical_terminals"), 44.0);
+  Expect.equal(m.get("telecom_outlets"), 3.0);
+  Expect.equal(m.get("telecom_cabinets"), 1.0);
+  Expect.that(Math.abs(m.get("telecom_m") - 28.83) < 1e-6);
+  final ends = ServiceLayout.resolve(plan).unwrap().map(s -> s.b);
+  function circuit(name:String):String return ends.filter(p -> p.label == name).map(p -> p.circuit).join(" ");
+  // Fans stay on when a tenant switches off heating, lights or sockets.
+  for (fan in ["Bathroom fan", "Laundry fan"]) Expect.equal(circuit(fan), "12");
+  Expect.equal(ends.filter(p -> p.circuit == "12").length, 2);
+  Expect.equal(ends.filter(p -> p.circuit == "11").length, 1);
+  // Bathroom outlets keep the 600 mm splash distance from the shower tray.
+  final tray = plan.building.storeys[0].spaces.flatMap(s -> s.furniture).find(f -> f.bounds.id == "f123")
+    ?? throw new Exception("Missing shower");
+  final wet = ends.filter(p -> p.circuit == "15");
+  Expect.equal(wet.length, 2);
+  for (p in wet) Expect.that(tray.bounds.y - p.y >= 600);
+}
+
+@:test function telecomIsItsOwnTree():Void {
+  final source = Embed.text("../../examples/housing-t2-m3.hxd");
+  // Each change breaks one rule: no cabinet, a circuit on an outlet, a power device, and a shared point.
+  Expect.that(Plan.load(source.replace('device = "cabinet"', "")).isErr());
+  Expect.that(Plan.load(source.replace('device = "outlet"', 'device = "outlet" circuit = "03"')).isErr());
+  Expect.that(Plan.load(source.replace('device = "outlet"', 'device = "socket" circuit = "03"')).isErr());
+  Expect.that(source.contains('path = ["ec252",'));
+  Expect.that(Plan.load(source.replace('path = ["ec252",', 'path = ["ec100",')).isErr());
 }
 
 @:test function m3MixerTerminatesAtRearOfTray():Void {

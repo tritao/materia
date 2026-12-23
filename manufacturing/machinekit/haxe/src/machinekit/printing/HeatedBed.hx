@@ -67,7 +67,7 @@ class HeatedBed extends MachineComponent {
       'Heated bed, ${Math.round(row.width)} mm, ${Math.round(row.volts)} V, ${Math.round(row.watts)} W',
       "aluminium 6061");
     spec = row;
-    if ((cast HeatedBed:Class<HeatedBed>).isExactInstance(this))
+    if (isExactly(HeatedBed))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("surface", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, -row.plateThickness - row.padThickness));
@@ -93,8 +93,7 @@ class HeatedBed extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return (cast HeatedBed:Class<HeatedBed>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(HeatedBed) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());

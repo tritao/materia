@@ -24,7 +24,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   /** What a plan check found, set by the compiler that made the plan when it ran one. */
   public var checked:Null<PlanCheckResult> = null;
   /** False only for a certified publication cut inside continuous motion. */
-  public var endsAtRest(default, null):Bool = true;
+  public private(set) var endsAtRest:Bool = true;
 
   /** Marks this plan as a publication cut inside continuous motion: a successor must follow it, so it does not end
       at rest. Certification calls it once, on the plan it has just created; there is no way back. */
@@ -32,7 +32,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   /** Validation claims carried with this plan's telemetry. */
   public function guarantees():ValidationGuarantees return report.guarantees();
   /** Host identity is shared only by retained owners, independent of caller plan IDs. */
-  public var publicationIdentity(default, null):{} = {};
+  public private(set) var publicationIdentity:{} = {};
   public final planId:Int64;
   public final modelRevision:Int64;
   public final calibrationRevision:Int64;
@@ -44,7 +44,9 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   public function duration():Float return durationSeconds;
   public final jointCount:Int;
   final storedEvents:Array<TimedEvent>;
-  public var events(get, never):ReadonlyArray<TimedEvent>;
+  public var events:ReadonlyArray<TimedEvent> {
+    get return storedEvents;
+  }
   final storedStartPositions:Array<Float>;
   final storedStartVelocities:Array<Float>;
   final storedStartAccelerations:Array<Float>;
@@ -120,7 +122,6 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     }
   }
 
-  function get_events():ReadonlyArray<TimedEvent> return storedEvents;
 
   /** Coefficients stored per joint and segment in `segmentCoefficients`: degree zero through five. */
   public static inline final COEFFICIENT_STRIDE = TrajectoryCoreConstants.MK_MAX_DEGREE + 1;

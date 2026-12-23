@@ -46,14 +46,18 @@ class RotaryAxisSpec {
   public function all():Array<RotaryAxisField> return [for (row in defaults()) {
     name: row.name, value: number(row.name), unit: row.unit, basis: basis(row.name), reason: reason(row.name)
   }];
-  public var continuousTorque(get, never):Float;
-  function get_continuousTorque():Float return number("continuousTorque");
-  public var peakTorque(get, never):Float;
-  function get_peakTorque():Float return number("peakTorque");
-  public var ratedSpeed(get, never):Float;
-  function get_ratedSpeed():Float return number("ratedSpeed");
-  public var maxSpeed(get, never):Float;
-  function get_maxSpeed():Float return number("maxSpeed");
+  public var continuousTorque:Float {
+    get return number("continuousTorque");
+  }
+  public var peakTorque:Float {
+    get return number("peakTorque");
+  }
+  public var ratedSpeed:Float {
+    get return number("ratedSpeed");
+  }
+  public var maxSpeed:Float {
+    get return number("maxSpeed");
+  }
   public function signature():String return materia.project.CanonicalJson.digest(report());
   public function report():Array<{name:String,
     value:Float, unit:String, basis:String, reason:String}> return [for (row in all()) {

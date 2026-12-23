@@ -11,12 +11,12 @@ import humankit.action.Reach;
  */
 class LimbControl {
   public final limb:HumanLimb;
-  public var mode(default, null):LimbMode = Free;
+  public private(set) var mode:LimbMode = Free;
   /** The reach target, and the frame it is given in. */
-  public var target(default, null):Array<Float> = [];
-  public var space(default, null):ReachSpace = ReachSpace.World;
-  public var weight(default, null):Float = 0.0;
-  public var pole(default, null):Null<Array<Float>> = null;
+  public private(set) var target:Array<Float> = [];
+  public private(set) var space:ReachSpace = ReachSpace.World;
+  public private(set) var weight:Float = 0.0;
+  public private(set) var pole:Null<Array<Float>> = null;
   /** The curl of each of this hand's fingers now (HumanHand.THUMB to PINKY); they move toward what the limb's state asks for. */
   public final curls:Array<Float>;
   /** Where the wrist was when carrying began, and how far it has settled into the carry pose (one when done). */

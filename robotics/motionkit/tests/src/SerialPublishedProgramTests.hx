@@ -220,10 +220,8 @@ import std.Int64;
       var restores = 0, terminal = 0;
       for (event in motion.firedEvents()) {
         if (event.cause == RobotKitRuntimeConstants.RK_EVENT_RESUME_RESTORE) restores++;
-        if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) switch event.value {
-          case Digital(value):
-            if (!value) terminal++;
-          case _:
+        if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) if (event.value is Digital(value)) {
+          if (!value) terminal++;
         }
       }
       check(restores == 1 && terminal == 1, "serial restart restores once and consumes the terminal event once");

@@ -1,6 +1,6 @@
 # Casa Pátio cost comparisons
 
-The [editable house](examples/housing-t2.hxd) is the baseline. The [Portugal rate catalogue](../archkit/catalogs/pataias-pt.tsv) contains 70 gross cost lines and three assumptions. Prices come from the [December feasibility study](examples/housing-budget.html), including its provisional allowances. Confirm actual quotes, tax treatment and site conditions before procurement.
+The [editable house](examples/housing-t2.hxd) is the baseline. The [Portugal rate catalogue](../archkit/catalogs/pataias-pt.tsv) contains 74 gross cost lines and three assumptions. Prices come from the [December feasibility study](examples/housing-budget.html), including its provisional allowances. Confirm actual quotes, tax treatment and site conditions before procurement.
 
 ## Compare in Materia
 
@@ -13,17 +13,17 @@ The [M3 savings review](HOUSING-M3-SAVINGS.md) covers reduced VAT and possible c
 
 ## Price entry
 
-Use the [roof study](HOUSING-ROOFS.md) for panel and accessory rates. If you have a 54-, 63-, 65-, 68- or 69-line TSV, save a new template and transfer your offers. Review PT19–21 and PT55–63 together to avoid double counting.
+Use the [roof study](HOUSING-ROOFS.md) for panel and accessory rates. If you have a 54-, 63-, 65-, 68-, 69- or 70-line TSV, save a new template and transfer your offers. Review PT19–21 and PT55–63 together to avoid double counting.
 
 See the [wall study](HOUSING-WALLS.md) for PT17 and PT31 and the new PT64 and PT65 allowances. Transfer rates by ID into the updated template. PT17 now measures only 80 mm EPS and PT31 covers partition fill and 140 mm exterior fill.
 
-PT69 covers the [raft edge](HOUSING-M3-EDGE.md) and is zero for models without edge courses. PT70 covers the [roof rim](HOUSING-M3-ROOF.md) and is zero for roofs without one. PT66–68 cover the [buried rainwater drains](HOUSING-M3-RAINWATER.md). They are zero for models without a rain run.
+PT69 covers the [raft edge](HOUSING-M3-EDGE.md) and is zero for models without edge courses. PT70 covers the [roof rim](HOUSING-M3-ROOF.md) and is zero for roofs without one. PT71 prices each electrical terminal and PT72–74 the telecom network of the [electrical layout](HOUSING-M3-ELECTRICAL.md). PT72–74 are zero for models without telecom. PT66–68 cover the [buried rainwater drains](HOUSING-M3-RAINWATER.md). They are zero for models without a rain run.
 
 Keep the header and first five columns intact. Preserve every ID exactly once. Use UTF-8, tab delimiters and decimal points. Enter gross unit prices in euros, including the applicable tax. Use the basis field for supplier, offer date and inclusions. Replace the three input values in the gross_eur column to change the reserve percentage, unpaid crew hours for the original 1,027 members and hourly time value.
 
 For fixed rows, factor is the quantity. For measured rows, it multiplies the model quantity. For example, PT04 adds 5% of net steel mass for stock loss. The price per kg applies to that extra mass only. PT11 uses 200 hired hours per 1,027 members. This linear proxy ignores connection complexity, crew learning and site access. Replace it with actual productivity data when available.
 
-The services split preserves the original lot budgets to the cent at baseline. PT51–54 assign provisional variable shares of €35/m to water, €80/m to waste, €20/m to shared containment and €50/m to extraction. PT25, PT26 and PT29 retain the remaining fixed costs. For a single fixed offer set the respective variable rates to zero. Shared electrical routes measure containment, not conductor lengths.
+The services split preserves the original lot budgets to the cent at baseline. PT51–54 assign provisional variable shares of €35/m to water, €80/m to waste, €20/m to shared containment and €50/m to extraction. PT25, PT26 and PT29 retain the remaining fixed costs. PT71 takes €50 for each of the 33 baseline terminals out of PT26, so moving a template to these lines needs a new PT26 as well. For a single fixed offer set the respective variable rates to zero. Shared electrical routes measure containment, not conductor lengths.
 
 ## What changes with the model
 

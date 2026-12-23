@@ -22,9 +22,9 @@ class ToolChangeTransaction {
   /** Commissioned source-clock freshness bound for lock and tool-identity observations. */
   final maximumObservationAgeNs:Int64;
   final tools:Map<String, ToolRuntime> = new Map();
-  public var phase(default, null):ToolChangePhase = Idle;
-  public var outgoingToolId(default, null):Null<String>;
-  public var incomingToolId(default, null):Null<String>;
+  public private(set) var phase:ToolChangePhase = Idle;
+  public private(set) var outgoingToolId:Null<String>;
+  public private(set) var incomingToolId:Null<String>;
   var clockId:Null<String>;
   var previousObservationNs:Null<Int64>;
   var previousEventNs:Null<Int64>;

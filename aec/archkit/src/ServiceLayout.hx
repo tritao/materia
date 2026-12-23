@@ -35,6 +35,7 @@ struct ServiceSegment {
 
   public function ink():String return switch system {
     case "electrical": "#6534a0";
+    case "telecom": "#8a6400";
     case "cold": "#1167ae";
     case "hot": "#c73d26";
     case "waste": "#784327";
@@ -70,7 +71,7 @@ class ServiceLayout {
     for (run in input.serviceRun) {
       final id = try Plan.identity(run.header);
       final diameter = try Plan.mm(run.diameter, id, true);
-      if (!["hot", "cold", "waste", "extract", "electrical", "rain"].contains(run.system))
+      if (!["hot", "cold", "waste", "extract", "electrical", "telecom", "rain"].contains(run.system))
         return Err('Unknown system for #$id');
       if (run.path.length < 2) return Err('Service run #$id needs two or more points');
       var prior:Null<ServicePoint> = null;

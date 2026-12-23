@@ -41,16 +41,16 @@ class MoonrakerSocket implements std.Disposable {
   public final host:String;
   public final port:Int;
   public final timeout:Float;
-  public var fault(default, null):Null<String> = null;
+  public private(set) var fault:Null<String> = null;
   /** Called with the machine's state each time the subscription answers or pushes an update. */
   public var onUpdate:Null<MoonrakerStatus->Void> = null;
   /** The latest state, once the subscription has answered. */
-  public var status(default, null):Null<MoonrakerStatus> = null;
+  public private(set) var status:Null<MoonrakerStatus> = null;
   /** Why Klipper is not reporting its state, when the socket is open and it is not; null while it does. */
-  public var klippyProblem(default, null):Null<String> = null;
+  public private(set) var klippyProblem:Null<String> = null;
   /** How many updates have arrived (the answer to the subscription counts), and the clock of the latest. */
-  public var updates(default, null) = 0;
-  public var updatedAt(default, null) = Math.NEGATIVE_INFINITY;
+  public private(set) var updates = 0;
+  public private(set) var updatedAt = Math.NEGATIVE_INFINITY;
   final waiting:Array<{method:String, params:JsonValue, call:Call}> = [];
   final calls = new Map<Int, Call>();
   final merged = new Map<String, Map<String, JsonValue>>();

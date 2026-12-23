@@ -87,11 +87,9 @@ class MillFramedCoverChecks {
       "a concept does not drill its caller's reusable stage");
     var repeated = MillFramePreview.assemble(reference, frame, stage);
     check(repeated.derivedFasteners() != null, "the same stage builds another independently fastened concept");
-    for (requirement in stage.designRequirements()) switch requirement {
-      case ServiceRemoval(_, _, _, off, _):
-        for (member in off) check(!member.startsWith("cover"),
-          "cover preparation stays in the owned stage snapshot");
-      case _:
+    for (requirement in stage.designRequirements()) if (requirement is ServiceRemoval(_, _, _, off, _)) {
+      for (member in off) check(!member.startsWith("cover"),
+        "cover preparation stays in the owned stage snapshot");
     }
     var d:machinekit.assembly.JointFasteners.FastenerDerivation = mill.derivedFasteners()
       ?? throw new Exception("Missing derived fasteners");

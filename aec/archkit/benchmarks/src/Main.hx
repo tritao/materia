@@ -65,9 +65,8 @@ class Main {
   static function main():Void {
     final output = std.process.Environment.variable("ARCHKIT_GRID_OUTPUT");
     if (output != null) {
-      switch std.fs.Files.create(output, std.bytes.Bytes.ofString(grid(20))) {
-        case Ok(_):
-        case Err(error): throw new Exception('Could not create $output: ${error.describe()}');
+      if (std.fs.Files.create(output, std.bytes.Bytes.ofString(grid(20))) is Err(error)) {
+        throw new Exception('Could not create $output: ${error.describe()}');
       }
       return;
     }

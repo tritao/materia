@@ -10,7 +10,7 @@ class PlannerTree {
   public final dimension:Int;
   public final coordinates:Array<Float> = [];
   public final parents:Array<Int> = [];
-  public var count(default, null):Int = 0;
+  public private(set) var count:Int = 0;
   final kdThreshold:Int;
   /** k-d tree over nodes [0, built): node index per tree slot, split axis per slot, children by slot. */
   var built = 0;

@@ -171,9 +171,34 @@ class PrinterPreviewAcceptanceTests {
       "the settings are one click from Connect");
     check(editor.settingsPanel?.selectedCategory == "machine/printer", "they open at the printer's own");
     editor.closeSettings();
+    checkMirrorOutlivesCommands(editor);
     editor.dispose();
     fonts.dispose();
     runtime.dispose();
-    println("printer panel: sections, orders and a missing address checked");
+    println("printer panel: sections, orders, a missing address and the mirror checked");
+  }
+
+  /** The editor registers the printer's commands again for other documents: the new ones end a mirror the old ones began. */
+  static function checkMirrorOutlivesCommands(editor:ReferenceEditorApp):Void {
+    var job = editor.session.printJob;
+    if (job == null) throw "the printer project has no print to mirror";
+    var axis = job.axes[0];
+    function at():Null<Float> {
+      var state = editor.session.projectAssemblyState;
+      if (state != null) for (joint in state.jointCoordinates) if (joint.joint == axis) return joint.value;
+      return null;
+    }
+    var design = at(), cold = {temperature: 20.0, target: 0.0}, position = [30.0, 20.0, 5.0, 3.0];
+    check(design != null, "the printer's X axis has a pose");
+    editor.startPrinterMirror();
+    var follow = editor.printerLink.onStatus;
+    if (follow != null) follow(new processkit.moonraker.MoonrakerStatus("printing", "part.gcode", 0.5, position, 0.0,
+      0.0,
+      position, cold, cold, ""));
+    check(editor.mirrorPrinter && at() != design, "the model follows the machine");
+    var again = new haxeon.ui.core.CommandRegistry();
+    app.editor.MachiningCommands.register(again, editor);
+    check(again.execute("printer.mirror") && !editor.mirrorPrinter && at() == design,
+      "ending the mirror puts the design pose back");
   }
 }

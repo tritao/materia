@@ -67,24 +67,31 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
       "backEmfConstant", "phaseResistance"]) if (parameterNumber(k) <= 0) throw "motor rating must be positive";
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  public var ratingsBasis(get, never):materialkit.ValueBasis;
-  function get_ratingsBasis():materialkit.ValueBasis {
-    var metadata = EngineeringMetadata.of(this);
-    if (metadata == null) throw "Motor engineering metadata missing";
-    return metadata.ratingsBasis;
+  public var ratingsBasis:materialkit.ValueBasis {
+    get {
+      var metadata = EngineeringMetadata.of(this);
+      if (metadata == null) throw "Motor engineering metadata missing";
+      return metadata.ratingsBasis;
+    }
   }
-  public var continuousTorque(get, never):Float;
-  function get_continuousTorque():Float return parameterNumber("continuousTorque");
-  public var peakTorque(get, never):Float;
-  function get_peakTorque():Float return parameterNumber("peakTorque");
-  public var ratedSpeed(get, never):Float;
-  function get_ratedSpeed():Float return parameterNumber("ratedSpeed");
-  public var maxSpeed(get, never):Float;
-  function get_maxSpeed():Float return parameterNumber("maxSpeed");
-  public var rotorInertia(get, never):Float;
-  function get_rotorInertia():Float return parameterNumber("rotorInertia");
-  public var coggingTorque(get, never):Float;
-  function get_coggingTorque():Float return parameterNumber("coggingTorque");
+  public var continuousTorque:Float {
+    get return parameterNumber("continuousTorque");
+  }
+  public var peakTorque:Float {
+    get return parameterNumber("peakTorque");
+  }
+  public var ratedSpeed:Float {
+    get return parameterNumber("ratedSpeed");
+  }
+  public var maxSpeed:Float {
+    get return parameterNumber("maxSpeed");
+  }
+  public var rotorInertia:Float {
+    get return parameterNumber("rotorInertia");
+  }
+  public var coggingTorque:Float {
+    get return parameterNumber("coggingTorque");
+  }
   override public function motorDrive():Null<machinekit.motion.MotorDrive> return this;
   public function electricalRating():Null<machinekit.motion.ServoElectricalRating> return {
     torqueConstant: parameterNumber("torqueConstant"),

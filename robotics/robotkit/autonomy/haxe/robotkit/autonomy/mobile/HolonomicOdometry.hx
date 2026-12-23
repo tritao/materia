@@ -18,9 +18,9 @@ class HolonomicOdometry {
   public final wheelJoints:Array<Int>;
   public final wheelRadius:Float;
   public final baseRadius:Float;
-  public var lastDistance(default, null):Float = 0.0;
-  public var lastLateralDistance(default, null):Float = 0.0;
-  public var lastHeadingChange(default, null):Float = 0.0;
+  public private(set) var lastDistance:Float = 0.0;
+  public private(set) var lastLateralDistance:Float = 0.0;
+  public private(set) var lastHeadingChange:Float = 0.0;
 
   final wheelAngles:Array<Float>;
   var pose:Pose2;

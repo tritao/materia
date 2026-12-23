@@ -9,8 +9,8 @@ class BatterySimulator {
   public final batteryId:String;
   public final storage:BatteryStorage;
   public final initialChargeFraction:Float;
-  public var supplyAvailable(default, null):Bool;
-  public var chargeFraction(default, null):Float;
+  public private(set) var supplyAvailable:Bool;
+  public private(set) var chargeFraction:Float;
 
   var state:BatteryReading;
 

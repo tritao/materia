@@ -7,7 +7,7 @@ import materia.project.MaterialLibrary;
 /** Stable recipe for one kind of single part. */
 class ComponentType {
   public final id:String;
-  public var manufacturingFamily(default, null):Null<ComponentFamily>;
+  public private(set) var manufacturingFamily:Null<ComponentFamily>;
 
   /** False when a typed mechanical input already determines the material. */
   public final materialEditable:Bool;
@@ -15,19 +15,23 @@ class ComponentType {
   /** The inputs as declared, without the material input the generator's default material adds. */
   final declared:Array<ComponentParameter>;
   /** Every input, the material one included; settled on first use (`settle`). */
-  var inputs(get, never):Array<ComponentParameter>;
+  var inputs:Array<ComponentParameter> {
+    get return settle().inputs;
+  }
   final build:ComponentValues->MachineComponent;
   /** The generator before the material input is applied: what material these inputs give by themselves. */
   final naturalBuild:ComponentValues->MachineComponent;
   final keepDesignation:Bool;
   final materialInDesignation:Bool;
   /** The material the generator gives at the default inputs; settled on first use (`settle`). */
-  var defaultMaterial(get, never):String;
+  var defaultMaterial:String {
+    get return settle().material;
+  }
   final baseline:ComponentValues;
   var settled:Null<{inputs:Array<ComponentParameter>, material:String}> = null;
   var settling = false;
   final bomExcludedInputs:Array<String>;
-  public var generatorVersion(default, null):Int = 1;
+  public private(set) var generatorVersion:Int = 1;
   var numberFor:Null<ComponentValues->String>;
   var purchaseKeyFor:Null<ComponentValues->String>;
   var procurementFor:Null<ComponentValues->Procurement>;
@@ -85,9 +89,8 @@ class ComponentType {
    * source part it is cast for), so such a recipe is only made from given values.
    */
   public function hasDefaultPart():Bool {
-    for (parameter in parameters()) switch parameter.defaultValue {
-      case Unset: return false;
-      case _:
+    for (parameter in parameters()) if (parameter.defaultValue.match(Unset)) {
+      return false;
     }
     return true;
   }
@@ -99,10 +102,6 @@ class ComponentType {
    * so a part that asks for its recipe while being built (its recording declares these inputs) does not build itself again.
    */
   public function declaredInputs():Array<ComponentParameter> return declared.copy();
-
-  function get_inputs():Array<ComponentParameter> return settle().inputs;
-
-  function get_defaultMaterial():String return settle().material;
 
   /**
    * The default material and the full input list, from one part built at the default inputs. Built on first use rather

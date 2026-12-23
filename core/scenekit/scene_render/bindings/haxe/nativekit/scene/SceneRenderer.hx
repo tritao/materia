@@ -20,7 +20,7 @@ class SceneRenderer implements std.Disposable {
   var lastUpdateValue:Null<nkscene_render_update> = null;
   var disposed:Bool = false;
   /** CPU wall time of the latest plan compile/update/refresh, excluding GPU execution. */
-  public var lastPlanPrepareSeconds(default, null):Float = 0;
+  public private(set) var lastPlanPrepareSeconds:Float = 0;
 
   private function new(renderer:nkgpu_renderer, borrowedRendererId:Int = 0) {
     if (borrowedRendererId == 0) {

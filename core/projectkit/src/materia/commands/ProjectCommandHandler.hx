@@ -193,6 +193,7 @@ class ProjectDocument {
 interface SessionDocuments {
   function part():Null<OpenPartSummary>;
   function plan():Null<OpenPlanSummary>;
+  function program():Null<OpenProgramSummary>;
 }
 
 /** Holds the open document and its undo history, and carries out the project commands on it. */
@@ -258,7 +259,7 @@ class ProjectCommandHandler implements ProjectCommandService {
   public function summarizeScene():Result<ProjectSummary, CommandError> return Ok((try current()).summary());
 
   public function inspectSession():SessionSummary
-    return SessionSummary(document?.summary(), beside?.part(), beside?.plan());
+    return SessionSummary(document?.summary(), beside?.part(), beside?.plan(), beside?.program());
 
   public function listPresentations():Result<PresentationList, CommandError> return Ok(presentations(try current()));
 

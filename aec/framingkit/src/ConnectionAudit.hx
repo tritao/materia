@@ -46,9 +46,9 @@ private class AuditNode {
     Follow support downwards at interfaces. Within a panel links work both ways. */
 class ConnectionAudit {
   public final findings:Array<AuditFinding> = [];
-  public var errors(default, null):Int = 0;
-  public var reviews(default, null):Int = 0;
-  public var verifiedPins(default, null):Int = 0;
+  public private(set) var errors:Int = 0;
+  public private(set) var reviews:Int = 0;
+  public private(set) var verifiedPins:Int = 0;
   final nodes:Map<String, AuditNode> = [];
   final order:Array<AuditNode> = [];
   final cuts:Map<String, Array<Drill>> = [];

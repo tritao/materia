@@ -10,8 +10,8 @@ import processkit.tool.WeldFault;
 class ModbusWelder implements WelderOutputs implements WelderFeedback implements processkit.PolledWelderDevice implements std.Disposable {
   public final client:ModbusTcpClient;
   public final map:ModbusWelderMap;
-  public var faultMessage(default, null):Null<String> = null;
-  public var initialized(default, null) = false;
+  public private(set) var faultMessage:Null<String> = null;
+  public private(set) var initialized = false;
   final outputStart:Int;
   final outputCount:Int;
   final inputStart:Int;

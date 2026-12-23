@@ -38,9 +38,8 @@ class IfcExporter {
 
   public static function save(document:Document, path:String, ?timestamp:String):Void {
     if (path == null || path.trim() == "") throw new BimError("IFC export path must not be empty");
-    switch std.fs.Files.writeText(path, encode(document, timestamp)) {
-      case Ok(_):
-      case Err(error): throw new BimError('Could not write IFC file $path: ${error.describe()}');
+    if (std.fs.Files.writeText(path, encode(document, timestamp)) is Err(error)) {
+      throw new BimError('Could not write IFC file $path: ${error.describe()}');
     }
   }
 }
@@ -892,7 +891,7 @@ private class Ifc4Document {
     if (property == null) return null;
     if (property.type != TypedProperty.TypeToken || property.tokenDomain
       != BimSchema.ElementClass) throw new BimError("BIM element class property is invalid: " + element.id.value);
-    return (cast property.value:String);
+    return cast(property.value, String);
   }
 
   function definitionClass(definition:Definition):Null<String> {
@@ -900,7 +899,7 @@ private class Ifc4Document {
     if (property == null) return null;
     if (property.type != TypedProperty.TypeToken || property.tokenDomain != BimSchema.DefinitionClass)
       throw new BimError("BIM definition class property is invalid: " + definition.id.value);
-    return (cast property.value:String);
+    return cast(property.value, String);
   }
 
   function elementEntityType(classification:String):Null<String> {
@@ -975,7 +974,7 @@ private class Ifc4Document {
     if (property == null) return 0;
     if (property.type != QuantityKind.Length || property.unit != "mm")
       throw new BimError("Invalid opening allowance " + key);
-    final value = (cast property.value:Float);
+    final value = cast(property.value, Float);
     if (!Math.isFinite(value) || value < 0) throw new BimError("Invalid opening allowance " + key);
     return value;
   }
@@ -996,7 +995,7 @@ private class Ifc4Document {
     if (property == null || property.type != QuantityKind.Length
       || property.unit != "mm") throw new BimError("IFC host relationship has an invalid "
       + name + " property: " + relationship.id.value);
-    return (cast property.value:Float);
+    return cast(property.value, Float);
   }
 
   function tokenProperty(relationship:Relationship, name:String):String {
@@ -1004,7 +1003,7 @@ private class Ifc4Document {
     if (property == null
       || property.type != TypedProperty.TypeToken) throw new BimError("IFC host relationship has an invalid "
       + name + " property: " + relationship.id.value);
-    return (cast property.value:String);
+    return cast(property.value, String);
   }
 
   function validateLocalEndpoints(relationship:Relationship):Void {

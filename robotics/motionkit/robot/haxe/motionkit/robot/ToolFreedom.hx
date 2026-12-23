@@ -105,10 +105,8 @@ class ToolFreedom {
   public static function requiredAngular(actual:Transform3,
       angular:Array<Float>, policy:Null<OrientationPolicy>):Array<Float> {
     if (isFull(policy)) return angular;
-    switch policy {
-      case Cone(_, _):
-        return [0.0, 0.0, 0.0]; // Its axis is constant in the path frame.
-      default:
+    if (policy is Cone(_, _)) {
+      return [0.0, 0.0, 0.0]; // Its axis is constant in the path frame.
     }
     var required = [0.0, 0.0, 0.0];
     for (row in twistRows(actual, policy)) {

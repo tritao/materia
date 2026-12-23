@@ -114,11 +114,9 @@ class MoldSceneSources {
         assign(mask.hardwareId, path, source);
         if (mask.farEndId != null) assign(mask.farEndId, path, source);
       }
-      switch fixture.support {
-        case OnDatum(_, _, location):
-          assign(location.primaryId, path, source);
-          assign(location.secondaryId, path, source);
-        case OnPanel(_):
+      if (fixture.support is OnDatum(_, _, location)) {
+        assign(location.primaryId, path, source);
+        assign(location.secondaryId, path, source);
       }
     }
     for (anchor in CastingMoldCad.anchorComponents(plan)) assign(anchor.id,

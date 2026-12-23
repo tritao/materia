@@ -721,11 +721,9 @@ class DatumFixtures {
 
   public static function validate(p:CastingMoldPlan):Void {
     for (f in p.fixtures) {
-      switch f.support {
-        case OnPanel(_):
-          validatePanel(p, f);
-          continue;
-        case OnDatum(_, _, _):
+      if (f.support is OnPanel(_)) {
+        validatePanel(p, f);
+        continue;
       }
       if (MoldOpenings.records(p, f.insertId).length != 2 + f.fixings.length
         || MoldFixtures.datum(f).cuts.length < 2) throw "Incomplete fixture locator/fixing records";

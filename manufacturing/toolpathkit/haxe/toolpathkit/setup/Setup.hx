@@ -60,10 +60,8 @@ class Setup {
 
   function checkPath(geometry:PathGeometry,
       span:Provenance, radius:Float, cutting:Bool, profile:Null<CutterProfile>):Void {
-    switch geometry {
-      case Ruled(_, _):
-        throw "Wire stock and clearance need wire process checks";
-      case _:
+    if (geometry is Ruled(_, _)) {
+      throw "Wire stock and clearance need wire process checks";
     }
     var stock = this.stock;
     if (stock == null) throw "CAM validation needs stock and clearance bounds";

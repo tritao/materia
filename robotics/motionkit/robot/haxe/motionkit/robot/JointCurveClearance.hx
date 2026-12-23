@@ -20,10 +20,10 @@ class JointCurveClearance implements JointPathClearanceProof {
   final envelope:kinematicskit.ClearanceMotionEnvelope;
   final loweringDelta:Array<Float>;
   var checked:Bool = false;
-  public var queries(default, null):Int = 0;
-  public var maximumDelta(default, null):Float = 0.0;
-  public var failedSpan(default, null):Int = -1;
-  public var failure(default, null):Null<ClearanceViolation> = null;
+  public private(set) var queries:Int = 0;
+  public private(set) var maximumDelta:Float = 0.0;
+  public private(set) var failedSpan:Int = -1;
+  public private(set) var failure:Null<ClearanceViolation> = null;
   public function new(world:ClearanceWorld,
       path:JointPathSamples,
       tolerance:Array<Float>,

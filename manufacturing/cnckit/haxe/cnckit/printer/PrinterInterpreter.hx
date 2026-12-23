@@ -34,10 +34,10 @@ private enum PendingMarker {
 class PrinterInterpreter {
   public final controller:CncController;
   public final start:Vec3;
-  public var ops(default, null):Array<ToolpathOp> = [];
-  public var diagnostics(default, null):Array<CncDiagnostic> = [];
+  public private(set) var ops:Array<ToolpathOp> = [];
+  public private(set) var diagnostics:Array<CncDiagnostic> = [];
   /** Did the program ask to home? */
-  public var homes(default, null):Bool = false;
+  public private(set) var homes:Bool = false;
 
   final settings:PrinterSettings;
   var x = 0.0;

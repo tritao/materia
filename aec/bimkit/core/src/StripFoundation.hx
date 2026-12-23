@@ -38,7 +38,7 @@ class StripFoundation {
   public final boxes:Array<ConcreteBox> = [];
   public final transitions:Array<Float> = [];
   public final risers:Array<StripRect> = [];
-  public var bottom(default, null):Float;
+  public private(set) var bottom:Float;
 
   function new(spec:StripSpec, top:Int, parts:Array<StripRect>, profiles:Array<Array<Corner>>) {
     this.spec = spec;

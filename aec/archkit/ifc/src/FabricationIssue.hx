@@ -21,9 +21,8 @@ class FabricationIssue {
     };
     defer dir.dispose();
 
-    switch SheetPdf.write(sheets, dir.path.join("elevations.pdf").toString()) {
-      case Ok(_):
-      case Err(error): throw new Exception('Could not write elevations.pdf: $error');
+    if (SheetPdf.write(sheets, dir.path.join("elevations.pdf").toString()) is Err(error)) {
+      throw new Exception('Could not write elevations.pdf: $error');
     }
     save(dir, "cut-list.csv", SteelFraming.cutList(building, framing));
     save(dir, "machining.csv", SteelFraming.machiningSchedule(building, framing));
@@ -75,9 +74,8 @@ class FabricationIssue {
       case Ok(bytes): bytes;
       case Err(error): throw new Exception('Could not read $archive: ${error.describe()}');
     };
-    switch Files.writeAtomic(destination, content) {
-      case Ok(_):
-      case Err(error): throw new Exception('Could not write $destination: ${error.describe()}');
+    if (Files.writeAtomic(destination, content) is Err(error)) {
+      throw new Exception('Could not write $destination: ${error.describe()}');
     }
   }
 

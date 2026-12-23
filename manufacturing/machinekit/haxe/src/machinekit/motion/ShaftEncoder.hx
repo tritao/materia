@@ -87,8 +87,7 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
       ]));
   }
 
-  override public function componentType():Null<ComponentType> return (cast ShaftEncoder:Class<ShaftEncoder>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(ShaftEncoder) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setNumber("countsPerRevolution",

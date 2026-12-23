@@ -19,7 +19,7 @@ class ExtrusionProjectSchedule {
         if (item.kind == "cad-step") {
           var imported = scene.cadSession(item.id).model;
           if ((imported is app.CadImportedModel)) {
-            var product = (cast imported:app.CadImportedModel).supplierProduct();
+            var product = imported.supplierProduct();
             if (product != null) {
               schedule.addSupplierProduct(product);
               included.set(item.id, true);

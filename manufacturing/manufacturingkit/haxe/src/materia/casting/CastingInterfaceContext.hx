@@ -84,12 +84,10 @@ class CastingInterfaceContexts {
         var key = InterfaceRelationships.memberKey(reference), source = sourceKeys.get(key);
         if (source == null) throw "Missing interface context source: " + id + ": " + key;
         used.set(key, true);
-        switch source {
-          case Precision(member, requirement, _):
-            if (requirement.relationshipIds.indexOf(relationship.id)
-              < 0) throw "Context source omits participating relationship: " + id + ": " + key;
-            if (members.exists(member)) local = true;
-          case Axis(_, _, _):
+        if (source is Precision(member, requirement, _)) {
+          if (requirement.relationshipIds.indexOf(relationship.id)
+            < 0) throw "Context source omits participating relationship: " + id + ": " + key;
+          if (members.exists(member)) local = true;
         }
       }
       if (!local) throw "Interface relationship does not concern the casting: " + id;

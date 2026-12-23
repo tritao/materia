@@ -29,15 +29,31 @@ class HoleFeature extends Feature {
   public final flipped:Bool;
   public final style:String;
   public final mode:String;
-  public var x(get, never):Parameter;
-  public var y(get, never):Parameter;
-  public var diameter(get, never):Parameter;
-  public var depth(get, never):Parameter;
-  public var recessDiameter(get, never):Parameter;
-  public var recessDepth(get, never):Parameter;
-  public var includedAngle(get, never):Parameter;
+  public var x:Parameter {
+    get return parameter("hole.x");
+  }
+  public var y:Parameter {
+    get return parameter("hole.y");
+  }
+  public var diameter:Parameter {
+    get return parameter("hole.diameter");
+  }
+  public var depth:Parameter {
+    get return parameter("hole.depth");
+  }
+  public var recessDiameter:Parameter {
+    get return parameter("hole.recessDiameter");
+  }
+  public var recessDepth:Parameter {
+    get return parameter("hole.recessDepth");
+  }
+  public var includedAngle:Parameter {
+    get return parameter("hole.includedAngle");
+  }
   public final thread:Null<ThreadSpec>;
-  public var threadDepth(get, never):Parameter;
+  public var threadDepth:Parameter {
+    get return parameter("hole.threadDepth");
+  }
 
   public function new(target:Feature,
       selection:SelectionRecipe,
@@ -63,7 +79,7 @@ class HoleFeature extends Feature {
     if ((style == "tapped") != (thread
       != null)) throw new ParametricError("only a tapped hole accepts a thread; recessed tapped holes are unsupported");
     if (thread != null
-      && !(cast thread:ThreadSpec).internal) throw new ParametricError("tapped hole needs an internal thread");
+      && !thread.internal) throw new ParametricError("tapped hole needs an internal thread");
     this.thread = thread;
     this.target = target;
     this.selection = selection;
@@ -87,15 +103,6 @@ class HoleFeature extends Feature {
     new Parameter(this, "hole.recessDepth", recessDepthValue, 0, false, 1e300, ParameterKind.Length);
     new Parameter(this, "hole.includedAngle", includedAngleValue, 0, false, 1e300, ParameterKind.Angle);
   }
-
-  function get_x():Parameter return parameter("hole.x");
-  function get_y():Parameter return parameter("hole.y");
-  function get_diameter():Parameter return parameter("hole.diameter");
-  function get_depth():Parameter return parameter("hole.depth");
-  function get_recessDiameter():Parameter return parameter("hole.recessDiameter");
-  function get_recessDepth():Parameter return parameter("hole.recessDepth");
-  function get_includedAngle():Parameter return parameter("hole.includedAngle");
-  function get_threadDepth():Parameter return parameter("hole.threadDepth");
 
   public static function plain(target:Feature,
       selection:SelectionRecipe,

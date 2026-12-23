@@ -47,7 +47,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   public final sensorId:Null<String>;
   public final sealedKpa:Float;
   /** Root under a retained suction seal, or null; the press may own its motion. */
-  public var held(default, null):Null<SimObject> = null;
+  public private(set) var held:Null<SimObject> = null;
 
   final payloads:Array<SimulatedSuctionPayload>;
   var sequence:Int = 0;

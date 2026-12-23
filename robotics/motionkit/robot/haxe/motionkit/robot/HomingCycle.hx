@@ -40,7 +40,7 @@ class HomingCycle implements HomingProcedure {
   var sequences:Map<String, Int64> = new Map();
   var lastTimestamp:Null<Int64> = null;
   var observationClock:Null<String> = null;
-  public var fault(default, null):Null<String> = null;
+  public private(set) var fault:Null<String> = null;
 
   public function new(driver:HomingDriver, axes:Array<HomingAxis>, ?sides:robotkit.runtime.HomingSideControl) {
     if (driver == null || axes == null || axes.length == 0) throw "Homing requires a driver and physical axes";

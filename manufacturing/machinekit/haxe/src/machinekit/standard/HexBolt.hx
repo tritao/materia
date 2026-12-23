@@ -37,12 +37,20 @@ class HexBolt extends MachineComponent implements ScrewFastener {
   public final propertyClass:PropertyClass;
   public final drive:ScrewDrive;
   public final thread:ThreadSpec;
-  public var diameter(get, never):Float;
-  public var pitch(get, never):Float;
+  public var diameter:Float {
+    get return spec.diameter;
+  }
+  public var pitch:Float {
+    get return spec.pitch;
+  }
   /** Threaded length measured from the tip; ISO 4017 bolts are threaded over their full length. */
-  public var threadLength(get, never):Float;
+  public var threadLength:Float {
+    get return length;
+  }
   /** Distance across the head's corners, for clearance around the hex flats. */
-  public var acrossCorners(get, never):Float;
+  public var acrossCorners:Float {
+    get return spec.acrossFlats / Math.cos(Math.PI / 6);
+  }
 
   static function rows():Array<HexBoltSpec> return [
     {
@@ -258,11 +266,6 @@ class HexBolt extends MachineComponent implements ScrewFastener {
       Part.cylinderSpan((acrossCorners + 0.5) / 2, -seatDepth, 0),
     ]);
   }
-
-  function get_diameter():Float return spec.diameter;
-  function get_pitch():Float return spec.pitch;
-  function get_threadLength():Float return length;
-  function get_acrossCorners():Float return spec.acrossFlats / Math.cos(Math.PI / 6);
 
   override public function toolSpecs():Array<ToolSpec> return [
     new ToolSpec("clearanceHole",

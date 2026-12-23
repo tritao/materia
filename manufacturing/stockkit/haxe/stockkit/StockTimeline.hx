@@ -10,7 +10,7 @@ class StockTimeline implements std.Disposable {
   public final moves:Array<CutMove>;
   public final interval:Int;
   /** Moves cut into the stock so far. */
-  public var position(default, null):Int;
+  public private(set) var position:Int;
   /** What each move did when the whole program was first cut, in program order. */
   public final outcomes:Array<MoveOutcome> = [];
   final snapshots:Array<StockSnapshot> = [];

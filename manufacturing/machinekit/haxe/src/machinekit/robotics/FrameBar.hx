@@ -23,7 +23,7 @@ class FrameBar extends MachineComponent {
     this.width = width;
     this.depth = depth;
     this.length = length;
-    if ((cast FrameBar:Class<FrameBar>).isExactInstance(this))
+    if (isExactly(FrameBar))
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -44,8 +44,7 @@ class FrameBar extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return (cast FrameBar:Class<FrameBar>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(FrameBar) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setNumber("width",

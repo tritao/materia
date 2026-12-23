@@ -15,6 +15,9 @@ with CAMotics and FreeCAD, the OpenVDB decision, libraries surveyed, ideas
 kept for later) is in [`docs/DESIGN.md`](docs/DESIGN.md); notes on the
 open-source code this draws on are in [`docs/REFERENCES.md`](docs/REFERENCES.md).
 
+`stockkit.commands.StockCommandService` offers a stock to programs and agents as commands in millimetres: cut the open
+program from it and compare it with the open part. The [MCP server](../../tools/mcp/README.md) serves it.
+
 ## Swept wires and offcuts (C API 7)
 
 `CutMotion.Wire(new WireSweep(startA, startB, endA, endB, radius, tolerance))`

@@ -4,6 +4,7 @@ import app.ViewportParameters;
 import app.editor.ObjectKindProvider;
 import app.editor.RibbonBar.RibbonTab;
 import app.workbench.Workbench.WorkbenchContext;
+import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -42,9 +43,9 @@ class WorkbenchRegistry {
     return workbenches.filter(w -> w.active() && w.matchesDocument(domain));
 
   /** Registers the commands of every workbench, and returns the ids of the new ones for the caller to take back. */
-  public function registerCommands(commands:CommandRegistry):Array<String> {
+  public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Array<String> {
     final before = [for (id in commands.ids()) id => true];
-    for (w in workbenches) w.registerCommands(commands);
+    for (w in workbenches) w.registerCommands(commands, host);
     return commands.ids().filter(id -> !before.exists(id));
   }
 

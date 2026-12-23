@@ -39,14 +39,7 @@ class BimCodec {
     } catch (error:Exception) {
       if (model != null) model.close();
       else if (document != null) document.close();
-      throw new BimError("CadKit BIM document decode failed: " + errorText(error));
+      throw new BimError("CadKit BIM document decode failed: " + error.message);
     }
-  }
-
-  private static function errorText(error:Exception):String {
-    if ((error is BimError)) return (cast error:BimError).message;
-    if ((error is cadkit.parametric.ParametricError)) return (cast error:cadkit.parametric.ParametricError).message;
-    if ((error is Exception)) return (cast error:Exception).message;
-    return '$error';
   }
 }

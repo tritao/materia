@@ -326,8 +326,8 @@ class HumanWorker implements std.Disposable {
       var current = job == null ? null : job.currentAction();
       var carryWithBoth = false;
       for (entry in held) if (entry.both) carryWithBoth = true;
-      if ((current is Pick) && (cast current:Pick).hands.length == 2 || (current is Place)
-        && (cast current:Place).hands.length == 2) carryWithBoth = true;
+      if ((current is Pick) && current.hands.length == 2 || (current is Place)
+        && current.hands.length == 2) carryWithBoth = true;
       twoHandCarrier.pushKeyframe(target, [carryWithBoth ? twoHandPose() : STABILISER_POSE]);
       var placed = placing;
       if (placed != null && placed.action != current) {
@@ -347,8 +347,8 @@ class HumanWorker implements std.Disposable {
       }
       for (binding in bindings) {
         if (binding.action == current) {
-          var grip = (current is Pick) ? (cast current:Pick).grip : (current is Place)
-            ? (cast current:Place).grip : false;
+          var grip = (current is Pick) ? current.grip : (current is Place)
+            ? current.grip : false;
           if (current != lastAction) {
             lastGrip = (current is Place);
             if ((current is Pick)) tickEvents.push({

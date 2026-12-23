@@ -4,12 +4,12 @@ import cadkit.modeling.Vector;
 
 /** Derived bounds; never stored in the sheet graph. */
 class SheetBounds {
-  public var minX(default, null):Float = Math.POSITIVE_INFINITY;
-  public var minY(default, null):Float = Math.POSITIVE_INFINITY;
-  public var minZ(default, null):Float = Math.POSITIVE_INFINITY;
-  public var maxX(default, null):Float = Math.NEGATIVE_INFINITY;
-  public var maxY(default, null):Float = Math.NEGATIVE_INFINITY;
-  public var maxZ(default, null):Float = Math.NEGATIVE_INFINITY;
+  public private(set) var minX:Float = Math.POSITIVE_INFINITY;
+  public private(set) var minY:Float = Math.POSITIVE_INFINITY;
+  public private(set) var minZ:Float = Math.POSITIVE_INFINITY;
+  public private(set) var maxX:Float = Math.NEGATIVE_INFINITY;
+  public private(set) var maxY:Float = Math.NEGATIVE_INFINITY;
+  public private(set) var maxZ:Float = Math.NEGATIVE_INFINITY;
   public function new() {}
   public function include(point:Vector):Void {
     minX = Math.min(minX, point.x);

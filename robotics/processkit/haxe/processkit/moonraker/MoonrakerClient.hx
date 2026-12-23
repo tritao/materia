@@ -39,7 +39,7 @@ class MoonrakerRequest {
   public final lane:MoonrakerLane;
   /** Bytes of the body, and how many of them have gone out. */
   public final bodyBytes:Int;
-  public var uploadedBytes(default, null) = 0;
+  public private(set) var uploadedBytes = 0;
   /** Seconds it may take once it is sent. */
   public final timeout:Float;
   final method:String;
@@ -97,14 +97,14 @@ class MoonrakerClient implements std.Disposable {
   /** Seconds an order may take: Moonraker answers when the macro behind it has finished. */
   public var actionTimeout = 120.0;
   /** The latest failure of a request that did not end the client. */
-  public var lastFailure(default, null):Null<MoonrakerError> = null;
-  public var fault(default, null):Null<String> = null;
-  public var faultError(default, null):Null<MoonrakerError> = null;
+  public private(set) var lastFailure:Null<MoonrakerError> = null;
+  public private(set) var fault:Null<String> = null;
+  public private(set) var faultError:Null<MoonrakerError> = null;
   final queue:Array<MoonrakerRequest> = [];
   final running:Array<MoonrakerRequest> = [];
   var closed = false;
   /** Application body bytes submitted (wire headers are owned by the HTTP backend). */
-  public var sentBytes(default, null) = 0;
+  public private(set) var sentBytes = 0;
 
   public static function tryCreate(host:String, port:Int, events:EventPump, timeout:Float = 2.0,
       secure:Bool = false):std.Result<MoonrakerClient, MoonrakerError> {

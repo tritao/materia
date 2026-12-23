@@ -49,9 +49,9 @@ class WeldBead {
   /** Number of stations. */
   public final count:Int;
   /** Metal deposited outside the seam, in cubic metres. */
-  public var stray(default, null):Float = 0.0;
+  public private(set) var stray:Float = 0.0;
   /** Metal in the bead, in cubic metres. */
-  public var deposited(default, null):Float = 0.0;
+  public private(set) var deposited:Float = 0.0;
 
   final volume:Array<Float>;
   /** The deposition episode (one arc run) that last touched each station, and how many distinct ones did. */

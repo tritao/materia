@@ -63,17 +63,17 @@ class DeviceLayoutHxd {
     this.encoders = compiled.encoders;
   }
 
-  public var binding(get, never):Binding<HxdDeviceLayout>;
+  public var binding:Binding<HxdDeviceLayout> {
+    get return document.binding;
+  }
 
-  function get_binding():Binding<HxdDeviceLayout> return document.binding;
+  public var source:String {
+    get return document.source;
+  }
 
-  public var source(get, never):String;
-
-  function get_source():String return document.source;
-
-  public var data(get, never):HxdDeviceLayout;
-
-  function get_data():HxdDeviceLayout return document.value;
+  public var data:HxdDeviceLayout {
+    get return document.value;
+  }
 
   /** Parse an HXD device layout source string and compile it to a validated DeviceLayout. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxd, String> {

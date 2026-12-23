@@ -59,7 +59,7 @@ class NativeKinematics implements std.Disposable {
     for (body in 0...model.bodyCount()) ints.push(model.bodyParentJoint[body]);
     for (body in model.bodyOrder) ints.push(body);
     for (joint in 0...model.jointCount()) {
-      ints.push((cast model.jointKind[joint]:Int));
+      ints.push(model.jointKind[joint]);
       ints.push(model.jointParent[joint]);
       ints.push(model.jointChild[joint]);
       ints.push(model.jointDof[joint]);

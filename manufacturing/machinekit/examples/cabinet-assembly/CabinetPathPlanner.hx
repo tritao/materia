@@ -35,7 +35,7 @@ class CabinetPathPlanner {
   var carriedId:Null<String>;
   var carriedLocal:Null<Transform3>;
   public final state:cadkit.modeling.AssemblyState;
-  public var timeSeconds(default, null) = 0.0;
+  public private(set) var timeSeconds = 0.0;
   final scale:Float;
   final source:SceneArtifact.SceneArtifactData;
   var revision = 0;
@@ -55,7 +55,7 @@ class CabinetPathPlanner {
   final jobs:Array<SceneScrew>;
   var ik:Null<CabinetPlanningRobot>;
   final bit:String;
-  public var failure(default, null):Null<String>;
+  public private(set) var failure:Null<String>;
 
   public function new(scene:SceneArtifact.SceneArtifactData, ?prepared:AssemblyPhysicalData) {
     source = scene;

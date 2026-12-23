@@ -9,10 +9,14 @@ class RobotCapabilities {
   public final jointCount:Int;
   final modes:Array<JointTargetMode>;
   final streamKinds:Array<String>;
-  public var controlModes(get, never):ReadonlyArray<JointTargetMode>;
+  public var controlModes:ReadonlyArray<JointTargetMode> {
+    get return modes;
+  }
   public final execution:ExecutionCapabilities;
   public final timing:TimingCapabilities;
-  public var streams(get, never):ReadonlyArray<String>;
+  public var streams:ReadonlyArray<String> {
+    get return streamKinds;
+  }
   public function new(id:RobotId,
       jointCount:Int,
       controlModes:ReadonlyArray<JointTargetMode>,
@@ -28,8 +32,6 @@ class RobotCapabilities {
     this.execution = execution;
     this.timing = timing;
   }
-  function get_controlModes():ReadonlyArray<JointTargetMode> return modes;
-  function get_streams():ReadonlyArray<String> return streamKinds;
   public function accepts(mode:JointTargetMode):Bool {
     for (candidate in modes) if (candidate == mode) return true;
     return false;

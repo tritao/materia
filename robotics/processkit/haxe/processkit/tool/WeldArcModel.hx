@@ -97,7 +97,7 @@ class WeldArcModel {
 
   public final config:WeldArcConfig;
   /** The latest reading. */
-  public var reading(default, null):WeldReading = WeldSensor.idle();
+  public private(set) var reading:WeldReading = WeldSensor.idle();
 
   var arc = false;
   var fault:Int = WeldFault.None;

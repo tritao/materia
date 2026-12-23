@@ -16,7 +16,7 @@ import std.text.StringBuilder;
 /** Pinned supplier reference with a separately routed electrical cable; synchronized reference jaw motion. */
 class DhGripperPreview {
   public static final DIRECTORY = "manufacturing/machinekit/examples/dh-gripper";
-  public static var referenceFrame(default, null):Null<{offset:Array<Float>, flange:Array<Float>, grasp:Array<Float>}>;
+  public static private(set) var referenceFrame:Null<{offset:Array<Float>, flange:Array<Float>, grasp:Array<Float>}>;
   static final HASH = "8803e2416e133a9ec4766dc77e85595859bfa27d91081fb9154e1e0cebbc4a7c";
   static final EXIT = new Vector(242.503081202068, -79.27830199531, 307.089453582398);
   static final TAIL = new Vector(395.503081202068, EXIT.y, EXIT.z);

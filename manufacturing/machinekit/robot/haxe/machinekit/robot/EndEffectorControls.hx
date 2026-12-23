@@ -123,10 +123,8 @@ class EndEffectorControls {
 
   /** The vacuum control's channel, or null when the effector has none. */
   public function vacuumChannel():Null<String> {
-    for (control in controls) switch control {
-      case Vacuum(channel, _, _):
-        return channel;
-      case _:
+    for (control in controls) if (control is Vacuum(channel, _, _)) {
+      return channel;
     }
     return null;
   }

@@ -61,10 +61,8 @@ class AdditiveSlicerTests {
 
   static function layerHeights(program:ToolpathProgram):Array<Float> {
     var heights = [];
-    for (op in program.ops) switch op {
-      case Layer(_, z, _):
-        heights.push(z);
-      case _:
+    for (op in program.ops) if (op is Layer(_, z, _)) {
+      heights.push(z);
     }
     return heights;
   }
@@ -143,10 +141,8 @@ class AdditiveSlicerTests {
       'no bead outside the footprint plus half a width ($outside outside, $skirt skirt points)');
     // The first layer is the only one with a skirt and runs slower than the rest.
     var speeds = new Map<String, Bool>();
-    for (op in program.ops) switch op {
-      case Move(Cut, _, speed, _, _):
-        speeds.set('${Math.round(speed * 1e6)}', true);
-      case _:
+    for (op in program.ops) if (op is Move(Cut, _, speed, _, _)) {
+      speeds.set('${Math.round(speed * 1e6)}', true);
     }
     check(speeds.exists("20000"), "the first layer prints at its own speed");
     // Start and end sequences.
@@ -213,10 +209,8 @@ class AdditiveSlicerTests {
     check(mismatched == 0, "moves lie at their layer's height");
     // The hole is an exact arc, not a polygon.
     var arcs = 0;
-    for (op in program.ops) switch op {
-      case Move(Cut, Arc(_, _, _, _), _, _, _):
-        arcs++;
-      case _:
+    for (op in program.ops) if (op is Move(Cut, Arc(_, _, _, _), _, _, _)) {
+      arcs++;
     }
     check(arcs >= 100, 'the hole walls are arcs in every layer ($arcs)');
     // At 15 % infill the cube deposits less than its volume and more than its walls and skins.
@@ -240,12 +234,10 @@ class AdditiveSlicerTests {
     check(result.report.layers == 60, "a 12 mm tower is 60 layers");
     relative(program.objectVolumes()[0].volume, cad, "a solid tower deposits its CAD volume (within 3 %)", 0.03);
     var features = new Map<String, Int>();
-    for (op in program.ops) switch op {
-      case Feature(kind, _):
-        var name = '$kind';
-        var seen:Int = features.exists(name) ? features.get(name) : 0;
-        features.set(name, seen + 1);
-      case _:
+    for (op in program.ops) if (op is Feature(kind, _)) {
+      var name = '$kind';
+      var seen:Int = features.exists(name) ? features.get(name) : 0;
+      features.set(name, seen + 1);
     }
     check(features.exists("ExternalPerimeter") && features.exists("Perimeter")
       && features.exists("SolidInfill") && features.exists("TopSolidInfill") && features.exists("Skirt"),

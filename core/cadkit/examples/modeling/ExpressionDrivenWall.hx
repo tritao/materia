@@ -7,7 +7,7 @@ import cadkit.parametric.recording.DocumentBuilder;
 /** Wall height derived from upper and base level elevations in explicit units. */
 class ExpressionDrivenWall {
   public final document:Document;
-  public var wall(default, null):BlockFeature;
+  public private(set) var wall:BlockFeature;
 
   public function new() {
     var built = build();

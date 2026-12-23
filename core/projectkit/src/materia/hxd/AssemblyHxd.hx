@@ -274,17 +274,17 @@ class AssemblyHxd {
     this.metadata = compiled.metadata;
   }
 
-  public var binding(get, never):Binding<HxdAssembly>;
+  public var binding:Binding<HxdAssembly> {
+    get return document.binding;
+  }
 
-  function get_binding():Binding<HxdAssembly> return document.binding;
+  public var source:String {
+    get return document.source;
+  }
 
-  public var source(get, never):String;
-
-  function get_source():String return document.source;
-
-  public var data(get, never):HxdAssembly;
-
-  function get_data():HxdAssembly return document.value;
+  public var data:HxdAssembly {
+    get return document.value;
+  }
 
   /** Parse an `.assembly.hxd` source string and compile it to validated `AssemblyDefinition` + `AssemblyStateRecord`. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<AssemblyHxd, String> {

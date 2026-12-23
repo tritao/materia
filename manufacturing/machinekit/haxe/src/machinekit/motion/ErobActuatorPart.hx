@@ -157,8 +157,9 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
 
   // Ratings ------------------------------------------------------------------------------------------------
 
-  public var ratioRow(get, never):D.ErobRatioRow;
-  function get_ratioRow():D.ErobRatioRow return row;
+  public var ratioRow:D.ErobRatioRow {
+    get return row;
+  }
   /** Output speed at rated torque on the 48 V bus, rad/s. */
   public function ratedSpeed():Float return row.speedRpm * 2 * Math.PI / 60;
   /** Output rotor inertia seen at the output flange: the motor rotor through the ratio squared, kg m2. */

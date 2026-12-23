@@ -52,10 +52,12 @@ class RotaryEncoderRing extends MachineComponent implements machinekit.motion.En
     if (parameterCount("countsPerRevolution") < 1) throw "encoder needs positive counts";
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  public var angularAccuracy(get, never):Float;
-  function get_angularAccuracy():Float return parameterNumber("angularAccuracy");
-  public var eccentricity(get, never):Float;
-  function get_eccentricity():Float return parameterNumber("eccentricity");
+  public var angularAccuracy:Float {
+    get return parameterNumber("angularAccuracy");
+  }
+  public var eccentricity:Float {
+    get return parameterNumber("eccentricity");
+  }
   public function encoder(id:String, joint:String):materia.assembly.AssemblyDefinition.AssemblyEncoder return {
     id: id,
     joint: joint,

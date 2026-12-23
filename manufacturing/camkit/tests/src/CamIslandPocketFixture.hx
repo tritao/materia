@@ -24,10 +24,8 @@ class CamIslandPocketFixture {
     var program = new CamJob(0.005,
       10000).pocketFace(face, tool, -0.002, 0.005, 0.001, 0.001, "mm", 0.00005, 0.001).finish();
     var hasFaceRef = false;
-    for (op in program.ops) switch op {
-      case Move(_, _, _, _, provenance):
-        if (provenance.featureRef == 'face:${face.index}' && provenance.operationId != null) hasFaceRef = true;
-      case _:
+    for (op in program.ops) if (op is Move(_, _, _, _, provenance)) {
+      if (provenance.featureRef == 'face:${face.index}' && provenance.operationId != null) hasFaceRef = true;
     }
     check(hasFaceRef, "face pocket preserves CAD face reference");
     var machine = new CamTestRig();
@@ -74,38 +72,34 @@ class CamIslandPocketFixture {
     neutralContours(tool, machine, check);
 
     var cutterRadius = tool.diameter * 0.5;
-    for (op in program.ops) switch op {
-      case Move(Cut, geometry, _, _, _):
-        var start = GeometryTools.pointAt(geometry, 0);
-        var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-        if (Math.abs(start.z - end.z) > 1e-9) continue;
-        for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
-          var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
-          check(outsideBoss(point) && bossDistance(point) >= cutterRadius - 1e-8,
-            "island pocket keeps the full cutter outside the boss");
-        }
-      case _:
+    for (op in program.ops) if (op is Move(Cut, geometry, _, _, _)) {
+      var start = GeometryTools.pointAt(geometry, 0);
+      var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+      if (Math.abs(start.z - end.z) > 1e-9) continue;
+      for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+        var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
+        check(outsideBoss(point) && bossDistance(point) >= cutterRadius - 1e-8,
+          "island pocket keeps the full cutter outside the boss");
+      }
     }
     for (ix in 0...40) for (iy in 0...30) {
       var point = new Vec3((ix + 0.5) * 0.001, (iy + 0.5) * 0.001, -0.002);
       if (!outsideBoss(point)) continue;
       var best = Math.POSITIVE_INFINITY;
-      for (op in program.ops) switch op {
-        case Move(Cut, geometry, _, _, _):
-          var start = GeometryTools.pointAt(geometry, 0);
-          var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-          if (Math.abs(start.z + 0.002) > 1e-9 || Math.abs(end.z + 0.002) > 1e-9) continue;
-          switch geometry {
-            case Line(a, b):
-              best = Math.min(best, segmentDistance(point, a, b));
-            case Arc(_, _, _, _):
-              for (sample in 0...65) {
-                var position = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * sample / 64);
-                best = Math.min(best, point.distanceTo(position));
-              }
-            case _:
-          }
-        case _:
+      for (op in program.ops) if (op is Move(Cut, geometry, _, _, _)) {
+        var start = GeometryTools.pointAt(geometry, 0);
+        var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+        if (Math.abs(start.z + 0.002) > 1e-9 || Math.abs(end.z + 0.002) > 1e-9) continue;
+        switch geometry {
+          case Line(a, b):
+            best = Math.min(best, segmentDistance(point, a, b));
+          case Arc(_, _, _, _):
+            for (sample in 0...65) {
+              var position = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * sample / 64);
+              best = Math.min(best, point.distanceTo(position));
+            }
+          case _:
+        }
       }
       check(best <= cutterRadius + 0.00001, 'island pocket covers the plate grid point ${point.x},${point.y}: $best');
     }
@@ -135,19 +129,17 @@ class CamIslandPocketFixture {
     var twoBossProgram = new CamJob(0.005, 10000).pocketFace(twoBossFace, tool, -0.001, 0.005, 0.001).finish();
     check(CamTestLowering.lower(twoBossProgram, machine).diagnostics.length == 0,
       "face pocket supports two separate islands");
-    for (op in twoBossProgram.ops) switch op {
-      case Move(Cut, geometry, _, _, _):
-        var a = GeometryTools.pointAt(geometry, 0);
-        var b = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-        if (Math.abs(a.z - b.z) > 1e-9) continue;
-        for (fraction in [0.0, 0.5, 1.0]) {
-          var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
-          var x = Math.max(0.005, Math.min(0.009, point.x));
-          var y = Math.max(0.005, Math.min(0.009, point.y));
-          check(Math.sqrt(Math.pow(point.x - x, 2) + Math.pow(point.y - y, 2)) >= cutterRadius - 1e-8,
-            "second island retains cutter-radius clearance");
-        }
-      case _:
+    for (op in twoBossProgram.ops) if (op is Move(Cut, geometry, _, _, _)) {
+      var a = GeometryTools.pointAt(geometry, 0);
+      var b = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+      if (Math.abs(a.z - b.z) > 1e-9) continue;
+      for (fraction in [0.0, 0.5, 1.0]) {
+        var point = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * fraction);
+        var x = Math.max(0.005, Math.min(0.009, point.x));
+        var y = Math.max(0.005, Math.min(0.009, point.y));
+        check(Math.sqrt(Math.pow(point.x - x, 2) + Math.pow(point.y - y, 2)) >= cutterRadius - 1e-8,
+          "second island retains cutter-radius clearance");
+      }
     }
     twoBossFace.close();
     twoBossSketch.close();
@@ -196,11 +188,9 @@ class CamIslandPocketFixture {
       0.001,
       "neutral-pocket").finish();
     var source = true, moves = 0;
-    for (operation in program.ops) switch operation {
-      case Move(_, _, _, _, span):
-        moves++;
-        source = source && span.featureRef == "neutral-pocket" && span.operationId != null;
-      case _:
+    for (operation in program.ops) if (operation is Move(_, _, _, _, span)) {
+      moves++;
+      source = source && span.featureRef == "neutral-pocket" && span.operationId != null;
     }
     check(moves > 0 && source, "neutral island clearing retains its source identity on every move");
     check(verticesJson([outer.vertices, island.vertices]) == before,
@@ -209,12 +199,10 @@ class CamIslandPocketFixture {
     check(lowered.program != null && lowered.diagnostics.length == 0,
       "neutral contour clearing lowers through the existing motion pipeline");
     var exactArcs = 0;
-    for (operation in program.ops) switch operation {
-      case Move(Cut, Arc(_, radius, _, _), _, _, _):
-        exactArcs++;
-        check(Math.abs(radius - tool.diameter / 2) < 1e-10,
-          "neutral island finishing retains the exact compensated corner radius");
-      case _:
+    for (operation in program.ops) if (operation is Move(Cut, Arc(_, radius, _, _), _, _, _)) {
+      exactArcs++;
+      check(Math.abs(radius - tool.diameter / 2) < 1e-10,
+        "neutral island finishing retains the exact compensated corner radius");
     }
     check(exactArcs == 8, "both depth levels retain four exact island-corner arcs with arc fitting disabled");
     simulate(program, tool, (ok, message) -> check(ok, "neutral contours: " + message));

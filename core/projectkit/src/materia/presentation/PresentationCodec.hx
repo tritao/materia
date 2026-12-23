@@ -37,10 +37,8 @@ class PresentationCodec {
     if (value == null || value.trim().length == 0) throw "Presentation text must not be empty";
   }
   static function source(value:Null<PresentationSource>):Void {
-    if (value != null) switch value {
-      case Generated(producer):
-        text(producer);
-      case Authored:
+    if (value != null) if (value is Generated(producer)) {
+      text(producer);
     }
   }
   static function finite(value:Float):Void {
@@ -145,13 +143,11 @@ class PresentationCodec {
           if (motion == null || motion.path == null
             || motion.path.length < 2 || motion.evidence == null) throw "Movement needs a path and evidence";
           for (point in motion.path) vector(point);
-          switch motion.evidence {
-            case Illustrative:
-            case Checked(checker, status, fingerprint, report):
-              text(checker);
-              text(fingerprint);
-              text(report);
-              if (status == null) throw "Missing movement check status";
+          if (motion.evidence is Checked(checker, status, fingerprint, report)) {
+            text(checker);
+            text(fingerprint);
+            text(report);
+            if (status == null) throw "Missing movement check status";
           }
           if ((switch (procedure.source) {
             case Authored: true;
@@ -162,22 +158,20 @@ class PresentationCodec {
             default: false;
           })) throw "Authored movement evidence must be Illustrative";
         }
-        switch step.action {
-          case SetJoints(coordinates):
-            if (coordinates == null) throw "Missing joint coordinates";
-            var seen = new Map<String, Bool>();
-            for (coordinate in coordinates) {
-              if (!joints.exists(coordinate.joint)
-                || seen.exists(coordinate.joint)) throw "Unknown or duplicate procedure joint";
-              finite(coordinate.value);
-              var joint = joints.get(coordinate.joint);
-              if (joint == null
-                || joint.role != "tree" || joint.type == "fixed") throw "Procedure joint is not a tree coordinate";
-              if (joint.limits.lower != null && coordinate.value < joint.limits.lower || joint.limits.upper != null
-                && coordinate.value > joint.limits.upper) throw "Procedure coordinate exceeds joint limits";
-              seen.set(coordinate.joint, true);
-            }
-          case _:
+        if (step.action is SetJoints(coordinates)) {
+          if (coordinates == null) throw "Missing joint coordinates";
+          var seen = new Map<String, Bool>();
+          for (coordinate in coordinates) {
+            if (!joints.exists(coordinate.joint)
+              || seen.exists(coordinate.joint)) throw "Unknown or duplicate procedure joint";
+            finite(coordinate.value);
+            var joint = joints.get(coordinate.joint);
+            if (joint == null
+              || joint.role != "tree" || joint.type == "fixed") throw "Procedure joint is not a tree coordinate";
+            if (joint.limits.lower != null && coordinate.value < joint.limits.lower || joint.limits.upper != null
+              && coordinate.value > joint.limits.upper) throw "Procedure coordinate exceeds joint limits";
+            seen.set(coordinate.joint, true);
+          }
         }
       }
     }

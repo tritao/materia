@@ -13,8 +13,8 @@ class ProgramBlock {
   public final pathLengths:Array<Float>;
   public final pathDistances:Array<Array<Float>>;
   public final pathTimes:Array<Array<Float>>;
-  public var barrier(default, null):Null<ProgramBarrier>;
-  public var complete(default, null):Bool;
+  public private(set) var barrier:Null<ProgramBarrier>;
+  public private(set) var complete:Bool;
 
   public function new(plans:Array<ExecutionPlan>,
       opIndices:Array<Int>,

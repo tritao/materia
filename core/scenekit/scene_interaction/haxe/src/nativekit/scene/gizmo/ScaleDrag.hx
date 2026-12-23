@@ -3,8 +3,8 @@ package nativekit.scene.gizmo;
 /** Absolute dimensionless factor from pointer-down; invalid/zero/negative factors retain the last proposal. */
 class ScaleDrag {
   public final handle:ScaleHandle;
-  public var lastFactor(default, null):Float = 1;
-  public var closed(default, null):Bool = false;
+  public private(set) var lastFactor:Float = 1;
+  public private(set) var closed:Bool = false;
   final startX:Float;
   final startY:Float;
   final directionX:Float;

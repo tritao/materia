@@ -15,9 +15,9 @@ class ExtrusionSchedule {
   public final bom:Bom = new Bom();
   final supplierByPartNumber:Map<String, machinekit.catalog.MotedisCatalog.MotedisProduct> = [];
   final cuts:Map<String, ExtrusionCutLine> = [];
-  public var totalLength(default, null):Float = 0;
-  public var memberCount(default, null):Int = 0;
-  public var componentCount(default, null):Int = 0;
+  public private(set) var totalLength:Float = 0;
+  public private(set) var memberCount:Int = 0;
+  public private(set) var componentCount:Int = 0;
 
   public function new() {}
 

@@ -137,33 +137,35 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** The software guard that slows and stops the base for what the lidar sees, when the robot has a lidar. */
   public final guard:Null<MotionGuard>;
   /** What the lidar found beyond the map in its latest scan, in the map frame. */
-  public var sensed(default, null):PerceptionSnapshot = new PerceptionSnapshot();
+  public private(set) var sensed:PerceptionSnapshot = new PerceptionSnapshot();
   /** The step running now. */
-  public var stepIndex(default, null):Int = 0;
+  public private(set) var stepIndex:Int = 0;
   /** Steps finished since the session started. */
-  public var completed(default, null):Int = 0;
+  public private(set) var completed:Int = 0;
   /** Measured results from the named fastenings, including a failed pickup. */
   public final screwResults:Array<TighteningResult>;
   public final screwRuns:Array<FasteningRunReport>;
   /** Why the mission stopped, or null while it runs. */
-  public var failure(default, null):Null<String> = null;
+  public private(set) var failure:Null<String> = null;
   /** Stable alarm code for the operator panel and recovery decision. */
-  public var alarmCode(default, null):Null<RobotCellAlarm> = null;
+  public private(set) var alarmCode:Null<RobotCellAlarm> = null;
   /** The pick or place skill of the current step, which knows whether a grasp went unconfirmed. */
   var activeHandle:Null<HandlePart> = null;
   /** The running camera step, whose failure names its alarm. */
   var activeLook:Null<Skill> = null;
   /** Every step is done and the mission does not loop: nothing more to run until a reset. */
-  public var finished(default, null):Bool = false;
+  public private(set) var finished:Bool = false;
 
   final robot:AssemblyRobot;
   final startup:MissionHoming;
   /** The robot's homing sequence, or null when it has no home switches. */
-  var homing(get, never):Null<MotionSystem>;
-  function get_homing():Null<MotionSystem> return startup.system;
-  var homingComplete(get, never):Bool;
-  function get_homingComplete():Bool return startup.complete;
-  public var homingSeconds(default, null):Float = 0.0;
+  var homing:Null<MotionSystem> {
+    get return startup.system;
+  }
+  var homingComplete:Bool {
+    get return startup.complete;
+  }
+  public private(set) var homingSeconds:Float = 0.0;
   var runner = new SkillRunner();
   final collision:MissionCollision;
   final jointMotions:MissionJointMotions;
@@ -171,13 +173,16 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   final fastening:MissionFastening;
   final registration:MissionRegistration;
   /** The screwdriver's arm, and the runner of its current or last attempt. */
-  var screwArm(get, never):Null<Manipulator>;
-  function get_screwArm():Null<Manipulator> return fastening.screwArm;
-  var screwing(get, never):Null<ScrewdrivingRunner>;
-  function get_screwing():Null<ScrewdrivingRunner> return fastening.screwing;
+  var screwArm:Null<Manipulator> {
+    get return fastening.screwArm;
+  }
+  var screwing:Null<ScrewdrivingRunner> {
+    get return fastening.screwing;
+  }
   /** Work frames accepted by contact at this station. */
-  var registeredWork(get, never):Map<String, RegisteredWorkEvidence>;
-  function get_registeredWork():Map<String, RegisteredWorkEvidence> return registration.work;
+  var registeredWork:Map<String, RegisteredWorkEvidence> {
+    get return registration.work;
+  }
   /** The screw step an emergency stop interrupted, which a recovery resumes when it can. */
   var interruptedScrewSkill:Null<robotkit.skill.ResumableSkill> = null;
   /** The robot's handling tools and what they carry. */
@@ -185,11 +190,13 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** The robot's press-brake bending and sheet regrip state. */
   public final bending:MissionBending;
   /** Latest physical bend operation, retained for measured process diagnostics. */
-  public var lastBend(get, never):Null<MissionBending.BendOperation>;
+  public var lastBend:Null<MissionBending.BendOperation> {
+    get return bending.lastBend;
+  }
   /** Latest physical regrip operation, retained for release ownership checks. */
-  public var lastRegrip(get, never):Null<processkit.skill.Regrip>;
-  function get_lastBend():Null<MissionBending.BendOperation> return bending.lastBend;
-  function get_lastRegrip():Null<processkit.skill.Regrip> return bending.lastRegrip;
+  public var lastRegrip:Null<processkit.skill.Regrip> {
+    get return bending.lastRegrip;
+  }
   /** What the robot's cameras have seen and how they are calibrated. */
   public final perception:MissionPerception;
   /** The welding torch's channel and where its contact sits, when the mission welds. */
@@ -666,9 +673,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var picking = activeHandle;
     var looking = activeLook;
     var lookFailure:Null<PerceptionFailure> = null;
-    if (looking != null && (looking is LookSkill)) lookFailure = (cast looking:LookSkill).failure;
+    if (looking != null && (looking is LookSkill)) lookFailure = looking.failure;
     if (looking != null && (looking is SolveCameraSkill))
-      lookFailure = (cast looking:SolveCameraSkill).failure;
+      lookFailure = looking.failure;
     return MissionAlarmClassifier.classify(step,
       picking != null && picking.missedGrasp,
       emergencyStopped,

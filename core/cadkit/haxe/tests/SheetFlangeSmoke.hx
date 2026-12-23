@@ -188,7 +188,7 @@ class SheetFlangeSmoke {
       }
       var loaded = DocumentCodec.decode(encoded);
       var decoded =
-        (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(loaded.featureById(output.id.toInt()));
+        loaded.featureById(output.id.toInt()) as? SheetEdgeFlangeFeature;
       if (decoded == null) throw "unexpected loaded feature type";
       check(names(decoded) == names(output), "flange codec preserves all native names");
       compare(decoded.sheet(), output.sheet());
@@ -285,7 +285,7 @@ class SheetFlangeSmoke {
     saved.parameter("flange.radius").set(1.3);
     saved.recompute();
     var restored =
-      (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(saved.featureById(output.id.toInt()));
+      saved.featureById(output.id.toInt()) as? SheetEdgeFlangeFeature;
     if (restored == null) throw "unexpected loaded feature type";
     near(restored.sheet().bend(1).radius, 1.3, "explicit named radius binding round trip");
     saved.close();

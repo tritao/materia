@@ -18,7 +18,17 @@ class TransmissionRelation {
   final bases:Map<String, ValueBasis> = [];
   final labels:Map<String, String> = [];
   /** Assumptions are a projection of the field bases, so a stated override removes its label. */
-  public var assumed(get, never):Array<String>;
+  public var assumed:Array<String> {
+    get {
+      var result:Array<String> = [];
+      for (field in labels.keys()) {
+        var label = labels.get(field);
+        if (label != null && result.indexOf(label) < 0) result.push(label);
+      }
+      std.Comparison.sort(result);
+      return result;
+    }
+  }
 
   public function setBasis(field:String, basis:ValueBasis, ?label:String):Void {
     if (!switch field {
@@ -37,15 +47,6 @@ class TransmissionRelation {
     return value == null ? Derived : value;
   }
 
-  function get_assumed():Array<String> {
-    var result:Array<String> = [];
-    for (field in labels.keys()) {
-      var label = labels.get(field);
-      if (label != null && result.indexOf(label) < 0) result.push(label);
-    }
-    std.Comparison.sort(result);
-    return result;
-  }
 
   /** Assumption labels stay attached to the field that uses them. */
   public function assumptions():Array<materia.assembly.AssemblyDefinition.QuantityAssumption> {

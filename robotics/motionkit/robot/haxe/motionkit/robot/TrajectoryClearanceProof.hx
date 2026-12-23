@@ -50,17 +50,17 @@ class ClearanceEvent {
  */
 class TrajectoryClearanceProof {
   /** True when the bound closed every interval. */
-  public var closed(default, null):Bool = true;
+  public private(set) var closed:Bool = true;
   /** A real violation, found at `failureTime`. */
-  public var failure(default, null):Null<ClearanceViolation> = null;
-  public var failureTime(default, null):Float = 0.0;
+  public private(set) var failure:Null<ClearanceViolation> = null;
+  public private(set) var failureTime:Float = 0.0;
   /** The first interval the bound could not close (bisection at its depth limit). */
-  public var openStart(default, null):Float = 0.0;
-  public var openEnd(default, null):Float = 0.0;
-  public var queries(default, null):Int = 0;
+  public private(set) var openStart:Float = 0.0;
+  public private(set) var openEnd:Float = 0.0;
+  public private(set) var queries:Int = 0;
   /** The closest pair at a few times along the motion (informational), and when. */
-  public var closest(default, null):Null<ClearanceViolation> = null;
-  public var closestTime(default, null):Float = 0.0;
+  public private(set) var closest:Null<ClearanceViolation> = null;
+  public private(set) var closestTime:Float = 0.0;
 
   final world:ClearanceWorld;
   final trajectory:TimedJointTrajectory;

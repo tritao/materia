@@ -185,12 +185,10 @@ class LevelingFoot extends AssumedCatalogComponent {
         var stem = threadedCylinder(radius(thread, envelope), bottom, top, thread);
         owned.push(stem);
         var pieces = [pad, stem];
-        switch collar {
-          case NoCollar:
-          case RoundCollar(cd, ch, z):
-            var ring = Part.cylinderSpan(cd / 2, z, z + ch);
-            owned.push(ring);
-            pieces.push(ring);
+        if (collar is RoundCollar(cd, ch, z)) {
+          var ring = Part.cylinderSpan(cd / 2, z, z + ch);
+          owned.push(ring);
+          pieces.push(ring);
         }
         return Solids.union(pieces);
       });

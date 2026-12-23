@@ -1,41 +1,88 @@
 package app.editor;
 
-import app.Main.ReferenceEditorApp;
 import app.MatePickTool;
+import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
+import haxeon.ui.core.CommandRegistry;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 
-/** Assembly mate commands: each starts picking two faces for a mate of its kind in the perspective viewport. */
-@:access(app.Main.ReferenceEditorApp) class AssemblyCommands {
-  public static function install(app:ReferenceEditorApp):Void {
-    registerMate(app, "assembly.mate-planar", "Mate faces: Planar", AssemblyMateKind.Planar);
-    registerMate(app, "assembly.mate-coaxial", "Mate faces: Coaxial", AssemblyMateKind.Coaxial);
-    registerMate(app, "assembly.mate-parallel", "Mate faces: Parallel", AssemblyMateKind.Parallel);
-    registerMate(app, "assembly.mate-perpendicular", "Mate faces: Perpendicular", AssemblyMateKind.Perpendicular);
-    app.commands.register(new Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
-      var id = app.scene.selectedId;
+/**
+ * The assembly workbench's commands: mates, each of which starts picking two faces in the perspective viewport, and the
+ * extrusion library.
+ */
+class AssemblyCommands {
+  public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    commands.register(new Command("extrusion.mount-selected", "Mount selected extrusion accessory…", () -> {
+      try {
+        host.extrusionBrowser.useExisting(host.scene, host.scene.selectedId);
+        host.extrusionBrowser.motedisEnabled = false;
+        host.extrusionBrowser.scheduleEnabled = false;
+        host.extrusionBrowser.frameEnabled = false;
+        host.workspace.open("extrusions", "hierarchy");
+        host.workspace.activate("extrusions");
+        host.invalidateView();
+      } catch (failure:Exception) host.reportFailure("Could not mount accessory: " + '$failure');
+    }, null, () -> {
+      if (!host.canEditObjects()) return false;
+      var model = host.scene.extrusionPlacement.model(host.scene.selectedId);
+      return model != null && (model.component() is machinekit.extrusion.ExtrusionAccessory);
+    }));
+    commands.register(new Command("extrusion.frame-edit", "Edit current extrusion frame…", () -> {
+      var frame = host.session.extrusionFrameSettings();
+      if (frame == null) return;
+      host.extrusionBrowser.loadFrame(frame);
+      host.extrusionBrowser.frameEnabled = true;
+      host.extrusionBrowser.motedisEnabled = false;
+      host.extrusionBrowser.scheduleEnabled = false;
+      host.extrusionBrowser.mountEnabled = false;
+      host.workspace.open("extrusions", "hierarchy");
+      host.workspace.activate("extrusions");
+      host.invalidateView();
+    }, null, () -> host.canEditObjects() && host.session.extrusionFrameSettings() != null));
+    commands.register(new Command("motedis.browse", "Motedis product catalog…", () -> {
+      host.extrusionBrowser.motedisEnabled = true;
+      host.workspace.open("extrusions", "hierarchy");
+      host.workspace.activate("extrusions");
+      host.invalidateView();
+    }));
+    commands.register(new Command("extrusion.detach", "Detach from slot", () -> {
+      host.runSceneEdit("Could not detach accessory", () -> host.scene.detachExtrusion(host.scene.selectedId));
+    }, null, () -> host.canEditObjects() && host.scene.extrusionPlacement.isMounted(host.scene.selectedId)));
+    commands.register(new Command("extrusion.browse", "Extrusion library…", () -> {
+      host.workspace.open("extrusions", "hierarchy");
+      host.workspace.activate("extrusions");
+      host.invalidateView();
+    }));
+    registerMate(commands, host, "assembly.mate-planar", "Mate faces: Planar", AssemblyMateKind.Planar);
+    registerMate(commands, host, "assembly.mate-coaxial", "Mate faces: Coaxial", AssemblyMateKind.Coaxial);
+    registerMate(commands, host, "assembly.mate-parallel", "Mate faces: Parallel", AssemblyMateKind.Parallel);
+    registerMate(commands, host, "assembly.mate-perpendicular", "Mate faces: Perpendicular",
+      AssemblyMateKind.Perpendicular);
+    commands.register(new Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
+      var id = host.scene.selectedId;
       if (id == null) return;
       try {
-        var joint = app.session.convertMatesToJoint(id);
-        app.log("Mates replaced by joint " + joint);
+        var joint = host.session.convertMatesToJoint(id);
+        host.log("Mates replaced by joint " + joint);
       } catch (error:Exception) {
-        app.log("Could not make a joint: " + '$error');
+        host.log("Could not make a joint: " + '$error');
       }
-      app.documentChanged();
+      host.documentChanged();
     }, null, () -> {
-      var id = app.scene.selectedId;
-      if (id == null || !app.canEditObjects()) return false;
-      var joint = app.session.assemblyMateJoint(id);
+      var id = host.scene.selectedId;
+      if (id == null || !host.canEditObjects()) return false;
+      var joint = host.session.assemblyMateJoint(id);
       return joint != null && joint.type != null;
     }));
   }
 
-  static function registerMate(app:ReferenceEditorApp, id:String, label:String, kind:AssemblyMateKind):Void {
-    app.commands.register(new Command(id, label, () -> {
-      var viewport = app.perspectiveViewport;
+  static function registerMate(commands:CommandRegistry, host:WorkbenchHost, id:String, label:String,
+      kind:AssemblyMateKind):Void {
+    commands.register(new Command(id, label, () -> {
+      var viewport = host.perspectiveViewport;
       if (viewport == null) return;
-      viewport.beginMatePick(new MatePickTool(app.session, kind));
+      viewport.beginMatePick(new MatePickTool(host.session, kind));
 
-    }, null, () -> app.canEditObjects() && app.perspectiveViewport != null && app.session.canMateFaces()));
+    }, null, () -> host.canEditObjects() && host.perspectiveViewport != null && host.session.canMateFaces()));
   }
 }

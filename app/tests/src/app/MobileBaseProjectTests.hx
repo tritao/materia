@@ -71,7 +71,7 @@ class MobileBaseProjectTests {
         'mobile base builds on the $label backend: ${simulation.error}');
       var base = simulation.mobileBase();
       if (base == null) throw 'mobile base has no drive on the $label backend';
-      var id = "assembly:" + (cast generated.assemblyDefinition:AssemblyDefinition).id;
+      var id = "assembly:" + Present.of(generated.assemblyDefinition).id;
       var odometry:robotkit.autonomy.mobile.DifferentialOdometry = Present.of(base.driveModel.createOdometry());
       function step(seconds:Float):Void {
         var until = Present.of(simulation.activeSession()).simulationTime() + seconds - 1e-9;

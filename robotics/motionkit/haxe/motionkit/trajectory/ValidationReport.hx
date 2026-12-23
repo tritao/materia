@@ -17,9 +17,9 @@ class ValidationReport {
   public final unresolvedAssumptions:Array<String>;
   public final unresolvedAssumptionCount:Int;
   /** Clearance against the cell (planner-owned; see `setCollision`). */
-  public var collision(default, null):ValidationCheck;
+  public private(set) var collision:ValidationCheck;
   /** The pair and segment the clearance check names. */
-  public var collisionPair(default, null):CollisionPairRecord;
+  public private(set) var collisionPair:CollisionPairRecord;
 
   public function new(native:mk_validation_report) {
     this.native = native;

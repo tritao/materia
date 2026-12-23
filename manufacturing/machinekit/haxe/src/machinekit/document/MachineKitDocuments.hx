@@ -55,12 +55,10 @@ class MachineKitDocuments {
   public static function catalogSource(instance:cadkit.parametric.InstanceElement):Null<String> {
     var type = MachineKitRecipes.typeOrNull(instance.document.definition(instance.definitionId).recipe);
     if (type == null) return null;
-    for (parameter in type.parameters()) switch parameter.type {
-      case CatalogDesignation(index):
-        var designation = cast(instance.resolvedValue(parameter.name), String);
-        var source = index.metadata(designation).source;
-        if (source != null) return source;
-      default:
+    for (parameter in type.parameters()) if (parameter.type is CatalogDesignation(index)) {
+      var designation = cast(instance.resolvedValue(parameter.name), String);
+      var source = index.metadata(designation).source;
+      if (source != null) return source;
     }
     return null;
   }

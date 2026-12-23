@@ -122,10 +122,8 @@ class MillFrameChecks {
           near(hole.frame.x, 0, "lifting service thread is centred in its blank X");
           near(hole.frame.y, 0, "lifting service thread is centred in its blank Y");
         }
-        switch row.part.insertSpec().anchorage {
-          case Bolted(_, anchors):
-            for (anchor in anchors) diameters.push(anchor.screw.thread.majorDiameter);
-          default:
+        if (row.part.insertSpec().anchorage is Bolted(_, anchors)) {
+          for (anchor in anchors) diameters.push(anchor.screw.thread.majorDiameter);
         }
       }
       check(diameters.length > 0 && diameters.filter(diameter -> diameter != diameters[0]).length == 0,

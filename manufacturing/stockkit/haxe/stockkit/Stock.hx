@@ -501,16 +501,14 @@ class Stock implements std.Disposable {
     var native = created.out_mesh;
     defer native.close();
     var handle = native.borrow();
-    switch deviation {
-      case ByDeviation(target, tolerance, onTarget, leftover, gouge):
-        check(StockKitNative.sk_mesh_color_by_deviation(handle,
-          target.owner.borrow(),
-          tolerance,
-          onTarget,
-          leftover,
-          gouge),
-          "mesh.colorByDeviation");
-      case _:
+    if (deviation is ByDeviation(target, tolerance, onTarget, leftover, gouge)) {
+      check(StockKitNative.sk_mesh_color_by_deviation(handle,
+        target.owner.borrow(),
+        tolerance,
+        onTarget,
+        leftover,
+        gouge),
+        "mesh.colorByDeviation");
     }
     if (rayColors != null) check(StockKitNative.sk_mesh_color_by_ray(handle, StockKitNativeConstants.SK_AXIS_Z,
       rayColors),

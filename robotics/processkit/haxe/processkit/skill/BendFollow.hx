@@ -34,9 +34,9 @@ class BendFollow implements std.Disposable {
   public final session:ServoSession;
   var qpFailures:Int = 0;
   var maximumQpIterations:Int = 0;
-  public var deviationMetres(default, null):Float = 0;
-  public var angularDeviationRadians(default, null):Float = 0;
-  public var observation(default, null):Null<BendFollowObservation> = null;
+  public private(set) var deviationMetres:Float = 0;
+  public private(set) var angularDeviationRadians:Float = 0;
+  public private(set) var observation:Null<BendFollowObservation> = null;
   final target:BendFollowTarget;
   final period:Float;
   final gain:Float;

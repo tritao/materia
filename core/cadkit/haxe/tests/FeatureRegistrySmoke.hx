@@ -21,8 +21,20 @@ import std.json.JsonValue;
 /** A feature type defined outside CadKit: a vertical drill at the source's origin corner, `depth` deep. */
 class CornerDrillFeature extends Feature {
   public final source:Feature;
-  public var radius(get, never):Parameter;
-  public var depth(get, never):Parameter;
+  public var radius:Parameter {
+    get {
+      var value = _radius;
+      if (value == null) throw "CornerDrillFeature.radius not initialized";
+      return value;
+    }
+  }
+  public var depth:Parameter {
+    get {
+      var value = _depth;
+      if (value == null) throw "CornerDrillFeature.depth not initialized";
+      return value;
+    }
+  }
   public final note:String;
   var _radius:Null<Parameter> = null;
   var _depth:Null<Parameter> = null;
@@ -33,18 +45,6 @@ class CornerDrillFeature extends Feature {
     this.note = note;
     this._radius = new Parameter(this, "drill.radius", radius, 0.0, false, 1e300, ParameterKind.Length);
     this._depth = new Parameter(this, "drill.depth", depth, 0.0, false, 1e300, ParameterKind.Length);
-  }
-
-  function get_radius():Parameter {
-    var value = _radius;
-    if (value == null) throw "CornerDrillFeature.radius not initialized";
-    return value;
-  }
-
-  function get_depth():Parameter {
-    var value = _depth;
-    if (value == null) throw "CornerDrillFeature.depth not initialized";
-    return value;
   }
 
   override public function serializationType():String return "test-corner-drill";
@@ -181,7 +181,7 @@ class FeatureRegistrySmoke {
     document.close();
 
     var restored = DocumentCodec.decode(text);
-    var restoredDrill = (cast CornerDrillFeature:Class<CornerDrillFeature>).downcast(restored.outputFeature());
+    var restoredDrill = restored.outputFeature() as? CornerDrillFeature;
     if (restoredDrill == null) throw "FeatureRegistrySmoke: not restored as the registered class";
     check(restoredDrill.note == "keeps its own data", "payload restored");
     check(restoredDrill.source == restored.featureAt(0), "dependency restored by id");

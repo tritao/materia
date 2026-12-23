@@ -141,12 +141,10 @@ class HotWirePostTests {
       var machineCode = HotWireWriter.write(machineProgram, controller, from);
       var importedMachine = CncCompiler.compileHotWire(machineCode, controller, from);
       check(importedMachine.diagnostics.length == 0, "posted machine move imports cleanly");
-      for (op in importedMachine.program.ops) switch op {
-        case Move(Cut, g, _, _, _):
-          var pair = settings.frame.pointsAt(g, RuledGeometry.length(g));
-          near(pair.a.x, settings.left.x + to[0], 1e-9, "machine move omits work X origin");
-          near(pair.b.z, settings.right.z + to[3], 1e-9, "machine move omits work Z origin");
-        case _:
+      for (op in importedMachine.program.ops) if (op is Move(Cut, g, _, _, _)) {
+        var pair = settings.frame.pointsAt(g, RuledGeometry.length(g));
+        near(pair.a.x, settings.left.x + to[0], 1e-9, "machine move omits work X origin");
+        near(pair.b.z, settings.right.z + to[3], 1e-9, "machine move omits work Z origin");
       }
       var slow = new ToolpathProgram([Move(Cut, geometry, 1e-12, 0, source)],
         new ToolLibrary(),

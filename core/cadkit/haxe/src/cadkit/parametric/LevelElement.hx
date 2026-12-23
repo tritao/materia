@@ -5,9 +5,9 @@ import cadkit.parametric.ElementId;
 import cadkit.parametric.UnitConversion;
 
 class LevelElement extends Element {
-  public var elevation(default, null):Float;
-  public var offset(default, null):Float;
-  public var relativeTo(default, null):Null<ElementReference>;
+  public private(set) var elevation:Float;
+  public private(set) var offset:Float;
+  public private(set) var relativeTo:Null<ElementReference>;
 
   public function new(document:Document,
       id:ElementId,

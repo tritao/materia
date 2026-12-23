@@ -65,8 +65,7 @@ class Bushing extends MachineComponent {
       .procured(_ -> Make("turning")));
   }
 
-  override public function componentType():Null<ComponentType> return (cast Bushing:Class<Bushing>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(Bushing) ? recipeType() : null;
 
   override public function values():ComponentValues {
     return new ComponentValues().set("boreDiameter", Number(this.boreDiameter)).set("outerDiameter",

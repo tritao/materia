@@ -13,15 +13,15 @@ import std.time.DateTime;
  * `mismatches` is set when `done`.
  */
 class ConfigInstaller {
-  public var done(default, null) = false;
+  public private(set) var done = false;
   /** What differs between the file and the running configuration, or `failure`; empty when they agree. */
-  public var mismatches(default, null):Array<String> = [];
+  public private(set) var mismatches:Array<String> = [];
   /** Why the install did not get as far as comparing; null when it did. */
-  public var failure(default, null):Null<String> = null;
+  public private(set) var failure:Null<String> = null;
   /** The name in the config root that the replaced file was kept under; null when there was none or it was the same. */
-  public var backup(default, null):Null<String> = null;
+  public private(set) var backup:Null<String> = null;
   /** Whether the file on the machine is now the one that was sent. */
-  public var written(default, null) = false;
+  public private(set) var written = false;
   /** Seconds between asks after the restart, and how long Klippy has to be ready again. */
   public final interval:Float;
   public final readyTimeout:Float;

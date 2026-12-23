@@ -194,10 +194,8 @@ class DatumFixtureLocation {
     var origin:FixtureVector = {x: face.x, y: face.y, z: face.z};
     var scale = basis.referenceLengthMm;
     var contacts:Array<FixtureConstraint> = [], reasons:Array<String> = [], patches:Array<Box3> = [];
-    switch basis.footprint {
-      case ContactFootprint.Unsupported(reason):
-        reasons.push(reason);
-      case ContactFootprint.Rectangle(_), ContactFootprint.Disk(_, _, _):
+    if (basis.footprint is ContactFootprint.Unsupported(reason)) {
+      reasons.push(reason);
     }
     if (hasProfiles) reasons.push("Profile-derived datum contact needs an exact finite-face contact model");
     if (reasons.length == 0) {

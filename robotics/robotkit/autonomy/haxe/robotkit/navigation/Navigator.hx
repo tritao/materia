@@ -15,11 +15,11 @@ class Navigator {
   public final planner:Planner;
   public final costmap:Costmap2;
   public final replanRetryIntervalSeconds:Float;
-  public var status(default, null):NavigatorStatus = Idle;
-  public var goal(default, null):Null<NavigationGoal> = null;
-  public var activePath(default, null):Null<Path> = null;
+  public private(set) var status:NavigatorStatus = Idle;
+  public private(set) var goal:Null<NavigationGoal> = null;
+  public private(set) var activePath:Null<Path> = null;
   /** Number of replanning attempts after the initial plan. */
-  public var replanCount(default, null):Int = 0;
+  public private(set) var replanCount:Int = 0;
 
   final motionGuard:Null<MotionGuard>;
   var blockedElapsedSeconds:Float = 0.0;

@@ -59,10 +59,8 @@ class FoundationAssemblyContext {
         if (joint.lowerBody == bodyMember || joint.upperBody == bodyMember) joints.push({id: id, joint: joint});
       case InterfaceAlignment(id, relationship):
         var relevant = false;
-        for (member in relationship.members) switch member {
-          case ComponentInterface(part, _):
-            if (local.exists(part)) relevant = true;
-          case MachineAxis(_):
+        for (member in relationship.members) if (member is ComponentInterface(part, _)) {
+          if (local.exists(part)) relevant = true;
         }
         if (!relevant) continue;
         var copy = InterfaceRelationships.copy([relationship])[0];

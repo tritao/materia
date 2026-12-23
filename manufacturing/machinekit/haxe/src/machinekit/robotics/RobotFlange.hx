@@ -283,8 +283,7 @@ class RobotFlange extends MachineComponent {
     }));
   }
 
-  override public function componentType():Null<ComponentType> return (cast RobotFlange:Class<RobotFlange>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(RobotFlange) ? recipeType() : null;
 
   override public function values():ComponentValues {
     return new ComponentValues().setNumber("pitchCircleDiameter", this.spec.pitchCircle).setInteger("boltCount",

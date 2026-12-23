@@ -11,10 +11,10 @@ import cadkit.parametric.recording.DocumentBuilder;
 /** Resizable lid with four face-attached, through counterbored mounting holes. */
 class CounterboredEnclosureLid {
   public final document:Document;
-  public var lid(default, null):BlockFeature;
-  public var hole(default, null):HoleFeature;
-  public var holes(default, null):LinearPatternFeature;
-  public var finish(default, null):BooleanFeature;
+  public private(set) var lid:BlockFeature;
+  public private(set) var hole:HoleFeature;
+  public private(set) var holes:LinearPatternFeature;
+  public private(set) var finish:BooleanFeature;
 
   private static inline var EDGE_CLEARANCE:Float = 6;
 

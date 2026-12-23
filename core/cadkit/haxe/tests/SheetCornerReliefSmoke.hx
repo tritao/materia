@@ -61,22 +61,18 @@ class SheetCornerReliefSmoke {
         var count = 0;
         for (region in bend.materialRegions(result.bendAllowance(bend))) for (loop in region.origins())
           for (origin in loop) {
-          switch (origin) {
-            case Relief(owner):
-              check(owner == "corner-test", "bend relief retains authored owner");
-              count++;
-            case _:
+          if (origin is Relief(owner)) {
+            check(owner == "corner-test", "bend relief retains authored owner");
+            count++;
           }
         }
         check(count > 0, "bend contour retains relief purpose");
       }
       var wallReliefs = 0;
       for (loop in result.wall(1).outline.origins()) for (origin in loop) {
-        switch (origin) {
-          case Relief(owner):
-            check(owner == "corner-test", "wall relief retains authored owner");
-            wallReliefs++;
-          case _:
+        if (origin is Relief(owner)) {
+          check(owner == "corner-test", "wall relief retains authored owner");
+          wallReliefs++;
         }
       }
       check(wallReliefs > 0, "parent contour names corner relief");

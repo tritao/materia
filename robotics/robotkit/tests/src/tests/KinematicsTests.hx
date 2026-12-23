@@ -280,7 +280,7 @@ class KinematicsTests {
     check(arm.baseMotion() == RootMotion.Fixed, "a robot without base flags has a fixed base");
     var fixed = arm.solve(target, seed, new IkOptions(1e-4, 1e-3, 200).movingBase(Transform3.identity()));
     var fixedBase:Null<Transform3> = fixed.rootPose;
-    check(!fixed.converged && fixedBase != null && (cast fixedBase:Transform3).translation().norm() == 0.0,
+    check(!fixed.converged && fixedBase != null && fixedBase.translation().norm() == 0.0,
       "from a fixed base the far target is out of reach and the base stays put");
 
     arm.profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("left", "right", 0.1,

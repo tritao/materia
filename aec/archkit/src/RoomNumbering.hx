@@ -15,9 +15,10 @@ class RoomNumbering {
   final base:Plan;
   final checks = new Map<String, RoomCheck>();
   final changes:Array<String> = [];
-  public var count(default, null) = 0;
-  public var proposed(get, never):Int;
-  function get_proposed():Int return changes.length;
+  public private(set) var count = 0;
+  public var proposed:Int {
+    get return changes.length;
+  }
 
   public function check(id:String):Null<RoomCheck> return checks.get(id);
 

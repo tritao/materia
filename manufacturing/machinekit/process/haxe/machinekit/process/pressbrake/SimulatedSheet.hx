@@ -359,22 +359,21 @@ class SimulatedSheet implements std.Disposable {
 private class SheetBody {
   public final geometry:SheetBodyGeometry;
   var current:Null<SimObject>;
-  public var object(get, set):SimObject;
+  public var object:SimObject {
+    get {
+      var value = current;
+      if (value == null) throw new SheetDiagnosis("press.sheet-body", "Physical patch has no live body", [geometry.id]);
+      return value;
+    }
+    set(value) {
+      current = value;
+      return value;
+    }
+  }
 
   public function new(geometry:SheetBodyGeometry, object:SimObject) {
     this.geometry = geometry;
     current = object;
-  }
-
-  function get_object():SimObject {
-    var value = current;
-    if (value == null) throw new SheetDiagnosis("press.sheet-body", "Physical patch has no live body", [geometry.id]);
-    return value;
-  }
-
-  function set_object(value:SimObject):SimObject {
-    current = value;
-    return value;
   }
 
   public function present():Bool return current != null;

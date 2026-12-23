@@ -40,7 +40,7 @@ class PairedHomingCycle implements HomingProcedure {
   var sequences:Map<String, Int64> = new Map();
   var edgeCounts:Map<String, Int> = new Map();
   var moved:Bool = false;
-  public var fault(default, null):Null<String> = null;
+  public private(set) var fault:Null<String> = null;
 
   public function new(driver:HomingGroupDriver, groups:Array<Array<HomingAxis>>) {
     if (driver == null || groups == null || groups.length == 0)

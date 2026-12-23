@@ -985,9 +985,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function createSheetBase(stock:SheetMaterial):Bool {
     if (!canCreateExtrusion()) return false;
-    var rawSelected = selectedCadFeature(selectedId);
-    var source:Null<ConstrainedSketchFeature> = (rawSelected is ConstrainedSketchFeature)
-      ? (cast rawSelected:ConstrainedSketchFeature) : null;
+    var source = selectedCadFeature(selectedId) as? ConstrainedSketchFeature;
     if (source == null) return false;
     var feature = new SheetBaseFeature(source, stock);
     if (!addCadFeature(selectedId, "Create sheet base", feature)) return false;
@@ -998,8 +996,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function selectedSheetFeature():Null<SheetFeature> {
     if (object(selectedId) == null || !isCadKind(requiredObject(selectedId).kind)) return null;
-    var rawSelected = selectedCadFeature(selectedId);
-    var feature:Null<SheetFeature> = (rawSelected is SheetFeature) ? (cast rawSelected:SheetFeature) : null;
+    var feature = selectedCadFeature(selectedId) as? SheetFeature;
     return feature != null && feature.active ? feature : null;
   }
 
@@ -1040,9 +1037,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Inspector descriptors read the current feature on every edit and use document history. */
   public function appendSheetProperties(result:Array<PropertyDescriptor>, id:String, prefix:String):Void {
     var selected = selectedCadFeature(id);
-    var base:Null<SheetBaseFeature> = (selected is SheetBaseFeature) ? (cast selected:SheetBaseFeature) : null;
-    var flange:Null<SheetEdgeFlangeFeature> = (selected is SheetEdgeFlangeFeature)
-      ? (cast selected:SheetEdgeFlangeFeature) : null;
+    var base = selected as? SheetBaseFeature;
+    var flange = selected as? SheetEdgeFlangeFeature;
     var fields:Array<{name:String, label:String, unit:String}> = [];
     if (base != null) fields.push({name: "sheet.thickness", label: "Sheet thickness", unit: "mm"});
     if (flange != null) {
@@ -1063,7 +1059,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
     if (selected == null || !selected.active) return;
     var featureId = selected.id.toInt();
-    var sheet:Null<SheetFeature> = (selected is SheetFeature) ? (cast selected:SheetFeature) : null;
+    var sheet = selected as? SheetFeature;
     if (sheet != null) {
       var viewSettings = new PropertyDescriptorOptions();
       viewSettings.category = "Sheet metal";

@@ -74,8 +74,8 @@ class CabinetControllerSequence implements std.Disposable {
   public final planner:CabinetPathPlanner;
   public static inline final DT = 0.05;
   public final results:Array<processkit.screwdriving.ScrewdrivingRunner.TighteningResult> = [];
-  public var job(default, null):SceneScrew;
-  public var modeledSeconds(default, null) = 0.0;
+  public private(set) var job:SceneScrew;
+  public private(set) var modeledSeconds = 0.0;
   public final scene:SceneArtifact.SceneArtifactData;
   public final flangeTtcp:Transform3;
   final exchange:CabinetToolExchange;

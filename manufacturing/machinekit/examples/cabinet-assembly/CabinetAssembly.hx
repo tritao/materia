@@ -150,11 +150,9 @@ class CabinetAssembly {
   }
 
   static function ensureDirectory(path:String):Void {
-    switch Files.metadata(path) {
-      case Ok(meta):
-        if (!meta.isDirectory()) throw 'Export path "$path" is not a directory';
-        return;
-      case Err(_):
+    if (Files.metadata(path) is Ok(meta)) {
+      if (!meta.isDirectory()) throw 'Export path "$path" is not a directory';
+      return;
     }
     Files.createDirectory(path).unwrap();
   }

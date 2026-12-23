@@ -90,12 +90,11 @@ class MachineAssemblyCodec {
   }
 
   public static function checkSavable(machine:MachineLevelRecord,
-      prefix:String, problems:Diagnostics):Void for (member in machine.members) switch member.source {
-    case Code(designation):
-      problems.error("assembly.code-member",
-        prefix + member.occurrence,
-        'Code-only member "$designation" has no rebuild recipe');
-    case _:
+      prefix:String,
+      problems:Diagnostics):Void for (member in machine.members) if (member.source is Code(designation)) {
+    problems.error("assembly.code-member",
+      prefix + member.occurrence,
+      'Code-only member "$designation" has no rebuild recipe');
   }
 
   public static function decode(text:String):MachineAssemblyDescription {

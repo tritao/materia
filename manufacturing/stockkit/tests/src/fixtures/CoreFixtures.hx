@@ -340,10 +340,8 @@ class CoreFixtures {
       12000, new Vec3(0, 0, 0.005)).pocket(contour, tool, -0.001, 0.01, 0.0015, 0.002).finish();
     var moves = CutMoves.fromProgram(program);
     var ramped = false;
-    for (move in moves) switch move.motion {
-      case Path(Line(start, end)):
-        if (start.z != end.z && (start.x != end.x || start.y != end.y)) ramped = true;
-      case _:
+    for (move in moves) if (move.motion is Path(Line(start, end))) {
+      if (start.z != end.z && (start.x != end.x || start.y != end.y)) ramped = true;
     }
     Assert.check(ramped, "CamKit ramps into this pocket");
     CoreComparison.againstSampled(moves, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0, SAMPLES, "ramped CAM pocket");

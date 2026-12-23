@@ -21,7 +21,7 @@ class HumanReachTask {
   public final target:Array<Float>;
   public final rampSeconds:Float;
   public final holdSeconds:Float;
-  public var phase(default, null):HumanReachPhase = Approaching;
+  public private(set) var phase:HumanReachPhase = Approaching;
 
   final job:HumanJob;
   final reachIndex:Int;

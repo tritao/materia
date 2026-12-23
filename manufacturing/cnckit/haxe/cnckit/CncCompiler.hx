@@ -41,13 +41,11 @@ class CncCompiler {
     diagnostics = diagnostics.concat(compensated.diagnostics);
     var known = new Map<String, Bool>();
     known.set("1", true);
-    for (op in machineOps) switch op {
-      case SetSetup(id, _):
-        if (!known.exists(id)) {
-          setups.push(setupFor(controller, id));
-          known.set(id, true);
-        }
-      case _:
+    for (op in machineOps) if (op is SetSetup(id, _)) {
+      if (!known.exists(id)) {
+        setups.push(setupFor(controller, id));
+        known.set(id, true);
+      }
     }
     // The interpreter tracks the controlled point in machine coordinates;
     // moves become programmed points in the active setup (see ToolpathOp).

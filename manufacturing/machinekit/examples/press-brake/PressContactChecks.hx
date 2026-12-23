@@ -225,11 +225,10 @@ class PressContactChecks {
         if (contactQuery.overlap(sheet, loaded, body, tool) == true) penetrated = true;
       check(penetrated, "Overclosed punch is a real material collision, not excused as intended contact");
       var highDie = false;
-      for (body in bodies) for (tool in PressCollisionGeometry.toolContacts(geometry, travel)) switch tool.owner {
-        case Die(_, _):
-          var raised = new PressToolContact(tool.owner, [for (prism in tool.prisms()) prism.placed(0, 0, 0.2)]);
-          if (contactQuery.overlap(sheet, loaded, body, raised) == true) highDie = true;
-        case _:
+      for (body in bodies) for (tool in PressCollisionGeometry.toolContacts(geometry, travel)) if (tool.owner is Die(_,
+        _)) {
+        var raised = new PressToolContact(tool.owner, [for (prism in tool.prisms()) prism.placed(0, 0, 0.2)]);
+        if (contactQuery.overlap(sheet, loaded, body, raised) == true) highDie = true;
       }
       check(highDie, "Raised die intersects actual stock and is diagnosed as material overlap");
       var allowance = sheet.bendAllowance(bend);
@@ -245,13 +244,11 @@ class PressContactChecks {
       var wideProbe = new PressToolContact(Punch("probe", 0), [
         new ToolContactPrism(rect(materialPoint.y - 0.001, materialPoint.z - 0.001, 0.002, 0.002), -100, 100)
       ]);
-      for (body in cutBodies) switch body.owner {
-        case SheetBend(_):
-          check(contactQuery.overlap(sheet, loaded, body, holeProbe) == false,
-            "Exact bend projection preserves a developed hole inside the tool interval");
-          check(contactQuery.overlap(sheet, loaded, body, wideProbe) == true,
-            "Material outside the cut along a wider tool interval participates");
-        case _:
+      for (body in cutBodies) if (body.owner is SheetBend(_)) {
+        check(contactQuery.overlap(sheet, loaded, body, holeProbe) == false,
+          "Exact bend projection preserves a developed hole inside the tool interval");
+        check(contactQuery.overlap(sheet, loaded, body, wideProbe) == true,
+          "Material outside the cut along a wider tool interval participates");
       }
     }
     trace("Press contact checks passed (" + checks + " assertions)");

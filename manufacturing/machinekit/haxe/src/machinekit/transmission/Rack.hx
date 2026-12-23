@@ -81,7 +81,7 @@ class Rack extends MachineComponent {
     this.barHeight = resolvedBarHeight;
     this.backlash = backlash;
     this.length = length;
-    if ((cast Rack:Class<Rack>).isExactInstance(this)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if (isExactly(Rack)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("axis", ConnectorRole.Axis, AssemblyFrames.axial(faceWidth / 2, 0, length / 2));
     addConnector("pitch", ConnectorRole.Pitch, AssemblyFrames.axial(faceWidth / 2, 0, 0));
   }
@@ -137,7 +137,7 @@ class Rack extends MachineComponent {
       ["backlash"]));
   }
 
-  override public function componentType():Null<ComponentType> return (cast Rack:Class<Rack>).isExactInstance(this)
+  override public function componentType():Null<ComponentType> return isExactly(Rack)
     ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("moduleSize",

@@ -47,7 +47,7 @@ class Nozzle extends MachineComponent {
     var row = catalog().get(designation);
     super(designation, 'Nozzle, ${row.orifice} mm', "brass");
     spec = row;
-    if ((cast Nozzle:Class<Nozzle>).isExactInstance(this))
+    if (isExactly(Nozzle))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("tip", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, row.coneHeight + row.hexHeight));
@@ -69,7 +69,7 @@ class Nozzle extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return (cast Nozzle:Class<Nozzle>).isExactInstance(this)
+  override public function componentType():Null<ComponentType> return isExactly(Nozzle)
     ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",

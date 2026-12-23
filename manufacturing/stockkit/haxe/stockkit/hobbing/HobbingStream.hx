@@ -8,10 +8,10 @@ class HobbingStream {
   public final stock:RingStock;
   public final sweep:HobbingSweep;
   public final halfAngle:Float;
-  public var passes(default, null):Int = 0;
-  public var poses(default, null):Int = 0;
-  public var peakFrames(default, null):Int = 0;
-  public var lastTime(default, null):Float = 0;
+  public private(set) var passes:Int = 0;
+  public private(set) var poses:Int = 0;
+  public private(set) var peakFrames:Int = 0;
+  public private(set) var lastTime:Float = 0;
   final frames:Array<HobbingKeyframe> = [];
   public var onPass:Null<(GashPass, HobbingAxes, HobbingAxes) -> Void> = null;
   var next:Int = 0;

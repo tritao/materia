@@ -33,7 +33,7 @@ private class WallGapSpace implements PlannerSpace {
 
 /** A thin one-dimensional barrier immediately beyond the goal tree's root. */
 private class BlockedConnectionSpace implements PlannerSpace {
-  public var checked(default, null):Int = 0;
+  public private(set) var checked:Int = 0;
   public function new() {}
   public function dimension():Int return 1;
   public function lower():Array<Float> return [-100.0];

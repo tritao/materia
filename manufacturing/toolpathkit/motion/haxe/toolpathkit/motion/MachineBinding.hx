@@ -24,25 +24,25 @@ class MachineBinding {
   public final positionTolerance:Float;
   public final orientationTolerance:Float;
   public final maxBlendTurnAngleRadians:Float;
-  public var travel(default, null):Null<TravelEnvelope> = null;
+  public private(set) var travel:Null<TravelEnvelope> = null;
   /**
     The acceleration the machine gives in the XY plane, metres per second squared: what bounds the speed of a rounded
     corner (`CornerBlender.minimumRadius`). Zero until the motion binding sets it from the axes' limits.
   **/
-  public var cornerAcceleration(default, null):Float = 0.0;
+  public private(set) var cornerAcceleration:Float = 0.0;
   /** Set by the timing binding; unbound geometry requests retain G2 continuity. */
-  public var blendContinuity(default, null):motionkit.path.BlendContinuity = Curvature;
+  public private(set) var blendContinuity:motionkit.path.BlendContinuity = Curvature;
   public function setBlendContinuity(value:motionkit.path.BlendContinuity):Void blendContinuity = value;
   /**
     Whether `Rapid`, `Link` and `Retract` moves run at their own feed (bounded by `rapidSpeed`) and round
     their corners within their tolerance, as a printer's travels do, instead of at `rapidSpeed` with
     exact stops, as a mill's rapids do.
   **/
-  public var rapidsAtFeed(default, null):Bool = false;
+  public private(set) var rapidsAtFeed:Bool = false;
   /** The extruder and heaters, when the machine prints. */
-  public var printer(default, null):Null<PrinterBinding> = null;
+  public private(set) var printer:Null<PrinterBinding> = null;
   /** Four tower axes instead of the XYZ controlled point. */
-  public var wire(default, null):Null<WireBinding> = null;
+  public private(set) var wire:Null<WireBinding> = null;
 
   public function new(frameId:String,
       xAxisId:String,

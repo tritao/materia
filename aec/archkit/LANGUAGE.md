@@ -58,13 +58,13 @@ servicePoint "Below raft" #ad2 { level = "10" fixture = "f103" z = -580mm }
 serviceRun "Sink waste" #ae1 { system = "waste" diameter = 50mm path = ["ad1", "ad2"] }
 ```
 
-Use cold, hot, waste, extract, electrical or rain. Diameter defines a circular coordination
+Use cold, hot, waste, extract, electrical, telecom or rain. Diameter defines a circular coordination
 envelope. Share point IDs at junctions within a system. Runs stay on one
 level, each edge must be unique, and waste and rain descend in path order. Start a rain run with a
 vertical drop at a downpipe foot. The FramingKit example checks gutters,
 downpipes and buried drains with `--rainwater`.
 A floor viewport accepts `services = "water"` for both supplies,
-`"waste-extract"`, `"waste"`, `"extract"`, `"electrical"`, `"rain"` or `"all"`. Omit the field for a
+`"waste-extract"`, `"waste"`, `"extract"`, `"electrical"`, `"telecom"`, `"rain"` or `"all"`. Omit the field for a
 normal plan. A square marks a vertical segment. The FramingKit example
 exports world coordinates and centreline lengths in mm with `--services`.
 These runs never generate steel operations.
@@ -87,6 +87,10 @@ serviceRun "Desk feed" #ed1 { system = "electrical" diameter = 20mm path = ["ec1
 Export device positions with `--electrical`. Supply this file alongside the
 matching `--services` export to coordinate_services.py. The IFC groups devices
 by circuit and represents the shared routes as conduit envelopes.
+
+Telecom uses a separate tree with `system = "telecom"`. Start it at one
+`device = "cabinet"` and end every branch at a `device = "outlet"`. Neither
+takes a circuit. `--electrical` lists both trees.
 
 ## Extending a room
 

@@ -160,88 +160,86 @@ class ToolingFabricationExport {
       "quantity"
     ]];
     for (insert in p.document.input.inserts.concat([for (row in p.document.input.postCureInserts) row.insert]))
-      switch insert.origin {
-        case Catalogue(_):
-        case Fabricated(_):
-          var job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
-          jobs.push(job);
-          var sheet = InsertDrawing.review(insert);
-          drawing(dir, materia.tooling.ToolingIds.derive("insert-", insert.id), sheet.drawing);
-          checks.push(sheet.validation);
-          var part = ToolingInsertCad.serviceComponent(insert), item = part.bom;
-          if (item.manufacturingProcess == null) throw "Made insert BOM lacks its manufacturing process: " + insert.id;
-          bomRows.push([
+      if (insert.origin is Fabricated(_)) {
+        var job = materia.tooling.casting.InsertManufacturingPlan.build(insert);
+        jobs.push(job);
+        var sheet = InsertDrawing.review(insert);
+        drawing(dir, materia.tooling.ToolingIds.derive("insert-", insert.id), sheet.drawing);
+        checks.push(sheet.validation);
+        var part = ToolingInsertCad.serviceComponent(insert), item = part.bom;
+        if (item.manufacturingProcess == null) throw "Made insert BOM lacks its manufacturing process: " + insert.id;
+        bomRows.push([
+          insert.id,
+          item.partNumber,
+          "Make",
+          item.manufacturingProcess,
+          job.specification.material.grade,
+          "1"
+        ]);
+        for (index in 0...job.operations.length) {
+          var operation = job.operations[index];
+          var stage = operation.stage
+            == materia.tooling.casting.InsertManufacturingPlan.InsertOperationStage.BeforeCasting
+            ? materia.casting.InsertStages.InsertStage.BeforeCasting
+            : materia.casting.InsertStages.InsertStage.Service;
+          var machiningHoles = materia.casting.InsertStages.holes({
+            body: insert.body,
+            holes: insert.holes,
+            origin: insert.origin,
+            anchorage: insert.anchorage,
+            interfaces: insert.interfaces
+          },
+            stage).filter(hole -> operation.sourceIds.indexOf(hole.id) >= 0);
+          operationRows.push([
             insert.id,
-            item.partNumber,
-            "Make",
-            item.manufacturingProcess,
-            job.specification.material.grade,
-            "1"
+            '${index + 1}',
+            operation.id,
+            operation.stage,
+            operation.kind,
+            operation.sourceIds.join(";"),
+            inputText(job.specification.processReference),
+            materia.project.CanonicalJson.write(materia.casting.InsertHole.InsertHoleCodec
+              .snapshot(materia.project.CanonicalJson.toJsonValue(machiningHoles))),
+            materia.tooling.casting.InsertManufacturingPlan.instructions(operation).join(" ")
           ]);
-          for (index in 0...job.operations.length) {
-            var operation = job.operations[index];
-            var stage = operation.stage
-              == materia.tooling.casting.InsertManufacturingPlan.InsertOperationStage.BeforeCasting
-              ? materia.casting.InsertStages.InsertStage.BeforeCasting
-              : materia.casting.InsertStages.InsertStage.Service;
-            var machiningHoles = materia.casting.InsertStages.holes({
-              body: insert.body,
-              holes: insert.holes,
-              origin: insert.origin,
-              anchorage: insert.anchorage,
-              interfaces: insert.interfaces
-            },
-              stage).filter(hole -> operation.sourceIds.indexOf(hole.id) >= 0);
-            operationRows.push([
-              insert.id,
-              '${index + 1}',
-              operation.id,
-              operation.stage,
-              operation.kind,
-              operation.sourceIds.join(";"),
-              inputText(job.specification.processReference),
-              materia.project.CanonicalJson.write(materia.casting.InsertHole.InsertHoleCodec
-                .snapshot(materia.project.CanonicalJson.toJsonValue(machiningHoles))),
-              materia.tooling.casting.InsertManufacturingPlan.instructions(operation).join(" ")
-            ]);
-          }
-          for (report in job.holeBudgets) {
-            var requirement = job.specification.mountingRequirements.filter(row -> row.holeId == report.holeId)[0];
-            var budget = requirement.budget;
-            budgetRows.push([
-              insert.id,
-              report.holeId,
-              report.componentPath,
-              report.connectorId,
-              report.route == null ? "" : report.route,
-              report.status,
-              input(budget.clearanceDiameterMm),
-              '${budget.boltDiameterMm}',
-              '${budget.distanceFromDatumMm}',
-              input(budget.placementOffsetMm),
-              input(budget.placementAngleRad),
-              input(budget.assemblyAdjustmentMm),
-              input(budget.cureBowMm),
-              input(budget.machiningErrorMm),
-              input(budget.pitchAccumulationMm),
-              input(budget.requiredMarginMm),
-              optional(report.beforeCastingMarginMm),
-              optional(report.transferMarginMm),
-              report.missingInputs.join(";"),
-              inputText(requirement.clearanceReference)
-            ]);
-          }
-          for (inspection in job.inspectionRequirements) {
-            inspectionRows.push([
-              insert.id,
-              inspection.kind,
-              inspection.sourceIds.join(";"),
-              inspection.stage,
-              '${inspection.declared}',
-              inspection.toleranceMm == null ? "" : '${inspection.toleranceMm}',
-              "pending"
-            ]);
-          }
+        }
+        for (report in job.holeBudgets) {
+          var requirement = job.specification.mountingRequirements.filter(row -> row.holeId == report.holeId)[0];
+          var budget = requirement.budget;
+          budgetRows.push([
+            insert.id,
+            report.holeId,
+            report.componentPath,
+            report.connectorId,
+            report.route == null ? "" : report.route,
+            report.status,
+            input(budget.clearanceDiameterMm),
+            '${budget.boltDiameterMm}',
+            '${budget.distanceFromDatumMm}',
+            input(budget.placementOffsetMm),
+            input(budget.placementAngleRad),
+            input(budget.assemblyAdjustmentMm),
+            input(budget.cureBowMm),
+            input(budget.machiningErrorMm),
+            input(budget.pitchAccumulationMm),
+            input(budget.requiredMarginMm),
+            optional(report.beforeCastingMarginMm),
+            optional(report.transferMarginMm),
+            report.missingInputs.join(";"),
+            inputText(requirement.clearanceReference)
+          ]);
+        }
+        for (inspection in job.inspectionRequirements) {
+          inspectionRows.push([
+            insert.id,
+            inspection.kind,
+            inspection.sourceIds.join(";"),
+            inspection.stage,
+            '${inspection.declared}',
+            inspection.toleranceMm == null ? "" : '${inspection.toleranceMm}',
+            "pending"
+          ]);
+        }
       }
     data(dir,
       "insert-manufacturing.json",

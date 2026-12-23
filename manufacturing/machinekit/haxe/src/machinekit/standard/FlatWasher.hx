@@ -23,9 +23,15 @@ class FlatWasher extends MachineComponent {
   static final table = new machinekit.cache.Once<Catalog<FlatWasherSpec>>();
 
   public final spec:FlatWasherSpec;
-  public var innerDiameter(get, never):Float;
-  public var outerDiameter(get, never):Float;
-  public var thickness(get, never):Float;
+  public var innerDiameter:Float {
+    get return spec.innerDiameter;
+  }
+  public var outerDiameter:Float {
+    get return spec.outerDiameter;
+  }
+  public var thickness:Float {
+    get return spec.thickness;
+  }
 
   static function rows():Array<FlatWasherSpec> return [
     {size: "M3", innerDiameter: 3.2, outerDiameter: 7, thickness: 0.5},
@@ -81,10 +87,6 @@ class FlatWasher extends MachineComponent {
   override public function geometry(detail:ComponentDetail =
     Preview):Part return Solids.cut(Solids.named(Part.cylinderSpan(outerDiameter / 2, 0, thickness), "body"),
     [Solids.named(Part.cylinderSpan(innerDiameter / 2, -0.1, thickness + 0.1), "bore")]);
-
-  function get_innerDiameter():Float return spec.innerDiameter;
-  function get_outerDiameter():Float return spec.outerDiameter;
-  function get_thickness():Float return spec.thickness;
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

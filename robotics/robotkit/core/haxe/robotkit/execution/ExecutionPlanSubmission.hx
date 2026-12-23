@@ -23,7 +23,17 @@ class ExecutionPlanSubmission {
   public final jerkUnchecked:Bool;
   public final purpose:ExecutionPlanPurpose;
   /** The payload, copied out of `arrays` on first use when the plan came as arrays. */
-  public var segments(get, never):Array<TrajectorySegment>;
+  public var segments:Array<TrajectorySegment> {
+    get {
+      var stored = storedSegments;
+      if (stored != null) return stored;
+      var source = arrays;
+      if (source == null) throw "Execution plan submission has no payload";
+      var copied = source.segments();
+      storedSegments = copied;
+      return copied;
+    }
+  }
   /** The payload as native arrays an in-process runtime reads in place, or null. */
   public final arrays:Null<SegmentArrays>;
   var storedSegments:Null<Array<TrajectorySegment>>;
@@ -172,16 +182,6 @@ class ExecutionPlanSubmission {
     null,
     purpose,
     pathClock);
-
-  function get_segments():Array<TrajectorySegment> {
-    var stored = storedSegments;
-    if (stored != null) return stored;
-    var source = arrays;
-    if (source == null) throw "Execution plan submission has no payload";
-    var copied = source.segments();
-    storedSegments = copied;
-    return copied;
-  }
 
   /** Omit unset control limits from portable plans and existing recordings. */
   public function statedControlAcceleration():Null<Array<Float>> {

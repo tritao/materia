@@ -18,9 +18,15 @@ import cadkit.parametric.ParametricError;
 class CylinderAlongFeature extends Feature {
   public final origin:Vector;
   public final axis:Vector;
-  public var radius(get, never):Parameter;
-  public var from(get, never):Parameter;
-  public var to(get, never):Parameter;
+  public var radius:Parameter {
+    get return parameter("cylinder.radius");
+  }
+  public var from:Parameter {
+    get return parameter("cylinder.from");
+  }
+  public var to:Parameter {
+    get return parameter("cylinder.to");
+  }
 
   public function new(origin:Vector, axis:Vector, radius:Float, from:Float, to:Float) {
     super();
@@ -31,10 +37,6 @@ class CylinderAlongFeature extends Feature {
     new Parameter(this, "cylinder.from", from, -1e300, false, 1e300, ParameterKind.Length);
     new Parameter(this, "cylinder.to", to, -1e300, false, 1e300, ParameterKind.Length);
   }
-
-  function get_radius():Parameter return parameter("cylinder.radius");
-  function get_from():Parameter return parameter("cylinder.from");
-  function get_to():Parameter return parameter("cylinder.to");
 
   /** A cylinder up +Z from the origin to `height`. */
   public static function upZ(radius:Float,

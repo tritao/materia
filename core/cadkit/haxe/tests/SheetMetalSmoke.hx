@@ -22,7 +22,7 @@ class SheetMetalSmoke {
       action();
     } catch (error:Exception) {
       if ((error is SheetDiagnosis)) {
-        var failure = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+        var failure = error as? SheetDiagnosis;
         if (failure == null) throw "unexpected error type";
         if (failure.code == code) return;
       }

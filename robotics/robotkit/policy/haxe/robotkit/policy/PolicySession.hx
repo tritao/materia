@@ -34,7 +34,7 @@ class PolicySession {
   var commandSequence:Int = 0;
   var nowNs:Int64 = Int64.ofInt(0);
   /** The velocity the policy was last given. */
-  public var lastCommand(default, null):VelocityCommand = {vx: 0.0, vy: 0.0, wz: 0.0};
+  public private(set) var lastCommand:VelocityCommand = {vx: 0.0, vy: 0.0, wz: 0.0};
 
   /**
    * `tickSeconds` is the period at which `update()` is called: the simulation

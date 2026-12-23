@@ -11,7 +11,9 @@ class ContactRegistrationStage {
   public final offset:Float;
   public final probes:Array<ContactProbeRequest>;
   /** Checked entry posture for this stage; null uses the saved registration start. */
-  public var entryJoints(get, never):Null<Array<Float>>;
+  public var entryJoints:Null<Array<Float>> {
+    get return checkpoint == null ? null : checkpoint.copy();
+  }
   final checkpoint:Null<Array<Float>>;
   public function new(normal:Vec3,
       offset:Float,
@@ -27,15 +29,16 @@ class ContactRegistrationStage {
     this.probes = probes.copy();
     checkpoint = entryJoints == null ? null : entryJoints.copy();
   }
-  function get_entryJoints():Null<Array<Float>> return checkpoint == null ? null : checkpoint.copy();
 }
 
 /** Measured 3-2-1 registration policy; selection receives only CAD/observed uncertainty, never physical work poses. */
 class ContactRegistrationSequence {
   public final envelope:ContactPoseEnvelope;
   /** Typed source observations retained with the accepted pose for downstream uncertainty checks. */
-  public var measurements(get, never):Array<ContactMeasurement>;
-  public var result(default, null):Null<ContactRegistrationResult> = null;
+  public var measurements:Array<ContactMeasurement> {
+    get return observedMeasurements.copy();
+  }
+  public private(set) var result:Null<ContactRegistrationResult> = null;
   final select:Int->Array<Vec3>->ContactPoseEnvelope->ContactRegistrationStage;
   final contacts:Array<PlaneContact> = [];
   final observedMeasurements:Array<ContactMeasurement> = [];
@@ -43,11 +46,10 @@ class ContactRegistrationSequence {
   var stage:Null<ContactRegistrationStage> = null;
   var index = 0;
   var started = false;
-  public var stageTransitionPending(default, null) = false;
+  public private(set) var stageTransitionPending = false;
 
   /** The selected CAD plane and its checked probes, while the sequence works on that plane. */
   public function activeStage():Null<ContactRegistrationStage> return stage;
-  function get_measurements():Array<ContactMeasurement> return observedMeasurements.copy();
 
   public function new(envelope:ContactPoseEnvelope,
       select:Int->Array<Vec3>->ContactPoseEnvelope->ContactRegistrationStage) {

@@ -34,11 +34,13 @@ import std.Int64;
 class MotionSystem {
   public final robot:Robot;
   /** Drive-check settings shared by immediate, queued, path and replacement motion. */
-  public var planCheck(get, set):Null<PlanCheck>;
-  public var planChecks(get, never):PlanCheckSummary;
-  function get_planCheck():Null<PlanCheck> return stream.planCheck;
-  function set_planCheck(value:Null<PlanCheck>):Null<PlanCheck> return stream.planCheck = value;
-  function get_planChecks():PlanCheckSummary return stream.planChecks;
+  public var planCheck:Null<PlanCheck> {
+    get return stream.planCheck;
+    set(value) return stream.planCheck = value;
+  }
+  public var planChecks:PlanCheckSummary {
+    get return stream.planChecks;
+  }
   public final axes:Array<MotionAxis>;
   final axisPlanner:AxisPlanner;
   final derivedJoints:CouplingProjection;
@@ -54,10 +56,10 @@ class MotionSystem {
   public final replacementMarginOwnerPeriods:Int;
   public final replacementOwnerPeriodSeconds:Float;
   /** Joint and sampled Cartesian checks for the last planned path. */
-  public var lastPathValidationReport(default, null):Null<ValidationReport> = null;
+  public private(set) var lastPathValidationReport:Null<ValidationReport> = null;
   var jogTrajectories:Map<Trajectory, Bool> = new Map();
   var pathJerkUnchecked:Map<Trajectory, Bool> = new Map();
-  public var lastPathPlanningDiagnostics(default, null):Array<String> = [];
+  public private(set) var lastPathPlanningDiagnostics:Array<String> = [];
   /** Native trajectory currently submitted to the runtime queue. */
   var activeTrajectory:Null<Trajectory> = null;
   var queuedTrajectories:Array<Trajectory> = [];
@@ -67,7 +69,9 @@ class MotionSystem {
   final pathStartTolerances:Map<String, Float> = new Map();
   final session:MotionSession = new MotionSession();
   var activeStationary:Bool = false;
-  var elapsedSeconds(get, never):Float;
+  var elapsedSeconds:Float {
+    get return stream.elapsedSeconds;
+  }
   /** A native lifecycle command must reach the owner before another plan. */
   var nativeRefillDeferred:Bool = false;
   /** Updates so far, and the one that last submitted motion: an update submits once. */
@@ -829,7 +833,6 @@ class MotionSystem {
     }
   }
 
-  function get_elapsedSeconds():Float return stream.elapsedSeconds;
 
   function syncFromRuntime():RobotSnapshot return observe(activeTrajectory == null ? robot.snapshot() : stream.sync());
 

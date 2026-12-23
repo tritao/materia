@@ -169,9 +169,8 @@ class BendFollowRuntimeChecks {
 
     function step():Void {
       var status = runner.update(robot.snapshot(), 0.01);
-      switch status {
-        case Failed(reason): throw 'Bend runner wire fixture: $reason';
-        case _:
+      if (status is Failed(reason)) {
+        throw 'Bend runner wire fixture: $reason';
       }
       harness.step(Int64.ofInt(++clock[0]));
     }
@@ -267,9 +266,8 @@ class BendFollowRuntimeChecks {
     input.set(PressBrakeChannels.RAM_POSITION_MM, Analog(0));
     for (_ in 0...200) {
       step();
-      switch runner.status() {
-        case Succeeded: break;
-        case _:
+      if (runner.status().match(Succeeded)) {
+        break;
       }
     }
     switch runner.status() {

@@ -79,7 +79,7 @@ class SheetNamedEdgeSmoke {
     var restored = DocumentCodec.decode(text);
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
     var again =
-      (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(restored.featureById(tip.id.toInt()));
+      restored.featureById(tip.id.toInt()) as? SheetEdgeFlangeFeature;
     if (again == null) throw "missing restored flange";
     check(again.edges()[0].identity == "flange:tip", "restored flange keeps its named edge");
     restored.parameter("up").set(15);

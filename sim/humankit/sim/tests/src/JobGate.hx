@@ -30,8 +30,8 @@ class JobGate {
      */
   public var slideLimit:Float = 0.10;
   public var supportLimit:Float = -0.10;
-  public var clearance(default, null):Float = Math.POSITIVE_INFINITY;
-  public var lean(default, null):Float = 0.0;
+  public private(set) var clearance:Float = Math.POSITIVE_INFINITY;
+  public private(set) var lean:Float = 0.0;
   final worker:HumanWorker;
   final session:SimSession;
   final surfaces:Array<HumanTargetBox>;

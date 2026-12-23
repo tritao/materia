@@ -10,8 +10,8 @@ import std.Int64;
 class ContactRegistrationRunner {
   public final probe:ContactProbeRunner;
   public final sequence:ContactRegistrationSequence;
-  public var workFrame(default, null):Null<Transform3> = null;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var workFrame:Null<Transform3> = null;
+  public private(set) var failure:Null<String> = null;
   var active = false;
   var started = false;
   var sourceClock:String = "";

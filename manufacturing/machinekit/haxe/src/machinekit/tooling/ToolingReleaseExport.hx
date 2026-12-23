@@ -257,14 +257,14 @@ class ToolingReleaseExport {
     var result = fromGeometry(document.input.id,
       document.recipe.releaseSystem,
       document.recipe.linerThickness,
-      (cast resin:cadkit.modeling.Part),
+      resin,
       parts);
     return result;
   }
 
   static function timing(input:Null<materia.casting.CastingInput>):String {
     if (input == null) return "";
-    var value:materia.casting.CastingInput = (cast input:materia.casting.CastingInput);
+    var value:materia.casting.CastingInput = input;
     return switch value {
       case Known(seconds):
         '$seconds' + " s";

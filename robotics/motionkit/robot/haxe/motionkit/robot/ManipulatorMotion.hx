@@ -20,13 +20,17 @@ import std.Int64;
 class ManipulatorMotion {
   public final robot:Robot;
   public final compiler:ProgramCompiler;
-  public var completed(get, never):Bool;
-  public var failure(default, null):Null<String> = null;
+  public var completed:Bool {
+    get return programCompleted;
+  }
+  public private(set) var failure:Null<String> = null;
   /** A missing continuous successor requested a certified on-path hold.
    * Resume explicitly after planning resources are available again.
    */
-  public var planningStarved(default, null):Bool = false;
-  public var running(get, never):Bool;
+  public private(set) var planningStarved:Bool = false;
+  public var running:Bool {
+    get return starting || session.isActive();
+  }
   public final session:MotionSession = new MotionSession();
   /** What the plan checks found in the plans this motion has started, if its compiler runs one. */
   public final checks:PlanCheckSummary = new PlanCheckSummary();
@@ -81,7 +85,7 @@ class ManipulatorMotion {
   var events:Array<FiredProcessEvent> = [];
   var lastCommandedQ:Null<Array<Float>> = null;
   /** Speed of every path, as a fraction of its programmed speed. */
-  public var speedOverride(default, null):Float = 1.0;
+  public private(set) var speedOverride:Float = 1.0;
 
   public function new(robot:Robot,
       compiler:ProgramCompiler,
@@ -129,8 +133,6 @@ class ManipulatorMotion {
   var waitForPlanning:Bool = true;
   /** Operator intent retained until asynchronous planning can start the session. */
   var startupHeld:Bool = false;
-  function get_running():Bool return starting || session.isActive();
-  function get_completed():Bool return programCompleted;
   public function sessionState():SessionState return session.state;
 
   /**

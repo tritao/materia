@@ -26,7 +26,8 @@ def verify(filename, schedule, electrical=None, zones=None):
     for row in rows:
         part = by_tag.pop("/".join(row[k] for k in ("run","start","end")))
         assert systems[part.GlobalId] == row["system"]
-        expected_type = {"extract": "IfcDuctSegment", "electrical": "IfcCableCarrierSegment"}
+        expected_type = {"extract": "IfcDuctSegment", "electrical": "IfcCableCarrierSegment",
+                         "telecom": "IfcCableCarrierSegment"}
         assert part.is_a(expected_type.get(row["system"], "IfcPipeSegment"))
         assert len(part.ContainedInStructure) == 1
         solid, = part.Representation.Representations[0].Items
@@ -39,26 +40,29 @@ def verify(filename, schedule, electrical=None, zones=None):
             np.testing.assert_allclose(point*1000, expected, atol=1e-5, rtol=0)
         assert abs(solid.SweptArea.Radius*2000 - float(row["diameter_mm"])) < 1e-6
     if electrical:
+        with Path(electrical).open(newline="") as stream:
+            schedule_rows = list(csv.DictReader(stream))
         circuits = model.by_type("IfcDistributionCircuit")
-        assert len(circuits) == 10
+        assert {c.Name for c in circuits} == {d["circuit"] for d in schedule_rows} - {""}
         assigned = {p.Tag: group.Name for group in circuits for rel in group.IsGroupedBy
                     for p in rel.RelatedObjects}
-        devices = {part.Tag: part for group in groups if group.Name == "electrical"
+        devices = {part.Tag: part for group in groups if group.Name in ("electrical", "telecom")
                    for rel in group.IsGroupedBy for part in rel.RelatedObjects
                    if not part.is_a("IfcFlowSegment")}
-        assert len(devices) == 34 and len(assigned) == 33
+        assert len(devices) == len(schedule_rows)
+        assert len(assigned) == sum(bool(d["circuit"]) for d in schedule_rows)
         kinds = {"board":"IfcElectricDistributionBoard", "light":"IfcLightFixture",
-                 "socket":"IfcOutlet", "switch":"IfcSwitchingDevice", "appliance":"IfcJunctionBox"}
-        with Path(electrical).open(newline="") as stream:
-            for d in csv.DictReader(stream):
-                part = devices.pop(d["point"])
-                assert part.is_a(kinds[d["device"]])
-                assert assigned.get(part.Tag, "") == d["circuit"]
-                assert part.Name == d["tag"]+" "+d["name"]
-                pose = ifc.util.placement.get_local_placement(part.ObjectPlacement)
-                np.testing.assert_allclose(pose[:3,3]*1000, [float(d[k+"_mm"]) for k in "xyz"])
+                 "socket":"IfcOutlet", "switch":"IfcSwitchingDevice", "appliance":"IfcJunctionBox",
+                 "cabinet":"IfcJunctionBox", "outlet":"IfcOutlet"}
+        for d in schedule_rows:
+            part = devices.pop(d["point"])
+            assert part.is_a(kinds[d["device"]])
+            assert assigned.get(part.Tag, "") == d["circuit"]
+            assert part.Name == d["tag"]+" "+d["name"]
+            pose = ifc.util.placement.get_local_placement(part.ObjectPlacement)
+            np.testing.assert_allclose(pose[:3,3]*1000, [float(d[k+"_mm"]) for k in "xyz"])
         assert not devices
-        print("Verified 34 device locations and 10 circuit groups")
+        print(f"Verified {len(schedule_rows)} device locations and {len(circuits)} circuit groups")
     if zones:
         import ifcopenshell.geom as geom
         from ifcopenshell.util.shape import get_vertices

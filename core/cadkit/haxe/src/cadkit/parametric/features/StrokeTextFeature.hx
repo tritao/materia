@@ -14,14 +14,28 @@ import cadkit.parametric.ParametricError;
  */
 class StrokeTextFeature extends Feature {
   public final text:String;
-  public var height(get, never):Parameter;
-  public var stroke(get, never):Parameter;
-  public var z0(get, never):Parameter;
-  public var z1(get, never):Parameter;
+  public var height:Parameter {
+    get return parameter("text.height");
+  }
+  public var stroke:Parameter {
+    get return parameter("text.stroke");
+  }
+  public var z0:Parameter {
+    get return parameter("text.z0");
+  }
+  public var z1:Parameter {
+    get return parameter("text.z1");
+  }
   public final mirror:Bool;
-  public var x(get, never):Parameter;
-  public var y(get, never):Parameter;
-  public var rotation(get, never):Parameter;
+  public var x:Parameter {
+    get return parameter("text.x");
+  }
+  public var y:Parameter {
+    get return parameter("text.y");
+  }
+  public var rotation:Parameter {
+    get return parameter("text.rotation");
+  }
 
   public function new(text:String, height:Float, stroke:Float, z0:Float, z1:Float, mirror:Bool = false, x:Float = 0,
       y:Float = 0, rotation:Float = 0) {
@@ -37,14 +51,6 @@ class StrokeTextFeature extends Feature {
     new Parameter(this, "text.y", y, -1e300, false, 1e300, ParameterKind.Length);
     new Parameter(this, "text.rotation", rotation, -1e300, false, 1e300, ParameterKind.Angle);
   }
-
-  function get_height():Parameter return parameter("text.height");
-  function get_stroke():Parameter return parameter("text.stroke");
-  function get_z0():Parameter return parameter("text.z0");
-  function get_z1():Parameter return parameter("text.z1");
-  function get_x():Parameter return parameter("text.x");
-  function get_y():Parameter return parameter("text.y");
-  function get_rotation():Parameter return parameter("text.rotation");
 
   override public function serializationType():String return "stroke-text";
 

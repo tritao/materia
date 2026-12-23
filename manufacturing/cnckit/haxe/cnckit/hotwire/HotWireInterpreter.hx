@@ -43,8 +43,8 @@ private class WireState {
 **/
 class HotWireInterpreter {
   public final settings:HotWireSettings;
-  public var ops(default, null):Array<ToolpathOp> = [];
-  public var diagnostics(default, null):Array<CncDiagnostic> = [];
+  public private(set) var ops:Array<ToolpathOp> = [];
+  public private(set) var diagnostics:Array<CncDiagnostic> = [];
   final initial:Array<Float>;
   var state:WireState;
 

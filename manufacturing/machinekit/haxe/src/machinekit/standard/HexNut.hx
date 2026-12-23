@@ -31,8 +31,12 @@ class HexNut extends MachineComponent {
 
   public final spec:HexNutSpec;
   public final thread:ThreadSpec;
-  public var acrossFlats(get, never):Float;
-  public var height(get, never):Float;
+  public var acrossFlats:Float {
+    get return spec.acrossFlats;
+  }
+  public var height:Float {
+    get return spec.height;
+  }
 
   static function rows():Array<HexNutSpec> return [
     {size: "M3", diameter: 3, acrossFlats: 5.5, height: 2.4},
@@ -121,9 +125,6 @@ class HexNut extends MachineComponent {
     if (name == "pocket") return pocket(values.number("depth"));
     return super.buildTool(name, values);
   }
-
-  function get_acrossFlats():Float return spec.acrossFlats;
-  function get_height():Float return spec.height;
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

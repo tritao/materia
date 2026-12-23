@@ -780,7 +780,7 @@ private class AutomationFakeRobot implements Robot {
 
 private class ScriptedTaskSkillFactory implements TaskSkillFactory {
   public final createdTaskIds:Array<String> = [];
-  public var lastSkill(default, null):Null<ScriptedTaskSkill> = null;
+  public private(set) var lastSkill:Null<ScriptedTaskSkill> = null;
   final rejectCreation:Bool;
   final finishOnUpdate:Bool;
 
@@ -882,7 +882,7 @@ private class FixedPoseLocalization implements Localization {
 private class MobileTransportSkillFactory implements TaskSkillFactory {
   final model:RobotModel;
   final profile:robotkit.profile.RobotProfile;
-  public var lastNavigation(default, null):Null<Navigation> = null;
+  public private(set) var lastNavigation:Null<Navigation> = null;
 
   public function new(model:RobotModel, profile:robotkit.profile.RobotProfile) {
     this.model = model;

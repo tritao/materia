@@ -18,7 +18,7 @@ class BendingCellTime {
   final compiler:ProgramCompiler;
   final jointTiming:motionkit.robot.JointPathTiming;
   var position:Array<Float>;
-  public var seconds(default, null):Float = 0;
+  public private(set) var seconds:Float = 0;
 
   public function new(arm:Manipulator, ready:Array<Float>) {
     var limits = PlanningLimits.ofGroup(arm, null, BendingCellMotion.ARM_ACCELERATION);

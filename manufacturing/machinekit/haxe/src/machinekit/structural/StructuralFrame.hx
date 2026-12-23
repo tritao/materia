@@ -76,9 +76,8 @@ class StructuralFrame extends MachineComponent {
   /** The welded joints as a `Weldment` of the frame's members, its first member the reference. */
   public function weldment():Weldment {
     var result = new Weldment(members[0], members);
-    for (joint in joints) switch joint.joining {
-      case Welded(legSize): result.join(joint.a, joint.b, legSize);
-      case Bolted:
+    for (joint in joints) if (joint.joining is Welded(legSize)) {
+      result.join(joint.a, joint.b, legSize);
     }
     return result;
   }
@@ -97,14 +96,12 @@ class StructuralFrame extends MachineComponent {
   /** Throws for a weld whose seam is not there or a bolted joint whose members do not touch (within `contact` mm). */
   public function requireJoints(contact:Float = 0.05):Void {
     seams().require();
-    for (joint in joints) switch joint.joining {
-      case Welded(_):
-      case Bolted:
-        var a = frame.geometry(joint.a), b = frame.geometry(joint.b);
-        var gap = a.distance(b);
-        a.close();
-        b.close();
-        if (gap > contact) throw 'Bolted joint ${joint.a}-${joint.b}: the members are $gap mm apart';
+    for (joint in joints) if (joint.joining.match(Bolted)) {
+      var a = frame.geometry(joint.a), b = frame.geometry(joint.b);
+      var gap = a.distance(b);
+      a.close();
+      b.close();
+      if (gap > contact) throw 'Bolted joint ${joint.a}-${joint.b}: the members are $gap mm apart';
     }
   }
 

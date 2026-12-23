@@ -11,8 +11,8 @@ class CachedPlannerSpace implements PlannerSpace {
   var edges:Map<String, Bool> = [];
   var pointCount = 0;
   var edgeCount = 0;
-  public var pointHits(default, null):Int = 0;
-  public var edgeHits(default, null):Int = 0;
+  public private(set) var pointHits:Int = 0;
+  public private(set) var edgeHits:Int = 0;
 
   public function new(inner:PlannerSpace, capacity:Int = 4096) {
     if (inner == null || capacity < 1) throw "Planner cache needs a space and positive capacity";

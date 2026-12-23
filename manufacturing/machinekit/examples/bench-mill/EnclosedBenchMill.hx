@@ -40,15 +40,15 @@ class EnclosedBenchMill extends MachineAssembly {
   public final doorStroke:Float;
   public final envelope:MillBounds;
   public final opening:AssemblyFrame;
-  public var loadPosition(default, null):Array<Float> = [];
+  public private(set) var loadPosition:Array<Float> = [];
   public final floorOffset:Float;
   public final panelIds:Array<String> = [];
   public final doorIds:Array<String> = [];
   public final standIds:Array<String> = [];
   /** Controller inputs `input1` to `inputN` carry this machine's own field heads. */
-  public var fieldInputCount(default, null):Int = 0;
+  public private(set) var fieldInputCount:Int = 0;
   /** The robot zone's boxes in this assembly's frame; robot motion during a closed cycle must stay outside them. */
-  public var robotZoneBoxes(default, null):Array<RobotZoneBox> = [];
+  public private(set) var robotZoneBoxes:Array<RobotZoneBox> = [];
   final poses = new Map<String, AssemblyFrame>();
 
   public function new(includesWorkpiece:Bool = true) {

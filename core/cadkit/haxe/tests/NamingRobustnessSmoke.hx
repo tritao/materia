@@ -130,7 +130,7 @@ class NamingRobustnessSmoke {
       case _:
     }
     var reference = chamfer
-      ? (cast finish:ChamferFeature).edgeReferences[0] : (cast finish:FilletFeature).edgeReferences[0];
+      ? cast(finish, ChamferFeature).edgeReferences[0] : cast(finish, FilletFeature).edgeReferences[0];
     var w = box.x.value, d = box.y.value, h = box.z.value;
     judgeReference(row,
       document,

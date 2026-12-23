@@ -15,7 +15,7 @@ import robotkit.runtime.RobotRuntimeForkConfiguration;
 class Forks {
   public final robot:Robot;
   public final config:ForkConfig;
-  public var loadState(default, null):LoadState = LoadState.unknown();
+  public private(set) var loadState:LoadState = LoadState.unknown();
 
   final liftIndex:Int;
   final tiltIndex:Null<Int>;

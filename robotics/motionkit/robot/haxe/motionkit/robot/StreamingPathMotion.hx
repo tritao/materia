@@ -54,7 +54,7 @@ class StreamingPathMotion implements std.Disposable {
   var startV:Array<Float>;
   var startA:Array<Float>;
   var disposed = false;
-  public var offeredFinal(default, null) = false;
+  public private(set) var offeredFinal = false;
 
   public function new(timing:PathTimingStream,
       buffer:TimedMotionBuffer,

@@ -697,17 +697,15 @@ class LaggingRobot implements Robot {
     max);
   public function fault():Null<RobotFault> return inner.fault();
   public function submit(command:RobotCommand):Void {
-    switch command {
-      case ExecutionPlan(plan):
-        if (Int64.compare(plan.replaceAfterPlanId, Int64.ofInt(0)) != 0) {
-          replacementAttempts++;
-          lastReplacementLeadNs = Int64.sub(plan.replaceAfterTimeNs, inner.snapshot().committedUntilNs);
-          if (lateRejections > 0) {
-            lateRejections--;
-            throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE, "runtime.submitPlan");
-          }
+    if (command is ExecutionPlan(plan)) {
+      if (Int64.compare(plan.replaceAfterPlanId, Int64.ofInt(0)) != 0) {
+        replacementAttempts++;
+        lastReplacementLeadNs = Int64.sub(plan.replaceAfterTimeNs, inner.snapshot().committedUntilNs);
+        if (lateRejections > 0) {
+          lateRejections--;
+          throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE, "runtime.submitPlan");
         }
-      case _:
+      }
     }
     if (lagging) heldCommands.push(command);
     else inner.submit(command);

@@ -90,8 +90,8 @@ class ParallelGripperBody extends MachineComponent {
       true));
   }
 
-  override public function componentType():Null<ComponentType> return (cast ParallelGripperBody:Class<ParallelGripperBody>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(ParallelGripperBody)
+    ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setInteger("size",
     spec.size).setNumber("expectedPartWidth",

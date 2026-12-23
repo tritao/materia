@@ -18,8 +18,8 @@ import std.collections.ReadonlyArray;
 class KinematicProgramReplay implements std.Disposable {
   public final fidelity:SimulationFidelity;
   public final modelLayers:SimulationModelLayers;
-  public var completed(default, null):Bool = false;
-  public var barrier(default, null):Null<ProgramBarrier> = null;
+  public private(set) var completed:Bool = false;
+  public private(set) var barrier:Null<ProgramBarrier> = null;
   final planner:ProgramPlanner;
   final clock:KinematicSession<TrajectoryState>;
   var active:Null<ExecutionPlan> = null;

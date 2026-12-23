@@ -15,7 +15,7 @@ class TimedMotion implements std.Disposable {
 	 */
   public final executed:Trajectory;
   /** `executed` merged into longer pieces, or null when merging is off or was refused. */
-  public var merged(default, null):Null<Trajectory>;
+  public private(set) var merged:Null<Trajectory>;
   /** Whether the executed motion is shaped, and so ends the shaper's tail later. */
   public final shaped:Bool;
   final owned:Array<Trajectory>;

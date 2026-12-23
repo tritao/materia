@@ -127,10 +127,8 @@ class InsertManufacturingCodec {
     inspections.sort((a, b) -> std.Comparison.compare(inspectionKey(a), inspectionKey(b)));
     var refRaw = CastingRecordCodec.jsonField(obj, "processReference");
     var reference = CastingInput.CastingInputs.text(refRaw == null ? std.json.JsonValue.Null : refRaw);
-    switch reference {
-      case Known(value):
-        validText(value);
-      case Unresolved(_):
+    if (reference is Known(value)) {
+      validText(value);
     }
     var materialRaw = CastingRecordCodec.jsonField(obj, "material");
     var reqRaw = CastingRecordCodec.jsonField(obj, "mountingRequirements");
@@ -197,10 +195,8 @@ class InsertManufacturingCodec {
       case FaceFlatness(id, _):
         if (interfaceIds.indexOf(id) < 0) throw "Inspection names unknown source interface: " + id;
         var requirement = interfaces.filter(requirement -> requirement.id == id)[0];
-        switch requirement.geometry {
-          case Plane(_):
-          case Line(_):
-            throw "Flatness inspection requires a plane: " + id;
+        if (requirement.geometry is Line(_)) {
+          throw "Flatness inspection requires a plane: " + id;
         }
       case MaterialIdentity, BlankDimensions(_), BondSurface:
     }

@@ -18,8 +18,8 @@ import robotkit.manipulation.KinematicGroup;
 class StructuredJointPathPlanner implements JointPathPlanner {
   public final group:KinematicGroup;
   /** Cost of the last successfully selected complete discrete route. */
-  public var selectionCost(default, null):Null<Float> = null;
-  public var fallbackDiagnostic(default, null):Null<String> = null;
+  public private(set) var selectionCost:Null<Float> = null;
+  public private(set) var fallbackDiagnostic:Null<String> = null;
   final sampling:Null<CandidateSamplingOptions>;
   final coarse:Null<CoarseSearchOptions>;
   final clearance:Null<ClearanceWorld>;

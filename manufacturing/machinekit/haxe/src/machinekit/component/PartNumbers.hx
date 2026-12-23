@@ -42,7 +42,7 @@ class PartNumbers {
       return "f" + ComponentNumberKey.encode(cast(value, Float)) + ";";
     }
     if ((value is Array)) {
-      var items = (cast value:Array<Any>);
+      var items = cast(value, Array<Any>);
       return "a[" + items.map(exactKey).join("") + "]";
     }
     return exactJsonKey(materia.project.CanonicalJson.toJsonValue(value));

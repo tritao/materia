@@ -458,15 +458,13 @@ class ProgramPathLowering {
       targets:Array<Transform3>,
       freedom:Null<OrientationPolicy>,
       index:Int):Void {
-    switch freedom {
-      case Fixed:
-        for (target in targets) {
-          var residual = PoseMath.angle(start, target);
-          if (residual
-            > compiler.orientationTolerance)
-            throw 'Motion program op $index fixed orientation differs from its start: position residual 0 m; orientation residual $residual rad';
-        }
-      default:
+    if (freedom.match(Fixed)) {
+      for (target in targets) {
+        var residual = PoseMath.angle(start, target);
+        if (residual
+          > compiler.orientationTolerance)
+          throw 'Motion program op $index fixed orientation differs from its start: position residual 0 m; orientation residual $residual rad';
+      }
     }
   }
 

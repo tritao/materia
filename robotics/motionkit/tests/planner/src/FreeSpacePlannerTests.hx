@@ -550,7 +550,8 @@ class FreeSpacePlannerTests {
       var planner = new RrtConnect(scene.space, seed);
       planner.step = 0.2;
       var plan = planner.plan([-0.8, 0.6], [0.8, 0.5]);
-      return plan.found() ? [for (q in (cast plan.waypoints:Array<Array<Float>>)) q.join(",")].join(";") : "none";
+      var waypoints = plan.waypoints;
+      return waypoints == null ? "none" : [for (q in waypoints) q.join(",")].join(";");
     }
     var first = path(5), again = path(5), other = path(6);
     check(first != "none" && first == again, "the same seed plans the same path");

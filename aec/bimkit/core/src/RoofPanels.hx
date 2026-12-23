@@ -6,8 +6,8 @@ import bimkit.core.RoofSurface.RoofVertex;
 /** Convex, counterclockwise patches of a piecewise planar height field. */
 class RoofPanels {
   public final faces:Array<Array<RoofVertex>> = [];
-  public var area(default, null):Float = 0;
-  public var peak(default, null):Float = Math.NEGATIVE_INFINITY;
+  public private(set) var area:Float = 0;
+  public private(set) var peak:Float = Math.NEGATIVE_INFINITY;
 
   public function new(polygons:Array<Array<RoofVertex>>) {
     for (polygon in polygons) {

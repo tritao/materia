@@ -8,9 +8,27 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.BlockFeature;
 
 private class TypedParameterProbeFeature extends Feature {
-  public var permissive(get, never):Parameter;
-  public var restrictive(get, never):Parameter;
-  public var looseCount(get, never):Parameter;
+  public var permissive:Parameter {
+    get {
+      var value = _permissive;
+      if (value == null) throw "TypedParameterProbeFeature.permissive not initialized";
+      return value;
+    }
+  }
+  public var restrictive:Parameter {
+    get {
+      var value = _restrictive;
+      if (value == null) throw "TypedParameterProbeFeature.restrictive not initialized";
+      return value;
+    }
+  }
+  public var looseCount:Parameter {
+    get {
+      var value = _looseCount;
+      if (value == null) throw "TypedParameterProbeFeature.looseCount not initialized";
+      return value;
+    }
+  }
   var _permissive:Null<Parameter> = null;
   var _restrictive:Null<Parameter> = null;
   var _looseCount:Null<Parameter> = null;
@@ -20,24 +38,6 @@ private class TypedParameterProbeFeature extends Feature {
     _permissive = new Parameter(this, "probe.permissive", 10, 0, false, 1e300, ParameterKind.Length);
     _restrictive = new Parameter(this, "probe.restrictive", 10, 4, false, 1e300, ParameterKind.Length);
     _looseCount = new Parameter(this, "probe.count", 2, 0, false, 1e300, ParameterKind.Count);
-  }
-
-  function get_permissive():Parameter {
-    var value = _permissive;
-    if (value == null) throw "TypedParameterProbeFeature.permissive not initialized";
-    return value;
-  }
-
-  function get_restrictive():Parameter {
-    var value = _restrictive;
-    if (value == null) throw "TypedParameterProbeFeature.restrictive not initialized";
-    return value;
-  }
-
-  function get_looseCount():Parameter {
-    var value = _looseCount;
-    if (value == null) throw "TypedParameterProbeFeature.looseCount not initialized";
-    return value;
   }
 }
 

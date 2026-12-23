@@ -47,7 +47,7 @@ class FakeMoonrakerServer {
   /** Uploaded G-code by name, and the config root's files by name. */
   public final files = new Map<String, String>();
   public final configFiles = new Map<String, String>();
-  public var requests(default, null) = 0;
+  public private(set) var requests = 0;
   public var state = "standby";
   public var filename = "";
   public var message = "";
@@ -73,7 +73,7 @@ class FakeMoonrakerServer {
   public final deviations = new Map<String, String>();
   public final warnings:Array<String> = [];
   public final scripts:Array<String> = [];
-  public var restarts(default, null) = 0;
+  public private(set) var restarts = 0;
   public var fragmentedSocketMessages = false;
   /** Requests to these paths are refused with status 400 and this message. */
   public final refusals = new Map<String, String>();
@@ -83,7 +83,7 @@ class FakeMoonrakerServer {
   public var subscriptionRefusal:Null<String> = null;
   /** The paths of the requests received, in order. */
   public final received:Array<String> = [];
-  public var pongs(default, null) = 0;
+  public private(set) var pongs = 0;
   var settings:JsonValue = Object(JsonObject.of([]));
   var startupLeft = 0;
   var travelled = 0.0;

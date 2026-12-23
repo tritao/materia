@@ -29,17 +29,17 @@ class PolicySpecHxd {
     this.spec = spec;
   }
 
-  public var binding(get, never):Binding<HxdPolicy>;
+  public var binding:Binding<HxdPolicy> {
+    get return document.binding;
+  }
 
-  function get_binding():Binding<HxdPolicy> return document.binding;
+  public var source:String {
+    get return document.source;
+  }
 
-  public var source(get, never):String;
-
-  function get_source():String return document.source;
-
-  public var policy(get, never):HxdPolicy;
-
-  function get_policy():HxdPolicy return document.value;
+  public var policy:HxdPolicy {
+    get return document.value;
+  }
 
   /** Parse an HXD policy source string and compile it to a validated PolicySpec. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxd, String> {

@@ -331,7 +331,7 @@ class LookSkill implements Skill {
   var sourceClockId:String = "";
   var link:Transform3 = Transform3.identity();
   var elapsed = 0.0;
-  public var failure(default, null):Null<PerceptionFailure> = null;
+  public private(set) var failure:Null<PerceptionFailure> = null;
 
   public function new(perception:MissionPerception, view:SceneArtifactLook) {
     this.perception = perception;
@@ -402,7 +402,7 @@ class SolveCameraSkill implements Skill {
   final perception:MissionPerception;
   final view:SceneArtifactLook;
   final lifecycle = new SkillLifecycle();
-  public var failure(default, null):Null<PerceptionFailure> = null;
+  public private(set) var failure:Null<PerceptionFailure> = null;
 
   public function new(perception:MissionPerception, view:SceneArtifactLook) {
     this.perception = perception;

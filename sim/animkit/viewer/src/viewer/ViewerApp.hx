@@ -42,7 +42,7 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider implem
   var clip:Int = 0;
   var time:Float = 0.0;
   var lastTime:Float = -1.0;
-  public var playing(default, null):Bool = true;
+  public private(set) var playing:Bool = true;
   var looping:Bool = true;
 
   public function new(host:DesktopUiHostContext, path:String, ?clipName:String) {

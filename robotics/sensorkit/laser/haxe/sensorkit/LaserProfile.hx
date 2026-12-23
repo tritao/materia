@@ -24,9 +24,9 @@ class LaserProfile {
   public final deliveryTime:Float;
   public final clock:String;
   final samples:Array<LaserPoint>;
-  public var points(get, never):ReadonlyArray<LaserPoint>;
-
-  function get_points():ReadonlyArray<LaserPoint> return samples;
+  public var points:ReadonlyArray<LaserPoint> {
+    get return samples;
+  }
 
   public function new(frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String,
       points:ReadonlyArray<LaserPoint>) {

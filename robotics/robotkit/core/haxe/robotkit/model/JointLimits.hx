@@ -13,9 +13,9 @@ class JointLimits {
   public var effort:Null<Float>;
   public var maxAcceleration:Null<Float>;
   /** Explicit SI joint jerk ceiling; unknown remains null, never acceleration times a constant. */
-  public var maxJerk(default, null):Null<Float>;
+  public private(set) var maxJerk:Null<Float>;
   /** Source of the stated jerk ceiling (measurement, specification or named engineering assumption). */
-  public var jerkSource(default, null):String = "";
+  public private(set) var jerkSource:String = "";
   /**
    * How far the joint can travel past `lower` and `upper` before it meets its
    * end stop, in joint units, as a machine's limit switch sits beyond its soft

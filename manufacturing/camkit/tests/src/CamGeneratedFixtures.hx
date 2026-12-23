@@ -111,22 +111,20 @@ class CamGeneratedFixtures {
       var point = new spatialkit.Vec3((ix + 0.5) * 0.001, (iy + 0.5) * 0.001, depth);
       if (!inside(point, contour.vertices)) continue;
       var best = Math.POSITIVE_INFINITY;
-      for (op in program.ops) switch op {
-        case Move(Cut, geometry, _, _, _):
-          var start = GeometryTools.pointAt(geometry, 0);
-          var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
-          if (Math.abs(start.z - depth) > 1e-9 || Math.abs(end.z - depth) > 1e-9) continue;
-          switch geometry {
-            case Line(a, b):
-              best = Math.min(best, segmentDistance(point, a, b));
-            case Arc(_, _, _, _):
-              for (sample in 0...65) {
-                var center = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * sample / 64);
-                best = Math.min(best, point.distanceTo(center));
-              }
-            case _:
-          }
-        case _:
+      for (op in program.ops) if (op is Move(Cut, geometry, _, _, _)) {
+        var start = GeometryTools.pointAt(geometry, 0);
+        var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
+        if (Math.abs(start.z - depth) > 1e-9 || Math.abs(end.z - depth) > 1e-9) continue;
+        switch geometry {
+          case Line(a, b):
+            best = Math.min(best, segmentDistance(point, a, b));
+          case Arc(_, _, _, _):
+            for (sample in 0...65) {
+              var center = GeometryTools.pointAt(geometry, GeometryTools.length(geometry) * sample / 64);
+              best = Math.min(best, point.distanceTo(center));
+            }
+          case _:
+        }
       }
       check(best <= 0.001 + 0.00001, 'concave pocket covers reachable grid point ${point.x},${point.y}: $best');
     }
@@ -155,10 +153,8 @@ class CamGeneratedFixtures {
     var arcs = 0, cornerMeeting = 0;
     for (op in program.ops) switch op {
       case Move(Cut, geometry, _, _, span) if (span.line == 1):
-        switch geometry {
-          case Arc(_, _, _, _):
-            arcs++;
-          case _:
+        if (geometry is Arc(_, _, _, _)) {
+          arcs++;
         }
         var start = GeometryTools.pointAt(geometry, 0);
         var end = GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
@@ -177,13 +173,11 @@ class CamGeneratedFixtures {
     check(cornerMeeting == 1, "inward corner meets at the two shifted-edge intersection");
     var inside = new CamJob(0.005, 10000).profile(contour, tool, -0.002, 0.005, "inside").finish();
     var insideArcs = 0;
-    for (op in inside.ops) switch op {
-      case Move(Cut, Arc(center, radius, _, sweep), _, _, _):
-        insideArcs++;
-        check(Math.abs(center.x - 0.01) < 1e-9
-          && Math.abs(center.y - 0.01) < 1e-9 && Math.abs(radius - 0.001) < 1e-9 && sweep < 0.0,
-          "inside L profile rounds its reflex corner into the hole");
-      case _:
+    for (op in inside.ops) if (op is Move(Cut, Arc(center, radius, _, sweep), _, _, _)) {
+      insideArcs++;
+      check(Math.abs(center.x - 0.01) < 1e-9
+        && Math.abs(center.y - 0.01) < 1e-9 && Math.abs(radius - 0.001) < 1e-9 && sweep < 0.0,
+        "inside L profile rounds its reflex corner into the hole");
     }
     check(insideArcs == 1, "inside L profile has one rounded inward corner");
     var reversedVertices = contour.vertices.copy();
@@ -192,10 +186,8 @@ class CamGeneratedFixtures {
     for (side in ["outside", "inside"]) {
       var reversedProgram = new CamJob(0.005, 10000).profile(reversed, tool, -0.002, 0.005, side).finish();
       var reversedArcs = 0;
-      for (op in reversedProgram.ops) switch op {
-        case Move(Cut, Arc(_, _, _, _), _, _, _):
-          reversedArcs++;
-        case _:
+      for (op in reversedProgram.ops) if (op is Move(Cut, Arc(_, _, _, _), _, _, _)) {
+        reversedArcs++;
       }
       check(reversedArcs == (side == "outside" ? 5 : 1), "concave offset follows the contour's winding");
     }

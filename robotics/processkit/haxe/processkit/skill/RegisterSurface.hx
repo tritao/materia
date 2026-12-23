@@ -24,7 +24,7 @@ class RegisterSurface implements Skill {
   public final maxTranslationCorrection:Float;
   public final maxRotationCorrection:Float;
   /** The registration outcome once this skill reaches a terminal status. */
-  public var registration(default, null):Null<SurfaceRegistrationResult> = null;
+  public private(set) var registration:Null<SurfaceRegistrationResult> = null;
 
   final lifecycle:SkillLifecycle = new SkillLifecycle();
 

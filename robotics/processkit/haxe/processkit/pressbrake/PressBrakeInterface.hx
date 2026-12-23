@@ -4,7 +4,7 @@ package processkit.pressbrake;
 class PressBrakeInterface {
   public final requestTimeoutSeconds:Float;
   var phase:PressBrakePhase = Idle;
-  public var alarm(default, null):PressBrakeAlarm = None;
+  public private(set) var alarm:PressBrakeAlarm = None;
   var elapsed:Float = 0;
   var previous:Null<PressBrakeInput> = null;
   var step:Int = -1;

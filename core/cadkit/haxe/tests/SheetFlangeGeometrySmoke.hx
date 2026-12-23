@@ -111,7 +111,7 @@ class SheetFlangeGeometrySmoke {
       channel.updateWall(1, new WallOutline(before.loops()[0], [], [["new0", "new1", "new2", "new3"]]));
     } catch (error:Exception) {
       if ((error is SheetDiagnosis)) {
-        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+        var diagnosis = error as? SheetDiagnosis;
         if (diagnosis == null) throw "unexpected error type";
         failed = diagnosis.code == "sheet.bend-edge-removed";
       }

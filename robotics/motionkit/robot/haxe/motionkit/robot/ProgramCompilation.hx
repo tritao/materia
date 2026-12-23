@@ -18,7 +18,7 @@ class ProgramCompilation implements ProgramPlanningWork implements std.Disposabl
   public final program:MotionProgram;
   public final sink:ProgramSink;
   /** Whether every op is planned. */
-  public var done(default, null):Bool = false;
+  public private(set) var done:Bool = false;
   /** The speed of paths planned from now on, as a fraction of their programmed speed. */
 
   var q:Array<Float>;

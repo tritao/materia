@@ -102,7 +102,9 @@ class BrakedReferencePreview {
         }
       } else if (part.id != "comparison-tool") {
         var density = densities.exists(members[0]) ? densities.get(members[0]) : 2700.0;
-        part.physicalMassKg = (cast part.volume:Float) * density * Math.pow(scene.metresPerUnit, 3);
+        var volume = part.volume;
+        if (volume == null) throw "Reference part has no geometric volume: " + part.id;
+        part.physicalMassKg = volume * density * Math.pow(scene.metresPerUnit, 3);
         part.physicalMassDeclared = true;
         var inertia = part.inertia;
         if (inertia == null) throw "Reference part has no geometric inertia: " + part.id;

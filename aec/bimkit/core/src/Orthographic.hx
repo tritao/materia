@@ -21,10 +21,10 @@ class Orthographic {
   public final proposed:Array<{u:Float, z:Float, endU:Float, endZ:Float}> = [];
   public final channelConflicts:Array<{path:Array<terrainkit.Terrain.Vertex>, message:String, concrete:Bool}> = [];
   public final ground:Array<{u:Float, z:Float, endU:Float, endZ:Float}> = [];
-  public var left(default, null):Float = 0;
-  public var right(default, null):Float = 0;
-  public var bottom(default, null):Float = 0;
-  public var top(default, null):Float = 0;
+  public private(set) var left:Float = 0;
+  public private(set) var right:Float = 0;
+  public private(set) var bottom:Float = 0;
+  public private(set) var top:Float = 0;
 
   public function new(building:Building, projection:Projection) {
     final side:Null<Face> = switch projection {

@@ -25,11 +25,11 @@ class OpenProtocolClient implements std.Disposable {
   final stream = new OpenProtocolStream();
   final queue:Array<Command> = [];
   final results:Array<OpenProtocolResult> = [];
-  public var initialized(default, null) = false;
-  public var selectedProgram(default, null) = 0;
-  public var enabled(default, null) = false;
-  public var fault(default, null):Null<String> = null;
-  public var faultError(default, null):Null<OpenProtocolError> = null;
+  public private(set) var initialized = false;
+  public private(set) var selectedProgram = 0;
+  public private(set) var enabled = false;
+  public private(set) var fault:Null<String> = null;
+  public private(set) var faultError:Null<OpenProtocolError> = null;
   var pending:Null<Command> = null;
   var lastResult:Null<OpenProtocolResult> = null;
   var deadline = 0.0;
@@ -79,9 +79,8 @@ class OpenProtocolClient implements std.Disposable {
     return Ok(true);
   }
   function enqueue(mid:Int, data:String, complete:Void->Void):Void {
-    switch tryEnqueue(mid, data, complete) {
-      case Ok(_):
-      case Err(error): throw OpenProtocolErrors.format(error);
+    if (tryEnqueue(mid, data, complete) is Err(error)) {
+      throw OpenProtocolErrors.format(error);
     }
   }
   public function idle():Bool return pending == null && queue.length == 0;
@@ -95,9 +94,8 @@ class OpenProtocolClient implements std.Disposable {
     return tryEnqueue(18, OpenProtocolFrame.digits(slot, 3), () -> selectedProgram = slot);
   }
   public function selectProgram(slot:Int):Void {
-    switch trySelectProgram(slot) {
-      case Ok(_):
-      case Err(error): throw OpenProtocolErrors.format(error);
+    if (trySelectProgram(slot) is Err(error)) {
+      throw OpenProtocolErrors.format(error);
     }
   }
   public function tryEnable():Result<Bool, OpenProtocolError> {
@@ -107,9 +105,8 @@ class OpenProtocolClient implements std.Disposable {
     return tryEnqueue(43, "", () -> enabled = true);
   }
   public function enable():Void {
-    switch tryEnable() {
-      case Ok(_):
-      case Err(error): throw OpenProtocolErrors.format(error);
+    if (tryEnable() is Err(error)) {
+      throw OpenProtocolErrors.format(error);
     }
   }
   /** Discard unsent work; acknowledge any in-flight command before disabling. */
@@ -211,9 +208,8 @@ class OpenProtocolClient implements std.Disposable {
         var frame = stream.next();
         if (frame == null) break;
         lastTraffic = now;
-        switch accept(frame, now) {
-          case Ok(_):
-          case Err(error): return fail(error);
+        if (accept(frame, now) is Err(error)) {
+          return fail(error);
         }
       }
       if (pending != null && now >= deadline) return fail(Timeout("Open Protocol command acknowledgement timed out"));

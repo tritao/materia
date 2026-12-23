@@ -29,10 +29,10 @@ private enum SheetStrokePhase {
 
 /** One physical stroke and its robot target share measured depth and the same manufactured sheet motion. */
 class SimulatedSheetStroke implements BendFollowTarget {
-  public var releasedAngle(default, null):Null<Float> = null;
-  public var contactRamPositionMm(default, null):Null<Float> = null;
-  public var deepestDepthMm(default, null):Null<Float> = null;
-  public var loadedAngleBeforeRelease(default, null):Null<Float> = null;
+  public private(set) var releasedAngle:Null<Float> = null;
+  public private(set) var contactRamPositionMm:Null<Float> = null;
+  public private(set) var deepestDepthMm:Null<Float> = null;
+  public private(set) var loadedAngleBeforeRelease:Null<Float> = null;
   final source:Sheet;
   final stock:SimulatedSheet;
   final motion:ManufacturedSheetMotion;

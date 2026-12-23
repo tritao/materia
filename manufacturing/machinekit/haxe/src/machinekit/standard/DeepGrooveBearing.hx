@@ -38,9 +38,15 @@ class DeepGrooveBearing extends MachineComponent {
 
   public final spec:DeepGrooveBearingSpec;
   public final shielded:Bool;
-  public var bore(get, never):Float;
-  public var outside(get, never):Float;
-  public var width(get, never):Float;
+  public var bore:Float {
+    get return spec.bore;
+  }
+  public var outside:Float {
+    get return spec.outside;
+  }
+  public var width:Float {
+    get return spec.width;
+  }
 
   static function rows():Array<DeepGrooveBearingSpec> return [
     {designation: "625", bore: 5, outside: 16, width: 5, chamfer: 0.3},
@@ -212,10 +218,6 @@ class DeepGrooveBearing extends MachineComponent {
     if (!(bore + allowance > 0)) throw "Bearing journal allowance leaves no shaft diameter";
     return bore + allowance;
   }
-
-  function get_bore():Float return spec.bore;
-  function get_outside():Float return spec.outside;
-  function get_width():Float return spec.width;
 
   override public function toolSpecs():Array<ToolSpec> return [new ToolSpec("bearingSeat",
     [

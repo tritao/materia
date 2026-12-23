@@ -80,20 +80,18 @@ class ToolingSourceCasting extends MachineComponent {
       labels.push((f.kind:String) + ": " + f.id);
     }
     var embedded:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
-    for (insert in source.inserts) switch insert.anchorage {
-      case Bolted(_, _):
-        embedded.push({
-          owner: insert.id,
-          pose: insert.pose,
-          spec: {
-            body: insert.body,
-            holes: insert.holes,
-            origin: insert.origin,
-            anchorage: insert.anchorage,
-            interfaces: insert.interfaces
-          }
-        });
-      default:
+    for (insert in source.inserts) if (insert.anchorage is Bolted(_, _)) {
+      embedded.push({
+        owner: insert.id,
+        pose: insert.pose,
+        spec: {
+          body: insert.body,
+          holes: insert.holes,
+          origin: insert.origin,
+          anchorage: insert.anchorage,
+          interfaces: insert.interfaces
+        }
+      });
     }
     if (embedded.length > 0) {
       tools.push(b.addFeature(new machinekit.structural.CastingFeatureTypes.CastingAnchorsFeature(embedded)));

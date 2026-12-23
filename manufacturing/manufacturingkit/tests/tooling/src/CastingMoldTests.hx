@@ -1233,10 +1233,8 @@ class CastingMoldTests {
       negative = MoldCores.boxes(p.cores[0].cavity,
         p.cores[0].id);
     for (f in p.formers) for (b in f.volume.pieces) negative.push(b);
-    for (fixture in p.fixtures) switch fixture.support {
-      case OnDatum(supportDatum, _, _):
-        for (piece in supportDatum.pieces) negative.push(piece);
-      case OnPanel(_):
+    for (fixture in p.fixtures) if (fixture.support is OnDatum(supportDatum, _, _)) {
+      for (piece in supportDatum.pieces) negative.push(piece);
     }
     for (i in d.input.inserts) {
       var dimensions = InsertBodies.box(i.body, i.id);
@@ -1346,10 +1344,8 @@ class CastingMoldTests {
     var rotatedNegative:Array<materia.casting.Box3> = [];
     for (c in rotatedPlan.cores) rotatedNegative = rotatedNegative.concat(MoldCores.boxes(c.cavity, c.id));
     for (f in rotatedPlan.formers) for (pieceBox in f.volume.pieces) rotatedNegative.push(pieceBox);
-    for (fixture in rotatedPlan.fixtures) switch fixture.support {
-      case OnDatum(supportDatum, _, _):
-        for (piece in supportDatum.pieces) rotatedNegative.push(piece);
-      case OnPanel(_):
+    for (fixture in rotatedPlan.fixtures) if (fixture.support is OnDatum(supportDatum, _, _)) {
+      for (piece in supportDatum.pieces) rotatedNegative.push(piece);
     }
     for (i in rotated.input.inserts)
       rotatedNegative.push(materia.tooling.casting.CastingMoldPlanner.box(InsertBodies.box(i.body, i.id).width,

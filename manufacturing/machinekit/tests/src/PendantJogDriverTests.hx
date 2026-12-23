@@ -86,7 +86,7 @@ class PendantJogDriverTests {
     });
     rejects("move with a refusal", () -> d.accept(event(11, 2, 5, true, PendantRefusal.busy), 5.0));
     rejects("rule text out of range", () -> d.accept(event(12, 2, 0, true, PendantRefusal.rule, 3), 5.0));
-    rejects("no sink", () -> new PendantJogDriver(drill, [], (cast null:machinekit.operator.JogSink)));
+    rejects("no sink", () -> new PendantJogDriver(drill, [], machinekit.testing.MissingValue.like(new Recorder())));
 
     // OperatorState frames: framed, numbered, intent only.
     var out = driver(drill, [], new Recorder());

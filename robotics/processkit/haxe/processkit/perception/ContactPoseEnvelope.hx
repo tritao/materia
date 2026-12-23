@@ -74,7 +74,9 @@ class ContactPoseEnvelope {
   public final translationBound:Vec3;
   public final rotationBound:Vec3;
   public final measurementError:Float;
-  public var cells(get, never):Int;
+  public var cells:Int {
+    get return boxes.length;
+  }
   var boxes:Array<PoseBox>;
   var lastConstraints:Array<PlaneConstraint> = [];
 
@@ -92,8 +94,6 @@ class ContactPoseEnvelope {
     var limits = [translation.x, translation.y, translation.z, rotation.x, rotation.y, rotation.z];
     boxes = [{lo: [for (limit in limits) -limit], hi: limits.copy()}];
   }
-
-  function get_cells():Int return boxes.length;
 
   /** Independent planning branch with the same conservative pose set. */
   public function fork():ContactPoseEnvelope {

@@ -392,7 +392,7 @@ class BimDocument implements Observable implements std.Disposable {
     var property = element.property("bim.class");
     if (property == null
       || property.type != TypedProperty.TypeToken || property.tokenDomain != BimSchema.ElementClass) return "";
-    return (cast property.value:String);
+    return cast(property.value, String);
   }
 
   private function isContainable(classification:String):Bool return classification == BimSchema.Space
@@ -501,7 +501,7 @@ class BimDocument implements Observable implements std.Disposable {
         final field = element.property("bim.profile." + key);
         if (field == null || field.type != QuantityKind.Length || field.unit != "mm")
           throw new BimError("Missing wall profile " + key);
-        return (cast field.value:Float);
+        return cast(field.value, Float);
       }
       return new WallRole(id, feature, {
         length: dimension("length"),
@@ -587,13 +587,13 @@ class BimDocument implements Observable implements std.Disposable {
     if (depthProperty != null) {
       if (depthProperty.type != QuantityKind.Length
         || depthProperty.unit != "mm") throw new BimError("BIM host relationship depth metadata is invalid");
-      depth = (cast depthProperty.value:Float);
+      depth = cast(depthProperty.value, Float);
     }
     return new HostRelationship(openingId,
       wallId,
       hostLength(relationship, "along"),
       hostLength(relationship, "sill"),
-      (cast outputProperty.value:String),
+      cast(outputProperty.value, String),
       cast(unhostPlacementProperty.value, Placement),
       parent,
       depth);
@@ -603,7 +603,7 @@ class BimDocument implements Observable implements std.Disposable {
     var property = relationship.property(name);
     if (property == null || property.type != QuantityKind.Length
       || property.unit != "mm") throw new BimError("BIM host relationship length metadata is invalid: " + name);
-    return (cast property.value:Float);
+    return cast(property.value, Float);
   }
 
   private function storeHostRelationship(relationship:Relationship, value:HostRelationship):Void {

@@ -32,13 +32,11 @@ class PrinterWriter {
     if (home) lines.push("G28 ; home");
     if (flavour == Klipper) {
       var seen = new Map<String, Bool>();
-      for (op in program.ops) switch op {
-        case PrintObject(name, true, _):
-          if (!seen.exists(name)) {
-            seen.set(name, true);
-            lines.push('EXCLUDE_OBJECT_DEFINE NAME=${objectName(name)}');
-          }
-        case _:
+      for (op in program.ops) if (op is PrintObject(name, true, _)) {
+        if (!seen.exists(name)) {
+          seen.set(name, true);
+          lines.push('EXCLUDE_OBJECT_DEFINE NAME=${objectName(name)}');
+        }
       }
     }
     var objectIndex = new Map<String, Int>();

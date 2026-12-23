@@ -142,7 +142,7 @@ class BoxMoldCad {
     var fixture = p.fixtures[0], t = p.document.recipe.panel.measuredThickness;
     for (fixing in fixture.fixings) {
       var hole = materia.tooling.casting.InsertFixturePlanner.holes(i).filter(h -> h.id == fixing.sourceHoleId)[0];
-      var thread:materia.casting.InsertHole.InsertThread = (cast hole.thread:materia.casting.InsertHole.InsertThread);
+      var thread = hole.thread ?? throw "Fixture fixing needs a threaded source hole: " + hole.id;
       ToolingHardwareCad.fixtureScrew(a,
         fixing.hardwareId,
         hole,
@@ -167,11 +167,12 @@ class BoxMoldCad {
       a.addComponent(mask.hardwareId, near, F.compose(F.compose(pose, hole.frame), ToolingPin.boreSeat(near)));
       var farEndId = mask.farEndId;
       if (farEndId != null) {
-        var far = ToolingPin.boreMask(hole, mask.plugLength);
+        var plugLength = mask.plugLength ?? throw "A far-end bore mask needs a plug length: " + farEndId;
+        var far = ToolingPin.boreMask(hole, plugLength);
         a.addComponent(farEndId,
           far,
           F.compose(F.compose(F.compose(pose, hole.frame),
-          F.translation(0, 0, hole.depth - (cast mask.plugLength:Float))),
+          F.translation(0, 0, hole.depth - plugLength)),
           ToolingPin.boreSeat(far)));
       }
     }

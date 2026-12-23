@@ -8,7 +8,7 @@ import toolpathkit.path.ToolpathOp;
 /** Test harness for checking interpretation and execution together. */
 class CncTestCompiler {
   public final rig:CncTestRig;
-  public var warnings(default, null):Array<String> = [];
+  public private(set) var warnings:Array<String> = [];
 
   public function new(rig:CncTestRig) this.rig = rig;
 

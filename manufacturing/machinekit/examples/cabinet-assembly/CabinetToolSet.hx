@@ -36,7 +36,7 @@ private class CabinetChangerHalf extends ToolChangerTool {
  */
 class CabinetToolSet implements ArmTool {
   public final selected:String;
-  public var set(default, null):Null<EndEffectorSet>;
+  public private(set) var set:Null<EndEffectorSet>;
   var fitted:Null<EndEffector>;
   final available:Array<String>;
   public function new(selected:String, ?available:Array<String>) {

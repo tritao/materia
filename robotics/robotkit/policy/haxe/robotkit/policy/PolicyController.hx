@@ -48,9 +48,9 @@ class PolicyController {
   var down:Array<Float> = [0.0, 0.0, -1.0];
   var imuReady:Bool = false;
   /** Policy evaluations so far; the gait clock is this times the control period. */
-  public var evaluations(default, null):Int = 0;
+  public private(set) var evaluations:Int = 0;
   /** Policy targets that had to be clamped into a joint's travel so far. */
-  public var clampedTargets(default, null):Int = 0;
+  public private(set) var clampedTargets:Int = 0;
   /** Enables the privileged state debugging tools compare the estimator to; never set it in a real controller. */
   public var debugTruth:Null<() -> DebugTruth> = null;
 

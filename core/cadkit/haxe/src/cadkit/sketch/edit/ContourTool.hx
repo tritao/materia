@@ -2,8 +2,8 @@ package cadkit.sketch.edit;
 
 /** Confirm a complete contour or guide before removing it in one draft edit. */
 class ContourTool implements SketchTool {
-  public var removal(default, null):Null<ContourRemoval>;
-  public var message(default, null):String = "";
+  public private(set) var removal:Null<ContourRemoval>;
+  public private(set) var message:String = "";
   var original:Null<cadkit.sketch.ConstrainedSketch>;
 
   public function new() {}

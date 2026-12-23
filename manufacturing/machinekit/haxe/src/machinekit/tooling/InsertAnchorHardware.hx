@@ -143,38 +143,36 @@ class InsertAnchorHardware {
     var source = InsertSpecCodec.snapshot(record), result:Array<InsertAnchorComponent> = [];
     checkedHoleClearance(materia.project.CanonicalJson.write(record), source);
     var holes = materia.casting.InsertStages.holes(source, materia.casting.InsertStages.InsertStage.BeforeCasting);
-    switch source.anchorage {
-      case Undeclared, CatalogueRetention:
-      case Bolted(_, anchors):
-        for (anchor in anchors) {
-          var matches = holes.filter(hole -> hole.id == anchor.holeId);
-          if (matches.length != 1) throw "Missing physical pre-cast anchor hole: " + anchor.id;
-          var hole = matches[0],
-            service = source.holes.filter(h -> h.id == anchor.holeId)[0],
-            bearing = C.bearingFrame(service,
-              anchor);
-          var screw = HexFlangeBolt.metric(anchor.screw.thread.designation, anchor.screw.lengthMm, Steel88);
-          if (!sameScrew(screwRecord(screw),
-            anchor.screw)) throw "Anchor hardware differs from selected standard components: " + anchor.id;
-          var headInRaw = F.compose(F.inverse(hole.frame), bearing);
-          if (headInRaw.z > 1e-8) throw "Anchor flange intersects pre-cast steel: " + anchor.id;
-          var failures = materia.casting.ThreadedFastenerFit.checkIntervals(service,
-            service.frame,
-            {shankLength: anchor.screw.lengthMm, threadedLength: anchor.screw.threadedLengthMm, bearingFrame: bearing},
-            anchor.id).concat(materia.casting.ThreadedFastenerFit.checkIntervals(hole,
-            hole.frame,
-            {shankLength: anchor.screw.lengthMm, threadedLength: anchor.screw.threadedLengthMm, bearingFrame: bearing},
-            anchor.id)).filter(finding -> !finding.passed);
-          if (failures.length > 0) throw "Anchor source thread fit fails: "
-            + anchor.id + ": " + [for (f in failures) f.message].join("; ");
-          result.push({
-            role: "bolt" + (result.length + 1),
-            anchorId: anchor.id,
-            kind: InsertAnchorComponentKind.Bolt,
-            part: screw,
-            pose: F.compose(bearing, F.inverse(screw.bearingFrame()))
-          });
-        }
+    if (source.anchorage is Bolted(_, anchors)) {
+      for (anchor in anchors) {
+        var matches = holes.filter(hole -> hole.id == anchor.holeId);
+        if (matches.length != 1) throw "Missing physical pre-cast anchor hole: " + anchor.id;
+        var hole = matches[0],
+          service = source.holes.filter(h -> h.id == anchor.holeId)[0],
+          bearing = C.bearingFrame(service,
+            anchor);
+        var screw = HexFlangeBolt.metric(anchor.screw.thread.designation, anchor.screw.lengthMm, Steel88);
+        if (!sameScrew(screwRecord(screw),
+          anchor.screw)) throw "Anchor hardware differs from selected standard components: " + anchor.id;
+        var headInRaw = F.compose(F.inverse(hole.frame), bearing);
+        if (headInRaw.z > 1e-8) throw "Anchor flange intersects pre-cast steel: " + anchor.id;
+        var failures = materia.casting.ThreadedFastenerFit.checkIntervals(service,
+          service.frame,
+          {shankLength: anchor.screw.lengthMm, threadedLength: anchor.screw.threadedLengthMm, bearingFrame: bearing},
+          anchor.id).concat(materia.casting.ThreadedFastenerFit.checkIntervals(hole,
+          hole.frame,
+          {shankLength: anchor.screw.lengthMm, threadedLength: anchor.screw.threadedLengthMm, bearingFrame: bearing},
+          anchor.id)).filter(finding -> !finding.passed);
+        if (failures.length > 0) throw "Anchor source thread fit fails: "
+          + anchor.id + ": " + [for (f in failures) f.message].join("; ");
+        result.push({
+          role: "bolt" + (result.length + 1),
+          anchorId: anchor.id,
+          kind: InsertAnchorComponentKind.Bolt,
+          part: screw,
+          pose: F.compose(bearing, F.inverse(screw.bearingFrame()))
+        });
+      }
     }
     return result;
   }

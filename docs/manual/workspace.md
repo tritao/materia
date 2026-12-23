@@ -373,8 +373,7 @@ is in and its distance from each robot. See [Telemetry](simulate.md#telemetry).
   (`createWorkspaceModel` in `app/src/Main.hx`) but is in neither default layout
   nor the **Panels** menu (`app/src/EditorWorkspaceLayout.hx`), and nothing
   opens it; variants are reachable only from the card in the 3D view.
-  `app/README.md:733` says the selectors are in "the viewport card or Project
-  panel".
-- **Add menu sections.** `app/README.md:776` says **Add → People → Worker**; the
-  menu has no People section, and **Worker** is directly in it
+- **Add menu sections.** `app/README.md` ("Workers in scene documents") says
+  **Worker** is under **People** in the **+** menu; the menu has no People
+  section, and **Worker** is directly in it
   (`app/src/editor/SceneAddMenu.hx`).

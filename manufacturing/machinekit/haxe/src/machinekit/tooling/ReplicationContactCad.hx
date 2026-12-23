@@ -142,12 +142,10 @@ class ReplicationContactCad {
     }
     for (hole in insert.holes) {
       var present = true;
-      switch insert.origin {
-        case Catalogue(_):
-        case Fabricated(manufacturing):
-          var choices = manufacturing.holeRoutes.filter(choice -> choice.holeId == hole.id);
-          if (choices.length != 1) return "Hole manufacturing route is undecided: " + hole.id;
-          present = choices[0].route == materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting;
+      if (insert.origin is Fabricated(manufacturing)) {
+        var choices = manufacturing.holeRoutes.filter(choice -> choice.holeId == hole.id);
+        if (choices.length != 1) return "Hole manufacturing route is undecided: " + hole.id;
+        present = choices[0].route == materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting;
       }
       if (!present) continue;
       var radius = (hole.thread == null ? hole.diameter : hole.thread.majorDiameter) / 2;

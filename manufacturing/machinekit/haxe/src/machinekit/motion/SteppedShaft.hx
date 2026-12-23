@@ -446,8 +446,7 @@ class SteppedShaft extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return (cast SteppedShaft:Class<SteppedShaft>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(SteppedShaft) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues return recipeValues().setToken("material",
     materialSpec());

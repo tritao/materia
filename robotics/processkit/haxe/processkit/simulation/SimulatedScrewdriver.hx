@@ -96,7 +96,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   public final holding:SimulatedSuctionTool;
   public final channels:ScrewdriverChannelNames;
   public final sensorId:String;
-  public var model(default, null):Null<TighteningModel> = null;
+  public private(set) var model:Null<TighteningModel> = null;
   public var supply:Null<SimulationScrewdriverSupply> = null;
   final robotIndex:Int;
   final linkIndex:Int;

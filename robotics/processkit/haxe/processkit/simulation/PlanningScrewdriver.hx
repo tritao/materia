@@ -41,8 +41,8 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
   var selected = false;
   var held = false;
   var lastAdvance = 0.0;
-  public var process(default, null):Null<ClockedTighteningProcess>;
-  public var elapsedSeconds(default, null) = 0.0;
+  public private(set) var process:Null<ClockedTighteningProcess>;
+  public private(set) var elapsedSeconds = 0.0;
 
   public function new(rated:PlanningScrewdriverCapacity) {
     if (rated == null) throw "Planning screwdriver needs its actual tool capacity";

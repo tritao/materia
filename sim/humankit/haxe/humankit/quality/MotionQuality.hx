@@ -41,7 +41,7 @@ class MotionQuality {
   final normals:Array<Null<Array<Float>>> = [null, null];
   final hands:Array<Null<Array<Float>>> = [null, null];
   final velocities:Array<Null<Array<Float>>> = [null, null];
-  public var samples(default, null):Int = 0;
+  public private(set) var samples:Int = 0;
 
   public function new() {}
 

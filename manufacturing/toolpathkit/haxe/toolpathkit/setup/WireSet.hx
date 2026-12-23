@@ -9,8 +9,12 @@ import std.collections.ReadonlyArray;
 **/
 class WireSet {
   final values:Array<Vec3>;
-  public var count(get, never):Int;
-  public var offsets(get, never):ReadonlyArray<Vec3>;
+  public var count:Int {
+    get return values.length;
+  }
+  public var offsets:ReadonlyArray<Vec3> {
+    get return values;
+  }
 
   public function new(offsets:Array<Vec3>) {
     if (offsets.length == 0) throw "Wire set needs a base wire";
@@ -26,8 +30,4 @@ class WireSet {
   }
 
   public static function single():WireSet return new WireSet([new Vec3(0, 0, 0)]);
-
-  function get_count():Int return values.length;
-
-  function get_offsets():ReadonlyArray<Vec3> return values;
 }

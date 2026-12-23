@@ -89,9 +89,9 @@ class PrinterControls {
   /** The simulation was built without the project's print job. */
   var printSkipped = false;
   /** Whether the model follows the real printer, or why it stopped; null when nothing is to be told. */
-  @:allow(app.editor.PrinterCommands) var mirrorNote:Null<String> = null;
+  public var mirrorNote:Null<String> = null;
   /** The real printer's commands, once the editor has registered them. */
-  @:allow(app.editor.PrinterCommands) @:unobservable var printerControls:Null<PrinterControls> = null;
+  @:unobservable public var printerControls:Null<PrinterControls> = null;
 
   public function new() {}
 

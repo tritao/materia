@@ -21,9 +21,9 @@ class TendingGuardedAction {
   public final forceLimitN:Null<Float>;
   public final speedLimitMmPerSecond:Null<Float>;
   public final requireContactAtArrival:Bool;
-  public var stopped(default, null):Bool = false;
-  public var complete(default, null):Bool = false;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var stopped:Bool = false;
+  public private(set) var complete:Bool = false;
+  public private(set) var failure:Null<String> = null;
   var elapsed:Float = 0;
   public function new(expected:Array<String>,
       maxTravelMm:Float,

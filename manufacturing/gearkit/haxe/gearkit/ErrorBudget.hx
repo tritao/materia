@@ -13,7 +13,7 @@ class ErrorBudget {
   public final dominant:Map<String, String> = [];
   public final interaction:Map<String, Float> = [];
   public final warnings:Array<String> = [];
-  public var additive(default, null):Bool = true;
+  public private(set) var additive:Bool = true;
   public final relativeTolerance:Float;
   public final absoluteTolerance:Float;
   public function new(sources:Array<BudgetSource>,

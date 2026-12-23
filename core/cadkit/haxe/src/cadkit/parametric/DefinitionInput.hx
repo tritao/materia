@@ -16,7 +16,7 @@ abstract DefinitionValue(Any) from Bool from Int from Float from String to Any {
   };
 
   /** The number a numeric input holds. */
-  public function toFloat():Float return (cast this:Float);
+  public function toFloat():Float return cast(this, Float);
 }
 
 /** One editable definition input, stored in canonical units when numeric. */
@@ -25,9 +25,9 @@ class DefinitionInput implements Observable {
   public final kind:String;
   public final unit:String;
   public final allowedValues:Null<Array<String>>;
-  public var defaultValue(default, null):DefinitionValue;
+  public private(set) var defaultValue:DefinitionValue;
   /** Whether a user explicitly changed this saved default from its generated value. */
-  public var editedByUser(default, null):Bool;
+  public private(set) var editedByUser:Bool;
 
   public function new(name:String,
       kind:String,

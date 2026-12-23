@@ -44,10 +44,12 @@ class ScrewFasteningEvidence {
   final monitor:FasteningEvidence;
   final domain:String;
   final torqueSource:ScrewTorqueSource;
-  public var phase(get, never):FasteningPhase;
-  function get_phase():FasteningPhase return monitor.phase;
-  public var failure(get, never):Null<String>;
-  function get_failure():Null<String> return monitor.failure;
+  public var phase:FasteningPhase {
+    get return monitor.phase;
+  }
+  public var failure:Null<String> {
+    get return monitor.failure;
+  }
 
   public function new(policy:FasteningPolicy,
       fastenerId:String,

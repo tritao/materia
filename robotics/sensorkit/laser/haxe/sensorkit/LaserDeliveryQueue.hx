@@ -19,9 +19,9 @@ class LaserDeliveryQueue<T> {
   var sequence:Int = -1;
   var captureTime:Float = -1;
   var lastDeliveryTick:Float = -1;
-  public var length(get, never):Int;
-
-  function get_length():Int return pending.length;
+  public var length:Int {
+    get return pending.length;
+  }
 
   public function new(clock:String, capacity:Int = 32) {
     if (clock.length == 0 || capacity < 1) throw "Laser delivery needs a clock and queue capacity";

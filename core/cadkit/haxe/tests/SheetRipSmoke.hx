@@ -70,7 +70,7 @@ class SheetRipSmoke {
     builder.output(hem);
     var document = builder.finish();
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var rip = (cast SheetRipFeature:Class<SheetRipFeature>).downcast(loaded.featureById(inactive.id.toInt()));
+    var rip = loaded.featureById(inactive.id.toInt()) as? SheetRipFeature;
     if (rip == null) throw "unexpected saved rip type";
     check(rip.bend == hem.bendIds()[0] && rip.source.id.toInt() == hem.id.toInt(),
       "typed rip record preserves graph identities and source");
@@ -101,9 +101,9 @@ class SheetRipSmoke {
     try {
       document.recompute();
     } catch (error:Exception) {
-      var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
+      var failure = error as? RecomputeError;
       if (failure != null) {
-        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
+        var diagnosis = failure.cause as? SheetDiagnosis;
         if (diagnosis != null) refused = diagnosis.code == "sheet.disconnected";
       }
     }

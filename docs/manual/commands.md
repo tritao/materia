@@ -93,6 +93,11 @@ Defined in `app/src/editor/SimulationCommands.hx`. See [Simulating](simulate.md)
 | `sim.rebuild` | Simulation: Apply / Rebuild | | Sensors **Apply** or **Rebuild** |
 | `sim.emergency-stop` | Simulation: Emergency Stop | | Palette only |
 | `sim.retry-mission` | Simulation: Reset Fault and Retry Mission | | Palette only |
+| `scene.create-worker` | Add worker | | Hierarchy **Add** |
+| `scene.worker-add-step` | Add job step | | Inspector, for a worker |
+| `scene.worker-remove-step` | Remove job step | | Inspector, for a worker |
+| `scene.worker-step-up` | Move job step up | | Inspector, for a worker |
+| `scene.worker-step-down` | Move job step down | | Inspector, for a worker |
 
 The toolbar's **Play** and **Pause** are one button that runs `sim.toggle`, so
 rebinding **Simulation: Play / Pause** changes its key and its tooltip together.
@@ -154,31 +159,39 @@ all are menu items without a command ID. See
 
 Nudges move the selected object by 0.1 m, or 1 m with Shift.
 
-## Objects and CAD
+## Objects
 
-Defined in `app/src/editor/SceneObjectCommands.hx`, except the `extrusion.`,
-`motedis.` and `sheet.` commands, which are in `installCommands` in
-`app/src/Main.hx`. The Add
-menu is built by `app/src/editor/SceneAddMenu.hx` from
-`app/src/editor/ObjectKindRegistry.hx`; the Inspector buttons by
-`app/src/editor/InspectorPanel.hx`. The sketch tools (`sketch.`) are defined in
-`app/src/editor/SketchCommands.hx`, work only while a sketch is being edited, and
-are not listed here.
+Defined in `app/src/editor/SceneObjectCommands.hx`. `sheet.create-plan` is
+in `installCommands` in `app/src/Main.hx`. The Add menu is built by
+`app/src/editor/SceneAddMenu.hx` from `app/src/editor/ObjectKindRegistry.hx`; the
+Inspector buttons of this and the following tables by
+`app/src/editor/InspectorPanel.hx`.
 
 | ID | Label | Shortcut | Where |
 |---|---|---|---|
 | `scene.create` | Add rectangle | | Hierarchy **Add** |
+| `scene.duplicate` | Duplicate | Ctrl+D | Hierarchy; Hierarchy row menu; viewport context menu |
+| `scene.delete` | Delete | Delete | Hierarchy; Hierarchy row menu; viewport context menu |
+| `sheet.create-plan` | Create cutting plan | | Cutting Plan panel, when the document has no plan |
+
+Delete is disabled while a sketch is being edited, where the key deletes the
+selected sketch geometry or constraints instead.
+
+The commands of the sections below, and those of Simulation above, belong to
+workbenches (`app/src/workbench/BuiltinWorkbenches.hx`). They stay when their
+workbench is turned off, as the document may still hold what they act on.
+
+## Part design
+
+Defined in `app/src/editor/CadCommands.hx`.
+
+| ID | Label | Shortcut | Where |
+|---|---|---|---|
 | `scene.create-part` | Add empty CAD part | | Hierarchy **Add** |
 | `scene.create-plate` | Add mounting plate | | Hierarchy **Add** |
 | `scene.create-bracket` | Add L bracket | | Hierarchy **Add** |
-| `scene.create-stock-simulation` | Add stock simulation | | Hierarchy **Add** |
-| `scene.create-worker` | Add worker | | Hierarchy **Add** |
 | `scene.import-step` | Import STEP part | | Hierarchy **Add** |
 | `scene.export-step` | Export STEP | | **More** |
-| `scene.duplicate` | Duplicate | Ctrl+D | Hierarchy; Hierarchy row menu; viewport context menu |
-| `scene.delete` | Delete | Delete | Hierarchy; Hierarchy row menu; viewport context menu |
-| `scene.create-sketch` | Create constrained sketch | | Inspector **Create sketch** |
-| `scene.create-face-sketch` | Sketch on selected face | | Inspector **Sketch on face** |
 | `scene.create-extrusion` | Extrude selected sketch | | Inspector **Extrude** |
 | `scene.create-sheet-base` | Create sheet base | | Inspector |
 | `scene.create-sheet-flange` | Create edge flange | | Inspector |
@@ -187,27 +200,25 @@ are not listed here.
 | `scene.create-vertical-fillet` | Fillet vertical edges | | Inspector |
 | `scene.export-sheet-dxf` | Export flat DXF | | Inspector, for a sheet part |
 | `scene.export-sheet-svg` | Export flat SVG | | Inspector, for a sheet part |
+| `scene.roll-back-to-feature` | Roll back to selected feature | | Inspector **Roll back to here** |
+| `scene.roll-forward` | Roll forward to the end | | Inspector **Roll forward** |
+
+## Sketching
+
+Defined in `app/src/editor/SketchCommands.hx`. The sketch tools (`sketch.`)
+are defined there too, work only while a sketch is being edited, and are not listed
+here.
+
+| ID | Label | Shortcut | Where |
+|---|---|---|---|
+| `scene.create-sketch` | Create constrained sketch | | Inspector **Create sketch** |
+| `scene.create-face-sketch` | Sketch on selected face | | Inspector **Sketch on face** |
 | `scene.edit-sketch` | Edit selected sketch | | Inspector **Edit sketch** |
 | `scene.add-sketch-rectangle` | Add starter rectangle to sketch | | Inspector **Add rectangle** |
 | `scene.clear-sketch-draft` | Clear sketch geometry | | Inspector **Clear sketch** |
 | `scene.apply-sketch` | Apply sketch draft | | Inspector **Apply sketch** |
 | `scene.cancel-sketch` | Cancel sketch draft | | Inspector **Cancel** |
 | `scene.repair-sketch-support-face` | Repair selected sketch support face | | Inspector **Repair support face** |
-| `scene.worker-add-step` | Add job step | | Inspector, for a worker |
-| `scene.worker-remove-step` | Remove job step | | Inspector, for a worker |
-| `scene.worker-step-up` | Move job step up | | Inspector, for a worker |
-| `scene.worker-step-down` | Move job step down | | Inspector, for a worker |
-| `scene.roll-back-to-feature` | Roll back to selected feature | | Inspector **Roll back to here** |
-| `scene.roll-forward` | Roll forward to the end | | Inspector **Roll forward** |
-| `extrusion.browse` | Extrusion library… | | Hierarchy **Add** |
-| `extrusion.mount-selected` | Mount selected extrusion accessory… | | Palette only |
-| `extrusion.detach` | Detach from slot | | Palette only |
-| `extrusion.frame-edit` | Edit current extrusion frame… | | Palette only |
-| `motedis.browse` | Motedis product catalog… | | Extrusion library **Motedis product catalog…** |
-| `sheet.create-plan` | Create cutting plan | | Cutting Plan panel, when the document has no plan |
-
-Delete is disabled while a sketch is being edited, where the key deletes the
-selected sketch geometry or constraints instead.
 
 ## Assembly
 
@@ -221,14 +232,20 @@ Defined in `app/src/editor/AssemblyCommands.hx`. See
 | `assembly.mate-parallel` | Mate faces: Parallel | | Viewport context menu |
 | `assembly.mate-perpendicular` | Mate faces: Perpendicular | | Viewport context menu |
 | `assembly.convert-to-joint` | Make the mates a joint | | Inspector **Make ... joint**; viewport context menu |
+| `extrusion.browse` | Extrusion library… | | Hierarchy **Add** |
+| `extrusion.mount-selected` | Mount selected extrusion accessory… | | Palette only |
+| `extrusion.detach` | Detach from slot | | Palette only |
+| `extrusion.frame-edit` | Edit current extrusion frame… | | Palette only |
+| `motedis.browse` | Motedis product catalog… | | Extrusion library **Motedis product catalog…** |
 
-## Printer
+## Machining and printing
 
-Defined in `app/src/editor/PrinterCommands.hx`. See
+Defined in `app/src/editor/MachiningCommands.hx`. See
 [A real printer](simulate.md#a-real-printer).
 
 | ID | Label | Shortcut | Where |
 |---|---|---|---|
+| `scene.create-stock-simulation` | Add stock simulation | | Hierarchy **Add** |
 | `printer.connect` | Printer: Connect | | CNC **Connect** |
 | `printer.settings` | Printer: Open printer settings | | CNC **Open printer settings** |
 | `printer.reconnect` | Printer: Reconnect | | CNC **Reconnect**, while a lost link is being reopened |

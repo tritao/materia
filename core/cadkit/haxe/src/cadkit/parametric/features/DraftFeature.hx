@@ -16,10 +16,12 @@ class DraftFeature extends Feature {
   public final source:Feature;
   public final selection:SelectionRecipe;
   public final pull:Vector;
-  public var offset(get, never):Parameter;
-  function get_offset():Parameter return parameter("draft.offset");
-  public var angle(get, never):Parameter;
-  function get_angle():Parameter return parameter("draft.angle");
+  public var offset:Parameter {
+    get return parameter("draft.offset");
+  }
+  public var angle:Parameter {
+    get return parameter("draft.angle");
+  }
 
   public function new(source:Feature, selection:SelectionRecipe, pull:Vector, offset:Float, angle:Float) {
     super();

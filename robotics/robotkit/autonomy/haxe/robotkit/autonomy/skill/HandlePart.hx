@@ -32,7 +32,7 @@ class HandlePart implements Skill {
   final approach:Null<Void->Vec3>;
   final lifecycle = new SkillLifecycle();
   /** The pick finished its motion but the tool never confirmed holding the part. */
-  public var missedGrasp(default, null):Bool = false;
+  public private(set) var missedGrasp:Bool = false;
 
   public static function pick(runner:HandlingRunner,
       localization:Localization,

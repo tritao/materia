@@ -55,7 +55,7 @@ class CableChainTrough extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType>
-    return (cast CableChainTrough:Class<CableChainTrough>).isExactInstance(this) ? recipeType() : null;
+    return isExactly(CableChainTrough) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues()
     .setNumber("length", length)

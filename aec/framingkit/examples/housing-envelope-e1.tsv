@@ -36,7 +36,11 @@ PT22	05	Fitted windows and sills	m²	window_m2	1	525	Allowance
 PT23	05	Entry and terrace doors	units	external_doors	1	1650	Allowance
 PT24	05	Shade hoods	units	shades	1	320	Allowance
 PT25	06	Plumbing connections, sleeves and setup	lot	fixed	1	2450.12	Allowance
-PT26	06	Electrical board, terminals and testing	lot	fixed	1	2953.6	Allowance
+PT26	06	Electrical board and testing	lot	fixed	1	1303.6	Allowance
+PT71	06	Electrical terminals	unit	electrical_terminals	1	50	Provisional split
+PT72	06	Telecom containment	m	telecom_m	1	20	Allowance
+PT73	06	Telecom entry, cabinet and certification	unit	telecom_cabinets	1	600	Allowance
+PT74	06	Data and TV outlets with cabling	unit	telecom_outlets	1	90	Allowance
 PT51	06	Water supply runs	m	water_m	1	35	Provisional split
 PT52	06	Waste runs	m	waste_m	1	80	Provisional split
 PT53	06	Electrical containment	m	electrical_m	1	20	Provisional split

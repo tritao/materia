@@ -12,10 +12,10 @@ import processkit.session.SessionMember;
 class PressBrakeControllerPlayer implements SessionMember {
   final machine:AssemblyPressBrakeMachine;
   final host:PressBrakeHost;
-  public var outputs(default, null):Null<PressBrakeOutputs> = null;
+  public private(set) var outputs:Null<PressBrakeOutputs> = null;
   /** Last complete measured image submitted to the controller logic. */
-  public var inputs(default, null):Null<PressBrakeInput> = null;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var inputs:Null<PressBrakeInput> = null;
+  public private(set) var failure:Null<String> = null;
 
   public function new(authored:SceneArtifactPressBrake,
       robot:AssemblyRobot,

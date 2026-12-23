@@ -8,7 +8,13 @@ import cadkit.parametric.ParameterKind;
 class SheetHemFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
   public final type:HemType;
   public final side:SheetSide;
-  public var length(get, never):Parameter;
+  public var length:Parameter {
+    get {
+      var value = _length;
+      if (value == null) throw "uninitialized parameter: sheet.hem.length";
+      return value;
+    }
+  }
   public final gap:Null<Parameter>;
   public final radius:Null<Parameter>;
   private var _length:Null<Parameter> = null;
@@ -46,11 +52,6 @@ class SheetHemFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
           ParameterKind.Length);
     };
     setEvaluator(this);
-  }
-  function get_length():Parameter {
-    var value = _length;
-    if (value == null) throw "uninitialized parameter: sheet.hem.length";
-    return value;
   }
   public function gapValue():Float {
     var value = gap;

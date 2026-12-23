@@ -358,7 +358,7 @@ class InsertFixturePlanner {
         std.Comparison.sort(lengths);
         var length:Null<Float> = null;
         var limits = InsertHoleCodec.threadLimits(hole);
-        var tipDepth = hole.relief == null ? (cast hole.threadDepth:Float) : hole.depth;
+        var tipDepth = hole.relief == null ? InsertHoleCodec.threadDepth(hole) : hole.depth;
         if (fixing.plug != null) tipDepth = Math.min(tipDepth, hole.depth - fixing.plug.length);
         for (candidate in lengths) {
           if (!Math.isFinite(candidate) || candidate <= 0) throw "Fixture screw stock lengths must be positive";
@@ -559,7 +559,7 @@ class InsertFixturePlanner {
       withdrawal:{x:Float, y:Float, z:Float}):materia.tooling.casting.CastingMoldPlan.BoreMaskProtection {
     var threaded = hole.thread != null;
     if (threaded
-      && plugLength > (cast hole.threadDepth:Float)) throw "Threaded plug exceeds usable source thread: " + hole.id;
+      && plugLength > InsertHoleCodec.threadDepth(hole)) throw "Threaded plug exceeds usable source thread: " + hole.id;
     if (threaded && plugLength * (hole.extent == Through ? 2 : 1) + InsertHoleCodec.threadLimits(hole).minTipGap
       > hole.depth + 1e-7) throw "Thread protection exceeds source hole depth budget: " + hole.id;
     return {
@@ -609,8 +609,8 @@ class InsertFixturePlanner {
     var limits = InsertHoleCodec.threadLimits(hole);
     var insertion = minimumInsertion(hole);
     var occupied = insertion + limits.minTipGap + (plug == null ? 0 : plug.length);
-    var tipDepth = hole.relief == null ? (cast hole.threadDepth:Float) : hole.depth;
-    if (occupied > hole.depth + 1e-7 || insertion > (cast hole.threadDepth:Float) + 1e-7
+    var tipDepth = hole.relief == null ? InsertHoleCodec.threadDepth(hole) : hole.depth;
+    if (occupied > hole.depth + 1e-7 || insertion > InsertHoleCodec.threadDepth(hole) + 1e-7
       || insertion + limits.minTipGap > tipDepth + 1e-7) return null;
     return {
       entry: entry,

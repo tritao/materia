@@ -43,8 +43,9 @@ class PneumaticVise extends MachineAssembly {
   public final load:AssemblyFrame;
   public final openGap:Float;
   /** Jaw travel at first contact with the preset blank, measured from fully open. */
-  public var grippedPosition(get, never):Float;
-  function get_grippedPosition():Float return openGap - blankWidth;
+  public var grippedPosition:Float {
+    get return openGap - blankWidth;
+  }
 
   public function new(blankWidth:Float = 40, blankLength:Float = 60, clearance:Float = 1.5) {
     super();

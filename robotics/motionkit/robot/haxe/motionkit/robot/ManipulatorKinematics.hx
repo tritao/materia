@@ -346,10 +346,8 @@ class ManipulatorKinematics implements RedundantPathSolver {
     var n = jointCount();
     var projection = ToolFreedom.twistRows(forward(q), freedom);
     var asked = twist.toArray();
-    switch freedom {
-      case Cone(_, _):
-        for (i in 3...6) asked[i] = 0.0;
-      default:
+    if (freedom is Cone(_, _)) {
+      for (i in 3...6) asked[i] = 0.0;
     }
     var reduced:Array<Float> = [], target:Array<Float> = [];
     for (row in projection) {

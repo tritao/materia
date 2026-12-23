@@ -1,6 +1,6 @@
 version = 1
 entry = "TendingReach"
-sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.hx", "TendingReachSceneSetup.hx", "TendingReachPoseSelector.hx", "TendingReachSolver.hx", "TendingReachInputs.hx", "TendingCameraView.hx", "TendingPoses.hx", "TendingGeometryCache.hx", "TendingReachSetupChecks.hx", "TendingReachReuse.hx", "TendingReachReuseChecks.hx", "TendingReachPlacementChecks.hx", "TendingReachLayout.hx", "TendingReachCertificate.hx", "TendingControllers.hx", "TendingBlank.hx", "TendingMission.hx", "TendingCell.hx", "PartTray.hx", "TendingCellTable.hx", "TendingCellRiser.hx", "TendingEndEffectorPreview.hx"]
+sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.hx", "TendingReachSceneSetup.hx", "TendingReachPoseSelector.hx", "TendingReachSolver.hx", "TendingReachInputs.hx", "TendingCameraView.hx", "TendingPoses.hx", "TendingGeometryCache.hx", "TendingReachSetupChecks.hx", "TendingReachReuse.hx", "TendingReachReuseChecks.hx", "TendingReachPlacementChecks.hx", "TendingReachLayout.hx", "TendingReachCertificate.hx", "TendingReachFirstToolPoses.hx", "TendingReachOtherToolPoses.hx", "TendingReachTransferPaths.hx", "TendingControllers.hx", "TendingBlank.hx", "TendingMission.hx", "TendingCell.hx", "PartTray.hx", "TendingCellTable.hx", "TendingCellRiser.hx", "TendingEndEffectorPreview.hx"]
 sourceRoots = ["."]
 outputDir = "build"
 

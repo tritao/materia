@@ -22,13 +22,11 @@ class CamArcFixture {
       0.001).finish();
     var lines = pocket(0.0), arcs = pocket(0.00002);
     var arcMoves = 0, radii:Array<Float> = [];
-    for (op in arcs.ops) switch op {
-      case Move(Cut, Arc(center, radius, _, sweep), _, _, _):
-        arcMoves++;
-        radii.push(Math.round(radius * 1e6) / 1e3);
-        check(center.distanceTo(new Vec3(0.03, 0.03, center.z)) < 1e-9, "each pocket ring is centred on the circle");
-        check(Math.abs(Math.abs(sweep) - 2 * Math.PI) < 1e-9, "each pocket ring is one full arc");
-      case _:
+    for (op in arcs.ops) if (op is Move(Cut, Arc(center, radius, _, sweep), _, _, _)) {
+      arcMoves++;
+      radii.push(Math.round(radius * 1e6) / 1e3);
+      check(center.distanceTo(new Vec3(0.03, 0.03, center.z)) < 1e-9, "each pocket ring is centred on the circle");
+      check(Math.abs(Math.abs(sweep) - 2 * Math.PI) < 1e-9, "each pocket ring is one full arc");
     }
     check(arcMoves >= 2 && arcs.ops.length * 10 < lines.ops.length,
       'pocket rings become arcs: ${arcs.ops.length} operations against ${lines.ops.length}, radii $radii mm');

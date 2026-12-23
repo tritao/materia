@@ -12,9 +12,9 @@ import cadkit.parametric.TopologyReferenceUpdate;
 
 /** Base class for a document DAG node. */
 class Feature implements std.Disposable {
-  public var id(default, null):FeatureId;
+  public private(set) var id:FeatureId;
   public var dirty:Bool;
-  public var active(default, null):Bool;
+  public private(set) var active:Bool;
   /** Authoring metadata for history views; empty when unset. Saved with the document, not part of evaluation. */
   public var label:String = "";
   public var group:String = "";
@@ -22,13 +22,13 @@ class Feature implements std.Disposable {
    * The step's identity in the names of the faces it makes (`Document.tagOf`), given by its author (`DocumentBuilder.label`)
    * and unique within its document; empty when it has none. Saved with the document; changing the label does not change it.
    */
-  public var name(default, null):String = "";
+  public private(set) var name:String = "";
   /** Whether a face name built from this step's tag has been handed out (`Document.faceTag`): its name is then fixed. */
-  public var tagIssued(default, null):Bool = false;
-  public var shape(default, null):Null<Shape>;
-  public var provenance(default, null):Null<Operation>;
-  public var document(default, null):Null<Document>;
-  public var ownerToken(default, null):Int;
+  public private(set) var tagIssued:Bool = false;
+  public private(set) var shape:Null<Shape>;
+  public private(set) var provenance:Null<Operation>;
+  public private(set) var document:Null<Document>;
+  public private(set) var ownerToken:Int;
 
   private final topologyReferences:Array<TopologyReference>;
   private final scalarParameters:Array<Parameter>;

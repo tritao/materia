@@ -2591,6 +2591,34 @@
      ]
     },
     {
+     "name": "OpenProgramSummary",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "doc": "The CNC program that is open, which the `cnc` commands read and the `stock` commands cut.",
+     "fields": [
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Moves and everything else it does."
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "final": true,
+       "doc": "The tools it changes to, by number."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(operations:Int, tools:ReadonlyArray<Int>)",
+       "doc": "The CNC program that is open, which the `cnc` commands read and the `stock` commands cut."
+      }
+     ]
+    },
+    {
      "name": "PartSummary",
      "kind": "class",
      "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
@@ -2771,7 +2799,7 @@
        "name": "inspectSession",
        "kind": "method",
        "signature": "():SessionSummary",
-       "doc": "Reports every document the session has open, with the changes made to each: the project, the CAD part and the plan."
+       "doc": "Reports every document the session has open, with the changes made to each: the project, the CAD part, the plan\nand the CNC program."
       },
       {
        "name": "listPresentations",
@@ -2857,7 +2885,7 @@
        "name": "inspectSession",
        "kind": "method",
        "signature": "():SessionSummary",
-       "doc": "Reports every document the session has open, with the changes made to each: the project, the CAD part and the plan."
+       "doc": "Reports every document the session has open, with the changes made to each: the project, the CAD part, the plan\nand the CNC program."
       },
       {
        "name": "listPresentations",
@@ -3188,6 +3216,11 @@
        "name": "plan",
        "kind": "method",
        "signature": "():Null<OpenPlanSummary>"
+      },
+      {
+       "name": "program",
+       "kind": "method",
+       "signature": "():Null<OpenProgramSummary>"
       }
      ]
     },
@@ -3217,9 +3250,15 @@
        "final": true
       },
       {
+       "name": "program",
+       "kind": "var",
+       "signature": ":Null<OpenProgramSummary>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(project:Null<ProjectSummary>, part:Null<OpenPartSummary>, plan:Null<OpenPlanSummary>)",
+       "signature": "(project:Null<ProjectSummary>, part:Null<OpenPartSummary>, plan:Null<OpenPlanSummary>, program:Null<OpenProgramSummary>)",
        "doc": "Every document the session has open; null for what it has not."
       }
      ]

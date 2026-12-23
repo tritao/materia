@@ -57,12 +57,15 @@ class AngularContactBearing extends MachineComponent {
       || parameterNumber("momentStiffness") <= 0) throw "invalid bearing ratings";
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  public var radialRunout(get, never):Float;
-  function get_radialRunout():Float return parameterNumber("radialRunout");
-  public var axialRunout(get, never):Float;
-  function get_axialRunout():Float return parameterNumber("axialRunout");
-  public var momentStiffness(get, never):Float;
-  function get_momentStiffness():Float return parameterNumber("momentStiffness");
+  public var radialRunout:Float {
+    get return parameterNumber("radialRunout");
+  }
+  public var axialRunout:Float {
+    get return parameterNumber("axialRunout");
+  }
+  public var momentStiffness:Float {
+    get return parameterNumber("momentStiffness");
+  }
 
   override public function hasGeometry():Bool return true;
   /** Chamfered rings and shields (`RingParts.bearing`). Envelope detail is the annulus, which also sets the mass. */

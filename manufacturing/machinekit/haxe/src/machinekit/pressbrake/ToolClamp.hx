@@ -31,13 +31,11 @@ class ToolClamp extends MachineComponent {
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, height));
     addConnector("tool", Face, AssemblyFrames.axial(0, 0, 0));
-    switch mode {
-      case Manual:
-      case Powered:
-        addPort({name: "lock", kind: Signal, role: Consumer, iface: Plug("generic", 3), required: true});
-        addPort({name: "unlock", kind: Signal, role: Consumer, iface: Plug("generic", 3), required: true});
-        addPort({name: "locked", kind: Signal, role: Supply, iface: Plug("generic", 3), required: true});
-        addPort({name: "air", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
+    if (mode.match(Powered)) {
+      addPort({name: "lock", kind: Signal, role: Consumer, iface: Plug("generic", 3), required: true});
+      addPort({name: "unlock", kind: Signal, role: Consumer, iface: Plug("generic", 3), required: true});
+      addPort({name: "locked", kind: Signal, role: Supply, iface: Plug("generic", 3), required: true});
+      addPort({name: "air", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
     }
   }
 

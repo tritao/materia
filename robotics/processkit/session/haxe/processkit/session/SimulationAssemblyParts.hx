@@ -168,8 +168,12 @@ class SimulationAssemblyPart implements robotkit.simulation.SimulationObjectFixt
   /** Preview geometry centre in the occurrence's own frame, in metres. */
   public final center:Array<Float>;
   /** Convex pieces in that same CAD frame, in metres. Contact policy is separate from geometry. */
-  public var pieces(get, never):Array<Array<Float>>;
-  public var freeObject(get, never):Bool;
+  public var pieces:Array<Array<Float>> {
+    get return carrier.pieces();
+  }
+  public var freeObject:Bool {
+    get return carrier.free();
+  }
   final carrier:SimulationPartCarrier;
 
   public function new(id:String, center:Array<Float>, carrier:SimulationPartCarrier) {
@@ -182,15 +186,14 @@ class SimulationAssemblyPart implements robotkit.simulation.SimulationObjectFixt
   public function attachFixedToLink(robotIndex:Int, linkIndex:Int):Void carrier.attachFixedToLink(robotIndex,
     linkIndex);
   public function detachFixedFromLink():Void carrier.detachFixedFromLink();
-  public var attachedToRobotLink(get, never):Bool;
-  function get_attachedToRobotLink():Bool return carrier.attached();
+  public var attachedToRobotLink:Bool {
+    get return carrier.attached();
+  }
   public function retain(body:SimObject, world:Transform3):Void carrier.retain(body, world);
   public function retainRigid(body:SimObject):Void carrier.retainRigid(body);
   public function releaseRigid(body:SimObject):Void carrier.releaseRigid(body);
   public function carries(body:SimObject):Bool return carrier.carries(body);
   public function threadedBody():nksim_body return carrier.threadedBody();
-  function get_pieces():Array<Array<Float>> return carrier.pieces();
-  function get_freeObject():Bool return carrier.free();
   public function pose():{position:Array<Float>, rotation:Array<Float>} return carrier.pose();
   public function overlapsVolume(pose:Transform3,
       halfExtents:Array<Float>):Bool return carrier.overlapsVolume(pose, halfExtents);

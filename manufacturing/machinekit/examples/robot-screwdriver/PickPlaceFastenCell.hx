@@ -25,7 +25,7 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
   public final housingTray:PartTray;
   public final plateTray:PartTray;
   public final outfeedTray:PartTray;
-  public var handlingPark(default, null):Array<Float> = [];
+  public private(set) var handlingPark:Array<Float> = [];
   final wiredPresenters:Map<String, Bool> = [];
 
   public function new() {

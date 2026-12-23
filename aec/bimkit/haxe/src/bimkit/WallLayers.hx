@@ -25,7 +25,7 @@ class WallLayers {
 
   /** Temporarily expose the cut host when BIM replaces its opening graph. */
   @:borrowed internal static function detach(model:BimDocument, wall:Element):Null<ToolCollectionFeature> {
-    final stack = (cast ToolCollectionFeature:Class<ToolCollectionFeature>).downcast(wall.output);
+    final stack = wall.output as? ToolCollectionFeature;
     if (stack == null) return null;
     final first = cast(stack.tools[0], BooleanFeature);
     wall.setOutput(first.first);
@@ -58,7 +58,7 @@ class WallLayers {
   public static function stage(model:BimDocument, wall:Element, span:Float, height:Float,
       labels:Array<String>, depths:Array<Float>):Void {
     if (labels.length != depths.length) throw new BimError("Wall layer labels and depths must match");
-    var stack = (cast ToolCollectionFeature:Class<ToolCollectionFeature>).downcast(wall.output);
+    var stack = wall.output as? ToolCollectionFeature;
     if (stack != null && stack.labels.join("|") != labels.join("|")) {
       clear(model, wall);
       stack = null;

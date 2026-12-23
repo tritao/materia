@@ -1280,10 +1280,11 @@ class PrinterProjectTests {
     check(link.active(), "and the printer can be tried again");
     link.disconnect();
 
-    check(app.editor.PrinterCommands
+    check(app.editor.MachiningCommands
       .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n")
       == "hotend up to 210 C, bed up to 65.5 C",
-      app.editor.PrinterCommands.heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n"));
+      app.editor.MachiningCommands
+      .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n"));
     fake.stop();
     runtime.dispose();
     println("printer link: refusals, stuck uploads, reconnecting, installs and failures checked");

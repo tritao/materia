@@ -26,7 +26,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   /** The CAD entry pose in the robot root: x and y span the hole plane, z advances into the hole. */
   public final entry:Transform3;
   public final depthTolerance:Float;
-  public var controller(default, null):Null<ScrewEntryController> = null;
+  public private(set) var controller:Null<ScrewEntryController> = null;
   /** The tool's compliant feed: its robot joint and its axis at the TCP; the measured tip includes its travel. */
   public final feed:Null<{joint:Int, axisAtTcp:Vec3}>;
   public final sensorId:String;
@@ -41,13 +41,13 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   /** Lateral reach of the registered region around the approach axis. */
   public final regionHalfU:Float;
   public final regionHalfV:Float;
-  public var complete(default, null):Bool = false;
-  public var failure(default, null):Null<String> = null;
+  public private(set) var complete:Bool = false;
+  public private(set) var failure:Null<String> = null;
   /** Peak measured force during this search, excluding later fastening loads. */
-  public var peakForceN(default, null):Float = 0.0;
-  public var lastMeasurement(default, null):Null<ForceTorqueMeasurement> = null;
+  public private(set) var peakForceN:Float = 0.0;
+  public private(set) var lastMeasurement:Null<ForceTorqueMeasurement> = null;
   /** The measured TCP at rest after a seated entry. */
-  public var measuredEntry(default, null):Null<Transform3> = null;
+  public private(set) var measuredEntry:Null<Transform3> = null;
   final mappings:Null<ClockMappings>;
   var contactEntry:Null<Transform3> = null;
   var handoffEntry:Null<Transform3> = null;
@@ -62,7 +62,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   var previousControlNs:Null<Int64> = null;
   var commandSequence = 0;
   /** The measured TCP when the search started: the approach pose. */
-  public var origin(default, null):Null<Transform3> = null;
+  public private(set) var origin:Null<Transform3> = null;
 
   /** `tcp_T_sensor` from the two frames' poses in their shared link. */
   public static function sensorTransformAtTcp(linkFromSensor:Transform3, linkFromTcp:Transform3):Transform3 {

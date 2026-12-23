@@ -72,15 +72,15 @@ class DigTrench implements Skill {
   public final spec:DigTrenchSpec;
   public final planRunner:ToolpathPlanRunner;
   /** Design surface used to clamp every executed cut. */
-  public var designMap(default, null):Null<HeightMap>;
+  public private(set) var designMap:Null<HeightMap>;
   /** Planar trench footprint used to reject sweep vertices outside the work region. */
-  public var footprint(default, null):Null<Polygon2>;
+  public private(set) var footprint:Null<Polygon2>;
   public final footprintTolerance:Float;
 
   /** Dig cycles completed so far. */
-  public var cyclesCompleted(default, null):Int = 0;
+  public private(set) var cyclesCompleted:Int = 0;
   /** Cumulative removed volume reported by `BucketSweep`, cubic meters. */
-  public var totalRemovedVolume(default, null):Float = 0.0;
+  public private(set) var totalRemovedVolume:Float = 0.0;
 
   final lifecycle:SkillLifecycle = new SkillLifecycle();
   final initialSeed:Array<Float>;

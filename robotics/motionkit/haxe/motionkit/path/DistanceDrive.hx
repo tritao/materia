@@ -26,7 +26,11 @@ class DistanceDrive {
   /** The joint index driven. */
   public final joint:Int;
   /** The nominal intervals, in order, rebased so that the path starts at 0. */
-  public var intervals(get, never):Array<DriveInterval>;
+  public var intervals:Array<DriveInterval> {
+    get return [for (interval in nominalIntervals) {
+      start: interval.start, end: interval.end, rate: interval.rate
+    }];
+  }
   final nominalIntervals:Array<DriveInterval>;
   public final pathLength:Float;
   /** The ramp length the profile aims for, metres. */
@@ -60,10 +64,6 @@ class DistanceDrive {
     this.nominalIntervals = cleaned;
     build();
   }
-
-  function get_intervals():Array<DriveInterval> return [for (interval in nominalIntervals) {
-    start: interval.start, end: interval.end, rate: interval.rate
-  }];
 
   /** The drive restricted to [from, to] of this path and rebased to start at 0, re-shaped so it starts and ends at rest; null if it drives nothing there. */
   public function slice(from:Float, to:Float):Null<DistanceDrive> {

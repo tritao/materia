@@ -277,7 +277,7 @@ private class CheckedTransition implements machinekit.pressbrake.planning.GripCh
     grip:SheetGrip,
     gauge:machinekit.pressbrake.planning.BackgaugeStroke
   }> = [];
-  public var rejected(default, null):Int = 0;
+  public private(set) var rejected:Int = 0;
 
   public function new(delegate:GeometricGripCheck, forbidden:SheetGrip) {
     this.delegate = delegate;

@@ -172,15 +172,15 @@ class CastingRecordCodec {
     if (raw == null || (raw is Bool) || (raw is Int) || (raw is Float) || (raw is String) || (raw is Array))
       return null;
     if ((raw is JsonObject)) return cast(raw, JsonObject);
-    if ((raw is JsonValue)) return (cast raw:JsonValue).asObject();
+    if ((raw is JsonValue)) return raw.asObject();
     return CanonicalJson.toJsonValue(raw).asObject();
   }
 
   public static function asList(raw:Null<Any>):Null<Array<Any>> {
     if (raw == null) return null;
-    if ((raw is Array)) return (cast raw:Array<Any>);
+    if ((raw is Array)) return cast(raw, Array<Any>);
     if ((raw is JsonValue)) {
-      var list = (cast raw:JsonValue).asList();
+      var list = raw.asList();
       return list == null ? null : [for (item in list)(item:Any)];
     }
     return null;

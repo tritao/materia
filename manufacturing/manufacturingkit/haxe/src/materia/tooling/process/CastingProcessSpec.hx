@@ -74,10 +74,8 @@ class ProcessSpecs {
       .CastingInput.CastingInputs.text(materia.casting.CastingInput.CastingInputs.textRecord(compound.reference));
     var mass = materia.casting.CastingInput
       .CastingInputs.number(materia.casting.CastingInput.CastingInputs.record(compound.maximumMassPerLiftKg));
-    switch mass {
-      case Known(value):
-        positive(value);
-      case Unresolved(_):
+    if (mass is Known(value)) {
+      positive(value);
     }
     var thickness:CompoundThicknessLimit = switch compound.thickness {
       case Unresolved(reason):

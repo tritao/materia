@@ -11,7 +11,13 @@ import materialkit.sheetmetal.SheetDiagnosis;
 /** Base sheet from one validated constrained-sketch region; the sketch can describe either sheet surface. */
 class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
   public final source:ConstrainedSketchFeature;
-  public var thickness(get, never):Parameter;
+  public var thickness:Parameter {
+    get {
+      var value = _thickness;
+      if (value == null) throw "uninitialized parameter: sheet.thickness";
+      return value;
+    }
+  }
   public final side:SheetSide;
   /** Authored stock; its thickness is the `sheet.thickness` parameter below. */
   final authoredStock:SheetMaterial;
@@ -36,12 +42,6 @@ class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
     authoredStock = stock;
     _thickness = new Parameter(this, "sheet.thickness", stock.thickness, 0, false, 1e300, ParameterKind.Length);
     setEvaluator(this);
-  }
-
-  function get_thickness():Parameter {
-    var value = _thickness;
-    if (value == null) throw "uninitialized parameter: sheet.thickness";
-    return value;
   }
 
   public function stock():SheetMaterial {

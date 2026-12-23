@@ -19,7 +19,7 @@ import spatialkit.Vec3;
 class SimulationAttachments {
   static function robotContacts(owner:Ownedrk_simulation, runtime:RobotRuntime):Array<RobotContact> {
     var capture = RobotKitSimKit.rk_simulation_capture_robot_contacts(owner.borrow(),
-      (cast runtime.endpoint:NativeRuntimeEndpoint).nativeHandle());
+      cast(runtime.endpoint, NativeRuntimeEndpoint).nativeHandle());
     Simulation.check(capture.status, "simulation.robotContacts");
     var contacts:Array<RobotContact> = [];
     var list = capture.out_list;
@@ -49,7 +49,7 @@ class SimulationAttachments {
           carriedObject: value.get_carried_object().rawValue,
           active: value.get_active() != 0,
           stepIndex: stepResult.out_step_index,
-          otherKind: (cast value.get_other_kind(): RobotContactOtherKind),
+          otherKind: value.get_other_kind().rawValue,
           otherRobot: value.get_other_robot(),
           otherLink: value.get_other_link()
         });
@@ -106,11 +106,11 @@ class SimulationAttachments {
     var root = observed.get_root_pose();
     var rawParentRobotIndex = observed.get_parent_robot_index();
     var parentRobotIndex:Null<Int> = rawParentRobotIndex == 0xffffffff
-      ? null : (cast rawParentRobotIndex:Int);
+      ? null : rawParentRobotIndex;
     return {
       mounted: observed.get_mounted() != 0,
       parentRobotIndex: parentRobotIndex,
-      rootLinkIndex: (cast observed.get_child_root_link_index(): Int),
+      rootLinkIndex: observed.get_child_root_link_index(),
       joint: observed.get_joint(),
       parentBody: observed.get_parent_body(),
       parentPose: SimulationRobotDescBuilder.poseValue(parent),

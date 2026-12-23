@@ -57,10 +57,8 @@ class InsertQualifications {
 
   public static function manufacturing(inserts:Array<CastingToolingInsert>):Array<ToolingValidation> {
     var result:Array<ToolingValidation> = [];
-    for (insert in inserts) switch insert.origin {
-      case Fabricated(_):
-        result = result.concat(InsertManufacturingPlan.build(insert).validation);
-      case Catalogue(_):
+    for (insert in inserts) if (insert.origin is Fabricated(_)) {
+      result = result.concat(InsertManufacturingPlan.build(insert).validation);
     }
     return result;
   }

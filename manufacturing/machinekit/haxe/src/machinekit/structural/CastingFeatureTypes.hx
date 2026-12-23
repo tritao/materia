@@ -208,13 +208,12 @@ private class CavityCodec extends CastingCodec {
   }
 
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature {
-    var body = (cast CastingBodyFeature:Class<CastingBodyFeature>)
-      .downcast(context.feature(context.integer(data, "body")));
+    var body = context.feature(context.integer(data, "body")) as? CastingBodyFeature;
     if (body == null) throw new ParametricError("a casting cavity's body must be a casting body");
     return new CastingCavityFeature(body, context.string(data, "feature"));
   }
 
-  override public function defaultLabel(feature:Feature):String return (cast feature:CastingCavityFeature).featureId;
+  override public function defaultLabel(feature:Feature):String return cast(feature, CastingCavityFeature).featureId;
 }
 
 private class AnchorsCodec extends CastingCodec {
@@ -226,7 +225,7 @@ private class AnchorsCodec extends CastingCodec {
     return JsonObject.of([
       new JsonField("anchors", JsonValue.Text(materia.project.CanonicalJson
         .write(materia.casting.InsertAnchorage.EmbeddedAnchors
-        .records((cast feature:CastingAnchorsFeature).anchors))))
+        .records(cast(feature, CastingAnchorsFeature).anchors))))
     ]);
 
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
@@ -245,7 +244,7 @@ private class ReceiversCodec extends CastingCodec {
     return JsonObject.of([
       new JsonField("bonds", JsonValue.Text(materia.project.CanonicalJson
         .write(materia.casting.PostCureBond.PostCureBonds
-        .records((cast feature:CastingReceiversFeature).bonds))))
+        .records(cast(feature, CastingReceiversFeature).bonds))))
     ]);
 
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature

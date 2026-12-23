@@ -26,7 +26,7 @@ private class BlockPlanSegments implements TrajectoryStream.StreamSegments {
   public final starts:Array<Int64> = [];
   final firstSegments:Array<Int> = [];
   var total:Int = 0;
-  public var totalDurationNs(default, null):Int64 = Int64.ofInt(0);
+  public private(set) var totalDurationNs:Int64 = Int64.ofInt(0);
 
   public function new() {}
 
@@ -88,8 +88,11 @@ private class BlockPlanSegments implements TrajectoryStream.StreamSegments {
 class PlanExecutor {
   public final robot:Robot;
   public final jointIndices:Array<Int>;
-  public var elapsedSeconds(get, never):Float;
-  public var completed(default, null):Bool = false;
+  public var elapsedSeconds:Float {
+    get return block == null ? stream.elapsedSeconds
+      : stream.elapsedSeconds - (sequence.starts.length == 0 ? 0.0 : Int64.toFloat(sequence.starts[planIndex]) * 1e-9);
+  }
+  public private(set) var completed:Bool = false;
   public final session:MotionSession;
   final ownsSession:Bool;
   /** Optional measured endpoint allowance before advancing an exact-stop program. */
@@ -100,7 +103,7 @@ class PlanExecutor {
   var block:Null<ProgramBlock> = null;
   var sequence = new BlockPlanSegments();
   /** Current authored plan in block streaming mode, derived from the scheduled owner clock. */
-  public var planIndex(default, null):Int = 0;
+  public private(set) var planIndex:Int = 0;
   /** The active plan's segments, read in place over the robot's joints. */
   var planArrays:Null<SegmentArrays> = null;
   var planEvents:ReadonlyArray<TimedEvent> = [];
@@ -547,9 +550,6 @@ class PlanExecutor {
 
   /** All current coefficients are queued, so a certified successor may be queued. */
   public function allSubmitted():Bool return plan != null && stream.allSubmitted();
-
-  function get_elapsedSeconds():Float return block == null ? stream.elapsedSeconds
-    : stream.elapsedSeconds - (sequence.starts.length == 0 ? 0.0 : Int64.toFloat(sequence.starts[planIndex]) * 1e-9);
 
   public function sync():RobotSnapshot return plan == null ? robot.snapshot() : stream.sync();
 

@@ -82,7 +82,7 @@ class AssemblyClosureDiagnosis {
     problem.evaluate(state, new KinematicSnapshot(model), residual, jacobian);
     var owners:Array<String> = [];
     for (task in problem.tasks) {
-      var id = (task is ClosureTask) ? model.closureIds[(cast task:ClosureTask).closure] : task.label();
+      var id = (task is ClosureTask) ? model.closureIds[task.closure] : task.label();
       for (_ in 0...task.rowCount()) owners.push(id);
     }
     var range = [for (_ in 0...width) 1.0];

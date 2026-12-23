@@ -18,7 +18,7 @@ internal class SpaceProjection {
   public final walls = new Map<String, Array<Wall>>();
   public final unchanged = new Map<String, Storey>();
   public final spaces = new Map<String, Space>();
-  public var applied(default, null) = false;
+  public private(set) var applied = false;
 
   public function new(base:Plan) this.base = base;
 

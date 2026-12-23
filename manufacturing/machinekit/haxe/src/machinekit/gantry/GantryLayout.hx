@@ -205,7 +205,9 @@ class GantryLayout {
         {x: 0.0, y: 0.0, z: -1.0},
         fixedBlocks);
       var zWidth = layout.zRailSpacing + guide.railWidth + 40;
-      var zPlate:GantryPlate = layout.zRibDepth == null ? new GantryPlate(gantry.drawing("zCarriage"),
+      var ribDepth = layout.zRibDepth, ribWidth = layout.zRibWidth, ribWall = layout.zRibWall;
+      var zPlate:GantryPlate = ribDepth == null || ribWidth == null
+        || ribWall == null ? new GantryPlate(gantry.drawing("zCarriage"),
         "Z carriage",
         zWidth,
         columnLength,
@@ -213,9 +215,9 @@ class GantryLayout {
         zWidth,
         columnLength,
         layout.movingThickness,
-        (cast layout.zRibDepth:Float),
-        (cast layout.zRibWidth:Float),
-        (cast layout.zRibWall:Float));
+        ribDepth,
+        ribWidth,
+        ribWall);
       gantry.attach("zCarriage",
         zPlate, AxisBuilder.orient(0, movingY, railBottom + columnLength / 2, [0.0, 0, 1], [0.0, -1, 0]), "railZ");
       gantry.attach("railZRight",

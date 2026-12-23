@@ -232,12 +232,14 @@ class InsertFixtureCad {
       add(assembly, root, mask.protection.hardwareId, near, F.compose(entry, ToolingPin.boreSeat(near)));
       var farEndId = mask.protection.farEndId;
       if (farEndId != null) {
-        var far = ToolingPin.boreMask(hole, mask.protection.plugLength);
+        var plugLength = mask.protection.plugLength
+          ?? throw "A far-end bore mask needs a plug length: " + farEndId;
+        var far = ToolingPin.boreMask(hole, plugLength);
         add(assembly,
           root,
           farEndId,
           far,
-          F.compose(F.compose(entry, F.translation(0, 0, hole.depth - (cast mask.protection.plugLength:Float))),
+          F.compose(F.compose(entry, F.translation(0, 0, hole.depth - plugLength)),
           ToolingPin.boreSeat(far)));
       }
     }

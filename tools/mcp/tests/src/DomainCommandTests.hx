@@ -4,6 +4,9 @@ import cadkit.commands.AssemblyCommandService.assemblyCommands;
 import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadCommandService;
 import cadkit.commands.CadCommandService.cadCommands;
+import cnckit.commands.CncCommandHandler;
+import cnckit.commands.CncCommandService;
+import cnckit.commands.CncCommandService.cncCommands;
 import materia.commands.CommandRegistry;
 import materia.commands.McpProtocol;
 import nativekit.sim.commands.SimulationCommandHandler;
@@ -15,6 +18,10 @@ import std.json.Json;
 import std.json.JsonValue;
 import std.rpc.ServiceDispatch;
 import std.test.Expect;
+import stockkit.commands.StockCommandHandler;
+import stockkit.commands.StockCommandService;
+import stockkit.commands.StockCommandService.stockCommands;
+import toolpathkit.path.ToolpathProgram;
 
 /** An MCP client of some commands, which checks how each call ends. */
 private class Client {
@@ -360,4 +367,200 @@ function plateAndBlock():AssemblyCommandHandler {
     '{"body":"flat","shape":${shape.replace("1", "0")},"pose":{"x":0,"y":0,"z":0},"motion":"Dynamic","mass":1}');
   client.invalid("simulation.add_body", '{"body":"drum","shape":$shape,"pose":{"x":0,"y":0,"z":0},"motion":"Rolling"}');
   Expect.equal(simulation.inspect().unwrap().bodies, 1);
+}
+
+function cncCode<T>(result:Result<T, CncCommandError>):String return switch result {
+  case Ok(_): "ok";
+  case Err(error): error.code;
+}
+
+function stockCode<T>(result:Result<T, StockCommandError>):String return switch result {
+  case Ok(_): "ok";
+  case Err(error): error.code;
+}
+
+/** A slot along X through Y0 with its floor at `floor`, cut with tool 1 by the move on line 6. */
+function slot(floor:Float, move:String = "G1 X30 F600"):String return [
+  "G21 G90 G17 G54",
+  "T1 M6",
+  "S8000 M3",
+  'G0 X-30 Y0 Z20\nG0 Z$floor',
+  move,
+  "G0 Z20",
+  "M30"
+].join("\n");
+
+function endMill(length:Float = 0):CncTool return CncTool(1, Flat(PlainCutter(10, 20)), length);
+
+@:test function cncTypedCalls():Void {
+  final cnc = new CncCommandHandler();
+  Expect.equal(cncCode(cnc.inspectProgram()), "no_program");
+  Expect.equal(cncCode(cnc.readGcode()), "no_program");
+  Expect.equal(cnc.inspectMachine().workOffsets.length, 6);
+
+  // A check opens nothing, and says where the problems are.
+  final broken = cnc.checkGcode(GcodeSource("G21 G90\nG1 X10\nM30"));
+  Expect.that(!broken.valid && broken.summary == null);
+  Expect.that(broken.problems.any(problem -> problem.severity == Error && problem.line == 2));
+  Expect.equal(cncCode(cnc.openGcode(GcodeSource("G21 G90\nG1 X10\nM30"))), "invalid_program");
+  Expect.equal(cncCode(cnc.inspectProgram()), "no_program");
+
+  _ = cnc.setTool(endMill()).unwrap();
+  Expect.that(cnc.checkGcode(GcodeSource(slot(6))).valid);
+  Expect.equal(cncCode(cnc.inspectProgram()), "no_program");
+  final opened = cnc.openGcode(GcodeSource(slot(6))).unwrap();
+  Expect.equal(opened.tools.join(","), "1");
+  Expect.equal(opened.undefinedTools.length, 0);
+  Expect.equal(opened.workOffsets.length, 1);
+  Expect.near(opened.feedLength, 60, 1e-6);
+  Expect.near(opened.feedSeconds, 6, 1e-6);
+  Expect.near(opened.bounds?.minimum?.z ?? Math.NaN, 6, 1e-6);
+  Expect.near(opened.bounds?.maximum?.x ?? Math.NaN, 30, 1e-6);
+  Expect.near(opened.bounds?.maximum?.z ?? Math.NaN, 20, 1e-6);
+
+  // A work offset moves the open program, and a machine it cannot run on is refused.
+  _ = cnc.setWorkOffset(WorkOrigin(G54, CncPoint(100, 0, -6))).unwrap();
+  Expect.near(cnc.inspectProgram().unwrap().bounds?.maximum?.x ?? Math.NaN, 130, 1e-6);
+  _ = cnc.setHome(CncPoint(0, 0, 50)).unwrap();
+  final tight = SetTravelRequest(CncBounds(CncPoint(0, -50, -50), CncPoint(120, 50, 50)));
+  Expect.equal(cncCode(cnc.setTravel(tight)), "invalid_program");
+  Expect.that(cnc.inspectMachine().travel == null);
+  Expect.equal(cncCode(cnc.setTravel(SetTravelRequest(CncBounds(CncPoint(1, 0, 0), CncPoint(0, 1, 1))))),
+    "invalid_travel");
+  _ = cnc.setTravel(SetTravelRequest(CncBounds(CncPoint(0, -50, -50), CncPoint(200, 50, 50)))).unwrap();
+  Expect.equal(cncCode(cnc.setHome(CncPoint(0, 0, 60))), "invalid_program");
+  Expect.equal(cncCode(cnc.setTool(CncTool(2, BullNose(BullNoseCutter(10, 20, 8))))), "invalid_tool");
+  Expect.equal(cnc.inspectMachine().tools.length, 1);
+
+  final all = cnc.listOperations(ListOperationsRequest()).unwrap();
+  Expect.equal(all.operations.length, all.total);
+  final feeds = [for (operation in all.operations) switch operation.action {
+    case Move(move) if (move.kind == Feed): '${operation.line}:${move.length.round()}:${(move.feed ?? 0).round()}';
+    case _: continue;
+  }];
+  Expect.equal(feeds.join(","), "6:60:600");
+  final page = cnc.listOperations(ListOperationsRequest(all.total - 1, 10)).unwrap();
+  Expect.equal(page.operations.map(operation -> operation.index).join(","), '${all.total - 1}');
+  Expect.equal(cnc.listOperations(ListOperationsRequest(all.total + 5)).unwrap().operations.length, 0);
+}
+
+@:test function cncWritesWhatItReads():Void {
+  final cnc = new CncCommandHandler();
+  _ = cnc.setTool(endMill()).unwrap();
+  final before = cnc.openGcode(GcodeSource(slot(6))).unwrap();
+  final written = cnc.readGcode().unwrap();
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final path = '${directory.path}/slot.ngc';
+  Expect.equal(cnc.saveGcode(SaveGcodeRequest(path)).unwrap().path, path);
+  Expect.equal(Files.readText(path).unwrap(), written.source);
+  Expect.equal(cncCode(cnc.saveGcode(SaveGcodeRequest(path))), "file_exists");
+  Expect.that(cnc.saveGcode(SaveGcodeRequest(path, overwrite: true)).isOk());
+  final after = cnc.openGcode(written).unwrap();
+  Expect.near(after.feedLength, before.feedLength, 1e-3);
+  Expect.near(after.bounds?.minimum?.z ?? Math.NaN, before.bounds?.minimum?.z ?? 0, 1e-3);
+}
+
+@:test function cncOverMcp():Void {
+  final cnc = new CncCommandHandler();
+  final client = new Client(cncCommands(cnc));
+  client.refuses("no_program", "cnc.inspect_program");
+  final tool = '{"number":1,"shape":${Json.encode(CutterShape.Flat(PlainCutter(10, 20)))}}';
+  _ = client.answer("cnc.set_tool", tool);
+  Expect.that(client.answer("cnc.set_work_offset", '{"offset":"G55","origin":{"x":1,"y":2,"z":3}}')
+    .contains('"offset":"G55","origin":{"x":1'));
+  client.refuses("invalid_program", "cnc.open_gcode", '{"source":"G1 X10"}');
+  Expect.equal(client.answer("cnc.open_gcode", Json.encode(GcodeSource(slot(6)))),
+    Json.encode(cnc.inspectProgram().unwrap()));
+  Expect.equal(client.answer("cnc.list_operations", '{"limit":3}'),
+    Json.encode(cnc.listOperations(ListOperationsRequest(limit: 3)).unwrap()));
+
+  client.invalid("cnc.open_gcode", '{"source":""}');
+  client.invalid("cnc.open_gcode", "{}");
+  client.invalid("cnc.set_tool", tool.replace('"number":1', '"number":0'));
+  client.invalid("cnc.set_tool", tool.replace("Flat", "Square"));
+  client.invalid("cnc.set_tool", tool.replace('"diameter":10', '"diameter":-10'));
+  client.invalid("cnc.set_work_offset", '{"offset":"G53","origin":{"x":0,"y":0,"z":0}}');
+  client.invalid("cnc.list_operations", '{"limit":1001}');
+  client.invalid("cnc.save_gcode", '{"path":"slot.txt"}');
+  Expect.equal(cnc.inspectMachine().tools.length, 1);
+}
+
+/** The program of a CNC handler, with no part open. */
+private class ProgramOnly implements StockSurroundings {
+  final cnc:CncCommandHandler;
+
+  public function new(cnc:CncCommandHandler) this.cnc = cnc;
+
+  public function program():Null<ToolpathProgram> return cnc.program;
+
+  public function part(deflection:Float):Null<PartSolid> return null;
+}
+
+function block():CreateStockRequest
+  return CreateStockRequest(Block(StockBounds(StockPoint(-20, -15, 0), StockPoint(20, 15, 10))), 0.5);
+
+@:test function stockTypedCalls():Void {
+  final cnc = new CncCommandHandler();
+  final stock = new StockCommandHandler(new ProgramOnly(cnc));
+  defer stock.dispose();
+  Expect.equal(stockCode(stock.inspect()), "no_stock");
+  Expect.equal(stockCode(stock.create(CreateStockRequest(AroundPart(StockMargins())))), "no_part");
+  Expect.equal(stockCode(stock.create(CreateStockRequest(Block(StockBounds(StockPoint(0, 0, 0),
+    StockPoint(10, 10, 0)))))), "invalid_block");
+  Expect.equal(stockCode(stock.create(CreateStockRequest(Block(StockBounds(StockPoint(0, 0, 0),
+    StockPoint(1000, 1000, 1000))), 0.01))), "too_fine");
+
+  final whole = stock.create(block()).unwrap();
+  Expect.near(whole.volume, 12000, 1);
+  Expect.equal(whole.moves, 0);
+  Expect.equal(stockCode(stock.cutProgram()), "no_program");
+  Expect.equal(stockCode(stock.comparePart(ComparePartRequest())), "no_part");
+
+  // 40 long, 10 wide and 4 deep.
+  _ = cnc.setTool(endMill()).unwrap();
+  _ = cnc.openGcode(GcodeSource(slot(6))).unwrap();
+  final cut = stock.cutProgram().unwrap();
+  Expect.near(cut.removedVolume, 1600, 40);
+  Expect.equal(cut.contacts, 0);
+  Expect.equal(cut.tools.map(tool -> tool.tool).join(","), "1");
+  Expect.near(cut.stock.removedVolume, cut.removedVolume, 1e-3);
+  Expect.near(cut.stock.bounds?.maximum?.z ?? Math.NaN, 10, 0.01);
+  Expect.equal(cut.stock.pieces, 1);
+  Expect.near(stock.cutProgram().unwrap().removedVolume, 0, 1);
+
+  // Through to the bottom it leaves two pieces.
+  _ = cnc.openGcode(GcodeSource(slot(-1))).unwrap();
+  Expect.equal(stock.cutProgram().unwrap().stock.pieces, 2);
+
+  final again = stock.reset().unwrap();
+  Expect.near(again.removedVolume, 0, 1e-3);
+  Expect.equal(again.moves, 0);
+
+  // The tool's length and G43 cancel out, and a rapid move through material is reported with its line.
+  _ = cnc.setTool(endMill(50)).unwrap();
+  _ = cnc.openGcode(GcodeSource(slot(6, "G0 X30").replace("S8000", "G43 H1 S8000"))).unwrap();
+  final crashed = stock.cutProgram().unwrap();
+  Expect.near(crashed.removedVolume, 1600, 40);
+  Expect.equal(crashed.firstContacts.map(contact -> '${contact.line}:${contact.tool}').join(","), "6:1");
+  Expect.that(crashed.firstContacts[0].kind == Rapid);
+}
+
+@:test function stockOverMcp():Void {
+  final cnc = new CncCommandHandler();
+  final stock = new StockCommandHandler(new ProgramOnly(cnc));
+  defer stock.dispose();
+  final client = new Client(stockCommands(stock));
+  client.refuses("no_stock", "stock.inspect");
+  final request = Json.encode(block());
+  Expect.equal(client.answer("stock.create", request), Json.encode(stock.inspect().unwrap()));
+  client.refuses("no_program", "stock.cut_program");
+  client.refuses("no_part", "stock.compare_part");
+
+  client.invalid("stock.create", "{}");
+  client.invalid("stock.create", request.replace('"resolution":0.5', '"resolution":0'));
+  client.invalid("stock.create", request.replace("Block", "Drum"));
+  client.invalid("stock.compare_part", '{"tolerance":"fine"}');
+  client.invalid("stock.cut_program", '{"program":"slot"}');
+  Expect.near(stock.inspect().unwrap().volume, 12000, 1);
 }

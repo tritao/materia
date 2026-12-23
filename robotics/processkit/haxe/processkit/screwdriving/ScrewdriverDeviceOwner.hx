@@ -81,11 +81,9 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
       throw "Screwdriver owner cannot accept this output request";
     }
     requests.push(request);
-    switch request {
-      case Program(_):
-        available = false;
-        armed = true;
-      case _:
+    if (request is Program(_)) {
+      available = false;
+      armed = true;
     }
     mutex.release();
   }
