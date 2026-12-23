@@ -11,7 +11,7 @@ import std.fs.Path;
 class DesignProject implements Observable {
   public final path:String;
   public final name:String;
-  public final links:Array<ProjectLink>;
+  public var links(default, null):Array<ProjectLink>;
   final directory:Path;
   public var rootId(default, null):String;
   @:unobservable var source:String;
@@ -42,9 +42,22 @@ class DesignProject implements Observable {
 
   public function location(link:ProjectLink):String return directory.join(link.source).toString();
 
-  internal function setRoot(id:String):Void {
-    source = ProjectFiles.setRoot(Path.of(path), source, id).unwrap();
-    rootId = id;
+  public function relativeSource(file:Path):Null<String> {
+    final base = directory.toString();
+    final prefix = base.endsWith("/") ? base : base + "/";
+    final path = file.toString();
+    return path.startsWith(prefix) ? path.slice(prefix.endIndex()) : null;
+  }
+
+  internal function edit(change:projectkit.authoring.ProjectEdit):Void {
+    final files = ProjectFiles.edit(Path.of(path), source, change).unwrap();
+    switch files.model.content {
+      case Documents(root, updated):
+        source = files.source;
+        rootId = root.id;
+        links = updated;
+      case Generator(_): throw new Exception("Expected a design project");
+    }
   }
 
   /** Reopen closed designs from bounded reads. Never replace a live tab with this disk copy. */

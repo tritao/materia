@@ -45,6 +45,17 @@ final part = opened.byId("c1");
 
 Use `ProjectFiles.setRoot(path, opened.source, "c1")` to change the startup document by ID. It validates the edited manifest and all linked files, checks the original source against disk, then replaces the manifest atomically. Keep the returned source for subsequent edits. The check and replacement are separate filesystem operations, so callers should coordinate concurrent writes.
 
+Pass a `ProjectEdit` to `ProjectFiles.edit` to get an updated, validated snapshot. Each operation writes only the manifest.
+
+```haxe
+final added = ProjectFiles.edit(path, opened.source, AddLink("Bracket", "parts/bracket.part.hxd")).unwrap();
+final id = added.documents[added.documents.length - 1].link.id;
+final named = ProjectFiles.edit(path, added.source, RenameLink(id, "Front bracket")).unwrap();
+final removed = ProjectFiles.edit(path, named.source, RemoveLink(id)).unwrap();
+```
+
+Adding an existing file assigns a fresh ID and infers its kind from the HXD root. Renaming preserves the ID. Use `SetStartup(id)` before removing the current startup link. Reuse the returned snapshot for the next operation so stale edits are rejected.
+
 ## Generator projects
 
 A generator declares how to build a scene. See the [linear module](../../../manufacturing/machinekit/examples/linear-module/materia.project.hxd) for variants and the [picking station](../../../manufacturing/machinekit/examples/picking-station/materia.project.hxd) for a UI extension. Rendering the linear module requires the [HG rail reference and HZMotion support models](../../../tools/suppliers/README.md#hzmotion-motor-mounts-and-screw-supports). You can inspect its manifest without downloading supplier models.

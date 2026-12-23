@@ -47,6 +47,21 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   rejects(ProjectFiles.setRoot(path, mixed, "b1"), "manifest changed");
   Expect.equal(ProjectFiles.open(path).unwrap().source, updated);
   Expect.equal(ProjectFiles.setRoot(path, updated, "a1").unwrap(), mixed);
+  rejects(ProjectFiles.edit(path, mixed, RemoveLink("a1")), "startup");
+  rejects(ProjectFiles.edit(path, mixed, AddLink("Escape", "../escape.hxd")), "relative");
+  rejects(ProjectFiles.edit(path, mixed, RenameLink("b1", "  ")), "Empty label");
+  rejects(ProjectFiles.edit(path, mixed, AddLink("Duplicate", "core/cadkit/examples/lug.part.hxd")), "Duplicate");
+  final renamed = ProjectFiles.edit(path, mixed, RenameLink("c1", 'Lug "A"')).unwrap();
+  Expect.that(renamed.byId("c1")?.link?.label == 'Lug "A"');
+  final removed = ProjectFiles.edit(path, renamed.source, RemoveLink("c1")).unwrap();
+  Expect.that(removed.byId("c1") == null && removed.source.startsWith("// The root"));
+  final added = ProjectFiles.edit(path, removed.source,
+    AddLink("Pivot lug", "core/cadkit/examples/lug.part.hxd")).unwrap();
+  Expect.equal(added.documents.length, 3);
+  Expect.that(added.documents[2].link.id != "c1" && added.documents[2].link.kind.match(Part));
+  rejects(ProjectFiles.edit(path, removed.source, RenameLink("a1", "Old")), "manifest changed");
+  Expect.equal(Files.readText(path).unwrap(), added.source);
+  Files.writeText(path, mixed).unwrap();
   final opened = ProjectFiles.open(path).unwrap();
   Expect.equal(opened.source, mixed);
   Expect.equal(opened.documents.length, 3);

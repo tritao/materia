@@ -40,7 +40,7 @@ typedef ProjectBrowserSection = {
  */
 class ProjectBrowserPanel {
   public static function documents(project:DesignProject, current:Null<String>, select:ProjectLink->Void,
-      setRoot:ProjectLink->Void, tokens:ThemeTokens):View {
+      controls:ProjectLink->View, tokens:ThemeTokens):View {
     final sections:Array<ProjectBrowserSection> = [];
     for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
       final title = switch kind {
@@ -66,26 +66,13 @@ class ProjectBrowserPanel {
       }
       sections.push({id: title, title: title, items: items});
     }
-    for (link in project.links) if (project.location(link) == current && link.id != project.rootId) {
-      final chosen = link;
-      sections.push({
-        id: "startup",
-        title: "PROJECT",
-        items: [{
-          id: "set-root",
-          label: "Set as startup",
-          icon: IconName.Save,
-          active: false,
-          onSelect: () -> setRoot(chosen)
-        }]
-      });
-    }
-    return build(project.name, sections, tokens);
+    final selected = project.links.find(link -> project.location(link) == current);
+    return build(project.name, sections, tokens, selected == null ? null : controls(selected));
   }
 
   public static function build(documentTitle:String,
       sections:Array<ProjectBrowserSection>,
-      tokens:ThemeTokens):View {
+      tokens:ThemeTokens, ?actions:View):View {
     var rootStyle = new LayoutStyle();
     rootStyle.width = LayoutAxis.grow();
     rootStyle.height = LayoutAxis.grow();
@@ -125,6 +112,7 @@ class ProjectBrowserPanel {
       sectionRows.push(new Keyed(section.id, new Column(rows, secStyle)));
     }
 
+    if (actions != null) sectionRows.push(new Keyed("project-actions", actions));
     var scrollStyle = new LayoutStyle();
     scrollStyle.width = LayoutAxis.grow();
     scrollStyle.height = LayoutAxis.grow();

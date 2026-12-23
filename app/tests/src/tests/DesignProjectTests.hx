@@ -51,7 +51,7 @@ class DesignProjectTests {
     editor.openProjectLink(project, project.links[2]);
     editor.submit(frame);
     check(editor.session.scene.part != null && editor.session.path == partPath, "Part was not opened");
-    editor.setProjectRoot(project, project.links[2]);
+    editor.editProject(project, project.links[2], SetStartup(project.links[2].id));
     editor.submit(frame);
     check(project.rootId == "c1" && assembly.designProject?.rootId == "c1"
       && Files.readText(manifest).unwrap() == source.replace('root = "a1"', 'root = "c1"'), "Startup edit failed");
@@ -59,7 +59,7 @@ class DesignProjectTests {
     check(editor.session.path == partPath && editor.openTabs.length == 3, "Startup part was not reused");
     final refreshed = editor.session.designProject ?? throw new Exception("Missing refreshed project");
     editor.openProjectLink(refreshed, refreshed.links[0]);
-    editor.setProjectRoot(refreshed, refreshed.links[0]);
+    editor.editProject(refreshed, refreshed.links[0], SetStartup(refreshed.links[0].id));
     editor.submit(frame);
     check(editor.session == building && editing.draft == "Building {" && building.isDirty(), "Draft was replaced");
     editor.openPathInNewTab(manifest);
@@ -68,7 +68,7 @@ class DesignProjectTests {
     final current = building.designProject ?? throw new Exception("Missing reopened project");
     editor.openProjectLink(current, current.links[1]);
     Files.writeText(manifest, source.replace("Pivot lug", "New label")).unwrap();
-    editor.setProjectRoot(current, current.links[1]);
+    editor.editProject(current, current.links[1], SetStartup(current.links[1].id));
     check(editor.documents.error?.contains("manifest changed") == true && current.rootId == "a1",
       "External edit was overwritten");
     editor.documents.dismissError();
@@ -81,6 +81,22 @@ class DesignProjectTests {
     check(reloaded.links[2].label == "New label" && editing.draft == "Building {",
       "Refresh discarded the active document");
     check(assembly.designProject == editor.session.designProject, "Inactive tab kept stale links");
+    check(reloaded.relativeSource(partPath) == "lug.part.hxd"
+      && reloaded.relativeSource(directory + "-other/lug.part.hxd") == null, "Incorrect chooser boundary");
+    editor.editProject(reloaded, reloaded.links[0], RenameLink("a1", "New building"));
+    check(reloaded.links[0].label == "New building" && reloaded.links[0].id == "a1", "Rename changed identity");
+    editor.openProjectLink(reloaded, reloaded.links[1]);
+    editor.editProject(reloaded, reloaded.links[1], RemoveLink("b1"));
+    check(editor.session == assembly && assembly.designProject == null && assembly.mechanical != null
+      && reloaded.links.length == 2, "Unlink discarded the open assembly");
+    editor.switchTab(0);
+    editor.editProject(reloaded, reloaded.links[0], AddLink("Motor", "motor.hxd"));
+    check(reloaded.links.length == 3 && reloaded.links[2].label == "Motor", "Relink failed");
+    editor.openProjectLink(reloaded, reloaded.links[2]);
+    check(editor.session == assembly && assembly.designProject == reloaded && editor.openTabs.length == 2,
+      "Relink duplicated the assembly");
+    editor.switchTab(0);
+    check(editing.draft == "Building {", "Link edits discarded an unsaved draft");
     editor.openNewTab();
     check(!editor.workspace.isOpen("design-documents"), "Unrelated tab inherited the project");
     editor.switchTab(0);

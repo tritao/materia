@@ -6,6 +6,8 @@ import std.document.Document;
 import std.fs.Path;
 import std.fs.Root;
 import std.json.Json;
+import std.random.Random;
+import std.text.Format;
 
 typedef LinkedDocument = {
   final link:ProjectLink;
@@ -70,27 +72,65 @@ class ProjectFiles {
     return stage(root, path, source);
   }
 
-  /** Change only the startup link, preserving comments, formatting and document IDs. */
   public static function setRoot(path:Path, expectedSource:String, id:String):Result<String, String> {
+    return edit(path, expectedSource, SetStartup(id)).map(files -> files.source);
+  }
+
+  /** Validate all links before publishing a source-preserving change to the reviewed manifest. */
+  public static function edit(path:Path, expectedSource:String, change:ProjectEdit):Result<ProjectFiles, String> {
     final directory = path.parent();
     if (directory == null) return Err("Expected a project file");
     scoped var root = try Root.open(directory).mapErr(e -> path.toString() + ": " + e.describe());
     final doc = try Document.parse(expectedSource).mapErr(e -> e.describe(expectedSource));
     final model = try ProjectReader.fromDocument(doc);
-    switch model.content {
+    final edited = switch model.content {
       case Generator(_): return Err("Expected a document project");
-      case Documents(_, links):
-        if (!links.exists(link -> link.id == id)) return Err("Unknown project document #" + id);
-    }
-    final field = doc.roots[0].field("root");
-    if (field == null) return Err("Missing root document ID");
-    final edited = try doc.edit([{field: field, text: Json.print(Text(id))}]).mapErr(e -> e.describe(expectedSource));
-    _ = try stage(root, path, edited.source);
+      case Documents(startup, _): try revise(root, doc, startup.id, change);
+    };
+    final files = try stage(root, path, edited.source);
     final current = try readFile(root, path.name()).mapErr(e -> path.toString() + ": " + e);
     if (current != expectedSource) return Err("Project manifest changed. Reopen the project to refresh its documents.");
     if (edited.source != current)
       try root.writeAtomicText(path.name(), edited.source).mapErr(e -> path.toString() + ": " + e.describe());
-    return Ok(edited.source);
+    return Ok(files);
+  }
+
+  static function revise(root:Root, doc:Document, startup:String, change:ProjectEdit):Result<Document, String> {
+    final project = doc.roots[0];
+    final action:std.document.StructureEdit = switch change {
+      case AddLink(label, source):
+        _ = try ProjectReader.checkSource(source).mapErr(e -> "Document " + e);
+        final text = try readFile(root, source).mapErr(e -> source + ": " + e);
+        final design = try Document.parse(text).mapErr(e -> e.describe(text));
+        if (design.roots.length != 1) return Err("Expected one design block");
+        final kind = switch design.roots[0].kind {
+          case "Building": "building";
+          case "assembly": "assembly";
+          case "part": "part";
+          default: return Err("Expected a building, assembly or part");
+        };
+        final random = Random.fromEntropy();
+        var id:String;
+        do id = (Format.hex(random.int(1 << 30), 8) + Format.hex(random.int(1 << 30),
+          8)).toLowerCase() while (doc.byId(id) != null);
+        Insert(project,
+          'document ${Json.print(Text(label))} #$id {\n  kind = "$kind"\n  source = ${Json.print(Text(source))}\n}');
+      case SetStartup(id):
+        if (doc.byId(id) == null) return Err("Unknown project document #" + id);
+        final field = project.field("root");
+        if (field == null) return Err("Missing root document ID");
+        return doc.edit([{field: field, text: Json.print(Text(id))}]).mapErr(e -> e.describe(doc.source));
+      case RenameLink(id, label):
+        final block = doc.byId(id);
+        if (block == null || block.kind != "document") return Err("Unknown project document #" + id);
+        Rename(block, 0, label);
+      case RemoveLink(id):
+        if (startup == id) return Err("Choose another startup document before removing this link");
+        final block = doc.byId(id);
+        if (block == null || block.kind != "document") return Err("Unknown project document #" + id);
+        Delete(block);
+    };
+    return doc.restructure([action], ProjectReader.path).mapErr(e -> e.describe(doc.source));
   }
 
   static function stage(root:Root, path:Path, source:String):Result<ProjectFiles, String> {

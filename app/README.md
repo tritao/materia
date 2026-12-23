@@ -152,6 +152,14 @@ The example opens Riverside. The **Documents** dock lists the linked buildings, 
 
 The startup design is marked **(startup)**. Select another design and click **Set as startup** in the Documents dock to open it first next time. This immediately saves the project manifest. Open tabs and unsaved design edits stay in place. If the manifest changed on disk, reopen it before trying again.
 
+Use the controls below the linked designs to edit the manifest.
+
+- **Add document** links an existing design inside the project folder. Browse for a file or enter a relative path, give it a display name and click **Add link**. Materia detects buildings, assemblies and parts from their HXD blocks.
+- **Rename link** changes the selected display name while keeping its ID, file path and contents.
+- **Remove link** asks for confirmation and keeps the file and open tab. Choose another startup design first if needed. The unlinked tab becomes independent. Switch to a linked tab or reopen the manifest to return to the project.
+
+These changes save immediately. Each linked file must have valid HXD syntax and the declared kind. You can remove a broken link through the ProjectKit API if you have the manifest source.
+
 Opening a document project checks every link and runs no generator. Each design keeps its own file and save operation. Assemblies currently open read-only. Reopen the manifest after changing its document list.
 
 ## Editing a part in HXD

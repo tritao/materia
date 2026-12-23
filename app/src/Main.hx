@@ -924,11 +924,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       tab.session.attachProject(project);
   }
 
-  function setProjectRoot(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink):Void {
+  final projectLinkEditor = new app.editor.ProjectLinkEditor();
+
+  function editProject(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
+      change:projectkit.authoring.ProjectEdit):Void {
     if (documents.blocked() || simulation.isActive() || session.designProject != project
       || session.path != project.location(link)) return;
     try {
-      project.setRoot(link.id);
+      project.edit(change);
+      projectLinkEditor.reset();
+      for (tab in openTabs) if (tab.session.designProject == project) tab.session.attachProject(project);
+      if (session.designProject == null) syncDomainLayout();
     } catch (failure:Exception) {
       documents.fail(failure);
     }
@@ -980,6 +986,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (index < 0 || index >= openTabs.length) return;
     if (simulation.isActive()) simulation.clear();
     cancelActiveDrag();
+    projectLinkEditor.reset();
     activeTabIndex = index;
     var tab = openTabs[index];
     session = tab.session;
@@ -2714,7 +2721,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (project == null) return new Text("No document project open");
       final current:DesignProject = project;
       return app.editor.ProjectBrowserPanel.documents(current, session.path,
-        link -> openProjectLink(current, link), link -> setProjectRoot(current, link), context.theme.tokens);
+        link -> openProjectLink(current, link),
+        link -> projectLinkEditor.build(current, link, files, change -> editProject(current, link, change)),
+        context.theme.tokens);
     }), DockPanelContent.observing("start",
       context -> StartPanel.build(this, context),
       (context, width) -> StartPanel.build(this, context, width)), DockPanelContent.observing("hierarchy",
