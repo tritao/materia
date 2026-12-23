@@ -3,7 +3,7 @@ package archkit;
 import archkit.PlanTransform.PlanPoint;
 import bimkit.core.Storey;
 
-private typedef Anchor = {x:Float, y:Float, middle:Bool}
+private typedef Anchor = {x:Float, y:Float, middle:Bool, ?junction:Bool}
 private typedef Slope = {a:PlanPoint, dx:Float, dy:Float, steps:Float}
 
 struct TransformOffset {
@@ -46,6 +46,11 @@ class TransformSnap {
     }
     for (i in 0...group.paths.length) collect([for (p in group.paths[i]) group.pathPoint(i, p)], moving, false);
     // When copying, the originals remain valid alignment references.
+    final walls = level.walls.filter(w -> w.independent() && (copy || !ids.contains(w.id)));
+    for (h in walls) if (!h.vertical) for (v in walls) if (v.vertical) {
+      final cross = ObjectSnap.junction(h, v);
+      if (cross != null) fixed.push({x: cross.x * 1.0, y: cross.y * 1.0, middle: false, junction: true});
+    }
     PlanTransform.outlines(level, id -> copy || !ids.contains(id), (_, path) -> collect(path, fixed, true));
   }
 
@@ -96,7 +101,7 @@ class TransformSnap {
         if (d <= distance && (point == null || d < distance)) {
           distance = d;
           point = new TransformOffset(Math.round(q.x - p.x), Math.round(q.y - p.y), q, q,
-            p.middle || q.middle ? "Midpoint" : "Endpoint");
+            q.junction == true ? "Intersection" : p.middle || q.middle ? "Midpoint" : "Endpoint");
         }
       }
     }

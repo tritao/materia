@@ -84,6 +84,7 @@ typedef PlanPresentation = {
   beamStart:Null<String>,
   polygonDraft:Array<{x:Int, y:Int}>,
   polygonTarget:Null<archkit.PolygonSnap>,
+  objectTarget:Null<archkit.ObjectSnap>,
   transform:Null<archkit.PlanTransform>,
   wallTools:WallTools,
   selectionBox:Null<archkit.TransformBox>,
@@ -109,6 +110,34 @@ class FloorPlanRenderer {
     this.fonts = fonts;
     this.t = t;
     this.view = view;
+  }
+
+  function snapMarker(x:Float, y:Float, label:String, ink:Color):Void {
+    final path = new PathBuilder();
+    switch label {
+      case "Midpoint":
+        path.moveTo(x, y - 7);
+        path.lineTo(x + 7, y + 5);
+        path.lineTo(x - 7, y + 5);
+        path.lineTo(x, y - 7);
+      case "Intersection":
+        path.moveTo(x - 6, y - 6);
+        path.lineTo(x + 6, y + 6);
+        path.moveTo(x - 6, y + 6);
+        path.lineTo(x + 6, y - 6);
+      case "Perpendicular":
+        path.moveTo(x - 7, y + 5);
+        path.lineTo(x + 7, y + 5);
+        path.moveTo(x, y + 5);
+        path.lineTo(x, y - 8);
+        path.moveTo(x, y);
+        path.lineTo(x + 5, y);
+        path.lineTo(x + 5, y + 5);
+      default:
+        canvas.drawRectBorder(new Rect(x - 6, y - 6, 12, 12), 2, ink);
+        return;
+    }
+    canvas.strokeTransient(path.build(), ink, 2);
   }
 
   function drawEnclosures(enclosures:Array<archkit.Enclosure>):Void {
@@ -1349,6 +1378,11 @@ class FloorPlanRenderer {
       canvas.drawRectBorder(rect, 1.5, color);
       caption = (box.crossing ? "Crossing" : "Window") + " · " + transform.ids.length + " selected";
     }
+    final target = view.creation?.objectTarget ?? view.objectTarget;
+    if (target != null) {
+      snapMarker(frame.x(target.x), frame.y(target.y), target.label, t.success);
+      caption = target.label + "  ·  " + caption;
+    }
     final snap = view.transformSnap;
     if (snap != null) {
       final gx = snap.guideX, gy = snap.guideY;
@@ -1356,6 +1390,9 @@ class FloorPlanRenderer {
         true, width, height - 30, t.success);
       if (gy != null) surface.guide(canvas, frame.view, new app.drawing.DrawingSnap.SnapTarget(gy.y, gy.x, Alignment),
         false, width, height - 30, t.success);
+      if (gx != null && gy != null
+        && (snap.label == "Endpoint" || snap.label == "Midpoint" || snap.label == "Intersection"))
+        snapMarker(frame.x(gx.x), frame.y(gy.y), snap.label, t.success);
       caption = (snap.label == "" ? "Free" : snap.label) + " · ΔX " + snap.dx + " mm · ΔY " + snap.dy + " mm";
     }
     final pick = polygonPick;
@@ -1367,7 +1404,7 @@ class FloorPlanRenderer {
         true, width, height - 30, color);
       if (gy != null) surface.guide(canvas, frame.view, new app.drawing.DrawingSnap.SnapTarget(pick.y, gy, Alignment),
         false, width, height - 30, color);
-      canvas.drawRectBorder(new Rect(frame.x(pick.x) - 6, frame.y(pick.y) - 6, 12, 12), 2, color);
+      snapMarker(frame.x(pick.x), frame.y(pick.y), pick.label, color);
       if (!invalid && pick.label != "") caption = pick.label + "  ·  " + caption;
     }
     final controls = view.controls;

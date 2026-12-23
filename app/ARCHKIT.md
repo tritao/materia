@@ -83,6 +83,17 @@ overrides the toolbar length for that segment.
 
 ### Selection and snapping
 
+With **Snap** on, hover near a wall baseline while drawing a wall or room
+or placing a column. A square marks an endpoint, a triangle marks a midpoint
+and an X marks an intersection. The caption names the target. These point
+snaps use a six-pixel radius at any zoom. Transform also marks junctions
+between stationary independent walls.
+
+After choosing a wall start or a polygon vertex, move near the foot of a
+perpendicular on an existing segment. A right-angle marker appears when
+the foot falls on the segment at whole millimetres. Typed lengths and
+axis locks take precedence. Turn **Snap** off for free placement.
+
 In Transform, drag from empty space or hold Shift to start a box inside an
 unselected room. Drag left to right (blue) to select objects entirely inside the box.
 Drag right to left (green) to include anything the box touches. Hold Ctrl

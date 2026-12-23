@@ -61,3 +61,27 @@ function base():Plan {
   final merged = new WallDraft(floor, floor.walls[0], "Join", 2000, 7000, 0, 10, 0).apply(seam).unwrap();
   Expect.that(merged.levels[0].walls.length == 1 && merged.levels[0].walls[0].length == 8000);
 }
+
+@:test function objectTargets():Void {
+  final plan = Authoring.wall(base(), "10", 3125, 0, 3125, 2100, "e1").unwrap();
+  final level = plan.levels[0];
+  final hit = archkit.ObjectSnap.pick(level, 3122, 3, 1);
+  Expect.that(hit != null && hit.label == "Intersection" && hit.x == 3125 && hit.y == 0);
+  Expect.that(archkit.ObjectSnap.pick(level, 3122, 3, 2) == null);
+  Expect.equal(archkit.ObjectSnap.pick(level, 2499, 1, 1)?.label ?? "", "Midpoint");
+  Expect.equal(archkit.ObjectSnap.pick(level, 5002, 1, 1)?.label ?? "", "Endpoint");
+  final foot = archkit.ObjectSnap.pick(level, 1232, 2, 1, {x: 1235, y: 1000});
+  Expect.that(foot != null && foot.x == 1235 && foot.y == 0 && foot.label == "Perpendicular");
+  Expect.that(archkit.ObjectSnap.pick(level, 5200, 0, 1, {x: 5200, y: 1000}) == null);
+  final group = new archkit.TransformSnap(level, [level.walls[0].id], true, "");
+  Expect.equal(group.pick(3124, 1, 1, true).label, "Intersection");
+  Expect.that(new archkit.TransformSnap(level, [level.walls[0].id], false, "").pick(3124, 1, 1, true).label
+    != "Intersection");
+}
+
+@:test function diagonalFoot():Void {
+  final level = Plan.load(Embed.text("../../examples/polygon-room.hxd")).unwrap().levels[0];
+  final hit = archkit.PolygonSnap.pick(level, 6202, 3799, 1, 100, [{x: 7200, y: 4800}]);
+  Expect.that(hit.x == 6200 && hit.y == 3800 && hit.label == "Perpendicular");
+  Expect.equal(archkit.PolygonSnap.pick(level, 6202, 3799, 1, 100, [{x: 7201, y: 4800}]).label, "Wall");
+}
