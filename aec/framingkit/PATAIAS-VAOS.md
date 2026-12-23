@@ -27,7 +27,7 @@ Pedimos o preço da solução base com aros exteriores grafite e a diferença de
 | O3 | Aros brancos e a W02 da cozinha de correr, com duas folhas |
 | O4 | Outra série ou material mais económico com desempenho equivalente |
 
-Agradecemos preços unitários por referência, sem IVA, com a taxa de IVA indicada. Separem caixilho e vidro, ferragens, peitoris, soleiras, transporte, montagem e remates.
+Agradecemos preços unitários por referência, sem IVA, com a taxa de IVA indicada. A casa destina-se exclusivamente a arrendamento habitacional, com renda até 2 300 € por mês. Para fornecimento com montagem em regime de empreitada, indiquem se aplicam a taxa de 6% da verba 2.42.1. Separem caixilho e vidro, ferragens, peitoris, soleiras, transporte, montagem e remates.
 
 ## Dados a indicar
 

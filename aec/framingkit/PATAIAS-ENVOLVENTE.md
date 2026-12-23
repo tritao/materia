@@ -60,7 +60,7 @@ O estudo usa como referência o painel Alaço C5-1000. Aceitamos equivalentes. O
 
 ## Em todas as propostas
 
-Agradecemos preço por unidade e total, sem IVA, com a taxa de IVA indicada. Incluam desperdício, fixações, vedantes, transporte, prazo, garantia, validade e exclusões. Enviem as fichas técnicas e declarações de desempenho.
+Agradecemos preço por unidade e total, sem IVA, com a taxa de IVA indicada. A casa destina-se exclusivamente a arrendamento habitacional, com renda até 2 300 € por mês. Para fornecimento com montagem em regime de empreitada, indiquem se aplicam a taxa de 6% da verba 2.42.1 da lista I do Código do IVA. Incluam desperdício, fixações, vedantes, transporte, prazo, garantia, validade e exclusões. Enviem as fichas técnicas e declarações de desempenho.
 
 As soluções ainda serão revistas pelos projetistas responsáveis. Digam-nos o que mudariam para reduzir o custo sem perder durabilidade.
 

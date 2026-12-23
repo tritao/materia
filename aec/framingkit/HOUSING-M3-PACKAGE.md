@@ -1,6 +1,6 @@
 # Casa Pátio · M3 review package
 
-[Editable house](examples/housing-t2-m3.hxd) · [Open decisions](examples/housing-m3-release-review.csv)
+[Editable house](examples/housing-t2-m3.hxd) · [Open decisions](examples/housing-m3-release-review.csv) · [Savings](HOUSING-M3-SAVINGS.md)
 
 **One command writes the whole set from one model.** Use it for engineering review and quotes. It is not a construction issue until the decisions below are signed.
 

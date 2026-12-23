@@ -28,7 +28,8 @@ Agradecemos a discriminação dos seguintes elementos em cada opção.
 3. Peças especiais, fixações, espaçadores, ancoragens, consumíveis e sobressalentes. Indicar o sistema de ligação proposto e as ferramentas necessárias.
 4. Aproveitamento do material. Trabalham a partir de bobina ou de barra? Se for barra, conseguem fornecer 12 010 mm em vez de 12 000 mm? Esse comprimento permite cortar quatro montantes de 2 997 mm por barra e, na nossa simulação, reduz o aço comprado em cerca de 213 kg. Indicar a perda por corte e o eventual acréscimo de preço.
 5. Embalagem, transporte, descarga, elevação, escoramento provisório, assistência à montagem e requisitos de acesso à obra.
-6. Preço sem IVA, IVA por rubrica, total com IVA, base de medição, exclusões, validade, prazo de entrega e condições de substituição de peças.
+6. Contrato de empreitada na opção B, com materiais e montagem. A casa destina-se exclusivamente a arrendamento habitacional, com renda até 2 300 € por mês. Indiquem se aplicam a taxa de 6% da verba 2.42.1 da lista I do Código do IVA e que documentos necessitam.
+7. Preço sem IVA, IVA por rubrica, total com IVA, base de medição, exclusões, validade, prazo de entrega e condições de substituição de peças.
 
 Seria possível orçamentar separadamente um painel de ensaio com janela, fornecido desmontado, antes de avançarmos com o conjunto completo?
 

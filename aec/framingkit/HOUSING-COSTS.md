@@ -9,6 +9,8 @@ The [editable house](examples/housing-t2.hxd) is the baseline. The [Portugal rat
 3. Choose **Save rate template** to write the default TSV. Edit a copy and select **Load rates**. The same prices apply to both sides. A failed import keeps the previous catalogue.
 4. Choose **Export costs** to save quantities, gross line costs and changes in CSV. Negative deltas indicate reductions. Save each design as its own HXD and keep the TSV with the comparison. Baseline selection and imported rates last for the editor session.
 
+The [M3 savings review](HOUSING-M3-SAVINGS.md) covers reduced VAT and possible cuts.
+
 ## Price entry
 
 Use the [roof study](HOUSING-ROOFS.md) for panel and accessory rates. If you have a 54-, 63-, 65-, 68- or 69-line TSV, save a new template and transfer your offers. Review PT19–21 and PT55–63 together to avoid double counting.
