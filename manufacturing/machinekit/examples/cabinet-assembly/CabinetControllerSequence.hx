@@ -235,11 +235,11 @@ class CabinetControllerSequence implements std.Disposable {
         || activeRunner.tighteningResult == null)
         throw 'Controller screw ${job.screw} failed: ${activeRunner.failure()}';
       accepted.set(job.screw, true);
-      results.push(cast activeRunner.tighteningResult);
+      results.push(activeRunner.tighteningResult);
       exchange.finishScrew(job);
       if (completed != null) completed({
         job: job,
-        result: cast activeRunner.tighteningResult,
+        result: activeRunner.tighteningResult ?? throw new Exception("Missing tightening result"),
         startedAt: startedAt,
         finishedAt: planner.timeSeconds,
         socketReleased: !process.reading().vacuum

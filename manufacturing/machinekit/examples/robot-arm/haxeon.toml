@@ -12,6 +12,3 @@ cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-robot = { workspace = true }
 projectkit = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

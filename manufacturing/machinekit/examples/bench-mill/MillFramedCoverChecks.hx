@@ -81,7 +81,7 @@ class MillFramedCoverChecks {
 
   public static function main():Void {
     var reference = new BenchMill(false, false), frame = MillProject.smallFrame();
-    var stage = new machinekit.milling.MillXYStage(cast frame.xyAxis);
+    var stage = new machinekit.milling.MillXYStage(frame.xyAxis ?? throw new Exception("Missing xy axis"));
     var mill = MillFramePreview.assemble(reference, frame, stage);
     check(stage.saddle.machinedCuts().length == 0 && stage.table.machinedCuts().length == 0,
       "a concept does not drill its caller's reusable stage");
@@ -93,7 +93,8 @@ class MillFramedCoverChecks {
           "cover preparation stays in the owned stage snapshot");
       case _:
     }
-    var d:machinekit.assembly.JointFasteners.FastenerDerivation = cast mill.derivedFasteners();
+    var d:machinekit.assembly.JointFasteners.FastenerDerivation = mill.derivedFasteners()
+      ?? throw new Exception("Missing derived fasteners");
     check(d.joints.length == 12 && d.count() == 24 && d.dowelCount() == 0,
       "two framed X covers derive twelve joints and 24 screws");
     roundTrip(mill);
@@ -126,7 +127,7 @@ class MillFramedCoverChecks {
     mill.addTo(model, "");
     var state = new cadkit.modeling.AssemblyState(model.definition("framed-cover-fit")), seen = new Map<String, Bool>();
     for (entry in entries) if (entry.id.startsWith("xyStage/cover") && entry.id.endsWith("-fixed")) {
-      var section:machinekit.cover.WayCoverSection = cast entry.component;
+      var section = cast(entry.component, machinekit.cover.WayCoverSection);
       var plan = section.plan, id = entry.id.substr(0, entry.id.length - 6), yAxis = id.indexOf("YFront") >= 0;
       var axis = yAxis ? "xyStage/y" : "xyStage/x",
         half = yAxis ? 80.0 : 125.0,

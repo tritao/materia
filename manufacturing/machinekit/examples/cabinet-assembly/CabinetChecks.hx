@@ -266,7 +266,7 @@ class CabinetChecks {
       near(connection.frame.normal.z, -1, "Controller tightening axis");
       near(connection.tip.z, 16, "Controller screw tip");
       require(connection.angleWindow == null, "CAD discovery must not invent qualified tightening angles");
-      var support:CabinetTappedSupport = cast product.member(connection.threaded.member).component;
+      var support = cast(product.member(connection.threaded.member).component, CabinetTappedSupport);
       require(support.thread.internal && support.thread.matches(connection.thread),
         "Support thread must mate with the discovered screw");
       var supportPart = support.geometry();

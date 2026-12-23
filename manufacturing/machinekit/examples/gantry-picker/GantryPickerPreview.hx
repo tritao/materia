@@ -115,7 +115,7 @@ class GantryPickerChecks {
     if (yawMissions == null
       || yawMissions[0].steps[1].yaw != Math.PI / 2 || yawMissions[0].steps[3].yaw
       != -Math.PI / 2) throw "The C-head picker must retain its requested pallet headings";
-    var yawMission:materia.project.SceneArtifact.SceneArtifactMission = cast yawMissions[0];
+    var yawMission:materia.project.SceneArtifact.SceneArtifactMission = yawMissions[0];
     var yawDefinition = yawScene.assemblyDefinition;
     if (yawDefinition == null || [for (joint in yawDefinition.joints) if (joint.id
       == "head/c") joint].length != 1) throw "The yaw picker needs an included C head";

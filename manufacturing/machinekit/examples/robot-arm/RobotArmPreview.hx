@@ -80,7 +80,7 @@ class RobotArmChecks {
         near(Math.sqrt(cx * cx + cy * cy + cz * cz), 0, "all wrist axes pass through the clevis centre", 1e-6);
       }
       var actuators:Array<materia.assembly.AssemblyDefinition.AssemblyActuator> =
-        cast model.definition("industrial-arm").actuators;
+        model.definition("industrial-arm").actuators ?? throw new Exception("Missing actuators");
       if (actuators == null || actuators.length != 6) throw "Industrial class must retain all six drive actuators";
       println('industrial arm ${arm.reference.designation}: zero and spherical axes passed');
     }

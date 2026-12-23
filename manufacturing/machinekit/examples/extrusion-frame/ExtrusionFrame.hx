@@ -15,7 +15,7 @@ class ExtrusionFrame extends MachineAssembly {
         fallback:machinekit.component.MachineComponent,
         ?pose:materia.assembly.AssemblyRecord.AssemblyFrame):Void
       addComponent(id, chosen(id, fallback), pose);
-    var rail:ExtrusionMember = cast chosen("rail", new ExtrusionMember("I5-1x1", 300, 11 / 300));
+    var rail = cast(chosen("rail", new ExtrusionMember("I5-1x1", 300, 11 / 300)), ExtrusionMember);
     var railLength = rail.length, postLength = 200.0;
     add("left-post", new ExtrusionMember("I5-1x1", postLength, 0.95));
     add("right-post", new ExtrusionMember("I5-1x1", postLength, 0.95),

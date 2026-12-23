@@ -12,7 +12,7 @@ class RbkAxisConnectionChecks {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var legacy:RbkAxisPart = cast RbkAxisPart.recipeType().create(new ComponentValues().setToken("kind", "base"));
+    var legacy = cast(RbkAxisPart.recipeType().create(new ComponentValues().setToken("kind", "base")), RbkAxisPart);
     check(legacy.revision == "v1-clearance", "Old saved recipes keep their clearance-hole design");
     var legacyPart = legacy.geometry();
     check(legacyPart.shape.threadedFaces().length == 0, "Legacy base has no new tap annotations");
@@ -51,7 +51,7 @@ class RbkAxisConnectionChecks {
       if ((entry.component is HexNut)) nuts++;
       if ((entry.component is LinearRailBlock)) {
         blocks++;
-        var restored:LinearRailBlock = cast entry.component, p = restored.geometry();
+        var restored = cast(entry.component, LinearRailBlock), p = restored.geometry();
         check(restored.drawing == LinearRailBlock.SUPPLIER && p.valid() && p.shape.bounds().get_min().get_y() < -10,
           "Reload retains detailed block geometry");
         p.close();

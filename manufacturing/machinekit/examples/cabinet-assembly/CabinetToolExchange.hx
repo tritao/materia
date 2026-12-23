@@ -352,13 +352,13 @@ class CabinetToolExchange implements std.Disposable {
   function policy(scene:robotkit.collision.CollisionSceneBuilder):Void {
     var interfaces = new collisionkit.UniformContactPolicy(scene.description);
     if (pickupContact != null) {
-      var pickup:materia.project.SceneScrewDefinition.SceneScrew = cast pickupContact;
+      var pickup:materia.project.SceneScrewDefinition.SceneScrew = pickupContact;
       var presenter = pickup.presenter;
       if (presenter != null) for (a in scene.contacts([pickup.screw])) for (b in scene.contacts([presenter]))
         scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0, 0);
     }
     if (threadContact != null) {
-      var thread:materia.project.SceneScrewDefinition.SceneScrew = cast threadContact;
+      var thread:materia.project.SceneScrewDefinition.SceneScrew = threadContact;
       // The head/mating face has a bounded CAD seating tolerance. Its shank
       // remains checked against the exact through-bore throughout the process.
       for (a in scene.memberObjects([thread.screw])) {

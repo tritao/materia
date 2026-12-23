@@ -162,7 +162,7 @@ class ToolServicePreview {
     reject(() -> new ToolServiceModule(spec).checkLoads(24, 5, loads), "outlet count");
     assert(new ToolServiceModule(spec).checkPassThrough(24, 5, loads) == 2.4,
       "Wrist outlet must carry the combined junction current");
-    var restored:ToolServiceModule = cast ToolServiceModule.recipeType().create(junction.values());
+    var restored = cast(ToolServiceModule.recipeType().create(junction.values()), ToolServiceModule);
     assert(restored.spec.protocol == spec.protocol
       && restored.spec.totalCurrent == 5 && restored.spec.branchCurrent == 2 && restored.spec.pins == spec.pins
       && restored.spec.connectorKey == spec.connectorKey && restored.outlets == 2 && !restored.spec.pinoutVerified,
@@ -210,7 +210,7 @@ class ToolServicePreview {
     println("Service output: " + directory);
     electricalChecks();
     var spec = new ToolServiceSpec(), loads = ToolServiceSpec.pgcPair(), junction = new ToolServiceModule(spec, 2);
-    var restored:ToolServiceModule = cast ToolServiceModule.recipeType().create(junction.values());
+    var restored = cast(ToolServiceModule.recipeType().create(junction.values()), ToolServiceModule);
     var j = junction.geometry(), r = restored.geometry();
     assert(j.valid() && j.solidCount() == 1 && Math.abs(j.volume() - r.volume()) < 1e-6,
       "Junction CAD or recipe round trip");
@@ -222,7 +222,8 @@ class ToolServicePreview {
     for (cls in [Reach500, Reach850, Reach900, Reach1300]) {
       println('Checking wrist service: $cls');
       _ = std.io.Stdio.stdout().flush();
-      var arm = new CobotArm(cls), socket = arm.installToolService(spec);
+      var arm = new CobotArm(cls);
+      arm.installToolService(spec);
       reject(() -> arm.installToolService(spec), "duplicate installation");
       assert(arm.hasPort("toolPower") && arm.hasPort("toolServicePowerIn"), "Missing arm electrical boundaries");
       var circuit = new MachineAssembly();

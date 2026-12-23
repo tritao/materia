@@ -42,7 +42,7 @@ class OverheadArm extends Gantry {
     arm = new RobotArm(false, null, machinekit.robotics.IndustrialArmClass.Reach900, true);
     ready = [for (joint in arm.specs) joint.initial];
     workY = flangeZero.y - 550;
-    var flange:machinekit.robotics.RobotFlange = cast component("flange");
+    var flange = cast(component("flange"), machinekit.robotics.RobotFlange);
     group("Robot");
     attach("armAdapter",
       new GantryBoredBracket("OHA-ARM-ADAPTER",

@@ -30,7 +30,7 @@ class TendingElectricZone implements std.Disposable {
       connector = sensor.connector;
     if (occurrence == null || connector == null) throw "Robot zone sensor requires occurrence and connector";
     var frame = fixtures.worldConnector(occurrence, connector),
-      boxes:Array<Float> = cast sensor.zoneBoxes;
+      boxes:Array<Float> = sensor.zoneBoxes ?? throw new Exception("Missing zone boxes");
     zone = world.addBody(0);
     world.setBodyStatic(zone, true);
     world.setBodyPose(zone, pose(frame));
@@ -44,14 +44,14 @@ class TendingElectricZone implements std.Disposable {
         links.set(shape.link, body);
         bodies.push(body);
       }
-      var body:Int = cast links.get(shape.link),
+      var body:Int = links.get(shape.link),
         object = world.add(body,
           Transform3.identity(),
           Convex(shape.shape.convexVertices()));
       world.setInflation(object, shape.shape.inflation);
     }
     for (slot in objects.keys()) {
-      var object:SimObject = cast objects.get(slot), body = world.addBody(1);
+      var object:SimObject = objects.get(slot), body = world.addBody(1);
       bodies.push(body);
       world.add(body, Transform3.identity(), Convex(object.shape.convexVertices()));
       stock.set(slot, {object: object, body: body});
@@ -69,7 +69,7 @@ class TendingElectricZone implements std.Disposable {
   public function clear(held:Array<Int>):Bool {
     for (link in links.keys()) {
       var p = simulation.linkPose(0, link);
-      world.setBodyPose(cast links.get(link),
+      world.setBodyPose(links.get(link) ?? throw new Exception('Missing link $link'),
         new Transform3(p.position[0],
         p.position[1],
         p.position[2],
@@ -79,7 +79,7 @@ class TendingElectricZone implements std.Disposable {
         p.rotation[3]));
     }
     for (slot in stock.keys()) {
-      var value:{object:SimObject, body:Int} = cast stock.get(slot), p = simulation.objectPose(value.object);
+      var value:{object:SimObject, body:Int} = stock.get(slot), p = simulation.objectPose(value.object);
       world.setBodyPose(value.body, new Transform3(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw));
       world.setBodyRule(zone, value.body, held.indexOf(value.object.handle.rawValue) >= 0 ? Check : Allow, Allowed);
     }

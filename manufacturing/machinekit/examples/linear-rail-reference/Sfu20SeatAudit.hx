@@ -2,13 +2,13 @@ import CadKit;
 import machinekit.motion.*;
 class Sfu20SeatAudit {
   public static function main():Void {
-    var rows:Array<Dynamic> = [];
+    var rows:Array<std.json.JsonValue> = [];
     for (model in ["BK15", "BF15"]) {
       var component = ScrewSupportUnit.model(model,
         "vallder"),
         part = component.geometry(),
         s = part.shape,
-        solids:Array<Dynamic> = [];
+        solids:Array<{index:Int, volume:Float, min:Array<Float>, max:Array<Float>}> = [];
       for (i in 0...s.subshapeCount(CadKit.ShapeKind.Solid)) {
         var solid = s.subshape(CadKit.ShapeKind.Solid, i), b = solid.bounds();
         solids.push({
@@ -37,7 +37,7 @@ class Sfu20SeatAudit {
       }
       var source = component.sourceOf("Vallder");
       if (source == null) throw "No Vallder source for " + model;
-      rows.push({model: model, sha256: source.cadSha256, solids: solids});
+      rows.push(materia.project.CanonicalJson.toJsonValue({model: model, sha256: source.cadSha256, solids: solids}));
       part.close();
     }
     std.fs.Files.writeText(std.process.Environment.variable("MATERIA_ROOT")

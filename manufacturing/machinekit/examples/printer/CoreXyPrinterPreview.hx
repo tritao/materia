@@ -54,7 +54,7 @@ class CoreXyPrinterPreview {
       physical, scene.assemblyState).model;
     var motors = new Map<String, NemaStepper>();
     for (row in printer.components()) if ((row.component is NemaStepper)) motors.set(row.id,
-      cast row.component);
+      row.component);
     cadbridge.StepperJerkAssumptions.apply(definition,
       model,
       motors,

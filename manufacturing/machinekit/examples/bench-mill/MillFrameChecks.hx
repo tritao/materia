@@ -273,8 +273,8 @@ class MillFrameChecks {
       blocked.close();
       casting.close();
       near(bolt.z, layout.columnMountPlane + layout.insertThickness, "clamp head bears on steel sole");
-      var screw:machinekit.standard.SocketHeadCapScrew = cast frame.components().filter(m -> m.id
-        == 'columnBolt$id')[0].component;
+      var screw = cast(frame.components().filter(m -> m.id
+        == 'columnBolt$id')[0].component, machinekit.standard.SocketHeadCapScrew);
       var tip:Float = bolt.z - screw.shankLength();
       var anchor = requirePose(poses, 'base/column$id');
       check(tip < layout.railPlane && tip > anchor.z, "actual clamp screw engages the declared embedded anchor");

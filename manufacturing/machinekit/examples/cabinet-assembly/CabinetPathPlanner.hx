@@ -266,7 +266,7 @@ class CabinetPathPlanner {
         direct = candidate;
         return true;
       });
-      if (direct != null) return [from, cast direct];
+      if (direct != null) return [from, direct];
       var last = "No connecting route";
       for (candidate in candidates) {
         try return route(from, candidate, activeScrew) catch (error:Exception) last = '${error}';
@@ -599,8 +599,9 @@ class CabinetPathPlanner {
           errorRatio: 0.0
         };
       {
-        id: part.id, materialId: material, volume: cast part.volume, centerOfMass: cast part.centerOfMass,
-        inertia: cast part.inertia,
+        id: part.id, materialId: material, volume: part.volume ?? throw new Exception("Missing volume"),
+        centerOfMass: part.centerOfMass ?? throw new Exception("Missing center of mass"),
+        inertia: part.inertia ?? throw new Exception("Missing inertia"),
         density: part.materialDensity == null
           ? materia.project.MaterialLibrary.require(material).physical.density : part.materialDensity,
         physicalMassKg: part.physicalMassKg, physicalInertiaKgM2: part.physicalInertiaKgM2,

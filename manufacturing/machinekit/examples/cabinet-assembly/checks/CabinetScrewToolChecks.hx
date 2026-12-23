@@ -24,7 +24,7 @@ class CabinetScrewToolChecks {
   public static function run():Void {
     var product = new CabinetProduct(), work = product.controllerMountingAssembly([1]);
     var state = new AssemblyState(work.definition());
-    var screw:SocketHeadCapScrew = cast product.member("controller-screw1").component;
+    var screw = cast(product.member("controller-screw1").component, SocketHeadCapScrew);
     var bit = ScrewdriverBit.forSocketScrew(screw, 45, 4, 0.03);
     var wide = ScrewdriverBit.forSocketScrew(screw, 45, 6, 0.03);
     var socket = AssemblyFrames.compose(state.worldPose("controller-screw1"), screw.driveFrame());
@@ -49,7 +49,8 @@ class CabinetScrewToolChecks {
     authored.boreRadius = 100;
     authored.socketDepth = 100;
     near(copied.sleeveEnd, 43.7, "Authored nose edits must not change a constructed tool");
-    near(cast copied.noseBoreRadius, 2.5, "Nose dimensions must be copied");
+    near(copied.noseBoreRadius ?? throw new Exception("Missing nose bore radius"), 2.5,
+      "Nose dimensions must be copied");
     rejects(() -> {
       new ScrewdriverBit(screw.screwDrive(), 45, 4, 0.03, {boreRadius: 2.75, headRadius: 2.75, socketDepth: 1.3});
     },

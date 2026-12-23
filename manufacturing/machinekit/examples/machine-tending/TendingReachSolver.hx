@@ -128,7 +128,7 @@ class TendingReachSolver {
       var rolls = request.aim == null ? ctx.graspYaws : [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2];
       if (reuse != null) {
         var found = TendingReachReuse.findPose(reuse, request.pose, request.tool);
-        var saved:TendingReachPose = cast found;
+        var saved:TendingReachPose = found ?? throw new Exception("Missing reach pose");
         var problem:Null<String> = found == null ? "missing or duplicate pose" : null;
         if (problem == null) {
           if (!TendingReachReuse.validPosition(saved.position, arm.dofCount())

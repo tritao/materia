@@ -77,7 +77,8 @@ class TendingGraspRegistration {
       carried:Array<{side:String, object:SimObject}>,
       maximumPointMotionMm:Float):TendingGraspAlignment {
     var wrist = physical(sim, scene.flangeLink), stock = objectFrame(sim, object);
-    var local:AssemblyFrame = cast scene.graspFrames.get(side), nominal = AssemblyFrames.compose(wrist, local);
+    var local:AssemblyFrame = scene.graspFrames.get(side) ?? throw new Exception('Missing grasp frame $side'),
+      nominal = AssemblyFrames.compose(wrist, local);
     // Orientation already passed the vise's full-pose check. Register translation
     // while retaining the reviewed wrist orientation and local finger arrangement.
     var target:AssemblyFrame = new AssemblyFrame(wrist.x + stock.x - nominal.x, wrist.y + stock.y - nominal.y,
@@ -120,7 +121,8 @@ class TendingGraspRegistration {
       sim:Simulation,
       target:AssemblyFrame,
       from:Array<Float>):Array<Float> {
-    var base:cadbridge.AssemblySimulationBridge.AssemblyPartLink = cast scene.arm.partLinks.get("baseFlange");
+    var base:cadbridge.AssemblySimulationBridge.AssemblyPartLink = scene.arm.partLinks.get("baseFlange")
+      ?? throw new Exception("Missing part link baseFlange");
     var relative = AssemblyFrames.compose(AssemblyFrames.inverse(physical(sim, base.link)), target);
     var answer = scene.graspManipulator
       .solve(Transform3.from(new spatialkit.Vec3(relative.x, relative.y, relative.z),
@@ -131,7 +133,8 @@ class TendingGraspRegistration {
     return [for (i in 0...6) answer.q[i] + 2 * Math.PI * Math.round((from[i] - answer.q[i]) / (2 * Math.PI))];
   }
   public static function wristAt(scene:TendingElectricSimScene, sim:Simulation, q:Array<Float>):AssemblyFrame {
-    var base:cadbridge.AssemblySimulationBridge.AssemblyPartLink = cast scene.arm.partLinks.get("baseFlange");
+    var base:cadbridge.AssemblySimulationBridge.AssemblyPartLink = scene.arm.partLinks.get("baseFlange")
+      ?? throw new Exception("Missing part link baseFlange");
     var local = scene.graspManipulator.forwardKinematics(q), p = local.translation(), r = local.rotation();
     return AssemblyFrames.compose(physical(sim, base.link),
       new AssemblyFrame(p.x, p.y, p.z, r.x, r.y, r.z, r.w));
@@ -194,7 +197,7 @@ class TendingGraspRegistration {
       ?path:Array<Array<Float>>):TendingObservedPathProof {
     if (from.length != 6 || to.length != 6
       || !Math.isFinite(maximumPointMotionMm) || maximumPointMotionMm < 0) throw "Invalid observed edge";
-    var route:Array<Array<Float>> = path == null ? [from, to] : cast path;
+    var route:Array<Array<Float>> = path == null ? [from, to] : path;
     if (route.length < 2) throw "Observed path needs endpoints";
     for (q in route) {
       if (q.length != 6) throw "Observed path needs six arm coordinates";
@@ -202,7 +205,7 @@ class TendingGraspRegistration {
     }
     var model = scene.arm.model,
       kinematic = robotkit.kinematics.RobotKinematics.compile(model),
-      identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
+      identity:RobotRuntimeIdentity = scene.blueprint.identity ?? throw new Exception("Missing identity");
     var reference = new KinematicState(kinematic), armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];
     for (i in 0...kinematic.dofCount()) {
       var measured = sim.jointSample(0, identity.jointIndex(model.joints[kinematic.dofJoint[i]].id)).get_position();
@@ -308,7 +311,7 @@ class TendingGraspRegistration {
           RESERVE,
           "observed grasp");
         if (payload.object.handle.rawValue == activeObject) active.push(object);
-        var jaws:Array<Int> = cast scene.jawLinks.get(payload.side);
+        var jaws:Array<Int> = scene.jawLinks.get(payload.side) ?? throw new Exception("Missing jaw link");
         for (piece in toolObjects) if (jaws.indexOf(piece.link) >= 0) description.setObjectRule(object,
           piece.id,
           Allow,

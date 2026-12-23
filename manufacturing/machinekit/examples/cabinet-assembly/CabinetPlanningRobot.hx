@@ -20,7 +20,7 @@ class CabinetPlanningRobot {
   public function new(?source:materia.project.SceneArtifact.SceneArtifactData) {
     arm = new CobotArm(Reach850);
     var tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool> = source == null
-      || source.robotTools == null ? [] : cast source.robotTools;
+      || source.robotTools == null ? [] : source.robotTools;
     var definition:materia.assembly.AssemblyDefinition;
     if (source == null) {
       var assembly = new MachineAssembly();
@@ -39,7 +39,7 @@ class CabinetPlanningRobot {
       if (found.length != 1 || found[0].limits == null || found[0].limits.lower == null
         || found[0].limits.upper == null)
         throw "Planning arm lost its authored joint limits";
-      limits.push({lower: cast found[0].limits.lower, upper: cast found[0].limits.upper});
+      limits.push({lower: found[0].limits.lower, upper: found[0].limits.upper});
     }
     q = source == null ? arm.ready() : [for (id in joints) state.joint(id)];
     for (i in 0...joints.length) state.setJoint(joints[i], q[i]);

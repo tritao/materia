@@ -183,7 +183,7 @@ class TendingElectricCycleSimulation {
             tick();
           case CycleReady:
             require(running && clamped && part != null, "Cycle completion without stock");
-            finished.set(cast part, true);
+            finished.set(part ?? throw new Exception("Cycle completion without stock"), true);
             running = false;
             require(tick(0, true).cycleComplete, "PLC did not acknowledge cut completion");
             tick();

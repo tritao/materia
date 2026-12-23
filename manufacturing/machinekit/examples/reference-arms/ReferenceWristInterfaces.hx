@@ -117,7 +117,7 @@ typedef WristUse = {
 class ReferenceWristInterfaces {
   static function number(value:Null<Float>):Float {
     if (value == null) throw "Missing documented numeric limit";
-    return cast value;
+    return value;
   }
   public static function digest(bytes:Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();

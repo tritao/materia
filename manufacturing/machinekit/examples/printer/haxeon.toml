@@ -16,6 +16,3 @@ machinekit = { workspace = true }
 motionkit = { workspace = true }
 projectkit = { workspace = true }
 toolpathkit = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

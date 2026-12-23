@@ -218,7 +218,7 @@ class CobotArmChecks {
   static function checkWristConstruction(arm:CobotArm, state:AssemblyState, parts:PosedParts):Void {
     for (i in [0, 3, 4]) {
       if (!(arm.links[i] is CobotWristLink)) throw "Cobot wrist needs structural elbows";
-      var elbow:CobotWristLink = cast arm.links[i];
+      var elbow = cast(arm.links[i], CobotWristLink);
       var local = parts.local(elbow), minimum = Math.POSITIVE_INFINITY;
       var gap = elbow.seat.z - elbow.output.diameter / 2;
       var oldRadius = Math.min(Math.max(12, elbow.input.diameter * 0.23), (gap - 4) * 0.8);
@@ -251,14 +251,14 @@ class CobotArmChecks {
       }
       var inputType = elbow.input.componentType();
       if (inputType == null) throw "Wrist input has no component type";
-      var rebuilt:CobotJoint = cast inputType.create(elbow.input.values());
+      var rebuilt = cast(inputType.create(elbow.input.values()), CobotJoint);
       if (rebuilt.wristRotor != elbow.input.wristRotor
         || rebuilt.wristStator != elbow.input.wristStator || rebuilt.geometryKey()
         != elbow.input.geometryKey()) throw "Wrist interface must survive a saved module recipe";
       println('${arm.reference.designation} elbow ${i + 1}: minimum sampled section $minimum mm^4 (old neck $oldInertia mm^4)');
     }
     if (!(arm.links[5] is CobotToolLink)) throw "Cobot tool flange needs an enclosed output housing";
-    var terminal:CobotToolLink = cast arm.links[5];
+    var terminal:CobotToolLink = arm.links[5];
     checkContact(arm, state, parts, "wristRotor6", "link6");
     checkContact(arm, state, parts, "link6", "toolFlange");
     var local = parts.local(terminal), envelope = terminal.geometry(Envelope);
@@ -283,7 +283,7 @@ class CobotArmChecks {
   static function checkArmConstruction(arm:CobotArm, state:AssemblyState, parts:PosedParts):Void {
     for (i in [1, 2]) {
       if (!(arm.links[i] is CobotArmLink)) throw "Long links need serviceable hollow housings";
-      var link:CobotArmLink = cast arm.links[i];
+      var link = cast(arm.links[i], CobotArmLink);
       var shell = parts.local(link), envelope = link.geometry(Envelope);
       if (!shell.valid() || shell.solidCount() != 1) {
         envelope.close();

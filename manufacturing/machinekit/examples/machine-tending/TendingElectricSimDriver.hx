@@ -54,7 +54,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     var result:Array<{side:String, object:nativekit.sim.SimObject}> = [];
     for (side in payloads.keys()) {
       var payload:{object:nativekit.sim.SimObject,
-        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = cast payloads.get(side);
+        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = payloads.get(side);
       result.push({side: side, object: payload.object});
     }
     return result;
@@ -76,7 +76,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     var contacts = harness.simulation.robotContacts(runtime);
     for (side in payloads.keys()) if (side != releasing) {
       var payload:{object:nativekit.sim.SimObject,
-        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = cast payloads.get(side);
+        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = payloads.get(side);
       if (payload.grip.grippedObjects(contacts).indexOf(payload.object.handle.rawValue) < 0) {
         retentionFault = {
           side: side,
@@ -247,7 +247,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     }
     // A free stock/fixture contact is outside robotContacts; use the immutable session snapshot.
     var monitored:Array<nativekit.sim.SimObject> = [];
-    if (activeStock != null) monitored.push(cast activeStock);
+    if (activeStock != null) monitored.push(activeStock);
     for (payload in payloads) if (monitored.indexOf(payload.object) < 0) monitored.push(payload.object);
     var worldContacts = harness.space.session.contacts();
     for (object in monitored) {

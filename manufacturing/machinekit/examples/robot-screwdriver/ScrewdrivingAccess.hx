@@ -182,7 +182,7 @@ class ScrewdrivingAccess implements ScrewAccess {
     });
     var source = [for (item in cell.components()) if (item.id == job.screw) item.component];
     if (source.length != 1 || !(source[0] is ScrewFastener)) throw "Access lost its identified driven fastener";
-    var screw:ScrewFastener = cast source[0];
+    var screw = cast(source[0], ScrewFastener);
     var current = [for (joint in joints) state.joint(joint)];
     var distances = [0.0], approach = job.approach / metres;
     for (i in 1...Math.ceil(approach / 10) + 1) distances.push(Math.min(i * 10.0, approach));
@@ -197,7 +197,7 @@ class ScrewdrivingAccess implements ScrewAccess {
           dx = socket.x - outlet.x,
           dy = socket.y - outlet.y,
           dz = socket.z - outlet.z;
-        var tool:machinekit.screwdriving.BlowFeedTool = cast cell.tool;
+        var tool = cast(cell.tool, machinekit.screwdriving.BlowFeedTool);
         if (Math.sqrt(dx * dx + dy * dy + dz * dz) + 2 * Math.PI * tool.minimumBendRadius > tool.externalTubeLength)
           return "Blow-feed dress-pack tube length cannot cover the qualified approach and reserved bend";
       }

@@ -350,7 +350,7 @@ class RobotWelderChecks {
     var mission = missions[0];
     if (mission == null || mission.steps.length != 1 || mission.steps[0].kind != "weld"
       || mission.steps[0].weld == null) throw "The single-seam cell should carry a mission that welds one seam";
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast mission.steps[0].weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = mission.steps[0].weld;
     if (weld.frame != cell.weldment().reference)
       throw 'The weld should be placed by the workpiece\'s reference member, got ${weld.frame}';
     if (weld.path.length != 1 || weld.path[0].seam != RobotWelderPreview.WELD_SEAM || weld.path[0].joint
@@ -401,7 +401,7 @@ class RobotWelderChecks {
     var length = 0.0;
     var carrier = WeldMetal.carrierOf(cell, weldment);
     for (step in mission.steps) {
-      var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;
+      var weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
       if (step.kind != "weld" || weld == null) throw "The default mission should only weld";
       if (weld.frame != weldment.reference)
         throw 'A weld should be placed by the reference member ${weldment.reference}, got ${weld.frame}';
@@ -473,7 +473,7 @@ class RobotWelderChecks {
   static function checkPostMission(cell:WeldingCell):Void {
     var metres = 0.001;
     var step = RobotWelderPreview.postStep(cell, metres);
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
     if (weld.path.length != 4) throw 'A post\'s perimeter should be four segments, got ${weld.path.length}';
     var names = new Map<String, Bool>();
     for (index in 0...4) {

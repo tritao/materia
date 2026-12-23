@@ -114,7 +114,8 @@ class MobileWeldStations {
     if (cell.robot.tracking) {
       if (lasers.length != 1) throw "Tracked stations require one CAD laser mount";
       var sensor = lasers[0];
-      var calibration:materia.project.SceneArtifact.SceneArtifactLaser = cast sensor.laser;
+      var calibration:materia.project.SceneArtifact.SceneArtifactLaser = sensor.laser
+        ?? throw new Exception("Missing laser");
       var tcpCamera = transform(AssemblyFrames.compose(AssemblyFrames.inverse(state.worldConnector(contact.occurrence,
         contact.connector)), state.worldConnector(sensor.mount.occurrence, sensor.mount.connector)),
         scene.metresPerUnit);

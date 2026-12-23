@@ -356,7 +356,7 @@ class ZeroErrArmPreview {
             var key = entries[i].id + "/" + entries[j].id;
             var fixedPair = roots.get(entries[i].id) == roots.get(entries[j].id);
             if (fixedPair && fixedVolumes.exists(key)) {
-              var v:Float = cast fixedVolumes.get(key);
+              var v:Float = fixedVolumes.get(key);
               if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
               continue;
             }
@@ -366,7 +366,8 @@ class ZeroErrArmPreview {
             }
             if (placed[i] == null) placed[i] = parts.posed(entries[i].component, poses[i]);
             if (placed[j] == null) placed[j] = parts.posed(entries[j].component, poses[j]);
-            var first:Part = cast placed[i], second:Part = cast placed[j];
+            var first:Part = placed[i] ?? throw new Exception('Missing placed part ${entries[i].id}'),
+              second:Part = placed[j] ?? throw new Exception('Missing placed part ${entries[j].id}');
             // Face-only contact is legal; it need not construct a solid Part.
             var v:Float;
             try {

@@ -71,7 +71,7 @@ class MillProject {
   public static function small():Bytes {
     var frame = smallFrame();
     if (frame.xyAxis == null) throw "Small mill frame requires its XY stage";
-    var xy:MillXYStageLayout = cast frame.xyAxis;
+    var xy:MillXYStageLayout = frame.xyAxis;
     var bytes = new MillMachiningSetup(MillFramePreview.concept(new BenchMill(false, false), frame),
       ["xyStage/x", "xyStage/y", "zAxis/z"],
       "xyStage/table",

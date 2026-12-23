@@ -29,7 +29,7 @@ class HzMotionChecks {
       check(p.valid(), 'Valid drawing solid: $model');
       check(p.solidCount() == 1, 'One connected purchased component: $model');
       if (kind == "mount") {
-        var mount:MotorMount = cast component, s = mount.spec;
+        var mount = cast(component, MotorMount), s = mount.spec;
         var depth = s.pilotDepth == null ? 3.0 : Math.min(3, s.pilotDepth);
         var probe = Part.cylinderSpan(s.pilot / 2 - 0.1, 0.1, depth - 0.1, 0, s.shaftHeight);
         near(overlap(p, probe), 0, 'Pilot passage $model');
@@ -51,7 +51,7 @@ class HzMotionChecks {
           check(rejected, "Unknown supplier mass must not become an engineering estimate");
         } else near(mount.massProperties().mass, s.massKg ?? 0, "Published purchased assembly mass");
       } else if (kind == "support") {
-        var support:ScrewSupportUnit = cast component;
+        var support = cast(component, ScrewSupportUnit);
         // The row's interface is HZMotion's drawing: same bore, shaft height and bolt pattern.
         var drawing = HzMotionCatalog.get(model);
         near(support.boreDiameter, drawing.shaftBore, 'Journal bore $model');
@@ -88,7 +88,7 @@ class HzMotionChecks {
       bore.close();
       var supportType = support.componentType();
       if (supportType == null) throw "Support has no recipe type " + model;
-      var rebuilt:ScrewSupportUnit = cast supportType.create(support.values());
+      var rebuilt = cast(supportType.create(support.values()), ScrewSupportUnit);
       check(rebuilt.designation == support.designation && rebuilt.drawing == "hzmotion",
         "Saved recipe keeps the HZMotion drawing");
       check(ScrewSupportUnit.model(model).designation == support.designation, "Drawing leaves the part number");

@@ -56,7 +56,7 @@ class TendingReleasedStockReturnCheck {
       edges:Array<{from:Array<Float>, to:Array<Float>}>,
       released:Transform3):TendingReturnProof {
     var model = scene.arm.model, kinematic = robotkit.kinematics.RobotKinematics.compile(model);
-    var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
+    var identity:RobotRuntimeIdentity = scene.blueprint.identity ?? throw new Exception("Missing identity");
     var reference = new KinematicState(kinematic), armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];
     for (i in 0...kinematic.dofCount()) {
       var joint = identity.jointIndex(model.joints[kinematic.dofJoint[i]].id);
@@ -181,7 +181,7 @@ class TendingReleasedStockReturnCheck {
     var q = [for (j in scene.armJoints) sim.jointSample(0, j).get_position()], next = q.copy();
     next[0] += 0.01;
     var edges = [{from: q, to: next}], positive = run(scene, sim, stock, [], edges);
-    var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
+    var identity:RobotRuntimeIdentity = scene.blueprint.identity ?? throw new Exception("Missing identity");
     var selected = [for (piece in scene.blueprint.linkCollisionShapes) {
       var pieceId = identity.linkId(piece.link);
       if (pieceId != null && pieceId.startsWith("electric/")) piece;

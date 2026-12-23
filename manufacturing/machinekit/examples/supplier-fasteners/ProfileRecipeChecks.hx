@@ -168,7 +168,7 @@ class ProfileRecipeChecks {
       MachineKitDocuments.define(document, ProfileMember.tslotRecipeType(), configured.values()));
     var partNumber = MachineKitDocuments.partNumber(instance), volume = instance.shape().volume();
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var loadedInstance:cadkit.parametric.InstanceElement = cast loaded.element(instance.id);
+    var loadedInstance = cast(loaded.element(instance.id), cadkit.parametric.InstanceElement);
     check(MachineKitDocuments.partNumber(loadedInstance) == partNumber
       && Math.abs(loadedInstance.shape().volume() - volume) < 0.0001,
       "Detailed T-slot recipe survives document save/reload");

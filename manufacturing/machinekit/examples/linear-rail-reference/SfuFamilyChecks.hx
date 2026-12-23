@@ -23,7 +23,9 @@ class SfuFamilyChecks {
     return materia.project.CanonicalJson.write(lines);
   }
   public static function main():Void {
-    var rows:Array<Dynamic> = [], assembly = new MachineAssembly(), registry = MachineKitComponents.standard();
+    var rows:Array<std.json.JsonValue> = [],
+      assembly = new MachineAssembly(),
+      registry = MachineKitComponents.standard();
     rejects(() -> new SfuNut("SFU2005"), "Require explicit root");
     rejects(() -> new DsgNutHousing("DSG20H"), "Require explicit thread depths");
     rejects(() -> ScrewSupportUnit.model("FK17", "vallder"), "Quarantine FK17 flange discrepancy");
@@ -77,13 +79,13 @@ class SfuFamilyChecks {
         nut,
         new AssemblyFrame(offset, housing.spec.shaftHeight, -s.offset - s.thickness, 0, 0, Math.sqrt(0.5),
         Math.sqrt(0.5)));
-      rows.push({
+      rows.push(materia.project.CanonicalJson.toJsonValue({
         model: model,
         housing: housingModel,
         overlapMm3: overlap,
         assumedRootDiameter: root,
         assumedThreadDepth: 10
-      });
+      }));
       posed.close();
       body.close();
       holder.close();

@@ -66,7 +66,7 @@ class PressBrakePreview {
     var drivers = new Map<String, machinekit.motion.MotorDriver>();
     for (entry in press.components()) if ((entry.component is machinekit.motion.MotorDriver)) {
       for (id in ["depth", "gaugeX", "gaugeR"]) if (entry.id == id + "-driver")
-        drivers.set(prefix + id + "-drive", cast entry.component);
+        drivers.set(prefix + id + "-drive", cast(entry.component, machinekit.motion.MotorDriver));
     }
     var axes = [prefix + "depth", prefix + "X"];
     for (joint in model.joints) if (joint.id == prefix + "R") axes.push(prefix + "R");

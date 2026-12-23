@@ -11,6 +11,3 @@ name = "machinekit-cobot-arm-example"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

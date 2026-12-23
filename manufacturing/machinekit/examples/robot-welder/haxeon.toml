@@ -19,6 +19,3 @@ machinekit-robot-arm-example = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }
 sensorkit-laser = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

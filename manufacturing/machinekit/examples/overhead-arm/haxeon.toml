@@ -14,6 +14,3 @@ machinekit = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 projectkit = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

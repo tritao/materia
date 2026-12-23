@@ -69,7 +69,7 @@ class ToolSetPlanningTests {
           'Independent CAD FK must agree with the fitted $selected calibration');
       }
       if (selected == "gripper") {
-        var design:machinekit.robotics.EndEffectorSet = cast provider.set;
+        var design:machinekit.robotics.EndEffectorSet = provider.set ?? throw new Exception("Missing set");
         var now = std.Int64.ofInt(0), lock = new robotkit.tool.SimulatedChangerLock("gripper", "cabinet-tools");
         var bundle = cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(design, "contact", "gripper", now,
           std.Int64.ofInt(100000000), null, lock);
@@ -80,7 +80,8 @@ class ToolSetPlanningTests {
         lock.attachTool("driver", now);
         bundle.transaction.confirmAttached(now);
         bundle.transaction.confirmLocked(now);
-        var expected:cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle = cast bundle.tools.get("driver");
+        var expected:cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle = bundle.tools.get("driver")
+          ?? throw new Exception("Missing tool driver");
         check(bundle.selection.active() == expected.runtime,
           "The shared changer transaction must select the actual CAD driver's runtime");
       }

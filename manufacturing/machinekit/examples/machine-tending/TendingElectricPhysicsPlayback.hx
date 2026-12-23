@@ -209,7 +209,7 @@ class TendingElectricPhysicsPlayback {
           pose: materia.assembly.AssemblyFrames.record(target)
         }));
         cell.harness.stop();
-        var object:nativekit.sim.SimObject = cast cell.stock.get(0);
+        var object:nativekit.sim.SimObject = cell.stock.get(0) ?? throw new Exception("Missing stock 0");
         object.teleport(TendingElectricSimCell.pose(target));
         cell.checkPlaced("vise", 0, selected.seating);
         events.push(CanonicalJson.toJsonValue({
@@ -246,7 +246,7 @@ class TendingElectricPhysicsPlayback {
       } else if (pickupSide != null) {
         var slot = pickupSide == "a" ? 0 : 1, profile = reviewed("vise-seat/" + pickupSide);
         var setup = materia.assembly.AssemblyFrames.translated(cell.seatingTarget("vise", slot), 0.002, 0, 0.5),
-          object:nativekit.sim.SimObject = cast cell.stock.get(slot);
+          object:nativekit.sim.SimObject = cell.stock.get(slot) ?? throw new Exception('Missing stock $slot');
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         events.push(CanonicalJson.toJsonValue({
@@ -299,7 +299,7 @@ class TendingElectricPhysicsPlayback {
         var setup = materia.assembly.AssemblyFrames.compose(target,
           new AssemblyFrame(0.0, 0.0, searchTravelMm - 0.82, rx, ry, rz,
           Math.sqrt(1 - rx * rx - ry * ry - rz * rz)));
-        var object:nativekit.sim.SimObject = cast cell.stock.get(slot);
+        var object:nativekit.sim.SimObject = cell.stock.get(slot) ?? throw new Exception('Missing stock $slot');
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         var under = materia.assembly.AssemblyFrames.compose(setup,
@@ -363,7 +363,7 @@ class TendingElectricPhysicsPlayback {
             * clearance, load.y + axis.y * clearance, load.z + axis.z * clearance, load.qx, load.qy, load.qz, load.qw),
             new AssemblyFrame(-0.004, -0.0217, -0.8837, 0.00010727455, 0.00072687094, 0.00003848764, 0.99999972933));
         }
-        var object:nativekit.sim.SimObject = cast cell.stock.get(slot);
+        var object:nativekit.sim.SimObject = cell.stock.get(slot) ?? throw new Exception('Missing stock $slot');
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         var under = materia.assembly.AssemblyFrames.compose(setup,
@@ -445,7 +445,8 @@ class TendingElectricPhysicsPlayback {
             case Unclamp:
               cell.clamp(false);
             case Load(tool, _):
-              var selected = side(tool), slot:Int = cast held.get(selected);
+              var selected = side(tool),
+                slot:Int = held.get(selected) ?? throw new Exception('No stock held by $selected');
               route("vise-load", selected, false, slot);
               var loadedProfile = reviewed("vise-load/" + selected);
               if (clearanceFirst
@@ -457,7 +458,7 @@ class TendingElectricPhysicsPlayback {
               part = slot;
               clampingPolicy = loadedProfile.clamping;
             case LeaveVise(tool):
-              route("vise-load", side(tool), true, cast part);
+              route("vise-load", side(tool), true, part ?? throw new Exception("No stock in the vise"));
             case Clamp:
               cell.clamp(true);
               if (part == null || clampingPolicy == null) throw "Missing vise datum confirmation after clamp";
@@ -482,7 +483,8 @@ class TendingElectricPhysicsPlayback {
               part = null;
             case Retreat(tool):
               var selected = side(tool);
-              route("vise-seat", selected, true, cast held.get(selected));
+              route("vise-seat", selected, true,
+                held.get(selected) ?? throw new Exception('No stock held by $selected'));
             case Deliver(slot, tool, _, _):
               var selected = side(tool), station = 'outfeedTray-${plan.rowOf(slot)}-${plan.columnOf(slot)}';
               route(station, selected, false, slot);
@@ -525,7 +527,7 @@ class TendingElectricPhysicsPlayback {
     // Preserve the failure instant: the controlled stop below advances physics.
     var faultFrame = cell.harness.space.session.capture();
     var faultStockStates = [for (slot in cell.stock.keys()) {
-      var state = faultFrame.bodyState(cell.harness.simulation.objectBody(cast cell.stock.get(slot)));
+      var state = faultFrame.bodyState(cell.harness.simulation.objectBody(cell.stock.get(slot)));
       {
         slot: slot, pose: state.pose,
         linearVelocity: [state.linearVelocityX, state.linearVelocityY, state.linearVelocityZ], angularVelocity: [
@@ -608,7 +610,7 @@ class TendingElectricPhysicsPlayback {
           slot: slot, properties: cell.stockMassProperties.get(slot)
         }],
         stockPoses: [for (slot in cell.stock.keys()) {
-          slot: slot, pose: cell.harness.simulation.objectPose(cast cell.stock.get(slot))
+          slot: slot, pose: cell.harness.simulation.objectPose(cell.stock.get(slot))
         }],
         contacts: faultContacts,
         limitations: [

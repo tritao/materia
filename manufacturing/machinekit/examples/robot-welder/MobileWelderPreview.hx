@@ -23,7 +23,7 @@ class MobileWelderPreview {
       for (i in 0...steps.length) {
         var step = steps[i];
         if (step.kind == "weld") {
-          var weld:SceneArtifact.SceneArtifactWeld = cast step.weld;
+          var weld:SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
           steps[i] = {
             kind: step.kind,
             configuration: step.configuration,
@@ -94,7 +94,7 @@ class MobileWelderPreview {
     var shoulder = 0.25, elbow = Math.PI / 2 - 1.4;
     var ready = [0.0, shoulder, elbow, 0.0, Math.PI / 2 - shoulder + elbow, 0.0];
     for (index in 0...6) state.setJoint('robot/arm/j${index + 1}', ready[index]);
-    var arm:RobotArm = cast cell.robot.arm;
+    var arm:RobotArm = cell.robot.arm ?? throw new Exception("Missing arm");
     scene = {
       sheets: scene.sheets,
       lengthUnit: scene.lengthUnit,
@@ -141,7 +141,7 @@ class MobileWelderPreview {
         yaw: MobileWelderCell.ORIGIN.yaw
       }
     };
-    var storage:BatteryStorage = cast BatteryStorage.of(robot.battery);
+    var storage:BatteryStorage = BatteryStorage.of(robot.battery) ?? throw new Exception("Missing battery storage");
     var chargerPose = cell.solvedPoses().get("charger");
     if (chargerPose == null) throw "Mobile welder cell has no solved pose for charger";
     var dock = materia.assembly.AssemblyFrames.compose(chargerPose, cell.charger.dockApproach);
