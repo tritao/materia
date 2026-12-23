@@ -165,7 +165,13 @@ import tests.HeadlessEditorProfile.Target;
         HeadlessEditorProfile.beginActionCensus("cnc-resume");
         HeadlessEditorProfile.click(editor, Target.button(["Resume"]));
         step("cnc-resume", cycle);
-        if (player.held()) throw "CNC did not resume";
+        // The planner restarts the held path from a plan it certifies as the simulation runs; until then the machine stays held.
+        var resuming = 0;
+        while (player.held() && player.failure == null && resuming++ < 200) {
+          editor.simulation.step();
+          step("cnc-resuming", cycle);
+        }
+        if (player.held() || player.failure != null) throw "CNC did not resume: " + player.failure;
         var root = editor.ui.root;
         var speed = root == null ? null : Target.labelled("Speed override", AccessibilityRole.Slider).find(root);
         if (speed == null || !editor.ui.accessibilityAction(speed.id.value,
