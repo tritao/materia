@@ -150,7 +150,7 @@ split-packages = true
 null-safety-downgrade = true
 warnings-as-errors-opt-out = true
 unscoped-source-roots = true
-lint-disable = ["no-untyped"]
+lint-disable = ["no-dynamic", "no-unsafe-cast", "no-untyped"]
 missing-root-package = true
 cross-package-source-roots = true
 redundant-defaults = true
@@ -179,6 +179,16 @@ cross-package-source-roots = [
   "manufacturing/stockkit/tests/core/haxeon.toml",
   "robotics/robotkit/tests/mujoco/haxeon.toml",
   "tools/humanoid/tests/haxeon.toml",
+]
+# These still disable no-dynamic or no-unsafe-cast. An entry covers every denied rule, so it lets no-untyped by as well.
+lint-disable = [
+  "app/haxeon.toml",
+  "app/scripted/haxeon.toml",
+  "app/tests/haxeon.toml",
+  "app/tests/performance/haxeon.toml",
+  "manufacturing/machinekit/examples/foam-cutter/haxeon.toml",
+  "manufacturing/machinekit/examples/reference-arms/haxeon.toml",
+  "manufacturing/machinekit/examples/sheet-router/haxeon.toml",
 ]
 missing-root-package = [
   "aec/archkit/ifc/tests/haxeon.toml",
