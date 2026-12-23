@@ -9,6 +9,7 @@ import cadkit.parametric.DocumentHxdSchema.HxdPart;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.PocketFeature;
+import materia.project.Patterns;
 import std.document.Block;
 import std.document.Field;
 import std.document.StructureEdit;
@@ -490,7 +491,7 @@ class DocumentHxd implements std.Disposable {
 
   /** Generated feature numbers must not leak into a saved pick, even in a nested profile name. */
   public static function requireStableName(name:String):Void {
-    if (!name.contains("hxd-") || std.regex.Regex.compile("(^|[^a-z0-9_-])f[0-9]+:").unwrap().isMatch(name))
+    if (!name.contains("hxd-") || Patterns.compile("(^|[^a-z0-9_-])f[0-9]+:").isMatch(name))
       throw new ParametricError("Assign persistent IDs to the features creating the selected geometry");
   }
 

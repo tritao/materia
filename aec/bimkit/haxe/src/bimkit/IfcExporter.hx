@@ -38,7 +38,10 @@ class IfcExporter {
 
   public static function save(document:Document, path:String, ?timestamp:String):Void {
     if (path == null || path.trim() == "") throw new BimError("IFC export path must not be empty");
-    std.fs.Files.writeText(path, encode(document, timestamp)).unwrap();
+    switch std.fs.Files.writeText(path, encode(document, timestamp)) {
+      case Ok(_):
+      case Err(error): throw new BimError('Could not write IFC file $path: ${error.describe()}');
+    }
   }
 }
 
@@ -113,8 +116,13 @@ private class Ifc4Document {
       ["#" + user, "#" + application, "$", ".ADDED.", "$", "$", "$", creationTimestamp]);
   }
 
+  static function regex(source:String):std.regex.Regex return switch std.regex.Regex.compile(source) {
+    case Ok(compiled): compiled;
+    case Err(error): throw new BimError('Invalid pattern "$source": $error');
+  };
+
   static function timestampToUnix(value:String):String {
-    var pattern = std.regex.Regex.compile("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})$").unwrap();
+    var pattern = regex("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})$");
     var rawMatched = pattern.find(value);
     if (rawMatched == null) throw new BimError("IFC timestamp must use YYYY-MM-DDTHH:MM:SS");
     var matched = rawMatched;
@@ -788,7 +796,7 @@ private class Ifc4Document {
     var meta = property.metadata == null ? null : property.metadata.asObject();
     var sourceType = meta == null ? null : meta.string("sourceType");
     var hasSourceType = sourceType != null
-      && std.regex.Regex.compile("^Ifc[A-Za-z0-9]+$").unwrap().isMatch(sourceType);
+      && regex("^Ifc[A-Za-z0-9]+$").isMatch(sourceType);
     var raw = property.value;
     if ((raw is PersistentReference)) {
       var reference = cast(raw, PersistentReference);
@@ -1169,7 +1177,7 @@ private class Ifc4Document {
   }
 
   static function validIfcGuid(value:String):Bool return value != null
-    && std.regex.Regex.compile("^[0-3][0-9A-Za-z_$]{21}$").unwrap().isMatch(value);
+    && regex("^[0-3][0-9A-Za-z_$]{21}$").isMatch(value);
 
   static function toMeters(value:Float, unit:Null<String>):Float {
     if (unit == null) throw new BimError("IFC length value is missing its unit");

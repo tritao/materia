@@ -177,7 +177,7 @@ class Sheets {
       maxY = Math.max(maxY, site.high.y);
     }
     final routes = v.services == ""
-      ? [] : ServiceLayout.resolve(plan).unwrap().filter(r -> r.a.level == level.id && r.visible(v.services));
+      ? [] : ServiceLayout.segments(plan).filter(r -> r.a.level == level.id && r.visible(v.services));
     for (r in routes) for (p in [r.a, r.b]) {
       minX = Math.min(minX, p.x - 100);
       maxX = Math.max(maxX, p.x + 100);

@@ -14,7 +14,10 @@ import std.schema.Schema;
 
 /** Only literal project metadata is accepted. No file reads, evaluation of user code or generator launch. */
 class ProjectReader {
-  static final schema = Schema.parse(Embed.text("../project.schema.hxd")).unwrap();
+  static final schema = switch Schema.parse(Embed.text("../project.schema.hxd")) {
+    case Ok(parsed): parsed;
+    case Err(error): throw new Exception('Invalid project.schema.hxd: $error');
+  };
 
   public static function parse(path:String, source:String):Result<ProjectModel, String> {
     if (!path.endsWith(".project.hxd")) return Err("Expected .project.hxd: " + path);

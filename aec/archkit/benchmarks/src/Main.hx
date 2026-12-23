@@ -25,21 +25,26 @@ class Main {
     return Math.round(samples[2] * 1000000) / 1000;
   }
 
+  static function accepted(step:String, result:Result<Plan, String>):Plan return switch result {
+    case Ok(plan): plan;
+    case Err(error): throw new Exception('Benchmark $step failed: $error');
+  };
+
   static function run(n:Int):Void {
     final source = grid(n);
     final load = [], cold = [], warm = [], preview = [], reload = [];
     var count = 0;
     for (_ in 0...5) {
       final start = std.time.Clock.unixTime();
-      final plan = Plan.load(source).unwrap();
+      final plan = accepted("load", Plan.load(source));
       final loaded = std.time.Clock.unixTime();
       final area = plan.usableAreaM2();
       final measured = std.time.Clock.unixTime();
       final cached = plan.usableAreaM2();
       final ready = std.time.Clock.unixTime();
-      final next = RoomResize.moveBoundary(plan, "a0", East, 4100).unwrap();
+      final next = accepted("resize", RoomResize.moveBoundary(plan, "a0", East, 4100));
       final end = std.time.Clock.unixTime();
-      final rebuilt = Plan.load(next.binding.document.source).unwrap();
+      final rebuilt = accepted("reload", Plan.load(next.binding.document.source));
       reload.push(std.time.Clock.unixTime() - end);
       if (Preview.svg(next) != Preview.svg(rebuilt) || next.usableAreaM2() != rebuilt.usableAreaM2())
         throw new Exception("Incremental result differs from full resolution");
@@ -60,7 +65,10 @@ class Main {
   static function main():Void {
     final output = std.process.Environment.variable("ARCHKIT_GRID_OUTPUT");
     if (output != null) {
-      std.fs.Files.create(output, std.bytes.Bytes.ofString(grid(20))).unwrap();
+      switch std.fs.Files.create(output, std.bytes.Bytes.ofString(grid(20))) {
+        case Ok(_):
+        case Err(error): throw new Exception('Could not create $output: ${error.describe()}');
+      }
       return;
     }
     println("Grid | Elements | Load ms | Cold area ms | Cached area ms | Divider preview ms | Full reload ms");

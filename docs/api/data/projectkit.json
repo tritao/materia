@@ -5368,6 +5368,73 @@
      "doc": "Which joint feeds one signal of a live display's driver."
     },
     {
+     "name": "FileAccess",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/project/FileAccess.hx",
+     "doc": "File operations whose failure the caller does not handle: each throws, naming the path and the reason.",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(path:Path):Bytes",
+       "static": true
+      },
+      {
+       "name": "readText",
+       "kind": "method",
+       "signature": "(path:Path):String",
+       "static": true
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(path:Path, content:Bytes):Void",
+       "static": true
+      },
+      {
+       "name": "writeText",
+       "kind": "method",
+       "signature": "(path:Path, text:String):Void",
+       "static": true
+      },
+      {
+       "name": "createDirectory",
+       "kind": "method",
+       "signature": "(path:Path):Void",
+       "static": true
+      },
+      {
+       "name": "list",
+       "kind": "method",
+       "signature": "(path:Path):Array<Entry>",
+       "static": true,
+       "doc": "The entries of the directory `path`."
+      },
+      {
+       "name": "canonical",
+       "kind": "method",
+       "signature": "(path:Path):Path",
+       "static": true,
+       "doc": "The absolute path of the existing `path`, with its links resolved."
+      }
+     ]
+    },
+    {
+     "name": "JsonText",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/project/JsonText.hx",
+     "doc": "JSON text whose syntax errors the caller does not handle.",
+     "fields": [
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(text:String, subject:String):JsonValue",
+       "static": true,
+       "doc": "The value `text` holds; throws, naming `subject`, when it is not JSON."
+      }
+     ]
+    },
+    {
      "name": "LaunchPaths",
      "kind": "class",
      "file": "core/projectkit/src/materia/project/LaunchPaths.hx",
@@ -5757,6 +5824,21 @@
        "kind": "method",
        "signature": "(vertices:Bytes, indices:Bytes):MeshMassData",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "Patterns",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/project/Patterns.hx",
+     "doc": "Regular expressions written in the source, where a pattern that does not compile is a bug.",
+     "fields": [
+      {
+       "name": "compile",
+       "kind": "method",
+       "signature": "(pattern:String):Regex",
+       "static": true,
+       "doc": "`pattern` compiled; throws, naming it, when its syntax is wrong."
       }
      ]
     },

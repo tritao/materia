@@ -3,6 +3,7 @@ class ProjectKitTests {
   static function main():Void {
     PresentationTests.run();
     ProjectKitTestSupport.assertions += LaunchPathsTests.run();
+    ProjectKitTestSupport.assertions += CheckedOperationTests.run();
     ProjectKitTestSupport.assertions += DrawingProjectionTests.run();
     ProjectKitTestSupport.assertions += CanonicalJsonTests.run(ProjectKitTestSupport.sceneData());
     ProjectKitTestSupport.assertions += CommandTests.run(ProjectKitTestSupport.sceneData());

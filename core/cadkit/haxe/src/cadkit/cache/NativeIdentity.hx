@@ -1,6 +1,7 @@
 package cadkit.cache;
 
 import cadkit.Shape;
+import materia.project.FileAccess;
 import std.build.CodeIdentity;
 
 /**
@@ -44,7 +45,7 @@ class NativeIdentity {
     if (stamps.length == 0) return off("no OCCT library is loaded");
     std.Comparison.sort(stamps);
     return "cadkit:" + cadkit + "|occt:"
-      + [for (stamp in stamps) std.fs.Files.readText(stamp).unwrap().trim()].join("+")
+      + [for (stamp in stamps) FileAccess.readText(stamp).trim()].join("+")
       + "|naming:"
       + Shape.namingScheme();
   }

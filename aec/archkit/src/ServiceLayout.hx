@@ -93,11 +93,17 @@ class ServiceLayout {
     return Ok(result);
   }
 
+  /** The segments of a plan already accepted by `resolve`, so a failure here is a bug. */
+  internal static function segments(plan:Plan):Array<ServiceSegment> return switch resolve(plan) {
+    case Ok(found): found;
+    case Err(error): throw new Exception('Invalid services in a resolved plan: $error');
+  };
+
   public static function csv(plan:Plan):String {
     final rows =
       ["run,segment,name,system,diameter_mm,level,start,end,start_fixture,end_fixture,x1_mm,y1_mm,z1_mm,x2_mm,y2_mm,z2_mm,length_mm"];
     final text = QuantityExport.field;
-    for (r in resolve(plan).unwrap()) {
+    for (r in segments(plan)) {
       final a = r.a, b = r.b;
       final fields = [
         text(r.id),

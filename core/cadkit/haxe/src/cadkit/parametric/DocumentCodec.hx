@@ -19,6 +19,7 @@ import cadkit.parametric.ReferencePlaneElement;
 import cadkit.parametric.RelationshipId;
 import cadkit.parametric.SolidFeatureRecord.SolidFingerprintRecord;
 import cadkit.parametric.TypedProperty;
+import materia.project.JsonText;
 import std.Int64;
 import std.Result;
 import std.bytes.Bytes;
@@ -314,7 +315,7 @@ class DocumentCodec {
 
   /** The recipes of a document's definitions evaluated through the registry (not subgraphs), so a host can provide them before decoding. */
   public static function definitionRecipes(text:String):Array<String> {
-    var root = Json.parse(text).unwrap().asObject();
+    var root = JsonText.parse(text, "document").asObject();
     if (root == null) throw new ParametricError("document root must be an object");
     var records = requiredList(root, "definitions");
     var recipes:Array<String> = [];

@@ -1,6 +1,7 @@
 package cadkit.parametric.recording;
 
 
+import materia.project.Patterns;
 import std.text.StringBuilder;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -206,7 +207,7 @@ class DocumentBuilder implements std.Disposable {
       != "");
     var base = parts.length == 0 ? "step" : parts.join(".");
     // `f` and a number is the tag of a step with no name.
-    var name = std.regex.Regex.compile("^f[0-9]+$").unwrap().isMatch(base) ? base + "_1" : base, k = 1;
+    var name = Patterns.compile("^f[0-9]+$").isMatch(base) ? base + "_1" : base, k = 1;
     while (document.hasFeatureNamed(name)) name = base + "_" + (++k);
     return name;
   }

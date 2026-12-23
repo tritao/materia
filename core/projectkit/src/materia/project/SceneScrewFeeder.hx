@@ -30,8 +30,8 @@ class SceneScrewFeeders {
       case Ok(decoded): decoded;
       case Err(error): throw new WireFailure(error);
     };
-    var inputField = Json.parse(source).unwrap().field("value");
-    var outputField = Json.parse(JsonWire.encode(result)).unwrap().field("value");
+    var inputField = JsonText.parse(source, "screw feeders").field("value");
+    var outputField = JsonText.parse(JsonWire.encode(result), "encoded screw feeders").field("value");
     var inputs = inputField == null ? null : inputField.asList();
     var outputs = outputField == null ? null : outputField.asList();
     if (inputs == null || outputs == null) throw "Screw feeder wire envelope missing value list";
