@@ -4,6 +4,8 @@ import processkit.moonraker.ConfigInstaller;
 import processkit.moonraker.ConfigReadback;
 import processkit.moonraker.HttpFrames;
 import processkit.moonraker.MoonrakerClient;
+import processkit.moonraker.MoonrakerError;
+import processkit.moonraker.MoonrakerError.MoonrakerErrors;
 import processkit.moonraker.MoonrakerSocket;
 import processkit.moonraker.MoonrakerStatus;
 import processkit.moonraker.Sha1;
@@ -324,7 +326,7 @@ class MoonrakerTests {
     // An upload that starts a print: a file large enough to cross several reads.
     var program = [for (index in 0...6000) 'G1 X${index % 100} Y${index % 90} E0.01'].join("\n");
     var stored = "";
-    client.upload("tab.gcode", program, true, path -> stored = path);
+    client.upload("tab.gcode", program, true, file -> stored = file.printStarted ? file.path : "not started");
     run(() -> stored != "", "upload");
     check(stored == "tab.gcode" && fake.files.get("tab.gcode") == program && fake.state == "printing",
       "the file arrives whole and the print starts");
@@ -410,6 +412,18 @@ class MoonrakerTests {
     run(() -> live().state == "complete", "complete");
     check(ask().state == "complete", "the job completes");
 
+    // The subscription goes with Klippy; the socket asks again when it is back.
+    fake.loseKlippy();
+    run(() -> socket.klippyProblem != null, "Klippy going away");
+    fake.announceKlippy("notify_klippy_ready");
+    run(() -> socket.klippyProblem == null, "subscribing again");
+    var again = socket.updates;
+    fake.extruder = {temperature: 33.0, target: 0.0};
+    fake.advance(0.0);
+    run(() -> socket.updates > again && live().extruder.temperature == 33.0, "the state after Klippy came back");
+
+    refusals(runtime, fake, client, run);
+
     // A printer.cfg installed: uploaded to the config root, the firmware restarted, the running configuration read back.
     var text =
       "[stepper_x]\nrotation_distance: 40\nmicrosteps: 16\nhoming_positive_dir: true\nendstop_pin: !PIN_X_ENDSTOP\n\n[extruder]\nPID_Kp: 22.5\nrotation_distance: 22.93\ngear_ratio: 54:18\n";
@@ -436,6 +450,7 @@ class MoonrakerTests {
     var agreed = install("install");
     check(fake.configFiles.get("printer.cfg") == text && fake.restarts == 1,
       "the file is in the config root and the firmware restarted");
+    check(agreed.failure == null && agreed.written && agreed.backup == null, "there was no file to keep");
     // The gear ratio comes back parsed, as Klipper reports a list ([[54, 18]]): the same numbers are not a difference.
     check(agreed.mismatches.length == 0, 'Klipper runs what was generated: ${agreed.mismatches}');
     check(ConfigReadback.compare(["extruder" => ["gear_ratio" => "54:18"]],
@@ -452,6 +467,31 @@ class MoonrakerTests {
       "with what differs");
     // The restart did not wait for nothing: Klippy answered startup before it was ready.
     check(fake.klippyState == "ready", "Klippy ended ready");
+    check(differs.backup == null, "the same file again is not backed up");
+    // The file that is replaced is kept.
+    fake.configFiles.set("printer.cfg", "[mcu]\nserial: /dev/ttyACM0\n");
+    var replaced = install("install over another config");
+    var backup = replaced.backup;
+    check(backup != null && !backup.endsWith(".cfg")
+      && fake.configFiles.get(backup) == "[mcu]\nserial: /dev/ttyACM0\n" && fake.configFiles.get("printer.cfg") == text,
+      'the replaced file is kept: $backup');
+    // Nothing is replaced when the present file cannot be kept, or while the machine prints or is paused.
+    fake.configFiles.set("printer.cfg", "[present]\n");
+    fake.refusals.set("/server/files/upload", "disk full");
+    var restartsBefore = fake.restarts;
+    var unkept = install("install without a backup");
+    check(unkept.failure != null && unkept.failure.indexOf("disk full") >= 0 && !unkept.written,
+      'no backup, no install: ${unkept.failure}');
+    fake.refusals.clear();
+    for (state in ["printing", "paused"]) {
+      fake.state = state;
+      var blocked = install("install while " + state);
+      check(blocked.failure != null && blocked.failure.indexOf(state) >= 0 && !blocked.written,
+        'refused while $state: ${blocked.failure}');
+    }
+    check(fake.configFiles.get("printer.cfg") == "[present]\n" && fake.restarts == restartsBefore,
+      "and the machine is left as it was");
+    fake.state = "complete";
     // A config Klippy cannot start with.
     fake.klippyState = "ready";
     fake.configFiles.remove("printer.cfg");
@@ -464,20 +504,9 @@ class MoonrakerTests {
       'Klippy refusing the config is reported: ${failed.mismatches}');
     installer = null;
 
-    // An error status is the client's fault; a silent server times out; a closed one ends the socket.
-    var missing = new MoonrakerClient("127.0.0.1", 36291, runtime.events, 0.5);
+    // A server that cannot be reached is the client's fault, and so is one that goes silent; a closed one ends the socket.
     fake.klippyState = "ready";
-    var answered = false;
-    missing.start("nothing.gcode", () -> answered = true);
-    var limit = std.time.Clock.unixTime() + 3.0;
-    while (missing.fault == null && std.time.Clock.unixTime() < limit) {
-      while (runtime.events.poll()) {}
-      fake.poll();
-      missing.poll(std.time.Clock.unixTime());
-      runtime.events.wait(0.001);
-    }
-    check(missing.fault != null && missing.fault.indexOf("404") >= 0 && !answered,
-      "an error status is the client's fault");
+    var limit = 0.0;
     // An install whose upload cannot go out ends with the client's fault; it does not wait for ever.
     var nowhere = new MoonrakerClient("127.0.0.1", 1, runtime.events, 0.3);
     var unsent = new ConfigInstaller(nowhere,
@@ -563,10 +592,74 @@ class MoonrakerTests {
     }
     check(late.fault != null, "a socket to nothing faults");
     late.close();
-    missing.close();
     client.close();
     socket.close();
     fake.stop();
     runtime.dispose();
+  }
+
+  /** A request that is refused, slow or stuck fails alone: the client goes on, and a cancel waits for nothing. */
+  static function refusals(runtime:Runtime, fake:FakeMoonrakerServer, client:MoonrakerClient,
+      run:(Void -> Bool, String) -> Void):Void {
+    var why = "";
+    var answered = false;
+    function failed(error:MoonrakerError):Void why = MoonrakerErrors.format(error);
+    client.start("nothing.gcode", () -> answered = true, failed);
+    run(() -> why != "", "a file that is not there");
+    check(why.indexOf("file not found") >= 0 && why.indexOf("404") >= 0 && !answered,
+      'the refusal gives the machine\'s reason: $why');
+    fake.refusals.set("/printer/print/pause", "Macro PAUSE failed");
+    why = "";
+    client.pause(() -> answered = true, failed);
+    run(() -> why != "", "a refused pause");
+    check(why.indexOf("Macro PAUSE failed") >= 0 && !answered, 'a refused pause says why: $why');
+    client.pause(() -> answered = true);
+    run(() -> client.idle(), "a refusal that nobody listens to");
+    check(client.lastFailure != null && client.fault == null, "is kept, and does not end the client");
+    fake.refusals.clear();
+
+    // An upload and a pause that hang: the cancel goes out and is answered beside them.
+    fake.unanswered.set("/server/files/upload", true);
+    fake.unanswered.set("/printer/print/pause", true);
+    var uploaded = false, cancelled = false, asked = false;
+    var upload = client.upload("slow.gcode", "G28\n", false, _ -> uploaded = true, failed);
+    client.actionTimeout = 1.0;
+    why = "";
+    client.pause(() -> answered = true, failed);
+    client.cancel(() -> cancelled = true, failed);
+    client.serverInfo(_ -> asked = true);
+    run(() -> cancelled && asked, "a cancel beside a stuck upload and a stuck pause");
+    check(!uploaded && !answered && why == "", "neither of which has ended");
+    // The pause gives up after its own time, longer than a question's; the upload has longer still.
+    run(() -> why != "", "a pause that is never answered");
+    check(why.indexOf("timed out") >= 0 && client.fault == null, 'fails alone: $why');
+    check(upload.timeout > 60.0 && MoonrakerClient.transferTimeout(50000000) > 600.0,
+      "an upload's time grows with its size");
+    check(client.abort(upload) && !client.abort(upload) && client.idle(), "an upload can be dropped, once");
+    fake.unanswered.clear();
+    client.actionTimeout = 120.0;
+    why = "";
+    client.upload("next.gcode", "G28\n", false, _ -> uploaded = true, failed);
+    run(() -> uploaded, "the next upload");
+    check(why == "" && fake.files.exists("next.gcode"), "goes through");
+
+    // A server whose Klippy is down refuses the subscription, and is subscribed to when Klippy is ready.
+    fake.subscriptionRefusal = "Klippy Host not connected";
+    var early = new MoonrakerSocket("127.0.0.1", 36291, runtime.events, 0.5);
+    early.subscribe();
+    function watch(until:Void->Bool, what:String):Void {
+      run(() -> {
+        early.poll(std.time.Clock.unixTime());
+        return until();
+      }, what);
+      check(early.fault == null, '$what: ${early.fault}');
+    }
+    watch(() -> early.answered(), "a refused subscription");
+    var problem = early.klippyProblem;
+    check(early.status == null && problem != null && problem.indexOf("not connected") >= 0, 'it says why: $problem');
+    fake.subscriptionRefusal = null;
+    fake.announceKlippy("notify_klippy_ready");
+    watch(() -> early.status != null && early.klippyProblem == null, "Klippy ready behind an open socket");
+    early.close();
   }
 }

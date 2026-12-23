@@ -46,7 +46,6 @@ import std.json.Json;
 import std.json.JsonValue;
 import std.json.JsonObject;
 import std.json.JsonField;
-import materia.sheet.SheetInventory;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Command.CommandContext;
@@ -1296,12 +1295,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var sensorProperties:Null<Array<haxeon.ui.properties.PropertyDescriptor>> = null;
   @:unobservable var sensorInspectorSensor:Dynamic = null;
   @:unobservable var sensorInspectorModel:Dynamic = null;
-  /** Companion sheet-manufacturing record for projects that include one. */
-  @:allow(app.editor.SheetWorkflowPanel) var sheetInventory:Null<SheetInventory> = null;
-  @:allow(app.editor.SheetWorkflowPanel) var sheetInventoryPath:Null<String> = null;
-  @:allow(app.editor.SheetWorkflowPanel) var sheetPlanSelection:String = "";
-  var sheetPieceSelection:String = "";
-  var sheetOperationsExpanded:Bool = false;
+  var printerRevision:Int = 0;
+  @:unobservable var reportedPrinterConfirmation:Null<app.PrinterLink.PrinterConfirmation> = null;
   var projectUiExtension:Null<ProjectUiExtension> = null;
   var projectUiReference:Null<String> = null;
   var projectUiError:Null<String> = null;
@@ -1998,12 +1993,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     printerLink.poll(std.time.Clock.unixTime());
     var printerSummary = printerLink.summary();
+    var printerConfirm = printerLink.confirmation;
+    var printerChanged = printerSummary != reportedPrinterSummary || printerConfirm != reportedPrinterConfirmation;
     if (printerSummary != reportedPrinterSummary) {
       reportedPrinterSummary = printerSummary;
-      if (printerLink.connected() || printerLink.error != null) {
-        log(printerSummary);
-        invalidateView();
-      }
+      if (printerLink.active() || printerLink.error != null) log(printerSummary);
+    }
+    if (printerConfirm != reportedPrinterConfirmation) reportedPrinterConfirmation = printerConfirm;
+    if (printerChanged) {
+      printerRevision++;
+      invalidateView();
     }
     var activeMission = processkit.session.MissionSessionProvider.player(simulation);
     var missionFailure = activeMission == null ? null : activeMission.failure;
@@ -2965,10 +2964,18 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         workspace.open("cnc", "inspector");
         workspace.activate("cnc");
         invalidateView();
-      })), DockPanelContent.observing("cnc",
-        context -> cncPanel.build(simulation,
+      })), DockPanelContent.observing("cnc", context -> {
+      var _ = printerRevision;
+      var hasPrinter = printerLink.active() || printerLink.error != null || printerLink.errorMessage() != null;
+      return cncPanel.build(simulation,
         appearance.theme.tokens,
-        printerLink.connected() || printerLink.error != null ? printerLink.summary() : null))];
+        hasPrinter ? printerLink.summary() : null,
+        hasPrinter ? printerLink : null,
+        () -> {
+          printerRevision++;
+          invalidateView();
+        });
+    })];
   }
 
 
@@ -3892,6 +3899,29 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function makeDocumentDialog():Null<View> {
+    var _ = printerRevision;
+    var asked = printerLink.confirmation;
+    if (asked != null && !documents.needsConfirmation() && !documents.needsTrustConfirmation()
+      && documents.error == null) {
+      var close = () -> {
+        printerLink.dismissConfirmation();
+        reportedPrinterConfirmation = null;
+        printerRevision++;
+        invalidateView();
+      };
+      var body = new LayoutStyle();
+      body.width = LayoutAxis.grow();
+      body.childGap = 12.0;
+      body.padding = new Insets(16, 16, 16, 16);
+      return new Dialog(asked.title, new Column([new Keyed("message", new Text(asked.detail)),
+        new Keyed("buttons", new Row([new Keyed("dismiss", new Button("Go back", null, close)),
+        new Keyed("confirm", new Button(asked.confirmLabel, null, () -> {
+          printerLink.confirm();
+          reportedPrinterConfirmation = printerLink.confirmation;
+          printerRevision++;
+          invalidateView();
+        }, null, ButtonVariant.Primary))]))], body), close, 520.0, dismissOnOutside: false);
+    }
     if (!documents.needsConfirmation() && !documents.needsTrustConfirmation() && documents.error == null) return null;
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();

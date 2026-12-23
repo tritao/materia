@@ -100,6 +100,7 @@ class AppTests {
       {name: "PendantStepLinkTests", run: PendantStepLinkTests.run},
       {name: "PresentationRuntimeTests", run: PresentationRuntimeTests.runSuite},
       {name: "ProgramErrorMessageTests", run: ProgramErrorMessageTests.main},
+      {name: "SheetPanelsTests", run: () -> checkExit("SheetPanelsTests", SheetPanelsTests.main)},
       {name: "ProjectVariantsTests", run: () -> checkExit("ProjectVariantsTests", ProjectVariantsTests.main)},
       {
         name: "SupplierHardwareEditorTests",

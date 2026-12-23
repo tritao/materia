@@ -23,6 +23,7 @@ class SheetCuttingTests {
     invalidPlansAndStaleness();
     requirementRevisionOwnership();
     inventoryAtomicityAndRemnantReuse();
+    undoAndCutReversal();
     println('Sheet cutting tests passed ($assertions assertions)');
   }
 
@@ -312,6 +313,52 @@ class SheetCuttingTests {
     expectThrow(() -> invalid.execute("plan-one", "sheet-invalid", "exec-invalid", true), "failed validation");
     check(SheetProjectCodec.encode(invalid.record) == before,
       "failed validation leaves the complete inventory record unchanged");
+  }
+
+  static function undoAndCutReversal():Void {
+    var path = "/tmp/materia-sheet-undo-" + std.process.Environment.id() + ".json";
+    var inventory = new SheetInventory(fixture(), path);
+    var kerf = inventory.plan("plan-one").kerf;
+    function saved():SheetInventory return SheetInventory.open(path);
+    try {
+      check(inventory.undoLabel() == null && inventory.redoLabel() == null, "a new inventory has nothing to undo");
+      inventory.editPlan("plan-one", plan -> plan.kerf = kerf + 0.01, "slider:kerf");
+      inventory.editPlan("plan-one", plan -> plan.kerf = kerf + 0.02, "slider:kerf");
+      inventory.undo();
+      near(saved().plan("plan-one").kerf, kerf, "one undo takes back a whole drag and saves it");
+      check(inventory.undoLabel() == null, "a drag is one undo step");
+      inventory.redo();
+      near(saved().plan("plan-one").kerf, kerf + 0.02, "redo restores and saves the last value of the drag");
+      inventory.editPlan("plan-one", plan -> plan.kerf = kerf + 0.03, "slider:kerf");
+      inventory.undo();
+      near(inventory.plan("plan-one").kerf, kerf + 0.02, "a drag after redo is a step of its own");
+      inventory.undo();
+      inventory.registerSheet("sheet-a", "small-sheet");
+      check(inventory.redoLabel() == null, "a new change drops the redo steps");
+
+      expectThrow(() -> inventory.revertLastExecution(), "No cut");
+      inventory.allocate("sheet-a", "plan-one");
+      var allocated = SheetProjectCodec.encode(inventory.record);
+      var cut = inventory.execute("plan-one", "sheet-a", "cut-1", true);
+      inventory.undo();
+      check(SheetProjectCodec.encode(inventory.record) == allocated, "undo takes back a recorded cut");
+      inventory.redo();
+
+      // Reverting works from the file alone, after the undo steps are gone.
+      var reopened = saved();
+      reopened.allocate(cut.remnantPieceIds[0], "plan-two");
+      expectThrow(() -> reopened.revertLastExecution(), "already allocated");
+      reopened.cancelAllocation(cut.remnantPieceIds[0], "plan-two");
+      check(reopened.revertLastExecution().id == "cut-1", "the newest cut is reverted");
+      check(SheetProjectCodec.encode(saved().record) == allocated,
+        "reverting restores the allocated sheet and removes the cut and its remnants");
+      _ = reopened.execute("plan-one", "sheet-a", "cut-2", true);
+      check(reopened.piece("sheet-a").state == "consumed", "a reverted sheet can be cut again");
+    } catch (error:Exception) {
+      if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
+      throw error;
+    }
+    std.fs.Files.delete(path).unwrap();
   }
 
   static function validateFirst(record:SheetProjectRecord):SheetPlanValidation return SheetPlanValidator.validate(record.plans[0],

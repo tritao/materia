@@ -113,6 +113,19 @@ import materia.project.SceneArtifact;
     check(!invalid.loading && invalid.error != null
       && invalid.error.indexOf("Linked project occurrence is missing") >= 0 && editor.session.document == original,
       "A missing linked target preserves the installed machine");
+    var attempts = invalid.attempt;
+    var failedUi =
+      editor.ui.submit(new ContextView(context -> editor.viewportWithControls(context, new Text("Scene"), 800)),
+      frame);
+    check(UiQuery.find(failedUi, "Try again") != null, "a failed load offers another attempt");
+    check(UiQuery.find(failedUi, "Choose configuration…") == null,
+      "an installed configuration leaves no placeholder to choose");
+    editor.projectVariants.retry();
+    check(editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null
+      && editor.projectVariants.snapshot().attempt == attempts + 1,
+      "trying again repeats the failed load and mounts a new list");
+    editor.projectVariants.cancel();
+    check(editor.projectVariants.snapshot().selected == "small", "a cancelled load keeps the installed variant");
     links[0].target = "machine";
     editor.session.openGeneratedProject(small, source);
     editor.documentChanged();

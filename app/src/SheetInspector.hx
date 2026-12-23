@@ -25,16 +25,18 @@ class SheetInspector {
       editor.reportSheetStatus("PDF export requires the desktop file chooser");
       return;
     }
-    final plan = editor.plan;
     final id = all ? null : editor.sheets.active;
     if (editor.draft != editor.accepted) {
       editor.reportSheetStatus("Apply or revert the HXD draft before exporting");
       return;
     }
+    // The file must show what the form shows.
+    if (!editor.sheets.settle(editor)) return;
+    final plan = editor.plan;
     files.chooseExport("Export PDF", all ? "Drawing set.pdf" : "Sheet.pdf", (path, error) -> {
       if (error != null) editor.reportSheetStatus(error);
       else if (path != null) {
-        if (editor.plan != plan) {
+        if (editor.plan != plan || editor.sheets.edited(plan)) {
           editor.reportSheetStatus("The drawing changed. Start export again.");
           return;
         }
@@ -66,24 +68,34 @@ class SheetInspector {
     stack.childGap = 9;
     final bar = new LayoutStyle();
     bar.childGap = 6;
+    final edited = settings.edited(plan);
+    final submit = (_:String) -> {
+      _ = settings.settle(editor);
+    };
     final wide = field(260);
     final half = field(125);
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
     rows.push(new Keyed("heading", new Text("Drawing sheet")));
     rows.push(new Keyed("title",
-      new TextField(settings.title, s -> settings.title = s, wide, "Sheet title", placeholder: "Title")));
+      new TextField(settings.title, s -> settings.title = s, wide, "Sheet title", placeholder: "Title",
+      onSubmit: submit)));
     row("paper", [
       new Keyed("number",
-        new TextField(settings.number, s -> settings.number = s, half, "Sheet number", placeholder: "Number")),
+        new TextField(settings.number, s -> settings.number = s, half, "Sheet number", placeholder: "Number",
+        onSubmit: submit)),
       new Keyed("size",
         new Select<String>([for (p in ["A0", "A1", "A2", "A3", "A4"]) new SelectOption<String>(p, p, p)],
         settings.paper, s -> settings.paper = s, half, accessibilityLabel: "Paper size"))
     ]);
-    row("orientation", [
-      new Keyed("turn",
-        new Button(settings.portrait ? "Portrait" : "Landscape", null, () -> settings.portrait = !settings.portrait)),
-      new Keyed("apply", new Button("Apply", null, () -> settings.apply(editor)))
-    ]);
+    row("orientation", [new Keyed("turn",
+      new Button(settings.portrait ? "Portrait" : "Landscape", null, () -> settings.portrait = !settings.portrait)),
+      new Keyed("apply", new Button("Apply", null, () -> {
+        _ = settings.settle(editor);
+      }, enabled: edited)),
+        new Keyed("revert", new Button("Revert", null, () -> settings.revert(editor), enabled: edited))]);
+    if (edited) rows.push(new Keyed("pending",
+      new Text("Not applied yet. Switching sheets or exporting a PDF applies these changes.", null, null,
+      TextStyleOverride.paragraph(TextWrap.Word))));
     row("manage", [
       new Keyed("duplicate", new Button("Duplicate", null, () -> settings.add(editor, true))),
       new Keyed("delete",

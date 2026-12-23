@@ -1093,12 +1093,150 @@ class PrinterProjectTests {
     if (second == null) throw "the second install did not finish";
     check(second.length == 1 && second[0].indexOf("rotation_distance") >= 0,
       'a value Klipper changed is reported ($second)');
-    check(link.summary().indexOf("differs") >= 0, "and the link says so");
+    var said = link.errorMessage();
+    check(said != null && said.indexOf("differs") >= 0, "and the link says so");
+    check(link.summary().indexOf("hotend") >= 0, "beside the state of the machine");
     link.disconnect();
     fake.stop();
     runtime.dispose();
     println('printer link: ${seen.length} updates mirrored, the model exactly at the nozzle, ${Math.round(ahead * 10) / 10} units behind the queue end; config install checked');
     session.dispose();
+  }
+
+  /**
+   * The editor's link when things go wrong, against a fake Moonraker: a refused pause, a stuck upload, a failed print, a
+   * config install while printing, a dropped connection, and an address where nothing answers.
+   */
+  public static function checkPrinterLink():Void {
+    var runtime = Runtime.start();
+    var fake = FakeMoonrakerServer.start(runtime, 36293);
+    var link = new PrinterLink(runtime.events);
+    var events:Array<String> = [];
+    link.onEvent = (text, failed) -> events.push((failed ? "! " : "") + text);
+    function pump(until:Void->Bool, what:String, seconds:Float = 5.0):Void {
+      var limit = std.time.Clock.unixTime() + seconds;
+      while (!until() && std.time.Clock.unixTime() < limit) {
+        while (runtime.events.poll()) {}
+        fake.poll();
+        link.poll(std.time.Clock.unixTime());
+        runtime.events.wait(0.001);
+      }
+      check(until(), '$what timed out: ${link.summary()}');
+    }
+    function last():String return events.length == 0 ? "" : events[events.length - 1];
+    link.connect("127.0.0.1:36293");
+    pump(() -> link.status != null, "connecting");
+
+    // Nothing that waits for the user runs by itself, and it runs once.
+    var ran = 0;
+    link.ask("Print?", "Heats", "Print", () -> ran++);
+    check(ran == 0 && link.confirmation != null, "an action waits for the user");
+    link.confirm();
+    link.confirm();
+    check(ran == 1 && link.confirmation == null, "and runs once when the user agrees");
+    link.ask("Print?", "Heats", "Print", () -> ran++);
+    link.dismissConfirmation();
+    link.confirm();
+    check(ran == 1, "or not at all");
+
+    // Uploading alone does not print.
+    link.send("part.gcode", "G28\n", false);
+    pump(() -> last() == "Sent part.gcode", "an upload");
+    check(fake.state == "standby" && link.actionNote == "Sent part.gcode" && link.summary().indexOf("hotend") >= 0,
+      "the file is there, nothing prints, and the state still shows");
+    link.send("part.gcode", "G28\n", true);
+    pump(() -> last() == "Printing part.gcode" && link.printing(), "an upload that prints");
+
+    // A refused pause is told with its reason; the link stays up and the next order works.
+    fake.refusals.set("/printer/print/pause", "Macro PAUSE failed");
+    link.pause();
+    pump(() -> last().indexOf("Pause was refused") >= 0, "a refused pause");
+    var error = link.errorMessage();
+    check(error != null && error.indexOf("Macro PAUSE failed") >= 0 && link.connected() && link.error == null,
+      'the reason is shown and the link stays up: $error');
+    check(link.dismissable(), "the failure can be dismissed");
+    link.clearError();
+    check(!link.isError() && !link.dismissable(), "and is gone");
+    fake.refusals.clear();
+    link.pause();
+    pump(() -> last() == "Print paused", "a pause");
+
+    // A paused print blocks an install at once.
+    var refused = false;
+    pump(() -> link.status?.state == "paused", "the paused state");
+    try link.installConfig("printer.cfg", "[mcu]\n", KlipperConfig.parse("[mcu]\n")) catch (_:Exception) refused = true;
+    check(refused && fake.restarts == 0, "no config install while a print is paused");
+
+    // A cancel passes an upload that hangs.
+    fake.unanswered.set("/server/files/upload", true);
+    link.send("next.gcode", "G28\n", false);
+    link.cancel();
+    pump(() -> last() == "Print cancelled" && fake.state == "cancelled", "a cancel beside a stuck upload");
+    check(link.sendProgress() != null, "the upload goes on");
+    fake.unanswered.clear();
+
+    // The connection drops: the link says so, stays active, and comes back by itself, also for the live state.
+    fake.drop();
+    pump(() -> !link.connected(), "a dropped connection");
+    check(link.active() && link.isError() && link.summary().indexOf("reconnecting") >= 0,
+      'the link is lost, not ended: ${link.summary()}');
+    link.pause();
+    pump(() -> last().indexOf("Reconnected") >= 0 || events.indexOf("Reconnected to 127.0.0.1:36293") >= 0,
+      "reconnecting");
+    check(link.connected() && link.error == null, "it is up again");
+    pump(() -> events.indexOf("Print paused") != events.lastIndexOf("Print paused"), "a pause sent while it was down");
+    fake.bed = {temperature: 44.0, target: 0.0};
+    fake.advance(0.0);
+    pump(() -> link.summary().indexOf("bed 44/0") >= 0, "the live state after reconnecting");
+    link.disconnect();
+    link.connect("127.0.0.1:36293");
+    pump(() -> link.status != null, "connecting anew");
+
+    // After an install the live state goes on, though the restart took the subscription with it.
+    var text = "[stepper_x]\nrotation_distance: 40\n";
+    link.installConfig("printer.cfg", text, KlipperConfig.parse(text));
+    pump(() -> link.configMismatches != null, "an install");
+    check(last().indexOf("Klipper runs the config") >= 0 && link.summary().indexOf("Klipper runs") < 0,
+      "the result is told, and the summary keeps to the machine");
+    fake.bed = {temperature: 51.0, target: 0.0};
+    pump(() -> {
+      fake.advance(0.0);
+      return link.summary().indexOf("bed 51/0") >= 0;
+    }, "the temperature after an install");
+
+    // A failed print says why, and so does a Klipper that has shut down.
+    fake.state = "error";
+    fake.message = "Move out of range";
+    fake.advance(0.0);
+    pump(() -> link.isError(), "a failed print");
+    var failure = link.errorMessage();
+    check(failure != null && failure.indexOf("Move out of range") >= 0
+      && link.summary().indexOf("Move out of range") >= 0, 'the printer\'s own reason: $failure');
+    fake.klippyState = "shutdown";
+    fake.stateMessage = "MCU shutdown\nTimer too close";
+    fake.advance(0.0);
+    pump(() -> link.summary().indexOf("MCU shutdown Timer too close") >= 0, "a shutdown");
+    check(!link.printing(), "a printer that has shut down is not printing");
+
+    // Where nothing answers, the link ends with an error that can be dismissed, and can be tried again.
+    link.disconnect();
+    check(link.configMismatches == null && !link.isError() && !link.active(), "disconnecting clears what was said");
+    link.connect("127.0.0.1:1");
+    pump(() -> link.error != null, "an address where nothing answers", 8.0);
+    check(!link.active() && link.isError() && link.dismissable(), "it ends with an error");
+    link.clearError();
+    check(!link.isError() && link.endpoint == "127.0.0.1:1", "which can be dismissed");
+    link.reconnect();
+    check(link.active(), "and the printer can be tried again");
+    link.disconnect();
+
+    check(app.editor.PrinterCommands
+      .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n")
+      == "hotend up to 210 C, bed up to 65.5 C",
+      app.editor.PrinterCommands.heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n"));
+    fake.stop();
+    runtime.dispose();
+    println("printer link: refusals, stuck uploads, reconnecting, installs and failures checked");
   }
 
   /** The filament a printer program feeds, millimetres: the sum of its extrusion words (relative extrusion). */

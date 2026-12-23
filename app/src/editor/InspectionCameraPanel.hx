@@ -24,6 +24,7 @@ import haxeon.ui.widgets.text.Text;
   var zoom = 1.0;
   var simulationRevision = -1;
   var simulationActive = false;
+  var shownPreview:Null<app.ProjectKinematicPreview> = null;
   public function new() {}
   public function showDocked():Void setOverlay(false);
   function setOverlay(value:Bool):Void {
@@ -38,6 +39,7 @@ import haxeon.ui.widgets.text.Text;
   public function dispose():Void {
     if (viewport != null) viewport.dispose();
     viewport = null;
+    shownPreview = null;
     simulationRevision = -1;
   }
   /** Synchronize the live renderer before checking retained UI dependencies. Builds only describe controls. */
@@ -69,11 +71,14 @@ import haxeon.ui.widgets.text.Text;
     viewport.solvePresentationJoints = app.session.presentationJointPoses;
     viewport.presentationGeometryFingerprint = app.session.presentationGeometryFingerprint;
     var frame = app.currentFramePresentation();
-    var active = app.simulation.isActive(), revision = frame == null ? 0 : frame.revision;
-    if (simulationRevision != revision || simulationActive != active) {
+    // A geometry preview poses the parts as a simulation does, here as in the main viewport.
+    var preview = app.kinematicPreview;
+    var active = app.simulation.isActive() || preview != null, revision = frame == null ? 0 : frame.revision;
+    if (simulationRevision != revision || simulationActive != active || shownPreview != preview) {
       viewport.setSimulationState(active, frame == null ? [] : frame.environment, revision);
       simulationRevision = revision;
       simulationActive = active;
+      shownPreview = preview;
     }
     viewport.setSampleCount(app.antialiasing);
     viewport.setLightingPreset(app.lightingPreset);
@@ -81,7 +86,7 @@ import haxeon.ui.widgets.text.Text;
   public function requestPaintPatch():Bool {
     return viewport == null || viewport.updateRetainedPaint();
   }
-  /** View choice while the simulation is active. */
+  /** View choice while a simulation or geometry preview is active. */
   static function liveViews(viewport:EditorPerspectiveViewport, changed:Void->Void):View {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
@@ -105,7 +110,8 @@ import haxeon.ui.widgets.text.Text;
       viewport.resetPresentation();
       changed();
     })));
-    rows.push(new Keyed("locked", new Text("Stop the simulation to explode the assembly or step through procedures.")));
+    rows.push(new Keyed("locked",
+      new Text("Stop the simulation or preview to explode the assembly or step through procedures.")));
     return new Column(rows, style);
   }
   public function build(app:ReferenceEditorApp, inOverlay:Bool = false):View {
@@ -130,7 +136,8 @@ import haxeon.ui.widgets.text.Text;
     var currentViewport = viewport;
     if (currentViewport == null) return new Text("Inspection camera is not ready.");
     final activeViewport = currentViewport;
-    // The shared controls lock while a simulation is active, as explode and procedures move parts; a view only looks.
+    // The shared controls lock while a simulation or preview is active, as explode and procedures move parts; a view
+    // only looks.
     rows.push(new Keyed("views",
       activeViewport.presentationControlsEnabled() ? PresentationControls.build(activeViewport,
       () -> app.invalidateView()) : liveViews(activeViewport, () -> app.invalidateView())));

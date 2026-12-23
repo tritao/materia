@@ -1,5 +1,7 @@
 package app.editor;
 
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.UiEvent.UiEventPhase;
 
 import haxeon.ui.core.BuildContext;
@@ -35,7 +37,10 @@ class MachineControlSlider implements View {
       enabled:Bool = true,
       ?hold:UiEvent->Void,
       ?release:Void->Void) {
-    slider = new Slider(label, value, minimum, maximum, step, change, enabled:);
+    // The panel's width, whatever the dock's: the shared slider is otherwise wider than a narrow one.
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    slider = new Slider(label, value, minimum, maximum, step, change, style, enabled);
     this.enabled = enabled;
     this.begin = begin;
     this.finish = finish;

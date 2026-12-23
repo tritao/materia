@@ -74,6 +74,14 @@ class FakeMoonrakerServer {
   public final scripts:Array<String> = [];
   public var restarts(default, null) = 0;
   public var fragmentedSocketMessages = false;
+  /** Requests to these paths are refused with status 400 and this message. */
+  public final refusals = new Map<String, String>();
+  /** Requests to these paths are received and never answered. */
+  public final unanswered = new Map<String, Bool>();
+  /** Why `printer.objects.subscribe` is refused; null when it is not. */
+  public var subscriptionRefusal:Null<String> = null;
+  /** The paths of the requests received, in order. */
+  public final received:Array<String> = [];
   public var pongs(default, null) = 0;
   var settings:JsonValue = Object(JsonObject.of([]));
   var startupLeft = 0;
@@ -207,6 +215,10 @@ class FakeMoonrakerServer {
       new JsonField("filename", Text(filename)),
       new JsonField("message", Text(message))
     ]);
+    put("webhooks", [
+      new JsonField("state", Text(klippyState)),
+      new JsonField("state_message", Text(stateMessage))
+    ]);
     put("virtual_sdcard", [new JsonField("progress", Number(progress()))]);
     put("configfile", [
       new JsonField("settings", settings),
@@ -250,6 +262,18 @@ class FakeMoonrakerServer {
     wire.add(WebSocketFrames.encode(WebSocketMessage.PING, Bytes.ofString("alive")));
     wire.add(WebSocketFrames.encode(0, payload.sub(3, payload.length - 3)));
     TransportInterop.send(link.transport, wire.getBytes());
+  }
+
+  /** Tells every open socket something about Klippy (`notify_klippy_ready` and the like). */
+  public function announceKlippy(method:String):Void {
+    for (link in links) if (!link.dropped && link.socket != null) sendSocket(link,
+      object([new JsonField("jsonrpc", Text("2.0")), new JsonField("method", Text(method))]));
+  }
+
+  /** Klippy goes away: Moonraker forgets what was subscribed to and says so. */
+  public function loseKlippy():Void {
+    for (link in links) link.subscription = null;
+    announceKlippy("notify_klippy_disconnected");
   }
 
   /** Tells each subscriber the fields that changed since it was last told. */
@@ -343,7 +367,15 @@ class FakeMoonrakerServer {
     var idValue = id == null ? Null : id;
     var method = call.string("method");
     var params = call.object("params");
-    if (method == "printer.objects.subscribe") {
+    var refusal = subscriptionRefusal;
+    if (method == "printer.objects.subscribe" && refusal != null) sendSocket(link,
+      object([
+        new JsonField("jsonrpc", Text("2.0")),
+        new JsonField("error",
+          object([new JsonField("code", Integer(Int64.ofInt(503))), new JsonField("message", Text(refusal))])),
+        new JsonField("id", idValue)
+      ]));
+    else if (method == "printer.objects.subscribe") {
       var asked = new Map<String, Array<String>>();
       var wanted = params == null ? null : params.object("objects");
       if (wanted != null) for (entry in wanted) {
@@ -390,6 +422,21 @@ class FakeMoonrakerServer {
       var equals = pair.indexOf("=");
       query.set(equals < 0 ? pair : pair.substr(0, equals), equals < 0 ? "" : percentDecode(pair.substr(equals + 1)));
     }
+    received.push(path);
+    if (unanswered.exists(path)) return;
+    var refusal = refusals.get(path);
+    if (refusal != null) {
+      sendHttp(link,
+        400,
+        "Bad Request",
+        object([
+          new JsonField("error", object([
+            new JsonField("code", Integer(Int64.ofInt(400))),
+            new JsonField("message", Text(refusal))
+          ]))
+        ]));
+      return;
+    }
     switch [request.method, path] {
       case ["GET", "/websocket"]:
         upgrade(link, request);
@@ -398,6 +445,7 @@ class FakeMoonrakerServer {
         if (startupLeft > 0) {
           startupLeft--;
           answer = "startup";
+          if (startupLeft == 0) announceKlippy("notify_klippy_ready");
         } else if (klippyState == "startup") klippyState = answer = "ready";
         sendHttp(link,
           200,
@@ -497,6 +545,7 @@ class FakeMoonrakerServer {
   /** Klipper's restart: the config root's `printer.cfg` is read, and Klippy is back after `startupAnswers` answers of `startup`. */
   function restart():Void {
     restarts++;
+    loseKlippy();
     var text = configFiles.get("printer.cfg");
     if (text == null) {
       klippyState = "error";
@@ -508,6 +557,7 @@ class FakeMoonrakerServer {
     klippyState = "ready";
     stateMessage = "";
     startupLeft = startupAnswers;
+    if (startupLeft == 0) announceKlippy("notify_klippy_ready");
   }
 
   static function number(text:String):Null<Float> {

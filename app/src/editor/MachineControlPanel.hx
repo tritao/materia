@@ -255,7 +255,8 @@ import haxeon.ui.widgets.text.TextField;
         : owned ? "The project's script controls this machine, so its axes cannot be moved here."
         : "Axes are locked until the open dialog or file operation finishes.")));
       if (editable) {
-        var savePose = new Button("Save current pose as initial", null, () -> {
+        // Short enough for a narrow dock; assistive technology reads the full wording.
+        var savePose = new Button("Save as initial", null, () -> {
           try {
             commitGesture();
             app.session.saveCurrentPoseAsInitial();
@@ -265,7 +266,7 @@ import haxeon.ui.widgets.text.TextField;
             error = '$failure';
             app.invalidateView();
           }
-        });
+        }, accessibilityLabel: "Save current pose as initial");
         rows.push(new Keyed("save-initial-pose",
           explained(savePose, "Makes the pose shown now the one Reset returns to. Undo restores the previous one.")));
         rows.push(new Keyed("save-initial-hint", caption("Changes where Reset returns every axis.")));
@@ -476,7 +477,7 @@ import haxeon.ui.widgets.text.TextField;
             next.set(id, value);
             drafts = next;
           },
-            style: fieldStyle, label: rotary ? title + " (deg)" : "Position (" + axis.unit + ")", enabled: editable,
+            style: fieldStyle, label: title + (rotary ? " (deg)" : " target (" + axis.unit + ")"), enabled: editable,
             classes: [haxeon.ui.properties.PropertyEditor.InputClass], onSubmit: _ -> applyPosition(),
             trailing: new Text(rotary ? "°" : axis.unit, null, tokens.textSecondary));
         // Apply says there is an edit to apply: it is enabled only while the field holds something other than the

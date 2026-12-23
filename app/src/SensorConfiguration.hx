@@ -10,6 +10,7 @@ import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
@@ -43,6 +44,8 @@ class SensorConfiguration implements Observable {
   final positions:Map<String, Array<Float>> = new Map();
   final rotations:Map<String, Array<Float>> = new Map();
   final readOnlyRobots:Map<String, Bool> = new Map();
+  /** What loading had to repair, by robot. */
+  final loadRepairs:Map<String, Array<String>> = new Map();
 
   public function new(?data:Dynamic, ?sharedDocument:EditorDocument, empty:Bool = false) {
     document = sharedDocument == null ? new EditorDocument("sensors") : sharedDocument;
@@ -92,6 +95,20 @@ class SensorConfiguration implements Observable {
     selectedIndex = index;
     return true;
   }
+  /** Shows a robot that already has a configuration. Unlike `selectRobot`, it never edits the document. */
+  public function showRobot(id:String):Bool {
+    if (id == robotId || configuredRobotIds().indexOf(id) < 0) return false;
+    activate(id, configurations.get(id));
+    return true;
+  }
+  /** Adds a robot configuration under the first ID that neither this document nor `taken` uses. */
+  public function addRobotConfiguration(taken:Array<String>):Bool {
+    var used = configuredRobotIds().concat(taken);
+    var id = "materia/robot", suffix = 2;
+    while (used.indexOf(id) >= 0) id = "materia/robot-" + suffix++;
+    return selectRobot(id);
+  }
+  /** Selects a robot, adding a configuration for it when it has none. */
   public function selectRobot(id:String):Bool {
     if (id == null || id.trim().length == 0 || (id == robotId && !empty)) return false;
     if (readOnlyRobots.exists(id) && !configurations.exists(id) && !liveModels.exists(id)) return false;
@@ -230,6 +247,8 @@ class SensorConfiguration implements Observable {
   function createSensor(kind:String):Sensor {
     if (kind != "lidar"
       && kind != "imu" && kind != "joint_encoder" && kind != "camera") throw "Unsupported sensor kind";
+    // A renamed sensor may already have the next default name.
+    while (nameTaken(model, kind + " " + nextId, null)) nextId++;
     var sensor = new Sensor(kind + " " + nextId, kind, 0.0, "sensor/" + nextId++);
     sensor.frame = model.frames[0];
     return sensor;
@@ -269,7 +288,10 @@ class SensorConfiguration implements Observable {
       rotation:Array<Float>
     }> = [];
     for (id in configuredRobotIds()) {
-      if (!liveModels.exists(id)) loadRobot(configurations.get(id));
+      if (!liveModels.exists(id)) try loadRobot(configurations.get(id)) catch (error:Exception) {
+        activate(selected, configurations.get(selected));
+        throw error;
+      }
       var live = liveModels.get(id);
       if (live == null) throw 'Robot "$id" has no editable model';
       result.push({
@@ -357,13 +379,13 @@ class SensorConfiguration implements Observable {
   function loadRobot(data:Dynamic):Void {
     var obj = asObject(data);
     if (obj == null) throw "Invalid robot authoring record";
-    robotId = requiredString(obj, "robotId");
+    var loadedId = requiredString(obj, "robotId");
     if (obj.int("schemaVersion") != 1) throw "Unsupported robot authoring schema version";
     var modelField = obj.field("model");
     if (modelField == null) throw "Invalid sensor document field model";
     var profileField = obj.field("profile");
     var profileValue:Dynamic = profileField == null ? null : cadkit.parametric.DocumentCodec.fromJson(profileField);
-    active = new robotkit.model.RobotDefinition(RobotModelCodec.decode(std.bytes.Bytes
+    var loaded = new robotkit.model.RobotDefinition(RobotModelCodec.decode(std.bytes.Bytes
       .ofString(Json.print(modelField))),
       robotkit.profile.RobotProfileCodec.fromRecord(profileValue));
     var pose = obj.object("pose");
@@ -373,6 +395,10 @@ class SensorConfiguration implements Observable {
     var poseNorm = 0.0;
     for (value in loadedRotation) poseNorm += value * value;
     if (Math.abs(poseNorm - 1.0) > 0.000001) throw "Robot pose rotation must be a unit quaternion";
+    // Nothing below throws, so a refused record leaves the selected robot as it was.
+    robotId = loadedId;
+    active = loaded;
+    repairMounts();
     positions.set(robotId, loadedPosition);
     rotations.set(robotId, loadedRotation);
     selectedIndex = model.sensors.length == 0 ? -1 : 0;
@@ -385,10 +411,67 @@ class SensorConfiguration implements Observable {
       });
       if (suffix != null && suffix >= nextId) nextId = suffix + 1;
     }
-    if (diagnostics().length > 0) throw diagnostics()[0].message;
+    // An invalid sensor does not cost the user the scene: `diagnostics` reports it, and a simulation refuses it.
     liveModels.set(robotId, active);
     selections.set(robotId, selectedIndex);
     nextIds.set(robotId, nextId);
+  }
+
+  /** Gives every mount of the loaded robot a unit rotation, noting the ones that had none. */
+  function repairMounts():Void {
+    var repairs:Array<String> = [];
+    for (frame in model.frames) {
+      var norm = 0.0;
+      for (value in frame.rotation) norm += value * value;
+      if (Math.abs(norm - 1.0) <= 1e-9) continue;
+      var unit = unitRotation(frame.rotation);
+      frame.rotation = unit == null ? [0.0, 0.0, 0.0, 1.0] : unit;
+      if (unit == null) repairs.push('Mount "${frame.name}" had no valid rotation when opened; it was reset');
+      else if (Math.abs(norm - 1.0) > 1e-3)
+        repairs.push('Mount "${frame.name}" had a rotation of the wrong length when opened; it was normalized');
+    }
+    if (repairs.length > 0) loadRepairs.set(robotId, repairs);
+    else loadRepairs.remove(robotId);
+  }
+  /** What opening the selected robot had to repair, for the panel to report. */
+  public function repairs():Array<String> {
+    var found = loadRepairs.get(robotId);
+    return found == null || empty ? [] : found.copy();
+  }
+
+  /** `rotation` at unit length, or null when it has no direction to keep. */
+  public static function unitRotation(rotation:Array<Float>):Null<Array<Float>> {
+    if (rotation == null || rotation.length != 4) return null;
+    var norm = 0.0;
+    for (value in rotation) norm += value * value;
+    if (!Math.isFinite(norm) || norm < 1e-12) return null;
+    var length = Math.sqrt(norm);
+    return [for (value in rotation) value / length];
+  }
+
+  /**
+   * The unit rotation with `component` (x, y, z, w) set to `value` and the others scaled to fit, keeping their
+   * proportions. Null when only W is set and no axis gives the turn a direction.
+   */
+  public static function rotationWith(rotation:Array<Float>, component:Int, value:Float):Null<Array<Float>> {
+    var others = 0.0;
+    for (index in 0...4) if (index != component) others += rotation[index] * rotation[index];
+    var remaining = Math.max(0.0, 1.0 - value * value);
+    var result = [0.0, 0.0, 0.0, 0.0];
+    if (others > 1e-12) {
+      var scale = Math.sqrt(remaining / others);
+      for (index in 0...4) result[index] = rotation[index] * scale;
+    } else if (remaining > 1e-12) {
+      if (component == 3) return null;
+      result[3] = Math.sqrt(remaining);
+    }
+    result[component] = value;
+    return result;
+  }
+
+  static function nameTaken(owner:RobotModel, name:String, except:Null<Sensor>):Bool {
+    for (sensor in owner.sensors) if (sensor != except && sensor.name == name) return true;
+    return false;
   }
 
   static function requiredArray(value:JsonObject, name:String):Array<JsonValue> {
@@ -442,9 +525,13 @@ class SensorConfiguration implements Observable {
     final sensor = selectedSensor;
     final owner = model;
     var result:Array<PropertyDescriptor> = [];
-    result.push(text(sensor, "name", "Name", () -> sensor.name, value -> sensor.name = value));
+    result.push(text(sensor, "name", "Name", () -> sensor.name, value -> sensor.name = value,
+      value -> nameTaken(owner, value, sensor) ? 'Another sensor is already named "$value"' : null));
     result.push(readonlyText(sensor, "kind", "Kind", sensor.kind));
-    result.push(number(sensor,
+    // Nothing images a camera added here, so rate and noise would promise data that never comes.
+    var mountOnly = isMountOnly(sensor);
+    if (mountOnly) result.push(readonlyText(sensor, "output", "Output", "None (mount only)"));
+    else result.push(number(sensor,
       "rate",
       "Update rate",
       () -> sensor.updateRate,
@@ -489,7 +576,7 @@ class SensorConfiguration implements Observable {
         "rad",
         0.01));
     }
-    result.push(number(sensor,
+    if (!mountOnly) result.push(number(sensor,
       "noise",
       "Noise σ",
       () -> sensor.noiseStddev,
@@ -498,41 +585,82 @@ class SensorConfiguration implements Observable {
       1000000.0,
       null,
       0.001));
-    result.push(integer(sensor,
+    if (!mountOnly) result.push(integer(sensor,
       "seed",
       "Noise seed",
       () -> sensor.noiseSeed,
       value -> sensor.noiseSeed = value,
       0,
       2147483647));
-    result.push(choice(sensor,
+    result.push(mountChoice(sensor,
       "mount-mode",
       "Mount ownership",
       () -> mountMode(owner, sensor),
-      value -> setMountMode(owner, sensor, value),
-      [new PropertyOption("shared", "Shared frame"), new PropertyOption("independent", "Independent frame")],
-      "Mount"));
-    result.push(choice(sensor,
+      value -> mountModeFrame(owner, sensor, value),
+      [new PropertyOption("shared", "Shared frame"), new PropertyOption("independent", "Independent frame")]));
+    result.push(mountChoice(sensor,
       "link",
       "Mounted link",
       () -> sensorLink(owner, sensor).id,
-      value -> setSensorLink(owner, sensor, value),
-      [for (link in owner.links) new PropertyOption(link.id, link.name)],
-      "Mount"));
-    var sensorFrame = sensor.frame;
-    if (sensorFrame != null) {
-      final frame = sensorFrame;
-      for (axis in 0...3) result.push(number(sensor, "position-" + ["x",
-        "y", "z"][axis], "Mount " + ["X", "Y", "Z"][axis], () -> frame.position[axis], value -> {
-          frame.position[axis] = value;
-        }, -1000000.0, 1000000.0, "m", 0.01));
-      for (axis in 0...4) result.push(number(sensor, "rotation-" + axis,
-        "Rotation " + ["X", "Y", "Z", "W"][axis], () -> frame.rotation[axis], value -> {
-          frame.rotation[axis] = value;
-        }, -1.0, 1.0, null, 0.01));
-    }
+      value -> sensorLinkFrame(owner, sensor, value),
+      [for (link in owner.links) new PropertyOption(link.id, link.name)]));
+    // A mount change gives the sensor another frame, so these rows look it up at every read and write.
+    for (axis in 0...3) result.push(number(sensor, "position-" + ["x", "y", "z"][axis],
+      "Mount " + ["X", "Y", "Z"][axis], () -> {
+        var frame = sensor.frame;
+        return frame == null ? 0.0 : frame.position[axis];
+      }, value -> mountFrame(sensor).position[axis] = value, -1000000.0, 1000000.0, "m", 0.01));
+    for (component in 0...4) result.push(rotationComponent(sensor, component));
     return result;
   }
+
+  /** Whether the sensor only marks a place: simulated cameras come from a project's declared cameras. */
+  public static function isMountOnly(sensor:Sensor):Bool return sensor.kind == "camera";
+
+  static function mountFrame(sensor:Sensor):Frame {
+    var frame = sensor.frame;
+    if (frame == null) throw "Choose a mount for this sensor first";
+    return frame;
+  }
+
+  /** One rotation component. An edit changes the whole rotation, so that it always stays a unit quaternion. */
+  function rotationComponent(sensor:Sensor, component:Int):PropertyDescriptor {
+    var label = "Rotation " + ["X", "Y", "Z", "W"][component];
+    var read = () -> {
+      // An edit of one component also changes the other rows.
+      var _ = document.revision;
+      var frame = sensor.frame;
+      return frame == null ? (component == 3 ? 1.0 : 0.0) : frame.rotation[component];
+    };
+    var options = settings("Mount", -1.0, 1.0, null, 0.01);
+    options.validator = (_, value) -> {
+      var frame = sensor.frame;
+      if (frame == null) return "Choose a mount for this sensor first";
+      return rotationWith(frame.rotation, component, floatValue(value)) == null
+        ? "Set Rotation X, Y or Z first: W alone has no axis to turn about" : null;
+    };
+    options.commit = (_, value, coalesceKey) -> {
+      var frame = mountFrame(sensor);
+      var before = frame.rotation.copy();
+      var latest = rotationWith(before, component, floatValue(value));
+      if (latest == null) return PropertyEditResult.Rejected("Rotation has no axis to turn about");
+      var key = coalesceKey == null ? 'property:${sensor.id}:rotation-$component' : coalesceKey;
+      var applied = document.apply(new EditOperation("Set " + label, () -> frame.rotation = latest.copy(),
+        () -> frame.rotation = before.copy(), key, next -> {
+          if (next.mergeData == null) return false;
+          latest = cast next.mergeData;
+          return true;
+        }, latest));
+      return applied ? PropertyEditResult.Applied : PropertyEditResult.Rejected("The edit could not be recorded");
+    };
+    return new PropertyDescriptor(sensor.id + ":rotation-" + component, label, PropertyType.Float,
+      () -> PropertyValue.Float(read()), (_, _) -> throw "Rotation edits go through their committer", options);
+  }
+  static function floatValue(value:PropertyValue):Float return switch value {
+    case Float(next): next;
+    case Int(next): next;
+    default: throw "Numeric sensor value required";
+  };
 
   function sensorLink(owner:RobotModel,
       sensor:Sensor):Link return sensor.frame == null ? owner.links[0] : sensor.frame.link;
@@ -543,53 +671,41 @@ class SensorConfiguration implements Observable {
     for (candidate in owner.sensors) if (candidate.frame == frame) users++;
     return users > 1 || frame == owner.frames[0] ? "shared" : "independent";
   }
-  function setMountMode(owner:RobotModel, sensor:Sensor, mode:String):Void {
+  function mountModeFrame(owner:RobotModel, sensor:Sensor, mode:String):Frame {
     if (mode == "shared") {
       var link = sensorLink(owner, sensor);
-      for (frame in owner.frames) if (frame.link == link && frame.id.indexOf("shared") >= 0) {
-        sensor.frame = frame;
-        return;
-      }
-      if (owner.frames[0].link == link) {
-        sensor.frame = owner.frames[0];
-        return;
-      }
+      for (frame in owner.frames) if (frame.link == link && frame.id.indexOf("shared") >= 0) return frame;
+      if (owner.frames[0].link == link) return owner.frames[0];
       var shared = new Frame(link.name + " shared sensor mount", link, link.id + "/sensors/shared");
       owner.addFrame(shared);
-      sensor.frame = shared;
+      return shared;
     } else if (mode == "independent") {
       var source = sensor.frame;
       var frameId = sensor.id + "/mount";
-      for (candidate in owner.frames) if (candidate.id == frameId) {
-        sensor.frame = candidate;
-        return;
-      }
+      for (candidate in owner.frames) if (candidate.id == frameId) return candidate;
       var frame = new Frame(sensor.name + " mount", sensorLink(owner, sensor), frameId);
       if (source != null) {
         frame.position = source.position.copy();
         frame.rotation = source.rotation.copy();
       }
       owner.addFrame(frame);
-      sensor.frame = frame;
+      return frame;
     } else throw "Unknown sensor mount ownership";
   }
-  function setSensorLink(owner:RobotModel, sensor:Sensor, linkId:String):Void {
+  function sensorLinkFrame(owner:RobotModel, sensor:Sensor, linkId:String):Frame {
     var link:Null<Link> = null;
     for (candidate in owner.links) if (candidate.id == linkId) link = candidate;
     if (link == null) throw "Unknown sensor link";
     var source = sensor.frame;
     var frameId = sensor.id + "/mount/" + link.id;
-    for (candidate in owner.frames) if (candidate.id == frameId) {
-      sensor.frame = candidate;
-      return;
-    }
+    for (candidate in owner.frames) if (candidate.id == frameId) return candidate;
     var frame = new Frame(sensor.name + " mount", link, frameId);
     if (source != null) {
       frame.position = source.position.copy();
       frame.rotation = source.rotation.copy();
     }
     owner.addFrame(frame);
-    sensor.frame = frame;
+    return frame;
   }
 
   static function settings(category:String,
@@ -607,7 +723,7 @@ class SensorConfiguration implements Observable {
     if (readOnlyRobots.exists(id)) throw 'Remote robot "$id" is read-only';
     if (id != robotId && !configurations.exists(id) && !liveModels.exists(id)) throw 'Unknown robot "$id"';
   }
-  static function number(sensor:Sensor,
+  function number(sensor:Sensor,
       id:String,
       label:String,
       read:Void->Float,
@@ -616,19 +732,23 @@ class SensorConfiguration implements Observable {
       max:Float,
       unit:Null<String>,
       step:Float):PropertyDescriptor return new PropertyDescriptor(sensor.id + ":" + id,
-    label, PropertyType.Float, () -> PropertyValue.Float(read()), (_,
-    value) -> switch value {
-      case Float(next):
-        write(next);
-      case Int(next):
-        write(next);
-      default:
-        throw "Numeric sensor value required";
-    }, settings(id.indexOf("position") >= 0 || id.indexOf("rotation") >= 0 ? "Mount" : "Acquisition",
-      min,
-      max,
-      unit,
-      step));
+    label, PropertyType.Float, () -> {
+      // A mount change moves the sensor to another frame, whose values the row then shows.
+      var _ = document.revision;
+      return PropertyValue.Float(read());
+    }, (_,
+      value) -> switch value {
+    case Float(next):
+      write(next);
+    case Int(next):
+      write(next);
+    default:
+      throw "Numeric sensor value required";
+  }, settings(id.indexOf("position") >= 0 || id.indexOf("rotation") >= 0 ? "Mount" : "Acquisition",
+    min,
+    max,
+    unit,
+    step));
   static function integer(sensor:Sensor, id:String, label:String, read:Void->Int,
       write:Int->Void, min:Int, max:Int):PropertyDescriptor return new PropertyDescriptor(sensor.id + ":" + id,
     label, PropertyType.Int, () -> PropertyValue.Int(read()), (_,
@@ -638,30 +758,36 @@ class SensorConfiguration implements Observable {
       default:
         throw "Integer sensor value required";
     }, settings("Acquisition", min, max, null, 1));
-  static function choice(sensor:Sensor,
+  /** A mount choice. Undo gives back the very frame the sensor had, which later mount edits have to find again. */
+  function mountChoice(sensor:Sensor,
       id:String,
       label:String,
       read:Void->String,
-      write:String->Void,
-      choices:Array<PropertyOption>,
-      category:String):PropertyDescriptor {
-    var options = settings(category, null, null, null, 1);
+      choose:String->Frame,
+      choices:Array<PropertyOption>):PropertyDescriptor {
+    var options = settings("Mount", null, null, null, 1);
     options.options = choices;
-    return new PropertyDescriptor(sensor.id + ":" + id,
-      label, PropertyType.Enum, () -> PropertyValue.Enum(read()), (_,
-      value) -> switch value {
-        case Enum(next):
-          write(next);
-        default:
-          throw "Sensor option required";
-      }, options);
+    options.commit = (_, value, _) -> {
+      var before = sensor.frame;
+      var next = switch value {
+        case Enum(key): choose(key);
+        default: throw "Sensor option required";
+      };
+      var applied = document.apply(new EditOperation("Set " + label, () -> sensor.frame = next,
+        () -> sensor.frame = before));
+      return applied ? PropertyEditResult.Applied : PropertyEditResult.Rejected("The edit could not be recorded");
+    };
+    return new PropertyDescriptor(sensor.id + ":" + id, label, PropertyType.Enum, () -> {
+      var _ = document.revision;
+      return PropertyValue.Enum(read());
+    }, (_, _) -> throw "Mount edits go through their committer", options);
   }
   static function text(sensor:Sensor,
-      id:String, label:String, read:Void->String, write:String->Void):PropertyDescriptor {
+      id:String, label:String, read:Void->String, write:String->Void, problem:String->Null<String>):PropertyDescriptor {
     var options = settings("Identity", null, null, null, 1);
     options.validator = (_, value) -> switch value {
       case Text(next):
-        next.trim().length == 0 ? "Name cannot be empty" : null;
+        next.trim().length == 0 ? "Name cannot be empty" : problem(next);
       default:
         "Text required";
     };

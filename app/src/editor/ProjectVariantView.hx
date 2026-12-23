@@ -32,7 +32,9 @@ class ProjectVariantView {
           "Study";
       };
       var active = variants.filter(v -> v.id == state.selected).length == 1;
-      var options = [new SelectOption<String>("choose", "Choose " + label.toLowerCase() + "…", "")];
+      var options:Array<SelectOption<String>> = [];
+      // Only while nothing here is installed: it is then the current value, so choosing it changes nothing.
+      if (!active) options.push(new SelectOption<String>("choose", "Choose " + label.toLowerCase() + "…", ""));
       for (variant in variants) options.push(new SelectOption<String>("variant-" + variant.id,
         variant.label,
         variant.id));
@@ -43,7 +45,8 @@ class ProjectVariantView {
         if (id != "") controller.select(id);
       }, style, enabled: state.switchAllowed, accessibilityLabel: label);
       rows.push(new Keyed(group + "-label", new Text(label, null, tokens.textSecondary)));
-      rows.push(new Keyed(group, select));
+      // A select keeps the user's choice, so each attempt mounts a new one that names the installed variant.
+      rows.push(new Keyed(group + "-" + state.attempt, select));
     }
     if (state.summary != "") rows.push(new Keyed("summary",
       new Text(state.summary, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
@@ -65,7 +68,11 @@ class ProjectVariantView {
         progressStyle)));
       rows.push(new Keyed("cancel", new Button("Cancel", null, controller.cancel)));
     }
-    if (state.error != null) rows.push(new Keyed("error", new Text(state.error, null, tokens.danger)));
+    if (state.error != null) {
+      rows.push(new Keyed("error",
+        new Text(state.error, null, tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      rows.push(new Keyed("retry", new Button("Try again", null, controller.retry, enabled: state.switchAllowed)));
+    }
     if (state.variants.length == 0 && state.error == null) rows.push(new Keyed("empty",
       new Text("This scene has no source project variants.")));
     var style = new LayoutStyle();
@@ -80,6 +87,6 @@ class ProjectVariantView {
       + state.selected
       + "|" + state.summary + "|" + state.switchAllowed + "|" + state.simulationActive + "|" + state.loading + "|"
       + state.status
-      + "|" + state.error;
+      + "|" + state.error + "|" + state.attempt;
   }
 }

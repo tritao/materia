@@ -721,10 +721,9 @@ class ArchKitPanel {
       final id = current.header.id ?? "";
       final list = [for (s in state.plan.binding.value.sheet)
         new SelectOption<String>(s.header.id ?? "", s.number, s.header.id ?? "")];
-      topControls.push(new Keyed("sheets", new Select<String>(list, id, key -> {
-        sheets.open(state.plan, key);
-        state.reportSheetStatus("");
-        state.sheetCamera.fit();
+      // A select keeps the user's choice, so a refused change mounts a new one that names the sheet still shown.
+      topControls.push(new Keyed("sheets-" + sheets.refusals, new Select<String>(list, id, key -> {
+        _ = sheets.show(state, key);
       }, picker, accessibilityLabel: "Drawing sheet")));
       topControls.push(new Keyed("spacer", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))));
       topControls.push(new Keyed("fitSheet", toolbarButton("Fit", IconName.Inspect, "Fit sheet to view",

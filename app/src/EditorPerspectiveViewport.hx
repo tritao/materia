@@ -2230,7 +2230,7 @@ class EditorPerspectiveViewport implements View implements Observable {
           || !visibleMount) continue;
         var values = reading.values;
         for (index in 0...values.length) {
-          var angle = index * 6.283185307179586 / values.length;
+          var angle = ViewportRobotAnnotations.rayAngle(index, values.length, sensor.startAngle, sensor.fieldOfView);
           var vx = Math.cos(angle), vy = Math.sin(angle);
           var dx = -2 * rz * vy, dy = 2 * rz * vx, dz = 2 * (rx * vy - ry * vx);
           var directionX = vx + rw * dx + ry * dz - rz * dy;

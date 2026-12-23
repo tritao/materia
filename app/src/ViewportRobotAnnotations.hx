@@ -15,6 +15,10 @@ typedef ViewportSensorAnnotation = {
   var position:Array<Float>;
   var rotation:Array<Float>;
 
+  /** Bearing of the first LiDAR ray and the angle the scan covers, in radians. */
+  var startAngle:Float;
+  var fieldOfView:Float;
+
   /** Observations are absent in design preview; never manufacture sensor data. */
   var reading:Null<SensorFrame>;
 }
@@ -29,6 +33,15 @@ typedef ViewportRobotAnnotation = {
 
 /** Adapts measured poses or authored mounts to the same inspection renderer. */
 class ViewportRobotAnnotations {
+  static inline final FULL_CIRCLE = 6.283185307179586;
+
+  /** Bearing of ray `index` of `count`, as `simulation_robot.cpp` casts it: a partial scan includes both its ends. */
+  public static function rayAngle(index:Int, count:Int, startAngle:Float, fieldOfView:Float):Float {
+    if (count <= 1) return startAngle;
+    var covered = fieldOfView > 0.0 ? fieldOfView : FULL_CIRCLE;
+    return startAngle + index * covered / (covered >= FULL_CIRCLE - 1e-9 ? count : count - 1);
+  }
+
   public static function measured(robots:Array<SimulationRobotVisual>,
       ?authored:Array<ViewportRobotAnnotation>):Array<ViewportRobotAnnotation> {
     var result:Array<ViewportRobotAnnotation> = [];
@@ -41,6 +54,8 @@ class ViewportRobotAnnotations {
             linkId: sensor.linkId,
             position: sensor.mountPosition.toArray(),
             rotation: sensor.mountRotation.toArray(),
+            startAngle: 0.0,
+            fieldOfView: FULL_CIRCLE,
             reading: sensor
           }
       ];
@@ -52,8 +67,12 @@ class ViewportRobotAnnotations {
             for (sensor in definition.sensors) {
               var found = false;
               for (measured in sensors)
-                if (measured.id == sensor.id)
+                if (measured.id == sensor.id) {
                   found = true;
+                  // An observation carries ranges only; the configuration says where they point.
+                  measured.startAngle = sensor.startAngle;
+                  measured.fieldOfView = sensor.fieldOfView;
+                }
               if (!found)
                 sensors.push(sensor);
             }
@@ -68,11 +87,16 @@ class ViewportRobotAnnotations {
     return result;
   }
 
+  /**
+   * The configured robots at their design poses. Called while preparing a frame, so a robot that cannot be posed is
+   * left out rather than ending the session; `SensorConfiguration.diagnostics` says what is wrong with it.
+   */
   public static function authored(configuration:SensorConfiguration,
       ?assembly:materia.assembly.AssemblyDefinition.AssemblyStateRecord,
       metresPerUnit:Float = 1.0):Array<ViewportRobotAnnotation> {
     var result:Array<ViewportRobotAnnotation> = [];
-    for (robot in configuration.robotModels()) {
+    var robots = try configuration.robotModels() catch (_:Exception)[];
+    for (robot in robots) try {
       var model = RobotKinematics.compile(robot.model);
       var state = new KinematicState(model);
       if (assembly != null) for (dof in 0...model.dofCount()) {
@@ -103,12 +127,20 @@ class ViewportRobotAnnotations {
               kind: sensor.kind,
               linkId: sensor.frame == null ? "" : sensor.frame.link.id,
               position: sensor.frame == null ? [0.0, 0.0, 0.0] : sensor.frame.position.copy(),
-              rotation: sensor.frame == null ? [0.0, 0.0, 0.0, 1.0] : sensor.frame.rotation.copy(),
+              rotation: mountRotation(sensor),
+              startAngle: sensor.startAngleRadians,
+              fieldOfView: sensor.fieldOfViewRadians,
               reading: null
             }
         ]
       });
-    }
+    } catch (_:Exception) {}
     return result;
+  }
+
+  static function mountRotation(sensor:robotkit.model.Sensor):Array<Float> {
+    var frame = sensor.frame;
+    var unit = frame == null ? null : SensorConfiguration.unitRotation(frame.rotation);
+    return unit == null ? [0.0, 0.0, 0.0, 1.0] : unit;
   }
 }

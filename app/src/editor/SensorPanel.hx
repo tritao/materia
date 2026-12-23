@@ -5,6 +5,7 @@ import haxeon.ui.core.BuildContext;
 import app.ApplicationSimulation;
 import app.Main.ReferenceEditorApp;
 import app.ScriptOwnership;
+import app.SensorConfiguration;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -25,6 +26,7 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
+import processkit.session.AssemblyRobot;
 
 /** Sensor dock panel and its script-owned controls. */
 @:access(app.Main.ReferenceEditorApp) class SensorPanel {
@@ -43,6 +45,10 @@ import haxeon.ui.widgets.text.Text;
     var backend = simulation.userBackendName();
     var warnings = simulation.collisionWarnings;
     var editableSensors = sensors.isEditable();
+    // A generated machine has its robots and sensors from its project; sensors added here would be on another robot.
+    var assembly = session.projectAssemblyDefinition;
+    var machineNote = "Sensors of this machine are defined in its project";
+    var machineIds = assembly == null ? [] : assemblyRobotIds(session, assembly);
     var fillStyle = () -> ReferenceEditorApp.fillStyle();
     // The panel is dense with small buttons; give them a little more room than the app-wide defaults.
     var actionRowStyle = () -> {
@@ -79,46 +85,69 @@ import haxeon.ui.widgets.text.Text;
     var robotRows:Array<Keyed> = [];
     var attachedIds = world.robotIds();
     var worldIds = attachedIds.copy();
-    for (id in sensors.configuredRobotIds()) if (worldIds.indexOf(id) < 0) worldIds.push(id);
+    var configuredIds = sensors.configuredRobotIds();
+    for (id in configuredIds.concat(machineIds)) if (worldIds.indexOf(id) < 0) worldIds.push(id);
     std.Comparison.sort(worldIds);
-    var simulatedIds = simulation.simulatedRobotIds();
     for (id in worldIds) {
+      var configured = configuredIds.indexOf(id) >= 0;
+      if (!configured && machineIds.indexOf(id) >= 0) {
+        robotRows.push(new Keyed("robot:" + id, new Text(id + " · defined in the project")));
+        continue;
+      }
       var robotButton = new Button(id, null, () -> {
-        sensors.selectRobot(id);
+        sensors.showRobot(id);
         app.invalidateView();
-      }, simulatedIds.indexOf(id) >= 0 || sensors.configuredRobotIds().indexOf(id) >= 0, null, id == sensors.robotId);
+      }, configured, null, configured && id == sensors.robotId);
       robotRows.push(new Keyed("robot:" + id, robotButton));
     }
     if (robotRows.length == 0) robotRows.push(new Keyed("robot-id", new Text("Robot: " + sensors.robotId)));
+    if (assembly == null) robotRows.push(new Keyed("add-robot",
+      new Button("Add robot", null, () -> {
+        sensors.addRobotConfiguration(worldIds);
+        app.invalidateView();
+      }, ownership == null, null, null, null, IconName.Plus, accessibilityLabel: "Add robot configuration")));
     var rows:Array<Keyed> = [];
+    if (assembly != null) rows.push(new Keyed("machine-sensors", new Text(machineNote, null,
+      appearance.theme.tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))));
+    if (assembly != null) for (declared in session.robotSensors) rows.push(new Keyed("declared:" + declared.id,
+      new Text(declared.id + " · " + declared.kind + " · defined in the project")));
     for (index in 0...sensors.model.sensors.length) {
       var sensor = sensors.model.sensors[index];
-      var button = new Button(sensor.name + " · " + sensor.kind, null, () -> {
-        sensors.select(index);
-        app.invalidateView();
-      }, null, null, index == sensors.selectedIndex);
+      var button = new Button(sensor.name + " · " + sensor.kind
+        + (SensorConfiguration.isMountOnly(sensor) ? " (mount only)" : ""), null, () -> {
+          sensors.select(index);
+          app.invalidateView();
+        }, null, null, index == sensors.selectedIndex);
       rows.push(new Keyed("sensor:" + sensor.id, button));
     }
+    var canAdd = ownership == null && assembly == null && editableSensors;
+    var addHelp = (help:String) -> assembly != null ? machineNote
+      : ownership != null ? "Sensors of this scene are defined by its script"
+      : !editableSensors ? "Remote robot configuration is read-only" : help;
     var addLidar = new Button("LiDAR", null, () -> {
       sensors.add("lidar");
 
-    }, ownership == null, null, null, null, IconName.Plus);
+    }, canAdd, null, null, null, IconName.Plus);
     var addImu = new Button("IMU", null, () -> {
       sensors.add("imu");
 
-    }, ownership == null, null, null, null, IconName.Plus);
-    var addCamera = new Button("Camera", null, () -> {
+    }, canAdd, null, null, null, IconName.Plus);
+    var addCamera = new Button("Camera mount", null, () -> {
       sensors.add("camera");
 
-    }, ownership == null, null, null, null, IconName.Plus);
+    }, canAdd, null, null, null, IconName.Plus);
     var removeSensor = new Button("Remove", null, () -> {
       sensors.removeSelected();
 
-    }, ownership == null, null, null, null, IconName.Trash);
+    }, ownership == null && editableSensors && sensors.selected() != null, null, null, null, IconName.Trash);
     var actions = new Row([
-      new Keyed("add-lidar", addLidar),
-      new Keyed("add-imu", addImu),
-      new Keyed("add-camera", addCamera),
+      new Keyed("add-lidar", new Tooltip(addLidar, new Text(addHelp("Add a LiDAR to the selected robot")),
+        placement: TooltipPlacement.Below)),
+      new Keyed("add-imu", new Tooltip(addImu, new Text(addHelp("Add an IMU to the selected robot")),
+        placement: TooltipPlacement.Below)),
+      new Keyed("add-camera", new Tooltip(addCamera,
+        new Text(addHelp("Mark where a camera is mounted. It gives no image: only cameras a project declares do")),
+        placement: TooltipPlacement.Below)),
       new Keyed("remove", removeSensor)
     ],
       actionRowStyle());
@@ -298,7 +327,8 @@ import haxeon.ui.widgets.text.Text;
         content.push(new Keyed("sensor-revert", revertSensor));
       }
       var editable = ownership == null && editableSensors;
-      // The rows edit the selected sensor: they are made again only when it or the model changes.
+      // The rows edit the selected sensor, whichever frame it is mounted on: they are made again only when the sensor
+      // or the model changes.
       var properties = app.sensorProperties;
       if (properties == null || app.sensorInspectorSensor != selected || app.sensorInspectorModel != sensors.model) {
         properties = sensors.properties();
@@ -314,6 +344,8 @@ import haxeon.ui.widgets.text.Text;
       // Each sensor has its own mount, so edited controls reset when the selection changes.
       content.push(new Keyed("properties:" + selected.id, inspector));
     }
+    var repairs = sensors.repairs();
+    if (repairs.length > 0) content.push(new Keyed("repairs", textLines(repairs)));
     var diagnostics = sensors.diagnostics();
     if (diagnostics.length > 0) content.push(new Keyed("diagnostics",
       new Text(diagnostics[0].code + ": " + diagnostics[0].message)));
@@ -327,4 +359,12 @@ import haxeon.ui.widgets.text.Text;
     return new ScrollView(new Column(content, contentStyle), style);
   }
 
+  /** The robots a simulation builds from the project's own machine, one for each of its controllers. */
+  static function assemblyRobotIds(session:app.ProjectDocumentSession,
+      assembly:materia.assembly.AssemblyDefinition):Array<String> {
+    var controllers = session.controllers;
+    return controllers.length <= 1 ? [AssemblyRobot.idFor(assembly, null)] : [
+      for (control in controllers) AssemblyRobot.idFor(assembly, control.id)
+    ];
+  }
 }

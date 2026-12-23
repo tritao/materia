@@ -18,12 +18,53 @@ class SheetSettings implements Observable {
   public var snap = true;
   public var exported = "";
 
+  /** Counts refused sheet changes, so a list of sheets can go back to the active one. */
+  public var refusals(default, null) = 0;
+
   public function new() {}
 
   public function current(plan:Plan):Null<SheetInput>
     return plan.binding.value.sheet.find(s -> s.header.id == active);
 
+  /** Whether the form holds values that the active sheet does not have yet. */
+  public function edited(plan:Plan):Bool {
+    final sheet = current(plan);
+    return sheet != null && (differs(number, sheet.number) || differs(title, sheet.header.labels[0])
+      || paper != sheet.paper || portrait != sheet.portrait);
+  }
+
+  // Applying trims text, so spaces around it are not a change.
+  static function differs(typed:String, accepted:String):Bool
+    return typed != accepted && typed.trim() != accepted;
+
+  /** Applies pending form values. False when they were refused, and the reason is then in the session's status. */
+  public function settle(editor:ArchitectureSession):Bool return !edited(editor.plan) || apply(editor);
+
+  /** Applies the form and then shows the sheet `id`. A refused form keeps the current sheet and its typed values. */
+  public function show(editor:ArchitectureSession, id:String):Bool {
+    if (id == active) return true;
+    if (!settle(editor)) {
+      refusals++;
+      return false;
+    }
+    load(editor.plan, id);
+    editor.reportSheetStatus("");
+    editor.sheetCamera.fit();
+    return true;
+  }
+
+  /** Discards the form's pending values. */
+  public function revert(editor:ArchitectureSession):Void {
+    load(editor.plan, active);
+    editor.reportSheetStatus("");
+  }
+
+  /** Opens the sheet `id`, or the first one. Pending values of the sheet already open are kept. */
   public function open(plan:Plan, id:String):Void {
+    if (id != active || !edited(plan)) load(plan, id);
+  }
+
+  function load(plan:Plan, id:String):Void {
     exported = "";
     active = id;
     final pages = plan.binding.value.sheet;
@@ -49,28 +90,33 @@ class SheetSettings implements Observable {
   public function reconcile(old:Plan, next:Plan):Void {
     exported = "";
     final before = current(old), after = current(next);
-    if (after == null || before == null || before.number != after.number || before.paper != after.paper
-      || before.portrait != after.portrait || before.header.labels[0] != after.header.labels[0]) {
-      open(next, active);
+    if (after == null || before == null) {
+      load(next, active);
       return;
     }
+    // A field follows its own change only, so an edit elsewhere keeps the other typed values.
+    if (before.number != after.number) number = after.number;
+    if (before.header.labels[0] != after.header.labels[0]) title = after.header.labels[0];
+    if (before.paper != after.paper) paper = after.paper;
+    if (before.portrait != after.portrait) portrait = after.portrait;
     final v = after.viewport.find(v -> v.header.id == selected);
     if (v == null) selected = "";
     else if (before.viewport.find(p -> p.header.id == selected)?.scale != v.scale) scale = '${v.scale}';
   }
 
   public function add(editor:ArchitectureSession, duplicate:Bool):Void {
+    if (!settle(editor)) return;
     if (!editor.create(SheetEdit.create(editor.plan, duplicate ? active : null))) return;
     final sheets = editor.plan.binding.value.sheet;
-    open(editor.plan, sheets[sheets.length - 1].header.id ?? "");
+    load(editor.plan, sheets[sheets.length - 1].header.id ?? "");
     editor.sheetCamera.fit();
   }
 
-  public function apply(editor:ArchitectureSession):Void {
-    if (editor.create(SheetEdit.update(editor.plan, active, number, title, paper, portrait))) {
-      open(editor.plan, active);
-      editor.sheetCamera.fit();
-    }
+  public function apply(editor:ArchitectureSession):Bool {
+    if (!editor.create(SheetEdit.update(editor.plan, active, number, title, paper, portrait))) return false;
+    load(editor.plan, active);
+    editor.sheetCamera.fit();
+    return true;
   }
 
   public function size(editor:ArchitectureSession, place:Bool, source:String):Void {
@@ -88,6 +134,8 @@ class SheetSettings implements Observable {
       editor.create(SheetEdit.rescale(editor.plan, selected, value));
       return;
     }
+    // The view must fit the paper the form shows.
+    if (!settle(editor)) return;
     if (!editor.create(SheetEdit.place(editor.plan, active, source, value))) return;
     final sheet = current(editor.plan);
     if (sheet != null) select(editor.plan, sheet.viewport[sheet.viewport.length - 1].header.id ?? "");

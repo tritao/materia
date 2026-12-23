@@ -78,19 +78,11 @@ class UsabilitySuite {
   static inline var PARTS = "core/cadkit/examples/";
   /** The arrow of every open branch in a tree has this one name; the row it is in tells them apart. */
   static final TREE_REPEATS = ['button "Collapse"'];
-  /**
-   * What a machine's window repeats: the arrows of its hierarchy, and the position field of each axis. The fields should
-   * be named after their axes, as the buttons beside them are; until then each is told apart only by the title above it.
-   */
-  static final MACHINE_REPEATS = ['button "Collapse"', 'button "Expand"', 'text field "Position (mm)"'];
   /** The window sizes the part, BIM, telemetry, settings and visibility screens are audited at. */
   static final PART_WINDOWS = [[1600.0, 1000.0], [900.0, 720.0]];
 
-  /**
-   * The window sizes the machine journey runs at. In a narrower window the Machine panel's sliders, Apply and Reset
-   * reach past its edge, and nothing scrolls them into view.
-   */
-  static final MACHINE_WINDOWS = [[1600.0, 1000.0], [1200.0, 800.0]];
+  /** The window sizes the machine journey runs at, down to one with narrow docks. */
+  static final MACHINE_WINDOWS = [[1600.0, 1000.0], [1200.0, 800.0], [960.0, 720.0], [900.0, 720.0]];
 
   final fonts:FontCollection;
   final events:EventPump;
@@ -958,6 +950,11 @@ class UsabilitySuite {
     for (size in MACHINE_WINDOWS) {
       closeEditor();
       var editor = launchMachine();
+      // The tree view names its arrows only "Collapse" and "Expand"; with the machine's branch folded each is there once.
+      var machine = editor.require("Usability mill", AccessibilityRole.TreeItem);
+      var arrow = editor.findIn(machine, "Collapse", AccessibilityRole.Button);
+      if (arrow == null) throw "The machine's branch does not open and fold";
+      editor.clickNode(arrow);
       var at = resizePart(editor, size);
       jogAxis(editor, at);
       typeAxisPosition(editor, at);
@@ -970,7 +967,7 @@ class UsabilitySuite {
   function jogAxis(editor:UiDriver, at:String):Void {
     editor.click("Machine", AccessibilityRole.Tab);
     checkAxis(editor, "X", MachineFixture.START, "the machine opens in its initial pose" + at);
-    step("machine controls" + at, MACHINE_REPEATS);
+    step("machine controls" + at);
     var slider = "x position (mm)";
     editor.clickNode(editor.reveal(slider, AccessibilityRole.Slider));
     check(editor.find("X · 50 mm", AccessibilityRole.Text) == null, "clicking along the slider moves X" + at);
@@ -990,7 +987,7 @@ class UsabilitySuite {
     editor.pressKey(UiKey.Right);
     checkAxis(editor, "X", MachineFixture.TRAVEL, "the axis stops at its upper limit" + at);
     checkAxis(editor, "Y", MachineFixture.START, "moving X leaves Y alone" + at);
-    step("jogged axis" + at, MACHINE_REPEATS);
+    step("jogged axis" + at);
     pressAxisButton(editor, "Reset X");
     checkAxis(editor, "X", MachineFixture.START, "Reset returns the axis to its initial position" + at);
   }
@@ -1008,7 +1005,7 @@ class UsabilitySuite {
     editor.pressKey(UiKey.Enter);
     checkAxis(editor, "X", 120.5, "a position beyond the travel is refused" + at);
     check(editor.shows("Position is outside the travel limits for x"), "the refusal says why" + at);
-    step("refused position" + at, MACHINE_REPEATS);
+    step("refused position" + at);
     typeAxis(editor, "X", "80");
     editor.pressKey(UiKey.Enter);
     checkAxis(editor, "X", 80.0, "Enter applies a good position" + at);
@@ -1024,70 +1021,80 @@ class UsabilitySuite {
     checkAxis(editor, "X", 0.0, "Min goes to the lower limit" + at);
     pressAxisButton(editor, "Reset X");
     checkAxis(editor, "X", MachineFixture.TRAVEL, "Reset returns to the saved pose" + at);
-    step("saved initial pose" + at, MACHINE_REPEATS);
+    step("saved initial pose" + at);
     for (_ in 0...3) editor.click("Undo", AccessibilityRole.Button);
     pressAxisButton(editor, "Reset X");
     checkAxis(editor, "X", MachineFixture.START, "undoing the save restores the first initial pose" + at);
   }
 
-  /**
-   * The job is found from the scene card, and run from the CNC panel.
-   *
-   * Frames with the program listing in them are not audited whole: its rows have no accessible name, and cut their text
-   * short by 3 pixels. The controls above the listing are checked by `checkUsable` instead.
-   */
+  /** The job is found from the scene card, which opens and folds on a click, and run from the CNC panel. */
   function runMachiningJob(editor:UiDriver, at:String):Void {
     editor.clickNode(editor.reveal("Show mission", AccessibilityRole.Button));
     check(editor.visible("MISSION", AccessibilityRole.Text)
       && editor.visible(MachineFixture.JOB, AccessibilityRole.Text)
       && editor.visible("Ready · Play to start", AccessibilityRole.Text), "Mission names the job and is ready" + at);
-    step("mission" + at, MACHINE_REPEATS);
+    step("mission" + at);
 
     editor.click(named(editor, ["Play", "Simulation: Play"], at), AccessibilityRole.Button);
     editor.waitFor("the job to run", _ -> editor.shows(MachineFixture.JOB + " · Running"));
     check(editor.visible("Expand scene controls", AccessibilityRole.Button),
       "the scene card folds up and still says how the job goes" + at);
+    toggleSceneCard(editor, "Expand scene controls", "Collapse scene controls", at);
+    step("scene card opened while running" + at);
+    toggleSceneCard(editor, "Collapse scene controls", "Expand scene controls", at);
     editor.click("Machine", AccessibilityRole.Tab);
     check(!isEnabledAfterReveal(editor, "Max X"), "the axes are locked while the job runs" + at);
-    check(editor.shows("These are the design positions."), "the locked axes say what they show" + at);
-    step("running job" + at, MACHINE_REPEATS);
+    editor.reveal("These are the design positions. The simulated machine in the viewport moves on its own.",
+      AccessibilityRole.Text);
+    step("running job" + at);
 
     editor.click(named(editor, ["Pause", "Simulation: Pause"], at), AccessibilityRole.Button);
     editor.waitFor("the card to unfold", _ -> editor.shows(MachineFixture.JOB + " · Paused")
       && editor.visible("Collapse scene controls", AccessibilityRole.Button));
+    toggleSceneCard(editor, "Collapse scene controls", "Expand scene controls", at);
+    toggleSceneCard(editor, "Expand scene controls", "Collapse scene controls", at);
     editor.click(named(editor, ["Step", "Simulation: Step"], at), AccessibilityRole.Button);
     check(editor.shows(MachineFixture.JOB + " · Paused"), "Step leaves the job paused" + at);
     editor.clickNode(editor.reveal("Show mission", AccessibilityRole.Button));
     check(editor.visible("MISSION", AccessibilityRole.Text), "the card leads to Mission while simulating" + at);
-    step("paused mission" + at, MACHINE_REPEATS);
+    step("paused mission" + at);
 
-    editor.click("Open CNC program", AccessibilityRole.Button);
+    editor.clickNode(editor.reveal("Open CNC program", AccessibilityRole.Button));
     check(editor.visible("CNC PROGRAM", AccessibilityRole.Text), "Mission leads to the program" + at);
+    step("program paused" + at);
     editor.click(named(editor, ["Play", "Simulation: Play"], at), AccessibilityRole.Button);
     editor.waitFor("the first pass", _ -> editor.shows("Running · line 5"));
     holdAndRestart(editor, at);
 
-    editor.click(named(editor, ["Stop", "Simulation: Stop"], at), AccessibilityRole.Button);
+    editor.click(named(editor, ["Stop", "Simulation: Stop and return to Design"], at), AccessibilityRole.Button);
     editor.waitFor("the simulation to stop", _ -> {
       var button = editor.find("Max X", AccessibilityRole.Button);
       editor.shows("Design ·") && button != null && UiDriver.isEnabled(button);
     });
     checkAxis(editor, "X", MachineFixture.START, "running the job leaves the design pose alone" + at);
-    step("stopped job" + at, MACHINE_REPEATS);
+    step("stopped job" + at);
+  }
+
+  /** A click on the scene card's arrow shows in the next frames, without waiting for the simulation to redraw it. */
+  static function toggleSceneCard(editor:UiDriver, press:String, becomes:String, at:String):Void {
+    editor.click(press, AccessibilityRole.Button);
+    check(editor.visible(becomes, AccessibilityRole.Button) && !editor.visible(press, AccessibilityRole.Button),
+      '"$press" takes effect at once' + at);
   }
 
   /**
-   * Feed hold, the speed override and a restart at a picked line, each with the state it leaves on screen. The restart
-   * is made while paused: made while running, it stops the simulation with an error, because it reaches the robot world
-   * from the playback thread.
+   * Feed hold, the speed override and restarts at a picked line, while running and while paused, each with the state it
+   * leaves on screen.
    */
   function holdAndRestart(editor:UiDriver, at:String):Void {
     checkUsable(editor, ["Hold"], at);
     check(!editor.enabled("Resume", AccessibilityRole.Button) && !editor.enabled("Restart at line",
       AccessibilityRole.Button), "a running program has nothing to resume, and no line is picked" + at);
+    step("program running" + at);
     editor.click("Hold", AccessibilityRole.Button);
     editor.waitFor("the feed to hold", _ -> editor.shows("Held · line"));
     checkUsable(editor, ["Resume"], at);
+    step("feed held" + at);
     check(!editor.enabled("Hold", AccessibilityRole.Button), "a held feed cannot be held again" + at);
     editor.click("Resume", AccessibilityRole.Button);
     editor.waitFor("the feed to resume", _ -> editor.shows("Running · line"));
@@ -1102,39 +1109,41 @@ class UsabilitySuite {
     pickLine(editor, 13);
     check(editor.shows("Nothing moves from line 13 on.") && !editor.enabled("Restart at line 13",
       AccessibilityRole.Button), "a restart that would do nothing says so" + at);
+    step("line that cannot restart" + at);
     pickLine(editor, 9);
     checkUsable(editor, ["Restart at line 9", "Follow current line"], at);
+    step("line picked" + at);
+
+    editor.click("Restart at line 9", AccessibilityRole.Button);
+    editor.waitFor("the running program to restart at line 9", _ -> editor.shows("Restarted at line 9."));
+    check(!editor.shows("Press Play to run it."), "a restart while running needs no Play" + at);
+    editor.waitFor("the running program to reach line 9", _ -> editor.shows("Running · line 9"));
+    check(!editor.visible("Follow current line"), "a restart follows the program again" + at);
+    step("restarted while running" + at);
+
+    pickLine(editor, 7);
     editor.click(named(editor, ["Pause", "Simulation: Pause"], at), AccessibilityRole.Button);
     editor.waitFor("the program to pause", _ -> editor.shows("Paused · line"));
-    editor.click("Restart at line 9", AccessibilityRole.Button);
-    check(editor.shows("Restarted at line 9. Press Play to run it."), "the restart says what to do next" + at);
+    editor.click("Restart at line 7", AccessibilityRole.Button);
+    check(editor.shows("Restarted at line 7. Press Play to run it."), "the restart says what to do next" + at);
     editor.click(named(editor, ["Play", "Simulation: Play"], at), AccessibilityRole.Button);
-    editor.waitFor("the program to run from line 9", _ -> editor.shows("Running · line 9"));
+    editor.waitFor("the program to run from line 7", _ -> editor.shows("Running · line 7"));
     check(!editor.visible("Follow current line"), "a restart follows the program again" + at);
+    step("restarted while paused" + at);
   }
 
   /** Clicks line `number` of the program listing. */
   static function pickLine(editor:UiDriver, number:Int):Void {
     var text = MachineFixture.program().split("\n")[number - 1];
-    editor.clickNode(editor.reveal('$number'.padStart(5, " ") + "  " + text, AccessibilityRole.Text));
+    editor.clickNode(editor.reveal('Line $number: $text', AccessibilityRole.CollectionItem));
   }
 
   static function pressAxisButton(editor:UiDriver, button:String):Void
     editor.clickNode(editor.reveal(button, AccessibilityRole.Button));
 
-  /** Types over the position field of `axis`, the one beside its Apply: every axis's field has the same name. */
-  static function typeAxis(editor:UiDriver, axis:String, text:String):Void {
-    var row = editor.reveal("Apply " + axis, AccessibilityRole.Button).parent;
-    var field = null;
-    while (row != null && field == null) {
-      field = editor.findIn(row, "Position (mm)", AccessibilityRole.TextField);
-      row = row.parent;
-    }
-    if (field == null) throw 'The axis $axis has no position field';
-    editor.clickNode(field);
-    editor.pressKey(UiKey.A, UiModifier.Control);
-    editor.typeText(text);
-  }
+  /** Types over the position field of `axis`. */
+  static function typeAxis(editor:UiDriver, axis:String, text:String):Void
+    editor.replaceText(axis + " target (mm)", text);
 
   /** The Machine panel says `axis` is at `position`, in millimetres, whether or not it is scrolled to. */
   static function checkAxis(editor:UiDriver, axis:String, position:Float, message:String):Void {

@@ -20,6 +20,7 @@ import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.collections.ListView.ListViewItemMetadata;
 import haxeon.ui.widgets.collections.ListView.ListViewModel;
 import haxeon.ui.widgets.collections.ListView;
 import haxeon.ui.widgets.controls.Button;
@@ -29,6 +30,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
+import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import std.Diffable;
 import std.Equatable;
@@ -41,9 +43,10 @@ import toolpathkit.motion.ToolpathPlayer;
  * feed hold and resume, restart from a chosen line, and a speed override.
  */
 @:access(toolpathkit.motion.ToolpathPlayer) class CncPanel implements Observable {
-  public static inline final ROW_HEIGHT = 20.0;
+  public static inline final ROW_HEIGHT = 24.0;
   final scroll = new ScrollController();
-  final model = new GcodeListModel();
+  /** What the listing shows; a new one replaces it when that changes, which is how the list learns of it. */
+  @:unobservable var model = new GcodeListModel([], null, 0, null);
   /** The line the operator picked to restart at; 0 for none. */
   public var selectedLine(default, null):Int = 0;
   var followedLine = 0;
@@ -158,11 +161,17 @@ import toolpathkit.motion.ToolpathPlayer;
   /** Describe the last explicit update; `printer` supplies the connected device's current summary, if any. */
   public function build(simulation:ApplicationSimulation,
       tokens:ThemeTokens,
-      ?printer:String):View {
-    return new CncPanelView(this, simulation, tokens, printer);
+      ?printer:String,
+      ?printerLink:app.PrinterLink,
+      ?onPrinterChanged:Void->Void):View {
+    return new CncPanelView(this, simulation, tokens, printer, printerLink, onPrinterChanged);
   }
 
-  function describe(simulation:ApplicationSimulation, tokens:ThemeTokens, printer:Null<String>):View {
+  function describe(simulation:ApplicationSimulation,
+      tokens:ThemeTokens,
+      printer:Null<String>,
+      printerLink:Null<app.PrinterLink>,
+      onPrinterChanged:Null<Void->Void>):View {
     var style = fill();
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.childGap = 8.0;
@@ -177,8 +186,9 @@ import toolpathkit.motion.ToolpathPlayer;
         : value.printing ? "PRINT PROGRAM" : "CNC PROGRAM",
         null, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8))));
     }));
-    var link = new Keyed("printer", new Text(printer == null ? "" : "Printer: " + printer));
-    var linked = printer != null;
+    var printerError = printerLink == null ? null : printerLink.errorMessage();
+    var linked = printer != null || printerError != null;
+    var link = new Keyed("printer", printerBlock(printer, printerError, printerLink, onPrinterChanged, tokens));
     if (player == null) {
       var items = [heading];
       if (linked) items.push(link);
@@ -188,8 +198,7 @@ import toolpathkit.motion.ToolpathPlayer;
         final previewText = text;
         items.push(new Keyed("status", new Text("Ready · Play to start")));
         items.push(new Keyed("gcode", new TrackedScope("preview-list", () -> {
-          model.show(previewText, 0, tokens.surfaceSunken);
-          return programList();
+          return programList(previewText, 0, tokens.surfaceSunken);
         }, fill())));
       }
       return new Column(items, style);
@@ -242,8 +251,10 @@ import toolpathkit.motion.ToolpathPlayer;
         speedReason == null && speed != 1.0, accessibilityLabel: "Reset speed override to 100%");
       var label = new Text('Speed override · ${Math.round(speed * 100)}%', null,
         speedReason == null ? tokens.textPrimary : tokens.textDisabled);
+      var sliderStyle = new LayoutStyle();
+      sliderStyle.width = LayoutAxis.grow(100.0, 220.0);
       var slider = new Slider("Speed override", speed, 0.05, 1.0, 0.05,
-        value -> simulation.control(() -> activePlayer.setSpeedOverride(value)), null, speedReason == null);
+        value -> simulation.control(() -> activePlayer.setSpeedOverride(value)), sliderStyle, speedReason == null);
       var rowStyle = wide();
       rowStyle.childGap = 8.0;
       rowStyle.rowGap = 4.0;
@@ -260,8 +271,7 @@ import toolpathkit.motion.ToolpathPlayer;
       ], speedStyle);
     }, wide()));
     var gcode = new Keyed("gcode", new TrackedScope("live-list", () -> {
-      model.show(text ?? "", liveLine, tokens.surfaceSunken);
-      return programList();
+      return programList(text ?? "", liveLine, tokens.surfaceSunken);
     }, fill()));
     var items:Array<Keyed> = [heading, state];
     if (speedReason != null) items.push(new Keyed("cnc-speed-reason",
@@ -287,6 +297,39 @@ import toolpathkit.motion.ToolpathPlayer;
     items.push(speedRow);
     items.push(gcode);
     return new Column(items, style);
+  }
+
+  static function printerBlock(printer:Null<String>,
+      printerError:Null<String>,
+      printerLink:Null<app.PrinterLink>,
+      onPrinterChanged:Null<Void->Void>,
+      tokens:ThemeTokens):View {
+    var rows:Array<Keyed> = [];
+    if (printer != null) rows.push(new Keyed("summary",
+      new Text("Printer: " + printer, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (printerError != null) rows.push(new Keyed("error",
+      new Text(printerError, null, tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (printerLink != null) {
+      var actions:Array<Keyed> = [];
+      if (!printerLink.connected()) actions.push(new Keyed("reconnect", new Button("Reconnect", null, () -> {
+        printerLink.reconnect();
+        if (onPrinterChanged != null) onPrinterChanged();
+      })));
+      if (printerLink.dismissable()) actions.push(new Keyed("dismiss", new Button("Dismiss", null, () -> {
+        printerLink.clearError();
+        if (onPrinterChanged != null) onPrinterChanged();
+      })));
+      if (actions.length > 0) {
+        var rowStyle = wide();
+        rowStyle.childGap = 6.0;
+        rowStyle.rowGap = 6.0;
+        rowStyle.wrapMode = LayoutWrapMode.Wrap;
+        rows.push(new Keyed("actions", new Row(actions, rowStyle)));
+      }
+    }
+    var blockStyle = wide();
+    blockStyle.childGap = 4.0;
+    return new Column(rows, blockStyle);
   }
 
   static function explained(anchor:View, text:String):View
@@ -339,14 +382,15 @@ import toolpathkit.motion.ToolpathPlayer;
       + value.detail + ' · speed ${Math.round(value.speed * 100)}%';
   }
 
-  function programList():View {
+  function programList(program:String, running:Int, tint:Color):View {
+    model = model.showing(program, running, tint);
     var style = fill();
     style.clipVertical = true;
     var list = new ListView(model, style, scroll, 300.0, selectedLine - 1, index -> {
       selectedLine = index + 1;
       restartNotice = null;
       if (player != null) following = false;
-    }, onScroll: _ -> if (player != null && following) following = false);
+    }, itemMetadata: model, onScroll: _ -> if (player != null && following) following = false);
     return list;
   }
 
@@ -390,19 +434,24 @@ import toolpathkit.motion.ToolpathPlayer;
 }
 
 /** A program's G-code lines, numbered, with the executing line tinted. */
-private class GcodeListModel implements ListViewModel {
-  var lines:Array<String> = [];
-  var source:Null<String>;
-  var running = 0;
-  var tint:Null<Color> = null;
+private class GcodeListModel implements ListViewModel implements ListViewItemMetadata {
+  final lines:Array<String>;
+  final source:Null<String>;
+  final running:Int;
+  final tint:Null<Color>;
 
-  public function new() {}
-
-  public function show(source:String, running:Int, tint:Color):Void {
-    if (source != this.source) this.lines = source.split("\n");
+  public function new(lines:Array<String>, source:Null<String>, running:Int, tint:Null<Color>) {
+    this.lines = lines;
     this.source = source;
     this.running = running;
     this.tint = tint;
+  }
+
+  /** The model of `source` with line `running` tinted: this one when it is already that. */
+  public function showing(source:String, running:Int, tint:Color):GcodeListModel {
+    var same = source == this.source;
+    if (same && running == this.running && tint == this.tint) return this;
+    return new GcodeListModel(same ? lines : source.split("\n"), source, running, tint);
   }
 
   public function count():Int return lines.length;
@@ -413,13 +462,24 @@ private class GcodeListModel implements ListViewModel {
   public function extentRevisionAt(index:Int):Int return 0;
   public function totalExtent():Null<Float> return lines.length * CncPanel.ROW_HEIGHT;
 
+  /** Names the row by its number, which tells repeated lines apart. */
+  public function labelAt(index:Int):String {
+    var line = lines[index].trim();
+    return 'Line ${index + 1}: ' + (line == "" ? "blank" : line);
+  }
+
+  public function enabledAt(index:Int):Bool return true;
+
   public function buildItem(index:Int):View {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.fixed(CncPanel.ROW_HEIGHT);
     style.padding = new Insets(6.0, 2.0, 6.0, 2.0);
     if (index + 1 == running && tint != null) style.background = tint;
-    return new Text('${index + 1}'.padStart(5, " ") + "  " + lines[index], style);
+    style.childAlignY = LayoutAlignmentY.Center;
+    // One row holds one line: a line longer than the dock ends in an ellipsis.
+    var text = new MiddleEllipsisText('${index + 1}'.padStart(5, " ") + "  " + lines[index], false);
+    return new Row([new Keyed("text", text)], style);
   }
 }
 
@@ -529,13 +589,22 @@ private struct CncControls implements Equatable {
   final simulation:ApplicationSimulation;
   final tokens:ThemeTokens;
   final printer:Null<String>;
-  public function new(panel:CncPanel, simulation:ApplicationSimulation, tokens:ThemeTokens, printer:Null<String>) {
+  final printerLink:Null<app.PrinterLink>;
+  final onPrinterChanged:Null<Void->Void>;
+  public function new(panel:CncPanel,
+      simulation:ApplicationSimulation,
+      tokens:ThemeTokens,
+      printer:Null<String>,
+      printerLink:Null<app.PrinterLink>,
+      onPrinterChanged:Null<Void->Void>) {
     this.panel = panel;
     this.simulation = simulation;
     this.tokens = tokens;
     this.printer = printer;
+    this.printerLink = printerLink;
+    this.onPrinterChanged = onPrinterChanged;
   }
   public function build(context:BuildContext):ViewRoot {
-    return panel.describe(simulation, tokens, printer).build(context);
+    return panel.describe(simulation, tokens, printer, printerLink, onPrinterChanged).build(context);
   }
 }

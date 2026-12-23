@@ -38,8 +38,8 @@ import std.json.JsonValue;
  * collapsed to its header and dragged to a viewport corner. Corner and collapsed state live in the user's
  * settings file under the "sceneCard" state key.
  *
- * The state is a plain object, not Observable: it is written by pointer handlers and by `setPlaying` during
- * a build, and the build only reads it, so no tracked field is ever written inside a tracking scope.
+ * The state is a plain object, not Observable, because `setPlaying` writes it during a build. The input handlers
+ * announce what they change through `SceneCardRevision` instead, which the card's build reads.
  */
 class SceneCardModel {
   public static inline var TOP_LEFT:String = "top-left";
@@ -175,6 +175,13 @@ class SceneCardModel {
   function persist():Void if (onPersist != null) onPersist();
 }
 
+/** Counts the changes input made to a card, so that the frame after one builds the card again. */
+private class SceneCardRevision implements Observable {
+  public var count = 0;
+
+  public function new() {}
+}
+
 /** Card view plus the glue to the settings store. */
 class SceneControlsCard {
   public final model:SceneCardModel = new SceneCardModel();
@@ -194,7 +201,8 @@ class SceneControlsCard {
   var downY:Float = 0.0;
   var pressed:Bool = false;
   var pressPointer:Int = -1;
-  var changed:Void->Void = () -> {};
+  @:allow(app.editor.SceneCardLayer) final revision = new SceneCardRevision();
+  var invalidate:Void->Void = () -> {};
 
   public function new() {}
 
@@ -225,7 +233,7 @@ class SceneControlsCard {
       invalidate:Void->Void,
       tokens:haxeon.ui.theme.ThemeTokens):View {
     model.setPlaying(playing);
-    changed = invalidate;
+    this.invalidate = invalidate;
     return new SceneCardLayer(this, controls, summaryText, availableWidth, tokens);
   }
 
@@ -268,6 +276,11 @@ class SceneControlsCard {
     return wasDragging;
   }
 
+  function changed():Void {
+    revision.count++;
+    invalidate();
+  }
+
   @:allow(app.editor.SceneCardLayer)
   function toggle():Void {
     model.toggleCollapsed();
@@ -301,6 +314,7 @@ private class SceneCardLayer implements View {
   }
 
   public function build(context:BuildContext):ViewRoot {
+    _ = owner.revision.count;
     var model = owner.model;
     var collapsed = model.collapsed();
     var corner = model.corner;

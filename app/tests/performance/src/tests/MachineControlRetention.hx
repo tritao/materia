@@ -56,7 +56,7 @@ import tests.HeadlessEditorProfile.Target;
       throw "Missing machine axis " + id;
     }
     function positionField():RenderNode
-      return target(Target.labelled("Position (" + unit("x") + ")", AccessibilityRole.TextField));
+      return target(Target.labelled("X target (" + unit("x") + ")", AccessibilityRole.TextField));
     function positionSlider():RenderNode
       return target(Target.labelled("x position (" + unit("x") + ")", AccessibilityRole.Slider));
     function savePose():RenderNode

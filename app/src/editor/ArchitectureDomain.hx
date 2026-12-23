@@ -170,8 +170,7 @@ class ArchitectureDomain implements EditorDomain {
         active: editing.tool == "Sheet" && editing.sheets.active == sid,
         onSelect: () -> {
           editing.setTool("Sheet");
-          editing.sheets.open(editing.plan, sid);
-          editing.sheetCamera.fit();
+          _ = editing.sheets.show(editing, sid);
           openPanel("floor-plan");
         }
       });

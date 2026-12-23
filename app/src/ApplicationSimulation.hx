@@ -1119,9 +1119,11 @@ class ApplicationSimulation implements Observable implements SessionMembers {
 
   public function simulatedCameras():Null<SimulatedCameras> return cameras;
 
+  /** Runs on whichever thread owns the ticks, so it finds the robot here: `world` answers only its own thread. */
   function resetRobotSafety(id:robotkit.core.RobotId):Bool {
-    var robot = simulation == null || simulatedIds.indexOf(id) < 0 ? null : world.robot(id);
-    if (robot == null) return false;
+    var index = simulation == null ? -1 : simulatedIds.indexOf(id);
+    if (index < 0) return false;
+    var robot = ownedRobots[index];
     var safety = robot.snapshot().safety;
     if (safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
       || safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP) robot.resetSafety();

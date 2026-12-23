@@ -136,6 +136,7 @@ class ProjectSourceTests {
         PrinterProjectTests.checkPrinterCube(root, "cube-short", 4.0, true))),
         suite("printer-shaping", physical, PrinterProjectTests.checkPrinterShaping),
         suite("printer-mirror", model, PrinterProjectTests.checkPrinterMirror),
+        suite("printer-link", model, _ -> PrinterProjectTests.checkPrinterLink()),
         suite("printer-frame", mixed, PrinterProjectTests.checkPrinterFrame),
         suite("mobile-base", mixed, MobileBaseProjectTests.checkMobileBase),
         suite("mobile-mission", physical, MobileBaseProjectTests.checkMobileMission),
@@ -233,6 +234,7 @@ class ProjectSourceTests {
         "printer-project",
         "printer-shaping",
         "printer-mirror",
+        "printer-link",
         "printer-frame"
       ]),
       group("mobile", [

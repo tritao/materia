@@ -22,13 +22,13 @@ start with another top-level directory.
 
 | ID | Problem | Area | Status |
 |---|---|---|---|
-| P0-1 | The cutting plan panel does not update after most of its own actions | Cutting plan | Open |
-| P0-2 | One click records a finished cut, with no confirmation or undo | Cutting plan | Open |
-| P0-3 | Cutting plan edits go straight to disk, and **Save** suggests otherwise | Cutting plan | Open |
-| P0-4 | Cutting plan errors and results appear only in the Console | Cutting plan | Open |
-| P0-5 | The shipped cutting plan never opens, and nothing says the feature exists | Cutting plan | Open |
-| P0-6 | Drawing sheet edits are lost on switching sheets, and missing from the PDF | Drawing sheets | Open |
-| P0-7 | After a cancelled or failed load, the variant list names the wrong variant | Variants | Open |
+| P0-1 | The cutting plan panel does not update after most of its own actions | Cutting plan | Done |
+| P0-2 | One click records a finished cut, with no confirmation or undo | Cutting plan | Done |
+| P0-3 | Cutting plan edits go straight to disk, and **Save** suggests otherwise | Cutting plan | Done |
+| P0-4 | Cutting plan errors and results appear only in the Console | Cutting plan | Done |
+| P0-5 | The shipped cutting plan never opens, and nothing says the feature exists | Cutting plan | Partly done (renamed + fixed build bug; dock panel / Create cutting plan still open) |
+| P0-6 | Drawing sheet edits are lost on switching sheets, and missing from the PDF | Drawing sheets | Done |
+| P0-7 | After a cancelled or failed load, the variant list names the wrong variant | Variants | Done |
 | P1-1 | Valid restored text is reported as "Draft has errors" | Code | Open |
 | P1-2 | Code has almost no keyboard support, and errors do not lead to the line | Code | Open |
 | P1-3 | Parts and assemblies have no Code panel, but messages send users to HXD | Code | Open |

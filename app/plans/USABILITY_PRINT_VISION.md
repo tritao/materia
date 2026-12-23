@@ -24,17 +24,17 @@ Paths are relative to `app/src/`. "Moonraker" files are in
 
 | ID | Problem | Area | Status |
 |---|---|---|---|
-| P0-1 | One slow or refused request drops the link, and Cancel with it | Printer | Open |
-| P0-2 | **Send to printer** starts printing, and **Install config** restarts the firmware, without asking | Printer | Open |
-| P0-3 | After a config install, live status never comes back | Printer | Open |
-| P0-4 | A print that fails on the machine does not say why | Printer | Open |
-| P0-5 | Setting **Rotation W** to 0 can close the editor | Sensors | Open |
-| P0-6 | A half-edited rotation or duplicate name saves a scene that will not reopen | Sensors | Open |
-| P0-7 | After changing a sensor's mount, its fields edit the old mount | Sensors | Open |
-| P0-8 | In an assembly, the Sensors panel adds a separate robot, and can break Play | Sensors | Open |
-| P0-9 | **Camera** adds a sensor that never produces an image | Sensors | Open |
-| P0-10 | LiDAR rays are drawn in the wrong directions | Sensors | Open |
-| P0-11 | The inspection camera ignores a geometry preview | Camera | Open |
+| P0-1 | One slow or refused request drops the link, and Cancel with it | Printer | Done |
+| P0-2 | **Send to printer** starts printing, and **Install config** restarts the firmware, without asking | Printer | Done |
+| P0-3 | After a config install, live status never comes back | Printer | Done |
+| P0-4 | A print that fails on the machine does not say why | Printer | Done |
+| P0-5 | Setting **Rotation W** to 0 can close the editor | Sensors | Done |
+| P0-6 | A half-edited rotation or duplicate name saves a scene that will not reopen | Sensors | Done |
+| P0-7 | After changing a sensor's mount, its fields edit the old mount | Sensors | Done |
+| P0-8 | In an assembly, the Sensors panel adds a separate robot, and can break Play | Sensors | Done |
+| P0-9 | **Camera** adds a sensor that never produces an image | Sensors | Done |
+| P0-10 | LiDAR rays are drawn in the wrong directions | Sensors | Done |
+| P0-11 | The inspection camera ignores a geometry preview | Camera | Done |
 | P1-1 | The real printer is hard to find and has no controls on screen | Printer | Open |
 | P1-2 | Printer messages go only to the Console, and flood it | Printer | Open |
 | P1-3 | Printer commands do not follow the printer's state | Printer | Open |
