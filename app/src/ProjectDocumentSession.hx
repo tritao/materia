@@ -391,6 +391,19 @@ class ProjectDocumentSession implements Observable {
     return project.apply(base, base.placeScrew(plate, connector, size, length));
   }
 
+  /**
+   * Put one through bolt with washers and nut on the revision `base` the seat was chosen from, as one undoable source
+   * edit. Nothing changes when it is refused.
+   */
+  public function placeBoltStack(base:machinekit.authoring.RecipeDocument, plate:String,
+      connector:String):Result<Bool, String> {
+    final project = mechanical;
+    if (project == null || !canSaveRecipeAssembly())
+      return Err("Bolts can be placed only in a project-linked recipe assembly");
+    if (project.current.source != base) return Err("Stale bolt placement");
+    return project.apply(base, base.placeBoltStack(plate, connector));
+  }
+
   function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>):Void {
     final parsed = std.document.Document.parse(source).unwrap();
     if (parsed.roots.length != 1) throw new Exception("Expected one HXD document root");

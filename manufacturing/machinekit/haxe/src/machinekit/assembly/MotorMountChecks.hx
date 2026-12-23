@@ -2,6 +2,8 @@ package machinekit.assembly;
 
 import machinekit.motion.MotorFlange;
 import machinekit.standard.FastenerThreads;
+import machinekit.standard.FlatWasher;
+import machinekit.standard.HexNut;
 import machinekit.standard.ScrewFastener;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
@@ -14,6 +16,16 @@ typedef MotorScrewSeat = {
   /** ISO 4762 preferred lengths, mm, that pass `MotorMountChecks` at this seat; never empty. */
   var lengths:Array<Float>;
   /** The member already in the seat, or null. */
+  var occupant:Null<String>;
+};
+
+/** A motor bolt hole of a plate that takes a through bolt and nut through the mounted motor's drilled flange. */
+typedef MotorBoltSeat = {
+  var connector:String;
+  /** The seat behind the flange on the same axis, for the nut's washer. */
+  var nutConnector:String;
+  var hardware:MotorBoltStack.MotorBoltHardware;
+  /** A member already on the bolt axis, or null. */
   var occupant:Null<String>;
 };
 
@@ -68,8 +80,17 @@ class MotorMountChecks {
       final flange = mounts.get(link.plate);
       if (flange == null) continue;
       final part = flat.member(link.member);
-      if (!(part is ScrewFastener)) continue;
       final plate = plates.get(link.plate) ?? throw new Exception("Missing plate");
+      if ((part is FlatWasher) && MotorBoltStack.drilled(flange) && link.seat.startsWith("bolt")) {
+        // The head washer of a through bolt: its screw must still reach a nut after any later edit.
+        for (joint in joints) if (joint.type == "fixed" && joint.parent == link.member
+          && joint.parentConnector == "back" && joint.childConnector == "head") {
+          final screw = flat.member(joint.child);
+          if (screw is ScrewFastener)
+            checkBolt(out, joint.child, cast(screw, machinekit.standard.SocketHeadCapScrew), plate);
+        }
+      }
+      if (!(part is ScrewFastener)) continue;
       // Profile mounting holes belong to the rail attachment.
       if (link.seat.startsWith("profileBolt")) continue;
       if (link.connector != "head" || !link.seat.startsWith("bolt")) {
@@ -99,17 +120,11 @@ class MotorMountChecks {
     if (part == null || !(part is MotorPlate)) return Err("Screw placement supports motor plates only");
     final plate = cast(part, MotorPlate);
     final joints = flat.definition.joints.filter(joint -> joint.type == "fixed");
-    var flange:Null<MotorFlange> = null;
-    for (joint in joints) {
-      final other = joint.parent == plateId && joint.parentConnector == "motor" && joint.childConnector == "mountFace"
-        ? joint.child : joint.child == plateId && joint.childConnector == "motor"
-        && joint.parentConnector == "mountFace" ? joint.parent : null;
-      if (other != null) flange = flat.member(other).axisMotor()?.flange ?? flange;
-    }
+    final flange = mountedFlange(assembly, plateId);
     if (flange == null) return Err("Mate the plate to its motor before placing screws");
     final size = flange.thread;
     if (size == null || flange.threadDepth == null)
-      return Err("This motor flange is not tapped. Through bolts and nuts are not supported");
+      return Err("This motor flange is not tapped. It takes through bolts and nuts");
     final lengths = SocketHeadCapScrew.standardLengths().filter(length -> {
       final out = new Diagnostics();
       checkScrew(out, plateId, SocketHeadCapScrew.metric(size, length), plate, flange);
@@ -139,6 +154,84 @@ class MotorMountChecks {
         connector: connector, size: size, lengths: lengths, occupant: occupant
       };
     }]);
+  }
+
+  /** The flange of the motor mated to the plate's `motor` connector, or null. */
+  static function mountedFlange(assembly:MachineAssembly, plateId:String):Null<MotorFlange> {
+    final flat = assembly.flat();
+    var flange:Null<MotorFlange> = null;
+    for (joint in flat.definition.joints) if (joint.type == "fixed") {
+      final other = joint.parent == plateId && joint.parentConnector == "motor" && joint.childConnector == "mountFace"
+        ? joint.child : joint.child == plateId && joint.childConnector == "motor"
+        && joint.parentConnector == "mountFace" ? joint.parent : null;
+      if (other != null) flange = flat.member(other).axisMotor()?.flange ?? flange;
+    }
+    return flange;
+  }
+
+  /** Whether plate `plateId` is mounted on a drilled flange, which takes through bolts. */
+  public static function throughBolted(assembly:MachineAssembly, plateId:String):Bool {
+    final flange = mountedFlange(assembly, plateId);
+    return flange != null && MotorBoltStack.drilled(flange);
+  }
+
+  /** The through bolt seats of plate `plateId`, or the reason it has none. */
+  public static function boltSeats(assembly:MachineAssembly, plateId:String):Result<Array<MotorBoltSeat>, String> {
+    final flat = assembly.flat();
+    final members = [for (member in flat.members) member.id => member.component];
+    final part = members.get(plateId);
+    if (part == null || !(part is MotorPlate)) return Err("Fastener placement supports motor plates only");
+    final plate = cast(part, MotorPlate);
+    if (mountedFlange(assembly, plateId) == null) return Err("Mate the plate to its motor before placing bolts");
+    final hardware = switch MotorBoltStack.derive(plate) {
+      case Ok(value): value;
+      case Err(reason): return Err(reason);
+    };
+    final poses = assembly.solvedPoses();
+    final platePose = poses.get(plateId) ?? throw new Exception("Missing plate pose");
+    final inverse = AssemblyFrames.inverse(platePose);
+    // Hardware positioned on a bolt axis occupies the hole even without a mate to the plate.
+    final loose = [for (member in flat.members) if ((member.component is ScrewFastener)
+      || (member.component is FlatWasher) || (member.component is HexNut)) {
+        final pose = poses.get(member.id) ?? throw new Exception("Missing hardware pose");
+        final local = AssemblyFrames.compose(inverse, pose);
+        {id: member.id, x: local.x, y: local.y, z: local.z};
+      }];
+    final reach = 25.0;
+    return Ok([for (i => hole in plate.flange.holes) {
+      final connector = 'bolt${i + 1}', nutConnector = 'nutSeat${i + 1}';
+      var occupant:Null<String> = null;
+      for (joint in flat.definition.joints) {
+        if (joint.parent == plateId && (joint.parentConnector == connector || joint.parentConnector == nutConnector))
+          occupant = joint.child;
+        if (joint.child == plateId && (joint.childConnector == connector || joint.childConnector == nutConnector))
+          occupant = joint.parent;
+      }
+      if (occupant == null) for (item in loose) {
+        final dx = item.x - hole.x, dy = item.y - hole.y;
+        if (dx * dx + dy * dy < 0.01 && item.z >= -plate.flange.flangeThickness - reach
+          && item.z <= plate.thickness + reach) occupant = item.id;
+      }
+      {
+        connector: connector, nutConnector: nutConnector, hardware: hardware, occupant: occupant
+      };
+    }]);
+  }
+
+  static function checkBolt(out:Diagnostics, id:String, screw:machinekit.standard.SocketHeadCapScrew,
+      plate:MotorPlate):Void {
+    final hardware = switch MotorBoltStack.derive(plate) {
+      case Ok(value): value;
+      case Err(reason):
+        out.error("mount.bolt", id, reason);
+        return;
+    };
+    if (screw.spec.size != hardware.size) out.error("mount.thread", id,
+      'Expected an ${hardware.size} through bolt, got ${screw.spec.size}');
+    else if (screw.length + tolerance < hardware.length) out.error("mount.bolt-length", id,
+      'The through bolt needs at least ${hardware.length} mm, got ${screw.length} mm');
+    else if (screw.length - screw.threadedLength() > hardware.stack + tolerance) out.error("mount.shank", id,
+      "Unthreaded shank enters the nut");
   }
 
   static function samePattern(a:MotorFlange, b:MotorFlange):Bool {

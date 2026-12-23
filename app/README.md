@@ -244,10 +244,30 @@ Each placement adds one screw occurrence and its fixed mate to the HXD source, a
 
 Limitations:
 
-- Only the motor bolt holes (`bolt1`, `bolt2`, …) of a motor plate on a tapped motor. Drilled servo flanges need through bolts and nuts, and profile rail holes, washers and other parts are not supported.
+- Screws go only into the motor bolt holes (`bolt1`, `bolt2`, …) of a motor plate on a tapped motor. A drilled flange takes [through bolts](#placing-through-bolts-on-a-drilled-motor-flange). Profile rail holes and other parts are not supported.
 - No picking of holes or connectors in the viewport, and no thread is inferred from geometry.
 - One screw at a time, with no property class choice. To remove or change a saved screw, undo or edit the HXD.
 - Assemblies opened outside a design project, and generated scenes, do not offer the action.
+
+### Placing through bolts on a drilled motor flange
+
+Select a motor plate that is mated to a motor with a drilled flange, such as a Leadshine servo. The inspector shows **Through bolt and nut**. Choose a free seat, then choose **Place bolt stack**. [servo-mount.hxd](../manufacturing/machinekit/tests/authoring/servo-mount.hxd) is a working assembly to try it on: use it as the entry document of a design project.
+
+The stack is an ISO 4762 screw (12.9) with its head on the plate, an ISO 7089 washer under the head, a second washer behind the flange and an ISO 4032 nut. There is nothing to choose:
+
+- **Size** is the screw the flange names, otherwise the largest whose medium clearance hole fits the flange hole. A 6.5 mm hole therefore takes M5.
+- **Length** is the shortest ISO 4762 preferred length that passes the plate, flange, both washers and the nut with two pitches to spare, without the unthreaded shank reaching the nut. `JointFasteners` selects it.
+
+One placement adds the four parts and their fixed mates as one undoable edit, and each joins the purchase BOM once. Recipe declarations and types are reused or added as for screws. The washers seat on the plate's `bolt1`… and `nutSeat1`… connectors. A later edit that leaves the screw too short is refused; undo the stack first.
+
+The action is refused, with the reason, when:
+
+- the flange does not state its hole diameter or thickness, or declares both a thread and a hole;
+- the hole is too small for the screw the flange names (the 5.1 mm holes of the drilled NEMA 23 steppers against M5);
+- no standard length or catalogue washer and nut fits;
+- the plate edge is too close to a hole for the washer, or the hole already holds hardware.
+
+Limitations: driver and wrench access, clearance to other parts behind the flange, preload and nut strength class are not checked (run **Check interference** for overlaps). Washers and nuts cannot be chosen, and a stack is removed by undo or by editing the HXD.
 
 ### Making a concentric mate a prismatic joint
 
