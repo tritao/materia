@@ -44,10 +44,7 @@ fn cpp_filter_vectors_match() {
             if index == fields[1] as usize {
                 assert_eq!(target, fields[2]);
                 for (a, b) in actual.iter().zip(fields[3..].iter()) {
-                    assert!(
-                        (*a - *b).abs() <= 1e-12 * (1.0 + b.abs()),
-                        "width {width}, tick {index}: {a} != {b}"
-                    );
+                    assert!((*a - *b).abs() <= 1e-12 * (1.0 + b.abs()), "width {width}, tick {index}: {a} != {b}");
                 }
                 index += 1;
                 checked += 1;
@@ -62,14 +59,11 @@ fn cpp_filter_vectors_match() {
 // Independent step response: CDF of the sum of three unit uniforms.
 fn step_cdf(x: f64) -> f64 {
     let positive_cube = |v: f64| if v > 0.0 { v * v * v } else { 0.0 };
-    (positive_cube(x) - 3.0 * positive_cube(x - 1.0) + 3.0 * positive_cube(x - 2.0)
-        - positive_cube(x - 3.0))
-        / 6.0
+    (positive_cube(x) - 3.0 * positive_cube(x - 1.0) + 3.0 * positive_cube(x - 2.0) - positive_cube(x - 3.0)) / 6.0
 }
 fn integrated_cdf(x: f64) -> f64 {
     let positive_fourth = |v: f64| if v > 0.0 { v * v * v * v } else { 0.0 };
-    (positive_fourth(x) - 3.0 * positive_fourth(x - 1.0) + 3.0 * positive_fourth(x - 2.0)
-        - positive_fourth(x - 3.0))
+    (positive_fourth(x) - 3.0 * positive_fourth(x - 1.0) + 3.0 * positive_fourth(x - 2.0) - positive_fourth(x - 3.0))
         / 24.0
 }
 
@@ -99,8 +93,10 @@ fn step_cadence_matches_continuous_stop_at_every_owner_phase() {
                     "width {width}, phase {phase}, elapsed {elapsed}: {} != {expected_rate}",
                     state.rate
                 );
-                assert!((position - expected_position).abs() < 2e-8,
-                    "width {width}, phase {phase}, elapsed {elapsed}: {position} != {expected_position}");
+                assert!(
+                    (position - expected_position).abs() < 2e-8,
+                    "width {width}, phase {phase}, elapsed {elapsed}: {position} != {expected_position}"
+                );
             }
             assert!(clock.settled());
             assert_eq!(clock.state().rate, 0.0);
@@ -159,10 +155,7 @@ fn absolute_source_origin_does_not_change_fractional_motion() {
         let a = low.advance(1).unwrap();
         let b = high.advance(1).unwrap();
         assert_eq!(a, b);
-        assert_eq!(
-            high.cursor().whole_ticks - (1 << 62),
-            low.cursor().whole_ticks
-        );
+        assert_eq!(high.cursor().whole_ticks - (1 << 62), low.cursor().whole_ticks);
         assert_eq!(high.cursor().fraction_ticks, low.cursor().fraction_ticks);
     }
     assert!(low.settled() && high.settled());
@@ -194,16 +187,8 @@ fn settled_feed_uses_exact_relative_steps_at_every_step_tick() {
             clock.advance(25).unwrap();
             let expected = i as f64 * 25.0 * rate;
             let cursor = clock.cursor();
-            assert_eq!(
-                cursor.whole_ticks - (1 << 62),
-                expected as u64,
-                "rate {rate}, step {i}"
-            );
-            assert_eq!(
-                cursor.fraction_ticks,
-                expected - (expected as u64) as f64,
-                "rate {rate}, step {i}"
-            );
+            assert_eq!(cursor.whole_ticks - (1 << 62), expected as u64, "rate {rate}, step {i}");
+            assert_eq!(cursor.fraction_ticks, expected - (expected as u64) as f64, "rate {rate}, step {i}");
         }
     }
 }

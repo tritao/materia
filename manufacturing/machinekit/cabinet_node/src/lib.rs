@@ -14,9 +14,11 @@ extern crate std;
 
 use operator_link::authority::{condition_bit, Authority, Output, Refusal};
 use operator_link::host_link::HostLink;
-use operator_link::profile::CompiledProfile;
 use operator_link::operator_frame::{self, FrameError};
-use operator_link::operator_wire::{ConfigKind, OperatorCondition, OperatorMessage, OperatorState, PendantConfig, PendantEvent, PendantOutput};
+use operator_link::operator_wire::{
+    ConfigKind, OperatorCondition, OperatorMessage, OperatorState, PendantConfig, PendantEvent, PendantOutput,
+};
+use operator_link::profile::CompiledProfile;
 use operator_link::{decode_config, decode_state, label, Invalid, WireError};
 use robotkit_device_protocol::{jog_must_stop, Board, JogGate, JogVerdict, ScheduledCore, StopReason};
 
@@ -71,7 +73,12 @@ impl<'a> OperatorService<'a> {
 
     /// A PENDANT_STATE payload from CAN. `active` is the condition mask the controller built from
     /// its own state. Returns the event to forward to the host, or `None` for a stale frame.
-    pub fn on_pendant_frame(&mut self, payload: &[u8], now_us: u64, active: u32) -> Result<Option<PendantEvent>, ServiceError> {
+    pub fn on_pendant_frame(
+        &mut self,
+        payload: &[u8],
+        now_us: u64,
+        active: u32,
+    ) -> Result<Option<PendantEvent>, ServiceError> {
         let state = decode_state(payload).map_err(ServiceError::Pendant)?;
         let jog_mode = self.host.jog_allowed(now_us);
         Ok(self.authority.accept(&state, now_us, jog_mode, active).map(|output| {
@@ -96,7 +103,9 @@ impl<'a> OperatorService<'a> {
             self.labels.set |= 1 << slot;
             return Ok(true);
         }
-        if kind != OperatorMessage::State as u8 { return Err(ServiceError::WrongType); }
+        if kind != OperatorMessage::State as u8 {
+            return Err(ServiceError::WrongType);
+        }
         let state = OperatorState::decode(payload).map_err(ServiceError::Wire)?;
         Ok(self.host.accept(&state, now_us))
     }
@@ -107,11 +116,23 @@ impl<'a> OperatorService<'a> {
         for _ in 0..14 {
             let slot = self.labels.next;
             self.labels.next = (slot + 1) % 14;
-            if self.labels.set & (1 << slot) == 0 { continue; }
+            if self.labels.set & (1 << slot) == 0 {
+                continue;
+            }
             return Some(if slot < 11 {
-                PendantConfig { kind: ConfigKind::Axis as u8, index: slot + 1, text: self.labels.axes[slot as usize], reserved: [0; 2] }
+                PendantConfig {
+                    kind: ConfigKind::Axis as u8,
+                    index: slot + 1,
+                    text: self.labels.axes[slot as usize],
+                    reserved: [0; 2],
+                }
             } else {
-                PendantConfig { kind: ConfigKind::Key as u8, index: slot - 11, text: self.labels.keys[slot as usize - 11], reserved: [0; 2] }
+                PendantConfig {
+                    kind: ConfigKind::Key as u8,
+                    index: slot - 11,
+                    text: self.labels.keys[slot as usize - 11],
+                    reserved: [0; 2],
+                }
             });
         }
         None
@@ -123,12 +144,18 @@ impl<'a> OperatorService<'a> {
     /// reason text for a rule and fixed text for the rest.
     pub fn pendant_output(&self, now_us: u64, active: u32) -> PendantOutput {
         let mut leds = 0u8;
-        if active & condition_bit(OperatorCondition::ProgramRunning) != 0 { leds |= 1; }
+        if active & condition_bit(OperatorCondition::ProgramRunning) != 0 {
+            leds |= 1;
+        }
         let mut text = [0u8; 21];
         if let Some(last) = &self.last {
-            if last.refusal == Refusal::ChainOpen { leds |= 4; }
+            if last.refusal == Refusal::ChainOpen {
+                leds |= 4;
+            }
             if last.spindle_jog {
-                if let Some(key) = self.profile.config().spindle_key { leds |= 8 << key; }
+                if let Some(key) = self.profile.config().spindle_key {
+                    leds |= 8 << key;
+                }
             }
             let shown: &[u8] = match last.refusal {
                 Refusal::None => b"",
@@ -176,13 +203,21 @@ pub fn enforce_jog<const A: usize, const CAP: usize>(core: &mut ScheduledCore<A,
 /// The condition mask from what the core knows itself; the node ORs in the facts it reads from
 /// inputs (gearbox, door, spindle) with `condition_bit`.
 pub fn core_conditions<const A: usize, const CAP: usize>(core: &ScheduledCore<A, CAP>) -> u32 {
-    if core.executing_purpose() == Some(PURPOSE_PROGRAM) { condition_bit(OperatorCondition::ProgramRunning) } else { 0 }
+    if core.executing_purpose() == Some(PURPOSE_PROGRAM) {
+        condition_bit(OperatorCondition::ProgramRunning)
+    } else {
+        0
+    }
 }
 
 /// Used by the node's setup path to tie the board clock to the service's microseconds.
-pub fn ticks_to_us<B: Board>(board: &B) -> u64 { board.now_ticks() * 1_000_000 / board.tick_hz() }
+pub fn ticks_to_us<B: Board>(board: &B) -> u64 {
+    board.now_ticks() * 1_000_000 / board.tick_hz()
+}
 
 /// The virtual device (and later the board) asks the service directly each control tick.
 impl JogGate for OperatorService<'_> {
-    fn verdict(&mut self, now_us: u64) -> JogVerdict { self.poll(now_us) }
+    fn verdict(&mut self, now_us: u64) -> JogVerdict {
+        self.poll(now_us)
+    }
 }

@@ -6,7 +6,9 @@ use robotkit_device_protocol::{Board, Output, SkewGroup, StepFault, StepGenerato
 fn captured_integer_counter_does_not_retract_after_coordinate_conversion() {
     let mut board = VirtualBoard::<1, 1>::new(1_000_000, 0, 0, [1000.0]);
     let mut generator = StepGenerator::new([1000.0], [0], [1]).unwrap();
-    for _ in 0..1001 { board.step_pulse(0, true); }
+    for _ in 0..1001 {
+        board.step_pulse(0, true);
+    }
     board.advance_host_ns(1_000_000);
     let held = generator.counter_position(&board, 0).unwrap();
     assert!((held * 1000.0) < 1001.0);
@@ -34,7 +36,9 @@ fn crossing_setup_and_rate_limit() {
     assert_eq!(step_at(1_000, &mut board), 0);
     assert_eq!(step_at(1_025, &mut board), 0);
     assert_eq!(step_at(1_050, &mut board), 1);
-    for micros in (1_075..1_300).step_by(25) { assert_eq!(step_at(micros, &mut board), 1); }
+    for micros in (1_075..1_300).step_by(25) {
+        assert_eq!(step_at(micros, &mut board), 1);
+    }
     assert_eq!(step_at(1_300, &mut board), 2);
     let steps: Vec<_> = board.records().iter().filter(|r| matches!(r.output, Output::Step(..))).collect();
     assert!(steps[1].ticks - steps[0].ticks >= 250);
@@ -44,8 +48,13 @@ fn crossing_setup_and_rate_limit() {
 fn feedback_skew_latches_fault() {
     let mut board = VirtualBoard::<2, 1>::new(1_000_000, 0, 0, [400.0, 400.0]);
     let mut generator = StepGenerator::new([400.0; 2], [0; 2], [1; 2]).unwrap();
-    assert!(generator.set_skew_group(SkewGroup { first: 0, second: 1,
-        first_ratio: 1.0, second_ratio: 1.0, bound: 0.001 }));
+    assert!(generator.set_skew_group(SkewGroup {
+        first: 0,
+        second: 1,
+        first_ratio: 1.0,
+        second_ratio: 1.0,
+        bound: 0.001
+    }));
     board.advance_host_ns(1_000_000);
     assert_eq!(generator.tick(&mut board, [0.01, 0.01]), Ok(()));
     board.step_pulse(0, true);
@@ -71,7 +80,11 @@ fn homing_side_hold_preserves_alignment_and_requires_homing_purpose() {
     let mut board = VirtualBoard::<3, 1>::new(1000, 0, 0, [1000.0; 3]);
     let mut generator = StepGenerator::new([1000.0; 3], [0; 3], [1; 3]).unwrap();
     assert!(generator.set_skew_group(SkewGroup {
-        first: 0, second: 1, first_ratio: 1.0, second_ratio: 1.0, bound: 0.001,
+        first: 0,
+        second: 1,
+        first_ratio: 1.0,
+        second_ratio: 1.0,
+        bound: 0.001,
     }));
     assert!(!generator.hold_homing_side(&board, 0));
     assert!(generator.begin_homing_pair(0, 1, 0.02));
@@ -99,7 +112,11 @@ fn independent_counter_rebase_is_atomic_and_preserves_physical_steps() {
     let mut board = VirtualBoard::<2, 1>::new(1000, 0, 0, [1000.0; 2]);
     let mut generator = StepGenerator::new([1000.0; 2], [0; 2], [1; 2]).unwrap();
     assert!(generator.set_skew_group(SkewGroup {
-        first: 0, second: 1, first_ratio: 1.0, second_ratio: 1.0, bound: 0.001,
+        first: 0,
+        second: 1,
+        first_ratio: 1.0,
+        second_ratio: 1.0,
+        bound: 0.001,
     }));
     assert!(generator.begin_homing_pair(0, 1, 0.02));
     assert!(generator.hold_homing_side(&board, 0));
@@ -128,7 +145,11 @@ fn stopped_pair_queue_handoff_preserves_steps_and_uses_the_shared_leader() {
     let mut board = VirtualBoard::<2, 1>::new(1000, 0, 0, [1000.0; 2]);
     let mut generator = StepGenerator::new([1000.0; 2], [0; 2], [1; 2]).unwrap();
     assert!(generator.set_skew_group(SkewGroup {
-        first: 0, second: 1, first_ratio: 1.0, second_ratio: 1.0, bound: 0.01,
+        first: 0,
+        second: 1,
+        first_ratio: 1.0,
+        second_ratio: 1.0,
+        bound: 0.01,
     }));
     assert!(generator.begin_homing_pair(0, 1, 0.02));
     assert!(generator.hold_homing_side(&board, 0));
@@ -216,11 +237,18 @@ fn reversal_at_half_steps_keeps_direction_setup_and_pulse_spacing() {
     let pulses = board.step_records();
     assert_eq!(pulses.len(), 3);
     assert_eq!(pulses.iter().map(|record| record.ticks).collect::<Vec<_>>(), vec![50, 150, 250]);
-    assert_eq!(pulses.iter().map(|record| record.output).collect::<Vec<_>>(),
-        vec![Output::Step(0, true), Output::Step(0, false), Output::Step(0, false)]);
-    let directions = board.records().iter().filter_map(|record| match record.output {
-        Output::Direction(0, forward) => Some((record.ticks, forward)), _ => None,
-    }).collect::<Vec<_>>();
+    assert_eq!(
+        pulses.iter().map(|record| record.output).collect::<Vec<_>>(),
+        vec![Output::Step(0, true), Output::Step(0, false), Output::Step(0, false)]
+    );
+    let directions = board
+        .records()
+        .iter()
+        .filter_map(|record| match record.output {
+            Output::Direction(0, forward) => Some((record.ticks, forward)),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
     assert_eq!(directions, vec![(0, true), (75, false)]);
     assert_eq!(board.step_count(0), -1);
 }
@@ -232,7 +260,11 @@ fn fractional_counter_rebase_and_stopped_anchor_preserve_step_alignment() {
     assert!(board.power_on_at(1, 5));
     let mut generator = StepGenerator::new([1000.0; 2], [0; 2], [1; 2]).unwrap();
     assert!(generator.set_skew_group(SkewGroup {
-        first: 0, second: 1, first_ratio: 1.0, second_ratio: 1.0, bound: 0.01,
+        first: 0,
+        second: 1,
+        first_ratio: 1.0,
+        second_ratio: 1.0,
+        bound: 0.01,
     }));
     assert!(generator.begin_homing_pair(0, 1, 0.02));
     let targets = generator.stopped_targets(&board, &[0, 0], &[1.0, 1.0], 2).unwrap();

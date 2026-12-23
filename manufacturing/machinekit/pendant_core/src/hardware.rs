@@ -30,8 +30,12 @@ impl SelectorState {
         Self { position: 0, step: 0, position_invalid_since: None, step_invalid_since: None }
     }
 
-    pub fn position(&self) -> u8 { self.position }
-    pub fn step(&self) -> u8 { self.step }
+    pub fn position(&self) -> u8 {
+        self.position
+    }
+    pub fn step(&self) -> u8 {
+        self.step
+    }
 
     /// Applies one selector sample (`None` on SPI read failure) at `now_ms`.
     pub fn update(&mut self, sample: Option<Selectors>, now_ms: u32) {
@@ -65,16 +69,25 @@ pub fn selectors(word: u16) -> Selectors {
     // Axis n, as the bit it arrives in.
     let axis_bit = |n: u32| if n < 8 { 8 + n } else { n - 8 };
     let step_bit = |n: u32| 4 + n;
-    Selectors { position: only((0..12).filter(|&n| closed(axis_bit(n)))), step: only((0..3).filter(|&n| closed(step_bit(n)))) }
+    Selectors {
+        position: only((0..12).filter(|&n| closed(axis_bit(n)))),
+        step: only((0..3).filter(|&n| closed(step_bit(n)))),
+    }
 }
 
 fn only(mut closed: impl Iterator<Item = u32>) -> Option<u8> {
     let first = closed.next()?;
-    if closed.next().is_some() { None } else { Some(first as u8) }
+    if closed.next().is_some() {
+        None
+    } else {
+        Some(first as u8)
+    }
 }
 
 /// The E-stop read-back is high while the loop is energised: the chain is closed.
-pub fn chain_closed(sense_high: bool) -> bool { sense_high }
+pub fn chain_closed(sense_high: bool) -> bool {
+    sense_high
+}
 
 /// SSD1309, I2C: the 7-bit address with the module's SA0 low.
 pub const OLED_ADDRESS: u8 = 0x3C;
@@ -111,7 +124,9 @@ pub fn oled_power(power: DisplayPower) -> [u8; 4] {
 }
 
 /// The three commands that point the write at the start of `page`.
-pub fn oled_page(page: u8) -> [u8; 3] { [0xB0 | (page & 0x07), 0x00, 0x10] }
+pub fn oled_page(page: u8) -> [u8; 3] {
+    [0xB0 | (page & 0x07), 0x00, 0x10]
+}
 
 #[cfg(test)]
 mod tests {
@@ -120,7 +135,9 @@ mod tests {
     /// All contacts open: every line reads 1.
     const OPEN: u16 = 0xFFFF;
 
-    fn with_closed(bits: &[u32]) -> u16 { bits.iter().fold(OPEN, |w, &b| w & !(1 << b)) }
+    fn with_closed(bits: &[u32]) -> u16 {
+        bits.iter().fold(OPEN, |w, &b| w & !(1 << b))
+    }
 
     #[test]
     fn a_switch_between_positions_reads_nothing() {

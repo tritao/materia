@@ -5,7 +5,9 @@
 use crate::screen::Screen;
 use crate::view::{layout, View, AXES, KEYS, LABEL};
 use operator_link::operator_wire::{ConfigKind, LeaseState, PendantState};
-use operator_link::{decode_config, decode_output, Invalid, CONFIG_ID, FLAG_CHAIN_CLOSED, FLAG_WHEEL_ENABLE, OUTPUT_ID};
+use operator_link::{
+    decode_config, decode_output, Invalid, CONFIG_ID, FLAG_CHAIN_CLOSED, FLAG_WHEEL_ENABLE, OUTPUT_ID,
+};
 
 /// The raw reading of the controls at one instant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -129,7 +131,9 @@ impl PendantCore {
     fn stable_keys(&self) -> u8 {
         let mut mask = 0u8;
         for (bit, key) in self.keys.iter().enumerate() {
-            if key.stable { mask |= 1 << bit; }
+            if key.stable {
+                mask |= 1 << bit;
+            }
         }
         mask
     }
@@ -165,11 +169,15 @@ impl PendantCore {
             self.last_counts = inputs.wheel_counts;
             self.last_state_ms = now_ms.wrapping_sub(Self::STATE_PERIOD_MS);
         }
-        if now_ms.wrapping_sub(self.last_state_ms) < Self::STATE_PERIOD_MS { return None; }
+        if now_ms.wrapping_sub(self.last_state_ms) < Self::STATE_PERIOD_MS {
+            return None;
+        }
         self.last_state_ms = now_ms;
         let delta = inputs.wheel_counts.wrapping_sub(self.last_counts) as i16;
         self.last_counts = inputs.wheel_counts;
-        if delta != 0 { self.last_activity_ms = now_ms; }
+        if delta != 0 {
+            self.last_activity_ms = now_ms;
+        }
         self.sequence = self.sequence.wrapping_add(1);
         let state = PendantState {
             sequence: self.sequence,
@@ -206,7 +214,9 @@ impl PendantCore {
                 };
                 self.status = output.text;
                 self.last_output_ms = Some(now_ms);
-                if status_changed { self.last_activity_ms = now_ms; }
+                if status_changed {
+                    self.last_activity_ms = now_ms;
+                }
             }
             _ => {}
         }
@@ -219,7 +229,11 @@ impl PendantCore {
 
     /// The key LEDs, in the button order of `PENDANT_STATE`; all lit with no link, to say the pendant is awake but cut off.
     pub fn leds(&self, now_ms: u32) -> u8 {
-        if self.link_up(now_ms) { self.leds } else { 0 }
+        if self.link_up(now_ms) {
+            self.leds
+        } else {
+            0
+        }
     }
 
     pub fn view(&self, now_ms: u32) -> View {
@@ -236,20 +250,28 @@ impl PendantCore {
         }
     }
 
-    pub fn screen(&self, now_ms: u32) -> Screen { layout(&self.view(now_ms)) }
+    pub fn screen(&self, now_ms: u32) -> Screen {
+        layout(&self.view(now_ms))
+    }
 
     /// Dim after a while idle and blank after a longer one; any control, wheel turn or new status line wakes it.
     pub fn display_power(&self, now_ms: u32) -> DisplayPower {
         let idle = now_ms.wrapping_sub(self.last_activity_ms);
-        if idle >= Self::BLANK_AFTER_MS { DisplayPower::Off } else if idle >= Self::DIM_AFTER_MS { DisplayPower::Dim } else { DisplayPower::On }
+        if idle >= Self::BLANK_AFTER_MS {
+            DisplayPower::Off
+        } else if idle >= Self::DIM_AFTER_MS {
+            DisplayPower::Dim
+        } else {
+            DisplayPower::On
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use operator_link::operator_wire::{PendantConfig, PendantOutput};
     use operator_link::decode_state;
+    use operator_link::operator_wire::{PendantConfig, PendantOutput};
 
     fn name<const N: usize>(s: &str) -> [u8; N] {
         let mut out = [0u8; N];
@@ -257,14 +279,18 @@ mod tests {
         out
     }
 
-    fn idle() -> Inputs { Inputs { chain_closed: true, ..Inputs::default() } }
+    fn idle() -> Inputs {
+        Inputs { chain_closed: true, ..Inputs::default() }
+    }
 
     #[test]
     fn the_heartbeat_is_every_ten_milliseconds() {
         let mut core = PendantCore::new(0);
         let mut sent = std::vec::Vec::new();
         for ms in 0..=100 {
-            if let Some(frame) = core.tick(ms, &idle()) { sent.push((ms, decode_state(&frame).unwrap().sequence)); }
+            if let Some(frame) = core.tick(ms, &idle()) {
+                sent.push((ms, decode_state(&frame).unwrap().sequence));
+            }
         }
         let times: std::vec::Vec<u32> = sent.iter().map(|s| s.0).collect();
         assert_eq!(times, [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
@@ -309,7 +335,8 @@ mod tests {
     #[test]
     fn keys_and_flags_travel_in_the_frame() {
         let mut core = PendantCore::new(0);
-        let inputs = Inputs { keys: 0b101, wheel_enable: true, chain_closed: false, step: 2, position: 11, ..Inputs::default() };
+        let inputs =
+            Inputs { keys: 0b101, wheel_enable: true, chain_closed: false, step: 2, position: 11, ..Inputs::default() };
         core.tick(0, &inputs);
         core.tick(6, &inputs);
         let frame = core.tick(10, &inputs).unwrap();

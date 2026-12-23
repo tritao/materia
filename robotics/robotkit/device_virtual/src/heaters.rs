@@ -44,8 +44,11 @@ pub struct Plant {
 impl Plant {
     pub fn valid(&self) -> bool {
         [self.capacity, self.power, self.loss].iter().all(|v| v.is_finite() && *v > 0.0)
-            && self.fan_loss.is_finite() && self.fan_loss >= 0.0
-            && self.ambient.is_finite() && self.ambient > -50.0 && self.ambient < 60.0
+            && self.fan_loss.is_finite()
+            && self.fan_loss >= 0.0
+            && self.ambient.is_finite()
+            && self.ambient > -50.0
+            && self.ambient < 60.0
     }
 }
 
@@ -75,10 +78,16 @@ struct Rig {
     duty: f32,
 }
 impl HeaterIo for Rig {
-    fn set_duty(&mut self, duty: f32) { self.duty = duty; }
+    fn set_duty(&mut self, duty: f32) {
+        self.duty = duty;
+    }
     fn adc_volts(&self) -> f32 {
-        if self.open { return self.config.v_ref; }
-        if self.short { return 0.0; }
+        if self.open {
+            return self.config.v_ref;
+        }
+        if self.short {
+            return 0.0;
+        }
         let volts = self.config.volts(if self.attached { self.celsius } else { self.ambient });
         (volts / self.config.v_ref * ADC_STEPS).round() / ADC_STEPS * self.config.v_ref
     }
@@ -102,30 +111,66 @@ impl VirtualHeater {
     }
 
     pub fn with_output(wiring: Wiring, config: HeaterConfig, plant: Plant, output: HeaterOutput) -> Option<Self> {
-        if matches!(output, HeaterOutput::OpenLoop { .. }) && wiring.extruder.is_some() { return None; }
-        if wiring.sensor_slot >= 8 || wiring.target_channel >= 32 || !plant.valid() { return None; }
-        if wiring.fan_channel.is_some_and(|c| c >= 32 || c == wiring.target_channel) { return None; }
-        if wiring.extruder.is_some_and(|e| e.feed != 1 && e.feed != -1) { return None; }
+        if matches!(output, HeaterOutput::OpenLoop { .. }) && wiring.extruder.is_some() {
+            return None;
+        }
+        if wiring.sensor_slot >= 8 || wiring.target_channel >= 32 || !plant.valid() {
+            return None;
+        }
+        if wiring.fan_channel.is_some_and(|c| c >= 32 || c == wiring.target_channel) {
+            return None;
+        }
+        if wiring.extruder.is_some_and(|e| e.feed != 1 && e.feed != -1) {
+            return None;
+        }
         let heater = Heater::with_output(config, output)?;
-        Some(Self { wiring, plant, heater,
-            rig: Rig { config, celsius: plant.ambient, attached: true, ambient: plant.ambient, open: false, short: false, duty: 0.0 },
-            element: true, blast: 0.0, pending: 0.0, extruder_steps: None, extruding: false })
+        Some(Self {
+            wiring,
+            plant,
+            heater,
+            rig: Rig {
+                config,
+                celsius: plant.ambient,
+                attached: true,
+                ambient: plant.ambient,
+                open: false,
+                short: false,
+                duty: 0.0,
+            },
+            element: true,
+            blast: 0.0,
+            pending: 0.0,
+            extruder_steps: None,
+            extruding: false,
+        })
     }
 
-    pub fn values(&self) -> [f32; heater::VALUES] { self.heater.values() }
-    pub fn keeps_on_stop(&self) -> bool { self.heater.output == HeaterOutput::Temperature }
-    pub fn faulted(&self) -> bool { self.heater.fault() != 0 }
+    pub fn values(&self) -> [f32; heater::VALUES] {
+        self.heater.values()
+    }
+    pub fn keeps_on_stop(&self) -> bool {
+        self.heater.output == HeaterOutput::Temperature
+    }
+    pub fn faulted(&self) -> bool {
+        self.heater.fault() != 0
+    }
     /// The block's true temperature, which the thermistor may not read.
-    pub fn block_celsius(&self) -> f32 { self.rig.celsius }
+    pub fn block_celsius(&self) -> f32 {
+        self.rig.celsius
+    }
 
     /// A new session: the faults clear while the outputs are held safe, the block keeps its temperature.
     pub fn reset(&mut self) {
         self.heater.reset(&mut self.rig);
-        self.pending = 0.0; self.extruder_steps = None; self.extruding = false;
+        self.pending = 0.0;
+        self.extruder_steps = None;
+        self.extruding = false;
     }
 
     pub fn set_input(&mut self, kind: u32, value: f64) -> bool {
-        if !value.is_finite() { return false; }
+        if !value.is_finite() {
+            return false;
+        }
         match kind {
             input::ELEMENT if value == 0.0 || value == 1.0 => self.element = value == 1.0,
             input::SENSOR_ATTACHED if value == 0.0 || value == 1.0 => self.rig.attached = value == 1.0,
@@ -147,7 +192,9 @@ impl VirtualHeater {
             return;
         }
         if let (Some(now), Some(before), Some(extruder)) = (extruder_steps, self.extruder_steps, self.wiring.extruder) {
-            if (now - before) * extruder.feed as i64 > 0 { self.extruding = true; }
+            if (now - before) * extruder.feed as i64 > 0 {
+                self.extruding = true;
+            }
         }
         self.extruder_steps = extruder_steps;
         self.pending += dt;
@@ -186,12 +233,35 @@ pub const PARAMETERS_PER_HEATER: usize = 5 + 17 + 5;
 /// One heater's entry in the parameter list: the inverse of what `from_parameters` reads.
 pub fn parameters(wiring: Wiring, c: &HeaterConfig, plant: &Plant) -> Vec<f64> {
     let index = |v: Option<usize>| v.map_or(-1.0, |v| v as f64);
-    vec![wiring.sensor_slot as f64, wiring.target_channel as f64, index(wiring.fan_channel),
-        index(wiring.extruder.map(|e| e.actuator)), wiring.extruder.map_or(0.0, |e| e.feed as f64),
-        c.r0_ohm as f64, c.t0_c as f64, c.beta as f64, c.pullup_ohm as f64, c.v_ref as f64, c.kp as f64, c.ki as f64,
-        c.kd as f64, c.max_duty as f64, c.max_temperature_c as f64, c.min_extrude_c as f64, c.band_c as f64,
-        c.pid_range_c as f64, c.gain_window_s, c.gain_min_c as f64, c.hysteresis_c as f64, c.hysteresis_window_s,
-        plant.capacity as f64, plant.power as f64, plant.loss as f64, plant.fan_loss as f64, plant.ambient as f64]
+    vec![
+        wiring.sensor_slot as f64,
+        wiring.target_channel as f64,
+        index(wiring.fan_channel),
+        index(wiring.extruder.map(|e| e.actuator)),
+        wiring.extruder.map_or(0.0, |e| e.feed as f64),
+        c.r0_ohm as f64,
+        c.t0_c as f64,
+        c.beta as f64,
+        c.pullup_ohm as f64,
+        c.v_ref as f64,
+        c.kp as f64,
+        c.ki as f64,
+        c.kd as f64,
+        c.max_duty as f64,
+        c.max_temperature_c as f64,
+        c.min_extrude_c as f64,
+        c.band_c as f64,
+        c.pid_range_c as f64,
+        c.gain_window_s,
+        c.gain_min_c as f64,
+        c.hysteresis_c as f64,
+        c.hysteresis_window_s,
+        plant.capacity as f64,
+        plant.power as f64,
+        plant.loss as f64,
+        plant.fan_loss as f64,
+        plant.ambient as f64,
+    ]
 }
 
 /// Builds the heaters of peripheral profile 2: the heater count, then per heater its sensor slot, target
@@ -207,39 +277,79 @@ pub fn from_parameters(p: &[f64]) -> Option<VirtualHeaters> {
 /// to each legacy profile-2 heater entry. Profile 2 remains byte-for-byte valid.
 pub fn from_parameters_with_output(p: &[f64], extended: bool) -> Option<VirtualHeaters> {
     let stride = PARAMETERS_PER_HEATER + if extended { 2 } else { 0 };
-    if p.is_empty() || p.iter().any(|v| !v.is_finite()) { return None; }
+    if p.is_empty() || p.iter().any(|v| !v.is_finite()) {
+        return None;
+    }
     let count = p[0];
-    if count < 1.0 || count > 8.0 || count.fract() != 0.0 || p.len() != 1 + count as usize * stride { return None; }
+    if count < 1.0 || count > 8.0 || count.fract() != 0.0 || p.len() != 1 + count as usize * stride {
+        return None;
+    }
     let mut result = VirtualHeaters::default();
     for h in 0..count as usize {
         let q = &p[1 + h * stride..1 + (h + 1) * stride];
         let index = |v: f64| -> Option<Option<usize>> {
-            if v == -1.0 { Some(None) } else if v >= 0.0 && v.fract() == 0.0 && v < 64.0 { Some(Some(v as usize)) } else { None }
+            if v == -1.0 {
+                Some(None)
+            } else if v >= 0.0 && v.fract() == 0.0 && v < 64.0 {
+                Some(Some(v as usize))
+            } else {
+                None
+            }
         };
-        if q[0] < 0.0 || q[0].fract() != 0.0 || q[1] < 0.0 || q[1].fract() != 0.0 { return None; }
+        if q[0] < 0.0 || q[0].fract() != 0.0 || q[1] < 0.0 || q[1].fract() != 0.0 {
+            return None;
+        }
         let extruder = match (index(q[3])?, q[4]) {
             (None, 0.0) => None,
-            (Some(actuator), feed) if feed == 1.0 || feed == -1.0 => Some(ExtruderWiring { actuator, feed: feed as i8 }),
+            (Some(actuator), feed) if feed == 1.0 || feed == -1.0 => {
+                Some(ExtruderWiring { actuator, feed: feed as i8 })
+            }
             _ => return None,
         };
-        let wiring = Wiring { sensor_slot: q[0] as u8, target_channel: q[1] as usize, fan_channel: index(q[2])?, extruder };
+        let wiring =
+            Wiring { sensor_slot: q[0] as u8, target_channel: q[1] as usize, fan_channel: index(q[2])?, extruder };
         let c = &q[5..22];
-        let config = HeaterConfig { r0_ohm: c[0] as f32, t0_c: c[1] as f32, beta: c[2] as f32, pullup_ohm: c[3] as f32,
-            v_ref: c[4] as f32, kp: c[5] as f32, ki: c[6] as f32, kd: c[7] as f32, max_duty: c[8] as f32,
-            max_temperature_c: c[9] as f32, min_extrude_c: c[10] as f32, band_c: c[11] as f32,
-            pid_range_c: c[12] as f32, gain_window_s: c[13], gain_min_c: c[14] as f32, hysteresis_c: c[15] as f32,
-            hysteresis_window_s: c[16] };
-        let plant = Plant { capacity: q[22] as f32, power: q[23] as f32, loss: q[24] as f32, fan_loss: q[25] as f32,
-            ambient: q[26] as f32 };
-        let output = if !extended || q[27] == 0.0 { HeaterOutput::Temperature }
-            else if q[27] == 1.0 { HeaterOutput::OpenLoop { full_scale: q[28] as f32 } }
-            else { return None; };
+        let config = HeaterConfig {
+            r0_ohm: c[0] as f32,
+            t0_c: c[1] as f32,
+            beta: c[2] as f32,
+            pullup_ohm: c[3] as f32,
+            v_ref: c[4] as f32,
+            kp: c[5] as f32,
+            ki: c[6] as f32,
+            kd: c[7] as f32,
+            max_duty: c[8] as f32,
+            max_temperature_c: c[9] as f32,
+            min_extrude_c: c[10] as f32,
+            band_c: c[11] as f32,
+            pid_range_c: c[12] as f32,
+            gain_window_s: c[13],
+            gain_min_c: c[14] as f32,
+            hysteresis_c: c[15] as f32,
+            hysteresis_window_s: c[16],
+        };
+        let plant = Plant {
+            capacity: q[22] as f32,
+            power: q[23] as f32,
+            loss: q[24] as f32,
+            fan_loss: q[25] as f32,
+            ambient: q[26] as f32,
+        };
+        let output = if !extended || q[27] == 0.0 {
+            HeaterOutput::Temperature
+        } else if q[27] == 1.0 {
+            HeaterOutput::OpenLoop { full_scale: q[28] as f32 }
+        } else {
+            return None;
+        };
         result.heaters.push(VirtualHeater::with_output(wiring, config, plant, output)?);
     }
     // Two heaters cannot share a slot or a target channel.
     for (i, a) in result.heaters.iter().enumerate() {
         for b in &result.heaters[i + 1..] {
-            if a.wiring.sensor_slot == b.wiring.sensor_slot || a.wiring.target_channel == b.wiring.target_channel { return None; }
+            if a.wiring.sensor_slot == b.wiring.sensor_slot || a.wiring.target_channel == b.wiring.target_channel {
+                return None;
+            }
         }
     }
     Some(result)
@@ -250,20 +360,56 @@ mod tests {
     use super::*;
 
     fn config() -> HeaterConfig {
-        HeaterConfig { r0_ohm: 100_000.0, t0_c: 25.0, beta: 3950.0, pullup_ohm: 4_700.0, v_ref: 3.3,
-            kp: 0.08, ki: 0.004, kd: 0.5, max_duty: 1.0, max_temperature_c: 275.0, min_extrude_c: 170.0,
-            band_c: 3.0, pid_range_c: 10.0, gain_window_s: 20.0, gain_min_c: 2.0, hysteresis_c: 15.0, hysteresis_window_s: 10.0 }
+        HeaterConfig {
+            r0_ohm: 100_000.0,
+            t0_c: 25.0,
+            beta: 3950.0,
+            pullup_ohm: 4_700.0,
+            v_ref: 3.3,
+            kp: 0.08,
+            ki: 0.004,
+            kd: 0.5,
+            max_duty: 1.0,
+            max_temperature_c: 275.0,
+            min_extrude_c: 170.0,
+            band_c: 3.0,
+            pid_range_c: 10.0,
+            gain_window_s: 20.0,
+            gain_min_c: 2.0,
+            hysteresis_c: 15.0,
+            hysteresis_window_s: 10.0,
+        }
     }
     fn hotend() -> VirtualHeater {
-        VirtualHeater::new(Wiring { sensor_slot: 0, target_channel: 0, fan_channel: Some(1),
-            extruder: Some(ExtruderWiring { actuator: 3, feed: 1 }) }, config(),
-            Plant { capacity: 10.0, power: 40.0, loss: 0.06, fan_loss: 0.05, ambient: 22.0 }).unwrap()
+        VirtualHeater::new(
+            Wiring {
+                sensor_slot: 0,
+                target_channel: 0,
+                fan_channel: Some(1),
+                extruder: Some(ExtruderWiring { actuator: 3, feed: 1 }),
+            },
+            config(),
+            Plant { capacity: 10.0, power: 40.0, loss: 0.06, fan_loss: 0.05, ambient: 22.0 },
+        )
+        .unwrap()
     }
     fn bed() -> VirtualHeater {
-        VirtualHeater::new(Wiring { sensor_slot: 1, target_channel: 2, fan_channel: None, extruder: None },
-            HeaterConfig { kp: 0.2, ki: 0.0008, kd: 2.0, min_extrude_c: 0.0, max_temperature_c: 120.0, gain_window_s: 120.0,
-                hysteresis_c: 10.0, hysteresis_window_s: 20.0, ..config() },
-            Plant { capacity: 500.0, power: 250.0, loss: 0.7, fan_loss: 0.0, ambient: 22.0 }).unwrap()
+        VirtualHeater::new(
+            Wiring { sensor_slot: 1, target_channel: 2, fan_channel: None, extruder: None },
+            HeaterConfig {
+                kp: 0.2,
+                ki: 0.0008,
+                kd: 2.0,
+                min_extrude_c: 0.0,
+                max_temperature_c: 120.0,
+                gain_window_s: 120.0,
+                hysteresis_c: 10.0,
+                hysteresis_window_s: 20.0,
+                ..config()
+            },
+            Plant { capacity: 500.0, power: 250.0, loss: 0.7, fan_loss: 0.0, ambient: 22.0 },
+        )
+        .unwrap()
     }
     /// Seconds until the heater reports at target, and the highest block temperature on the way.
     fn heat_up(h: &mut VirtualHeater, target: f32, fan: f32) -> (f64, f32) {
@@ -271,7 +417,9 @@ mod tests {
         for step in 0..60_000 {
             h.tick(0.01, target, fan, None);
             peak = peak.max(h.block_celsius());
-            if h.values()[heater::AT_TARGET] == 1.0 { return (step as f64 * 0.01, peak); }
+            if h.values()[heater::AT_TARGET] == 1.0 {
+                return (step as f64 * 0.01, peak);
+            }
             assert_eq!(h.values()[heater::FAULT], 0.0, "faulted at step {step}: {:?}", h.values());
         }
         panic!("never at target");
@@ -290,37 +438,58 @@ mod tests {
     fn holding_a_target_ripples_by_under_a_degree_quantized_and_with_the_part_fan_on() {
         let mut h = hotend();
         heat_up(&mut h, 210.0, 0.0);
-        for _ in 0..3_000 { h.tick(0.01, 210.0, 0.0, None); }
+        for _ in 0..3_000 {
+            h.tick(0.01, 210.0, 0.0, None);
+        }
         let (mut low, mut high) = (f32::MAX, f32::MIN);
-        for _ in 0..6_000 { h.tick(0.01, 210.0, 0.0, None); low = low.min(h.block_celsius()); high = high.max(h.block_celsius()); }
+        for _ in 0..6_000 {
+            h.tick(0.01, 210.0, 0.0, None);
+            low = low.min(h.block_celsius());
+            high = high.max(h.block_celsius());
+        }
         eprintln!("hotend holds {low:.2} to {high:.2} C");
         assert!(high - low < 1.0, "ripple {}", high - low);
         // The part fan on full takes heat away; the controller makes it up.
         let (mut low, mut high) = (f32::MAX, f32::MIN);
-        for _ in 0..9_000 { h.tick(0.01, 210.0, 1.0, None); low = low.min(h.block_celsius()); high = high.max(h.block_celsius()); }
+        for _ in 0..9_000 {
+            h.tick(0.01, 210.0, 1.0, None);
+            low = low.min(h.block_celsius());
+            high = high.max(h.block_celsius());
+        }
         eprintln!("hotend holds {low:.2} to {high:.2} C with the fan on");
         assert!(low > 207.0 && high < 213.0 && h.values()[heater::AT_TARGET] == 1.0 && h.values()[heater::DUTY] > 0.2);
     }
 
     #[test]
     fn runaway_is_caught_for_a_dead_element_a_fallen_thermistor_and_a_blast() {
-        let mut dead = hotend(); assert!(dead.set_input(input::ELEMENT, 0.0));
-        for _ in 0..4_000 { dead.tick(0.01, 210.0, 0.0, None); }
+        let mut dead = hotend();
+        assert!(dead.set_input(input::ELEMENT, 0.0));
+        for _ in 0..4_000 {
+            dead.tick(0.01, 210.0, 0.0, None);
+        }
         assert_eq!(dead.values()[heater::FAULT], heater::fault::NOT_HEATING as f32);
         assert_eq!(dead.values()[heater::DUTY], 0.0);
-        let mut fallen = hotend(); assert!(fallen.set_input(input::SENSOR_ATTACHED, 0.0));
-        for _ in 0..4_000 { fallen.tick(0.01, 210.0, 0.0, None); }
+        let mut fallen = hotend();
+        assert!(fallen.set_input(input::SENSOR_ATTACHED, 0.0));
+        for _ in 0..4_000 {
+            fallen.tick(0.01, 210.0, 0.0, None);
+        }
         assert_eq!(fallen.values()[heater::FAULT], heater::fault::NOT_HEATING as f32);
         // It heats for the window before the watchdog stops it, far from the limit.
         assert!(fallen.block_celsius() < 150.0, "{}", fallen.block_celsius());
-        let mut blasted = hotend(); assert!(blasted.set_input(input::BLAST, 3.0));
-        for _ in 0..6_000 { blasted.tick(0.01, 210.0, 0.0, None); }
+        let mut blasted = hotend();
+        assert!(blasted.set_input(input::BLAST, 3.0));
+        for _ in 0..6_000 {
+            blasted.tick(0.01, 210.0, 0.0, None);
+        }
         assert_eq!(blasted.values()[heater::FAULT], heater::fault::NOT_HEATING as f32);
         // A broken or shorted wire reads as one.
-        let mut open = hotend(); open.set_input(input::SENSOR_OPEN, 1.0);
+        let mut open = hotend();
+        open.set_input(input::SENSOR_OPEN, 1.0);
         open.tick(0.1, 210.0, 0.0, None);
         assert_eq!(open.values()[heater::FAULT], heater::fault::SENSOR_OPEN as f32);
-        let mut short = hotend(); short.set_input(input::SENSOR_SHORT, 1.0);
+        let mut short = hotend();
+        short.set_input(input::SENSOR_SHORT, 1.0);
         short.tick(0.1, 210.0, 0.0, None);
         assert_eq!(short.values()[heater::FAULT], heater::fault::SENSOR_SHORT as f32);
         // The faults clear with the session, and nothing restarts by itself.
@@ -335,33 +504,52 @@ mod tests {
     #[test]
     fn the_extruder_pushing_while_cold_is_a_fault_and_while_hot_is_not() {
         let mut h = hotend();
-        for step in 0..100 { h.tick(0.01, 210.0, 0.0, Some(step * 10)); }
+        for step in 0..100 {
+            h.tick(0.01, 210.0, 0.0, Some(step * 10));
+        }
         assert_eq!(h.values()[heater::FAULT], heater::fault::COLD_EXTRUSION as f32);
         let mut hot = hotend();
         heat_up(&mut hot, 210.0, 0.0);
-        for step in 0..200 { hot.tick(0.01, 210.0, 0.0, Some(step * 10)); }
+        for step in 0..200 {
+            hot.tick(0.01, 210.0, 0.0, Some(step * 10));
+        }
         assert_eq!(hot.values()[heater::FAULT], 0.0);
         // A retraction (steps going down) is not pushing.
         let mut cold = hotend();
-        for step in 0..100 { cold.tick(0.01, 0.0, 0.0, Some(-step * 10)); }
+        for step in 0..100 {
+            cold.tick(0.01, 0.0, 0.0, Some(-step * 10));
+        }
         assert_eq!(cold.values()[heater::FAULT], 0.0);
         // A motor geared the other way round (the printer's, through one gear mesh) pushes with its count falling.
-        let reversed = |h: VirtualHeater| VirtualHeater::new(Wiring { extruder: Some(ExtruderWiring { actuator: 3, feed: -1 }), ..h.wiring },
-            config(), h.plant).unwrap();
+        let reversed = |h: VirtualHeater| {
+            VirtualHeater::new(
+                Wiring { extruder: Some(ExtruderWiring { actuator: 3, feed: -1 }), ..h.wiring },
+                config(),
+                h.plant,
+            )
+            .unwrap()
+        };
         let mut pushing = reversed(hotend());
-        for step in 0..100 { pushing.tick(0.01, 0.0, 0.0, Some(-step * 10)); }
+        for step in 0..100 {
+            pushing.tick(0.01, 0.0, 0.0, Some(-step * 10));
+        }
         assert_eq!(pushing.values()[heater::FAULT], heater::fault::COLD_EXTRUSION as f32);
         let mut retracting = reversed(hotend());
-        for step in 0..100 { retracting.tick(0.01, 0.0, 0.0, Some(step * 10)); }
+        for step in 0..100 {
+            retracting.tick(0.01, 0.0, 0.0, Some(step * 10));
+        }
         assert_eq!(retracting.values()[heater::FAULT], 0.0);
     }
 
     #[test]
     fn open_loop_commands_and_stops_do_not_wait_for_the_pid_timer() {
         let mut output = VirtualHeater::with_output(
-            Wiring { sensor_slot: 0, target_channel: 0, fan_channel: None, extruder: None }, config(),
+            Wiring { sensor_slot: 0, target_channel: 0, fan_channel: None, extruder: None },
+            config(),
             Plant { capacity: 1.0, power: 1.0, loss: 1.0, fan_loss: 0.0, ambient: 20.0 },
-            HeaterOutput::OpenLoop { full_scale: 70.0 }).unwrap();
+            HeaterOutput::OpenLoop { full_scale: 70.0 },
+        )
+        .unwrap();
         output.set_input(input::SENSOR_OPEN, 1.0);
         output.tick(0.001, 35.0, 0.0, None);
         assert_eq!(output.values()[heater::DUTY], 0.5);
@@ -374,26 +562,43 @@ mod tests {
     fn parameters_build_heaters_and_reject_nonsense() {
         let c = config();
         let one = |slot: u8, target: usize| -> Vec<f64> {
-            parameters(Wiring { sensor_slot: slot, target_channel: target, fan_channel: None, extruder: None }, &c,
-                &Plant { capacity: 10.0, power: 40.0, loss: 0.06, fan_loss: 0.05, ambient: 22.0 })
+            parameters(
+                Wiring { sensor_slot: slot, target_channel: target, fan_channel: None, extruder: None },
+                &c,
+                &Plant { capacity: 10.0, power: 40.0, loss: 0.06, fan_loss: 0.05, ambient: 22.0 },
+            )
         };
-        let mut list = vec![2.0]; list.extend(one(0, 0)); list.extend(one(1, 2));
+        let mut list = vec![2.0];
+        list.extend(one(0, 0));
+        list.extend(one(1, 2));
         let heaters = from_parameters(&list).unwrap();
         assert_eq!(heaters.heaters.len(), 2);
-        let mut clash = vec![2.0]; clash.extend(one(0, 0)); clash.extend(one(0, 2));
+        let mut clash = vec![2.0];
+        clash.extend(one(0, 0));
+        clash.extend(one(0, 2));
         assert!(from_parameters(&clash).is_none());
-        let mut short = list.clone(); short.pop();
+        let mut short = list.clone();
+        short.pop();
         assert!(from_parameters(&short).is_none());
-        let mut nan = list.clone(); nan[5] = f64::NAN;
+        let mut nan = list.clone();
+        nan[5] = f64::NAN;
         assert!(from_parameters(&nan).is_none());
-        let mut bad = list.clone(); bad[11] = -1.0; // a negative gain
+        let mut bad = list.clone();
+        bad[11] = -1.0; // a negative gain
         assert!(from_parameters(&bad).is_none());
         // An extruder needs a feed direction of +1 or -1, and no extruder has none.
-        let mut fed = list.clone(); fed[4] = 3.0; fed[5] = -1.0;
-        assert_eq!(from_parameters(&fed).unwrap().heaters[0].wiring.extruder.map(|e| (e.actuator, e.feed)), Some((3, -1)));
-        let mut unfed = list.clone(); unfed[4] = 3.0;
+        let mut fed = list.clone();
+        fed[4] = 3.0;
+        fed[5] = -1.0;
+        assert_eq!(
+            from_parameters(&fed).unwrap().heaters[0].wiring.extruder.map(|e| (e.actuator, e.feed)),
+            Some((3, -1))
+        );
+        let mut unfed = list.clone();
+        unfed[4] = 3.0;
         assert!(from_parameters(&unfed).is_none());
-        let mut stray = list.clone(); stray[5] = 1.0;
+        let mut stray = list.clone();
+        stray[5] = 1.0;
         assert!(from_parameters(&stray).is_none());
     }
 }
