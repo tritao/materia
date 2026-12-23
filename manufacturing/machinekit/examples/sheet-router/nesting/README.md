@@ -1,15 +1,15 @@
 # SR12 true-shape nesting
 
-Run `machinekit/examples/sheet-router/nesting/check.sh` from the repository root.
+Run `manufacturing/machinekit/examples/sheet-router/nesting/check.sh` from the repository root.
 It compiles Haxe only and reuses the existing CAD provider/OCCT build. The final
-run passes **37 nesting assertions** and **54 legacy sheet-cutting assertions**.
+run passes **37 nesting assertions** and **56 legacy sheet-cutting assertions**.
 The machine-readable results, layouts and tested source hashes are in
 [validation.json](validation.json).
 
 | Bed | Cabinet parts | Sheets | Guillotine candidate | Material utilisation | Nesting time |
 |---|---:|---:|---:|---:|---:|
-| 1600×2600 mm | 6 panels + 6 small parts | 1 | 1 | 76.08% | 40.73 ms |
-| 1600×3150 mm | 8 panels + 6 small parts | 1 | 1 | 83.63% | 53.53 ms |
+| 1600×2600 mm | 6 panels + 6 small parts | 1 | 1 | 76.08% | 44.08 ms |
+| 1600×3150 mm | 8 panels + 6 small parts | 1 | 1 | 83.63% | 36.07 ms |
 
 Panels are 700×750 mm and small parts 50×50 mm. The tool diameter is 6 mm, extra
 gap 1 mm and edge margin 10 mm. These are geometric planning inputs; SR13 selects
@@ -97,8 +97,10 @@ is assigned only when the actual cut sequence exists.
 `SheetCutPlan.schemaVersion=2`, `layout="freeform"` stores polygon placements,
 angles, a batch/sheet identity, gap and remnant rectangles. Legacy guillotine
 placements/cuts/leaf-region selections are empty. The version-1 format and its
-fingerprints remain compatible: the old implementation at `b38630144` and the
-current one both produce the recorded golden fingerprint. New polygon and angle
+fingerprints were compatible when SR12 landed: the old implementation at
+`b38630144` and the new one both produced the same golden fingerprint. The current
+suite does not repeat that comparison, and the requirement and stock fingerprints
+in `validation.json` have changed since. New polygon and angle
 snapshots participate in staleness detection. The project codec round-trips the
 new data; SVG/CSV exporters preserve the polygon geometry.
 

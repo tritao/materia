@@ -3,7 +3,7 @@
 Run from the repository root:
 
 ```sh
-machinekit/examples/sheet-router/sheet-scale/check.sh
+manufacturing/machinekit/examples/sheet-router/sheet-scale/check.sh
 ```
 
 The script builds StockKit twice with the same compiler: compact uniform tiles and
@@ -12,8 +12,8 @@ checks reuse the existing generated FFI runtime; the preview test explicitly loa
 the newly built core and checks its initial storage, so it cannot silently use an
 older dense library. Heavy work uses the shared heavy-run gate.
 
-ProjectKit passes 388 assertions, the snapshot worker passes eight, and the
-artifact-to-CNC loader passes five. The full host app compiles (2947 sources).
+ProjectKit passes 756 assertions, the snapshot worker passes eight, and the
+artifact-to-CNC loader passes five. The host app tests compile.
 Browser runtime and whole-editor memory were not exercised. Machine-readable
 results and tested source hashes are in [validation.json](validation.json).
 
@@ -27,8 +27,8 @@ a backend workload, not an approved cutting program or SR11 tab-strength check.
 
 | Bed Y | Initial stock bytes | After job bytes | Peak process RSS |
 |---|---:|---:|---:|
-| 2600 mm | 31,442,608 | 150,129,280 | 184,385,536 |
-| 3150 mm | 37,492,720 | 175,620,880 | 213,581,824 |
+| 2600 mm | 31,975,680 | 150,661,912 | 185,774,080 |
+| 3150 mm | 38,137,848 | 176,265,568 | 215,105,536 |
 
 Both peaks are below the assumed **300,000,000-byte stock-backend budget**. RSS
 includes both retained snapshots and scratch in this test process. It does not
@@ -39,7 +39,7 @@ these numbers.
 The small box/mesh fixture hashes include all public ray data (including normals
 and source IDs), removed-volume results and contact data. Compact and dense builds,
 one and four threads, give respectively `d59364abe695549b` (box) and
-`dda59198b1ab2b1b` (mesh). Each restores an initial snapshot after cutting. Three
+`dda59198b1ab2b1b` (mesh). Each restores an initial snapshot after cutting. Seven
 existing native suites also pass in both storage modes.
 
 Equal rays share one exact interval list plus an optional occupancy mask; the first

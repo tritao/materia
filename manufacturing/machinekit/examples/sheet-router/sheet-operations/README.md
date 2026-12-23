@@ -1,9 +1,9 @@
 # SR11 sheet CAM and retained-part ordering
 
-Run `machinekit/examples/sheet-router/sheet-operations/check.sh` from the repository
+Run `manufacturing/machinekit/examples/sheet-router/sheet-operations/check.sh` from the repository
 root. It reuses the SR9 compact core and existing CAD/FFI providers; no OCCT rebuild
 is needed. The current focused core passes **46 assertions**, and the existing
-panel CAM regression passes **293 assertions**. The both-bed cabinet run and its
+panel CAM regression passes **263 assertions**. The both-bed cabinet run and its
 holding margins are recorded in `validation.json`.
 
 `CamJob.sheetProfile` adds the following to the existing profile API, using metres
@@ -62,15 +62,15 @@ pump, friction or cutting-force assumptions.
 
 | Bed | Accepted operations | Minimum retained holding margin | Refused free-part margin |
 |---|---:|---:|---:|
-| 2600 mm | 8 | 24.224 | 0.0151 |
-| 3150 mm | 10 | 25.703 | 0.0133 |
+| 2600 mm | 8 | 31.709 | 0.0198 |
+| 3150 mm | 10 | 33.645 | 0.0174 |
 
 Both beds pass all ten cabinet assertions.
 
 The router fixture uses each complete 1600×2600/3150×18 mm sheet at **1 mm Z-ray
 spacing** for component/pressure scanning, with six/eight 700 mm-wide panels plus
-a 50 mm part and its blind hole. It applies actual generated CAM and SR8's default
-300 N per part, safety factor 2. A through-cut small part is refused and restored.
+a 50 mm part and its blind hole. It applies actual generated CAM and the SR13
+cutting force envelope of 229.2 N per part, safety factor 2. A through-cut small part is refused and restored.
 The retained sequence completes the small hole, the small tabbed profile, then
 larger tabbed profiles. Four 8 mm webs per profile retain a nominal **3 mm above
 the support plane** (bottom −1 mm plus the requested 4 mm tab thickness).
@@ -78,7 +78,7 @@ the support plane** (bottom −1 mm plus the requested 4 mm tab thickness).
 Every accepted checkpoint remains one connected stock component and passes the
 SR8 lateral holding screen. This does **not** qualify the strength or fatigue of
 wood/plastic tabs: SR8 deliberately flags retained webs for force/material
-qualification. The 300 N allowance remains provisional until SR13. The −1 mm
+qualification. The envelope is calculated from the SR13 tooling, not measured. The −1 mm
 fixture overcut proves separation in native stock; it is not an approved physical
 Z reach, spoilboard skim or tool-gauge allowance. The existing SR8/SR13 tool-reach
 gate stays in force. Final tab removal/breakout is a separate supported/manual
