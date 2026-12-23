@@ -33,6 +33,7 @@ def report(directory):
                 bool(device or readback) != ("visibility" in gpu["gpuPassMilliseconds"])):
             raise ValueError(f"Inconsistent visibility pass at frame {i}")
         values = dict(visible=visible, culled_pct=100*(1-visible/total),
+                      buffer_bytes=int(row.get("buffer_bytes", 0)),
                       candidates=int(row["candidates"]), changed=int(row["patched"]),
                       batches=int(row["rebuilt_batches"]), draws=gpu["drawCalls"],
                       triangles=gpu["triangles"], upload_bytes=gpu["uploadBytes"],
@@ -82,8 +83,9 @@ def report(directory):
     return result
 
 
-def compare(directory, gather=False):
+def compare(directory, gather=False, edits=False):
     control = directory / "control"
+    gather = gather or edits
     before, after = report(control), report(directory)
     prepass = any(r["prepass_test"] for r in after)
     camera = prepass and any(r["prepass_test"] for r in before)
@@ -98,6 +100,23 @@ def compare(directory, gather=False):
 
     if camera_path(control) != camera_path(directory):
         raise ValueError("Mismatched projections, triangle totals or gather draw counts")
+    if edits:
+        baseline, moved, restored = [(directory / f"{i}.rgba").read_bytes() for i in (2, 3, 4)]
+        if baseline == moved or baseline != restored:
+            raise ValueError("Site edit must visibly move a part and restore the original frame")
+        with (directory / "100.jsonl").open() as source:
+            uploads = {r["frame"]: r["uploadBytes"] for r in map(json.loads, source)}
+        if any(uploads[i] != 96 for i in (3, 4)):
+            raise ValueError("A single transform should upload one 96-byte instance record")
+        if not after[0]["buffer_bytes"] or not before[0]["buffer_bytes"]:
+            raise ValueError("Missing live GPU buffer measurements")
+        if after[-1]["buffer_bytes"] >= after[0]["buffer_bytes"]:
+            raise ValueError("Draw buffer failed to shrink during close inspection")
+        # A second full vertex stream alongside standard instance pages
+        # would exceed one extra record per part even before index storage.
+        overhead = after[0]["buffer_bytes"] - before[0]["buffer_bytes"]
+        if overhead >= 96 * after[0]["visible"]:
+            raise ValueError("Full-site gather still reserves duplicate instance pages")
     with (directory / "navigation.csv").open() as a, (control / "navigation.csv").open() as b:
         for trial, original in zip(csv.DictReader(a), csv.DictReader(b)):
             frame = trial["frame"]
@@ -147,7 +166,7 @@ def compare(directory, gather=False):
         if camera:
             if a["prepass_triangles"] != b["prepass_triangles"]:
                 raise ValueError("Camera-only change modified prepass work")
-            for key in ("candidates", "refresh_ms", "sync_ms", "upload_bytes", "draws"):
+            for key in ("candidates", "refresh_ms", "sync_ms", "upload_bytes", "buffer_bytes", "draws"):
                 row["original_"+key], row["trial_"+key] = a[key], b[key]
         for k in ("prepass_triangles", "prepass_ms", "surface_triangles", "surface_ms", "edge_triangles", "edges_ms", "gpu_ms", "capture_ms", "total_ms"):
             row["original_"+k], row["trial_"+k] = a[k], b[k]
@@ -175,9 +194,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--gather", action="store_true", help="Require unchanged draws and lower instance uploads")
+    parser.add_argument("--edits", action="store_true", help="Check gather and incremental model edits")
     args = parser.parse_args()
     path = args.directory
-    result = compare(path, args.gather) if args.gather or (path / "control").is_dir() else report(path)
+    paired = args.gather or args.edits or (path / "control").is_dir()
+    result = compare(path, args.gather, args.edits) if paired else report(path)
     writer = csv.DictWriter(sys.stdout, fieldnames=result[0].keys())
     writer.writeheader()
     writer.writerows(result)

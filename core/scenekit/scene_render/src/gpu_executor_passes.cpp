@@ -5,6 +5,7 @@
 #include "../bench/visibility.hpp"
 #include "../bench/prepass.hpp"
 #include "../bench/resident.hpp"
+#include "../bench/gather.hpp"
 #endif
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
@@ -358,8 +359,8 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
         if (filtered) {
             for (const auto &run : visibility->runs) {
                 if (result == NKGPU_OK)
-                    result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer.handle(),
-                        batch.buffer.offset() + run.start * instance_stride);
+                    result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.instance_buffer(),
+                        batch.instance_offset() + run.start * instance_stride);
                 if (result == NKGPU_OK)
                     result = nkgpu_draw(state.renderer, 0, batch.display_stroke_elements, run.count);
                 if (result != NKGPU_OK) return set_failure(state, stats, result);
@@ -374,8 +375,8 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
 #endif
         {
             if (result == NKGPU_OK)
-                result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer.handle(),
-                    batch.buffer.offset() + batch.stroke_first * instance_stride);
+                result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.instance_buffer(),
+                    batch.instance_offset() + batch.stroke_first * instance_stride);
             if (result == NKGPU_OK)
                 result = nkgpu_draw(state.renderer, 0, batch.display_stroke_elements,
                                     batch.stroke_count);
@@ -506,8 +507,8 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
              (result = nkgpu_apply_index_buffer(state.renderer, (lod ? lod->buffer : geometry->second.index_buffer).handle(),
                                                 (lod ? lod->buffer : geometry->second.index_buffer).offset())) != NKGPU_OK) ||
             (result = nkgpu_apply_vertex_buffer(
-                 state.renderer, 1, batch.buffer.handle(),
-                 batch.buffer.offset() + static_cast<std::uint32_t>(first_instance * instance_stride))) != NKGPU_OK ||
+                 state.renderer, 1, batch.instance_buffer(),
+                 batch.instance_offset() + static_cast<std::uint32_t>(first_instance * instance_stride))) != NKGPU_OK ||
             (result = nkgpu_apply_image(state.renderer, 0, material_gpu->second.images[0])) !=
                 NKGPU_OK ||
             (result = nkgpu_apply_image(state.renderer, 1, material_gpu->second.images[1])) !=
@@ -656,8 +657,8 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
     };
 
 #if NKSCENE_REPEAT_BENCHMARK
-    if (auto *resident = bench::Resident::active; resident && resident->gather) {
-        result = resident->gather->dispatch();
+    if (auto *gather = bench::Gather::active) {
+        result = gather->dispatch();
         if (result != NKGPU_OK) return fail_frame(result);
     }
 #endif
@@ -734,8 +735,8 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
             if (!batch.resident_slots.empty())
                 return result = bench::Resident::draw(state, batch, first, count, element_count, nullptr);
 #endif
-            result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer.handle(),
-                                               batch.buffer.offset()+first*instance_stride);
+            result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.instance_buffer(),
+                                               batch.instance_offset()+first*instance_stride);
             if (result == NKGPU_OK) result = nkgpu_draw(state.renderer, 0, element_count, count);
             if (result == NKGPU_OK && state.capture_profiler)
                 state.capture_profiler->triangles(element_count, count);

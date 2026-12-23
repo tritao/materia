@@ -280,7 +280,7 @@ is a diagnostic control that may discard visible objects through openings.
 
 The report pairs `navigation.csv` with `100.jsonl` by frame number. Each
 12-frame move has a separate entry row and medians for the next 11 frames.
-Candidates include objects from both the old and new frustum. Visible counts
+Candidates count parts reconsidered during culling. Visible counts
 include objects hidden behind walls. Triangles count work across all passes.
 Refresh time measures updating the render plan. Capture time includes resource
 synchronization, GPU work and synchronous readback. The GPU and synchronization
@@ -486,19 +486,30 @@ measurements support a reduction in CPU culling work only.
 
 Set `NKSCENE_REPEAT_OCCLUSION=gather` with the navigation and pass flags
 above. Both sides use the single traversal and identical coverage filters.
-The control rebuilds affected instance buffers. The trial mirrors the
-initial transforms, pick colors and tints in pick ID order on the GPU.
-When membership changes, it uploads a list of 32-bit IDs for all batches
-that have changed since initialization, in draw order. A compute shader
-copies their 96-byte records into a contiguous vertex stream before the
-first graphics pass. Unchanged batches keep their original binding until
-their first change. The final workgroup uses zero IDs for padding.
+Both paths use the renderer's normal CPU batch metadata. The control
+uploads affected batch ranges. The trial stores one GPU source record per
+part in dense pick ID order and skips regular instance page allocation.
+A layout change uploads a list of visible 32-bit IDs in draw order.
+A compute shader copies their 96-byte records into a contiguous vertex
+stream before the first graphics pass. The final workgroup uses zero IDs
+for padding. Draws, including section caps and contours, use offsets into
+this stream.
 
-This experiment assumes a static, initially visible scene with dense pick
-IDs and desktop GL compute support. The source and output streams plus the
-index list reserve an additional 69.48 MiB for 371,700 instances. The cold
-frame uploads a second copy of the records. The GPU pass runs before the
-graphics timers, so use whole-frame time to evaluate its end-to-end cost.
+Transform and highlight deltas patch source records by pick ID, including
+offscreen parts. A layout-preserving edit reuses the ID list and dispatches
+the gather again. This still copies the entire visible set on the GPU.
+A full rebuild or a changed item count recreates the source and index
+buffers. The draw buffer grows to the next power of two, bounded by the
+scene size. It shrinks below quarter occupancy with a floor of 1,024
+records or the scene size for smaller scenes. This limits reallocation
+during small camera movements.
+
+The experiment needs desktop GL compute support. The compute pass runs
+before the graphics timers, so use whole-frame time to evaluate its cost.
+NativeKit counts the capacity of newly created buffers in upload bytes,
+including allocation of an empty output buffer. Live buffer bytes are
+relative to the renderer before each copy of the scene was created.
+They exclude images, driver overhead and transient peaks within a frame.
 
 Run the paired check with
 
@@ -509,22 +520,34 @@ python3 scenekit/scene_render/bench/navigation.py --gather "$NKSCENE_REPEAT_DIR"
 This also requires equal culling candidate counts and draw counts at every
 frame and lower median uploads during zoom, orbit and the full room pan.
 
-For the 100-house T2 route, all 65 images and 24 sets of prepass targets
-matched byte for byte. Draw counts and submitted triangles were identical.
+For the edit test, also set `NKSCENE_REPEAT_EDITS=1` before launch and
+use `--edits` in place of `--gather`. The scene transaction moves the
+part with the largest horizontal bounding rectangle in the first house
+on frame 3 and restores it on frame 4. On frame 18 the same part moves
+from outside the view to the central house, then returns on frame 19.
+Each transaction must patch exactly one instance without rebuilding the
+plan. The checker verifies that the stationary site edit changes pixels,
+restoring the part reproduces the original image, and each stationary
+edit uploads exactly one record.
 
-| Movement | Median uploaded bytes, control → gather | Median draws on each side |
-| --- | ---: | ---: |
-| Zoom | 2,447,680 → 246,784 | 3,481 |
-| Orbit | 369,600 → 15,872 | 3,498 |
-| Room | 7,229,484 → 379,884 | 3,705 |
-| Short-range room | 238,572 → 97,516 | 1,161 |
+On the 371,700-part T2 edit route all 65 final images and all 24 prepass
+captures matched the ordinary renderer byte for byte. Draw counts and
+triangles matched on every frame. Moving and restoring one part at the
+site view each cost 96 uploaded bytes, down from 16,384 each.
 
-The profiler reported 185.94 MB → 13.29 MB of uploads after the cold
-frame. Including initialization, the route used 319.00 MB → 219.21 MB.
-Cumulative upload bytes first fell below the control on frame 10.
+| Live benchmark buffers | Ordinary | Gather with fixed output | Gather with adaptive output |
+| --- | ---: | ---: | ---: |
+| Full site | 126.61 MiB | 155.26 MiB | 155.26 MiB |
+| Room, frame 37 | 93.16 MiB | 155.51 MiB | 133.48 MiB |
+| Detail, frame 65 | 86.04 MiB | 155.51 MiB | 121.57 MiB |
 
-Room synchronization improved in both orders (82.1 → 25.7 ms with the
-trial first, 75.2 → 21.6 ms with the control first). Whole-frame medians
-went in opposite directions (143 → 389 ms and 152 → 104 ms respectively).
-Keep this opt-in until repeated tests under stable load establish latency
-and the stream can handle edits and eviction.
+The earlier gather prototype added 69.48 MiB on top of ordinary instance
+pages at the site view. Skipping those pages reduced the measured site
+overhead to 28.64 MiB. The source still holds every part in close views.
+
+Total reported uploads on this edit route were 318.97 MB for ordinary
+batching, 177.88 MB for fixed output and 207.27 MB for adaptive output.
+The last figure includes resizing. Entering the room cost 12.96 MB with
+adaptive output versus 7.18 MB for ordinary batching. Continuing the pan
+cost 0.38 MB versus 7.21 MB per frame at median. Keep this mode opt-in
+while evaluating memory and latency on representative editing workloads.

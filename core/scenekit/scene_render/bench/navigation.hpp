@@ -11,11 +11,12 @@ namespace nkscene::bench {
 
 // Repeated Pataias T2, in metres. The site is centred between four houses.
 // Target the north-east one of those four. Keep all copies in the same plan.
+template<class Edit, class Memory>
 inline bool navigate(NativeKitGpuExecutor &executor, RenderPlan &plan, const SceneSnapshot &snapshot,
                      SceneView &view, const std::filesystem::path &directory, float dx, float dy,
-                     float span, float depth, unsigned width, unsigned height) {
+                     float span, float depth, unsigned width, unsigned height, Edit edit, Memory memory) {
     std::ofstream out(directory / "navigation.csv");
-    out << "frame,phase,step,total,visible,culled,candidates,patched,rebuilt_batches,plan_rebuilt,refresh_ms,capture_ms,hidden_strokes,empty_groups,hidden_surfaces,gpu_visibility,visibility_bytes,prepass_test,prepass_rejected,covered_tiles,prepass_cpu_ms\n";
+    out << "frame,phase,step,total,visible,culled,candidates,patched,rebuilt_batches,plan_rebuilt,refresh_ms,capture_ms,hidden_strokes,empty_groups,hidden_surfaces,gpu_visibility,visibility_bytes,prepass_test,prepass_rejected,covered_tiles,prepass_cpu_ms,buffer_bytes\n";
     const auto total = plan.visible_items();
     const float cx = dx * .5f, cy = dy * .5f;
     const float aspect = float(width) / height;
@@ -25,6 +26,7 @@ inline bool navigate(NativeKitGpuExecutor &executor, RenderPlan &plan, const Sce
     const auto capture = [&](const char *phase, int step, bool save) {
         using Clock = std::chrono::steady_clock;
         const auto start = Clock::now();
+        if (!edit(frame + 1)) return false;
         const auto update = refresh(plan, snapshot, view);
         const auto ready = Clock::now();
         if (!plan.visible_items() || plan.visible_items() + plan.culled_items() != total ||
@@ -44,7 +46,7 @@ inline bool navigate(NativeKitGpuExecutor &executor, RenderPlan &plan, const Sce
             << (visibility && visibility->enabled && !visibility->gpu ? visibility->words.size()*sizeof(uint32_t) : 0)
             << ',' << (prepass && prepass->enabled) << ',' << (prepass ? prepass->rejected : 0)
             << ',' << (prepass ? prepass->covered : 0) << ',' << (prepass ? prepass->elapsed : 0)
-            << std::endl;
+            << ',' << memory() << std::endl;
         if (prepass && !view.camera.orthographic && !prepass->audit(directory, frame)) return false;
         if (std::getenv("NKSCENE_REPEAT_OCCLUSION")) {
             const auto name = std::to_string(frame) + ".rgba";

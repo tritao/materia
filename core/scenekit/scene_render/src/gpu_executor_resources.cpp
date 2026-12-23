@@ -2,6 +2,7 @@
 #include "scene_shader_sources.hpp"
 #if NKSCENE_REPEAT_BENCHMARK
 #include "../bench/resident.hpp"
+#include "../bench/gather.hpp"
 #endif
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
@@ -695,12 +696,18 @@ bool install_batch(GpuExecutorState &state, const DesiredBatch &desired, GpuExec
     const auto byte_size = data.size() * sizeof(InstanceData);
     if (byte_size > std::numeric_limits<std::uint32_t>::max())
         return set_failure(state, stats, NKGPU_ERROR_INVALID_ARGUMENT);
-    if (previous && state.instances.retain(previous, offset, data.data(), byte_size)) {
-        target.buffer = std::move(previous);
-    } else {
-        previous = {};
-        target.buffer = state.instances.store(data);
-        ++stats.instance_buffers_created;
+#if NKSCENE_REPEAT_BENCHMARK
+    // Gather owns the sole vertex stream. Keep CPU metadata for picking and LOD.
+    if (!bench::Gather::active)
+#endif
+    {
+        if (previous && state.instances.retain(previous, offset, data.data(), byte_size)) {
+            target.buffer = std::move(previous);
+        } else {
+            previous = {};
+            target.buffer = state.instances.store(data);
+            ++stats.instance_buffers_created;
+        }
     }
     target.records = std::move(data);
     target.key = desired.key;
@@ -722,6 +729,16 @@ bool install_batch(GpuExecutorState &state, const DesiredBatch &desired, GpuExec
         state.batch_instances[batch.instances[instance]] = {batch_index, instance};
     return true;
 }
+static nkgpu_result patch_batch_range(GpuExecutorState &state, const GpuExecutorState::BatchGpu &batch,
+                                       std::size_t first, std::size_t last) {
+#if NKSCENE_REPEAT_BENCHMARK
+    // The persistent gather source is patched once from the plan delta.
+    if (bench::Gather::active) return NKGPU_OK;
+#endif
+    return state.instances.patch(batch.buffer, static_cast<std::uint32_t>(first * instance_stride),
+        batch.records.data() + first, static_cast<std::uint32_t>((last - first + 1) * instance_stride));
+}
+
 bool update_batch(GpuExecutorState &state, const DesiredBatch &desired, std::size_t batch_index,
                   GpuExecutionStats &stats) {
     stats.batch_instances_inspected += desired.instances.size();
@@ -755,10 +772,7 @@ bool update_batch(GpuExecutorState &state, const DesiredBatch &desired, std::siz
         ++changed;
     }
     if (changed) {
-        const auto result = state.instances.patch(
-            have.buffer, static_cast<std::uint32_t>(first * instance_stride),
-            reinterpret_cast<const std::uint8_t *>(have.records.data() + first),
-            static_cast<std::uint32_t>((last - first + 1) * instance_stride));
+        const auto result = patch_batch_range(state, have, first, last);
         if (result != NKGPU_OK)
             return set_failure(state, stats, result);
         have.transform_revisions = desired.transform_revisions;
@@ -970,10 +984,7 @@ bool patch_instance_records(GpuExecutorState &state, const RenderPlan &plan,
         const auto last = updates[end - 1].instance;
         // Include unchanged records between dirty instances: NativeKit updates a persistent
         // buffer once per frame, so separate partial writes would recreate the GPU buffer.
-        const auto result = state.instances.patch(
-            batch.buffer, static_cast<std::uint32_t>(first * instance_stride),
-            reinterpret_cast<const std::uint8_t *>(batch.records.data() + first),
-            static_cast<std::uint32_t>((last - first + 1) * instance_stride));
+        const auto result = patch_batch_range(state, batch, first, last);
         if (result != NKGPU_OK)
             return set_failure(state, stats, result);
         for (auto at = begin; at < end; ++at)

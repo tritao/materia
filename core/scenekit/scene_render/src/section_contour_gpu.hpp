@@ -58,7 +58,7 @@ bool draw_contours(StateT &state,const RenderPlan &plan,const SceneSnapshot &sna
         // Contours lie on their own caps, which the visible-surface buffer holds.
         if(result==NKGPU_OK)result=apply_stroke_surfaces(state,plan);
         if(result==NKGPU_OK)result=nkgpu_apply_vertex_buffer(state.renderer,0,entry.buffer.handle(),entry.buffer.offset());
-        if(result==NKGPU_OK)result=nkgpu_apply_vertex_buffer(state.renderer,1,batch.buffer.handle(),batch.buffer.offset()+static_cast<unsigned>(cap.instance*instance_stride));
+        if(result==NKGPU_OK)result=nkgpu_apply_vertex_buffer(state.renderer,1,batch.instance_buffer(),batch.instance_offset()+static_cast<unsigned>(cap.instance*instance_stride));
         if(result==NKGPU_OK)result=nkgpu_draw(state.renderer,0,entry.count,1);
         if(result!=NKGPU_OK)return set_failure(state,stats,result);
         if(state.capture_profiler)state.capture_profiler->triangles(entry.count);

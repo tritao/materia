@@ -300,8 +300,21 @@ struct GpuExecutorState {
         std::vector<InstanceData> records;
 #if NKSCENE_REPEAT_BENCHMARK
         std::vector<uint32_t> resident_slots;
-        uint32_t gather_first = 0;
+        nkgpu_buffer gathered{};
+        uint32_t gathered_offset = 0;
 #endif
+        nkgpu_buffer instance_buffer() const {
+#if NKSCENE_REPEAT_BENCHMARK
+            if (gathered.id) return gathered;
+#endif
+            return buffer.handle();
+        }
+        uint32_t instance_offset() const {
+#if NKSCENE_REPEAT_BENCHMARK
+            if (gathered.id) return gathered_offset;
+#endif
+            return buffer.offset();
+        }
         bool skip_display = false;
         std::uint32_t display_stroke_elements = 0;
         std::uint32_t stroke_first = 0, stroke_count = 0;

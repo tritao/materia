@@ -108,9 +108,9 @@ nkgpu_result draw_caps(StateT &state,const RenderPlan &plan,const SceneSnapshot 
             auto vertex=parity?slice.handle():(picking?state.cap_pick_vertices:state.cap_vertices);
             if((result=nkgpu_apply_vertex_buffer(state.renderer,0,vertex,parity ? slice.offset() : 0))!=NKGPU_OK)return result;
             if(parity&&!picking&&gpu.indexed)if((result=nkgpu_apply_index_buffer(state.renderer,gpu.index_buffer.handle(),gpu.index_buffer.offset()))!=NKGPU_OK)return result;
-            auto instances=parity?batch.buffer.handle():state.cap_instances;
+            auto instances=parity?batch.instance_buffer():state.cap_instances;
             auto offset=parity?cap.instance:clear?0:cap_index+1;
-            if((result=nkgpu_apply_vertex_buffer(state.renderer,1,instances,(parity ? batch.buffer.offset() : 0) + static_cast<unsigned>(offset*instance_stride)))!=NKGPU_OK)return result;
+            if((result=nkgpu_apply_vertex_buffer(state.renderer,1,instances,(parity ? batch.instance_offset() : 0) + static_cast<unsigned>(offset*instance_stride)))!=NKGPU_OK)return result;
             if((result=nkgpu_apply_uniform_data(state.renderer,2,reinterpret_cast<const std::uint8_t *>(&clips),sizeof(clips)))!=NKGPU_OK)return result;
             if(picking) {
                 const PickOutputUniformData output{{visible_surfaces?1.f:0.f,1.f,mode==3?2.f:1.f,static_cast<float>(cap.plane)},surface_axis};

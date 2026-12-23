@@ -7,6 +7,7 @@
 #include "indirect.hpp"
 #include "navigation.hpp"
 #include "resident.hpp"
+#include "gather.hpp"
 #include "visibility.hpp"
 #include <atomic>
 #include <chrono>
@@ -74,6 +75,8 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
     if (!(dx > 0 && dy > 0)) return false;
     std::fprintf(stderr, "Repeat %d: %zu parts, %llu triangles per copy, pitch %.3f x %.3f, height %.3f\n",
                  copies, parts.size(), (unsigned long long)triangles, dx, dy, dz);
+    const bool edit_route = std::getenv("NKSCENE_REPEAT_EDITS") && std::getenv("NKSCENE_REPEAT_NAVIGATION");
+    float largest = -1.f;
     NodeId edited;
     LocalTransform rest;
     ChangeSet changes;
@@ -92,6 +95,11 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
                 create.add_material(node, item.material);
                 create.add_transform(node, pose);
                 if (!edited.valid()) { edited = node; rest = pose; }
+                if (edit_route && i == 0) {
+                    const auto box = render_internal::transformed_bounds(snapshot.find_geometry(item.geometry)->bounds, pose);
+                    const auto area = (box.maximum[0]-box.minimum[0]) * (box.maximum[1]-box.minimum[1]);
+                    if (area > largest) { largest = area; edited = node; rest = pose; }
+                }
             }
         }
         if (scene->commit(create, changes) != NKS_OK) return false;
@@ -136,10 +144,7 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
     const bool camera_trial = (selection == "camera" || selection == "frustum" || selection == "gather") && std::getenv("NKSCENE_REPEAT_NAVIGATION");
     if (camera_trial) {
         render_internal::reference_camera = !occlusion && selection != "gather";
-        if (occlusion && selection == "gather") {
-            resident.gather = &gather;
-            Resident::active = &resident;
-        }
+        if (occlusion && selection == "gather") Gather::active = &gather;
         if (occlusion && selection == "camera") Resident::active = &resident;
     }
     const bool paired_depth = selection == "prepass" || selection == "prepass-surfaces" || camera_trial;
@@ -155,8 +160,28 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
     NativeKitGpuExecutor executor(renderer);
     profile_path.clear();
     executor.set_sample_count(1);
-    if (std::getenv("NKSCENE_REPEAT_NAVIGATION"))
-        return navigate(executor, plan, published, view, directory, dx, dy, span, 1/z, width, height);
+    if (std::getenv("NKSCENE_REPEAT_NAVIGATION")) {
+        const auto move_part = [&](int frame) {
+            if (!edit_route || (frame != 3 && frame != 4 && frame != 18 && frame != 19)) return true;
+            auto pose = rest;
+            // Lift the largest horizontal part above its neighbours, then restore it.
+            // On the orbit, bring the same offscreen part into the central house.
+            if (frame == 3 || frame == 18) pose.matrix[14] += dz * .55f;
+            if (frame == 18) {
+                pose.matrix[12] += (columns / 2) * dx;
+                pose.matrix[13] += (rows / 2) * dy;
+            }
+            Transaction move(scene);
+            move.add_transform(edited, pose);
+            if (scene->commit(move, changes) != NKS_OK) return false;
+            move.close();
+            published = scene->snapshot();
+            const auto delta = update(plan, published, changes, view);
+            return delta.patched_instances == 1 && !delta.plan_rebuilt;
+        };
+        return navigate(executor, plan, published, view, directory, dx, dy, span, 1/z, width, height,
+                        move_part, [&] { return stats().buffer_bytes - baseline.buffer_bytes; });
+    }
     std::vector<std::uint8_t> pixels;
     for (int frame = 0; frame < 13; ++frame) {
         const auto before = stats();
