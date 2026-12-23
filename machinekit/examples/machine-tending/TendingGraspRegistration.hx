@@ -216,7 +216,9 @@ class TendingGraspRegistration {
         reference,
         "observed state",
         true);
-    var flange = kinematic.bodyIndex(identity.linkId(scene.flangeLink)),
+    var flangeId = identity.linkId(scene.flangeLink);
+    if (flangeId == null) throw "Missing flange link id";
+    var flange = kinematic.bodyIndex(flangeId),
       inverse = AssemblyFrames.inverse(physical(sim,
         scene.flangeLink));
     var tool = bodies.carry(flange, "observed-constant-jaws", 2), groups = KinematicBodyPairs.rigidGroups(kinematic);
@@ -238,8 +240,9 @@ class TendingGraspRegistration {
         link:Int
       }> = [];
     for (piece in scene.blueprint.linkCollisionShapes) {
-      var id = identity.linkId(piece.link),
-        body = kinematic.bodyIndex(id),
+      var id = identity.linkId(piece.link);
+      if (id == null) throw 'Missing link id for collision piece ${piece.link}';
+      var body = kinematic.bodyIndex(id),
         actual = physical(sim, piece.link),
         vertices = piece.shape.convexVertices();
       var owner = bodies.bodies[body], offset = AssemblyFrames.identity(), carrier = body;
@@ -332,17 +335,19 @@ class TendingGraspRegistration {
     }
     if (syntheticOverlap) {
       var added = false;
-      for (piece in scene.blueprint.linkCollisionShapes) if (!added
-        && identity.linkId(piece.link).startsWith("electric/")) {
-        var vertices = piece.shape.convexVertices(), centre = [0.0, 0, 0], count = (vertices.length / 3).toInt();
-        if (count < 4) throw "Collision control needs a solid physical hull";
-        for (i in 0...count) for (j in 0...3) centre[j] += vertices[i * 3 + j] / count;
-        var at = AssemblyFrames.transformPoint(physical(sim, piece.link), centre[0], centre[1], centre[2]);
-        description.addFixed("synthetic query-only overlapping obstacle",
-          new Transform3(at.x, at.y, at.z, 0, 0, 0, 1),
-          Box(0.001, 0.001, 0.001),
-          0);
-        added = true;
+      for (piece in scene.blueprint.linkCollisionShapes) {
+        var pieceId = identity.linkId(piece.link);
+        if (!added && pieceId != null && pieceId.startsWith("electric/")) {
+          var vertices = piece.shape.convexVertices(), centre = [0.0, 0, 0], count = (vertices.length / 3).toInt();
+          if (count < 4) throw "Collision control needs a solid physical hull";
+          for (i in 0...count) for (j in 0...3) centre[j] += vertices[i * 3 + j] / count;
+          var at = AssemblyFrames.transformPoint(physical(sim, piece.link), centre[0], centre[1], centre[2]);
+          description.addFixed("synthetic query-only overlapping obstacle",
+            new Transform3(at.x, at.y, at.z, 0, 0, 0, 1),
+            Box(0.001, 0.001, 0.001),
+            0);
+          added = true;
+        }
       }
       if (!added) throw "Collision control needs tool geometry";
     }

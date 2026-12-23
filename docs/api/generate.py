@@ -16,6 +16,7 @@ MATERIA_API_SOURCE to a clean checkout (git worktree add --detach DIR HEAD) to g
 committed sources only.
 """
 
+import concurrent.futures
 import json
 import os
 import subprocess
@@ -216,16 +217,31 @@ def declaration(node, file):
     return entry
 
 
+def worker_count(total):
+    raw = os.environ.get("MATERIA_API_JOBS")
+    if raw:
+        try:
+            jobs = int(raw)
+        except ValueError:
+            raise SystemExit(f"invalid MATERIA_API_JOBS={raw!r}: expected a positive integer")
+        if jobs < 1:
+            raise SystemExit(f"invalid MATERIA_API_JOBS={raw!r}: expected a positive integer")
+        return max(1, min(total, jobs))
+    return max(1, min(total, min(8, os.cpu_count() or 4)))
+
+
 def describe(directory, scratch):
     """The API model `haxeon doc` writes for the package in `directory`, its build state kept in `scratch`."""
-    name = os.path.relpath(directory, SOURCE).replace(os.sep, "_")
+    rel = os.path.relpath(directory, SOURCE)
+    name = rel.replace(os.sep, "_")
     output = os.path.join(scratch, name + ".json")
     result = subprocess.run([HAXEON, "doc", "--project", directory, "--build-dir", os.path.join(scratch, name),
                              "--output", output, "-v", "quiet", "--color=never"],
                             cwd=SOURCE, capture_output=True, text=True)
     if result.returncode != 0:
-        sys.stderr.write(result.stdout + result.stderr)
-        raise SystemExit(f"haxeon doc failed for {os.path.relpath(directory, SOURCE)}")
+        detail = (result.stdout + result.stderr).strip()
+        message = f"haxeon doc failed for {rel}"
+        raise RuntimeError(f"{message}\n{detail}" if detail else message)
     with open(output, encoding="utf-8") as handle:
         return json.load(handle)
 
@@ -267,10 +283,37 @@ def convert(kit, models):
 
 
 def generate():
+    grouped = sorted(kits().items())
+    unique_directories = sorted({directory for _, directories in grouped for directory in directories})
+    models = {}
     outputs = {}
     with tempfile.TemporaryDirectory() as scratch:
-        for kit, directories in sorted(kits().items()):
-            data = convert(kit, [(directory, describe(directory, scratch)) for directory in directories])
+        if unique_directories:
+            jobs = worker_count(len(unique_directories))
+            if jobs == 1:
+                for directory in unique_directories:
+                    try:
+                        models[directory] = describe(directory, scratch)
+                    except RuntimeError as error:
+                        sys.stderr.write(str(error) + "\n")
+                        raise SystemExit(1)
+            else:
+                with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as executor:
+                    futures = {
+                        executor.submit(describe, directory, scratch): directory
+                        for directory in unique_directories
+                    }
+                    try:
+                        for future in concurrent.futures.as_completed(futures):
+                            directory = futures[future]
+                            models[directory] = future.result()
+                    except RuntimeError as error:
+                        for pending in futures:
+                            pending.cancel()
+                        sys.stderr.write(str(error) + "\n")
+                        raise SystemExit(1)
+        for kit, directories in grouped:
+            data = convert(kit, [(directory, models[directory]) for directory in directories])
             if data["packages"]:
                 outputs[kit + ".json"] = json.dumps(data, indent=1, ensure_ascii=False, sort_keys=False) + "\n"
     return outputs

@@ -128,12 +128,19 @@ class DrillTapLayout {
       for (tool in tooling.toolsFor(feature)) widest = Math.max(widest, tool.holderDiameter / 2);
     bracketLegEnd = ReferenceHousing.LINK_ROW + widest + TOOL_CLEARANCE;
     if (bracketLegEnd >= 0) throw "Link-hole holders leave no bracket leg on the front register";
-    var bar = ReferenceHousing.stock(), inProcess = inProcessPart(), bracket = bracketGeometry();
-    op1Swing = swing(bar, "op1");
-    op2Swing = Math.max(swing(inProcess, "op2"), swing(bracket, "op2"));
+    var bar = ReferenceHousing.stock(),
+      inProcess = buildInProcessPart(housing),
+      bracket = buildBracketGeometry(bracketLegEnd);
+    op1Swing = computeSwing(bar, partFrameFrom(housing, op1Along, indexer, "op1", 0), indexer.number("centreHeight"));
+    op2Swing = Math.max(computeSwing(inProcess,
+      partFrameFrom(housing, op2Along, indexer, "op2", 0),
+      indexer.number("centreHeight")),
+      computeSwing(bracket,
+      partFrameFrom(housing, op2Along, indexer, "op2", 0),
+      indexer.number("centreHeight")));
     PosedParts.closeAll([bar, inProcess, bracket]);
-    bodyTop = top("body");
-    tailstockTop = top("tailstock");
+    bodyTop = computeTop(indexer, "body");
+    tailstockTop = computeTop(indexer, "tailstock");
     stackTop = Math.max(Math.max(bodyTop, tailstockTop),
       h + Math.max(indexer.rotatingRadius(), Math.max(op1Swing, op2Swing)));
     noseMin = Math.floor((stackTop + CLEARANCE) / 10) * 10 + 10;
@@ -186,43 +193,54 @@ class DrillTapLayout {
       throw "The tailstock does not fit on the table behind the Op 1 bar";
   }
 
-  function top(role:String):Float {
+  static function computeTop(indexer:MillIndexerSpec, role:String):Float {
     var part = new MillIndexerPart(indexer.values().setToken("role", role)).geometry(), z = PosedParts.boxOf(part).maxZ;
     part.close();
     return z;
   }
 
+  function top(role:String):Float return computeTop(indexer, role);
+
   public function along(setup:String):Float return setup == "op1" ? op1Along : op2Along;
 
-  /** Part frame to the indexer frame (origin on the mounting face below the faceplate front face, A along X) with
-	 * `setup` indexed to `degrees`: the setup's index direction points up, at the spindle. */
-  public function partFrame(setup:String, degrees:Float):AssemblyFrame {
+  static function partFrameFrom(housing:ReferenceHousing,
+      alongDist:Float,
+      indexer:MillIndexerSpec,
+      setup:String,
+      degrees:Float):AssemblyFrame {
     var s = housing.setup(setup), a = degrees * Math.PI / 180;
     var w = s.axis, d = s.zero.scale(Math.cos(a)).add(w.cross(s.zero).scale(Math.sin(a))), y = d.cross(w);
     var r = [w.x, w.y, w.z, y.x, y.y, y.z, d.x, d.y, d.z], c = s.centre;
-    return F.fromRotationMatrix(along(setup) - (r[0] * c.x + r[1] * c.y + r[2] * c.z),
+    return F.fromRotationMatrix(alongDist - (r[0] * c.x + r[1] * c.y + r[2] * c.z),
       -(r[3] * c.x + r[4] * c.y + r[5] * c.z),
       indexer.number("centreHeight") - (r[6] * c.x + r[7] * c.y + r[8] * c.z), r);
   }
 
-  /** Largest radius about A swept by `part` (part frame) in `setup`: bounding-box corner, so conservative. */
-  function swing(part:Part, setup:String):Float {
-    var posed = PosedParts.moved(part, partFrame(setup, 0)),
-      box = PosedParts.boxOf(posed),
-      h = indexer.number("centreHeight");
+  /** Part frame to the indexer frame (origin on the mounting face below the faceplate front face, A along X) with
+	 * `setup` indexed to `degrees`: the setup's index direction points up, at the spindle. */
+  public function partFrame(setup:String, degrees:Float):AssemblyFrame
+    return partFrameFrom(housing, along(setup), indexer, setup, degrees);
+
+  static function computeSwing(part:Part, frame:AssemblyFrame, h:Float):Float {
+    var posed = PosedParts.moved(part, frame), box = PosedParts.boxOf(posed);
     posed.close();
     var y = Math.max(Math.abs(box.minY), Math.abs(box.maxY)),
       z = Math.max(Math.abs(box.minZ - h), Math.abs(box.maxZ - h));
     return Math.sqrt(y * y + z * z);
   }
 
-  /** The part between operations: finished housing with the bar-end tabs (part frame). */
-  public function inProcessPart():Part {
+  /** Largest radius about A swept by `part` (part frame) in `setup`: bounding-box corner, so conservative. */
+  function swing(part:Part, setup:String):Float
+    return computeSwing(part, partFrame(setup, 0), indexer.number("centreHeight"));
+
+  static function buildInProcessPart(housing:ReferenceHousing):Part {
     return Solids.union([housing.geometry(), ReferenceHousing.tabs()]);
   }
 
-  /** Op 2 bracket, part frame: square shank in the chuck jaws, base flange, leg with a spigot in the front register. */
-  public function bracketGeometry():Part {
+  /** The part between operations: finished housing with the bar-end tabs (part frame). */
+  public function inProcessPart():Part return buildInProcessPart(housing);
+
+  static function buildBracketGeometry(legEnd:Float):Part {
     var r = ReferenceHousing.RADIUS, front = ReferenceHousing.FRONT, base = r + BRACKET_GAP;
     var half = ReferenceHousing.BAR / 2, flange = BRACKET_FLANGE;
     return Solids.union([
@@ -230,11 +248,14 @@ class DrillTapLayout {
         .translated(new Vector(0, base + BRACKET_BASE - 1, 0)),
       Part.box(2 * flange, BRACKET_BASE, front + BRACKET_LEG + half, Center, Min, Min)
         .translated(new Vector(0, base, -half)),
-      Part.box(BRACKET_WIDTH, base - bracketLegEnd, BRACKET_LEG, Center, Min, Min)
-        .translated(new Vector(0, bracketLegEnd, front)),
+      Part.box(BRACKET_WIDTH, base - legEnd, BRACKET_LEG, Center, Min, Min)
+        .translated(new Vector(0, legEnd, front)),
       Part.cylinderSpan(ReferenceHousing.PILOT_RADIUS, front - 3.4, front + 0.1)
     ]);
   }
+
+  /** Op 2 bracket, part frame: square shank in the chuck jaws, base flange, leg with a spigot in the front register. */
+  public function bracketGeometry():Part return buildBracketGeometry(bracketLegEnd);
 
   /** Workholding solids around `setup` at `degrees`, posed in the part frame. Rotating members follow the part. */
   public function workholding(setup:String, degrees:Float):Array<{id:String, part:Part}> {

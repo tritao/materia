@@ -52,8 +52,10 @@ class MillWayCoverChecks {
     for (m in mill.components()) parts.set(m.id, m.component);
     for (joint in derived.joints) if (mounts.indexOf(joint.clampedMember) >= 0) {
       var host = parts.get(joint.receivingMember), clamped = parts.get(joint.clampedMember);
+      var hostPose = poses.get(joint.receivingMember);
+      if (host == null || clamped == null || hostPose == null) throw 'Missing fastener joint data for ${joint.id}';
       var face = host.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
-      var world = materia.assembly.AssemblyFrames.compose(poses.get(joint.receivingMember), face.frame);
+      var world = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
       for (hole in joint.hostHoles) for (zone in ["thread wall", "grip", "head bearing"]) {
         var thread = zone == "thread wall", from = thread ? 0.01 : -joint.grip + 0.01;
         var to = thread ? joint.threadDepth - 0.01 : zone == "grip" ? -0.01 : -joint.grip + 0.2;
@@ -66,8 +68,11 @@ class MillWayCoverChecks {
         var expected = ring.shape.volume();
         var tool = machinekit.assembly.PosedParts.moved(ring, world);
         ring.close();
-        var id = thread ? joint.receivingMember : joint.clampedMember, raw = parts.get(id).geometry();
-        var body = machinekit.assembly.PosedParts.moved(raw, poses.get(id));
+        var id = thread ? joint.receivingMember : joint.clampedMember;
+        var member = parts.get(id), pose = poses.get(id);
+        if (member == null || pose == null) throw 'Missing posed member $id';
+        var raw = member.geometry();
+        var body = machinekit.assembly.PosedParts.moved(raw, pose);
         raw.close();
         var actual = machinekit.assembly.PosedParts.commonVolume(body, machinekit.assembly.PosedParts.boxOf(body), tool,
           machinekit.assembly.PosedParts.boxOf(tool));

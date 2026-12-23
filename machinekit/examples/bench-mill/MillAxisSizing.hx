@@ -74,10 +74,11 @@ class MillAxisSizing {
   }
   static function descends(id:String, root:String, parents:Map<String, String>):Bool {
     var seen:Map<String, Bool> = [];
-    while (id != null && !seen.exists(id)) {
-      if (id == root) return true;
-      seen.set(id, true);
-      id = parents.get(id);
+    var cur:Null<String> = id;
+    while (cur != null && !seen.exists(cur)) {
+      if (cur == root) return true;
+      seen.set(cur, true);
+      cur = parents.get(cur);
     }
     return false;
   }
@@ -292,7 +293,8 @@ class MillAxisSizing {
   public static function main():Void {
     checks();
     if (std.process.Environment.arguments().indexOf("--checks-only") >= 0) return;
-    var c = MillMotorStudy.context(), z:MillZAxisLayout = c.frame.zAxis, xy:MillXYStageLayout = c.frame.xyAxis;
+    var c = MillMotorStudy.context(), z = c.frame.zAxis, xy = c.frame.xyAxis;
+    if (z == null || xy == null) throw "Missing frame axis layouts";
     var axes:Array<AxisData> = [
       {
         axis: "x",

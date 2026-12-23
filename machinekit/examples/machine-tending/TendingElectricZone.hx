@@ -26,7 +26,10 @@ class TendingElectricZone {
     var selected = [for (sensor in sensors) if (sensor.kind == "robot_zone") sensor];
     if (selected.length != 1) throw "Physical PLC requires one authored mill robot zone";
     var sensor = selected[0],
-      frame = fixtures.worldConnector(sensor.occurrence, sensor.connector),
+      occurrence = sensor.occurrence,
+      connector = sensor.connector;
+    if (occurrence == null || connector == null) throw "Robot zone sensor requires occurrence and connector";
+    var frame = fixtures.worldConnector(occurrence, connector),
       boxes:Array<Float> = cast sensor.zoneBoxes;
     zone = world.addBody(0);
     world.setBodyStatic(zone, true);

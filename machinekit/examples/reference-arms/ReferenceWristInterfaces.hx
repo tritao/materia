@@ -201,7 +201,7 @@ class ReferenceWristInterfaces {
   /** The caller must select a documented rating edition: no implicit 5 A default. */
   public static function checkUse(profile:WristProfile, ratingId:String, use:WristUse):Void {
     validate(profile);
-    var found:WristPowerEvidence = null;
+    var found:Null<WristPowerEvidence> = null;
     for (r in profile.ratings) if (r.id == ratingId) found = r;
     if (found == null) throw "Select an explicit manufacturer power-rating evidence edition";
     var rating:WristPowerEvidence = found;
@@ -259,14 +259,14 @@ class ReferenceWristInterfaces {
   }
   /** Missing supplier facts must not turn into default connector/cable dimensions. */
   public static function cableGeometryGaps(profile:WristProfile, cableId:String):Array<String> {
-    var found:WristCableEvidence = null;
+    var found:Null<WristCableEvidence> = null;
     for (c in profile.cables) if (c.id == cableId) found = c;
     if (found == null) throw "Unknown manufacturer cable candidate";
     var c:WristCableEvidence = found, p = port(profile, c.portId), gaps:Array<String> = [];
     if (c.exactPartNumber == null || c.exactPartNumber.length == 0) gaps.push("exact cable/plug part number");
     if (c.drawingSource == null || c.drawingSource.length == 0) gaps.push("dimensioned supplier drawing");
-    if (c.geometrySha256 == null
-      || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(c.geometrySha256))
+    var sha = c.geometrySha256;
+    if (sha == null || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(sha))
       gaps.push("verified plug CAD/envelope hash");
     if (c.seatingOffsetMm == null
       || !Math.isFinite(c.seatingOffsetMm)) gaps.push("seating offset from observed insert face");

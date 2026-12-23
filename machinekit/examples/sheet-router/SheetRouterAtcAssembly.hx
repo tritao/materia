@@ -32,7 +32,10 @@ class SheetRouterAtcAssembly {
       roots.set(t.number, root);
       var cutter = t.number == 1 ? "longestTool" : 'atcTool${t.number}';
       if (t.number != 1) {
-        var pose = pocket(t.pocket), holder = new ToolHolder();
+        var fork = machine.component('fork${t.pocket}'),
+          p = F.compose(machine.zeroPose('fork${t.pocket}'), fork.connector("pocket").frame),
+          pose = F.translation(p.x, p.y, p.z + 8),
+          holder = new ToolHolder();
         machine.attach(root, holder, pose, "toolRack");
         var nose = F.compose(pose, F.translation(0, 0, -holder.n("gaugeLength")));
         machine.attach('atcCollet${t.number}',
@@ -69,16 +72,20 @@ class SheetRouterAtcAssembly {
       gauge = F.translation(connector.x,
         connector.y,
         connector.z);
-    for (t in tools) state.setRootPose(roots.get(t.number), atc.loaded == t.number ? gauge : pocket(t.pocket));
+    for (t in tools) {
+      var root = roots.get(t.number);
+      if (root == null) throw 'Missing holder root for T${t.number}';
+      state.setRootPose(root, atc.loaded == t.number ? gauge : pocket(t.pocket));
+    }
     state.forwardKinematics();
   }
   function special(id:String):Part {
-    if (!specialParts.exists(id)) {
-      var part = machine.component(id).geometry();
-      specialParts.set(id, part);
-      specialBounds.set(id, PosedParts.boxOf(part));
-    }
-    return specialParts.get(id);
+    var existing = specialParts.get(id);
+    if (existing != null) return existing;
+    var part = machine.component(id).geometry();
+    specialParts.set(id, part);
+    specialBounds.set(id, PosedParts.boxOf(part));
+    return part;
   }
   function forbidden(state:AssemblyState, a:String, b:String):Void {
     var first = special(a), second = special(b);
@@ -104,7 +111,9 @@ class SheetRouterAtcAssembly {
   public function verifySpecial(state:AssemblyState, atc:SheetRouterAtc):Void {
     var spindle = state.worldConnector("spindle", "gauge"), setter = state.worldConnector("setter", "trigger");
     for (t in tools) {
-      var root = roots.get(t.number), holder = state.worldPose(root), seat = pocket(t.pocket);
+      var root = roots.get(t.number);
+      if (root == null) throw 'Missing holder root for T${t.number}';
+      var holder = state.worldPose(root), seat = pocket(t.pocket);
       var entry = F.compose(machine.zeroPose('fork${t.pocket}'),
         machine.component('fork${t.pocket}').connector("approach").frame);
       var aligned = Math.abs(spindle.x - seat.x) < 1e-5
@@ -131,9 +140,9 @@ class RouterAtcCutter extends MachineComponent {
   final length:Float;
   public function new(diameter:Float, length:Float) {
     super('SR7-CUTTER-$diameter-$length', "Router ATC cutter envelope", "steel", true);
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.diameter = diameter;
     this.length = length;
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addConnector("tip", Axis, F.translation(0, 0, -length));
   }
   override public function hasGeometry():Bool return true;

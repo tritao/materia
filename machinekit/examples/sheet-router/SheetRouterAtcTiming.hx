@@ -49,38 +49,38 @@ class SheetRouterAtcTiming {
     }
     if (length < 1e-9) {
       durationS = 0;
-      return;
-    }
-    // The retained sampler has its own native-library RUNPATH. The host's
-    // HashLink provider path must not override it with another ABI.
-    var result = new Command("/usr/bin/env").args([
-      "-u",
-      "LD_LIBRARY_PATH",
-      sampler,
-      "ruckig",
-      '${length / 1000}',
-      '${speed / 1000}',
-      '${initialSpeedMmPerS / 1000}',
-      "0",
-      "0.005"
-    ]).output().unwrap();
-    if (!result.succeeded()) throw 'Native ATC planner failed: ${result.stderrText()}';
-    var output = result.stdoutText();
-    var duration = Math.NaN;
-    for (line in output.split("\n")) {
-      line = line.trim();
-      if (line.startsWith("# duration ")) duration = Float.parse(line.substr(11).trim()).unwrapOr(Float.NaN);
-      else {
-        var values = [for (value in line.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)];
-        if (values.length < 5 || !Math.isFinite(values[0])) continue;
-        if (Math.abs(values[2]) > speed / 1000 + 1e-6 || Math.abs(values[3]) > 3.00001
-          || Math.abs(values[4]) > 20.00001) throw "ATC native planner exceeds configured limits";
-        rows.push(values);
+    } else {
+      // The retained sampler has its own native-library RUNPATH. The host's
+      // HashLink provider path must not override it with another ABI.
+      var result = new Command("/usr/bin/env").args([
+        "-u",
+        "LD_LIBRARY_PATH",
+        sampler,
+        "ruckig",
+        '${length / 1000}',
+        '${speed / 1000}',
+        '${initialSpeedMmPerS / 1000}',
+        "0",
+        "0.005"
+      ]).output().unwrap();
+      if (!result.succeeded()) throw 'Native ATC planner failed: ${result.stderrText()}';
+      var output = result.stdoutText();
+      var duration = Math.NaN;
+      for (line in output.split("\n")) {
+        line = line.trim();
+        if (line.startsWith("# duration ")) duration = Float.parse(line.substr(11).trim()).unwrapOr(Float.NaN);
+        else {
+          var values = [for (value in line.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)];
+          if (values.length < 5 || !Math.isFinite(values[0])) continue;
+          if (Math.abs(values[2]) > speed / 1000 + 1e-6 || Math.abs(values[3]) > 3.00001
+            || Math.abs(values[4]) > 20.00001) throw "ATC native planner exceeds configured limits";
+          rows.push(values);
+        }
       }
+      if (!Math.isFinite(duration) || rows.length < 2
+        || Math.abs(duration - estimatedS) > 1e-6) throw 'ATC estimate/native timing mismatch: $estimatedS / $duration';
+      durationS = duration;
     }
-    if (!Math.isFinite(duration) || rows.length < 2
-      || Math.abs(duration - estimatedS) > 1e-6) throw 'ATC estimate/native timing mismatch: $estimatedS / $duration';
-    durationS = duration;
   }
   public function at(timeS:Float):Array<Float> {
     if (durationS == 0 || timeS >= durationS) return target.copy();

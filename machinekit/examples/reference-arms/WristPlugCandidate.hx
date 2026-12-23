@@ -153,7 +153,7 @@ class WristPlugCandidate {
       println("Exterior envelope guard passed for " + config.id + "; sideways elbow and strain relief retained");
       return;
     }
-    var cad:Array<Dynamic> = [], nominalPlug:Shape = null;
+    var cad:Array<Dynamic> = [], nominalPlug:Null<Shape> = null;
     for (offset in config.offsetsMm) {
       var angle = config.preferredClockDeg * Math.PI / 180;
       var at = AssemblyFrames.compose(nominal,
@@ -220,10 +220,12 @@ class WristPlugCandidate {
       complete.close();
       exterior.close();
     }
-    var combined = Shape.compound([wrist, nominalPlug]);
+    if (nominalPlug == null) throw "Missing nominal plug shape";
+    var requiredNominalPlug:Shape = nominalPlug;
+    var combined = Shape.compound([wrist, requiredNominalPlug]);
     combined.exportStep(directory + "/fr5-and-candidate-nominal.step");
     combined.close();
-    nominalPlug.close();
+    requiredNominalPlug.close();
     var world = new NativeCollisionWorld(), objects:Array<{id:String, body:Int, object:Int}> = [];
     for (part in robot.scene.parts) {
       var vertices:Array<Float> = [], indices:Array<Int> = [];
@@ -236,7 +238,8 @@ class WristPlugCandidate {
       candidateObject = world.add(candidateBody,
         Transform3.identity(),
         collisionMesh(body.tessellate(0.1), 0.001));
-    var definition:materia.assembly.AssemblyDefinition = robot.scene.assemblyDefinition;
+    var definition = robot.scene.assemblyDefinition;
+    if (definition == null) throw "Missing robot assembly definition";
     var state = new AssemblyState(definition), joints = [for (j in robot.manifest.joints) if (j.type != "fixed") j];
     var screens:Array<Dynamic> = [];
     for (probeIndex in 0...robot.manifest.probes.length) {

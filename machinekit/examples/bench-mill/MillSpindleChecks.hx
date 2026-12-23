@@ -26,7 +26,8 @@ class MillSpindleChecks {
     MillSpindleIntegrity.checkMotorRemoval(assembly, l.spindle.motorRemoval()).throwIfErrors();
     check(true, "motor withdraws upward 50 mm at nominal tension after drive disassembly");
     var zero:Map<String, AssemblyFrame> = assembly.solvedPoses();
-    var motorPose:AssemblyFrame = zero.get("spindle/motor");
+    var motorPose = zero.get("spindle/motor");
+    if (motorPose == null) throw "Missing solved pose for spindle/motor";
     var cylinderMember = assembly.components().filter(m -> m.id == "spindle/cylinder")[0];
     var compact = cylinderMember.component.geometry(), cb = PosedParts.boxOf(compact);
     near(cb.maxX - cb.minX, MillDrawbarLayout.WIDTH, "compact cylinder width");
@@ -123,13 +124,17 @@ class MillSpindleChecks {
       var members = assembly.components(),
         a = members.filter(m -> m.id == pair[0])[0],
         b = members.filter(m -> m.id == pair[1])[0];
-      var first = cache.posed(a.component, poses.get(a.id)), second = cache.posed(b.component, poses.get(b.id));
+      var poseA = poses.get(a.id), poseB = poses.get(b.id);
+      if (poseA == null || poseB == null) throw 'Missing solved pose for ${pair[0]}/${pair[1]}';
+      var first = cache.posed(a.component, poseA), second = cache.posed(b.component, poseB);
       near(first.distance(second), 0, 'physical support ${pair[0]}/${pair[1]}');
       first.close();
       second.close();
     }
     var carrierMember = assembly.components().filter(m -> m.id == "spindle/motorCarrier")[0];
-    var carrier = cache.posed(carrierMember.component, poses.get(carrierMember.id));
+    var carrierPose = poses.get(carrierMember.id);
+    if (carrierPose == null) throw 'Missing solved pose for ${carrierMember.id}';
+    var carrier = cache.posed(carrierMember.component, carrierPose);
     for (x in [-MillSpindleMotorLayout.FOOT_BOLT_X, MillSpindleMotorLayout.FOOT_BOLT_X]) for (y in [
       MillSpindleMotorLayout.FOOT_BOLT_FRONT,
       MillSpindleMotorLayout.FOOT_BOLT_REAR
@@ -145,7 +150,9 @@ class MillSpindleChecks {
       tool.close();
     }
     for (member in assembly.components()) if (member.id.startsWith("spindle/cylinderBolt")) {
-      var bolt = cache.posed(member.component, poses.get(member.id));
+      var boltPose = poses.get(member.id);
+      if (boltPose == null) throw 'Missing solved pose for ${member.id}';
+      var bolt = cache.posed(member.component, boltPose);
       check(bolt.distance(carrier) >= 3, "compact cylinder bolt clears motor carrier by at least 3 mm");
       bolt.close();
     }

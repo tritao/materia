@@ -4,6 +4,7 @@ sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "GantryWe
 sourceRoots = [".", "../robot-welder", "../robot-arm"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

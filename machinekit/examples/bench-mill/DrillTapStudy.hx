@@ -51,7 +51,7 @@ class DrillTapStudy {
     a.addMemberConnector("fourthAxis/chuck", "barSeat", F.axial(l.op1Along, 0, -bar / 2));
     a.addMate("bar-in-chuck", Fixed, "fourthAxis/chuck", "barSeat", "workpiece", "mount");
     // Turret on the column side, its pocket plane at the top of the working stroke; the tools park in pockets 1-13.
-    var turret = new MillToolTurret(l.turret), column:AssemblyFrame = a.solvedPoses().get("frame/column/casting");
+    var turret = new MillToolTurret(l.turret), column = requirePose(a.solvedPoses(), "frame/column/casting");
     a.include("turret", turret);
     a.addMemberConnector("frame/column/casting", "turretSeat", F.compose(F.inverse(column),
       F.axial(l.turretPivotX, l.capacity.spindleY + l.turretPivotY, l.capacity.tableTop + l.capacity.noseMax)));
@@ -70,6 +70,18 @@ class DrillTapStudy {
   /** The axis servos as drive records (DT8): EL7-EC amplifiers in the cabinet on the floor, each servo turning its screw
 	 * and read by its own encoder, and the rotary's servo turning A through its worm. The amplifier's limit is what the motor's peak torque takes; the bus is the rectified
 	 * line of the 230 V three-phase the 220 V-class drives take. The spindle waits for DT11's named motor and drive. */
+  static function requirePose(poses:Map<String, AssemblyFrame>, id:String):AssemblyFrame {
+    var pose = poses.get(id);
+    if (pose == null) throw 'Missing solved pose $id';
+    return pose;
+  }
+
+  static function requirePart(parts:Map<String, MachineComponent>, id:String):MachineComponent {
+    var part = parts.get(id);
+    if (part == null) throw 'Missing component $id';
+    return part;
+  }
+
   static function installDrives(l:DrillTapLayout, a:MachineAssembly):Void {
     var servos:Array<{id:String, motor:String, joint:String, ?gearbox:String}> = [
       {id: "servoX", motor: "xyStage/motorX", joint: "xyStage/screwX-turn"},
@@ -93,7 +105,7 @@ class DrillTapStudy {
     var cabinet = new MillDriveCabinet(mains, new machinekit.power.DcCurrent(SUPPLY_AMPS), SHUNT_WATTS, amplifiers,
       DrillTapLayout.cabinetValues());
     a.include("cabinet", cabinet);
-    var base:AssemblyFrame = a.solvedPoses().get("frame/base/casting");
+    var base = requirePose(a.solvedPoses(), "frame/base/casting");
     a.addMemberConnector("frame/base/casting", "cabinetSeat", F.compose(F.inverse(base), DrillTapLayout.cabinetPose()));
     a.addMate("cabinet-on-floor", Fixed, "frame/base/casting", "cabinetSeat", "cabinet/body", "mount");
     a.exposePort("mains", "cabinet/supply", "mains");
@@ -207,12 +219,13 @@ class DrillTapStudy {
     // The release cylinder and union lift straight off the motor at the top stop.
     var posed = new PosedParts(), solved:Map<String, AssemblyFrame> = a.solvedPoses(), rows = a.components();
     for (id in ["spindle/cylinder", "spindle/union"]) {
-      var member = rows.filter(row -> row.id == id)[0], b = posed.box(member.component, solved.get(id));
+      var member = rows.filter(row -> row.id == id)[0], b = posed.box(member.component, requirePose(solved, id));
       var lift = Part.box(b.maxX - b.minX, b.maxY - b.minY,
         b.maxZ - b.minZ + 100).translated(new Vector((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, b.minZ));
       for (other in rows) if (!other.id.startsWith("spindle/")) {
-        if (PosedParts.apart(PosedParts.boxOf(lift), posed.box(other.component, solved.get(other.id)))) continue;
-        var obstacle = posed.posed(other.component, solved.get(other.id)),
+        var otherPose = requirePose(solved, other.id);
+        if (PosedParts.apart(PosedParts.boxOf(lift), posed.box(other.component, otherPose))) continue;
+        var obstacle = posed.posed(other.component, otherPose),
           hit = lift.intersect(obstacle),
           v = hit.volume();
         hit.close();
@@ -230,7 +243,7 @@ class DrillTapStudy {
     var zl = c.zLayout(),
       drive:MillSupportedScrewDrive = cast zl.drive,
       screw:machinekit.motion.SfsDrawingScrew = cast zl.screw;
-    var bk:AssemblyFrame = poses.get("zAxis/fixedBearing"), bf:AssemblyFrame = poses.get("zAxis/floatingBearing");
+    var bk = requirePose(poses, "zAxis/fixedBearing"), bf = requirePose(poses, "zAxis/floatingBearing");
     check(Math.abs(bk.z + machinekit.motion.VallderSupportSeats.datum("BK25",
       "raceShoulder") - (zl.screwTop - screw.fixedEnd)) < 1e-6,
       "Screw shoulder seats on the BK25's rear sleeve");
@@ -247,16 +260,18 @@ class DrillTapStudy {
       && row.id != "zAxis/screw" && row.id != "zAxis/coupling" && row.id != "zAxis/motorShaft"
       && !row.id.startsWith("zAxis/rail")) row.id])
       for (frameId in [for (row in a.components()) if (row.id.startsWith("frame/")) row.id]) {
-        var pa = poses.get(id), pb = poses.get(frameId);
-        if (PosedParts.apart(frameCache.box(rowsById.get(id), pa), frameCache.box(rowsById.get(frameId), pb), 0))
-          continue;
-        var v = frameCache.overlap(rowsById.get(id), pa, rowsById.get(frameId), pb);
+        var pa = requirePose(poses, id),
+          pb = requirePose(poses, frameId),
+          ca = requirePart(rowsById, id),
+          cb = requirePart(rowsById, frameId);
+        if (PosedParts.apart(frameCache.box(ca, pa), frameCache.box(cb, pb), 0)) continue;
+        var v = frameCache.overlap(ca, pa, cb, pb);
         check(v < 1e-3, '$id clears $frameId ($v mm³)');
       }
     frameCache.close();
     // X drive (DT3b): over the whole X travel the table, nut and nut bracket clear the saddle-side drive parts, and the
     // screw seats on the BK25's rear sleeve.
-    var xb:AssemblyFrame = poses.get("xyStage/fixedBearingX"), xs:AssemblyFrame = poses.get("xyStage/screwX");
+    var xb = requirePose(poses, "xyStage/fixedBearingX"), xs = requirePose(poses, "xyStage/screwX");
     var xScrew:machinekit.motion.SfsDrawingScrew = cast rowsById.get("xyStage/screwX");
     check(Math.abs(xb.x + machinekit.motion.VallderSupportSeats.datum("BK25",
       "raceShoulder") - (xs.x - xScrew.fixedEnd)) < 1e-6,
@@ -276,7 +291,10 @@ class DrillTapStudy {
       var dx = -reach + 2 * reach * i / steps;
       for (p in travelling) for (q in fixedSide) {
         if (p == "xyStage/nutX" && q == "xyStage/screwX") continue; // the nut runs on the screw
-        var pp:AssemblyFrame = poses.get(p),
+        var pp = requirePose(poses, p),
+          pq = requirePose(poses, q),
+          cp = requirePart(rowsById, p),
+          cq = requirePart(rowsById, q),
           moved = {
             x: pp.x + dx,
             y: pp.y,
@@ -286,16 +304,15 @@ class DrillTapStudy {
             qz: pp.qz,
             qw: pp.qw
           };
-        if (PosedParts.apart(xCache.box(rowsById.get(p), moved), xCache.box(rowsById.get(q), poses.get(q)), 0))
-          continue;
-        var v = xCache.overlap(rowsById.get(p), moved, rowsById.get(q), poses.get(q));
+        if (PosedParts.apart(xCache.box(cp, moved), xCache.box(cq, pq), 0)) continue;
+        var v = xCache.overlap(cp, moved, cq, pq);
         check(v < 1e-3, '$p at X ${Math.round(dx)} clears $q ($v mm³)');
       }
     }
     xCache.close();
     // Y drive (DT3b): over the whole Y travel the saddle and its nut clear the drive parts in the base, and the screw
     // seats on the BK25.
-    var yb:AssemblyFrame = poses.get("xyStage/fixedBearingY"), ys:AssemblyFrame = poses.get("xyStage/screwY");
+    var yb = requirePose(poses, "xyStage/fixedBearingY"), ys = requirePose(poses, "xyStage/screwY");
     var yScrew:machinekit.motion.SfsDrawingScrew = cast rowsById.get("xyStage/screwY");
     check(Math.abs(yb.y - machinekit.motion.VallderSupportSeats.datum("BK25",
       "raceShoulder") - (ys.y + yScrew.fixedEnd)) < 1e-6,
@@ -315,7 +332,10 @@ class DrillTapStudy {
       var dy = -yReach + 2 * yReach * i / ySteps;
       for (p in riding) for (q in inBase) {
         if (p == "xyStage/nutY" && q == "xyStage/screwY") continue; // the nut runs on the screw
-        var pp:AssemblyFrame = poses.get(p),
+        var pp = requirePose(poses, p),
+          pq = requirePose(poses, q),
+          cp = requirePart(rowsById, p),
+          cq = requirePart(rowsById, q),
           moved = {
             x: pp.x,
             y: pp.y + dy,
@@ -325,9 +345,8 @@ class DrillTapStudy {
             qz: pp.qz,
             qw: pp.qw
           };
-        if (PosedParts.apart(yCache.box(rowsById.get(p), moved), yCache.box(rowsById.get(q), poses.get(q)), 0))
-          continue;
-        var v = yCache.overlap(rowsById.get(p), moved, rowsById.get(q), poses.get(q));
+        if (PosedParts.apart(yCache.box(cp, moved), yCache.box(cq, pq), 0)) continue;
+        var v = yCache.overlap(cp, moved, cq, pq);
         check(v < 1e-3, '$p at Y ${Math.round(dy)} clears $q ($v mm³)');
       }
     }
@@ -347,8 +366,8 @@ class DrillTapStudy {
     check(Math.abs(bias - lifted * 9.80665) <= 2 * cylinder.liftArea() * 1e-3,
       'The counterbalance lifts ${fmt(bias)} N of Z\'s ${fmt(lifted * 9.80665)} N');
 
-    var table:AssemblyFrame = poses.get("xyStage/table"), body:AssemblyFrame = poses.get("fourthAxis/body");
-    var bar:AssemblyFrame = poses.get("workpiece");
+    var table = requirePose(poses, "xyStage/table"), body = requirePose(poses, "fourthAxis/body");
+    var bar = requirePose(poses, "workpiece");
     check(Math.abs(body.z - c.tableTop) < 1e-6 && Math.abs(body.x - (table.x + l.faceplateX)) < 1e-6,
       "4th axis seats on the table");
     check(Math.abs(bar.z + ReferenceHousing.BAR / 2 - (c.tableTop + h)) < 1e-6, "Op 1 bar is centred on A");

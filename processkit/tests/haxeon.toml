@@ -3,6 +3,7 @@ entry = "ProcessKitTests"
 sourceRoots = ["src", "contact-clock", "contact-registration", "contact-search-motion", "device", "guard", "laser", "modbus", "planning", "runs", "stations", "../../robotkit/tests/support"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

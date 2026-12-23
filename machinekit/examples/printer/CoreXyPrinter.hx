@@ -146,7 +146,7 @@ class CoreXyPrinter extends AxisBuilder {
     var memberY0 = FRONT_Y - 10, memberLength = REAR_Y - FRONT_Y + 20;
 
     // ---- Frame: two rings and four posts, a base plate under the bed's motors. -------------------------------
-    var ringBottom = 0.0, postLength = RING_TOP - 20 - 20;
+    var postLength = RING_TOP - 20 - 20;
     for (level in [{name: "Bottom", z: 0.0}, {name: "Top", z: RING_TOP - 20}]) {
       for (side in [-1, 1]) {
         var name = side < 0 ? "Left" : "Right";

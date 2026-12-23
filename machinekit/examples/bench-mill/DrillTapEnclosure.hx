@@ -139,7 +139,11 @@ class DrillTapEnclosure {
     check(layout.roofZ >= fit.loading.maxZ + MARGIN - 1e-6, "The roof clears the loading lift");
     // The drive cabinet stands clear of the shell, its door free to open toward the operator.
     var poses = a.solvedPoses(), cabinetBox:Null<PartBox> = null, posed = new PosedParts();
-    for (row in a.components()) if (row.id == "cabinet/body") cabinetBox = posed.box(row.component, poses.get(row.id));
+    for (row in a.components()) if (row.id == "cabinet/body") {
+      var pose = poses.get(row.id);
+      if (pose == null) throw 'Missing solved pose for ${row.id}';
+      cabinetBox = posed.box(row.component, pose);
+    }
     posed.close();
     if (cabinetBox == null) throw "The model has no drive cabinet";
     var cab:PartBox = cabinetBox;

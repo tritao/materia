@@ -177,13 +177,15 @@ class WristInterfaceChecks {
       "Commercial CAD must preserve unqualified mating and fixed lead");
     reject(() -> ReferenceWristInterfaces.requireCableGeometry(fair, "binder-7734290000200050500"),
       "Candidate CAD is not an installed cable");
-    var selection:ReferenceWristInterfaces.WristLayoutSelection = fair.layoutSelection;
-    check(selection.cableId == "rockwell-889d-e5ac-right-angle"
+    var selection = fair.layoutSelection;
+    if (selection == null) throw "Missing layout selection";
+    var selectionCableId = selection.cableId;
+    check(selectionCableId == "rockwell-889d-e5ac-right-angle"
       && selection.connectorExitDeg == 90 && selection.preferredStudyClockDeg == 180,
       "Preferred wrist layout uses right-angle connector");
-    check(ReferenceWristInterfaces.cableGeometryGaps(fair, selection.cableId).length == 4,
+    check(ReferenceWristInterfaces.cableGeometryGaps(fair, selectionCableId).length == 4,
       "Right-angle geometry retains unresolved mating evidence");
-    reject(() -> ReferenceWristInterfaces.requireCableGeometry(fair, selection.cableId),
+    reject(() -> ReferenceWristInterfaces.requireCableGeometry(fair, selectionCableId),
       "Layout preference does not qualify installation");
     var savedCable:ReferenceWristInterfaces.WristCableEvidence =
       std.wire.JsonWire.decode<ReferenceWristInterfaces.WristCableEvidence>(std.wire.JsonWire.encode(cable)).unwrap();
@@ -192,7 +194,8 @@ class WristInterfaceChecks {
     var output = root + "/wrist-interface-review";
     std.fs.Files.createDirectory(output).unwrap();
     for (robot in [ur, fr]) {
-      var definition:materia.assembly.AssemblyDefinition = robot.scene.assemblyDefinition;
+      var definition = robot.scene.assemblyDefinition;
+      if (definition == null) throw "Missing robot assembly definition";
       var state = new AssemblyState(definition);
       var moving = [for (j in robot.manifest.joints) if (j.type != "fixed") j];
       var frames = 0;
@@ -217,8 +220,9 @@ class WristInterfaceChecks {
         "changed catalog provenance");
       var bytes = SceneArtifact.encode(robot.scene);
       var restored:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(bytes);
-      var savedDiagnostics:Array<String> = restored.recipeDiagnostics,
-        originalDiagnostics:Array<String> = robot.scene.recipeDiagnostics;
+      var savedDiagnostics = restored.recipeDiagnostics,
+        originalDiagnostics = robot.scene.recipeDiagnostics;
+      if (savedDiagnostics == null || originalDiagnostics == null) throw "Missing recipe diagnostics";
       check(savedDiagnostics.length == originalDiagnostics.length, "Saved scene lost wrist qualification diagnostics");
       std.fs.Files.write(output + "/" + robot.manifest.id + ".mtrg", bytes).unwrap();
       std.fs.Files.writeText(output + "/" + robot.manifest.id + ".wrist-interfaces.json",

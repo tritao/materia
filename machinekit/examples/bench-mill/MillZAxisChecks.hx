@@ -19,7 +19,7 @@ class MillZAxisChecks {
   }
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6, '$label ($a vs $b)');
   static function pose(poses:Map<String, AssemblyFrame>, id:String):AssemblyFrame {
-    var value:AssemblyFrame = poses.get(id);
+    var value = poses.get(id);
     if (value == null) throw 'Missing pose $id';
     return value;
   }
@@ -85,16 +85,18 @@ class MillZAxisChecks {
     var mountCache = new PosedParts();
     for (member in axis.components()) if (member.id == "motorMount" || member.id.startsWith("motorBolt")
       || member.id.startsWith("motorNut")) {
-      near(mountCache.overlap(l.motor, poses.get("motor"), member.component, poses.get(member.id)),
+      near(mountCache.overlap(l.motor, pose(poses, "motor"), member.component, pose(poses, member.id)),
         0,
         "Catalog Z pilot, flange and fasteners clear: " + member.id);
     }
     for (member in axis.components()) if (member.id == "coupling" || member.id == "screw"
-      || member.id.startsWith("brake-")) near(mountCache.overlap(member.component, poses.get(member.id), l.fixed,
-      poses.get("motorMount")),
+      || member.id.startsWith("brake-")) near(mountCache.overlap(member.component,
+      pose(poses, member.id),
+      l.fixed,
+      pose(poses, "motorMount")),
       0,
       "Z drive internals clear purchased housing: " + member.id);
-    near(mountCache.overlap(l.screw, poses.get("screw"), l.floating, poses.get("floatingBearing")),
+    near(mountCache.overlap(l.screw, pose(poses, "screw"), l.floating, pose(poses, "floatingBearing")),
       0,
       "BF15 bearing and installed retaining ring clear machined shaft");
     mountCache.close();
@@ -186,7 +188,7 @@ class MillZAxisChecks {
     check(blocked.items.filter(item -> item.code == "mill-z.full-stroke-collision").length > 0,
       "negative control detects an actual swept-volume collision");
     for (id in ["motorMount", "floatingBearing"]) {
-      var foot = F.compose(poses.get(id), axis.component(id).connector("base").frame);
+      var foot = F.compose(pose(poses, id), axis.component(id).connector("base").frame);
       near(foot.y, f.columnFront, "supplier base meets backing plate");
     }
     near(pose(poses, "motorMount").z, pose(poses, "motor").z, "motor seats on integrated housing");
@@ -207,7 +209,7 @@ class MillZAxisChecks {
     ]) {
       var first = axis.components().filter(member -> member.id == pair[0])[0].component.geometry();
       var second = axis.components().filter(member -> member.id == pair[1])[0].component.geometry();
-      var a = PosedParts.moved(first, poses.get(pair[0])), b = PosedParts.moved(second, poses.get(pair[1]));
+      var a = PosedParts.moved(first, pose(poses, pair[0])), b = PosedParts.moved(second, pose(poses, pair[1]));
       first.close();
       second.close();
       near(a.distance(b), 0, 'physical support contact ${pair[0]}/${pair[1]}');
@@ -227,9 +229,8 @@ class MillZAxisChecks {
     ]) {
       var first = study.components().filter(member -> member.id == pair[0])[0].component.geometry();
       var second = study.components().filter(member -> member.id == pair[1])[0].component.geometry();
-      var a = PosedParts.moved(first, integratedPoses.get(pair[0])),
-        b = PosedParts.moved(second,
-          integratedPoses.get(pair[1]));
+      var a = PosedParts.moved(first, pose(integratedPoses, pair[0])),
+        b = PosedParts.moved(second, pose(integratedPoses, pair[1]));
       first.close();
       second.close();
       near(a.distance(b), 0, 'spindle motor support ${pair[0]}/${pair[1]}');

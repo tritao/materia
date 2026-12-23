@@ -3,6 +3,7 @@ entry = "BimHxdTests"
 sourceRoots = ["../haxe/tests", "../examples"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build/tests"
 
 [package]

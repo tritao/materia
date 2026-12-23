@@ -16,8 +16,11 @@ class MillFramedCoverChecks {
     for (joint in derived.joints) {
       var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(joint.size);
       var host = parts.get(joint.receivingMember), clamped = parts.get(joint.clampedMember);
+      var hostPose = poses.get(joint.receivingMember);
+      if (screw == null || host == null || clamped == null || hostPose == null)
+        throw 'Missing fastener joint data for ${joint.id}';
       var face = host.fasteningFaces().filter(f -> f.id == joint.receivingFace)[0];
-      var world = materia.assembly.AssemblyFrames.compose(poses.get(joint.receivingMember), face.frame);
+      var world = materia.assembly.AssemblyFrames.compose(hostPose, face.frame);
       for (hole in joint.hostHoles) for (zone in ["thread wall", "grip", "head bearing"]) {
         var thread = zone == "thread wall", from = thread ? 0.01 : -joint.grip + 0.01;
         var to = thread ? joint.threadDepth - 0.01 : zone == "grip" ? -0.01 : -joint.grip + 0.2;
@@ -33,7 +36,9 @@ class MillFramedCoverChecks {
         var tool = machinekit.assembly.PosedParts.moved(ring, world);
         ring.close();
         var id = thread ? joint.receivingMember : joint.clampedMember;
-        var body = cache.posed(parts.get(id), poses.get(id));
+        var member = parts.get(id), pose = poses.get(id);
+        if (member == null || pose == null) throw 'Missing posed member $id';
+        var body = cache.posed(member, pose);
         var actual = machinekit.assembly.PosedParts.commonVolume(body,
           machinekit.assembly.PosedParts.boxOf(body),
           tool,

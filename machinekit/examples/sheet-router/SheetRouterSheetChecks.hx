@@ -47,9 +47,10 @@ class SheetRouterSheetChecks {
             0.05,
             {stepDown: 0.006}).finish();
           stock.cut(CutMoves.fromProgram(program));
-          unsafeReport = vacuum.analyze(stock, SheetRouterCutting.forceEnvelopeN(), null, coverage);
+          var report = vacuum.analyze(stock, SheetRouterCutting.forceEnvelopeN(), null, coverage);
+          unsafeReport = report;
           var accepted = true;
-          for (warning in unsafeReport.warnings) if (warning.code == "freed_part_slipping") accepted = false;
+          for (warning in report.warnings) if (warning.code == "freed_part_slipping") accepted = false;
           if (!accepted) stock.restore(original);
           return accepted;
         }) catch (_:Exception) refused = true;
@@ -85,21 +86,24 @@ class SheetRouterSheetChecks {
           var checkpoint = stock.snapshot(), contour = contours.get(op.part);
           var job = new CamJob(0.025, 12000, new Vec3(0, 0, 0.025));
           if (op.kind == "drill") job.drill([new Vec3(1.555, 0.075, 0.018)], tool, 0.010, 0.020, 0.005, op.id, 0.003);
-          else job.sheetProfile(contour,
-            tool,
-            -0.001,
-            0.05,
-            {
-              stepDown: 0.006,
-              autoTabs: 4,
-              tabLength: 0.008,
-              tabThickness: 0.004,
-              cornerClearance: 0.003,
-              onionSkin: 0.0015,
-              skinPass: true,
-              spindleRpm: 18000,
-              featureRef: op.id
-            });
+          else {
+            if (contour == null) throw 'Missing contour for ${op.part}';
+            job.sheetProfile(contour,
+              tool,
+              -0.001,
+              0.05,
+              {
+                stepDown: 0.006,
+                autoTabs: 4,
+                tabLength: 0.008,
+                tabThickness: 0.004,
+                cornerClearance: 0.003,
+                onionSkin: 0.0015,
+                skinPass: true,
+                spindleRpm: 18000,
+                featureRef: op.id
+              });
+          }
           var before = stock.volume(),
             cut = stock.cut(CutMoves.fromProgram(job.finish())),
             report = vacuum.analyze(stock,

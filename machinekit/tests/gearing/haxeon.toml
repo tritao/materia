@@ -3,6 +3,7 @@ entry = "GearChecks"
 sourceRoots = ["src"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

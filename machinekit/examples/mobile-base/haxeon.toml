@@ -4,6 +4,7 @@ sources = ["MobileBase.hx", "MobileBaseCell.hx", "MobileBasePreview.hx", "../rob
 sourceRoots = [".", "../robot-arm"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

@@ -63,7 +63,8 @@ class MillMotorStudy {
       name:String = "ELM2M-2900LD180FT-H",
       motorTeeth:Int = 96,
       spindleTeeth:Int = 18):MillSpindleDrivePart {
-    var z:MillZAxisLayout = frame.zAxis;
+    var z = frame.zAxis;
+    if (z == null) throw "Missing Z axis layout";
     return new MillSpindleDrivePart(new ComponentValues().setToken("motor",
       name).setInteger("motorTeeth", motorTeeth).setInteger("spindleTeeth",
       spindleTeeth).setNumber("faceZ",
@@ -72,10 +73,11 @@ class MillMotorStudy {
   }
   static function translating(id:String, parents:Map<String, String>):Bool {
     var seen:Map<String, Bool> = [];
-    while (id != null && !seen.exists(id)) {
-      if (id == "zAxis/blockLeftLower") return true;
-      seen.set(id, true);
-      id = parents.get(id);
+    var cur:Null<String> = id;
+    while (cur != null && !seen.exists(cur)) {
+      if (cur == "zAxis/blockLeftLower") return true;
+      seen.set(cur, true);
+      cur = parents.get(cur);
     }
     return false;
   }
@@ -89,8 +91,9 @@ class MillMotorStudy {
       frame:BenchMillFrame,
       drive:MillSpindleDrivePart,
       baselineMass:Float):MillMotorReport {
-    var z:MillZAxisLayout = frame.zAxis,
-      motor = drive.motor(),
+    var z = frame.zAxis;
+    if (z == null) throw "Missing Z axis layout";
+    var motor = drive.motor(),
       mass = movingMass(assembly),
       delta = mass - baselineMass;
     var belt = cast(assembly.components().filter(m -> m.id == "spindle/belt")[0].component, TimingBelt);

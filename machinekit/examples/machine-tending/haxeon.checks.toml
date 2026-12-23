@@ -2,7 +2,7 @@ version = 1
 entry = "MachineTendingChecksRunner"
 sourceRoots = [".", "../bench-mill", "../cnc-router", "../../../machines/casting-shop", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"]
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
 outputDir = "build/checks"
 
 [package]

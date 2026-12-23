@@ -93,13 +93,21 @@ class SheetRouterAtcSimulation {
   }
   function truthLength(number:Int):Float return atc.tool(number).nominalGaugeTipMm + (number
     == 3 ? 0.003 : number == 1 ? -0.004 : 0);
-  function root(number:Int, loaded:Int):Array<Float> return number == loaded ? q : pocketCoordinates.get(number);
+  function root(number:Int, loaded:Int):Array<Float> {
+    if (number == loaded) return q;
+    var coords = pocketCoordinates.get(number);
+    if (coords == null) throw 'Missing pocket coordinates for T$number';
+    return coords;
+  }
   function signals():RouterAtcSignals {
     var occupied = [for (i in 0...atc.pocketOwner.length) false], present = false;
     for (t in atc.tools) {
       if (injected == "missing_tool" && t.number == 3) continue;
       var here = root(t.number, atc.loaded);
-      for (p in atc.tools) if (distance(here, pocketCoordinates.get(p.number)) < 0.1) occupied[p.pocket - 1] = true;
+      for (p in atc.tools) {
+        var coords = pocketCoordinates.get(p.number);
+        if (coords != null && distance(here, coords) < 0.1) occupied[p.pocket - 1] = true;
+      }
       if (distance(here, q) < 0.1) present = true;
     }
     if (injected == "occupied_return_pocket") occupied[atc.tool(1).pocket - 1] = true;

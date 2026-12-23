@@ -2,7 +2,7 @@ version = 1
 entry = "DhGripperChecksRunner"
 sourceRoots = ["."]
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
 warningsAsErrors = true
 outputDir = "build/checks"
 

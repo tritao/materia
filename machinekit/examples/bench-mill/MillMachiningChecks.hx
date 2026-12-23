@@ -179,9 +179,12 @@ class MillMachiningChecks {
       rejects(() -> @:privateAccess SceneArtifact.validateHeader(noAccelData),
         "kinematic previews need explicit acceleration bounds");
       check(data.missions == null, id + " CNC mission does not invent a robot program");
-      var gauge = state.worldPose(job.spindle),
+      var spindleId = job.spindle, toolPartId = job.toolPart, programText = job.program;
+      if (spindleId == null || toolPartId == null || programText == null)
+        throw "Height audit needs spindle, tool part, and program";
+      var gauge = state.worldPose(spindleId),
         stock = state.worldPose(job.stocks[0]),
-        tip = state.worldPose(job.toolPart);
+        tip = state.worldPose(toolPartId);
       var toolLength = job.tools[0].length;
       var zJoint = [for (j in model.joints) if (j.id == job.axes[2]) j][0];
       var home = state.joint(job.axes[2]);
@@ -212,11 +215,15 @@ class MillMachiningChecks {
         machineHigh = Math.max(machineHigh, high);
       }
       for (partId in ["workholding/body",
-        "workholding/plate", "workholding/vise", "workholding/positive-hard-jaw"]) println(id
-        + " " + partId + " mesh Z/table: " + [for (v in partBounds.get(partId)) v - body.z]);
+        "workholding/plate", "workholding/vise", "workholding/positive-hard-jaw"]) {
+        var bounds = partBounds.get(partId);
+        if (bounds == null) throw 'Missing mesh bounds for $partId';
+        println(id + " " + partId + " mesh Z/table: " + [for (v in bounds) v - body.z]);
+      }
       println(id
         + " machine mesh Z=" + machineLow + ".." + machineHigh + ", default-pose height=" + (machineHigh - machineLow));
       var adapterBounds = partBounds.get("workholding/body"), plateBounds = partBounds.get("workholding/plate");
+      if (adapterBounds == null || plateBounds == null) throw "Missing workholding mesh bounds";
       check(Math.abs(adapterBounds[0] - body.z) < 0.01 && Math.abs(adapterBounds[1] - body.z - 20) < 0.01,
         id + " adapter actual mesh is 20 mm and seats on table datum");
       check(Math.abs(plateBounds[0] - adapterBounds[1]) < 0.01 && Math.abs(plateBounds[1] - plateBounds[0] - 30) < 0.01,
@@ -226,7 +233,7 @@ class MillMachiningChecks {
         id + " G54 derives from real stock and spindle");
       // Check the same corner after simultaneous X/Y/Z displacement, including signs and nested joints.
       for (i in 0...3) state.setJoint(job.axes[i], i == 2 ? -50 : 10);
-      var moved = F.compose(F.inverse(state.worldPose(job.spindle)), state.worldPose(job.stocks[0]));
+      var moved = F.compose(F.inverse(state.worldPose(spindleId)), state.worldPose(job.stocks[0]));
       var original = F.compose(F.inverse(gauge), stock);
       check(Math.abs(moved.x - original.x + 10) < 1e-6
         && Math.abs(moved.y - original.y + 10) < 1e-6 && Math.abs(moved.z - original.z - 50) < 1e-6,
@@ -236,7 +243,7 @@ class MillMachiningChecks {
         tool.length,
         CutterProfile.decode(tool.profile)));
       controller.setWorkOffset(54, job.workOffset[0], job.workOffset[1], job.workOffset[2]);
-      var compiled = CncCompiler.compileDetailed(job.program, controller, new Vec3(0, 0, 0));
+      var compiled = CncCompiler.compileDetailed(programText, controller, new Vec3(0, 0, 0));
       check(compiled.diagnostics.length == 0, id + " G-code compiles: " + compiled.diagnostics);
       var frame = ToolpathFrame.of(compiled.program), moves = 0;
       for (op in compiled.program.ops) {

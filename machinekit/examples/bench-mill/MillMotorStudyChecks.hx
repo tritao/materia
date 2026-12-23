@@ -35,7 +35,9 @@ class MillMotorStudyChecks {
       {name: "ELM2M-2900LD180FT-H", motor: 96, spindle: 18}
     ]) {
       var drive = MillMotorStudy.selection(c.frame, p.name, p.motor, p.spindle);
-      var head = new MillSpindleHead(c.frame.zAxis, 0, drive), parts = head.components(), poses = head.solvedPoses();
+      var zAxis = c.frame.zAxis;
+      if (zAxis == null) throw "Missing Z axis layout";
+      var head = new MillSpindleHead(zAxis, 0, drive), parts = head.components(), poses = head.solvedPoses();
       head.validate();
       var plate = drive.geometry(),
         guard = new MillSpindleDrivePart(drive.values().setToken("role", "guard")).geometry();
@@ -56,12 +58,16 @@ class MillMotorStudyChecks {
         probe.close();
       }
       var cache = new PosedParts();
+      var motorPose = poses.get("motor"),
+        carrierPose = poses.get("motorCarrier"),
+        shaftPose = poses.get("motorShaft");
+      if (motorPose == null || carrierPose == null || shaftPose == null) throw "Missing drive poses";
       var housing = parts.filter(m -> m.id == "motor")[0].component;
-      near(cache.overlap(housing, poses.get("motor"), drive, poses.get("motorCarrier")),
+      near(cache.overlap(housing, motorPose, drive, carrierPose),
         0,
         "motor pilot seats in adapter recess");
       var shaft = parts.filter(m -> m.id == "motorShaft")[0].component;
-      near(cache.overlap(shaft, poses.get("motorShaft"), drive, poses.get("motorCarrier")), 0, "shaft clears adapter");
+      near(cache.overlap(shaft, shaftPose, drive, carrierPose), 0, "shaft clears adapter");
       cache.close();
       plate.close();
       guard.close();
@@ -72,7 +78,9 @@ class MillMotorStudyChecks {
       state.setJoint("rotor-turn", 1.25);
       state.forwardKinematics();
       near(state.joint("motor-turn"), 1.25 / drive.speedRatio(), "saved assembly retains pulley ratio");
-      var recreated = cast(drive.componentType().create(drive.values()), MillSpindleDrivePart);
+      var componentType = drive.componentType();
+      if (componentType == null) throw "Missing drive component type";
+      var recreated = cast(componentType.create(drive.values()), MillSpindleDrivePart);
       near(recreated.centres(), drive.centres(), "carrier recipe retains drive settings");
       println('Selected drive ${p.name}: geometry and reconstruction passed');
     }

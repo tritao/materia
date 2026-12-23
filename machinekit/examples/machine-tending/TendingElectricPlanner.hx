@@ -97,7 +97,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       bodies.bodies[j],
       Check,
       Checked);
-    var flange:cadbridge.AssemblySimulationBridge.AssemblyPartLink = converted.partLinks.get("toolFlange");
+    var flange = converted.partLinks.get("toolFlange");
     if (flange == null) throw "Missing tool flange carrier";
     var carrier = model.bodyIndex(converted.model.links[flange.link].id);
     var toolBody = bodies.carry(carrier, "complete-electric-tool", 2);
@@ -107,7 +107,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     for (o in armState.definition.occurrences) {
       var pieces = hulls.get("arm:" + o.definition);
       if (pieces == null || pieces.length == 0) continue;
-      var link:cadbridge.AssemblySimulationBridge.AssemblyPartLink = converted.partLinks.get(o.id);
+      var link = converted.partLinks.get(o.id);
       if (link == null) throw 'No robot carrier for ${o.id}';
       var body = model.bodyIndex(converted.model.links[link.link].id), objects = [];
       for (piece in pieces) objects.push(description.addObject("arm/" + o.id,
@@ -217,22 +217,22 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       other,
       AIR + MESH_RESERVE,
       AIR + MESH_RESERVE);
-    for (object in armObjects.get("toolFlange")) description.setObjectRule(toolObject("adapter"),
+    var toolFlangeObjects = armObjects.get("toolFlange");
+    if (toolFlangeObjects != null) for (object in toolFlangeObjects) description.setObjectRule(toolObject("adapter"),
       object,
       Allow,
       DeclaredContact);
-    if (fixtureObjects.exists("armRiser")) for (a in armObjects.get("baseFlange"))
-      for (b in fixtureObjects.get("armRiser")) description.setObjectRule(a,
-      b,
-      Allow,
-      DeclaredContact);
+    var baseFlangeObjects = armObjects.get("baseFlange"), riserObjects = fixtureObjects.get("armRiser");
+    if (baseFlangeObjects != null && riserObjects != null) for (a in baseFlangeObjects)
+      for (b in riserObjects) description.setObjectRule(a, b, Allow, DeclaredContact);
     if (working) for (id in toolObjects.keys()) {
       var member = id.startsWith(side + "-") ? id.substr(2) : "";
       if (["pgc-140-50",
         "jaw-left", "jaw-right", "finger-left", "finger-right", "blank-60"].indexOf(member) < 0) continue;
       for (fixture in fixtureObjects.keys()) {
         var selected = fixture.startsWith(workingPrefix);
-        if (selected) for (other in fixtureObjects.get(fixture)) description.setObjectMargins(toolObject(id),
+        var others = fixtureObjects.get(fixture);
+        if (selected && others != null) for (other in others) description.setObjectMargins(toolObject(id),
           other,
           WORKING + (member == "blank-60" ? 0 : MESH_RESERVE),
           WORKING + (member == "blank-60" ? 0 : MESH_RESERVE));

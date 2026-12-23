@@ -3,6 +3,7 @@ entry = "PanelToolingPreview"
 sourceRoots = ["."]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build/runner"
 
 [package]

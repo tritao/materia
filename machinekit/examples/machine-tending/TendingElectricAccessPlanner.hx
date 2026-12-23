@@ -282,6 +282,10 @@ class TendingElectricAccessPlanner {
         transportRoutes.set(key, []);
       }
       var proposals:Array<Array<Array<Float>>> = [], savedRoutes = transportRoutes.get(key);
+      if (savedRoutes == null) {
+        savedRoutes = [];
+        transportRoutes.set(key, savedRoutes);
+      }
       for (saved in savedRoutes) proposals.push(saved.concat([row.routeQ[0].copy()]));
       for (pose in layout.poses) if (pose.name == "outside staging" || pose.name.endsWith("-clearance")) {
         var q = pose.position.copy();

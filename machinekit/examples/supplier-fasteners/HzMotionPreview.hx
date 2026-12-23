@@ -56,7 +56,9 @@ class HzMotionPreview {
       for (name in HzMotionCatalog.models()) {
         var component = HzMotionParts.of(name, true);
         var values = component.values();
-        var definition = MachineKitDocuments.define(document, component.componentType(), values);
+        var componentType = component.componentType();
+        if (componentType == null) throw 'Missing component type for $name';
+        var definition = MachineKitDocuments.define(document, componentType, values);
         var instance = document.createInstance('catalog$i', definition);
         instance.restoreProperty("machinekit.occurrence", TypedProperty.text("machinekit.occurrence", 'catalog$i'));
         i++;
@@ -93,7 +95,9 @@ class HzMotionPreview {
         printing: result.printing,
         wireCutting: result.wireCutting
       };
-      for (message in diagnostics) result.recipeDiagnostics.push(message);
+      var recipeDiagnostics = result.recipeDiagnostics == null ? [] : result.recipeDiagnostics;
+      for (message in diagnostics) recipeDiagnostics.push(message);
+      result.recipeDiagnostics = recipeDiagnostics;
       var bytes = SceneArtifact.encode(result);
       MachineKitRecipes.forget(document);
       document.close();
@@ -106,12 +110,11 @@ class HzMotionPreview {
   }
   public static function axisPreview():Bytes {
     var result = scene(new HzMotionAxis(), "hzmotion-y-drive");
-    result.recipeDiagnostics
-      .push("BF12 uses the supplier housing and bearing; its DIN 471 ring is its own part, installed in the groove.");
-    result.recipeDiagnostics
-      .push("Requires the HZMotion 51 mm screw-end profile; existing Vallder 54 mm end is not substituted.");
-    result.recipeDiagnostics
-      .push("Coupling is a reference geometry. Thread engagement, bearing preload, guides and actual mill placement remain unqualified.");
+    var recipeDiagnostics = result.recipeDiagnostics == null ? [] : result.recipeDiagnostics;
+    recipeDiagnostics.push("BF12 uses the supplier housing and bearing; its DIN 471 ring is its own part, installed in the groove.");
+    recipeDiagnostics.push("Requires the HZMotion 51 mm screw-end profile; existing Vallder 54 mm end is not substituted.");
+    recipeDiagnostics.push("Coupling is a reference geometry. Thread engagement, bearing preload, guides and actual mill placement remain unqualified.");
+    result.recipeDiagnostics = recipeDiagnostics;
     return SceneArtifact.encode(result);
   }
   public static function main():Void {
@@ -120,11 +123,12 @@ class HzMotionPreview {
     var dir = root + "/build/suppliers/hzmotion";
     if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
     var gallery = preview(), decoded = SceneArtifact.decode(gallery);
+    var decodedRecipe = decoded.recipeDocument;
     if (decoded.parts.length != HzMotionCatalog.models().length
-      || decoded.recipeDocument == null) throw "Catalog preview lost editable parts";
-    var reopened = preview(decoded.recipeDocument), second = SceneArtifact.decode(reopened);
+      || decodedRecipe == null) throw "Catalog preview lost editable parts";
+    var reopened = preview(decodedRecipe), second = SceneArtifact.decode(reopened);
     if (second.parts.length != HzMotionCatalog.models().length) throw "Saved catalog reconstruction changed part count";
-    var editedDocument = DocumentCodec.decode(decoded.recipeDocument, false, false), edited = false;
+    var editedDocument = DocumentCodec.decode(decodedRecipe, false, false), edited = false;
     for (element in editedDocument.allElements()) if (element.kind == "instance" && element.name == "catalog1") {
       var instance = cast(element, cadkit.parametric.InstanceElement);
       var definition = editedDocument.definition(instance.definitionId);
@@ -139,7 +143,9 @@ class HzMotionPreview {
     var editedScene = SceneArtifact.decode(preview(editedSaved)), changed = false;
     for (part in editedScene.parts) if (part.id == "catalog1" && part.name.indexOf("M80E-BK15-C") >= 0) changed = true;
     if (!changed) throw "Saved model selection did not rebuild visible geometry";
-    var returned = DocumentCodec.decode(editedScene.recipeDocument, false, false), retained = false;
+    var editedRecipe = editedScene.recipeDocument;
+    if (editedRecipe == null) throw "Saved preview lost editable recipe document";
+    var returned = DocumentCodec.decode(editedRecipe, false, false), retained = false;
     for (element in returned.allElements()) if (element.kind == "instance" && element.name == "catalog1") {
       var instance = cast(element, cadkit.parametric.InstanceElement), part = MachineKitRecipes.component(instance);
       if (part.values().token("model") == "M80E-BK15-C" && part.values().token("bearingGrade") == "C4") retained = true;

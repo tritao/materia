@@ -191,9 +191,10 @@ class TendingElectricAccessSupport {
         for (hit in hits) if (hit.first == id || hit.second == id) red = true;
         var p = find(scene, o.definition);
         parts.push(copyPart(p, id, id, red));
-        var placed = prefix == "tool/" && work != null
-          && work.stockFixed() && o.id == work.side + "-blank-60" ? work.stockPose(state) : AssemblyFrames.compose(root,
-          state.worldPose(o.id));
+        var activeWork = work;
+        var placed = prefix == "tool/" && activeWork != null
+          && activeWork.stockFixed() && o.id == activeWork.side + "-blank-60" ? activeWork.stockPose(state)
+          : AssemblyFrames.compose(root, state.worldPose(o.id));
         model.add(id, placed);
         model.ground(id);
       }

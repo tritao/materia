@@ -4,6 +4,7 @@ sources = ["SheetRouter.hx", "SheetRouterSpec.hx", "SheetRouterPreview.hx", "She
 sourceRoots = ["."]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

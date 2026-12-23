@@ -55,13 +55,14 @@ class MillMotorPreviewChecks {
       .write([for (p in scene.parts) if (p.id.indexOf("motor") >= 0 || p.name.indexOf("ELM") >= 0) {
         id: p.id, name: p.name
       }]);
-    if (scene.recipeDocument == null || scene.recipeDiagnostics == null
+    var assemblyDefinition = scene.assemblyDefinition, recipeDocument = scene.recipeDocument;
+    if (assemblyDefinition == null || recipeDocument == null || scene.recipeDiagnostics == null
       || scene.recipeDiagnostics.length == 0) throw "Editable preview lost its recipe or engineering findings";
-    var state = new AssemblyState(scene.assemblyDefinition);
+    var state = new AssemblyState(assemblyDefinition);
     state.setJoint("spindle/rotor-turn", 3.2);
     state.forwardKinematics();
     if (Math.abs(state.joint("spindle/motor-turn") - 1) > 1e-8) throw "Preview lost edited pulley ratio";
-    var reopened = DocumentCodec.decode(scene.recipeDocument, false, false), retained = false;
+    var reopened = DocumentCodec.decode(recipeDocument, false, false), retained = false;
     for (element in reopened.allElements()) if (element.kind == "instance") {
       var editable = cast(element, InstanceElement), part = MachineKitRecipes.component(editable);
       if (part.values().token("motor") == "ELM2M-2000LB130F-H") retained = true;

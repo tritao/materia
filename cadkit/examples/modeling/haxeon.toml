@@ -4,6 +4,7 @@ sources = ["ProceduralExcavator.hx", "ProceduralExcavatorAssembly.hx", "Procedur
 sourceRoots = ["."]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

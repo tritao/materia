@@ -49,7 +49,9 @@ class TendingArmCollisionAudit {
       wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
     var tool = materia.project.SceneArtifact.decode(std.fs.Files.read(DhGripperPreview.directory()
       + "/build/expert/dual-expert-tool.mtrg").unwrap());
-    var ts = new AssemblyState(tool.assemblyDefinition, tool.assemblyState);
+    var toolDef = tool.assemblyDefinition;
+    if (toolDef == null) throw "Missing tool assembly definition";
+    var ts = new AssemblyState(toolDef, tool.assemblyState);
     var raw = Shape.importStep(DhGripperPreview.directory() + "/build/dual/adapter.step");
     var adapter = placed(raw, AssemblyFrames.compose(wrist, ts.worldPose("adapter")));
     raw.close();
@@ -101,7 +103,8 @@ class TendingArmCollisionAudit {
       world.setBodyPose(tableBody,
         new Transform3(tablePose.x, tablePose.y, tablePose.z, tablePose.qx, tablePose.qy, tablePose.qz,
         tablePose.qw));
-      var facet:CollisionHullFacet = CollisionHullFacet.of(armComponent);
+      var facet = CollisionHullFacet.of(armComponent);
+      if (facet == null) throw "Missing collision hull facet for arm link2";
       for (hull in facet.hulls) world.add(armBody, Transform3.identity(), Convex(hull));
       var mesh = top.shape.tessellate(0.01);
       world.add(tableBody,
@@ -253,13 +256,16 @@ class TendingArmCollisionAudit {
           pair.pose.qy,
           pair.pose.qz,
           pair.pose.qw));
-        for (hull in hulls.get(pair.id)) world.add(pair.body, Transform3.identity(), Convex(hull));
+        var idHulls = hulls.get(pair.id);
+        if (idHulls == null) throw 'Missing collision hulls for ${pair.id}';
+        for (hull in idHulls) world.add(pair.body, Transform3.identity(), Convex(hull));
       }
       var gap = Math.POSITIVE_INFINITY;
       for (distance in world.distances(1000)) gap = Math.min(gap, distance.distance);
-      var x = placed(locals.get("link3"),
-        first),
-        y = placed(locals.get("link5"), second),
+      var link3 = locals.get("link3"), link5 = locals.get("link5");
+      if (link3 == null || link5 == null) throw "Missing link3/link5 local shapes";
+      var x = placed(link3, first),
+        y = placed(link5, second),
         exact = x.distance(y),
         overlap = 0.0;
       if (exact < 0.001) {

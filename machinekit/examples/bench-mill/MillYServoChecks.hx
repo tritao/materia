@@ -72,6 +72,11 @@ class MillYServoChecks {
     stage.validate();
     var cache = new PosedParts(), rows:Array<Dynamic> = [], poses:Map<String, AssemblyFrame> = stage.solvedPoses();
     var framePoses:Map<String, AssemblyFrame> = frame.solvedPoses();
+    function requirePose(map:Map<String, AssemblyFrame>, id:String):AssemblyFrame {
+      var value = map.get(id);
+      if (value == null) throw 'Missing pose $id';
+      return value;
+    }
     function overlap(a:MachineComponent, pa:AssemblyFrame, b:MachineComponent, pb:AssemblyFrame, label:String):Void {
       var v = cache.overlap(a, pa, b, pb);
       rows.push({pair: label, intersectionMm3: v});
@@ -79,7 +84,11 @@ class MillYServoChecks {
     }
     for (axis in ["X", "Y"]) for (i in 0...4) for (j in i + 1...4) {
       var a = 'block$axis$i', b = 'block$axis$j';
-      overlap(stage.component(a), poses.get(a), stage.component(b), poses.get(b), 'Detailed $a/$b');
+      overlap(stage.component(a),
+        requirePose(poses, a),
+        stage.component(b),
+        requirePose(poses, b),
+        'Detailed $a/$b');
     }
     var drive = [
       "motorMountY",
@@ -92,9 +101,9 @@ class MillYServoChecks {
       "floatingPedestalY"
     ];
     for (id in drive) for (other in frame.components()) overlap(stage.component(id),
-      poses.get(id),
+      requirePose(poses, id),
       other.component,
-      framePoses.get(other.id),
+      requirePose(framePoses, other.id),
       id + "/frame/" + other.id);
     for (pair in [
       ["motorMountY", "motorY"],
@@ -106,9 +115,9 @@ class MillYServoChecks {
       ["couplingY", "screwY"],
       ["couplingY", "motorShaftY"]
     ]) overlap(stage.component(pair[0]),
-      poses.get(pair[0]),
+      requirePose(poses, pair[0]),
       stage.component(pair[1]),
-      poses.get(pair[1]),
+      requirePose(poses, pair[1]),
       pair[0] + "/" + pair[1]);
     println("Selected Y drive/frame and installed interfaces passed");
     // Straight key approaches, with the rear hatch removed for motor access.
@@ -120,10 +129,11 @@ class MillYServoChecks {
     });
     for (m in stage.components()) if (m.id.startsWith("mountYBolt") || m.id.startsWith("bearingBoltYfloating")
       || m.id.startsWith("seatYAnchor")) {
-      var p:AssemblyFrame = poses.get(m.id);
+      var p = requirePose(poses, m.id);
       access.push({id: m.id, part: Part.cylinderSpan(3.0, p.z + 6.1, p.z + 36.1, p.x, p.y)});
     }
-    var mounting:machinekit.motion.MotorFlange = l.yMotor.mounting();
+    var mounting = l.yMotor.mounting();
+    if (mounting == null) throw "Missing Y motor mounting flange";
     for (hole in mounting.holes) access.push({
       id: "motor key " + hole.x + "/" + hole.y,
       part: Part.cylinderAlong(2.5,
@@ -134,9 +144,9 @@ class MillYServoChecks {
     for (tool in access) {
       var toolBox = PosedParts.boxOf(tool.part);
       for (m in frame.components()) {
-        if (PosedParts.apart(toolBox, cache.box(m.component, framePoses.get(m.id)))) continue;
-        var fixed = cache.posed(m.component,
-          framePoses.get(m.id)),
+        var fp = requirePose(framePoses, m.id);
+        if (PosedParts.apart(toolBox, cache.box(m.component, fp))) continue;
+        var fixed = cache.posed(m.component, fp),
           common = tool.part.intersect(fixed),
           v = common.volume();
         common.close();
@@ -146,9 +156,9 @@ class MillYServoChecks {
       }
       // Each approach must also clear adjacent installed drive members.
       for (id in ["motorMountY", "motorY", "floatingBearingY"]) {
-        if (PosedParts.apart(toolBox, cache.box(stage.component(id), poses.get(id)))) continue;
-        var fixed = cache.posed(stage.component(id),
-          poses.get(id)),
+        var dp = requirePose(poses, id);
+        if (PosedParts.apart(toolBox, cache.box(stage.component(id), dp))) continue;
+        var fixed = cache.posed(stage.component(id), dp),
           common = tool.part.intersect(fixed),
           v = common.volume();
         common.close();

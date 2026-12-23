@@ -31,7 +31,9 @@ class TendingElectricSimScene {
       toolScene:SceneArtifactData,
       toolSha256:String,
       graspProfile:String = "tending-top-entry") {
-    arm = AssemblySimulationBridge.toRobotModel(armScene.assemblyDefinition,
+    var armDef = armScene.assemblyDefinition;
+    if (armDef == null) throw "Missing arm scene assembly definition";
+    arm = AssemblySimulationBridge.toRobotModel(armDef,
       AssemblyPhysicalPartView.fromSceneArtifact(armScene));
     // Reference blanks are illustration geometry, not a second copy of the cell stock.
     var rawDefinition:materia.assembly.AssemblyDefinition = cast toolScene.assemblyDefinition;
@@ -164,7 +166,7 @@ class TendingElectricSimScene {
     for (opening in [0.0, 17.0, 25.0]) {
       for (side in ["a", "b"]) {
         authored.setJoint(side + "-jaw-opening", opening);
-        state.q[kinematic.dofIndex(side + "-jaw-opening")] = jawTarget(side, opening);
+        state.q[kinematic.dofIndex(side + "-jaw-opening")] = (side == "a" ? 0.017 : 0.017) - opening * 0.001;
       }
       snapshot.evaluate(state);
       for (side in ["a", "b"]) for (member in ["jaw-left", "jaw-right", "finger-left", "finger-right"]) {
@@ -219,7 +221,9 @@ class TendingElectricSimScene {
       model.addLink(copy);
     }
     for (j in tool.model.joints) {
-      var copy = new Joint("electric/" + j.name, j.type, linkMap.get(j.parent.id), linkMap.get(j.child.id));
+      var parent = linkMap.get(j.parent.id), child = linkMap.get(j.child.id);
+      if (parent == null || child == null) throw 'Missing copied tool link for joint ${j.name}';
+      var copy = new Joint("electric/" + j.name, j.type, parent, child);
       copy.limits = j.limits.copy();
       copy.parentFramePosition = j.parentFramePosition.copy();
       copy.parentFrameRotation = j.parentFrameRotation.copy();
@@ -237,10 +241,12 @@ class TendingElectricSimScene {
     var adapter:AssemblySimulationBridge.AssemblyPartLink = cast tool.partLinks.get("adapter");
     flangeLink = carrier.link;
     flangeOffset = carrier.offset;
+    var adapterLink = linkMap.get(tool.model.links[adapter.link].id);
+    if (adapterLink == null) throw "Missing copied adapter link";
     var mount = new Joint("electric-mount",
       JointType.Fixed,
       model.links[carrier.link],
-      linkMap.get(tool.model.links[adapter.link].id));
+      adapterLink);
     var frame = AssemblyFrames.compose(carrier.offset, AssemblyFrames.inverse(adapter.offset));
     mount.parentFramePosition = [frame.x, frame.y, frame.z];
     mount.parentFrameRotation = [frame.qx, frame.qy, frame.qz, frame.qw];

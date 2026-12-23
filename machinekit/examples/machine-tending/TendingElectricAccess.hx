@@ -143,7 +143,11 @@ class TendingElectricAccess {
     fixtures.group("Cell fixtures");
     fixtures.include("mill", cell);
     fixtures.exposePort("mains", "mill/mill/powerSupply", "mains");
-    var vise:machinekit.milling.PneumaticVise = cell.mill.vise;
+    var requiredVise = cell.mill.vise;
+    if (requiredVise == null) throw "Enclosed bench mill requires a vise";
+    var vise = requiredVise;
+    var viseGripped = requiredVise.grippedPosition;
+    var viseContacts = [for (member in requiredVise.stockContacts()) "cell/mill/mill/vise/" + member];
     var stations:Array<AccessStation> = [];
     var fillOutfeed = args.indexOf("--plan-saved") >= 0 || args.indexOf("--geometry-only") >= 0;
     for (tray in layout.trays) {
@@ -179,7 +183,9 @@ class TendingElectricAccess {
       + "electric-simulation-inputs/fixtures.mtrg").unwrap())
       : geometryCache.scene("electric-access-fixtures-setback-" + setback + "-inventory-" + fillOutfeed,
       () -> AssemblyPreview.scene(fixtures, "electric-access-fixtures")).data;
-    var fs = new AssemblyState(fixtureScene.assemblyDefinition);
+    var fixtureDef = fixtureScene.assemblyDefinition;
+    if (fixtureDef == null) throw "Missing fixture scene assembly definition";
+    var fs = new AssemblyState(fixtureDef);
     for (i in 0...3) fs.setJoint("mill/mill/" + cell.mill.specs[i].id, cell.loadPosition[i]);
     fs.setJoint("mill/door", cell.doorStroke);
     fs.setJoint("mill/mill/vise/jaw", 0);
@@ -206,9 +212,11 @@ class TendingElectricAccess {
         || TendingElectricAccessSupport.digest(SceneArtifact.encode(fixtureScene)) != reviewed.provenance.fixtureSha256)
         throw "Clearance-first planning needs the exact baseline review geometry";
     }
-    var armState = new AssemblyState(armScene.assemblyDefinition),
+    var armDef = armScene.assemblyDefinition;
+    if (armDef == null) throw "Missing arm scene assembly definition";
+    var armState = new AssemblyState(armDef),
       physical = AssemblyPhysicalPartView.fromSceneArtifact(armScene);
-    var converted = AssemblySimulationBridge.toRobotModel(armScene.assemblyDefinition, physical);
+    var converted = AssemblySimulationBridge.toRobotModel(armDef, physical);
     var carrier = converted.partLinks.get("toolFlange"), base = converted.partLinks.get("baseFlange");
     if (carrier == null || base == null) throw "Bare arm has no flange/base carrier";
     var flange = converted.model.addFrame(new Frame("electric-study-flange", converted.model.links[carrier.link]));
@@ -231,7 +239,9 @@ class TendingElectricAccess {
       TendingElectricAccessSupport.progress('Screening $profile: ${stations.length} stations, ${sides.length} grippers, four headings');
       var tool = SceneArtifact.decode(toolBytes);
       if (profile == "tending-top-entry") TendingElectricAccessSupport.topEntry(tool, reference.offset);
-      var ts = new AssemblyState(tool.assemblyDefinition, tool.assemblyState);
+      var toolDef = tool.assemblyDefinition;
+      if (toolDef == null) throw "Missing tool scene assembly definition";
+      var ts = new AssemblyState(toolDef, tool.assemblyState);
       var exact = exactVise ? new TendingExactCad(fixtures,
         fs,
         arm,
@@ -320,7 +330,7 @@ class TendingElectricAccess {
       function fixturePoses(station:AccessStation):Void {
         fs.setJoint("mill/door", station.vise ? cell.doorStroke : 0);
         fs.setJoint("mill/mill/vise/jaw",
-          args.indexOf("--plan-saved") >= 0 && station.id == "vise-seat" ? vise.grippedPosition : 0);
+          args.indexOf("--plan-saved") >= 0 && station.id == "vise-seat" ? viseGripped : 0);
         for (body in env) {
           world.setBodyPose(body.body, TendingElectricAccessSupport.cp(fs.worldPose(body.id)));
           world.setBodyRule(toolBody, body.body, body.id == station.blank ? Allow : Check, Allowed);
@@ -339,16 +349,19 @@ class TendingElectricAccess {
           lastJawState = key;
         }
         world.setBodyPose(toolBody, TendingElectricAccessSupport.cp(wrist));
-        if (exact != null) exact.toolPose(wrist);
+        var activeExact = exact;
+        if (activeExact != null) activeExact.toolPose(wrist);
       }
       function hits(station:AccessStation, side:String, contact:Bool):Array<AccessHit> {
         var out:Array<AccessHit> = [];
         var meshReserve = exact != null && station.vise ? EXACT_QUERY_RESERVE : 0.0;
         for (distance in world.distances(MARGIN + meshReserve)) {
-          var a = names.get(distance.a), b = names.get(distance.b), active = "tool/" + side + "-blank-60";
+          var a = names.get(distance.a), b = names.get(distance.b);
+          if (a == null || b == null) continue;
+          var active = "tool/" + side + "-blank-60";
           var other = a == active ? b : b == active ? a : "";
           var intentional = contact && other != ""
-            && (station.vise ? [for (member in vise.stockContacts()) "cell/mill/mill/vise/" + member].indexOf(other)
+            && (station.vise ? viseContacts.indexOf(other)
             >= 0 : other.startsWith("cell/" + station.id.substr(0,
             station.id.lastIndexOf("-", station.id.lastIndexOf("-") - 1)) + "/seat-"));
           if (intentional && distance.distance >= -0.02) continue;
@@ -360,8 +373,9 @@ class TendingElectricAccess {
           var closeMember = ["pgc-140-50",
             "jaw-left", "jaw-right", "finger-left", "finger-right", "blank-60"].indexOf(member) >= 0;
           if (contact && closeMember && selectedFixture && distance.distance >= CONTACT_MARGIN + meshReserve) continue;
-          if (exact != null && station.vise) {
-            var precise = exact.query(a, b, distance.distance, station.id, side);
+          var activeExact = exact;
+          if (activeExact != null && station.vise) {
+            var precise = activeExact.query(a, b, distance.distance, station.id, side);
             var required = contact && closeMember && selectedFixture ? CONTACT_MARGIN : MARGIN;
             if (precise.overlapMm3 <= 0.1
               && (precise.distanceMm + 0.000001 >= required || (intentional && precise.distanceMm < 0.001))) continue;

@@ -27,7 +27,9 @@ class FixtureExport {
     var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(configPath).unwrap());
     var mill = new EnclosedBenchMill();
     var scene = AssemblyPreview.scene(mill, "tending-fixture-reference");
-    var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition);
+    var sceneDef = scene.assemblyDefinition;
+    if (sceneDef == null) throw "Missing mill scene assembly definition";
+    var state = new cadkit.modeling.AssemblyState(sceneDef);
     for (i in 0...3) state.setJoint("mill/" + mill.mill.specs[i].id, mill.loadPosition[i]);
     state.setJoint("door", mill.doorStroke);
     state.setJoint("mill/vise/jaw", 0);
@@ -54,7 +56,9 @@ class FixtureExport {
     std.fs.Files.write(directory + "/tool.mtrg", toolBytes).unwrap();
     var toolStates:Array<Dynamic> = [];
     for (holding in ["empty", "A", "B", "AB"]) {
-      var gripState = new cadkit.modeling.AssemblyState(toolScene.assemblyDefinition);
+      var toolDef = toolScene.assemblyDefinition;
+      if (toolDef == null) throw "Missing tool scene assembly definition";
+      var gripState = new cadkit.modeling.AssemblyState(toolDef);
       for (channel in ["A", "B"]) if (holding.indexOf(channel) >= 0)
         gripState.setJoint('tool/gripper$channel/jaw-left-slide',
         (tool.spec.maximumPartWidth() - BenchMill.STOCK_WIDTH) / 2);
@@ -65,7 +69,9 @@ class FixtureExport {
       toolStates.push({holding: holding, file: name, sha256: digest(packed)});
     }
     toolScene.assemblyState = null;
-    var toolState = new cadkit.modeling.AssemblyState(toolScene.assemblyDefinition);
+    var toolDef = toolScene.assemblyDefinition;
+    if (toolDef == null) throw "Missing tool scene assembly definition";
+    var toolState = new cadkit.modeling.AssemblyState(toolDef);
     var mount = toolState.worldConnector("tool/plate", "robot");
     // MachineKit mates use +Y normal; imported URDF flanges use +Z normal.
     var mountZ = AssemblyFrames.compose(mount,
@@ -78,8 +84,10 @@ class FixtureExport {
     if (Math.abs(normalY.x - normalZ.x) > 1e-10 || Math.abs(normalY.y - normalZ.y) > 1e-10
       || Math.abs(normalY.z - normalZ.z) > 1e-10) throw "Tool mount normal conversion differs";
     var savedMill = SceneArtifact.decode(bytes), savedTool = SceneArtifact.decode(toolBytes);
-    var millCheck = new cadkit.modeling.AssemblyState(savedMill.assemblyDefinition, savedMill.assemblyState);
-    var toolCheck = new cadkit.modeling.AssemblyState(savedTool.assemblyDefinition, savedTool.assemblyState);
+    var savedMillDef = savedMill.assemblyDefinition, savedToolDef = savedTool.assemblyDefinition;
+    if (savedMillDef == null || savedToolDef == null) throw "Saved scene missing assembly definition";
+    var millCheck = new cadkit.modeling.AssemblyState(savedMillDef, savedMill.assemblyState);
+    var toolCheck = new cadkit.modeling.AssemblyState(savedToolDef, savedTool.assemblyState);
     for (name in ["mill/vise/body", "mill/stock"]) {
       var expected = state.worldPose(name), actual = millCheck.worldPose(name);
       if (Math.abs(expected.x - actual.x) + Math.abs(expected.y - actual.y) + Math.abs(expected.z - actual.z)
@@ -108,7 +116,8 @@ class FixtureExport {
     var faces = GeometricConnectors.planarFaces(GeometricConnectors.describeFaces(stockShape.shape));
     stockShape.close();
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var hull:Array<Float> = [for (part in physical.parts) if (part.id == "mill/stock") part.collisionHull][0];
+    var hull = [for (part in physical.parts) if (part.id == "mill/stock") part.collisionHull][0];
+    if (hull == null) throw "Missing collision hull for mill/stock";
     var grasp = Grasp.find([for (face in faces) {
       origin: new Vec3(face.origin.x, face.origin.y, face.origin.z), normal: new Vec3(face.normal.x,
         face.normal.y,

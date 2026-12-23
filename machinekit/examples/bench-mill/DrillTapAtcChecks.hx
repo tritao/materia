@@ -34,9 +34,11 @@ class DrillTapAtcChecks {
     var rows:Map<String, MachineComponent> = [for (row in a.components()) row.id => row.component],
       out:Array<String> = [];
     for (p in first) for (q in second) {
+      var cp = rows.get(p), cq = rows.get(q);
+      if (cp == null || cq == null) throw 'Missing component for $p/$q';
       var pa = state.worldPose(p), qa = state.worldPose(q);
-      if (PosedParts.apart(cache.box(rows.get(p), pa), cache.box(rows.get(q), qa), 0)) continue;
-      var x = cache.posed(rows.get(p), pa), y = cache.posed(rows.get(q), qa), hit = x.intersect(y), v = hit.volume();
+      if (PosedParts.apart(cache.box(cp, pa), cache.box(cq, qa), 0)) continue;
+      var x = cache.posed(cp, pa), y = cache.posed(cq, qa), hit = x.intersect(y), v = hit.volume();
       hit.close();
       x.close();
       y.close();

@@ -4,6 +4,7 @@ sources = ["OverheadArm.hx", "OverheadArmPreview.hx", "../robot-arm/RobotArm.hx"
 sourceRoots = [".", "../robot-arm"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

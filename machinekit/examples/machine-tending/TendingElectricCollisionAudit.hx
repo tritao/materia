@@ -127,7 +127,9 @@ class TendingElectricCollisionAudit {
         state.worldPose("toolFlange"));
     var tool = SceneArtifact.decode(std.fs.Files.read(DhGripperPreview.directory()
       + "/build/dual/dual-electric-tool.mtrg").unwrap());
-    var ts = new AssemblyState(tool.assemblyDefinition, tool.assemblyState);
+    var toolDef = tool.assemblyDefinition;
+    if (toolDef == null) throw "Missing tool assembly definition";
+    var ts = new AssemblyState(toolDef, tool.assemblyState);
     // Check the revised static service geometry against actual robot solids at this
     // solved pose. This is an independent CAD check, not a convex-hull verdict.
     var serviceChecks:Array<{tool:String, arm:String, distanceMm:Float, overlapMm3:Float}> = [];
@@ -185,12 +187,13 @@ class TendingElectricCollisionAudit {
     cableCheck.close();
     var cable = place(cableLocal, AssemblyFrames.compose(wrist, ts.worldPose(toolName.substr(5))));
     cableLocal.close();
-    var linkPart:Part = null;
+    var linkPart:Null<Part> = null;
     for (entry in source.components()) if (entry.id == armName.substr(4)) linkPart = entry.component.geometry();
     if (linkPart == null) throw "Reported arm part has no CAD geometry";
-    if (!linkPart.valid() || linkPart.solidCount() != 1) throw "Arm CAD audit needs one valid solid";
-    var link = place(linkPart.shape, AssemblyFrames.compose(placement, state.worldPose(armName.substr(4))));
-    linkPart.close();
+    var part:Part = linkPart;
+    if (!part.valid() || part.solidCount() != 1) throw "Arm CAD audit needs one valid solid";
+    var link = place(part.shape, AssemblyFrames.compose(placement, state.worldPose(armName.substr(4))));
+    part.close();
     var exactDistance = cable.distance(link), common = cable.common(link);
     var overlap = common.subshapeCount(CadKit.ShapeKind.Solid) > 0 ? common.volume() : 0;
     common.close();

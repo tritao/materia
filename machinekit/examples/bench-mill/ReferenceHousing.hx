@@ -146,7 +146,6 @@ class ReferenceHousing extends MachineComponent {
 
   public function new() {
     super("REFERENCE-HOUSING-70T", "Machinable eRob70T-class T housing (DT0 reference)", "aluminium 6061", true);
-    addFacet(new machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
     var c = BAR_CENTRE;
     setups = [
       new HousingSetup("op1",
@@ -296,6 +295,7 @@ class ReferenceHousing extends MachineComponent {
       [],
       "blend to Ø73, ±0.1",
       "stock holding");
+    addFacet(new machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
   }
 
   /** An M3 form-tap hole: drilled Ø2.8 to `depth` with a 90° chamfer to Ø3.2 at its mouth. */

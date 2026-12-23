@@ -14,6 +14,11 @@ class MillFrameChecks {
     if (!value) throw label;
   }
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6, '$label ($a vs $b)');
+  static function requirePose(poses:Map<String, AssemblyFrame>, id:String):AssemblyFrame {
+    var pose = poses.get(id);
+    if (pose == null) throw 'Missing pose $id';
+    return pose;
+  }
   static function rejects(action:Void->Void, label:String):Void {
     var rejected = false;
     try action() catch (_:Exception) rejected = true;
@@ -27,8 +32,10 @@ class MillFrameChecks {
         BenchMill.RAIL);
     check(reference.checkGroups().items.length == 0, "legacy mill fully grouped");
     var referenceGroups = reference.functionalGroups();
-    for (id in ["railXFront", "table", "screwX", "motorX", "motorXEncoder"])
-      check(referenceGroups.get(id).startsWith("X axis"), "legacy X function owns " + id);
+    for (id in ["railXFront", "table", "screwX", "motorX", "motorXEncoder"]) {
+      var group = referenceGroups.get(id);
+      check(group != null && group.startsWith("X axis"), "legacy X function owns " + id);
+    }
     // Envelope regression: shorten the front without moving the spindle or column.
     near(layout.yRailStart, -270, "compact front rail datum");
     near(layout.yRailLength, 410, "rails sized from stroke and support envelopes");
@@ -128,7 +135,7 @@ class MillFrameChecks {
       check(body.valid() && body.solidCount() == 1, "casting remains one connected valid solid");
       var locations = foundation.solvedPoses();
       for (row in foundation.insertLocations()) {
-        var local = row.part.geometry(), steel = PosedParts.moved(local, locations.get(row.id));
+        var local = row.part.geometry(), steel = PosedParts.moved(local, requirePose(locations, row.id));
         var common = body.intersect(steel);
         near(common.volume(), 0, 'no double-counted steel ${row.id}');
         common.close();
@@ -139,10 +146,10 @@ class MillFrameChecks {
       body.close();
     }
     for (side in ["Left", "Right"]) {
-      var railY = F.compose(poses.get('base/railY$side'),
+      var railY = F.compose(requirePose(poses, 'base/railY$side'),
         frame.base.components().filter(m -> m.id == 'railY$side')[0].component.connector("top").frame);
       near(railY.z, layout.railPlane, "Y steel mounting height");
-      var railZ = F.compose(poses.get('column/railZ$side'),
+      var railZ = F.compose(requirePose(poses, 'column/railZ$side'),
         frame.column.components().filter(m -> m.id == 'railZ$side')[0].component.connector("top").frame);
       near(railZ.y, layout.columnFront, "Z steel mounting face");
       var normal = F.transformVector(railZ, 0, 1, 0);
@@ -151,26 +158,26 @@ class MillFrameChecks {
         var id = side + end;
         var lowerSteel = frame.base.components().filter(m -> m.id == 'column$id')[0].component;
         var upperSteel = frame.column.components().filter(m -> m.id == 'foot$id')[0].component;
-        var lower = F.compose(poses.get('base/column$id'), lowerSteel.connector("top").frame);
-        var upper = F.compose(poses.get('column/foot$id'), upperSteel.connector("top").frame);
+        var lower = F.compose(requirePose(poses, 'base/column$id'), lowerSteel.connector("top").frame);
+        var upper = F.compose(requirePose(poses, 'column/foot$id'), upperSteel.connector("top").frame);
         var lowerSpec = frame.base.insertLocations().filter(row -> row.id == 'column$id')[0].part.insertSpec();
         var upperSpec = frame.column.insertLocations().filter(row -> row.id == 'foot$id')[0].part.insertSpec();
         var lowerHole = lowerSpec.holes.filter(hole -> hole.id == "fixing")[0];
         var upperHole = upperSpec.holes.filter(hole -> hole.id == "fixing")[0];
-        var lowerAxis = F.compose(poses.get('base/column$id'), lowerHole.frame);
-        var upperAxis = F.compose(poses.get('column/foot$id'), upperHole.frame);
+        var lowerAxis = F.compose(requirePose(poses, 'base/column$id'), lowerHole.frame);
+        var upperAxis = F.compose(requirePose(poses, 'column/foot$id'), upperHole.frame);
         near(lowerAxis.x, upperAxis.x, "column fixing axes X");
         near(lowerAxis.y, upperAxis.y, "column fixing axes Y");
         var a = F.transformVector(lowerAxis, 0, 0, 1), b = F.transformVector(upperAxis, 0, 0, 1);
         near(a.x * b.x + a.y * b.y + a.z * b.z, -1, "opposed fixing-hole entry axes");
-        var clampPose:AssemblyFrame = poses.get('columnBolt$id');
+        var clampPose = requirePose(poses, 'columnBolt$id');
         var farFace = F.transformPoint(upperAxis, 0, 0, upperHole.depth);
         near(clampPose.x, farFace.x, "clamp head uses fixing-hole exit X");
         near(clampPose.y, farFace.y, "clamp head uses fixing-hole exit Y");
         near(clampPose.z, farFace.z, "clamp head uses fixing-hole exit Z");
         near(upper.z - lower.z, layout.columnJointGapMm, "column steel pair declared grout gap");
         var plate = frame.base.components().filter(member -> member.id == 'foot$id')[0].component;
-        var foot = F.compose(poses.get('base/foot$id'), plate.connector("top").frame);
+        var foot = F.compose(requirePose(poses, 'base/foot$id'), plate.connector("top").frame);
         near(foot.z, layout.footPockets ? frame.casting.footRoof : 0, "foot steel plane");
       }
     }
@@ -197,11 +204,10 @@ class MillFrameChecks {
       var id = side + end;
       var steelLocal = frame.base.components().filter(m -> m.id == 'foot$id')[0].component.geometry();
       var footLocal = frame.components().filter(m -> m.id == 'levelingFoot$id')[0].component.geometry();
-      var steel = PosedParts.moved(steelLocal, poses.get('base/foot$id')),
-        foot = PosedParts.moved(footLocal,
-          poses.get('levelingFoot$id'));
+      var steel = PosedParts.moved(steelLocal, requirePose(poses, 'base/foot$id')),
+        foot = PosedParts.moved(footLocal, requirePose(poses, 'levelingFoot$id'));
       var nutLocal = frame.components().filter(member -> member.id == 'footSupportNut$id')[0].component.geometry();
-      var nutPose = poses.get('footSupportNut$id');
+      var nutPose = requirePose(poses, 'footSupportNut$id');
       var nut = PosedParts.moved(nutLocal, nutPose);
       near(steel.distance(nut), 0, "support nut bears on the plate underside");
       var pressed = PosedParts.moved(nutLocal, F.compose(F.translation(0, 0, 1e-3), nutPose));
@@ -217,12 +223,13 @@ class MillFrameChecks {
       var common = steel.intersect(foot);
       near(common.volume(), 0, "stem clears bored steel seat");
       common.close();
-      var casting = frame.base.body.geometry(), body = PosedParts.moved(casting, poses.get("base/casting"));
+      var casting = frame.base.body.geometry(), body = PosedParts.moved(casting, requirePose(poses, "base/casting"));
       common = body.intersect(foot);
       near(common.volume(), 0, "foot clears access pocket and stem opening");
       common.close();
       near(body.distance(steel), 0, "bearing plate contacts the casting ceiling");
-      var plateUp = PosedParts.moved(steelLocal, F.compose(F.translation(0, 0, 1e-3), poses.get('base/foot$id')));
+      var plateUp = PosedParts.moved(steelLocal,
+        F.compose(F.translation(0, 0, 1e-3), requirePose(poses, 'base/foot$id')));
       var ceilingContact = body.intersect(plateUp);
       check(ceilingContact.volume() > 1e-6, "upward plate reaction meets the casting ceiling");
       ceilingContact.close();
@@ -244,8 +251,8 @@ class MillFrameChecks {
     check(layout.columnFootWidth > layout.columnWidth, "column has a wider separate foot");
     for (side in ["Left", "Right"]) for (end in ["Front", "Rear"]) {
       var id = side + end;
-      var bolt:AssemblyFrame = poses.get('columnBolt$id');
-      var blank = frame.column.body.geometry(), casting = PosedParts.moved(blank, poses.get("column/casting"));
+      var bolt = requirePose(poses, 'columnBolt$id');
+      var blank = frame.column.body.geometry(), casting = PosedParts.moved(blank, requirePose(poses, "column/casting"));
       blank.close();
       var side = bolt.x < 0 ? -1 : 1;
       var bit = cadkit.modeling.Part.cylinderSpan(6, bolt.z + 6, layout.columnMountPlane + 68, bolt.x, bolt.y);
@@ -269,7 +276,7 @@ class MillFrameChecks {
       var screw:machinekit.standard.SocketHeadCapScrew = cast frame.components().filter(m -> m.id
         == 'columnBolt$id')[0].component;
       var tip:Float = bolt.z - screw.shankLength();
-      var anchor:AssemblyFrame = poses.get('base/column$id');
+      var anchor = requirePose(poses, 'base/column$id');
       check(tip < layout.railPlane && tip > anchor.z, "actual clamp screw engages the declared embedded anchor");
     }
     var restored:MachineAssembly = MachineAssembly.decode(frame.encode(), MachineKitComponents.standard());
@@ -282,8 +289,8 @@ class MillFrameChecks {
     originalColumn.close();
     rebuiltColumn.close();
     for (member in frame.components()) {
-      var original:AssemblyFrame = poses.get(member.id);
-      var rebuilt:AssemblyFrame = restoredPoses.get(member.id);
+      var original = requirePose(poses, member.id);
+      var rebuilt = requirePose(restoredPoses, member.id);
       near(rebuilt.x, original.x, "roundtrip X");
       near(rebuilt.y, original.y, "roundtrip Y");
       near(rebuilt.z, original.z, "roundtrip Z");
@@ -311,7 +318,7 @@ class MillFrameChecks {
       "old structural bodies omitted");
     for (id in ["railYLeft", "saddle", "table", "screwX", "screwY"]) check(studyPoses.exists('xyStage/$id'),
       'mechanical XY part $id included');
-    var table:AssemblyFrame = studyPoses.get("xyStage/table");
+    var table = requirePose(studyPoses, "xyStage/table");
     near(table.z, xy.tableBottom, "table follows new stack datum");
     near(table.y, z.spindleY, "table centred beneath spindle");
     var interfaces:MillFrameInterfaces = {
@@ -328,7 +335,7 @@ class MillFrameChecks {
       {baseWidth: 620, baseHeight: 260, columnWidth: 360, columnDepth: 300}));
     variant.validate();
     var variantPoses:Map<String, AssemblyFrame> = variant.solvedPoses();
-    var variantColumn:AssemblyFrame = variantPoses.get("column/casting");
+    var variantColumn = requirePose(variantPoses, "column/casting");
     near(variantColumn.z, 260, "changed base height moves the column interface");
     near(variantColumn.y - 150, layout.columnFront, "deeper column preserves the guide datum");
     for (foundation in [variant.base, variant.column]) {

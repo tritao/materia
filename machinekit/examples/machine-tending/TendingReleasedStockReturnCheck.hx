@@ -80,11 +80,15 @@ class TendingReleasedStockReturnCheck {
       reference,
       "measured physical state",
       true);
-    var flangeId = identity.linkId(scene.flangeLink), flange = kinematic.bodyIndex(flangeId);
+    var flangeId = identity.linkId(scene.flangeLink);
+    if (flangeId == null) throw "Missing flange link id";
+    var flange = kinematic.bodyIndex(flangeId);
     var observedFlange = physical(sim, scene.flangeLink), inverse = AssemblyFrames.inverse(observedFlange);
     var tool = bodies.carry(flange, "observed-tool", 2), maxMismatch = 0.0;
     for (piece in scene.blueprint.linkCollisionShapes) {
-      var id = identity.linkId(piece.link), actual = physical(sim, piece.link), vertices = piece.shape.convexVertices();
+      var id = identity.linkId(piece.link);
+      if (id == null) throw 'Missing link id for collision piece ${piece.link}';
+      var actual = physical(sim, piece.link), vertices = piece.shape.convexVertices();
       var isTool = id.startsWith("electric/"), offset = AssemblyFrames.identity();
       var owner = bodies.bodies[kinematic.bodyIndex(id)], predicted = frame(snapshot.bodyPose(kinematic.bodyIndex(id)));
       if (isTool) {
@@ -176,9 +180,10 @@ class TendingReleasedStockReturnCheck {
     next[0] += 0.01;
     var edges:Array<Dynamic> = [{from: q, to: next}], positive = run(scene, sim, stock, [], edges);
     var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
-    var selected =
-      [for (piece in scene.blueprint.linkCollisionShapes) if (identity.linkId(piece.link).startsWith("electric/"))
-      piece];
+    var selected = [for (piece in scene.blueprint.linkCollisionShapes) {
+      var pieceId = identity.linkId(piece.link);
+      if (pieceId != null && pieceId.startsWith("electric/")) piece;
+    }];
     if (selected.length == 0) throw "Return query control needs a moving tool hull";
     function centre(points:Array<Float>):Array<Float> {
       var result = [0.0, 0, 0], count = (points.length / 3).toInt();

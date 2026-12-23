@@ -240,6 +240,7 @@ class TendingElectricCycleReview {
       }
       var reference:Null<String> = null, row:Dynamic = null;
       if (station != null) {
+        if (tool == null) throw "Missing gripper side for " + station;
         reference = station + "/" + side(tool);
         row = cases.get(reference);
         if (row == null) blocked.push("Missing case " + reference);
@@ -309,7 +310,7 @@ class TendingElectricCycleReview {
       accessAndFreeWithdrawalReady: blocked.length == 0,
       machiningCycles: cuts,
       sources: sources,
-      provenance: cadkit.parametric.DocumentCodec.parseJson(geometry),
+      provenance: geometry == null ? null : cadkit.parametric.DocumentCodec.parseJson(geometry),
       park: park,
       connectionPolicy: "Reverse the validated transfer after withdrawal to its entry; connect subsequent transfers through the common park, retaining each door-state policy",
       accessBlockers: blocked,

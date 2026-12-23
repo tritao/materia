@@ -58,6 +58,7 @@ sources = [
 sourceRoots = [".", "../machine-tending"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

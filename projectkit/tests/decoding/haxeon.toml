@@ -3,6 +3,7 @@ entry = "ArtifactDecodingBenchmark"
 sourceRoots = ["."]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

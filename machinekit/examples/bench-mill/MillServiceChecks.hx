@@ -25,8 +25,10 @@ class MillServiceChecks {
     var parts = mill.components(), poses = mill.solvedPoses(), cache = new machinekit.assembly.PosedParts();
     var screw = parts.filter(row -> row.id == "zAxis/screw")[0].component;
     var column = parts.filter(row -> row.id == "frame/column/casting")[0].component;
-    var screwBounds = cache.box(screw, poses.get("zAxis/screw")),
-      columnBounds = cache.box(column, poses.get("frame/column/casting"));
+    var screwPose = poses.get("zAxis/screw"), columnPose = poses.get("frame/column/casting");
+    if (screwPose == null || columnPose == null) throw "Missing screw or column pose";
+    var screwBounds = cache.box(screw, screwPose),
+      columnBounds = cache.box(column, columnPose);
     cache.close();
     var found = false;
     for (requirement in mill.designRequirements()) switch requirement {

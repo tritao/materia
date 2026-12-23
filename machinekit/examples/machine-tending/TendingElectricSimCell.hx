@@ -76,7 +76,9 @@ class TendingElectricSimCell {
       arenaMemoryBytes: 128 * 1024 * 1024
     };
     harness = new SimulationHarness(0.01, 10, backend, solverOptions);
-    fixtureState = new AssemblyState(fixturesScene.assemblyDefinition);
+    var fixtureDef = fixturesScene.assemblyDefinition;
+    if (fixtureDef == null) throw "Missing fixtures scene assembly definition";
+    fixtureState = new AssemblyState(fixtureDef);
     // The authored default is the preset blank-contact position, not cylinder end travel.
     viseClosedPositionMm = fixtureState.joint("mill/mill/vise/jaw");
     if (!Math.isFinite(viseClosedPositionMm) || viseClosedPositionMm <= 0) throw "Missing authored vise grip position";
@@ -96,7 +98,9 @@ class TendingElectricSimCell {
     fixtureState.setJoint("mill/mill/vise/jaw", 0);
     var sensorDefinitions:Array<materia.assembly.AssemblyDefinition.AssemblySensor> = cast definition.sensors;
     var sensor = [for (s in sensorDefinitions) if (s.id == "mill/stock-present") s][0];
-    var stockMount = fixtureState.worldConnector(sensor.occurrence, sensor.connector);
+    var occurrence = sensor.occurrence, connector = sensor.connector;
+    if (occurrence == null || connector == null) throw "Stock-present sensor requires occurrence and connector";
+    var stockMount = fixtureState.worldConnector(occurrence, connector);
     var centre = AssemblyFrames.transformPoint(stockMount, 0, 0, 12.5);
     stockField = new spatialkit.Transform3(centre.x * 0.001,
       centre.y * 0.001,
@@ -405,7 +409,7 @@ class TendingElectricSimCell {
             failure: executor.failure
           })).unwrap();
       }
-      if (executor.stopped) throw executor.failure;
+      if (executor.stopped) throw executor.failure == null ? "Electric route executor stopped" : executor.failure;
       if (executor.complete) return;
       tick();
     }
@@ -723,7 +727,7 @@ class TendingElectricSimCell {
           simulationOnly: true
         });
         driver.stopAndHold();
-        throw action.failure;
+        throw action.failure == null ? "Contact search failed" : action.failure;
       }
       if (action.holding && !held) {
         driver.holdAtContact();
@@ -770,7 +774,7 @@ class TendingElectricSimCell {
         if (index >= samples.length) {
           action.finishSearch();
           driver.stopAndHold();
-          throw action.failure;
+          throw action.failure == null ? "Contact search exhausted samples" : action.failure;
         }
         if (!edgeStarted) {
           driver.start(samples[index]);

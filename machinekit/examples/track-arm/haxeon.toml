@@ -4,6 +4,7 @@ sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "TrackArm
 sourceRoots = [".", "../robot-arm", "../robot-welder"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

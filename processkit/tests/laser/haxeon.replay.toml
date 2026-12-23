@@ -2,7 +2,7 @@ version = 1
 entry = "LaserCaptureReplay"
 sourceRoots = ["."]
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
 warningsAsErrors = true
 outputDir = "build-replay"
 

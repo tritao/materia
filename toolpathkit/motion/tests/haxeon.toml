@@ -3,6 +3,7 @@ entry = "ToolpathMotionTests"
 sourceRoots = ["src", "../../../motionkit/tests/src"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

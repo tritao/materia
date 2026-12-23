@@ -78,10 +78,11 @@ class MillScrewDrivePlacementChecks {
       var pose = drive.poses(raised, 100).get(kind);
       var face = part.mountingFace();
       if (pose == null || face == null) throw '$kind has no seat face';
+      var seatPose = pose;
       function on(slab:SeatSlab):AxisBuilder {
         var builder = new AxisBuilder();
         builder.place("slab", slab, AssemblyFrames.translation(0, 0, 0));
-        builder.attach("part", part, pose, "slab");
+        builder.attach("part", part, seatPose, "slab");
         return builder;
       }
       var bare = AssemblyIntegrity.check(on(new SeatSlab(kind + "-bare")), {flangeCutouts: true});
