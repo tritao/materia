@@ -281,13 +281,13 @@ class HxdCodePanel implements View {
     function showHover(position:Int, _:UiEvent):Void {
       final token = index.tokenAt(position);
       final id = token?.target;
-      var hint = "";
+      var hoverText = "";
       if (id != null) {
         final definition = index.definition(id);
-        hint = definition == null
+        hoverText = definition == null
           ? 'Unresolved reference #${id}' : definition.description() + "  ·  Ctrl-click to jump";
-      } else if (token?.kind == Id) hint = index.blockAt(position)?.description() ?? "";
-      if (code.hover != hint) code.hover = hint;
+      } else if (token?.kind == Id) hoverText = index.blockAt(position)?.description() ?? "";
+      if (code.hover != hoverText) code.hover = hoverText;
     }
 
     final sourceEvents = new RootModifier().on(HoverLeave, _ -> code.hover = "").onRoot(root -> field = root.id);

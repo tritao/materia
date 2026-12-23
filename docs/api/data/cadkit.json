@@ -9676,6 +9676,18 @@
        "doc": "Stage a literal activation edit. The caller publishes only after successful regeneration."
       },
       {
+       "name": "deleteSource",
+       "kind": "method",
+       "signature": "(id:String):Result<String, String>",
+       "doc": "Stage the removal of an unused feature. Suppressed consumers count too, because their source still names it.\nAn output that named the feature moves to the solid it modified."
+      },
+      {
+       "name": "renameSource",
+       "kind": "method",
+       "signature": "(id:String, label:String):Result<String, String>",
+       "doc": "Stage a new name for a feature. Formulas that read it follow the name. Fields that gave the old name as text take\nthe feature's ID instead, which no later rename changes."
+      },
+      {
        "name": "affectedSteps",
        "kind": "method",
        "signature": "(id:String):Array<String>",
@@ -29094,6 +29106,12 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Deletes the selected constraints, entities and points, with what depends on them: an entity that uses a deleted\npoint, and every constraint that names a deleted entity or point. A point that no entity or constraint uses\nany more, and that a deleted entity used, goes too."
+      },
+      {
+       "name": "deleteSelection",
+       "kind": "method",
+       "signature": "():SketchActionResult",
+       "doc": "`deleteSelected`, saying why when it deletes nothing."
       },
       {
        "name": "beginDrag",

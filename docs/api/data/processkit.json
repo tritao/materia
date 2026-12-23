@@ -5170,7 +5170,7 @@
      "name": "ConfigInstaller",
      "kind": "class",
      "file": "robotics/processkit/haxe/processkit/moonraker/ConfigInstaller.hx",
-     "doc": "Puts a `printer.cfg` on a machine and finds out what Klipper made of it: uploads it to Moonraker's config root,\nrestarts the firmware (`printer/firmware_restart`), waits for Klippy to come back, reads the configuration it is running and\ncompares that with the file (see `ConfigReadback`). Polled with the client by whoever owns the clock; `mismatches` is\nset when `done`.",
+     "doc": "Puts a `printer.cfg` on a machine and finds out what Klipper made of it. It asks the machine whether it is printing, and\nrefuses if it is; keeps the file that is there under another name (`backup`); uploads the new one to Moonraker's config\nroot; restarts the firmware (`printer/firmware_restart`); waits for Klippy to come back; reads the configuration it is\nrunning and compares that with the file (see `ConfigReadback`). Polled with the client by whoever owns the clock;\n`mismatches` is set when `done`.",
      "fields": [
       {
        "name": "done",
@@ -5181,7 +5181,25 @@
        "name": "mismatches",
        "kind": "var",
        "signature": "(default, null):Array<String>",
-       "doc": "What differs between the file and the running configuration, or why Klippy did not come back; empty when they agree."
+       "doc": "What differs between the file and the running configuration, or `failure`; empty when they agree."
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "Why the install did not get as far as comparing; null when it did."
+      },
+      {
+       "name": "backup",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "The name in the config root that the replaced file was kept under; null when there was none or it was the same."
+      },
+      {
+       "name": "written",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the file on the machine is now the one that was sent."
       },
       {
        "name": "interval",
@@ -5206,7 +5224,7 @@
        "name": "start",
        "kind": "method",
        "signature": "(now:Float):Void",
-       "doc": "Begins: the upload goes out with the client's next turn."
+       "doc": "Begins: the first question goes out with the client's next turn."
       },
       {
        "name": "poll",
@@ -5292,7 +5310,7 @@
      "implements": [
       "Disposable"
      ],
-     "doc": "A nonblocking Moonraker client over NativeKit's HTTP backend, polled by whoever owns the clock (the application's\nframe, a test's loop). One request is in flight at a time; the rest wait their\nturn. A transport failure, a reply that does not come within `timeout` seconds, an error status or a body that is\nnot what the request asked for is the client's `fault`, and ends it: a machine that answers wrongly is to be\nreconnected to, not argued with.",
+     "doc": "A nonblocking Moonraker client over NativeKit's HTTP backend, polled by whoever owns the clock (the application's\nframe, a test's loop). Requests wait their turn within their `MoonrakerLane`.\n\nA request that fails is not a lost connection. An error status, a body that is not what the request asked for, and an\norder or a file that is not answered in time are given to that request's `failed` (and kept in `lastFailure`), and the\nclient goes on. Only a question that cannot be delivered or is not answered within `timeout` seconds is the client's\n`fault`, and ends it: the machine is not there, and everything outstanding fails with it.",
      "fields": [
       {
        "name": "host",
@@ -5310,7 +5328,20 @@
        "name": "timeout",
        "kind": "var",
        "signature": ":Float",
-       "final": true
+       "final": true,
+       "doc": "Seconds a question may take."
+      },
+      {
+       "name": "actionTimeout",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Seconds an order may take: Moonraker answers when the macro behind it has finished."
+      },
+      {
+       "name": "lastFailure",
+       "kind": "var",
+       "signature": "(default, null):Null<MoonrakerError>",
+       "doc": "The latest failure of a request that did not end the client."
       },
       {
        "name": "fault",
@@ -5346,21 +5377,35 @@
        "doc": "Nothing is in flight or waiting."
       },
       {
+       "name": "transferTimeout",
+       "kind": "method",
+       "signature": "(bytes:Int):Float",
+       "static": true,
+       "doc": "Seconds a file of `bytes` may take: a minute for the machine to store and scan it, and the time it needs at\n50 kB/s, which is a poor wireless link."
+      },
+      {
        "name": "send",
        "kind": "method",
-       "signature": "(method:String, target:String, complete:(HttpResponse) -> Void):Void",
-       "doc": "Sends a request with no body when the ones before it have been answered."
+       "signature": "(method:String, target:String, complete:(HttpResponse) -> Void, ?failed:(MoonrakerError) -> Void, ?lane:MoonrakerLane):MoonrakerRequest",
+       "doc": "Sends a request with no body when its lane is free."
       },
       {
        "name": "trySendBody",
        "kind": "method",
-       "signature": "(method:String, target:String, contentType:Null<String>, body:Null<Bytes>, complete:(HttpResponse) -> Void, accept:String = \"application/json\"):Result<Bool, MoonrakerError>"
+       "signature": "(method:String, target:String, contentType:Null<String>, body:Null<Bytes>, complete:(HttpResponse) -> Void, accept:String = \"application/json\", ?failed:(MoonrakerError) -> Void, ?lane:MoonrakerLane):Result<MoonrakerRequest, MoonrakerError>",
+       "doc": "Sends a request with a body of `contentType` (none when null) when its lane (`Query` unless given) is free."
       },
       {
        "name": "sendBody",
        "kind": "method",
-       "signature": "(method:String, target:String, contentType:Null<String>, body:Null<Bytes>, complete:(HttpResponse) -> Void, accept:String = \"application/json\"):Void",
-       "doc": "Sends a request with a body of `contentType` (none when null) when the ones before it have been answered."
+       "signature": "(method:String, target:String, contentType:Null<String>, body:Null<Bytes>, complete:(HttpResponse) -> Void, accept:String = \"application/json\", ?failed:(MoonrakerError) -> Void, ?lane:MoonrakerLane):MoonrakerRequest",
+       "doc": "As `trySendBody`, throwing why the request cannot be queued."
+      },
+      {
+       "name": "abort",
+       "kind": "method",
+       "signature": "(request:MoonrakerRequest):Bool",
+       "doc": "Drops a request that has not been answered, without calling it back. False when it had already ended."
       },
       {
        "name": "tryJson",
@@ -5372,76 +5417,84 @@
       {
        "name": "status",
        "kind": "method",
-       "signature": "(complete:(MoonrakerStatus) -> Void):Void",
+       "signature": "(complete:(MoonrakerStatus) -> Void, ?failed:(MoonrakerError) -> Void):Void",
        "doc": "What the machine is doing now."
       },
       {
        "name": "serverInfo",
        "kind": "method",
-       "signature": "(complete:(Null<JsonObject>) -> Void):Void",
+       "signature": "(complete:(Null<JsonObject>) -> Void, ?failed:(MoonrakerError) -> Void):Void",
        "doc": "The server's own information (Klippy's state among it), as Moonraker's `result`."
       },
       {
        "name": "upload",
        "kind": "method",
-       "signature": "(filename:String, content:String, print:Bool, complete:(String) -> Void):Void",
-       "doc": "Puts `content` in the gcodes as `filename`, and starts printing it when `print` is set. Calls back with the stored path."
+       "signature": "(filename:String, content:String, print:Bool, complete:(MoonrakerUpload) -> Void, ?failed:(MoonrakerError) -> Void):MoonrakerRequest",
+       "doc": "Puts `content` in the gcodes as `filename`, and starts printing it when `print` is set."
       },
       {
        "name": "uploadTo",
        "kind": "method",
-       "signature": "(root:String, filename:String, content:String, print:Bool, complete:(String) -> Void):Void",
-       "doc": "Puts `content` in one of Moonraker's file roots (`gcodes`, `config`) as `filename`. Calls back with the stored path."
+       "signature": "(root:String, filename:String, content:Bytes, print:Bool, complete:(MoonrakerUpload) -> Void, ?failed:(MoonrakerError) -> Void):MoonrakerRequest",
+       "doc": "Puts `content` in one of Moonraker's file roots (`gcodes`, `config`) as `filename`."
       },
       {
        "name": "downloadFile",
        "kind": "method",
-       "signature": "(root:String, path:String, complete:(String) -> Void):Void",
+       "signature": "(root:String, path:String, complete:(String) -> Void, ?failed:(MoonrakerError) -> Void):Void",
        "doc": "Read an explicitly published artifact. Klipper's /tmp is not a Moonraker file root."
+      },
+      {
+       "name": "downloadBytes",
+       "kind": "method",
+       "signature": "(root:String, path:String, complete:(Bytes) -> Void, ?failed:(MoonrakerError) -> Void):Void",
+       "doc": "As `downloadFile`, with the file's bytes as they are. A file that is not there fails with status 404."
       },
       {
        "name": "script",
        "kind": "method",
-       "signature": "(gcode:String, complete:() -> Void):Void",
+       "signature": "(gcode:String, complete:() -> Void, ?failed:(MoonrakerError) -> Void):Void",
        "doc": "Runs G-code or a Klipper command on the machine."
       },
       {
        "name": "firmwareRestart",
        "kind": "method",
-       "signature": "(complete:() -> Void):Void",
+       "signature": "(complete:() -> Void, ?failed:(MoonrakerError) -> Void):Void",
        "doc": "Restarts the firmware so it reads its configuration again. Moonraker's own endpoint, not `FIRMWARE_RESTART` as a\nscript: Klippy goes away while the script runs, so the script's request ends in an error even when the restart works."
       },
       {
        "name": "runningConfig",
        "kind": "method",
-       "signature": "(complete:({settings:Null<JsonObject>, warnings:Array<JsonValue>}) -> Void):Void",
+       "signature": "(complete:({settings:Null<JsonObject>, warnings:Array<JsonValue>}) -> Void, ?failed:(MoonrakerError) -> Void):Void",
        "doc": "The configuration Klipper is running: `settings` (section to key to value, as it parsed them) and its `warnings`."
       },
       {
        "name": "start",
        "kind": "method",
-       "signature": "(filename:String, complete:() -> Void):Void",
+       "signature": "(filename:String, complete:() -> Void, ?failed:(MoonrakerError) -> Void):Void",
        "doc": "Starts printing a file already in the gcodes."
       },
       {
        "name": "pause",
        "kind": "method",
-       "signature": "(complete:() -> Void):Void"
+       "signature": "(complete:() -> Void, ?failed:(MoonrakerError) -> Void):Void"
       },
       {
        "name": "resume",
        "kind": "method",
-       "signature": "(complete:() -> Void):Void"
+       "signature": "(complete:() -> Void, ?failed:(MoonrakerError) -> Void):Void"
       },
       {
        "name": "cancel",
        "kind": "method",
-       "signature": "(complete:() -> Void):Void"
+       "signature": "(complete:() -> Void, ?failed:(MoonrakerError) -> Void):Void",
+       "doc": "Cancels the print. It waits for no upload and no other order."
       },
       {
        "name": "close",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Ends the client. What was outstanding is dropped without being called back."
       },
       {
        "name": "dispose",
@@ -5459,7 +5512,7 @@
        "name": "poll",
        "kind": "method",
        "signature": "(now:Float):Void",
-       "doc": "Moves the conversation on: reads what has arrived, answers the request in flight and sends the next."
+       "doc": "Moves the conversation on: gives requests what has arrived for them and sends those whose lane is free."
       }
      ]
     },
@@ -5544,13 +5597,84 @@
      "doc": "One heater as Moonraker reports it, degrees Celsius."
     },
     {
+     "name": "MoonrakerLane",
+     "kind": "enum",
+     "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerClient.hx",
+     "doc": "Which requests wait for each other: those of one lane go out one at a time, in order; the lanes run side by side.",
+     "fields": [
+      {
+       "name": "Query",
+       "kind": "case",
+       "signature": "",
+       "doc": "Short questions. One that gets no answer means that the machine cannot be reached."
+      },
+      {
+       "name": "Action",
+       "kind": "case",
+       "signature": "",
+       "doc": "Orders that Moonraker answers only when the machine has carried them out, which a slow macro can delay."
+      },
+      {
+       "name": "Transfer",
+       "kind": "case",
+       "signature": "",
+       "doc": "Files, whose time depends on their size."
+      },
+      {
+       "name": "Urgent",
+       "kind": "case",
+       "signature": "",
+       "doc": "What must not wait behind an order or a file: cancelling a print."
+      }
+     ]
+    },
+    {
+     "name": "MoonrakerRequest",
+     "kind": "class",
+     "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerClient.hx",
+     "doc": "One request, from when it is queued until it is answered, fails or is aborted.",
+     "fields": [
+      {
+       "name": "lane",
+       "kind": "var",
+       "signature": ":MoonrakerLane",
+       "final": true
+      },
+      {
+       "name": "bodyBytes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Bytes of the body, and how many of them have gone out."
+      },
+      {
+       "name": "uploadedBytes",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "timeout",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Seconds it may take once it is sent."
+      },
+      {
+       "name": "progress",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The part of the body that has gone out, 0 to 1."
+      }
+     ]
+    },
+    {
      "name": "MoonrakerSocket",
      "kind": "class",
      "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerSocket.hx",
      "implements": [
       "Disposable"
      ],
-     "doc": "Moonraker's JSON-RPC WebSocket, on NativeKit's message transport and polled by whoever owns the clock. After the opening\nhandshake it subscribes (`printer.objects.subscribe`) to the objects `MoonrakerStatus` reads: Moonraker answers with\ntheir state and then pushes `notify_status_update` with the fields that changed, each of which is merged into the state\nkept here, so a twin is told the moment the machine reports instead of when it next asks. A handshake or a call that is\nnot answered within `timeout` seconds, a malformed frame or a close from the server is the socket's `fault`, and ends it.",
+     "doc": "Moonraker's JSON-RPC WebSocket, on NativeKit's message transport and polled by whoever owns the clock. After the opening\nhandshake it subscribes (`printer.objects.subscribe`) to the objects `MoonrakerStatus` reads: Moonraker answers with\ntheir state and then pushes `notify_status_update` with the fields that changed, each of which is merged into the state\nkept here, so a twin is told the moment the machine reports instead of when it next asks. A handshake or a call that is\nnot answered within `timeout` seconds, a malformed frame or a close from the server is the socket's `fault`, and ends it.\n\nKlippy can go away and come back behind an open socket (a firmware restart does both), and Moonraker forgets the\nsubscription when it does. The socket subscribes again when Klippy is ready; `klippyProblem` says why there is no live\nstate until then. A call that the server refuses is told to its caller and does not end the socket.",
      "fields": [
       {
        "name": "host",
@@ -5588,6 +5712,12 @@
        "doc": "The latest state, once the subscription has answered."
       },
       {
+       "name": "klippyProblem",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "Why Klipper is not reporting its state, when the socket is open and it is not; null while it does."
+      },
+      {
        "name": "updates",
        "kind": "var",
        "signature": "(default, null):Int",
@@ -5609,6 +5739,12 @@
        "signature": "():Bool"
       },
       {
+       "name": "answered",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the server has answered the subscription, with the machine's state or with why there is none."
+      },
+      {
        "name": "subscribe",
        "kind": "method",
        "signature": "():Void",
@@ -5617,8 +5753,8 @@
       {
        "name": "call",
        "kind": "method",
-       "signature": "(method:String, params:JsonValue, complete:(Null<JsonValue>) -> Void):Void",
-       "doc": "Calls a JSON-RPC method (sent when the socket opens, if it has not yet)."
+       "signature": "(method:String, params:JsonValue, complete:(Null<JsonValue>) -> Void, ?refused:(String) -> Void):Void",
+       "doc": "Calls a JSON-RPC method (sent when the socket opens, if it has not yet). `refused` is told why when the server\nanswers with an error."
       },
       {
        "name": "close",
@@ -5708,6 +5844,20 @@
        "name": "message",
        "kind": "var",
        "signature": ":String",
+       "final": true,
+       "doc": "Why the print failed, when it did (`print_stats.message`)."
+      },
+      {
+       "name": "klippyState",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Klipper's own state (`ready`, `startup`, `shutdown`, `error`; empty when it is not reported) and its explanation."
+      },
+      {
+       "name": "klippyMessage",
+       "kind": "var",
+       "signature": ":String",
        "final": true
       },
       {
@@ -5720,7 +5870,19 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(state:String, filename:String, progress:Float, position:Array<Float>, velocity:Float, extruderVelocity:Float, queuedPosition:Array<Float>, extruder:MoonrakerHeater, bed:MoonrakerHeater, message:String)"
+       "signature": "(state:String, filename:String, progress:Float, position:Array<Float>, velocity:Float, extruderVelocity:Float, queuedPosition:Array<Float>, extruder:MoonrakerHeater, bed:MoonrakerHeater, message:String, klippyState:String = \"\", klippyMessage:String = \"\")"
+      },
+      {
+       "name": "busy",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a file is being printed, paused or not."
+      },
+      {
+       "name": "halted",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Klipper has stopped, and does nothing until its firmware is restarted."
       },
       {
        "name": "subscription",
@@ -5746,6 +5908,24 @@
      ]
     },
     {
+     "name": "MoonrakerUpload",
+     "kind": "typedef",
+     "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerClient.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "printStarted",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "What Moonraker did with an uploaded file."
+    },
+    {
      "name": "ResonanceImport",
      "kind": "class",
      "file": "robotics/processkit/haxe/processkit/moonraker/ResonanceImport.hx",
@@ -5754,7 +5934,7 @@
       {
        "name": "read",
        "kind": "method",
-       "signature": "(client:MoonrakerClient, root:String, spectrum:String, decay:String, axis:String, start:Float, end:Float, complete:(ResonanceMeasurement) -> Void):Void",
+       "signature": "(client:MoonrakerClient, root:String, spectrum:String, decay:String, axis:String, start:Float, end:Float, complete:(ResonanceMeasurement) -> Void, ?failed:(MoonrakerError) -> Void):Void",
        "static": true
       }
      ]

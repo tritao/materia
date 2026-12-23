@@ -1132,7 +1132,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     supplies.setPressure(supply, pressurePa);
   }
 
-  public function simulatedCameras():Null<SimulatedCameras> return cameras;
+  @:borrowed public function simulatedCameras():Null<SimulatedCameras> return cameras;
 
   /** Runs on whichever thread owns the ticks, so it finds the robot here: `world` answers only its own thread. */
   function resetRobotSafety(id:robotkit.core.RobotId):Bool {

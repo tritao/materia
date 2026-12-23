@@ -123,7 +123,9 @@ class StartExamplePreview {
       if (!std.fs.Files.metadata(path).isOk()) continue;
       try {
         return Image.loadFile(path, ImageFilter.Linear);
-      } catch (_:Exception) {}
+      } catch (_:Exception) {
+        // Missing or unreadable screenshot candidate; try the next extension/directory.
+      }
     }
     return null;
   }

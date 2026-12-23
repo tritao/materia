@@ -94,7 +94,9 @@ class DocumentThumbnails implements Observable {
     if (file == null) return null;
     if (images.exists(file)) return images.get(file);
     var image:Null<Image> = null;
-    if (Files.metadata(file).isOk()) try image = Image.loadFile(file, ImageFilter.Linear) catch (_:Exception) {}
+    if (Files.metadata(file).isOk()) try image = Image.loadFile(file, ImageFilter.Linear) catch (_:Exception) {
+      // Unreadable or corrupt cached thumbnail falls back to no image.
+    }
     images.set(file, image);
     var old = replaced.get(file);
     if (old != null) {

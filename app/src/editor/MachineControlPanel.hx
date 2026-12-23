@@ -581,8 +581,8 @@ import spatialkit.Radians;
         if (viewport != null) {
           var inspect = new Button("Inspect", null, () -> {
             try {
-              var definition = app.session.projectAssemblyDefinition;
-              if (definition != null) for (joint in definition.joints) if (joint.id == id) {
+              var assembly = app.session.projectAssemblyDefinition;
+              if (assembly != null) for (joint in assembly.joints) if (joint.id == id) {
                 inspectSection(viewport, "project:" + joint.child);
                 error = null;
                 app.invalidateView();
