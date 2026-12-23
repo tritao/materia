@@ -201,8 +201,8 @@ class SimulationPoseResetTests {
       >= 1e-4)) throw 'A rigid load reflects the carriage it carries: ${rigidPulley.reflectedInertia}';
     var compliant = spring.servoStabilityInterval(true);
     if (!(Math.isFinite(compliant) && Math.abs(compliant - 0.5 * Math.sqrt(2e-5 / 20.0)) < 1e-12
-      && compliant < rigid.servoStabilityInterval()))
-      throw 'A servo on a spring belt needs the pulley\'s interval: $compliant against ${rigid.servoStabilityInterval()}';
+      && compliant < rigid.servoStabilityInterval(false)))
+      throw 'A servo on a spring belt needs the pulley\'s interval: $compliant against ${rigid.servoStabilityInterval(false)}';
     if (rigid.servoStabilityInterval(true)
       != Math.POSITIVE_INFINITY) throw "A rigid machine has no compliant servo load";
   }

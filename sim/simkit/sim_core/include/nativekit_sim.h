@@ -108,7 +108,9 @@ enum {
     NKSIM_INTEGRATOR_DEFAULT = 0,
     NKSIM_INTEGRATOR_EULER = 1,       /**< Semi-implicit Euler. */
     NKSIM_INTEGRATOR_IMPLICIT_FAST = 2, /**< Implicit in velocity-dependent forces. */
-    NKSIM_INTEGRATOR_RK4 = 3
+    NKSIM_INTEGRATOR_RK4 = 3,
+    /** Implicit in springs, drives and constraint rows, so a stiff drive on a light rotor does not limit the step. */
+    NKSIM_INTEGRATOR_DISCRETE = 4
 };
 
 /** Friction cone approximations. */

@@ -412,7 +412,8 @@ class MachiningProjectTests {
     check(driverRate == 4000, "mill driver loop rate survives project generation");
     check(blueprint.fastestPositionLoopRate() == 4000,
       "the mill explicitly models its axis servo loops at the authored driver sample rate");
-    check(Math.isFinite(blueprint.servoStabilityInterval()) && blueprint.servoStabilityInterval() > 0.0,
+    var servoInterval = Math.min(blueprint.servoStabilityInterval(false), blueprint.servoStabilityInterval(true));
+    check(Math.isFinite(servoInterval) && servoInterval > 0.0,
       "the mill derives a finite integration interval from its modeled holds");
     for (actuator in model.actuators) if (actuator.servoBandwidthHz > 0.0) {
       var hold = robotkit.model.MotorHold.of(model, actuator);
@@ -537,9 +538,10 @@ class MachiningProjectTests {
         'mill rapids and holder clear stock: ${stock.rapidContacts}, ${stock.collisions}');
       var checks = player.planChecks();
       var modeledLoopRate = blueprint.fastestPositionLoopRate();
+      var servoInterval = Math.min(blueprint.servoStabilityInterval(false), blueprint.servoStabilityInterval(true));
       println('mill drive findings: ${checks.count(PlanDiagnosticKind.ServoPeakTorque)} peak torque, '
         + '${checks.count(PlanDiagnosticKind.ServoRatedTorque)} rated RMS torque; physics interval required by the drive: '
-        + '${Math.min(modeledLoopRate == null ? Math.POSITIVE_INFINITY : 1.0 / modeledLoopRate, blueprint.servoStabilityInterval())} s');
+        + '${Math.min(modeledLoopRate == null ? Math.POSITIVE_INFINITY : 1.0 / modeledLoopRate, servoInterval)} s');
       check(checks.count(PlanDiagnosticKind.StepperStall) == 0, "mill drives never stall");
       check(checks.count(PlanDiagnosticKind.Accuracy) == 0, "mill drive compliance stays within tolerance");
       println('bench mill bearing block: ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s, '

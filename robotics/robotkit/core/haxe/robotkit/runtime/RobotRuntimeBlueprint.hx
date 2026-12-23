@@ -31,11 +31,12 @@ class RobotRuntimeBlueprint {
     for (joint in joints) rate = Math.max(rate, joint.positionLoopRate);
     return rate > 0.0 ? rate : null;
   }
-  /** Conservative integration interval from servo gain and reflected inertia, seconds. */
-  public function servoStabilityInterval(?onCompliantLoads:Bool = false):Float {
+  /** Conservative integration interval from servo gain and reflected inertia, seconds: of the servos that hold a load
+   * through a spring, whose own inertia is only the rotor's and the pulley's, or of those that hold it rigidly. */
+  public function servoStabilityInterval(onCompliantLoads:Bool):Float {
     var interval = Math.POSITIVE_INFINITY;
     for (joint in joints) if (joint.servoStiffness > 0
-      && joint.reflectedInertia > 0 && (!onCompliantLoads || joint.compliantLoad)) interval = Math.min(interval,
+      && joint.reflectedInertia > 0 && joint.compliantLoad == onCompliantLoads) interval = Math.min(interval,
       0.5 * Math.sqrt(joint.reflectedInertia / joint.servoStiffness));
     return interval;
   }

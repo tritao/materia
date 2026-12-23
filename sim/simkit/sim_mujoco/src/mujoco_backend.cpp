@@ -9,6 +9,17 @@
 
 #include <mujoco/mujoco.h>
 
+// The stages mj_step2 runs under the discrete integrator that MuJoCo does not declare publicly. Contact references are
+// made between them, and correcting those needs the stages one at a time.
+extern "C" {
+void mjd_effBuild(const mjModel *m, mjData *d, int active, int flg_factor);
+void mjd_effActuation(const mjModel *m, mjData *d);
+void mjd_effSolve(const mjModel *m, mjData *d, mjtNum *x, const mjtNum *b);
+void mjd_effPrec(const mjModel *m, mjData *d, mjtNum *x, const mjtNum *b);
+void mj_regularizeConstraint(const mjModel *m, mjData *d, int flg_AR);
+void mj_discrete(const mjModel *m, mjData *d);
+}
+
 #include <algorithm>
 #include <atomic>
 #include <array>
@@ -463,6 +474,7 @@ public:
         case NKSIM_INTEGRATOR_EULER: spec->option.integrator = mjINT_EULER; break;
         case NKSIM_INTEGRATOR_IMPLICIT_FAST: spec->option.integrator = mjINT_IMPLICITFAST; break;
         case NKSIM_INTEGRATOR_RK4: spec->option.integrator = mjINT_RK4; break;
+        case NKSIM_INTEGRATOR_DISCRETE: spec->option.integrator = mjINT_DISCRETE; break;
         default: break;
         }
         if (desc.friction_cone == NKSIM_FRICTION_CONE_PYRAMIDAL)
@@ -1266,7 +1278,8 @@ public:
 
     nksim_result configure_integration(std::uint32_t integrator) override {
         const int selected = integrator == NKSIM_INTEGRATOR_IMPLICIT_FAST ? mjINT_IMPLICITFAST
-            : integrator == NKSIM_INTEGRATOR_RK4 ? mjINT_RK4 : mjINT_EULER;
+            : integrator == NKSIM_INTEGRATOR_RK4 ? mjINT_RK4
+            : integrator == NKSIM_INTEGRATOR_DISCRETE ? mjINT_DISCRETE : mjINT_EULER;
         spec->option.integrator = selected;
         if (model) model->opt.integrator = selected;
         return NKSIM_OK;
@@ -1282,10 +1295,99 @@ public:
         model->opt.noslip_tolerance = base_noslip_tolerance / std::max(mjMINVAL, scale);
     }
 
-    bool uses_stiction_bias() const {
-        return model->opt.noslip_iterations > 0 &&
-            (model->opt.integrator == mjINT_EULER || model->opt.integrator == mjINT_IMPLICITFAST ||
-             model->opt.integrator == mjINT_IMPLICIT);
+    bool uses_stiction_bias() const { return model->opt.noslip_iterations > 0 && splits_step(); }
+
+    /** Whether mj_step1 and mj_step2 make the whole step; RK4 keeps its own intermediate evaluations. */
+    bool splits_step() const { return model->opt.integrator != mjINT_RK4; }
+
+    bool discrete() const { return model->opt.integrator == mjINT_DISCRETE; }
+
+    /**
+     * Gives the no-slip pass the response of the bodies as the belts and leads couple them. MuJoCo assembles it from
+     * the part of the discrete metric its factor covers, B, which keeps a tendon's own diagonal but not its coupling
+     * between joints, E. The pass would then hold a brake or a grip against an acceleration the step does not take, and
+     * what it holds would creep. With H = B + E the missing part of J inv(H) J' is -J inv(H) E inv(B) J'.
+     */
+    void couple_noslip_response() {
+        const int nv = model->nv, rows = data->nefc;
+        if (!rows || !data->nefmT || !data->efc_AR) return;
+        coupled_dofs.clear();
+        for (int index = 0; index < data->nefmT; ++index) {
+            const int tendon = data->efm_tid[index];
+            for (int term = 0; term < model->ten_J_rownnz[tendon]; ++term)
+                coupled_dofs.push_back(model->ten_J_colind[model->ten_J_rowadr[tendon] + term]);
+        }
+        std::sort(coupled_dofs.begin(), coupled_dofs.end());
+        coupled_dofs.erase(std::unique(coupled_dofs.begin(), coupled_dofs.end()), coupled_dofs.end());
+        const std::size_t size = coupled_dofs.size();
+        const auto slot = [&](int dof) {
+            return std::lower_bound(coupled_dofs.begin(), coupled_dofs.end(), dof) - coupled_dofs.begin();
+        };
+        coupled_metric.assign(size * size, 0.0);
+        for (int index = 0; index < data->nefmT; ++index) {
+            const int tendon = data->efm_tid[index], first = model->ten_J_rowadr[tendon];
+            for (int a = first; a < first + model->ten_J_rownnz[tendon]; ++a)
+                for (int b = first; b < first + model->ten_J_rownnz[tendon]; ++b)
+                    if (a != b) coupled_metric[slot(model->ten_J_colind[a]) * size + slot(model->ten_J_colind[b])] +=
+                        data->efm_ts[index] * data->ten_J[a] * data->ten_J[b];
+        }
+        // Each coupled joint's unit force as the constraint rows feel it, through H and through B.
+        coupled_unit.assign(nv, 0.0);
+        coupled_response.resize(nv);
+        full_rows.resize(size * rows);
+        factor_rows.resize(size * rows);
+        for (std::size_t index = 0; index < size; ++index) {
+            coupled_unit[coupled_dofs[index]] = 1.0;
+            mjd_effSolve(model, data, coupled_response.data(), coupled_unit.data());
+            mj_mulJacVec(model, data, full_rows.data() + index * rows, coupled_response.data());
+            mjd_effPrec(model, data, coupled_response.data(), coupled_unit.data());
+            mj_mulJacVec(model, data, factor_rows.data() + index * rows, coupled_response.data());
+            coupled_unit[coupled_dofs[index]] = 0.0;
+        }
+        for (std::size_t a = 0; a < size; ++a) for (std::size_t b = 0; b < size; ++b) {
+            const double metric = coupled_metric[a * size + b];
+            if (metric == 0.0) continue;
+            for (int row = 0; row < rows; ++row) {
+                const double scale = metric * full_rows[a * rows + row];
+                if (scale != 0.0) mju_addToScl(data->efc_AR + static_cast<std::size_t>(row) * rows,
+                    factor_rows.data() + b * rows, -scale, rows);
+            }
+        }
+    }
+
+    /**
+     * Finishes the forward pass after prepare_contact_step() with the contact references corrected. MuJoCo builds the
+     * references from the position and velocity stages, except under the discrete integrator, where they need the
+     * drives' share of the metric and so follow the actuation.
+     */
+    void solve_with_contact_bias() {
+        if (!discrete()) {
+            correct_stiction_acceleration_bias();
+            mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
+            return;
+        }
+        mj_fwdActuation(model, data);
+        mjd_effActuation(model, data);
+        mj_regularizeConstraint(model, data, 1);
+        couple_noslip_response();
+        mj_referenceConstraint(model, data);
+        correct_stiction_acceleration_bias();
+        mj_fwdAcceleration(model, data);
+        mj_fwdConstraint(model, data);
+        data->flg_rnepost = 0;
+        mj_sensorAcc(model, data);
+    }
+
+    /** Solves the prepared contacts with their references corrected, and advances the state. */
+    void advance_with_contact_bias() {
+        if (!discrete()) {
+            correct_stiction_acceleration_bias();
+            mj_step2(model, data);
+            return;
+        }
+        solve_with_contact_bias();
+        mj_checkAcc(model, data);
+        mj_discrete(model, data);
     }
 
     void grow_contact_arena(std::size_t required) {
@@ -1311,6 +1413,8 @@ public:
     }
 
     void prepare_contact_step() {
+        // A belt couples constraint rows a sparse response has no entries for; see couple_noslip_response().
+        if (discrete() && model->opt.noslip_iterations > 0) model->opt.jacobian = mjJAC_DENSE;
         for (;;) {
             const auto prev_contact_warn = data->warning[mjWARN_CONTACTFULL];
             const auto prev_cnstr_warn = data->warning[mjWARN_CNSTRFULL];
@@ -1329,7 +1433,10 @@ public:
                 continue;
             }
             const bool reduced = nksim_mujoco::detail::reduce_coplanar_contacts(model, data);
-            if (reduced) { mj_makeConstraint(model, data); mj_island(model, data); }
+            if (reduced) {
+                mj_makeConstraint(model, data);
+                mj_island(model, data);
+            }
             if (data->warning[mjWARN_CNSTRFULL].number != prev_cnstr_warn.number) {
                 grow_contact_arena(2 * data->narena);
                 data->warning[mjWARN_CONTACTFULL] = prev_contact_warn;
@@ -1358,7 +1465,11 @@ public:
                 data->warning[mjWARN_CNSTRFULL] = prev_cnstr_warn;
                 continue;
             }
-            if (reduced) mj_fwdVelocity(model, data);
+            if (reduced) {
+                // The remade rows took the storage behind the contacts, where the metric was.
+                if (discrete()) mjd_effBuild(model, data, 1, 1);
+                mj_fwdVelocity(model, data);
+            }
             return;
         }
     }
@@ -1409,19 +1520,18 @@ public:
         if (model->opt.noslip_iterations > 0) resolve_noslip_tolerance();
         if (!uses_stiction_bias()) { mj_forward(model, data); return; }
         prepare_contact_step();
-        correct_stiction_acceleration_bias();
         // Refresh dynamics and sensors without advancing integration or
         // rebuilding the raw per-piece contact matrix.
-        mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
+        solve_with_contact_bias();
     }
 
     nksim_result step(double dt, std::uint32_t substeps) override {
         if (!model || !data || !std::isfinite(dt) || dt <= 0.0 || substeps == 0)
             return NKSIM_ERROR_INVALID_ARGUMENT;
-        // A belt's spring is integrated explicitly: a light pulley on it resolves the stretch at a rate the caller's step
-        // may not (a free pulley on a gantry turns at hundreds of radians a second), so the step is divided until it does.
-        // Its damper on a pulley of grams is stiffer still: the integrator that takes dampers implicitly is the one for it.
-        const double interval = std::min(coupling_interval, hold_interval);
+        // A belt's spring vibrates at a rate the caller's step may not resolve, so the step is divided until it does: the
+        // rate of its light pulley where springs are explicit, or of its load where they are implicit. Its damper on a
+        // pulley of grams is stiffer still, and explicit Euler can not take it.
+        const double interval = std::min(belt_interval(), hold_interval);
         if (interval < dt) {
             const double required = std::ceil(dt / interval);
             if (!std::isfinite(required) || required > std::numeric_limits<std::uint32_t>::max())
@@ -1470,32 +1580,27 @@ public:
             // force solve: flow-source load compensation reads its contact forces.
             const bool split_step = derived_stale && model->nplugin == 0 &&
                 !mjcb_control && !mjcb_passive && !mjcb_sensor &&
-                (model->opt.integrator == mjINT_EULER ||
-                 model->opt.integrator == mjINT_IMPLICITFAST ||
-                 model->opt.integrator == mjINT_IMPLICIT) &&
+                splits_step() &&
                 std::any_of(joint_order.begin(), joint_order.end(),
                     [&](auto id) { return joints.at(id).target_mode != 0; });
             if (split_step) {
                 if (uses_stiction_bias()) {
                     prepare_contact_step();
-                    correct_stiction_acceleration_bias();
+                    solve_with_contact_bias();
                 } else {
                     mj_step1(model, data);
+                    mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
                 }
-                mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
                 derived_stale = false;
             }
             apply_joint_targets();
-            if (split_step) {
-                mj_step2(model, data);
-            } else if (uses_stiction_bias()) {
-                // These integrators support split stepping; RK4 keeps its
-                // own intermediate forward-dynamics evaluations.
-                prepare_contact_step();
-                correct_stiction_acceleration_bias();
-                mj_step2(model, data);
-            } else {
+            if (!split_step && !uses_stiction_bias()) {
                 mj_step(model, data);
+            } else {
+                if (!split_step) prepare_contact_step();
+                // The first solve of a split step corrected the references, which last unless the solve remakes them.
+                if (!split_step || (discrete() && uses_stiction_bias())) advance_with_contact_bias();
+                else mj_step2(model, data);
             }
             // MuJoCo can auto-reset an unstable state and return finite values.
             // Treat that as a failed tick instead of presenting a fresh fling.
@@ -2050,11 +2155,12 @@ private:
 
     struct ServoReference { double position, velocity, acceleration; };
 
-    ServoReference servo_reference(const JointRecord &joint) const {
+    /** What a streamed target asks for now, or `ahead` seconds from now. */
+    ServoReference servo_reference(const JointRecord &joint, double ahead = 0.0) const {
         ServoReference result{joint.target, joint.target_velocity, 0.0};
         if (joint.reference_duration <= 0.0) return result;
         const double duration = joint.reference_duration;
-        const double elapsed = data->time - joint.reference_epoch;
+        const double elapsed = data->time + ahead - joint.reference_epoch;
         const double t = std::clamp(elapsed, 0.0, duration);
         const double delta = joint.end_position - joint.target;
         const double c2 = (3.0 * delta / duration - 2.0 * joint.target_velocity - joint.end_velocity) / duration;
@@ -2249,7 +2355,35 @@ private:
         }
     }
 
+    /**
+     * The damper to give a belt's tendon for it to damp as `damping` does. The discrete integrator takes the spring's
+     * force at the end of the step, where it opposes the velocity as a damper of the step times the stiffness would.
+     * Take that out of the belt's own damper: the metric keeps the stiffness, which is what holds the step stable.
+     */
+    double spring_damper(double stiffness, double damping) const {
+        return discrete() ? damping - model->opt.timestep * stiffness : damping;
+    }
+
+    /**
+     * The longest step the belts' springs allow, seconds. Taken explicitly a spring has to be stepped at the pace of
+     * its light pulley, at the stiffest it can become. The discrete integrator is stable at any step, so it follows the
+     * load the belt moves, at the stiffness the belt has now.
+     */
+    double belt_interval() {
+        if (!discrete()) return coupling_interval;
+        double interval = std::numeric_limits<double>::infinity();
+        const auto resolve = [&](double stiffness, double load_inverse) {
+            interval = std::min(interval, kLoadRadiansPerStep / std::sqrt(stiffness * load_inverse));
+        };
+        for (const auto &spring : constant_springs) resolve(spring.stiffness, spring.load_inverse);
+        for (const auto &response : position_springs)
+            resolve(model->tendon_stiffness[response.tendon], response.load_inverse);
+        return interval;
+    }
+
     bool update_position_stiffness() {
+        for (const auto &spring : constant_springs)
+            model->tendon_damping[spring.tendon] = spring_damper(spring.stiffness, spring.damping);
         if (position_springs.empty()) return true;
         std::fill(next_position_force.begin(), next_position_force.end(), 0.0);
         for (const auto &response : position_springs) {
@@ -2275,7 +2409,8 @@ private:
             const double ratio = damped / stiffness;
             stiffness /= response.parts.size();
             model->tendon_stiffness[response.tendon] = stiffness;
-            model->tendon_damping[response.tendon] = 2.0 * ratio * std::sqrt(stiffness / response.load_inverse);
+            model->tendon_damping[response.tendon] =
+                spring_damper(stiffness, 2.0 * ratio * std::sqrt(stiffness / response.load_inverse));
         }
         for (int dof = 0; dof < model->nv; ++dof) data->qfrc_applied[dof] += next_position_force[dof] - position_force[dof];
         position_force.swap(next_position_force);
@@ -2338,6 +2473,7 @@ private:
             }
         }
         position_springs.clear();
+        constant_springs.clear();
         position_force.assign(model->nv, 0.0);
         next_position_force.assign(model->nv, 0.0);
         coupling_interval = std::numeric_limits<double>::infinity();
@@ -2407,9 +2543,10 @@ private:
                     response.parts.push_back(std::move(part));
                 }
                 coupling_interval = std::min(coupling_interval, 0.5 / std::sqrt((largest / softs.at(follower_id)) * (follower_inverse + load)));
-                if (response.variable) position_springs.push_back(std::move(response));
                 model->tendon_stiffness[tendon] = stiffness;
                 model->tendon_damping[tendon] = 2.0 * ratio * std::sqrt(stiffness / load);
+                if (response.variable) position_springs.push_back(std::move(response));
+                else constant_springs.push_back({tendon, stiffness, model->tendon_damping[tendon], load});
                 model->tendon_lengthspring[2 * tendon] = model->tendon_lengthspring[2 * tendon + 1] = rest;
                 continue;
             }
@@ -2446,6 +2583,7 @@ private:
             coupling_interval = std::min(coupling_interval, 0.5 / std::sqrt(stiffness * inverse));
             model->tendon_stiffness[tendon] = stiffness;
             model->tendon_damping[tendon] = 2.0 * joint.desc.lead_damping_ratio * std::sqrt(stiffness / inverse);
+            constant_springs.push_back({tendon, stiffness, model->tendon_damping[tendon], inverse});
             model->tendon_lengthspring[2 * tendon] = model->tendon_lengthspring[2 * tendon + 1] = 0.0;
         }
     }
@@ -3320,7 +3458,9 @@ private:
                 const bool servoing = !ideal && joint.target_mode == NKSIM_JOINT_TARGET_SERVO && limit >= 0.0;
                 auto *servo_gain = model->actuator_gainprm + mjNGAIN * servo;
                 auto *servo_bias = model->actuator_biasprm + mjNBIAS * servo;
-                const auto reference = servo_reference(joint);
+                // The discrete integrator holds the joint to its reference at the end of the step; the one at the start
+                // would leave a moving joint a step's travel behind.
+                const auto reference = servo_reference(joint, discrete() ? model->opt.timestep : 0.0);
                 const int native_joint = model_joint_id(joint);
                 const double inertia_effort = native_joint >= 0
                     ? servo_effort[model->jnt_dofadr[native_joint]] : 0.0;
@@ -3468,6 +3608,10 @@ private:
     };
     std::map<std::pair<std::uint64_t, std::uint64_t>, std::vector<nksim::BackendComplianceSpring>> coupling_laws;
     std::vector<PositionSpringResponse> position_springs;
+    struct ConstantSpring { int tendon; double stiffness; double damping; double load_inverse; };
+    std::vector<ConstantSpring> constant_springs;
+    /** How far a belt's load may turn in its vibration in one implicit step: its frequency stays within a few percent. */
+    static constexpr double kLoadRadiansPerStep = 0.3;
     std::vector<double> position_force, next_position_force;
     std::vector<nksim::BackendJointCoupling> couplings;
     // How the solver treats a rigid coupling's equality: MuJoCo's standard reference, a time constant and a damping
@@ -3500,6 +3644,8 @@ private:
     std::vector<mjtNum> servo_accelerations, servo_qacc, servo_mass_effort, servo_effort, drive_limits;
     std::vector<mjtNum> generic_reference_accelerations, generic_reference_effort;
     std::vector<mjtNum> stiction_position_jacobian, stiction_rotation_jacobian;
+    std::vector<int> coupled_dofs;
+    std::vector<mjtNum> coupled_metric, coupled_unit, coupled_response, full_rows, factor_rows;
     double base_noslip_tolerance = holding_cost_tolerance;
     std::vector<nksim::BackendClosure> closures;
     std::unordered_map<std::uint64_t, mjsBody *> rebuild_bodies;

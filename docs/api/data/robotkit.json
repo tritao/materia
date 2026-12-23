@@ -21851,8 +21851,8 @@
       {
        "name": "servoStabilityInterval",
        "kind": "method",
-       "signature": "(onCompliantLoads:Bool = false):Float",
-       "doc": "Conservative integration interval from servo gain and reflected inertia, seconds."
+       "signature": "(onCompliantLoads:Bool):Float",
+       "doc": "Conservative integration interval from servo gain and reflected inertia, seconds: of the servos that hold a load\nthrough a spring, whose own inertia is only the rotor's and the pulley's, or of those that hold it rigidly."
       },
       {
        "name": "pneumaticStabilityInterval",

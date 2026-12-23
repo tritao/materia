@@ -2272,7 +2272,8 @@ struct BeltRing {
 
 BeltRing belt_ring(double mass, double stiffness, double damping_ratio, double ratio, uint32_t motor_type,
                    double timestep, uint32_t substeps, double follower_mass, double servo_stiffness,
-                   bool position_law = false, double station = 0.0) {
+                   bool position_law = false, double station = 0.0,
+                   uint32_t integrator = NKSIM_INTEGRATOR_DEFAULT) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{};
@@ -2280,6 +2281,7 @@ BeltRing belt_ring(double mass, double stiffness, double damping_ratio, double r
     desc.scene = scene;
     desc.fixed_timestep = timestep;
     desc.physics_substeps = substeps;
+    desc.integrator = integrator;
     nksim_world world = 0;
     assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
     const auto base = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0);
@@ -2411,6 +2413,92 @@ void a_belt_carriage_rings_at_its_belt_frequency() {
             assert(std::abs(ring.damping_ratio - 0.1) < 0.02);
         }
     }
+}
+
+// Implicit integration steps at the pace of the carriage, not of the pulley the drive holds, and neither slows the belt's
+// vibration nor damps it more than the belt does: a step many periods of the pulley long still rings as the belt.
+void a_belt_rings_the_same_in_implicit_steps_of_its_load() {
+    const double stiffness = 84238.0, servo = 2.0e6, series = stiffness * servo / (stiffness + servo);
+    for (const double pulley : {0.0002, 0.02, 0.2}) {
+        const double mass = 1.806, expected = std::sqrt(series / mass) / (2.0 * M_PI);
+        for (const double timestep : {0.0005, 0.001, 0.004}) {
+            const auto ring = belt_ring(mass, stiffness, 0.1, 1.0, NKSIM_JOINT_PRISMATIC, timestep, 1, pulley, servo,
+                false, 0.0, NKSIM_INTEGRATOR_DISCRETE);
+            std::fprintf(stderr, "implicit belt ring: step %g s, pulley %.4f kg: %.2f Hz (expected %.2f), damping %.3f (expected 0.1)\n",
+                         timestep, pulley, ring.frequency, expected, ring.damping_ratio);
+            assert(ring.crossings >= 3);
+            assert(std::abs(ring.frequency / expected - 1.0) < 0.05);
+            assert(std::abs(ring.damping_ratio - 0.1) < 0.03);
+        }
+    }
+    for (const double station : {-0.4, 0.0}) {
+        const double q = station + 1e-4, k = 1000.0 * (1.0 / (0.5 + q) + 1.0 / (0.5 - q));
+        const double expected = std::sqrt(k * 1e7 / (k + 1e7)) / (2 * M_PI);
+        const auto ring = belt_ring(1.0, 4000.0, 0.1, -10.0, NKSIM_JOINT_PRISMATIC, 0.002, 1, 0.02, 1e7, true, station,
+            NKSIM_INTEGRATOR_DISCRETE);
+        std::fprintf(stderr, "implicit position belt q=%g: %g Hz, expected %g, damping %g\n", station, ring.frequency, expected, ring.damping_ratio);
+        assert(ring.crossings >= 3);
+        assert(std::abs(ring.frequency / expected - 1.0) < 0.05);
+        assert(std::abs(ring.damping_ratio - 0.1) < 0.03);
+    }
+}
+
+// How fast a load hanging from a spring creeps, metres a second, once the brake on the shaft that lifts it has applied.
+double braked_load_creep(uint32_t integrator, uint32_t substeps, uint32_t noslip_iterations) {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.scene = scene;
+    desc.fixed_timestep = 0.01;
+    desc.physics_substeps = substeps;
+    desc.integrator = integrator;
+    desc.gravity[2] = -9.81;
+    desc.noslip_iterations = noslip_iterations;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const auto base = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0);
+    const auto load_body = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_DYNAMIC, 10.0);
+    const auto shaft_body = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_DYNAMIC, 0.05);
+    nksim_joint_desc joint{};
+    joint.struct_size = sizeof(joint);
+    joint.type = NKSIM_JOINT_PRISMATIC;
+    joint.body_a = base;
+    joint.lower_limit = -100.0;
+    joint.upper_limit = 100.0;
+    joint.max_force = 1.0e5;
+    nksim_joint load = 0, shaft = 0;
+    joint.body_b = load_body;
+    joint.axis_a[2] = 1.0;
+    assert(nksim_joint_create(world, &joint, &load) == NKSIM_OK);
+    joint.body_b = shaft_body;
+    joint.axis_a[2] = 0.0;
+    joint.axis_a[0] = 1.0;
+    assert(nksim_joint_create(world, &joint, &shaft) == NKSIM_OK);
+    nksim_joint_coupling_desc coupling{};
+    coupling.struct_size = sizeof(coupling);
+    coupling.leader = load;
+    coupling.follower = shaft;
+    coupling.ratio = 1.0;
+    coupling.stiffness = 1.0e5;
+    coupling.damping_ratio = 0.1;
+    assert(nksim_joint_couple(world, &coupling) == NKSIM_OK);
+    assert(nksim_joint_configure_brake(world, shaft, 400.0, 0.0, 0.0) == NKSIM_OK);
+    step_world(world, 200);
+    const double settled = joint_state_of(world, load).position;
+    step_world(world, 100);
+    const double creep = joint_state_of(world, load).position - settled;
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+    return creep;
+}
+
+// The no-slip pass has to see the spring between the shaft and its load, or the brake holds against a motion the step
+// does not make and the load sinks.
+void a_brake_holds_a_load_through_a_spring() {
+    for (const auto integrator : {NKSIM_INTEGRATOR_IMPLICIT_FAST, NKSIM_INTEGRATOR_DISCRETE})
+        for (const uint32_t substeps : {5u, 20u, 80u})
+            assert(std::abs(braked_load_creep(integrator, substeps, 100)) < 1e-9);
 }
 
 // A rotating screwdriver spindle and the screw slide form a helical pair. The
@@ -4588,10 +4676,11 @@ void noslip_holds_a_resting_block_against_twist() {
     // The tending cell's settings: 0.25 ms substeps, implicit integration, a 0.5 ms contact and pad friction.
     const TwistWorld settings[] = {{40, 0, 0.0, 0.0}, {40, NKSIM_INTEGRATOR_IMPLICIT_FAST, 0.0, 0.0},
         {40, NKSIM_INTEGRATOR_IMPLICIT_FAST, 0.0005, 0.0}, {40, NKSIM_INTEGRATOR_IMPLICIT_FAST, 0.0005, 1.5},
-        {4, 0, 0.0005, 0.0}};
+        {4, 0, 0.0005, 0.0}, {40, NKSIM_INTEGRATOR_DISCRETE, 0.0005, 1.5}, {5, NKSIM_INTEGRATOR_DISCRETE, 0.0, 0.0}};
     for (const auto &setup : settings) {
         const auto soft = twist_below_friction_limit(0, true, setup), held = twist_below_friction_limit(10, true, setup);
         // Native box-box contacts have lower soft-friction creep than convex meshes at 4-substep / 0.5 ms contacts.
+        std::fprintf(stderr, "twist: integrator %u, %u substeps: soft %g, held %g\n", setup.integrator, setup.substeps, soft, held);
         assert(held < 1e-3 && held < soft / 4.0);
     }
 }
@@ -4628,15 +4717,15 @@ void noslip_holding_does_not_depend_on_unrelated_inertia() {
 }
 
 // A free blank in a rotating pinch: the pad normals turn, unlike a twist about the pinch axis.
-void noslip_carries_a_blank_through_a_circle() {
+void noslip_carries_a_blank_through_a_circle(uint32_t integrator, uint32_t substeps) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{};
     desc.struct_size = sizeof(desc);
     desc.scene = scene;
     desc.fixed_timestep = 0.01;
-    desc.physics_substeps = 56;
-    desc.integrator = NKSIM_INTEGRATOR_IMPLICIT_FAST;
+    desc.physics_substeps = substeps;
+    desc.integrator = integrator;
     desc.gravity[2] = -9.81;
     desc.noslip_iterations = 100;
     nksim_world world = 0;
@@ -4882,7 +4971,8 @@ int main() {
     exact_convex_box_keeps_clipped_corners();
     convex_box_preserves_offset_and_compound_rotation();
     mesh_splits_preserve_contact_support_and_static_friction();
-    noslip_carries_a_blank_through_a_circle();
+    noslip_carries_a_blank_through_a_circle(NKSIM_INTEGRATOR_IMPLICIT_FAST, 56);
+    noslip_carries_a_blank_through_a_circle(NKSIM_INTEGRATOR_DISCRETE, 56);
     unstable_dynamics_reject_the_tick();
     noslip_holding_does_not_depend_on_unrelated_inertia();
     environment_pairs_preserve_both_contact_surfaces();
@@ -4949,6 +5039,8 @@ int main() {
     velocity_drive_carries_a_compliant_transmission_load();
     belt_stiffness_follows_physical_span_lengths();
     a_belt_carriage_rings_at_its_belt_frequency();
+    a_belt_rings_the_same_in_implicit_steps_of_its_load();
+    a_brake_holds_a_load_through_a_spring();
     convex_hulls_overlapping_at_rest_do_not_collide();
     mounted_contact_groups_span_articulations_only();
     assembly_closures_compile_as_equalities();
