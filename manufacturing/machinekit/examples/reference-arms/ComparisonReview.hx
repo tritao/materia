@@ -110,7 +110,7 @@ class ComparisonReview {
       std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".vertices", part.vertices).unwrap();
       std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".indices", part.indices).unwrap();
     }
-    for (occurrence in (cast scene.assemblyDefinition:AssemblyDefinition).occurrences) {
+    for (occurrence in SceneDefinitions.of(scene).occurrences) {
       var part = [for (p in scene.parts) if (p.id == occurrence.definition) p][0];
       check(part != null, "Comparison occurrence lacks geometry");
       entries.push(StudyReport.row([
@@ -129,15 +129,15 @@ class ComparisonReview {
     for (id in IDS) {
       var source = ComparisonProject.withTool(ComparisonProject.source(id));
       var original = new cadkit.modeling.AssemblyState(SceneDefinitions.of(source));
-      var moving = [for (j in (cast source.assemblyDefinition:AssemblyDefinition).joints) if (j.type != "fixed") j];
+      var moving = [for (j in SceneDefinitions.of(source).joints) if (j.type != "fixed") j];
       for (sample in [0, 20]) {
         var q = ComparisonProject.taskSamples(id)[sample];
         for (i in 0...moving.length) original.setJoint(moving[i].id, q[i]);
         for (i in 0...moving.length) state.setJoint(id + "/" + moving[i].id, q[i]);
         var incoming:Map<String, Bool> = [];
-        for (joint in (cast source.assemblyDefinition:AssemblyDefinition).joints) incoming.set(joint.child, true);
+        for (joint in SceneDefinitions.of(source).joints) incoming.set(joint.child, true);
         var roots =
-          [for (o in (cast source.assemblyDefinition:AssemblyDefinition).occurrences) if (!incoming.exists(o.id)) o];
+          [for (o in SceneDefinitions.of(source).occurrences) if (!incoming.exists(o.id)) o];
         check(roots.length == 1, "Comparison source must have one tree root");
         var root = roots[0];
         var rootPose = state.worldPose(id + "/" + root.id);
@@ -165,7 +165,7 @@ class ComparisonReview {
         check(Math.abs(tip.x - wantedTip.x) < 1e-6
           && Math.abs(tip.y - wantedTip.y) < 1e-6 && Math.abs(tip.z - wantedTip.z) < 1e-6,
           "Saved common TCP placement " + id);
-        for (o in (cast source.assemblyDefinition:AssemblyDefinition).occurrences) {
+        for (o in SceneDefinitions.of(source).occurrences) {
           var before = original.worldPose(o.id);
           var scaled = new AssemblyFrame(before.x * source.metresPerUnit, before.y * source.metresPerUnit,
             before.z * source.metresPerUnit, before.qx, before.qy, before.qz, before.qw);
@@ -203,10 +203,10 @@ class ComparisonReview {
     for (id in IDS) task(id);
     for (mounting in ["floor", "wall", "ceiling"]) {
       var scene = ComparisonProject.scene(mounting);
-      var occurrences = (cast scene.assemblyDefinition:AssemblyDefinition).occurrences.length;
+      var occurrences = SceneDefinitions.of(scene).occurrences.length;
       check(scene.parts.length == 82 && occurrences == 137,
         'Unexpected combined geometry count: ${scene.parts.length} parts and $occurrences occurrences, expected 82 and 137');
-      check([for (j in (cast scene.assemblyDefinition:AssemblyDefinition).joints) if (j.type != "fixed") j].length
+      check([for (j in SceneDefinitions.of(scene).joints) if (j.type != "fixed") j].length
         == 18,
         "Unexpected combined joint count");
       validate(scene, mounting);
@@ -215,7 +215,7 @@ class ComparisonReview {
       std.fs.Files.createDirectory(meshDirectory).unwrap();
       meshExport(scene, meshDirectory);
       println(mounting + ": saved and checked " + scene.parts.length
-        + " geometries, " + (cast scene.assemblyDefinition:AssemblyDefinition).occurrences.length + " occurrences");
+        + " geometries, " + SceneDefinitions.of(scene).occurrences.length + " occurrences");
     }
     std.fs.Files.writeText(directory + "/validation.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

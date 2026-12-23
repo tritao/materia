@@ -81,21 +81,12 @@ class Parallel {
 
   /** Every task's result, in task order. */
   public static function all<T>(tasks:Array<() -> T>):Array<T> {
-    var results:Array<Null<T>> = [], errors:Array<Null<Exception>> = [], failed:Array<Bool> = [];
-    for (_ in tasks) {
-      results.push(null);
-      errors.push(null);
-      failed.push(false);
-    }
     #if wasm
-    for (index in 0...tasks.length) results[index] = tasks[index]();
-    return cast results;
+    return [for (task in tasks) task()];
     #else
     var extra = claim(tasks.length - 1);
-    if (extra == 0) {
-      for (index in 0...tasks.length) results[index] = tasks[index]();
-      return (cast results:Array<T>);
-    }
+    if (extra == 0) return [for (task in tasks) task()];
+    var outcomes:Array<Null<Result<T, Exception>>> = [for (_ in tasks) null];
     var queue = new Mutex(), next = 0, finished = new Semaphore();
     function work():Void {
       while (true) {
@@ -103,10 +94,7 @@ class Parallel {
         var index = next++;
         queue.release();
         if (index >= tasks.length) break;
-        try results[index] = tasks[index]() catch (error:Exception) {
-          errors[index] = error;
-          failed[index] = true;
-        }
+        outcomes[index] = try Ok(tasks[index]()) catch (error:Exception) Err(error);
       }
     }
     for (_ in 0...extra) Thread.spawn("Parallel", () -> {
@@ -119,11 +107,11 @@ class Parallel {
     // The calling thread takes tasks too, so the step finishes even when every other thread is busy.
     work();
     for (_ in 0...extra) finished.acquire();
-    for (index in 0...tasks.length) if (failed[index]) {
-      var err = errors[index];
-      if (err != null) throw err;
-    }
-    return (cast results:Array<T>);
+    return [for (outcome in outcomes) switch outcome {
+      case Ok(value): value;
+      case Err(error): throw error;
+      case null: throw new Exception("A parallel task never finished");
+    }];
     #end
   }
 

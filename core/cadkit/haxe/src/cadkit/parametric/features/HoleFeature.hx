@@ -63,7 +63,7 @@ class HoleFeature extends Feature {
     if ((style == "tapped") != (thread
       != null)) throw new ParametricError("only a tapped hole accepts a thread; recessed tapped holes are unsupported");
     if (thread != null
-      && !(cast thread:ThreadSpec).internal) throw new ParametricError("tapped hole needs an internal thread");
+      && !thread.internal) throw new ParametricError("tapped hole needs an internal thread");
     this.thread = thread;
     this.target = target;
     this.selection = selection;

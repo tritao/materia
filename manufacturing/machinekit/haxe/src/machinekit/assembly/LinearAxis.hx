@@ -65,7 +65,7 @@ class Carriage extends MachineComponent {
     this.railMountY = railMountY == null ? 0 : railMountY;
     this.hasRailMount = railMountY != null;
     this.nut = nut;
-    if ((cast Carriage:Class<Carriage>).isExactInstance(this))
+    if (isExactly(Carriage))
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("bore", Axis, AssemblyFrames.axial(0, 0, length / 2));
@@ -129,8 +129,7 @@ class Carriage extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return (cast Carriage:Class<Carriage>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(Carriage) ? recipeType() : null;
 
   override public function values():machinekit.component.ComponentValues {
     var values = ComponentRecipeSupport.threadValues(nut.thread);

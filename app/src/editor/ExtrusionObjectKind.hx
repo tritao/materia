@@ -27,7 +27,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 
   public function commands(scene:EditorScene, id:String):Array<String> return scene.extrusionPlacement.isMounted(id)
     ? ["extrusion.detach"]
-    : ((cast scene.cadSession(id).model:CadExtrusionModel).component() is machinekit.extrusion.ExtrusionAccessory)
+    : (cast(scene.cadSession(id).model, CadExtrusionModel).component() is machinekit.extrusion.ExtrusionAccessory)
     ? ["extrusion.mount-selected"] : [];
 
   public function createDefaultRecord(id:String):SceneObjectData throw "Choose a part in the extrusion library";

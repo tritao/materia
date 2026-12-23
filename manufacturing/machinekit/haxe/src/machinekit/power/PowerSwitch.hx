@@ -106,7 +106,7 @@ class PowerSwitch extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType>
-    return (cast PowerSwitch:Class<PowerSwitch>).isExactInstance(this) ? recipeType() : null;
+    return isExactly(PowerSwitch) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues()
     .setToken("kind", kindToken(kind))

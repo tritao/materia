@@ -92,8 +92,7 @@ class ArmJoint extends MachineComponent implements MotorDrive {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return (cast ArmJoint:Class<ArmJoint>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(ArmJoint) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("diameter",
     diameter).setNumber("length",

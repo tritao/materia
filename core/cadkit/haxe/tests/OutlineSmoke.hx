@@ -45,7 +45,7 @@ class OutlineSmoke {
 
   static function profileOf(swept:Feature):ProfileFeature {
     var source = (swept is RevolveFeature)
-      ? (cast swept:RevolveFeature).source : (cast swept:ExtrudeFeature).source;
+      ? swept.source : cast(swept, ExtrudeFeature).source;
     return cast(source, ProfileFeature);
   }
 

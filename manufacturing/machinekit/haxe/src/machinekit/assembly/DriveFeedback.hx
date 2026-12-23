@@ -204,7 +204,7 @@ class DriveFeedback {
           kind: record.kind,
           occurrence: occurrence,
           connector: connector,
-          zoneBoxes: (cast boxes: Array<Float>).copy()
+          zoneBoxes: boxes?.copy()
         });
         else result.push({
           id: record.id,

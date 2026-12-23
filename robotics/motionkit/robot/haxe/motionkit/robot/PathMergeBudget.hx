@@ -67,7 +67,7 @@ class PathMergeBudget {
         [for (axis in [solver.x, solver.y, solver.z])[for (value in JointPathPolynomial.bernsteinJoint(curve,
         span,
         axis.jointIndices[0]))(value - axis.jointOffset(0)) / axis.jointScale(0)]];
-      var bound = (cast primitive:PosePositionBound).positionErrorBound(cartesian, local, end);
+      var bound = primitive.positionErrorBound(cartesian, local, end);
       if (!Math.isFinite(bound) || bound < 0) return null;
       interpolation = Math.max(interpolation, bound);
     }

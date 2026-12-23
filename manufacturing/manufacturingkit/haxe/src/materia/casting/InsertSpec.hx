@@ -205,6 +205,10 @@ class InsertFinishes {
     InsertFinish.SourceAsCast
   ];
 
+  public static function read(token:String):InsertFinish {
+    for (finish in values()) if ((finish:String) == token) return finish;
+    throw "Invalid insert finish: " + token;
+  }
   public static function tokens():Array<String> return [for (finish in values())(finish:String)];
 }
 
@@ -225,5 +229,9 @@ class InsertRoles {
     InsertRole.TrayClampMount
   ];
 
+  public static function read(token:String):InsertRole {
+    for (role in values()) if ((role:String) == token) return role;
+    throw "Invalid insert role: " + token;
+  }
   public static function tokens():Array<String> return [for (role in values())(role:String)];
 }

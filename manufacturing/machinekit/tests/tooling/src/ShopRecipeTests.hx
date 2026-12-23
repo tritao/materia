@@ -90,7 +90,9 @@ class ShopRecipeTests {
     var dg:Float = aggregate.maximumAggregateSizeMm ?? throw new Exception("Missing maximum aggregate size mm");
     same(dg, 5, "declared aggregate design target");
     same(dg * aggregate.minimumWallAggregateRatio, 25, "wall and rib minimum");
-    same(dg * (cast aggregate.minimumPassageAggregateRatio:Float), 15, "flow passage minimum");
+    var passageRatio = aggregate.minimumPassageAggregateRatio
+      ?? throw new Exception("Missing minimum passage aggregate ratio");
+    same(dg * passageRatio, 15, "flow passage minimum");
     same(dg + aggregate.steelAggregateMarginMm, 10, "steel cover minimum");
     same(Math.max(dg + aggregate.steelAggregateMarginMm, dg * aggregate.steelSpacingAggregateRatio),
       10,

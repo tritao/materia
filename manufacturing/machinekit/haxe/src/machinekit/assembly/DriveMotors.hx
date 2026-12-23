@@ -116,8 +116,8 @@ class DriveMotors {
     var gearbox = record.gearbox;
     if (gearbox != null) {
       var part = flat.member(gearbox);
-      if (part.reducerSpec() == null) throw 'Motor "${record.actuator}": "$gearbox" is not a gearbox part';
-      var gear:machinekit.motion.ReducerSpec = (cast part.reducerSpec():machinekit.motion.ReducerSpec);
+      var gear = part.reducerSpec();
+      if (gear == null) throw 'Motor "${record.actuator}": "$gearbox" is not a gearbox part';
       var housing = flat.member(record.motor);
       if ((housing is machinekit.robotics.GearedArmJoint)) {
         var pocket = cast(housing, machinekit.robotics.GearedArmJoint);

@@ -2,12 +2,13 @@ package machinekit.assembly;
 
 /** A slash-separated occurrence path; each segment is a local instance name. */
 abstract InstancePath(String) to String {
-  public inline function new(name:String) this = segment(name);
+  /** `path` as it is: its segments are checked by the caller. */
+  inline function new(path:String) this = path;
 
   public static function of(path:String):InstancePath {
     if (path == null || path.length == 0) throw "Instance path needs a name";
     for (part in path.split("/")) segment(part);
-    return (cast path:InstancePath);
+    return new InstancePath(path);
   }
 
   public static function segment(name:String):String {

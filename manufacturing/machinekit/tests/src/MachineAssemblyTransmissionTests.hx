@@ -173,7 +173,8 @@ class MachineAssemblyTransmissionTests {
     var screwInstance:Null<InstanceElement> = null;
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
-      if (id != null && id.value == "nut")(cast element:InstanceElement).setOverride("pitch", 4);
+      if (id != null && id.value == "nut")
+        (element as? InstanceElement ?? throw "The nut is not a document instance").setOverride("pitch", 4);
       if (id != null && id.value == "screw") screwInstance = cast(element, cadkit.parametric.InstanceElement);
     }
     if (screwInstance == null) throw "The screw is not a document instance";
@@ -577,7 +578,8 @@ class MachineAssemblyTransmissionTests {
     var beltRoot = MachineAssemblyDocuments.defineAssembly(beltDocument, assembly);
     for (element in beltDocument.allElements()) {
       var id = element.property("cadkit.assembly.id");
-      if (id != null && id.value == "belt-part")(cast element:InstanceElement).setOverride("width", 12);
+      if (id != null && id.value == "belt-part")
+        (element as? InstanceElement ?? throw "The belt part is not a document instance").setOverride("width", 12);
     }
     near(term(MachineAssemblyDocuments.rebuildAssembly(beltDocument.element(beltRoot.id)), "belt").stiffness,
       2 * attachedStiffness,

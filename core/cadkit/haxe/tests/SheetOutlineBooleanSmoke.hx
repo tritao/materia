@@ -85,7 +85,7 @@ class SheetOutlineBooleanSmoke {
     try {
       OutlineBoolean.subtract(source, box(9, -1, 2, 12), "split");
     } catch (error:Exception) {
-      var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+      var diagnosis = error as? SheetDiagnosis;
       if (diagnosis != null) disconnected = diagnosis.code == "sheet.cut-disconnected";
     }
     check(disconnected, "cut splitting a wall has a named diagnosis");
@@ -93,7 +93,7 @@ class SheetOutlineBooleanSmoke {
     try {
       OutlineBoolean.subtract(source, box(-1, -1, 22, 12), "all");
     } catch (error:Exception) {
-      var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+      var diagnosis = error as? SheetDiagnosis;
       if (diagnosis != null) empty = diagnosis.code == "sheet.cut-empty";
     }
     check(empty, "cut consuming a wall has a named diagnosis");

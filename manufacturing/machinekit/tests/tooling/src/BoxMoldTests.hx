@@ -82,8 +82,9 @@ class BoxMoldTests {
     check((protection is machinekit.standard.SocketSetScrew),
       "tapped-hole protection is standard threaded hardware");
     var plug = cast(protection, machinekit.standard.SocketSetScrew);
-    check(plug.thread.majorDiameter == (cast hole.thread:materia.casting.InsertHole.InsertThread).majorDiameter
-      && plug.thread.pitch == (cast hole.thread:materia.casting.InsertHole.InsertThread).pitch && !plug.thread.internal,
+    var sourceThread = hole.thread ?? throw "The pocket setup needs a tapped source hole";
+    check(plug.thread.majorDiameter == sourceThread.majorDiameter
+      && plug.thread.pitch == sourceThread.pitch && !plug.thread.internal,
       "plug carries the mating source thread, rather than a smooth tap-drill pin");
     var shape = plug.geometry();
     check(shape.shape.threadedFaces().length == 1, "plug CAD retains its external thread attribute");

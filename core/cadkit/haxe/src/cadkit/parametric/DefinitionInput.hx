@@ -16,7 +16,7 @@ abstract DefinitionValue(Any) from Bool from Int from Float from String to Any {
   };
 
   /** The number a numeric input holds. */
-  public function toFloat():Float return (cast this:Float);
+  public function toFloat():Float return cast(this, Float);
 }
 
 /** One editable definition input, stored in canonical units when numeric. */

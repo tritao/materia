@@ -60,10 +60,10 @@ class FoundationToolingAdapter {
       anchorage: source.anchorage,
       interfaces: source.interfaces,
       pose: row.pose,
-      role: (cast row.part.parameterToken("role"): materia.casting.InsertSpec.InsertRole),
+      role: materia.casting.InsertSpec.InsertRoles.read(row.part.parameterToken("role")),
       label: row.part.parameterToken("label"),
       positionTolerance: row.part.parameterNumber("positionTolerance"),
-      finish: (cast row.part.parameterToken("finish"): materia.casting.InsertSpec.InsertFinish)
+      finish: materia.casting.InsertSpec.InsertFinishes.read(row.part.parameterToken("finish"))
     };
   }
 }

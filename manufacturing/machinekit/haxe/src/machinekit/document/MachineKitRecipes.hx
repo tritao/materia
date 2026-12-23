@@ -104,15 +104,15 @@ class MachineKitRecipes {
       var raw = instance.resolvedValue(parameter.name);
       switch parameter.type {
         case Optional(inner):
-          setOptional(values, parameter.name, inner, (cast raw:String));
+          setOptional(values, parameter.name, inner, cast(raw, String));
         case Scalar | Length | Angle:
-          values.setNumber(parameter.name, (cast raw:Float));
+          values.setNumber(parameter.name, raw.toFloat());
         case Count:
-          values.setInteger(parameter.name, (cast raw:Int));
+          values.setInteger(parameter.name, cast(raw, Int));
         case Bool:
-          values.setBoolean(parameter.name, (cast raw:Bool));
+          values.setBoolean(parameter.name, cast(raw, Bool));
         case Text | Choice(_) | CatalogDesignation(_):
-          values.setToken(parameter.name, (cast raw:String));
+          values.setToken(parameter.name, cast(raw, String));
       }
     }
     var built = type.create(values);
@@ -138,15 +138,15 @@ class MachineKitRecipes {
       var raw = instance.resolvedValue(name);
       switch parameter.type {
         case Optional(inner):
-          setOptional(values, parameter.name, inner, (cast raw:String));
+          setOptional(values, parameter.name, inner, cast(raw, String));
         case Scalar | Length | Angle:
-          values.setNumber(parameter.name, (cast raw:Float));
+          values.setNumber(parameter.name, raw.toFloat());
         case Count:
-          values.setInteger(parameter.name, (cast raw:Int));
+          values.setInteger(parameter.name, cast(raw, Int));
         case Bool:
-          values.setBoolean(parameter.name, (cast raw:Bool));
+          values.setBoolean(parameter.name, cast(raw, Bool));
         case Text | Choice(_) | CatalogDesignation(_):
-          values.setToken(parameter.name, (cast raw:String));
+          values.setToken(parameter.name, cast(raw, String));
       }
     }
     return tool.resolve(values);
@@ -319,7 +319,7 @@ class MachineKitRecipes {
       var instance = cast(element, InstanceElement);
       if (!isRecipe(document.definition(instance.definitionId).recipe)) continue;
       var property = instance.property("machinekit.occurrence");
-      var id:String = property == null ? instance.name : (cast property.value:String);
+      var id:String = property == null ? instance.name : cast(property.value, String);
       if (id == null || id.length == 0 || result.exists(id)) throw 'Duplicate or empty MachineKit occurrence "$id"';
       result.set(id, instance);
     }

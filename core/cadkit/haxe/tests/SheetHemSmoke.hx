@@ -38,7 +38,7 @@ class SheetHemSmoke {
     try {
       action();
     } catch (error:Exception) {
-      var failure = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
+      var failure = error as? SheetDiagnosis;
       if (failure != null) refused = failure.code == code;
     }
     check(refused, "hem diagnoses " + code);
@@ -97,7 +97,7 @@ class SheetHemSmoke {
       var originalNames = names(feature);
       check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(feature).borrowHandle()) != 0, "document hem is valid");
       var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-      var restored = (cast SheetHemFeature:Class<SheetHemFeature>).downcast(loaded.featureById(feature.id.toInt()));
+      var restored = loaded.featureById(feature.id.toInt()) as? SheetHemFeature;
       if (restored == null) throw "unexpected saved hem type";
       check(restored.type == feature.type && restored.side == side, "typed hem choice and side round trip");
       near(restored.sheet().bend(restored.bendIds()[0]).radius,

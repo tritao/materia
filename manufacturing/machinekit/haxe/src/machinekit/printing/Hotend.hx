@@ -72,7 +72,7 @@ class Hotend extends MachineComponent {
     var row = catalog().get(designation);
     super(designation, "Hotend heatsink and heater block", "aluminium 6061");
     spec = row;
-    if ((cast Hotend:Class<Hotend>).isExactInstance(this))
+    if (isExactly(Hotend))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("nozzleSeat", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("filamentEntry", Axis, AssemblyFrames.axial(0, 0, row.blockHeight + row.heatsinkLength));
@@ -108,7 +108,7 @@ class Hotend extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return (cast Hotend:Class<Hotend>).isExactInstance(this)
+  override public function componentType():Null<ComponentType> return isExactly(Hotend)
     ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",

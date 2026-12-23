@@ -8,6 +8,14 @@ enum abstract CastingCurveKind(String) to String {
   var Arc = "arc";
 }
 
+class CastingCurveKinds {
+  public static function read(token:String):CastingCurveKind return switch token {
+    case "line": Line;
+    case "arc": Arc;
+    default: throw "Unknown profile curve kind: " + token;
+  };
+}
+
 /** Directed exact curve. An arc stores its centre and signed sweep; a line
  * stores null/zero. A circle uses two distinct-ended half arcs. */
 typedef CastingSegment = {
@@ -31,7 +39,7 @@ class CastingProfileCodec {
       var start = CastingRecordCodec.jsonField(row, "start");
       var end = CastingRecordCodec.jsonField(row, "end");
       result.push({
-        kind: (cast CastingRecordCodec.jsonString(row, "kind"): CastingCurveKind),
+        kind: CastingCurveKinds.read(CastingRecordCodec.jsonString(row, "kind")),
         start: point(start == null ? JsonValue.Null : start),
         end: point(end == null ? JsonValue.Null : end),
         center: c == null ? null : point(c),

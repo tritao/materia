@@ -22,15 +22,15 @@ class WallRole {
     this.elementId = elementId;
     this.uncutOutput = uncutOutput;
     // A straight wall's body is a block from its own origin (length, thickness, height).
-    var block = (cast BlockFeature:Class<BlockFeature>).downcast(uncutOutput);
+    var block = uncutOutput as? BlockFeature;
     this.body = block != null
       && block.align.join(",") == [BlockFeature.MIN, BlockFeature.MIN, BlockFeature.MIN].join(",") ? block : null;
-    final joined = (cast BooleanFeature:Class<BooleanFeature>).downcast(uncutOutput);
+    final joined = uncutOutput as? BooleanFeature;
     if (joined != null && joined.operation == Fuse) {
-      this.levelBody = (cast LevelBoxFeature:Class<LevelBoxFeature>).downcast(joined.first);
+      this.levelBody = joined.first as? LevelBoxFeature;
       this.extension = joined.second;
     } else {
-      this.levelBody = (cast LevelBoxFeature:Class<LevelBoxFeature>).downcast(uncutOutput);
+      this.levelBody = uncutOutput as? LevelBoxFeature;
       this.extension = null;
     }
     if (profile == null && body == null

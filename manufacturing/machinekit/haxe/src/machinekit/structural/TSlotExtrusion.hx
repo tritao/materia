@@ -300,7 +300,7 @@ class TSlotExtrusion implements FrameAssembly.RecordedProfile {
     if (variant != null) {
       if (!(variant is FrameAssembly.RecordedProfile))
         throw 'T-slot section "${variant.profileDesignation()}" cannot be recorded';
-      return (cast variant:FrameAssembly.RecordedProfile).record(b, length);
+      return variant.record(b, length);
     }
     var half = size / 2, halfHeight = height / 2;
     var body = b.label(b.boxBetween(-half, half, -halfHeight, halfHeight, 0, length), "Extrusion");

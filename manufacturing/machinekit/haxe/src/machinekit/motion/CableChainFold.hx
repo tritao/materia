@@ -49,7 +49,7 @@ class CableChainFold extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType>
-    return (cast CableChainFold:Class<CableChainFold>).isExactInstance(this) ? recipeType() : null;
+    return isExactly(CableChainFold) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues()
     .setNumber("innerWidth", chain.innerWidth())

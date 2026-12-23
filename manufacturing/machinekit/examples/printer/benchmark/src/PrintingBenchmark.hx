@@ -93,8 +93,7 @@ class PrinterAxes {
 
   /** Every joint's value with the nozzle at (x, y, z) of the bed's frame, each coupled joint where its leaders put it. */
   public function stateAt(x:Float, y:Float, z:Float):Array<Float> {
-    var axes = (cast motionkit.robot.AxisKinematics:Class<motionkit.robot.AxisKinematics>)
-      .downcast(binding.solver);
+    var axes = binding.solver as? motionkit.robot.AxisKinematics;
     if (axes == null)
       throw "Printing benchmark requires an AxisKinematics binding solver";
     var q = [for (_ in ids) 0.0];
@@ -438,8 +437,7 @@ class PrintingBenchmark {
       failures.push('planned ${result.planned} s is more than 15 % above the reference ${result.reference} s');
     // A long smooth path is timed in windows that carry their boundary speeds; lowering those speeds costs time, and
     // lowering them to zero rests the machine where the path was cut. The gate's windows keep their first speeds.
-    var timing = (cast motionkit.planner.ToppraPathTiming:Class<motionkit.planner.ToppraPathTiming>)
-      .downcast(machine.binding.compiler.timing);
+    var timing = machine.binding.compiler.timing as? motionkit.planner.ToppraPathTiming;
     if (timing != null) {
       println('  windows: ${timing.windowedPaths} paths timed in windows, boundary speeds lowered ${timing.boundaryLowerings} times');
       if (timing.boundaryLowerings

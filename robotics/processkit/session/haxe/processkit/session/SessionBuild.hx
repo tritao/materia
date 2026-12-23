@@ -176,5 +176,5 @@ class SessionBuild {
   public function put<T>(key:SessionKey<T>, value:T):Void values.set(key.name, value);
 
   /** The value shared under `key`, or null. */
-  public function get<T>(key:SessionKey<T>):Null<T> return (cast values.get(key.name):Null<T>);
+  public function get<T>(key:SessionKey<T>):Null<T> return cast(values.get(key.name), Null<T>);
 }

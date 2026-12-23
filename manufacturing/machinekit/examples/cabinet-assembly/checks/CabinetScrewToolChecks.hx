@@ -32,7 +32,8 @@ class CabinetScrewToolChecks {
     near(AssemblyFrames.transformPoint(bitPose, 0, 0, bit.sleeveEnd).z,
       state.worldPose("controller-screw1").z + screw.spec.headHeight,
       "The sealing nose must end at the screw head plane");
-    check((cast bit.noseBoreRadius:Float) < screw.spec.headDiameter / 2,
+    var noseBore = bit.noseBoreRadius;
+    check(noseBore != null && noseBore < screw.spec.headDiameter / 2,
       "The M3 nose needs an annular land on the screw head");
     PosedParts.scope(parts -> {
       var module = product.member("controller").component, pose = state.worldPose("controller");

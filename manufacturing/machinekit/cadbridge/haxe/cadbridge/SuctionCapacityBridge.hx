@@ -55,7 +55,7 @@ class SuctionCapacityBridge {
       AssemblyFrames.compose(memberPose, effector.memberConnectorFrame(cupInstanceId, contactConnector)));
     var flangeTCup = EndEffectorFrames.toRobotFrame(new machinekit.robotics.ConnectorFrame(mountTContact));
     return new SuctionGrip(flangeTCup,
-      (cast effectiveArea:Float) * 1e-6,
+      effectiveArea * 1e-6,
       minimumCupVacuumKpa,
       frictionCoefficient,
       safetyFactor,

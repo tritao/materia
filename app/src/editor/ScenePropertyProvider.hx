@@ -83,7 +83,7 @@ import materia.project.MaterialLibrary;
     if (importedShape) {
       var model = scene.cadSession(id).model;
       if ((model is app.CadImportedModel)) {
-        var product = (cast model:app.CadImportedModel).supplierProduct();
+        var product = model.supplierProduct();
         if (product != null) {
           var supplierOptions = new PropertyDescriptorOptions();
           supplierOptions.category = "Supplier";
@@ -95,7 +95,7 @@ import materia.project.MaterialLibrary;
           field("supplier-url", "Product page", product.productUrl);
           field("supplier-cad", "CAD correspondence", scene.requiredObject(id).kind == "cad-step"
             ? "User-selected STEP; not independently verified"
-            : (cast model:app.CadExtrusionModel).supplierHardware() != null
+            : (model is app.CadExtrusionModel) && model.supplierHardware() != null
             ? "Pinned supplier hardware CAD and nominal mounting frames"
             : "Verified nominal supplier profile section");
         }

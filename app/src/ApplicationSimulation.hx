@@ -230,18 +230,18 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   function refreshMembers():Void {
     members = [for (entry in entries) entry.member];
     for (participant in participants) members.push(participant);
-    wallClocks = [for (member in members) if ((member is SessionWallClock))(cast member:SessionWallClock)];
+    wallClocks = [for (member in members) if ((member is SessionWallClock)) member];
   }
 
   /** Tells every member that follows the realtime run whether it runs. */
   function setMembersRunning(on:Bool):Void {
-    for (member in members) if ((member is SessionRunState))(cast member:SessionRunState).setRunning(on);
+    for (member in members) if ((member is SessionRunState)) member.setRunning(on);
   }
 
   /** Whether a member must run on this owner's thread rather than in background playback. */
   function membersNeedOwnerThread():Bool {
     for (member in members) if ((member is SessionOwnerThread)
-      && (cast member:SessionOwnerThread).needsOwnerThread()) return true;
+      && member.needsOwnerThread()) return true;
     return false;
   }
 
@@ -328,7 +328,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         if (existing != null && simulatedIds.indexOf(id) < 0) throw 'Robot "$id" is remote and read-only';
       }
       for (provider in providers) if ((provider is SessionTimestep)) {
-        var rate = (cast provider:SessionTimestep).timestep(buildContext);
+        var rate = provider.timestep(buildContext);
         if (rate != null) timestep = rate;
       }
       // Compound wire-cut surfaces can legitimately generate thousands of
@@ -867,7 +867,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     cableChainVisuals = prepared.cableChainVisuals;
     entries = [for (entry in prepared.entries) {
       (entry.member is SessionWorldBinding) ? new SessionEntry(entry.id,
-        (cast entry.member:SessionWorldBinding)
+        entry.member
         .inWorld(world), entry.order) : entry;
     }];
     mobile = prepared.mobile;
@@ -1008,11 +1008,11 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     running = false;
     pumpStamp = -1.0;
     setMembersRunning(false);
-    for (member in members) if ((member is SessionStopSafety))(cast member:SessionStopSafety).makeSafe();
+    for (member in members) if ((member is SessionStopSafety)) member.makeSafe();
     if (presentAssemblyPhysics) presentationEpoch++;
     presentAssemblyPhysics = false;
     for (member in members) if ((member is SessionPhysicsPresentation))
-      (cast member:SessionPhysicsPresentation).presentPhysics(false);
+      member.presentPhysics(false);
   }
   public function reset():Bool {
     var active = space;
@@ -1107,7 +1107,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   /** Reset only the robot whose step failed, then ask its member to retry that step. */
   public function retryFailedStep():Bool {
     var failed:Array<SessionRetry> = [for (member in members) if ((member is SessionRetry)
-      && (cast member:SessionRetry).failedRobot() != null)(cast member:SessionRetry)];
+      && member.failedRobot() != null) member];
     if (failed.length != 1 || simulation == null) return false;
     var resume = playbackActive;
     if (resume) {
@@ -1262,7 +1262,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   function feedMembers():Void {
     var devices:Null<SessionVirtualDevices> = null;
     for (member in members) if (devices == null
-      && (member is SessionVirtualDevices)) devices = (cast member:SessionVirtualDevices);
+      && (member is SessionVirtualDevices)) devices = member;
     var activeSimulation = simulation;
     if (virtualWelder && !virtualDevicePrepared && activeSimulation != null && devices != null
       && devices.welderRobot() >= 0) virtualDevicePrepared = activeSimulation.virtualDeviceReady(devices.welderRobot());
@@ -1274,7 +1274,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       if ((virtualWelder || virtualNutrunner) && !virtualDevicePrepared
         && (member is SessionVirtualDeviceWait)) continue;
       // The editor's realtime run plans a program's first plan beside the simulation; a deterministic step waits for it.
-      if ((member is SessionPlanAhead))(cast member:SessionPlanAhead).setPlanAhead(running);
+      if ((member is SessionPlanAhead)) member.setPlanAhead(running);
       member.feed();
     }
   }
@@ -1288,7 +1288,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         if (snapshots.length != 1) throw "Playback frame lost its physical sheet presentation";
         stock.presentSnapshot(snapshots[0]);
       } else if ((member is SessionPhysicsPresentation))
-        (cast member:SessionPhysicsPresentation).presentPhysics(presentAssemblyPhysics);
+        member.presentPhysics(presentAssemblyPhysics);
       else member.present();
     }
   }

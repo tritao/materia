@@ -49,7 +49,7 @@ class LiveModel {
     for (e in model.cad.allElements()) {
       final tag = e.property(Materialize.SourceProperty);
       if (tag == null) continue;
-      final key = (cast tag.value:String);
+      final key = cast(tag.value, String);
       if (result.exists(key)) throw new Exception("Duplicate source ID " + key);
       result.set(key, e);
     }

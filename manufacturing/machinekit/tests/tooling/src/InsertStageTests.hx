@@ -304,8 +304,8 @@ class InsertStageTests {
     near(rawStockHoles[0].frame.z - rawStockHoles[0].depth,
       first.frame.z - first.depth,
       "extending drilling through stock preserves the finished blind bottom");
-    near(rawStockHoles[0].frame.z - (cast rawStockHoles[0].threadDepth:Float),
-      first.frame.z - (cast first.threadDepth:Float),
+    near(rawStockHoles[0].frame.z - materia.casting.InsertHole.InsertHoleCodec.threadDepth(rawStockHoles[0]),
+      first.frame.z - materia.casting.InsertHole.InsertHoleCodec.threadDepth(first),
       "extending tapping through stock preserves usable service thread");
     var stockInput:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
       id: input.id,

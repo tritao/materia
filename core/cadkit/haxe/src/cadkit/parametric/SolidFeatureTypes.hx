@@ -246,7 +246,7 @@ private class ImportedStepCodec extends SolidCodec {
   override public function type():String return "imported-step";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var record:ImportedStepRecord = {stepText: (cast feature: ImportedShapeFeature).stepText};
+    var record:ImportedStepRecord = {stepText: cast(feature, ImportedShapeFeature).stepText};
     return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
@@ -396,7 +396,7 @@ private class FilletCodec extends SolidCodec {
   override public function type():String return "fillet";
 
   override public function ownedReferences(feature:Feature):Array<TopologyReference>
-    return (cast feature:FilletFeature).edgeReferences;
+    return cast(feature, FilletFeature).edgeReferences;
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var fillet = cast(feature, FilletFeature);
@@ -425,7 +425,7 @@ private class ChamferCodec extends SolidCodec {
   override public function type():String return "chamfer";
 
   override public function ownedReferences(feature:Feature):Array<TopologyReference>
-    return (cast feature:ChamferFeature).edgeReferences;
+    return cast(feature, ChamferFeature).edgeReferences;
 
   override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var chamfer = cast(feature, ChamferFeature);

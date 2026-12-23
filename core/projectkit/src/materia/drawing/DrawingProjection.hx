@@ -393,7 +393,7 @@ class DrawingProjection {
           end = interval.end;
         } else if (interval.start <= end + 1e-7) end = Math.max(end, interval.end);
         else {
-          appendHatch(output, (cast start:Float), end, offset, axis, normalX, normalY);
+          appendHatch(output, start, end, offset, axis, normalX, normalY);
           start = interval.start;
           end = interval.end;
         }
@@ -521,7 +521,7 @@ class DrawingProjection {
         activeEnd = interval.end;
       } else if (interval.start <= activeEnd + 1e-12) activeEnd = Math.max(activeEnd, interval.end);
       else {
-        var spanStart:Float = (cast activeStart:Float);
+        var spanStart:Float = activeStart;
         appendEdgeRange(output, a, b, cursor, spanStart, visibleStyle, faceName);
         if (showHidden) appendEdgeRange(output, a, b, spanStart, activeEnd, "hidden", faceName);
         cursor = activeEnd;

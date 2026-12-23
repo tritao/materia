@@ -294,7 +294,7 @@ class MachineAssemblyDocuments {
 
   static function propertyText(element:Element, name:String):Null<String> {
     var property = element.property(name);
-    return property == null ? null : (cast property.value:String);
+    return property == null ? null : cast(property.value, String);
   }
 
   static function belongsToCadKit(element:Element, root:Element):Bool {
@@ -445,11 +445,11 @@ class MachineAssemblyDocuments {
   static function read(relationship:cadkit.parametric.Relationship, name:String):String {
     var property = relationship.property(PREFIX + name);
     if (property == null) throw 'Port connection is missing "$name"';
-    return (cast property.value:String);
+    return cast(property.value, String);
   }
 
   static function propertyTextRelationship(relationship:cadkit.parametric.Relationship, name:String):Null<String> {
     var property = relationship.property(PREFIX + name);
-    return property == null ? null : (cast property.value:String);
+    return property == null ? null : cast(property.value, String);
   }
 }

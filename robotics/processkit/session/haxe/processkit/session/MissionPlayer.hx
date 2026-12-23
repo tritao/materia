@@ -666,9 +666,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var picking = activeHandle;
     var looking = activeLook;
     var lookFailure:Null<PerceptionFailure> = null;
-    if (looking != null && (looking is LookSkill)) lookFailure = (cast looking:LookSkill).failure;
+    if (looking != null && (looking is LookSkill)) lookFailure = looking.failure;
     if (looking != null && (looking is SolveCameraSkill))
-      lookFailure = (cast looking:SolveCameraSkill).failure;
+      lookFailure = looking.failure;
     return MissionAlarmClassifier.classify(step,
       picking != null && picking.missedGrasp,
       emergencyStopped,

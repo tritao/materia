@@ -434,7 +434,7 @@ class TendingElectricSimCell implements std.Disposable {
   }
   function executeEdges(profile:TendingRuntimeProfile,
       withdrawal:Bool, edges:Array<TendingElectricEdge>, ?pointSpeedLimitMmPerSecond:Float):Void {
-    var pointLimit = pointSpeedLimitMmPerSecond == null ? 0.0 : (cast pointSpeedLimitMmPerSecond:Float);
+    var pointLimit = pointSpeedLimitMmPerSecond == null ? 0.0 : pointSpeedLimitMmPerSecond;
     if (!Math.isFinite(pointLimit) || pointLimit < 0) throw "Invalid carried point-speed limit";
     lastExecutionPointSpeed = 0;
     var executor = new TendingElectricEdgeExecutor(edges, driver, 0.00001, driver.configure);

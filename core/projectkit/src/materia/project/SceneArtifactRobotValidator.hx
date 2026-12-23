@@ -110,13 +110,13 @@ class SceneArtifactRobotValidator {
         var limits = feed[0].limits;
         var millimetresPerUnit = LengthUnit.metresPerUnit(flat.lengthUnit == null ? "mm" : flat.lengthUnit) * 1000;
         if (limits == null || limits.lower == null || limits.upper == null
-          || Math.abs(((cast limits.upper:Float) - (cast limits.lower:Float)) * millimetresPerUnit - driver.strokeMm)
+          || Math.abs((limits.upper - limits.lower) * millimetresPerUnit - driver.strokeMm)
           > 1e-6) driverProblem("feed limits disagree with its stated stroke");
         var rotation = spindle[0].limits;
         if (rotation == null || rotation.velocity == null || rotation.effort == null
-          || Math.abs((cast rotation.velocity:Float) - driver.maxSpeed) > 1e-6 || Math.abs((cast rotation.effort:Float)
+          || Math.abs(rotation.velocity - driver.maxSpeed) > 1e-6 || Math.abs(rotation.effort
           - driver.maxTorque) > 1e-6) driverProblem("spindle limits disagree with its stated capacity");
-        if (limits.effort == null || Math.abs((cast limits.effort:Float) - driver.springRate * driver.strokeMm)
+        if (limits.effort == null || Math.abs(limits.effort - driver.springRate * driver.strokeMm)
           > 1e-6) driverProblem("feed effort disagrees with its spring at full stroke");
         var encoders = flat.encoders == null ? [] : flat.encoders;
         if ([for (encoder in encoders) if (encoder.id == driver.strokeEncoder

@@ -118,8 +118,7 @@ class ArmLink extends MachineComponent {
   }
 
   /** Subclasses must declare their own recipe and saved values. */
-  override public function componentType():Null<ComponentType> return (cast ArmLink:Class<ArmLink>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(ArmLink) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues().setNumber("length",
     length).setNumber("diameter",

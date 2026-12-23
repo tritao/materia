@@ -63,7 +63,7 @@ class ReleaseSystems {
     var pva:Null<ReleaseFilm> = null;
     if (pvaCoats != null) pva = {
       reference: CastingTextInput.Unresolved(film),
-      coats: (cast pvaCoats: Int),
+      coats: pvaCoats,
       drySeconds: CastingInput.Unresolved(film)
     };
     return copy({

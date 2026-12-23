@@ -208,7 +208,7 @@ class ComparisonProject {
     var factor = 1 / scene.metresPerUnit;
     var part = tool("comparison-tool");
     part.vertices = streamScaled(part.vertices, factor);
-    part.volume = (cast part.volume:Float) * Math.pow(factor, 3);
+    part.volume = (part.volume ?? throw "Comparison tool needs a geometric volume") * Math.pow(factor, 3);
     part.centerOfMass = [0.0, 0.0, 0.075 * factor];
     var inertia = part.inertia;
     if (inertia == null) throw "Comparison tool needs a geometric inertia";
@@ -255,7 +255,7 @@ class ComparisonProject {
       part.vertices = streamScaled(part.vertices, factor);
       var edgeSegments = part.edgeSegments;
       if (edgeSegments != null) part.edgeSegments = streamScaled(edgeSegments, factor);
-      if (part.volume != null) part.volume = (cast part.volume:Float) * Math.pow(factor, 3);
+      if (part.volume != null) part.volume = part.volume * Math.pow(factor, 3);
       if (part.centerOfMass != null) part.centerOfMass = [for (v in part.centerOfMass) v * factor];
       if (part.inertia != null) part.inertia = [for (v in part.inertia) v * Math.pow(factor, 5)];
       // B-rep face and thread metadata refers to source units and is not used in this comparison.

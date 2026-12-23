@@ -276,7 +276,7 @@ class SheetRouterSizingChecks {
       var updatedCouplings = machine.definition().couplings;
       if (updatedCouplings == null) throw "Missing couplings";
       for (coupling in updatedCouplings) if (coupling.id == "pinionX-rack") check(coupling.stiffness
-        != null && (cast coupling.stiffness:Float) < before / 50,
+        != null && coupling.stiffness < before / 50,
         "part edit rebuilds hinge stiffness");
       machine.replaceComponent("pinionXPreload", old);
       respring("pinionYLeftPreload", new PreloadedPinionMount(new ComponentValues().setNumber("springForce", 10)));

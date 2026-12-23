@@ -28,7 +28,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 class ProjectSourceTestSupport {
   /** The CAD bridge snapshot behind a mission's collision capture. */
   public static function heldSnapshot(capture:processkit.session.CellCollisionCapture):cadbridge.CellCollisionSnapshot
-    return (cast capture:CellCollisionSnapshotCapture).snapshot;
+    return cast(capture, CellCollisionSnapshotCapture).snapshot;
 
   public static function check(value:Bool, message:String):Void {
     if (!value) throw message;

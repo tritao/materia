@@ -377,7 +377,8 @@ class FoundationJointDesignTests {
       "a counterbore consuming the usable thread cannot create a reversed phantom interval");
     reset();
     updateHole(anchor.target,
-      h -> holeWith(h, null, {diameter: 6, start: (cast h.threadDepth: Float)}, null, false, true));
+      h -> holeWith(h, null, {diameter: 6, start: materia.casting.InsertHole.InsertHoleCodec.threadDepth(h)}, null,
+      false, true));
     setScrewShank(40);
     check(passes("thread-tip-gap"), "a declared enlarged blind relief admits the tip beyond the full-thread endpoint");
     setScrewShank(40.31);

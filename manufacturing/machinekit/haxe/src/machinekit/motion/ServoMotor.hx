@@ -259,7 +259,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
           .setToken("ratingsBasis", basis).setToken("errorsBasis", basis).setToken("source", "")));
       default:
     }
-    if ((cast ServoMotor:Class<ServoMotor>).isExactInstance(this))
+    if (isExactly(ServoMotor))
       addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null),
         requirementsForRating(rating)));
     addConnector("mountFace", Mount, AssemblyFrames.axial(0, 0, 0));

@@ -687,15 +687,11 @@ class ToolingCodec {
       throw "Invalid panel direction constraint";
   };
 
-  public static function insertRole(value:String):InsertRole {
-    for (role in materia.casting.InsertSpec.InsertRoles.values()) if ((role:String) == value) return role;
-    throw "Invalid insert role";
-  }
+  public static function insertRole(value:String):InsertRole
+    return materia.casting.InsertSpec.InsertRoles.read(value);
 
-  public static function insertFinish(value:String):InsertFinish {
-    for (finish in materia.casting.InsertSpec.InsertFinishes.values()) if ((finish:String) == value) return finish;
-    throw "Invalid insert finish";
-  }
+  public static function insertFinish(value:String):InsertFinish
+    return materia.casting.InsertSpec.InsertFinishes.read(value);
 
   static function requireObj(raw:JsonObject, key:String, label:String):JsonObject {
     var value = CastingRecordCodec.jsonField(raw, key);
@@ -899,7 +895,7 @@ class ToolingCodec {
     if (value == null || (value is String) || (value is Bool) || (value is Float)
       || (value is std.json.JsonValue)) return value;
     if ((value is std.json.JsonObject)) return std.json.JsonValue.Object(cast(value, std.json.JsonObject));
-    if ((value is Array)) return [for (item in (cast value:Array<Any>)) record(item)];
+    if ((value is Array)) return [for (item in cast(value, Array<Any>)) record(item)];
     return std.json.JsonValue.Object(std.json.JsonObject.of([
       for (key in runtime.DynamicAccess.fields(value))
         new std.json.JsonField(key, CanonicalJson.toJsonValue(record(runtime.DynamicAccess.field(value, key))))

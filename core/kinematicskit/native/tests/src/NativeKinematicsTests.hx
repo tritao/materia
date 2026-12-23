@@ -1,27 +1,27 @@
+import KinematicsKitNative;
+import kinematicskit.FrameOrientation;
+import kinematicskit.FrameTask;
 import kinematicskit.JacobianLayout;
 import kinematicskit.JointKind;
 import kinematicskit.KinematicModel;
 import kinematicskit.KinematicModelBuilder;
+import kinematicskit.KinematicProblem;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
-import spatialkit.Transform3;
-import spatialkit.Vec3;
-import kinematicskit.FrameOrientation;
-import kinematicskit.FrameTask;
-import kinematicskit.KinematicProblem;
 import kinematicskit.LinearAlgebra;
 import kinematicskit.PostureTask;
+import kinematicskit.RootDampingTask;
+import kinematicskit.RootMotion;
+import kinematicskit.SolverSupport;
 import kinematicskit.SolverWorkspace;
 import kinematicskit.StepLimits;
 import kinematicskit.SwivelTask;
-import kinematicskit.RootMotion;
-import kinematicskit.RootDampingTask;
-import kinematicskit.SolverSupport;
 import kinematicskit.native.DifferentialIk;
 import kinematicskit.native.NativeKinematics;
 import kinematicskit.native.NativeQpStep;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.test.Shards;
-import KinematicsKitNative;
 
 class NativeKinematicsTests {
   static var assertions = 0;

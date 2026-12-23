@@ -58,7 +58,7 @@ class Thermistor extends MachineComponent {
       'NTC thermistor, ${Math.round(row.ohmsAt25 / 1000)}k beta ${Math.round(row.beta)}',
       "plastic");
     spec = row;
-    if ((cast Thermistor:Class<Thermistor>).isExactInstance(this))
+    if (isExactly(Thermistor))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("sense", Face, AssemblyFrames.axial(0, 0, row.length));
@@ -91,8 +91,7 @@ class Thermistor extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return (cast Thermistor:Class<Thermistor>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(Thermistor) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());

@@ -162,16 +162,15 @@ class TypedProperty {
         if (!(value is Bool)) throw new ParametricError("boolean property value must be a bool");
         cast(value, Bool);
       case TypeInteger:
-        if (!(value is Int)
-          || !Math.isFinite((cast value:Int))) throw new ParametricError("integer property value must be an integer");
+        if (!(value is Int)) throw new ParametricError("integer property value must be an integer");
         cast(value, Int);
       case TypeText, TypeToken:
         if (!(value is String)) throw new ParametricError("text property value must be a string");
         cast(value, String);
       case QuantityKind.Scalar, QuantityKind.Length, QuantityKind.Angle, QuantityKind.Area, QuantityKind.Volume:
-        if (!(value is Int) && !(value is Float)) throw new ParametricError("quantity property value must be numeric");
+        if (!(value is Float)) throw new ParametricError("quantity property value must be numeric");
         if (unit == null) throw new ParametricError("quantity property needs a unit");
-        var numeric:Float = (cast value:Float);
+        var numeric:Float = value;
         UnitConversion.validateUnit(type, unit);
         if (!Math.isFinite(numeric)) throw new ParametricError("quantity property value must be finite");
         numeric;

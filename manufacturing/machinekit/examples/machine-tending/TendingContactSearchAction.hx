@@ -84,7 +84,7 @@ class TendingContactSearchAction {
       ?observedGapMm:Float):Void {
     if (stopped || complete) return;
     var totalSpeed:Float = totalPointSpeedMmPerSecond
-      == null ? speedMmPerSecond : (cast totalPointSpeedMmPerSecond:Float);
+      == null ? speedMmPerSecond : totalPointSpeedMmPerSecond;
     elapsed += dt;
     if (holding) holdElapsed += dt;
     if (!Math.isFinite(dt) || dt <= 0 || contacts == null) {

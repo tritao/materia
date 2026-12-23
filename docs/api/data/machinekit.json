@@ -4972,11 +4972,6 @@
      "doc": "A slash-separated occurrence path; each segment is a local instance name.",
      "fields": [
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String)"
-      },
-      {
        "name": "of",
        "kind": "method",
        "signature": "(path:String):InstancePath",
@@ -9669,7 +9664,7 @@
       {
        "name": "properties",
        "kind": "var",
-       "signature": ":Null<Any>"
+       "signature": ":Null<JsonValue>"
       },
       {
        "name": "quantity",

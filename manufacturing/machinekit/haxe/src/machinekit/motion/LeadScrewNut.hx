@@ -106,7 +106,7 @@ class LeadScrewNut extends MachineComponent {
     this.kind = kind;
     explicitDimensions = dimensions != null;
     mountScrew = mountScrewSize;
-    if ((cast LeadScrewNut:Class<LeadScrewNut>).isExactInstance(this)) {
+    if (isExactly(LeadScrewNut)) {
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
       if (dimensions != null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
         machinekit.component.Procurement.ProcurementCodec.choice("family", '${thread.family}'),
@@ -353,8 +353,8 @@ class LeadScrewNut extends MachineComponent {
         ]));
   }
 
-  override public function componentType():Null<ComponentType> return (cast LeadScrewNut:Class<LeadScrewNut>)
-    .isExactInstance(this) && !explicitDimensions ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(LeadScrewNut)
+    && !explicitDimensions ? recipeType() : null;
 
   override public function values():ComponentValues {
     return ComponentRecipeSupport.threadValues(this.thread).setInteger("boltCount",

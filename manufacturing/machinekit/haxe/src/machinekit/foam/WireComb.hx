@@ -75,7 +75,7 @@ class WireComb extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType>
-    return (cast WireComb:Class<WireComb>).isExactInstance(this) ? recipeType() : null;
+    return isExactly(WireComb) ? recipeType() : null;
 
   override public function values():ComponentValues return new ComponentValues()
     .setNumber("pitch", pitch)

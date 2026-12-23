@@ -54,7 +54,7 @@ class Extruder extends MachineComponent {
     var row = catalog().get(designation);
     super(designation, 'Geared extruder, ${row.hobDiameter} mm hob', "aluminium 6061");
     spec = row;
-    if ((cast Extruder:Class<Extruder>).isExactInstance(this))
+    if (isExactly(Extruder))
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("filamentGrip", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("driveShaft", Axis, AssemblyFrames.axial(row.hobDiameter / 2, 0, 0));
@@ -81,8 +81,7 @@ class Extruder extends MachineComponent {
         ];
       }));
   }
-  override public function componentType():Null<ComponentType> return (cast Extruder:Class<Extruder>)
-    .isExactInstance(this) ? recipeType() : null;
+  override public function componentType():Null<ComponentType> return isExactly(Extruder) ? recipeType() : null;
   override public function values():ComponentValues return new ComponentValues().setToken("designation",
     designation).setToken("material",
     materialSpec());

@@ -66,13 +66,13 @@ class CanonicalJson {
   /** Converts a `JsonValue`, `JsonObject`, or plain record value into a `JsonValue`. */
   public static function toJsonValue(value:Null<Any>):JsonValue {
     if (value == null) return JsonValue.Null;
-    if ((value is JsonValue)) return (cast value:JsonValue);
-    if ((value is JsonObject)) return JsonValue.Object((cast value:JsonObject));
+    if ((value is JsonValue)) return value;
+    if ((value is JsonObject)) return JsonValue.Object(value);
     if ((value is Bool)) return JsonValue.Bool(cast(value, Bool));
     if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast(value, Int)));
     if ((value is Float)) return JsonValue.Number(cast(value, Float));
     if ((value is String)) return JsonValue.Text(cast(value, String));
-    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Any>))
+    if ((value is Array)) return JsonValue.List([for (item in cast(value, Array<Any>))
       toJsonValue(item)]);
     if (runtime.DynamicAccess.isFunction(value)) throw "A function has no JSON form";
     return JsonValue.Object(JsonObject.of([for (key in runtime.DynamicAccess.fields(value))

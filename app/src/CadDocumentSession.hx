@@ -45,8 +45,7 @@ class CadDocumentSession {
   public function setSheetFlatView(flat:Bool):Void {
     ensureOpen();
     if (sheetFlatView == flat) return;
-    var rawOutput = document.outputFeatureOrNull();
-    var output:Null<SheetFeature> = (rawOutput is SheetFeature) ? (cast rawOutput:SheetFeature) : null;
+    var output = document.outputFeatureOrNull() as? SheetFeature;
     if (output == null) throw "The document output is not a sheet";
     var previous = sheetFlatView;
     sheetFlatView = flat;
@@ -264,8 +263,7 @@ class CadDocumentSession {
     try {
       ensureEvaluationCurrent(ticket);
       var source = document.displayedShape();
-      var rawOutput = document.outputFeatureOrNull();
-      var sheetOutput:Null<SheetFeature> = (rawOutput is SheetFeature) ? (cast rawOutput:SheetFeature) : null;
+      var sheetOutput = document.outputFeatureOrNull() as? SheetFeature;
       var candidate:Shape;
       if (sheetFlatView && sheetOutput != null) {
         var graph = sheetOutput.sheet();

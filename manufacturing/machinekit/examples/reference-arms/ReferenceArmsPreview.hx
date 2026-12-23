@@ -86,7 +86,7 @@ class ReferenceArmsPreview {
         AssemblyPhysicalPartView.fromSceneArtifact(scene));
       var expectedMass = 0.001, expectedCollisions = 0;
       for (link in source.manifest.links) if (link.visuals.length > 0) {
-        expectedMass += (cast link.massKg:Float);
+        expectedMass += link.massKg ?? throw "Reference link has no mass: " + link.id;
         expectedCollisions += link.collisions.length;
       }
       var mass = 0.0, collisions = 0;

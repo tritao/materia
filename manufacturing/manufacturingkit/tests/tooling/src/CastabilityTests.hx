@@ -389,7 +389,7 @@ class CastabilityTests {
     var atLimit = analyze([box(0, 0, 100, 60, 12)], [{id: owner, box: box(0, 12, 100, 60, 10)}]);
     check(status(atLimit, "process.castability.minimum-passage") == "pass", "equality at aggregate limit passes");
     var thick = analyze([box(0, 0, 100, 60, 40)]);
-    check(thick.maximumDiameterLowerMm != null && (cast thick.maximumDiameterLowerMm:Float) > 30,
+    check(thick.maximumDiameterLowerMm != null && thick.maximumDiameterLowerMm > 30,
       "thick block exposes the datasheet section exceedance");
     check(thick.proposals.filter(v -> v.action == ReduceSection && v.measuredMm == 40 && v.targetMm == 30).length == 1,
       "thick section has concrete target without modifying source");
@@ -401,7 +401,7 @@ class CastabilityTests {
     check(point.z == 6 && vents[0].owner == ToolingReview, "vent is a tooling-routing candidate at exact ceiling");
     check(trapped.validation.filter(v -> v.rule == vents[0].rule && v.status == "fail").length == 1,
       "vent suggestion never clears trap");
-    check(trapped.maximumDiameterUpperMm != null && (cast trapped.maximumDiameterUpperMm:Float) <= 30,
+    check(trapped.maximumDiameterUpperMm != null && trapped.maximumDiameterUpperMm <= 30,
       "certified junction upper bound stays below the datasheet limit");
     check(trapped.proposals.filter(v -> v.action == AnalyzeJunction).length == 0,
       "resolved geometry does not request an unsupported thickness algorithm");

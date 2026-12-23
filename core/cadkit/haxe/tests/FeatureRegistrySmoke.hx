@@ -181,7 +181,7 @@ class FeatureRegistrySmoke {
     document.close();
 
     var restored = DocumentCodec.decode(text);
-    var restoredDrill = (cast CornerDrillFeature:Class<CornerDrillFeature>).downcast(restored.outputFeature());
+    var restoredDrill = restored.outputFeature() as? CornerDrillFeature;
     if (restoredDrill == null) throw "FeatureRegistrySmoke: not restored as the registered class";
     check(restoredDrill.note == "keeps its own data", "payload restored");
     check(restoredDrill.source == restored.featureAt(0), "dependency restored by id");

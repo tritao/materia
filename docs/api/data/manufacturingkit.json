@@ -320,6 +320,19 @@
      ]
     },
     {
+     "name": "CastingCurveKinds",
+     "kind": "class",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingProfile.hx",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(token:String):CastingCurveKind",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CastingDimension",
      "kind": "abstract",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
@@ -374,9 +387,9 @@
        "static": true
       },
       {
-       "name": "tokens",
+       "name": "read",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "(token:String):CastingDimension",
        "static": true
       }
      ]
@@ -636,9 +649,9 @@
        "static": true
       },
       {
-       "name": "tokens",
+       "name": "read",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "(token:String):CastingFeatureKind",
        "static": true
       }
      ]
@@ -985,6 +998,19 @@
        "signature": ":CastingOpeningKind",
        "static": true,
        "final": true
+      }
+     ]
+    },
+    {
+     "name": "CastingOpeningKinds",
+     "kind": "class",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(token:String):CastingOpeningKind",
+       "static": true
       }
      ]
     },
@@ -2999,6 +3025,19 @@
      ]
     },
     {
+     "name": "HoleExtents",
+     "kind": "class",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(token:String):HoleExtent",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "HoleRouteDecision",
      "kind": "enum",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/HoleClearanceBudget.hx",
@@ -3973,6 +4012,12 @@
        "static": true
       },
       {
+       "name": "read",
+       "kind": "method",
+       "signature": "(token:String):InsertFinish",
+       "static": true
+      },
+      {
        "name": "tokens",
        "kind": "method",
        "signature": "():Array<String>",
@@ -4108,6 +4153,13 @@
      "kind": "class",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "fields": [
+      {
+       "name": "threadDepth",
+       "kind": "method",
+       "signature": "(hole:InsertHole):Float",
+       "static": true,
+       "doc": "Usable full-thread depth from the hole's entry face; only a threaded hole has one."
+      },
       {
        "name": "threadLimits",
        "kind": "method",
@@ -4687,6 +4739,12 @@
        "name": "values",
        "kind": "method",
        "signature": "():Array<InsertRole>",
+       "static": true
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(token:String):InsertRole",
        "static": true
       },
       {
@@ -9724,9 +9782,9 @@
        "static": true
       },
       {
-       "name": "tokens",
+       "name": "read",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "(token:String):CoreStrategy",
        "static": true
       }
      ]
@@ -13287,9 +13345,9 @@
        "static": true
       },
       {
-       "name": "tokens",
+       "name": "read",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "(token:String):StrategyOpening",
        "static": true
       }
      ]
@@ -13453,9 +13511,9 @@
        "static": true
       },
       {
-       "name": "tokens",
+       "name": "read",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "(token:String):WithdrawalAxis",
        "static": true
       }
      ]

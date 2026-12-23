@@ -99,7 +99,7 @@ class FoundationSizing {
         .snapshot(materia.project.CanonicalJson.toJsonValue(materia.casting.CastingLiftingPoint
         .CastingLiftingPoints.records(liftingPoints == null ? [] : liftingPoints)));
       materia.casting.CastingLiftingPoint.CastingLiftingPoints.validate(points, [for (row in rows) {
-        id: row.id, role: (cast row.part.parameterToken("role"): materia.casting.InsertSpec.InsertRole),
+        id: row.id, role: materia.casting.InsertSpec.InsertRoles.read(row.part.parameterToken("role")),
         spec: row.part.insertSpec()
       }]);
       for (row in lifting) if (points.filter(point -> point.insertId

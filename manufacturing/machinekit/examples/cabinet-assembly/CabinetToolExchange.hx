@@ -286,10 +286,10 @@ class CabinetToolExchange implements std.Disposable {
     if ((member).startsWith("arm/") && assets.driver.indexOf(member) < 0) return null;
     if ((member).startsWith("dock/")) return collar;
     for (part in assets.main.concat(processParts)) if (part.id == member) return part.refine == null
-      ? part.hulls : (cast part.refine:Void->Array<Array<Float>>)();
+      ? part.hulls : part.refine();
     for (id in assets.available) for (part in groupOf(id)) if (part.id == member) {
       var swept = toolSweep.get(member);
-      return swept != null ? swept : part.refine == null ? part.hulls : (cast part.refine:Void->Array<Array<Float>>)();
+      return swept != null ? swept : part.refine == null ? part.hulls : part.refine();
     }
     return null;
   }
@@ -701,7 +701,7 @@ class CabinetToolExchange implements std.Disposable {
     for (part in processParts) parts.push(part);
     var result:Array<CabinetExchangePart> = [for (part in parts) {
       var selected = precise != null && precise.indexOf(part.id) >= 0;
-      var exact = selected && part.refine != null ? (cast part.refine:Void->Array<Array<Float>>)() : part.hulls;
+      var exact = selected && part.refine != null ? part.refine() : part.hulls;
       {
         id: part.id, pose: cell.pose(part.id),
         hulls: selected ? [for (h in exact) h.copy()] : [CabinetCollisionProxies.box(part.hulls)],

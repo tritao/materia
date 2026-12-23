@@ -106,7 +106,7 @@ class WireSupply extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType>
-    return (cast WireSupply:Class<WireSupply>).isExactInstance(this) ? recipeType() : null;
+    return isExactly(WireSupply) ? recipeType() : null;
 
   override public function values():ComponentValues
     return new ComponentValues().setToken("designation", designation).setToken("material", materialSpec());

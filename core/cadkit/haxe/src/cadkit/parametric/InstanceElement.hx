@@ -47,13 +47,13 @@ class InstanceElement extends Element {
   public function resolvedBoolean(name:String):Bool {
     if (document.definition(definitionId).input(name).kind
       != TypedProperty.TypeBoolean) throw new ParametricError("definition input is not boolean: " + name);
-    return (cast resolvedValue(name):Bool);
+    return cast(resolvedValue(name), Bool);
   }
 
   public function resolvedInteger(name:String):Int {
     if (document.definition(definitionId).input(name).kind
       != TypedProperty.TypeInteger) throw new ParametricError("definition input is not integer: " + name);
-    return (cast resolvedValue(name):Int);
+    return cast(resolvedValue(name), Int);
   }
 
   public function resolvedToken(name:String):String {

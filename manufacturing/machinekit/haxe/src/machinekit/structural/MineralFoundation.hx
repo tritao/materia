@@ -77,7 +77,7 @@ class MineralFoundation extends MachineAssembly {
         openings: copy.openings});
     }
     materia.casting.CastingLiftingPoint.CastingLiftingPoints.validate(declaredLifting, [for (row in inserts) {
-      id: row.id, role: (cast row.part.parameterToken("role"): materia.casting.InsertSpec.InsertRole),
+      id: row.id, role: materia.casting.InsertSpec.InsertRoles.read(row.part.parameterToken("role")),
       spec: row.part.insertSpec()
     }]);
     if (rootInsert != null
@@ -276,10 +276,10 @@ class MineralFoundation extends MachineAssembly {
       for (source in specification.holes) {
         var physical = before.filter(hole -> hole.id == source.id);
         var hole = physical.length == 1 ? physical[0] : source;
-        if (hole.extent != Through || hole.thread == null) continue;
+        var thread = hole.thread;
+        if (hole.extent != Through || thread == null) continue;
         var frame = F.compose(row.pose, hole.frame);
         var exit = F.compose(frame, F.translation(0, 0, hole.depth));
-        var thread:materia.casting.InsertHole.InsertThread = (cast hole.thread:materia.casting.InsertHole.InsertThread);
         if (materia.casting.CastingHoleExits.intersectsMaterial(body.castingEnvelope(),
           cavities,
           body.castingFeatures(),

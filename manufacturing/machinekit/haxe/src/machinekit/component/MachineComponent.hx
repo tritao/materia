@@ -608,6 +608,9 @@ class MachineComponent {
 
   public function componentType():Null<ComponentType> return null;
 
+  /** Whether this is a `type` itself, not of a class extending it: a subclass has no use for its base's recipe or metadata. */
+  function isExactly<T:MachineComponent>(type:Class<T>):Bool return type.isExactInstance(this);
+
   function get_type():Null<ComponentType> return componentType();
 
   /** Snapshot of constructor inputs, with the current physical material. Existing components

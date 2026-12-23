@@ -255,9 +255,9 @@ part "Turned Bushing" #b001 {
     near(lug.result().volume(), (60 * 40 + Math.PI * (200 - 64)) * 12, "solved reach and pin radius");
     final cm = DocumentHxd.parse(source.replace("#aa03 {", '#aa03 { length_unit = "cm"')).unwrap();
     defer cm.close();
-    final feature = cm.featureByBlockId("a1");
-    check(feature is ConstrainedSketchFeature, "constrained block exposes an editable feature");
-    final sketch = (cast feature:ConstrainedSketchFeature).sketch();
+    final feature = cm.featureByBlockId("a1") as? ConstrainedSketchFeature
+      ?? throw "constrained block exposes an editable feature";
+    final sketch = feature.sketch();
     near(sketch.constraints().filter(c -> c.id == "41")[0].value, 6, "draft reach in model coordinates");
     near(cm.result().bounds().get_min().get_x(), -6, "centimetre model reach");
     near(cm.result().volume(), lug.result().volume() / 1000, "millimetre and centimetre volumes agree");

@@ -22,12 +22,12 @@ class PathPieceMetadata {
     for (index in 0...path.primitives.length) {
       var primitive = path.primitives[index];
       var rate = 0.0;
-      if ((primitive is PoseArc)) rate = 1 / (cast primitive:PoseArc).radius;
+      if ((primitive is PoseArc)) rate = 1 / primitive.radius;
       else if ((primitive is PoseGeometry)) {
-        var geometry = (cast primitive:PoseGeometry).geometry;
+        var geometry = primitive.geometry;
         switch geometry.kind() {
           case Arc:
-            rate = 1 / (cast geometry:ArcSegment).radius;
+            rate = 1 / cast(geometry, ArcSegment).radius;
           case Circular:
             var circular = cast(geometry, CircularSegment);
             rate = Math.abs(circular.sweepAngle) / circular.length();
