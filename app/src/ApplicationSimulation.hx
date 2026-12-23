@@ -1,6 +1,7 @@
 package app;
 
 import RobotKitRuntime;
+import app.workbench.BuiltinWorkbenches;
 import materia.assembly.AssemblyFrames;
 import motionkit.event.EventValue;
 import nativekit.sim.MotionType;
@@ -31,7 +32,6 @@ import processkit.session.SessionController;
 import processkit.session.SessionMember;
 import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
-import processkit.session.SessionProvider;
 import processkit.session.SimulatedTools;
 import processkit.session.SimulatedToolsSessionProvider;
 import processkit.session.SimulationAssemblyParts;
@@ -136,8 +136,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   var mobile:Null<robotkit.autonomy.mobile.MobileBase> = null;
   /** The editor scene the live session was built from, whose worker objects it hides while it is live. */
   var visualsScene:Null<EditorScene> = null;
-  /** What builds the members of every session; the active workbenches' providers follow these. */
-  final standardProviders:Array<SessionProvider>;
   /** The members the providers built for the live session, in feed order. */
   var entries:Array<SessionEntry> = [];
   /** Everything that follows the session's lifecycle, in the order it is fed. */
@@ -171,7 +169,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
 
   public function new(world:RobotWorld, ?backend:Int = DETERMINISTIC) {
     this.world = world;
-    this.standardProviders = AppSessionProviders.standard();
     this.backend = DETERMINISTIC;
     setBackend(backend);
   }
@@ -278,8 +275,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         position:Array<Float>,
         rotation:Array<Float>
       }>):Bool {
-    final contributed = session?.workbenches()?.collectSessionProviders() ?? [];
-    final providers = standardProviders.concat(contributed);
+    final workbenches = session?.workbenches() ?? BuiltinWorkbenches.standard();
+    final providers = workbenches.collectSessionProviders();
     var candidateSpace:Null<SimulationSpace> = null;
     var environmentTopologyOpen = false;
     var candidate:Null<Simulation> = null;

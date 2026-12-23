@@ -224,7 +224,8 @@ class WorkbenchRegistryTests {
     check(rows.length == 1 && rows[0].id == "stub.wall", "Stub properties");
     bench.setActive(true);
     check(stub.enabled && bench.active(), "Stub toggle");
-    check(registry.collectSessionProviders()[0] == stub.provider, "Stub session provider");
+    final providers = registry.collectSessionProviders();
+    check(providers[providers.length - 1] == stub.provider, "Stub session provider");
     check(bench.descriptor().commandIds.join(",") == "stub.run", "Stub commands");
     check(state.refreshView() && stub.projections == 1, "The scene projection skipped the workbench");
     check(registry.unregister("stub") && state.refreshView() && stub.projections == 1,
@@ -243,9 +244,43 @@ class WorkbenchRegistryTests {
 
   static function builtins():Void {
     final registry = BuiltinWorkbenches.standard();
-    check(ids(registry.all()) == "cad,sketch,assembly,simulation", "Built-in workbenches");
-    for (domain in [Cad, Sketch, Assembly, Simulation])
-      check(registry.forDomain(domain).length == 1, 'No single built-in workbench for $domain');
+    check(ids(registry.all()) == "cad,sketch,assembly,cnc,simulation"
+      && ids(BuiltinWorkbenches.standard().all()) == ids(registry.all()), "Built-in workbenches");
+    check(refused(() -> BuiltinWorkbenches.registerDefaults(registry)) && registry.all().length == 5,
+      "A built-in workbench was registered twice");
+    for (domain => expected in [
+      Cad => "cad,cnc,simulation",
+      Sketch => "sketch",
+      Assembly => "assembly,cnc,simulation",
+      Machining => "cnc",
+      Simulation => "simulation",
+      Architecture => ""
+    ]) check(ids(registry.forDomain(domain)) == expected, 'Built-in workbenches for $domain');
+    final named = new Map<String, String>();
+    for (about in registry.descriptors()) for (id in about.commandIds) {
+      check(!named.exists(id), 'Command $id is in the workbenches ${named.get(id)} and ${about.id}');
+      named.set(id, about.id);
+    }
+
+    final kinds = [for (kind in registry.collectObjectKindProviders()) kind];
+    check([for (kind in kinds) kind.id()].join(",")
+      == "cad-part,cad-plate,cad-bracket,cad-step,cad-preview,cad-extrusion-library,stock-simulation,human-worker",
+      'Built-in object kinds: ${[for (kind in kinds) kind.id()]}');
+    for (kind in kinds) check(ObjectKindRegistry.find(kind.id()) == kind, 'A second ${kind.id()} kind');
+    // Every kind the user can add belongs to a workbench but the plain rectangle, and so does its command.
+    for (kind in ObjectKindRegistry.all()) if (kind.addCommand() != "" && kind.id() != "rectangle")
+      check(kinds.contains(kind) && named.exists(kind.addCommand()), 'No workbench has the kind ${kind.id()}');
+
+    final providers = registry.collectSessionProviders();
+    check([for (provider in providers) provider.id()].join(",")
+      == "sheet-stocks,cnc,press-brake,print,wire-cutting,machine-program,machine-digital-program,"
+      + "hobbing,enclosure-guard,robot-motions,tools,missions,laser-profiles,workforce",
+      'Built-in session providers: ${[for (provider in providers) provider.id()]}');
+    check(registry.collectSessionProviders()[0] == providers[0], "The providers are made anew at each start");
+    registry.byId("cnc")?.setActive(false);
+    check([for (provider in registry.collectSessionProviders()) provider.id()][0] == "robot-motions",
+      "An inactive CNC workbench still joins the simulation");
+    registry.byId("cnc")?.setActive(true);
     check([for (bench in BuiltinWorkbenches.architecture()) bench.id()].join(",") == "lgs",
       "Built-in building workbenches");
 
@@ -270,9 +305,9 @@ class WorkbenchRegistryTests {
     editor.documentChanged();
     check(editor.commands.get("lgs.toggle") == null && editor.commands.ids().length == standard,
       "LGS commands outlived the building");
-    final named = registry.byId("sketch")?.descriptor()?.commandIds ?? [];
-    for (id in editor.commands.ids()) if (id.startsWith("sketch."))
-      check(named.contains(id), 'The sketch workbench does not name $id');
+    final prefixes = ["sketch." => "sketch", "assembly." => "assembly", "printer." => "cnc", "sim." => "simulation"];
+    for (id in editor.commands.ids()) for (prefix => bench in prefixes) if (id.startsWith(prefix))
+      check(named.get(id) == bench, 'The $bench workbench does not name $id');
   }
 }
 
