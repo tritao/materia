@@ -13,6 +13,7 @@ import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.collections.TreeView;
@@ -59,6 +60,23 @@ import haxeon.ui.widgets.text.TextField;
   static function iconAction(app:ReferenceEditorApp, commandId:String, icon:IconName, explanation:String):View {
     return new Tooltip(app.sceneAction(commandId, "", icon, [app.EditorStyles.ToolbarButton]),
       new Text(explanation + app.shortcutHint(commandId)), placement: TooltipPlacement.Below);
+  }
+
+  /** `button`, which says why on hover while `reason` keeps it off. */
+  static function explained(button:Button, reason:Null<String>):View
+    return reason == null ? button : new Tooltip(button, new Text(reason), placement: TooltipPlacement.Below);
+
+  /** A text field where Enter runs `apply`, which keeps a refused text open with its reason, and Escape `cancel`. */
+  static function submitField(text:String, label:String, editable:Bool, changed:String->Void, apply:Void->Void,
+      cancel:Void->Void):View {
+    var fieldStyle = new LayoutStyle();
+    fieldStyle.width = LayoutAxis.stretch();
+    return new RootModifier().on(UiEventKind.KeyDown, event -> {
+      if (event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancel();
+    }).modify(new TextField(text, changed, style: fieldStyle, label:, enabled: editable, onSubmit: _ -> apply()));
   }
 
   /**
@@ -196,20 +214,16 @@ import haxeon.ui.widgets.text.TextField;
           project.cancelFeature();
           app.invalidateView();
         }
-        // Enter applies what is typed, which a refused preview keeps open with its reason. Escape cancels the draft.
-        function field(text:String, label:String, editable:Bool, changed:String->Void):View {
-          return new RootModifier().on(UiEventKind.KeyDown, event -> {
-            if (event.key != UiKey.Escape || !event.modifiers.isEmpty()) return;
-            event.preventDefault();
-            event.stopPropagation();
-            cancel();
-          }).modify(new TextField(text, changed, label:, enabled: editable, onSubmit: _ -> apply()));
-        }
+        function field(text:String, label:String, editable:Bool, changed:String->Void):View
+          return submitField(text, label, editable, changed, apply, cancel);
         final change = state.replacement;
         if (change != null) {
           if (change.picking) {
             final edge = change.repair.edge;
-            rows.push(new Keyed("repair-help", new Text(edge ? "Pick a replacement edge" : "Pick a flat face")));
+            final lost = change.repair.target;
+            final owner = project.timeline.find(step -> step.id == lost.owner);
+            rows.push(new Keyed("repair-help", new Text((edge ? "Pick an edge for " : "Pick a flat face for ")
+              + (owner?.label ?? lost.owner) + " • " + lost.label)));
             rows.push(new Keyed("repair-preview", new Button("Preview replacement", null, () -> {
               project.previewReplacement();
               app.invalidateView();
@@ -360,17 +374,39 @@ import haxeon.ui.widgets.text.TextField;
             project.beginFeature(index);
             app.invalidateView();
           }, enabled)));
-        rows.push(new Keyed("activation", new Button(step.active ? "Suppress" : "Restore", null,
-          () -> perform(part.toggleStep(step.id, revision)), enabled)));
-        rows.push(new Keyed("delete-feature", new Button("Delete", null,
-          () -> perform(part.deleteStep(step.id, revision)), enabled, leadingIcon: IconName.Trash,
-          accessibilityLabel: "Delete feature")));
+        if (part.renaming) {
+          function finish():Void {
+            project.finishRename();
+            app.invalidateView();
+          }
+          function cancel():Void {
+            project.cancelRename();
+            app.invalidateView();
+          }
+          rows.push(new Keyed("rename-field", new FocusedOnce(submitField(project.renameText, "Feature name", enabled,
+            text -> project.renameText = text, finish, cancel), project.takeRenameFocus)));
+          rows.push(new Keyed("rename-actions", new Row([
+            new Keyed("apply", new Button("Rename", null, finish, enabled, ButtonVariant.Primary)),
+            new Keyed("cancel", new Button("Cancel", null, cancel, accessibilityLabel: "Cancel rename"))
+          ], ReferenceEditorApp.actionRowStyle())));
+        } else rows.push(new Keyed("feature-actions",
+          new Row([new Keyed("activation", new Button(step.active ? "Suppress" : "Restore", null,
+          () -> perform(part.toggleStep(step.id, revision)), enabled)),
+          new Keyed("rename", new Button("Rename", null, () -> {
+            project.beginRename();
+            app.invalidateView();
+          }, enabled, accessibilityLabel: "Rename feature")),
+            new Keyed("delete-feature", new Button("Delete", null,
+            () -> perform(part.deleteStep(step.id, revision)), enabled, leadingIcon: IconName.Trash,
+            accessibilityLabel: "Delete feature"))], ReferenceEditorApp.actionRowStyle())));
+        final earlier = part.moveBlock(step.id, -1);
+        final later = part.moveBlock(step.id, 1);
         rows.push(new Keyed("order", new Row([
-          new Keyed("earlier",
-            new Button("Earlier", null, () -> perform(part.moveStep(step.id, -1, revision)), enabled && index > 0)),
-          new Keyed("later", new Button("Later", null, () -> perform(part.moveStep(step.id, 1, revision)),
-            enabled && index + 1 < part.timeline.length))
-        ])));
+          new Keyed("earlier", explained(new Button("Earlier", null,
+            () -> perform(part.moveStep(step.id, -1, revision)), enabled && earlier == null), earlier)),
+          new Keyed("later", explained(new Button("Later", null,
+            () -> perform(part.moveStep(step.id, 1, revision)), enabled && later == null), later))
+        ], ReferenceEditorApp.actionRowStyle())));
       }
       if (part.rolledBack) {
         rows.push(new Keyed("history", new Text("History preview • read only")));
@@ -400,25 +436,32 @@ import haxeon.ui.widgets.text.TextField;
           ? "Enter to apply · Esc to cancel" : app.scene.sketchEditingDimension() != null
           ? "Enter to preview · Esc to stop typing" : "Apply to update the solid")));
       }
-      if (part.canPad) {
-        final project:app.HxdPartProject = part;
-        final doc = project.current.partDocument;
-        final label = "Depth (" + (doc == null ? "mm" : doc.part.length_unit) + ")";
-        rows.push(new Keyed("depth-label", new Text(label)));
-        rows.push(new Keyed("depth",
-          new TextField(project.extrusionDepth, text -> project.extrusionDepth = text, label:)));
-        function extrude(operation:String):Void {
-          _ = project.extrudeSketch(operation, project.extrusionDepth);
-          app.invalidateView();
-        }
-        rows.push(new Keyed("extrude-actions", new Row([
-          new Keyed("pad", new Button("Pad", null, () -> extrude("pad"), enabled, ButtonVariant.Primary)),
-          new Keyed("pocket", new Button("Pocket", null, () -> extrude("pocket"),
-            enabled && selectedSketch?.onOutput == true))
-        ], ReferenceEditorApp.actionRowStyle())));
-      }
       if (!part.editingFeature && !part.rolledBack) {
         final project:app.HxdPartProject = part;
+        function extrusion(operation:String, label:String):Keyed {
+          final blocked = project.extrusionBlock(operation);
+          return new Keyed(operation, explained(new Button(label, null, () -> {
+            project.beginExtrusion(operation);
+            app.invalidateView();
+          }, enabled && blocked == null, operation == "pad" ? ButtonVariant.Primary : ButtonVariant.Secondary),
+            blocked));
+        }
+        rows.push(new Keyed("extrude-actions", new Row([extrusion("pad", "Pad"), extrusion("pocket", "Pocket")],
+          ReferenceEditorApp.actionRowStyle())));
+        final ready = app.scene.canCreateFaceSketch();
+        function faceTools():Void {
+          rows.push(new Keyed("face-tools",
+            new Row([new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
+              app.scene.createFaceSketch();
+              app.invalidateView();
+            }, enabled && ready)),
+              new Keyed("hole", new Button("Hole", null, () -> {
+            project.beginHole();
+            app.invalidateView();
+          }, enabled && ready && app.scene.pickedFace?.pointMm != null))], ReferenceEditorApp.actionRowStyle())));
+        }
+        // What a picked flat face is for comes before the tools that do not need one.
+        if (ready) faceTools();
         function actions(key:String, kinds:Array<String>):Void {
           final operations:Array<Keyed> = [];
           for (kind in kinds) if (project.canAddSolid(kind))
@@ -448,16 +491,11 @@ import haxeon.ui.widgets.text.TextField;
             app.invalidateView();
           }, enabled)));
         rows.push(new Keyed("path-planes", new Row(planes, ReferenceEditorApp.actionRowStyle())));
-        final ready = app.scene.canCreateFaceSketch();
-        rows.push(new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
-          app.scene.createFaceSketch();
-          app.invalidateView();
-        }, enabled && ready)));
-        rows.push(new Keyed("hole", new Button("Hole", null, () -> {
-          part.beginHole();
-          app.invalidateView();
-        }, enabled && ready && app.scene.pickedFace?.pointMm != null)));
-        if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face for more tools")));
+        if (!ready) {
+          faceTools();
+          rows.push(new Keyed("pick-face", new Text(app.scene.pickedFace == null
+            ? "Select a flat face for more tools" : "The picked face is not flat • select a flat one for more tools")));
+        }
       }
       final panel = [new Keyed("heading", app.sectionHeading("PART")), new Keyed("tree", tree)];
       // Outside the scrolled tools, so that a refused edit is never out of sight.
@@ -522,4 +560,21 @@ import haxeon.ui.widgets.text.TextField;
     return new Column(rows, treeStyle);
   }
 
+}
+
+/** A field that takes the keyboard on the first build for which `wanted` holds. */
+private class FocusedOnce implements View {
+  final field:View;
+  final wanted:Void->Bool;
+
+  public function new(field:View, wanted:Void->Bool) {
+    this.field = field;
+    this.wanted = wanted;
+  }
+
+  public function build(context:BuildContext):ViewRoot {
+    final root = field.build(context);
+    if (wanted()) context.requestFocusAfterLayout(root.id);
+    return root;
+  }
 }

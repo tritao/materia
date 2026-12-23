@@ -55,13 +55,21 @@ class UsabilitySuite {
     {name: "cadPartInspectAndEdit", run: suite -> suite.cadPartInspectAndEdit()},
     {name: "cadPartHistoryAndRecovery", run: suite -> suite.cadPartHistoryAndRecovery()},
     {name: "cadPartBrokenReference", run: suite -> suite.cadPartBrokenReference()},
-    {name: "cadNewPartAndDeleteFeature", run: suite -> suite.cadNewPartAndDeleteFeature()}
+    {name: "cadNewPartAndDeleteFeature", run: suite -> suite.cadNewPartAndDeleteFeature()},
+    {name: "cadSketchAndFeatureKeyboard", run: suite -> suite.cadSketchAndFeatureKeyboard()}
   ];
 
   /** The accessible name of the open command palette. */
   static inline var PALETTE = "Command palette";
   /** The accessible name of the Delete button in PART TOOLS, which tells it from the scene's Delete. */
   static inline var DELETE_FEATURE = "Delete feature";
+  /** The sketch tools over the 3D view, in order. */
+  static final SKETCH_TOOLS = ["Select", "Line", "Rectangle", "Circle", "Arc", "Trim", "Dimension"];
+  /**
+   * The buttons that are on screen twice by design while the Sketch panel is in front: it repeats the tools over the
+   * 3D view, and has an Undo and Redo named like the toolbar's.
+   */
+  static final SKETCH_PANEL_REPEATS = [for (name in SKETCH_TOOLS.concat(["Undo", "Redo"])) 'button "$name"'];
   /** Where the example parts are, from the repository root. */
   static inline var PARTS = "core/cadkit/examples/";
   /** The window sizes the part screens are audited at. */
@@ -719,6 +727,99 @@ class UsabilitySuite {
     }
   }
 
+  /** Looks through a part's sketch and leaves it, then leaves and applies a feature's form from the keyboard. */
+  function cadSketchAndFeatureKeyboard():Void {
+    var editor = launchPart(PARTS + "lug.part.hxd");
+    var original = editor.partSource();
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      lookThroughSketch(editor, original, at);
+      editFeatureByKeyboard(editor, original, at);
+    }
+  }
+
+  /** The sketch says what it offers and where it stands, a gesture ends with Escape, and Cancel changes nothing. */
+  function lookThroughSketch(editor:UiDriver, original:String, at:String):Void {
+    editor.openSketch();
+    checkSketchTools(editor, at);
+    check(editor.activeSketchTool() == "select", "a sketch opens with the Select tool" + at);
+    // Nothing is left to move, but the ends of the round side are fixed as well as held to one radius.
+    check(editor.sketchStatus() == "Redundant constraints",
+      "the sketch says how far it is defined" + at + ", got " + editor.sketchStatus());
+    for (name in ["Look at", "Slice"]) check(isEnabledAfterReveal(editor, name), '"$name" is usable' + at);
+
+    var reach = [for (row in editor.sketchConstraints()) if (row.startsWith("Reach · distance")) row];
+    check(reach.length == 1 && reach[0].indexOf("60") >= 0,
+      "the constraint list names Reach and its length" + at + ", got " + editor.sketchConstraints().join(" | "));
+    editor.clickNode(editor.reveal(reach[0], AccessibilityRole.Button));
+    check(editor.isOn(reach[0], AccessibilityRole.Button), "clicking Reach in the list selects it" + at);
+    editor.reveal("distance Reach", AccessibilityRole.TextField);
+    check(editor.fieldValue("distance Reach") == "60", "the selected dimension can be typed over" + at);
+    step("sketch panel" + at, SKETCH_PANEL_REPEATS);
+
+    // With the Inspector in front, each tool is in sight once.
+    editor.click("Inspector", AccessibilityRole.Tab);
+    checkSketchTools(editor, at);
+    checkUsable(editor, SKETCH_TOOLS.concat(["Apply", "Cancel"]), at);
+    step("sketch" + at);
+
+    editor.clickNode(editor.sketchTool("Rectangle"));
+    editor.clickSketch(25.0, -25.0);
+    check(editor.activeSketchTool() == "rectangle", "the 3D view names the chosen tool" + at);
+    check(editor.sketchHints().indexOf("click the opposite corner") >= 0,
+      "the tool asks for its next click" + at + ", got " + editor.sketchHints().join(" | "));
+    step("rectangle started" + at);
+    editor.pressKey(UiKey.Escape);
+    check(editor.sketching() && editor.sketchHints().indexOf("click the opposite corner") < 0,
+      "Escape drops the started rectangle and keeps the sketch" + at);
+    editor.pressKey(UiKey.Escape);
+    check(editor.sketching() && editor.activeSketchTool() == "select", "a second Escape drops the tool" + at);
+
+    editor.click("Cancel", AccessibilityRole.Button);
+    check(!editor.sketching(), "Cancel leaves the sketch" + at);
+    checkUnchanged(editor, original, "Cancel", at);
+    step("sketch cancelled" + at);
+  }
+
+  /** The strip offers the everyday tools and nothing else, each of them ready. */
+  static function checkSketchTools(editor:UiDriver, at:String):Void {
+    var tools = editor.sketchTools();
+    check(tools.join("|") == SKETCH_TOOLS.join("|"), "the 3D view offers the everyday tools" + at + ", got "
+      + tools.join(" | "));
+    for (name in SKETCH_TOOLS) check(UiDriver.isEnabled(editor.sketchTool(name)), '"$name" is usable' + at);
+  }
+
+  /** Escape leaves the form without a trace of what was typed; Enter applies it as one undo step. */
+  function editFeatureByKeyboard(editor:UiDriver, original:String, at:String):Void {
+    var depth = "Depth (mm)";
+    editor.openFeatureForm("Body");
+    check(editor.fieldValue(depth) == "12 mm", "the form shows the authored depth" + at + ", got "
+      + editor.fieldValue(depth));
+    step("feature form" + at);
+    editor.replaceText(depth, "20 mm");
+    editor.pressKey(UiKey.Escape);
+    check(!editor.editsFeature("Body"), "Escape closes the form" + at);
+    checkUnchanged(editor, original, "Escape", at);
+
+    editor.openFeatureForm("Body");
+    check(editor.fieldValue(depth) == "12 mm", "the form does not keep what Escape dropped" + at);
+    editor.replaceText(depth, "15 mm");
+    editor.pressKey(UiKey.Enter);
+    check(!editor.editsFeature("Body"), "Enter closes the form" + at);
+    check(editor.partSource() == original.replace("amount = 12mm", "amount = 15mm"),
+      "Enter changes only the depth in the source" + at);
+    check(editor.showsUnsaved(), "the applied depth is an edit" + at);
+    step("feature applied" + at);
+    editor.click("Undo", AccessibilityRole.Button);
+    checkUnchanged(editor, original, "one Undo", at);
+  }
+
+  /** The part is as it was opened, with nothing to undo. */
+  static function checkUnchanged(editor:UiDriver, original:String, action:String, at:String):Void {
+    check(editor.partSource() == original && !editor.showsUnsaved()
+      && !editor.enabled("Undo", AccessibilityRole.Button), action + " leaves the part as it was" + at);
+  }
+
   // Checks of the audit itself
 
   /** Each rule reports the mistake it is for, and a correct screen reports nothing. */
@@ -917,12 +1018,16 @@ class UsabilitySuite {
   /** Notes something that gets in a user's way without stopping the journey. */
   function observe(good:Bool, problem:String):Void if (!good) observations.push(journey + ": " + problem);
 
-  /** Audits the frame the journey has reached. */
-  function step(name:String):Void {
+  /**
+   * Audits the frame the journey has reached. `repeats` are the controls, as `UiDriver.describe` names them, that may
+   * share their name with another in this frame; every other rule still holds for them.
+   */
+  function step(name:String, ?repeats:Array<String>):Void {
     var editor = open;
     if (editor == null) return;
     audits++;
     for (finding in UiAudit.inspect(editor.tree(), editor.frame, fonts).findings) {
+      if (repeats != null && finding.rule == DuplicateLabel && repeats.indexOf(finding.subject) >= 0) continue;
       var key = finding.key();
       var seen = findings.get(key);
       if (seen == null) {

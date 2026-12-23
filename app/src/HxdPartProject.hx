@@ -61,6 +61,7 @@ class HxdPartProject implements std.Observable {
     final id = faces.owners.get(index);
     final step = id == null ? null : timeline.find(item -> id == item.id);
     if (step == focusedStep) return false;
+    renameStep = null;
     focusedStep = step;
     return true;
   }
@@ -70,6 +71,7 @@ class HxdPartProject implements std.Observable {
     final step = index < 0 ? null : timeline[index];
     if (!rolledBack && step != null && step.active && step.kind == "constrained"
       && !activateSketch(step.id)) return false;
+    renameStep = null;
     focusedStep = step;
     scene.partFocusChanged();
     return true;
@@ -99,6 +101,7 @@ class HxdPartProject implements std.Observable {
       return false;
     }
     shownIndex = index;
+    renameStep = null;
     focusedStep = end ? null : timeline[index];
     scene.partFocusChanged();
     report("");
@@ -120,7 +123,8 @@ class HxdPartProject implements std.Observable {
   var binding:Null<HxdSketchDraft>;
   public var editingSketch(get, never):Bool;
   function get_editingSketch():Bool return binding != null;
-  @:unobservable public var extrusionDepth:String = "5 mm";
+  /** The depth a new pad or pocket starts with. */
+  static inline var EXTRUSION_DEPTH:String = "5 mm";
   var feedback:String = "";
   var feedbackRevision:Int = -1;
   public var sketchMessage(get, never):String;
@@ -416,6 +420,7 @@ class HxdPartProject implements std.Observable {
 
   /** A draft reports its own failures. Set the committed part's aside until the draft ends. */
   function holdFailure():Void {
+    renameStep = null;
     if (heldFailure == null) heldFailure = currentFailure();
     clearFailure();
   }
@@ -473,17 +478,30 @@ class HxdPartProject implements std.Observable {
     scene.replacePartGeometry(preview.item, preview.meshes);
   }
 
-  public function canEditFeature(step:HxdTimelineStep):Bool {
-    return !editingFeature && !rolledBack && step.active && (PartSolidDraft.title(step.kind) != "" || switch step.kind {
-      case "constrained", "extrude", "pad", "pocket", "fillet", "chamfer", "hole": true;
-      default: false;
-    });
+  public function canEditFeature(step:HxdTimelineStep):Bool
+    return !editingFeature && editingBlock(step) == null;
+
+  /** Why the step has no draft to open now, or null when it has one. */
+  function editingBlock(step:HxdTimelineStep):Null<String> {
+    if (rolledBack) return "Return to the end of history to edit " + step.label;
+    if (!step.active) return "Restore " + step.label + " to edit it";
+    if (PartSolidDraft.title(step.kind) != "") return null;
+    return switch step.kind {
+      case "constrained", "extrude", "pad", "pocket", "fillet", "chamfer", "hole": null;
+      default: step.label + " has no edit form • change its dimensions in the Inspector";
+    };
   }
 
+  /** Opens a step's draft. A step that cannot be edited now says why. */
   public function beginFeature(index:Int):Bool {
-    if (editingFeature || rolledBack || index < 0 || index >= timeline.length || current.isDisposed) return false;
+    if (editingFeature || index < 0 || index >= timeline.length || current.isDisposed) return false;
     final step = timeline[index];
-    if (!canEditFeature(step) || !focusStep(index)) return false;
+    final blocked = editingBlock(step);
+    if (blocked != null) {
+      report(blocked);
+      return false;
+    }
+    if (!focusStep(index)) return false;
     holdFailure();
     try {
       if (step.kind == "constrained") {
@@ -828,14 +846,71 @@ class HxdPartProject implements std.Observable {
     return doc != null && doc.document.outputFeatureOrNull()?.currentShape()?.hasSolidBoundary() == true;
   }
 
-  /** A profile on the current solid can be padded or pocketed. Without a solid, a pad makes the first one. */
-  public var canPad(get, never):Bool;
-  function get_canPad():Bool {
-    final view = selectedSketch;
-    return view != null && !rolledBack && !editingFeature && !view.openPath && (view.onOutput || !hasSolid);
+  @:unobservable var checkedFace:Int = -1;
+  @:unobservable var checkedRevision:Int = -1;
+  @:unobservable var checkedFlat:Bool = false;
+  /** Whether the picked face of the finished solid can carry a sketch, hole, shell or draft: only a flat one can. */
+  public var flatFacePicked(get, never):Bool;
+  function get_flatFacePicked():Bool {
+    final index = scene.pickedFace?.index ?? -1;
+    final doc = current.partDocument;
+    if (index < 0 || doc == null || editingFeature || rolledBack || !hasSolid) return false;
+    if (checkedFace != index || checkedRevision != revision) {
+      final shape = doc.result();
+      checkedFlat = false;
+      if (index < shape.subshapeCount(CadKit.ShapeKind.Face)) {
+        final face = shape.subshape(CadKit.ShapeKind.Face, index);
+        defer face.close();
+        checkedFlat = face.surfaceKind() == CadKit.SurfaceKind.Plane;
+      }
+      checkedFace = index;
+      checkedRevision = revision;
+    }
+    return checkedFlat;
   }
 
-  /** A pad or pocket consumes a saved profile on the current solid. Keep explicit output selection in sync. */
+  /**
+   * Why the active sketch cannot be padded or pocketed now, or null when it can. A pad or pocket needs a profile on
+   * the current solid. Without a solid, a pad makes the first one.
+   */
+  public function extrusionBlock(operation:String):Null<String> {
+    if (rolledBack) return "Return to the end of history to edit";
+    if (editingFeature) return "Finish the current edit before extruding";
+    final view = selectedSketch;
+    if (view == null) return "Draw a closed sketch first";
+    if (view.openPath) return "The active sketch is an open path • choose a closed one";
+    if (view.onOutput) return null;
+    if (hasSolid) return "Choose a sketch on the current solid, or pick a flat face and use Sketch on face";
+    return operation == "pocket" ? "A pocket needs a solid to cut" : null;
+  }
+
+  /** Opens a pad or pocket of the active sketch as a draft with a preview. */
+  public function beginExtrusion(operation:String):Bool {
+    final blocked = extrusionBlock(operation);
+    final view = selectedSketch;
+    final doc = current.partDocument;
+    if (blocked != null || view == null || doc == null || view.revision != revision) {
+      report(blocked ?? "Choose a sketch on the current solid");
+      return false;
+    }
+    try {
+      final original:cadkit.parametric.DocumentHxd = doc;
+      final feature = newExtrusion(original, view, operation);
+      final draft = new PartLengthDraft(current, feature.id, operation,
+        amount -> appendOutput(original, feature.id, feature.block(amount)));
+      draft.setInput(EXTRUSION_DEPTH, false);
+      focusStep(-1);
+      holdFailure();
+      featureDraft = new PartFeatureDraft(draft);
+      previewFeature();
+      return true;
+    } catch (problem:Exception) {
+      report(problem.message);
+      return false;
+    }
+  }
+
+  /** Adds a pad or pocket of the active sketch at once, without a draft. */
   public function extrudeSketch(operation:String, text:String):Result<Bool, String> {
     final result = addExtrusion(operation, text);
     switch result {
@@ -846,33 +921,42 @@ class HxdPartProject implements std.Observable {
   }
 
   function addExtrusion(operation:String, text:String):Result<Bool, String> {
-    if (rolledBack) return Err("Return to the end of history to edit");
-    if (editingFeature) return Err("Finish the current edit before extruding");
+    if (operation != "pad" && operation != "pocket") return Err("Unknown extrusion operation");
+    final blocked = extrusionBlock(operation);
+    if (blocked != null) return Err(blocked);
     final view = selectedSketch;
     final doc = current.partDocument;
-    if (doc == null || view == null || !canPad || view.revision != revision)
-      return Err("Choose a sketch on the current solid");
-    if (operation == "pocket" && !view.onOutput) return Err("A pocket needs a solid to cut");
-    final label = switch operation {
-      case "pad": "Pad";
-      case "pocket": "Pocket";
-      default: return Err("Unknown extrusion operation");
-    };
+    if (doc == null || view == null || view.revision != revision) return Err("Choose a sketch on the current solid");
     final depth = cadkit.sketch.edit.DimensionInput.parse(text, cadkit.parametric.ParameterKind.Length,
       doc.part.length_unit);
     if (!depth.ok || depth.name != null || !Math.isFinite(depth.canonical) || depth.canonical <= 0)
       return Err("Enter a positive extrusion depth");
+    final feature = newExtrusion(doc, view, operation);
+    final source = try appendOutput(doc, feature.id, feature.block(depth.canonical));
+    return publish((operation == "pad" ? "Pad" : "Pocket") + " sketch", source);
+  }
+
+  /** The ID of a new pad or pocket of `view`, and its HXD block for a depth in millimetres. */
+  function newExtrusion(doc:cadkit.parametric.DocumentHxd, view:PartSketch,
+      operation:String):{
+        id:String,
+        block:Float->String
+      } {
+    final label = operation == "pad" ? "Pad" : "Pocket";
     final nodes = current.sceneTree();
     var number = 1;
     while (doc.blockById("b" + number) != null || nodes.find(n -> n.label == label + " " + number) != null) number++;
     final id = "b" + number;
+    final name = label + " " + number;
     // A profile on a face extrudes along that face. A first solid states its plane's normal, without negative zeros.
     final normal = view.sketch.plane.normal;
     final mode = view.onOutput ? 'operation = "$operation"'
       : 'direction = [${normal.x + 0.0}, ${normal.y + 0.0}, ${normal.z + 0.0}]';
-    final block = 'extrude "$label $number" #$id { source = "${view.id}" $mode amount = ${depth.canonical}mm }';
-    final source = try appendOutput(doc, id, block);
-    return publish(label + " sketch", source);
+    final profile = view.id;
+    return {
+      id: id,
+      block: amount -> 'extrude "$name" #$id { source = "$profile" $mode amount = ${amount}mm }'
+    };
   }
 
   static function appendOutput(doc:cadkit.parametric.DocumentHxd, id:String, block:String):Result<String, String> {
@@ -931,7 +1015,7 @@ class HxdPartProject implements std.Observable {
   public function canAddSolid(kind:String):Bool {
     final doc = current.partDocument;
     if (doc == null || editingFeature || rolledBack || PartSolidDraft.title(kind) == "") return false;
-    if (PartSolidDraft.needsFace(kind)) return scene.selectedId == objectId && scene.pickedFace != null;
+    if (PartSolidDraft.needsFace(kind)) return scene.selectedId == objectId && flatFacePicked;
     if (kind == "sweep" && !hasSweepEdge() && PartSolidDraft.inputs(doc, timeline, "guide").length < 2) return false;
     final pair = kind == "boolean" || kind == "loft";
     return PartSolidDraft.inputs(doc, timeline, kind).length >= (pair ? 2 : 1);
@@ -1061,6 +1145,75 @@ class HxdPartProject implements std.Observable {
     return publish("Delete " + step.label, source, null, id);
   }
 
+  /** The feature whose name is being typed. It lasts only while that feature stays selected. */
+  var renameStep:Null<HxdTimelineStep>;
+  @:unobservable public var renameText:String = "";
+  @:unobservable var renameFocus:Bool = false;
+  public var renaming(get, never):Bool;
+  function get_renaming():Bool
+    return renameStep != null && renameStep == focusedStep && !editingFeature && !rolledBack;
+
+  /** Starts typing a new name for the selected feature. */
+  public function beginRename():Void {
+    final step = focusedStep;
+    if (step == null || editingFeature || rolledBack) return;
+    if (failedStep == null) report("");
+    renameText = step.label;
+    renameFocus = true;
+    renameStep = step;
+  }
+
+  /** True once after `beginRename`, for the name field to take the keyboard. */
+  public function takeRenameFocus():Bool {
+    final wanted = renameFocus;
+    renameFocus = false;
+    return wanted;
+  }
+
+  public function cancelRename():Void {
+    renameStep = null;
+    if (failedStep == null) report("");
+  }
+
+  /** Applies the typed name. A refused one stays open with its reason. */
+  public function finishRename():Void {
+    final step = renameStep;
+    if (step == null || !renaming) return;
+    switch renameFeature(step.id, renameText, revision) {
+      case Ok(_): cancelRename();
+      case Err(reason): report(reason);
+    }
+  }
+
+  /** Renames a feature as one undoable edit. */
+  public function renameFeature(id:String, name:String, expected:Int):Result<Bool, String> {
+    final doc = current.partDocument;
+    if (doc == null || revision != expected || editingFeature
+      || rolledBack) return Err("Part history is read only or stale");
+    final step = timeline.find(item -> item.id == id);
+    if (step == null) return Err("Unknown feature");
+    final source = try doc.renameSource(id, name);
+    // The order is unchanged. Giving it keeps a renamed sketch active.
+    return publish("Rename " + step.label, source, null, id, timeline.map(item -> item.id));
+  }
+
+  @:unobservable var blocksFor:String = "";
+  @:unobservable var moveBlocks:Array<Null<String>> = [];
+  /** Why the step cannot move one place earlier (-1) or later (1), or null when it can. */
+  public function moveBlock(id:String, direction:Int):Null<String> {
+    final doc = current.partDocument;
+    if (doc == null || editingFeature || rolledBack) return "Part history is read only";
+    final key = revision + ":" + id;
+    if (blocksFor != key) {
+      moveBlocks = doc.moveTargets(id);
+      blocksFor = key;
+    }
+    final to = timeline.map(step -> step.id).indexOf(id) + direction;
+    if (to < 0) return "This is the first step";
+    if (to >= timeline.length) return "This is the last step";
+    return moveBlocks[to];
+  }
+
   public function moveStep(id:String, direction:Int, expected:Int):Result<Bool, String> {
     if (direction != -1 && direction != 1) return Err("Choose an adjacent step");
     return moveStepTo(id, timeline.map(step -> step.id).indexOf(id) + direction, expected);
@@ -1134,6 +1287,7 @@ class HxdPartProject implements std.Observable {
       scene.replacePartGeometry(preview.item, preview.meshes);
       faces = nextFaces;
       historyStep = null;
+      renameStep = null;
       releaseDraft();
       heldFailure = null;
       clearFailure();

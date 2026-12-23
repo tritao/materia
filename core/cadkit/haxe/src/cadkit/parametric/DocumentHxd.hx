@@ -225,6 +225,98 @@ class DocumentHxd implements std.Disposable {
     return staged.setField(key, "output", Json.print(Text(base.blockId ?? base.label)));
   }
 
+  /** The features a text reference may mean, by the compiler's precedence: ID, then exact name, then name as a path. */
+  function featuresNamed(text:String):Array<FeatureEntry> {
+    final byId = entriesByBlockId.get(text);
+    if (byId != null) return [byId];
+    final exact = [for (entry in entriesByPath) if (entry.label == text || entry.path == text) entry];
+    if (exact.length > 0) return exact;
+    return [for (entry in entriesByPath) if (HxdPath.slug(entry.label) == HxdPath.slug(text)) entry];
+  }
+
+  /**
+   * Stage a new name for a feature. Formulas that read it follow the name. Fields that gave the old name as text take
+   * the feature's ID instead, which no later rename changes.
+   */
+  public function renameSource(id:String, label:String):Result<String, String> {
+    final entry = entriesByBlockId.get(id);
+    final block = blockById(id);
+    if (entry == null || block == null) return Err("Assign a persistent feature ID first");
+    final name = label.trim();
+    if (name == "") return Err("Enter a name for the feature");
+    if (block.labels.length == 0) return Err("Name this feature in HXD first");
+    if (name == entry.label) return Ok(source);
+    final slug = HxdPath.slug(name);
+    for (other in entriesByPath) {
+      if (other.path == entry.path) continue;
+      if (other.label.toLowerCase() == name.toLowerCase()) return Err("Another feature is named " + other.label);
+      if (other.blockId == name || other.blockId == slug) return Err(name + " is the ID of " + other.label);
+      // A name without Latin letters or digits has the path "_", which says nothing about how alike two names are.
+      if (other.path == block.kind + "." + slug || (slug != "_" && HxdPath.slug(other.label) == slug))
+        return Err(name + " is too similar to " + other.label);
+    }
+    final edits:Array<{field:Field, value:Value}> = [];
+    final lists:Array<{owner:String, field:String, text:String}> = [];
+    final target:FeatureEntry = entry;
+    var unclear = false;
+    function refers(text:String):Bool {
+      final named = featuresNamed(text);
+      if (text == id || !named.contains(target)) return false;
+      if (named.length > 1) unclear = true;
+      return true;
+    }
+    function follow(owner:Block, names:Array<String>):Void {
+      for (key in names) {
+        final field = owner.field(key);
+        if (field == null) continue;
+        switch field.expression {
+          case Text(text): if (refers(text)) edits.push({field: field, value: Value.Text(id)});
+          case Items(items):
+            var changed = false;
+            final next:Array<String> = [];
+            for (item in items) switch item {
+              case Text(text):
+                final renamed = refers(text);
+                if (renamed) changed = true;
+                next.push(Json.print(Text(renamed ? id : text)));
+              default:
+            }
+            if (changed && next.length != items.length) unclear = true;
+            if (changed) lists.push({
+              owner: owner.id ?? hxd.blockPath(owner),
+              field: key,
+              text: "[" + next.join(", ") + "]"
+            });
+          default:
+        }
+      }
+    }
+    function visit(feature:Block):Void {
+      follow(feature, switch feature.kind {
+        case "boolean": ["first", "second"];
+        case "constrained": ["support"];
+        case "hole": ["target"];
+        case "loft": ["sections"];
+        case "sweep": ["profile", "path"];
+        default: ["source"];
+      });
+      for (child in feature.children) if (child.kind == "projectEdge") follow(child, ["source"]);
+    }
+    final root = hxd.document.roots[0];
+    follow(root, ["output"]);
+    for (child in root.children) {
+      if (child.kind == "body") {
+        follow(child, ["output"]);
+        for (feature in child.children) visit(feature);
+      } else visit(child);
+    }
+    if (unclear) return Err("Refer to " + entry.label + " by its ID in HXD before renaming it");
+    var staged = hxd;
+    if (edits.length > 0) staged = try staged.edit(edits);
+    for (list in lists) staged = try staged.setField(list.owner, list.field, list.text);
+    return Ok((try staged.renameBlock(id, name)).source);
+  }
+
   /** Follow the dragged feature's expression inputs or consumers once per gesture. */
   function relatedFields(block:Block, consumers:Bool):Map<Int, Bool> {
     final model = binding.model;

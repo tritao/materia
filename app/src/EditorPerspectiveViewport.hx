@@ -1727,12 +1727,13 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (part == null || !editingEnabled() || id != part.objectId) return;
     final step = part.focusedStep;
     final pick = scene.pickedFace;
-    if (step == null || pick == null || !part.canEditFeature(step)) return;
+    if (step == null || pick == null || part.editingFeature) return;
     final now = std.time.Clock.unixTime();
     if (prior != null && prior.step == step && before == step && prior.face == pick.index && face == pick.index
       && now - prior.time <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
       && Math.abs(x - prior.x) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS
       && Math.abs(y - prior.y) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS) {
+      // A step that cannot be edited now reports why.
       part.beginFeature(part.timeline.indexOf(step));
       host.requestFrame();
     } else lastPartClick = {step: step, face: pick.index, x: x, y: y, time: now};

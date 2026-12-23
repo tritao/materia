@@ -930,8 +930,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function clearSketchDraft():Bool return sketchController.clearDraft();
 
   public function canCreateFaceSketch():Bool {
-    if (part != null) return part?.rolledBack == false && part?.editingFeature == false && pickedFace != null
-      && part?.hasSolid == true;
+    if (part != null) return part?.rolledBack == false && part?.editingFeature == false
+      && part?.flatFacePicked == true;
     var face = selectedCadFace;
     if (activeSketchEdit != null || face == null || selectedCadFaceIndex < 0) return false;
     var item = object(selectedId);

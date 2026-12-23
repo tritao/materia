@@ -14,6 +14,13 @@ import haxeon.ui.core.UiKey;
     return part == null ? app.scene.hasActiveSketchEdit() : part.editingSketch;
   }
 
+  /** Why the document's undo and redo are off although it may have history: a feature draft is open. */
+  public static function historyBlock(app:ReferenceEditorApp):Null<String> {
+    final part = app.scene.part;
+    return part == null || part.featureDraft == null ? null
+      : "Apply or Cancel " + (part.draftLabel() ?? "the open feature") + " first";
+  }
+
   public static function install(app:ReferenceEditorApp):Void {
     app.commands.register(new Command("editor.undo", "Undo", () -> {
       if (sketching(app)) {
@@ -28,7 +35,7 @@ import haxeon.ui.core.UiKey;
       }
       app.runSceneEdit("Could not undo", () -> app.session.document.undo());
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override undone");
-    }, new Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && app.scene.part?.featureDraft == null
+    }, new Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
       && (sketching(app) ? app.scene.sketchEditor()?.canUndo() == true
       : app.session.document.canUndo || app.machineControlPanel.dragging())));
     app.commands.register(new Command("editor.redo", "Redo", () -> {
@@ -41,7 +48,7 @@ import haxeon.ui.core.UiKey;
       app.runSceneEdit("Could not redo", () -> app.session.document.redo());
       if (app.session.scriptOwnership != null) app.refreshScriptMaterialization("Override redone");
     }, new Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),
-      () -> !app.documents.blocked() && app.scene.part?.featureDraft == null && (sketching(app)
+      () -> !app.documents.blocked() && historyBlock(app) == null && (sketching(app)
       ? app.scene.sketchEditor()?.canRedo() == true : app.session.document.canRedo)));
     app.commands.register(new Command("editor.new",
       "New",

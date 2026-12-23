@@ -1,5 +1,6 @@
 package usability;
 
+import app.EditorPerspectiveViewport;
 import app.Main.ReferenceEditorApp;
 import haxeon.platform.app.PlatformClock;
 import haxeon.platform.event.EventPump;
@@ -20,13 +21,20 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 /**
  * Drives the editor the way a person at the desk does: it reads the submitted frame, finds a control by its visible
  * name, and sends pointer, wheel and keyboard input to the UI. It never runs a command or sets editor state itself, so
- * a journey written with it fails when a control is missing, disabled, hidden or covered.
+ * a journey written with it fails when a control is missing, disabled, hidden or covered. The one thing it reads from
+ * the editor to aim is the 3D view's camera, since a sketch is drawn there and has no controls of its own.
  */
-class UiDriver {
+@:access(app.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class UiDriver {
   static inline var FRAME_SECONDS = 1.0 / 60.0;
   /** Clicks are spaced this far apart, so two of them in a journey are never read as a double click. */
   static inline var CLICK_SPACING = 1.0;
   static inline var MAX_SETTLE_FRAMES = 60;
+  /** The accessible name of the 3D view. */
+  static inline var MODEL_VIEW = "Scene perspective GPU view";
+  /** How the text over the 3D view that names the active sketch tool starts. */
+  static inline var SKETCH_TOOL = "Sketch · ";
+  /** How the heading of the Sketch panel's constraints starts; their number follows. */
+  static inline var CONSTRAINT_LIST = "- CONSTRAINT LIST (";
   /** How the timeline names a feature: its number, label and kind. */
   static final STEP_NAME = std.regex.Regex.compile("^[0-9]+\\. .+ \\([A-Za-z]+\\)").unwrap();
 
@@ -261,6 +269,177 @@ class UiDriver {
     var part = app.scene.part;
     if (part == null) throw "The open document is not a part";
     return part.current.source;
+  }
+
+  /** Selects the timeline's feature `label`, unless it is selected already: another click would let go of it. */
+  public function selectStep(label:String):RenderNode {
+    var step = timelineStep(label);
+    return isOn(step, AccessibilityRole.Button) ? tree() : click(step, AccessibilityRole.Button);
+  }
+
+  /** Opens the form of the feature `label` from PART TOOLS. */
+  public function openFeatureForm(label:String):RenderNode {
+    selectStep(label);
+    clickNode(reveal("Edit feature", AccessibilityRole.Button));
+    if (!editsFeature(label)) throw 'Edit feature does not open "$label"; the window shows: ' + labels().join(" | ");
+    return tree();
+  }
+
+  /** Whether PART TOOLS shows the form of the feature `label`. */
+  public function editsFeature(label:String):Bool return find("EDIT • " + label, AccessibilityRole.Text) != null;
+
+  // Sketches
+
+  /** Opens the part's active sketch from PART TOOLS, and leaves the Sketch panel in front as the editor does. */
+  public function openSketch():RenderNode {
+    clickNode(reveal("Edit sketch", AccessibilityRole.Button));
+    if (!sketching()) throw "Edit sketch does not open the sketch; the window shows: " + labels().join(" | ");
+    return tree();
+  }
+
+  /** Whether a sketch is open: the 3D view names its tool, and the Sketch panel has a tab. */
+  public function sketching():Bool return sketchToolText() != null && visible("Sketch", AccessibilityRole.Tab);
+
+  /** The tools offered over the 3D view, in order. The Sketch panel has buttons of the same names, left out here. */
+  public function sketchTools():Array<String> {
+    var strip = sketchTool("Select").parent;
+    while (strip != null && findIn(strip, "Line", AccessibilityRole.Button) == null) strip = strip.parent;
+    var result:Array<String> = [];
+    if (strip != null) strip.walk(node -> {
+      var semantics = node.semantics;
+      if (semantics == null || semantics.role != AccessibilityRole.Button || !onScreen(node)) return;
+      var label = semantics.label;
+      if (label != null) result.push(label);
+    });
+    return result;
+  }
+
+  /** The button over the 3D view for the sketch tool `label`. It does not scroll, as the Sketch panel's does. */
+  public function sketchTool(label:String):RenderNode {
+    var result:Null<RenderNode> = null;
+    tree().walk(node -> {
+      var semantics = node.semantics;
+      if (result == null && semantics != null && semantics.role == AccessibilityRole.Button && semantics.label == label
+        && onScreen(node) && scrollViewport(node) == null) result = node;
+    });
+    if (result == null) throw 'The 3D view offers no sketch tool "$label"; the window shows: ' + labels().join(" | ");
+    return result;
+  }
+
+  /** The sketch tool in use, such as "select", as the 3D view names it. */
+  public function activeSketchTool():String return sketchCorner()[0].substr(SKETCH_TOOL.length);
+
+  /** What the 3D view says of the solver, such as "Fully defined", "2 degrees of freedom" or "Redundant constraints". */
+  public function sketchStatus():String return sketchCorner()[1];
+
+  /** What the 3D view adds beside Apply and Cancel: why the sketch was refused, and what the tool asks for next. */
+  public function sketchHints():Array<String> return sketchCorner().slice(2);
+
+  /** The texts beside Apply over the 3D view, without those of the buttons. */
+  function sketchCorner():Array<String> {
+    var tool = sketchToolText();
+    if (tool == null) throw "No sketch is open; the window shows: " + labels().join(" | ");
+    var corner = tool.parent;
+    while (corner != null && findIn(corner, "Apply", AccessibilityRole.Button) == null) corner = corner.parent;
+    if (corner == null) throw "The open sketch has no Apply beside its tool";
+    var within:RenderNode = corner, result:Array<String> = [];
+    within.walk(node -> {
+      var semantics = node.semantics;
+      if (semantics == null || semantics.role != AccessibilityRole.Text || !onScreen(node)) return;
+      var label = semantics.label;
+      if (label != null && label != "" && !insideButton(node)) result.push(label);
+    });
+    if (result.length < 2) throw "The open sketch does not say where its solver stands: " + result.join(" | ");
+    return result;
+  }
+
+  function sketchToolText():Null<RenderNode> {
+    for (label in labels(AccessibilityRole.Text))
+      if (label.startsWith(SKETCH_TOOL)) return find(label, AccessibilityRole.Text);
+    return null;
+  }
+
+  static function insideButton(node:RenderNode):Bool {
+    var current = node.parent;
+    while (current != null) {
+      var semantics = current.semantics;
+      if (semantics != null && semantics.role == AccessibilityRole.Button) return true;
+      current = current.parent;
+    }
+    return false;
+  }
+
+  /**
+   * The rows of the Sketch panel's constraint list from the top, such as "Reach · distance = 60", with those scrolled
+   * out of sight. The panel must be in front. Fails when the number in the heading is not the number of rows.
+   */
+  public function sketchConstraints():Array<String> {
+    var heading:Null<RenderNode> = null;
+    tree().walk(node -> {
+      var semantics = node.semantics;
+      if (semantics == null || semantics.role != AccessibilityRole.Button) return;
+      var label = semantics.label;
+      if (label != null && label.startsWith(CONSTRAINT_LIST)) heading = node;
+    });
+    var top = heading;
+    if (top == null) throw "The Sketch panel lists no constraints; the window shows: " + labels().join(" | ");
+    var panel:RenderNode = top;
+    while (panel.scroll == null) {
+      var parent = panel.parent;
+      if (parent == null) throw "The constraint list is not in a scrolling panel";
+      panel = parent;
+    }
+    var result:Array<String> = [], below = false;
+    panel.walk(node -> {
+      if (node == top) {
+        below = true;
+        return;
+      }
+      var semantics = node.semantics;
+      if (!below || semantics == null || semantics.role != AccessibilityRole.Button) return;
+      var label = semantics.label;
+      if (label != null) result.push(label);
+    });
+    var title = describe(top);
+    if (title.indexOf(CONSTRAINT_LIST + result.length + ")") < 0)
+      throw title + ' is over ${result.length} rows: ' + result.join(" | ");
+    return result;
+  }
+
+  /**
+   * Clicks the open sketch at `x`, `y` in its own units, where the 3D view shows that point. It works without a GPU:
+   * the view finds the point under the pointer from its camera. Dimension labels and constraint marks cannot be hit
+   * this way, because the view only learns where they are by painting them. Two clicks at one place in quick succession
+   * are a double click, which the view tells by the wall clock and not by `CLICK_SPACING`.
+   */
+  public function clickSketch(x:Float, y:Float):RenderNode {
+    var at = sketchPoint(x, y);
+    clock += CLICK_SPACING;
+    press(at, 0, 0.0);
+    return settle();
+  }
+
+  /** Where in the window the open sketch's point is; fails when it is out of sight or under a control. */
+  function sketchPoint(x:Float, y:Float):{x:Float, y:Float} {
+    var viewport = app.perspectiveViewport;
+    if (viewport == null) throw "The editor has no 3D view: open it with a host";
+    var view:EditorPerspectiveViewport = viewport;
+    if (view.cameraAnimating()) waitFor("the view to stop turning", _ -> !view.cameraAnimating(), 5.0);
+    var space = app.scene.sketchSpace();
+    if (space == null) throw "No sketch is open to click in";
+    var node = require(MODEL_VIEW, AccessibilityRole.Image);
+    var bounds = node.viewportBounds();
+    var world = space.toWorld(x, y);
+    var point = view.camera.project(world.x, world.y, world.z, bounds.width, bounds.height);
+    if (point == null) throw 'The sketch point $x, $y is behind the view';
+    var at = {x: bounds.x + point.x, y: bounds.y + point.y};
+    var shown = shownBounds(node, frame);
+    if (at.x < shown.x || at.y < shown.y || at.x >= shown.x + shown.width || at.y >= shown.y + shown.height)
+      throw 'The sketch point $x, $y is outside the 3D view';
+    var over:Null<RenderNode> = null;
+    for (hit in ui.events.hitTestPath(at.x, at.y)) if (hit.semantics != null) over = hit;
+    if (over != node) throw 'The sketch point $x, $y is under ' + (over == null ? "nothing" : describe(over));
+    return at;
   }
 
   // Pointer

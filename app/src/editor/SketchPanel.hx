@@ -229,8 +229,10 @@ import haxeon.ui.widgets.text.TextField;
       for (constraint in constraints)
         if (picked.length == 1 && constraint.id == picked[0] && canType(app, constraint)) {
           var id = constraint.id;
-          var field = new TextField(formatValue(constraint), null, null, constraint.kind + " " + (names.get(id) ?? id),
-            onSubmit: (text:String) -> {
+          var fieldStyle = new LayoutStyle();
+          fieldStyle.width = LayoutAxis.stretch();
+          var field = new TextField(formatValue(constraint), null, fieldStyle,
+            constraint.kind + " " + (names.get(id) ?? id), onSubmit: (text:String) -> {
               scene.sketchCommand("dimension", id + "=" + text);
               app.invalidateView();
             });

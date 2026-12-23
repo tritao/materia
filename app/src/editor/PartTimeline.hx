@@ -135,12 +135,18 @@ private class FeatureStrip implements Stateful<StripDrag> {
     function select(index:Int):Void {
       final now = std.time.Clock.unixTime();
       final step = steps[index];
-      final twice = state.lastId == step.id && part.focusedStep?.id == step.id
+      final twice = state.lastId == step.id && (part.rolledBack || part.focusedStep?.id == step.id)
         && now - state.lastClick <= SketchViewportInput.DOUBLE_CLICK_SECONDS;
       state.lastClick = twice ? -1 : now;
       state.lastId = step.id;
-      if (twice && !part.rolledBack) part.beginFeature(index);
-      else part.focusStep(part.focusedStep?.id == step.id ? -1 : index);
+      // A second click on a step that cannot be edited now says why, and keeps the step selected.
+      if (twice) {
+        part.focusStep(index);
+        part.beginFeature(index);
+      } else {
+        if (part.failedStep == null) part.report("");
+        part.focusStep(part.focusedStep?.id == step.id ? -1 : index);
+      }
       changed();
     }
     final dragging = state.hover != -2;
@@ -174,6 +180,7 @@ private class FeatureStrip implements Stateful<StripDrag> {
     caption.padding = new Insets(8, 10, 0, 10);
     final current = part.focusedStep ?? steps[part.shownIndex];
     var message = current.label + (current.active ? "" : " • Suppressed");
+    if (part.rolledBack) message = "Viewing " + message + " • read only";
     if (part.historyStep != null) message = "Editing " + current.label;
     if (part.failedStep != null && part.sketchMessage != "") message = part.sketchMessage;
     if (dragging) {

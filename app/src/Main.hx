@@ -2496,8 +2496,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       new Keyed("save", toolbarTool("editor.save", "Save", IconName.Save, compact, session.isDirty()))
     ];
     if (!minimal) {
-      items.push(new Keyed("undo", toolbarTool("editor.undo", "Undo", IconName.Undo, compact)));
-      items.push(new Keyed("redo", toolbarTool("editor.redo", "Redo", IconName.Redo, compact)));
+      items.push(new Keyed("undo", historyTool("editor.undo", "Undo", IconName.Undo, compact)));
+      items.push(new Keyed("redo", historyTool("editor.redo", "Redo", IconName.Redo, compact)));
     }
     var _ = tabRevision;
     items.push(new Keyed("doc-tabs", app.editor.DocumentTabBar.build(openTabs, activeTabIndex,
@@ -2671,6 +2671,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function toolbarTool(commandId:String, label:String, icon:IconName, compact:Bool, primary:Bool = false):View {
     var action = toolbarAction(commandId, label, icon, compact, primary);
     return compact ? new Tooltip(action, new Text(label + shortcutHint(commandId)), 0.0, 36.0) : action;
+  }
+
+  /** Undo or Redo, which explains itself while an open feature draft turns it off. */
+  function historyTool(commandId:String, label:String, icon:IconName, compact:Bool):View {
+    final blocked = app.editor.EditorDocumentCommands.historyBlock(this);
+    if (blocked == null) return toolbarTool(commandId, label, icon, compact);
+    return new Tooltip(toolbarAction(commandId, label, icon, compact), new Text(label + ": " + blocked), 0.0, 36.0);
   }
 
   /** A transport button that shows its label when there is room and always has a hover explanation. */
