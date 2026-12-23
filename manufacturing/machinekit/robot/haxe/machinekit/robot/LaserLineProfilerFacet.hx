@@ -1,4 +1,4 @@
-package machinekit.sensing;
+package machinekit.robot;
 
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;

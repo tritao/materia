@@ -19,7 +19,6 @@ robotkit-autonomy = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-sim = { workspace = true }
 scenekit = { workspace = true }
-sensorkit-laser = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
 visionkit = { workspace = true }

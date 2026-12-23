@@ -9,3 +9,4 @@ name = "machinekit-robot"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
+sensorkit-laser = { workspace = true }

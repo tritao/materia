@@ -108,8 +108,8 @@ This plan simplifies the implementation around them.
 ### MK7 — runtime projections out of MachineKit
 - `AssemblyPreview` keeps geometry, definition and state. Tool and sensor records (`RobotScene`) and
   runtime channels (`EndEffectorControls`) move to a new package, `machinekit/robot`
-  (`machinekit-robot`, Haxe package `machinekit.robot`). It depends only on ProjectKit, CadKit and
-  MachineKit, so the examples that need it do not pull in RobotKit's native builds; cadbridge
+  (`machinekit-robot`, Haxe package `machinekit.robot`). It depends only on ProjectKit, CadKit,
+  MachineKit and `sensorkit-laser` (for the laser profiler's calibration, plain data), so the examples that need it do not pull in RobotKit's native builds; cadbridge
   depends on it.
 
 ### MK8 — welding split (with RobotKit R3)

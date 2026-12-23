@@ -1,4 +1,4 @@
-package machinekit.sensing;
+package machinekit.robot;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;

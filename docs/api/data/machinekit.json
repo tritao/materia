@@ -366,26 +366,6 @@
      ]
     },
     {
-     "name": "BimFrameBridge",
-     "kind": "class",
-     "file": "manufacturing/machinekit/cadbridge/haxe/cadbridge/BimFrameBridge.hx",
-     "doc": "Registers a BimKit document's spatial aggregation hierarchy\n(project -> site -> building -> storey, `bimkit.BimSchema.Aggregates`\nedges) as `FrameTree3` edges, named `\"bim:\" + elementId.value`. Project/\nsite/building objects carry no geometry of their own (they are generic\nclassified CadKit objects, not features), so their edges are identity; a\nstorey with a base Level gets a Z-only translation from that level's\nelevation, converted from BimKit's millimeters into RobotKit's meters.",
-     "fields": [
-      {
-       "name": "frameName",
-       "kind": "method",
-       "signature": "(elementId:ElementId):String",
-       "static": true
-      },
-      {
-       "name": "registerHierarchy",
-       "kind": "method",
-       "signature": "(bim:BimDocument, tree:FrameTree3):Void",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "CadCollision",
      "kind": "class",
      "file": "manufacturing/machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
@@ -56925,6 +56905,167 @@
      "doc": "Physical jaws, their grasp-state switch, and the connector at the finger workspace."
     },
     {
+     "name": "LaserLineProfiler",
+     "kind": "class",
+     "file": "manufacturing/machinekit/robot/haxe/machinekit/robot/LaserLineProfiler.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Camera window at the origin, near the housing edge; +X forward, +Z up.",
+     "fields": [
+      {
+       "name": "LENGTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "WIDTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "HEIGHT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "MASS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "WINDOW_INSET",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Window centre inset from the housing's -Y edge, millimetres."
+      },
+      {
+       "name": "OPTICAL_CLEARANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Installation clearance between the central optical ray and the gas nozzle, millimetres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?calibration:LaserCalibration)"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      },
+      {
+       "name": "housing",
+       "kind": "method",
+       "signature": "():Part",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "LaserLineProfilerFacet",
+     "kind": "class",
+     "file": "manufacturing/machinekit/robot/haxe/machinekit/robot/LaserLineProfilerFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "Hardware optical calibration and capture timing at a CAD camera connector.",
+     "fields": [
+      {
+       "name": "cameraConnector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":LaserCalibration",
+       "final": true
+      },
+      {
+       "name": "rateHz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "deliveryLatencySeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(cameraConnector:String, calibration:LaserCalibration, rateHz:Float, deliveryLatencySeconds:Float)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "configuration",
+       "kind": "method",
+       "signature": "():SceneArtifactLaser"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<LaserLineProfilerFacet>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "LaserLineProjector",
+     "kind": "class",
+     "file": "manufacturing/machinekit/robot/haxe/machinekit/robot/LaserLineProjector.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Laser-sheet emitter: +X central ray and +Z sheet normal at its window.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      }
+     ]
+    },
+    {
      "name": "RobotScene",
      "kind": "class",
      "file": "manufacturing/machinekit/robot/haxe/machinekit/robot/RobotScene.hx",
@@ -63053,167 +63194,6 @@
        "signature": "(component:MachineComponent):Null<CameraFacet>",
        "static": true,
        "doc": "The facet of this kind on `component`, or null."
-      }
-     ]
-    },
-    {
-     "name": "LaserLineProfiler",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/sensing/LaserLineProfiler.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Camera window at the origin, near the housing edge; +X forward, +Z up.",
-     "fields": [
-      {
-       "name": "LENGTH",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "WIDTH",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "HEIGHT",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "MASS",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "WINDOW_INSET",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "Window centre inset from the housing's -Y edge, millimetres."
-      },
-      {
-       "name": "OPTICAL_CLEARANCE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "Installation clearance between the central optical ray and the gas nozzle, millimetres."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?calibration:LaserCalibration)"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
-      },
-      {
-       "name": "housing",
-       "kind": "method",
-       "signature": "():Part",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "LaserLineProfilerFacet",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/sensing/LaserLineProfilerFacet.hx",
-     "implements": [
-      "ComponentFacet"
-     ],
-     "doc": "Hardware optical calibration and capture timing at a CAD camera connector.",
-     "fields": [
-      {
-       "name": "cameraConnector",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "calibration",
-       "kind": "var",
-       "signature": ":LaserCalibration",
-       "final": true
-      },
-      {
-       "name": "rateHz",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "deliveryLatencySeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(cameraConnector:String, calibration:LaserCalibration, rateHz:Float, deliveryLatencySeconds:Float)"
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Void",
-       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The facet and its values in words, for diagnostics and comparisons."
-      },
-      {
-       "name": "configuration",
-       "kind": "method",
-       "signature": "():SceneArtifactLaser"
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Null<LaserLineProfilerFacet>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "LaserLineProjector",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/sensing/LaserLineProjector.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Laser-sheet emitter: +X central ray and +Z sheet normal at its window.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
       }
      ]
     },

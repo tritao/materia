@@ -9,5 +9,4 @@ name = "humankit-facility"
 humankit = { workspace = true }
 materia-automation = { workspace = true }
 robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
 spatialkit = { workspace = true }

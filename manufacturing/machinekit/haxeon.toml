@@ -12,7 +12,6 @@ collisionkit-native = { workspace = true }
 gearkit = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
-sensorkit-laser = { workspace = true }
 spatialkit = { workspace = true }
 
 [format]
