@@ -109,6 +109,60 @@ int main() {
         const auto a=screen(x,y,z), b=screen(x+0.001,y-0.002,z+0.003);
         assert(std::hypot(b[0]-a[0],b[1]-a[1]) <= bound*std::sqrt(0.000014));
     }
+    // The centre and extent form must give the bound of the eight projected corners.
+    unsigned state = 1, finite = 0;
+    const auto random = [&](double low, double high) {
+        state = state * 1664525u + 1013904223u;
+        return float(low + (high - low) * (state >> 8) / double(1u << 24));
+    };
+    for (unsigned sample=0; sample<20000; ++sample) {
+        std::array<float,16> projection{}, placement{};
+        for (auto &value : projection) value = random(-2,2);
+        if (sample % 3 == 0) projection[3] = projection[7] = projection[11] = 0; // Orthographic.
+        projection[15] = random(0,40);
+        for (auto &value : placement) value = random(-3,3);
+        Bounds box{{}, {}, true};
+        for (unsigned axis=0; axis<3; ++axis) {
+            box.minimum[axis] = random(-2,2);
+            box.maximum[axis] = box.minimum[axis] + random(0,2);
+        }
+        const double radius = sample % 2 ? 0.05 : 0;
+        std::array<double,16> clip{};
+        for (unsigned column=0; column<4; ++column)
+            for (unsigned row=0; row<4; ++row) {
+                clip[column*4+row] = column == 3 ? projection[12+row] : 0;
+                for (unsigned k=0; k<3; ++k)
+                    clip[column*4+row] += double(projection[k*4+row]) * placement[column*4+k];
+            }
+        double min_w = INFINITY, max_x = 0, max_y = 0;
+        for (unsigned corner=0; corner<8; ++corner) {
+            const auto at = [&](unsigned row) {
+                double value = clip[12+row];
+                for (unsigned axis=0; axis<3; ++axis)
+                    value += clip[axis*4+row] * (corner & (1u << axis) ? box.maximum[axis] : box.minimum[axis]);
+                return value;
+            };
+            min_w = std::min(min_w, at(3));
+            max_x = std::max(max_x, std::abs(at(0)));
+            max_y = std::max(max_y, std::abs(at(1)));
+        }
+        const auto norm = [&](unsigned row) { return std::hypot(clip[row], clip[4+row], clip[8+row]); };
+        min_w -= radius * norm(3); max_x += radius * norm(0); max_y += radius * norm(1);
+        const auto actual = surface_lod_pixel_scale(box, projection, placement, 1320, 900, radius);
+        if (std::abs(min_w) < 1e-6) continue; // Rounding decides the side of the camera plane.
+        if (min_w < 0) { assert(std::isinf(actual)); continue; }
+        const auto expected = std::hypot(660*(norm(0)/min_w + max_x*norm(3)/(min_w*min_w)),
+                                         450*(norm(1)/min_w + max_y*norm(3)/(min_w*min_w)));
+        assert(std::abs(actual - expected) <= expected * 1e-6);
+        ++finite;
+    }
+    assert(finite > 5000);
+    // Unusable input keeps the full mesh.
+    auto broken = identity;
+    broken[12] = NAN;
+    assert(std::isinf(surface_lod_pixel_scale(bounds,identity,broken,800,600,0)));
+    broken[12] = INFINITY;
+    assert(std::isinf(surface_lod_pixel_scale(bounds,identity,broken,800,600,0)));
     bounds.valid = false;
     assert(std::isinf(surface_lod_pixel_scale(bounds,identity,identity,800,600,0)));
 }

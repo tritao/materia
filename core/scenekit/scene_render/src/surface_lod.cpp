@@ -112,35 +112,32 @@ double surface_lod_pixel_scale(const Bounds &bounds, const std::array<float,16> 
     const std::array<float,16> &model, unsigned width, unsigned height, double error_radius) {
     const auto infinity = std::numeric_limits<double>::infinity();
     if (!bounds.valid || !width || !height || !(error_radius >= 0)) return infinity;
-    std::array<double,16> clip{};
     // The shader computes world.xyz from model, then projects vec4(world.xyz, 1).
-    for (unsigned column = 0; column < 4; ++column)
-        for (unsigned row = 0; row < 4; ++row) {
-            clip[column*4+row] = column == 3 ? projection[12+row] : 0;
-            for (unsigned k = 0; k < 3; ++k)
-                clip[column*4+row] += double(projection[k*4+row]) * model[column*4+k];
-        }
-    double min_w = infinity, max_x = 0, max_y = 0;
-    for (unsigned corner = 0; corner < 8; ++corner) {
-        double value[4] = {clip[12], clip[13], clip[14], clip[15]};
+    // Over a box, each clip coordinate spans its value at the centre plus or minus the
+    // sum of the half extents' projections, so no corner needs projecting.
+    struct Row { double centre, extent, norm; };
+    const auto project = [&](unsigned row) {
+        Row result{projection[12+row], 0, 0};
+        for (unsigned k = 0; k < 3; ++k) result.centre += double(projection[k*4+row]) * model[12+k];
         for (unsigned axis = 0; axis < 3; ++axis) {
-            const auto coordinate = (corner & (1u << axis)) ? bounds.maximum[axis] : bounds.minimum[axis];
-            for (unsigned row = 0; row < 4; ++row) value[row] += clip[axis*4+row] * coordinate;
+            double scale = 0;
+            for (unsigned k = 0; k < 3; ++k) scale += double(projection[k*4+row]) * model[axis*4+k];
+            const double low = bounds.minimum[axis], high = bounds.maximum[axis];
+            result.centre += scale * ((low + high) * 0.5);
+            result.extent += std::abs(scale * ((high - low) * 0.5));
+            result.norm += scale * scale;
         }
-        if (!std::isfinite(value[0]) || !std::isfinite(value[1]) || !std::isfinite(value[3])) return infinity;
-        min_w = std::min(min_w, value[3]);
-        max_x = std::max(max_x, std::abs(value[0]));
-        max_y = std::max(max_y, std::abs(value[1]));
-    }
-    const auto row_norm = [&](unsigned row) { return std::hypot(clip[row], clip[4+row], clip[8+row]); };
-    const auto nx = row_norm(0), ny = row_norm(1), nw = row_norm(3);
-    min_w -= error_radius * nw;
-    max_x += error_radius * nx;
-    max_y += error_radius * ny;
-    if (!(min_w > 0) || !std::isfinite(min_w)) return infinity;
-    const auto dx = width * 0.5 * (nx/min_w + max_x*nw/(min_w*min_w));
-    const auto dy = height * 0.5 * (ny/min_w + max_y*nw/(min_w*min_w));
-    return std::hypot(dx,dy);
+        result.norm = std::sqrt(result.norm);
+        return result;
+    };
+    const auto x = project(0), y = project(1), w = project(3);
+    const auto min_w = w.centre - w.extent - error_radius * w.norm;
+    const auto max_x = std::abs(x.centre) + x.extent + error_radius * x.norm;
+    const auto max_y = std::abs(y.centre) + y.extent + error_radius * y.norm;
+    if (!(min_w > 0) || !std::isfinite(min_w) || !std::isfinite(max_x) || !std::isfinite(max_y)) return infinity;
+    const auto dx = width * 0.5 * (x.norm/min_w + max_x*w.norm/(min_w*min_w));
+    const auto dy = height * 0.5 * (y.norm/min_w + max_y*w.norm/(min_w*min_w));
+    return std::sqrt(dx*dx + dy*dy);
 }
 
 } // namespace nkscene::render_internal
