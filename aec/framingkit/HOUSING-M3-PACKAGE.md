@@ -26,7 +26,8 @@ The last command adds the 3D model and takes several minutes. `index.md` lists e
 | Steel supplier | [Request text](PATAIAS-RFQ.md), `cut-list.csv`, `machining.csv`, `kit-list.csv`, `house.ifc` |
 | Window supplier | [Request text](PATAIAS-VAOS.md), `openings.csv`, `opening-installation.csv`, sheets A201 and A501 |
 | Façade and roof | [Request text](PATAIAS-ENVOLVENTE.md), sheets A201, A401, A402 and A403, `wall-boards.csv`, `roof-panels.csv`, `roof-moisture.csv` |
-| Plumber and electrician | Sheets M101, M102 and E101, `services.csv`, `electrical.csv`, `rainwater.csv` |
+| Plumber and electrician | [Request text](PATAIAS-SERVICOS.md), sheets A101, M101, M102 and E101, [reserved zones](examples/housing-m3-zones.csv), `services.csv`, `electrical.csv`, `rainwater.csv` |
+| Kitchen and bathroom | [Request text](PATAIAS-COZINHA.md), sheets A101 and M101, `services.csv` |
 | Owner | `index.md`, `costs.csv`, `open-decisions.csv` |
 
 Remove `costs.csv` before sending the folder to a supplier.
@@ -51,12 +52,12 @@ The steel steps follow the stages in `assembly-manual.html`. Trial one wall bay,
 
 ## Decisions still open
 
-The register holds 22 decisions with an owner and the evidence needed. All are open. The first 17 carry over from M2 and the last five come from the raft edge, rainwater, roof and service studies.
+The register holds 23 decisions with an owner and the evidence needed. All are open. The first 17 carry over from M2 and the last six come from the raft edge, rainwater, roof and service studies.
 
 | Before | Decisions |
 | --- | --- |
 | Committing to a plot | M3-01 |
-| Freezing the design | M3-02 to M3-05 |
+| Freezing the design | M3-02 to M3-05, M3-23 |
 | Pouring the raft | M3-06, M3-07, M3-18, M3-19 |
 | Ordering steel | M3-08 to M3-12, M3-22 |
 | Ordering the envelope and windows | M3-13, M3-14, M3-20, M3-21 |

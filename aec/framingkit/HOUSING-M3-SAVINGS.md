@@ -58,6 +58,8 @@ About **82% of the budget is allowances**, not sourced prices. Only the wall ste
 
 The ceiling price still includes 160 mm of wool, while the house now uses 45 mm. Ask for the difference.
 
+The electrical allowance follows a layout with gaps. It has no supply for the bathroom and laundry fans, heating or oven, no bathroom socket and no telecom points. The [services request](PATAIAS-SERVICOS.md) asks for them separately, so expect this group to rise.
+
 ## 4. Do not cut
 
 - Raft edge, roof rim, airtight seals and ventilation. They prevent damp and later repairs.
