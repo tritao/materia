@@ -205,3 +205,32 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Expect.equal(Files.readText(part).unwrap(), template);
   Expect.that(Files.metadata(other).isErr());
 }
+
+@:test function createLinkedDesign():Void {
+  scoped var temp = TempDir.create().unwrap();
+  final path = temp.path.join("Studio.project.hxd");
+  final created = ProjectFiles.create(path, "Studio", "Plan", "plan.hxd", "Building {}").unwrap();
+  final original = "// Studio designs\n" + created.source;
+  Files.writeText(path, original).unwrap();
+  final source = "lug.part.hxd";
+  final part = temp.path.join(source);
+  final text = 'part "Lug" {}';
+  final change = projectkit.authoring.ProjectEdit.CreateLink("Lug", source, text);
+  rejects(ProjectFiles.edit(path, created.source, change), "manifest changed");
+  rejects(ProjectFiles.edit(path, original, CreateLink("Escape", "../lug.part.hxd", text)), "relative");
+  rejects(ProjectFiles.edit(path, original, CreateLink("Wrong", source, "Building {}")), "invalid building");
+  Expect.that(Files.metadata(part).isErr());
+  Files.writeText(part, "existing").unwrap();
+  Expect.that(ProjectFiles.edit(path, original, change).isErr());
+  Expect.equal(Files.readText(path).unwrap(), original);
+  Expect.equal(Files.readText(part).unwrap(), "existing");
+  Files.remove(part).unwrap();
+  final updated = ProjectFiles.edit(path, original, change).unwrap();
+  Expect.that(updated.source.startsWith("// Studio designs"));
+  Expect.equal(Files.readText(part).unwrap(), text);
+  final reopened = ProjectFiles.open(path).unwrap();
+  Expect.equal(reopened.documents.length, 2);
+  Expect.equal(reopened.documents[0].link.id, created.documents[0].link.id);
+  Expect.equal(reopened.documents[1].link.id, updated.documents[1].link.id);
+  rejects(ProjectFiles.edit(path, updated.source, change), "Duplicate");
+}

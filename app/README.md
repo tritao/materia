@@ -152,7 +152,7 @@ On the desktop Start page, select **Building**, **Assembly** or **Part** under *
 
 To start with an existing HXD design, choose **New project...** and select the file. Save the project in the design's folder or a parent folder. For example, choose `parts/lug.part.hxd` and save `Workshop.project.hxd` beside the `parts` folder. Materia adds the `.project.hxd` suffix if needed and refuses to replace an existing file.
 
-The project opens with that design as its startup document. The original file stays in place. Use **Documents → Add document** to link other designs under the project folder.
+The project opens with that design as its startup document. The original file stays in place. Use **Documents → Link existing…** to link other designs under the project folder.
 
 ## Browsing a design project
 
@@ -168,7 +168,8 @@ The startup design is marked **(startup)**. Select another design and click **Se
 
 Use the controls below the linked designs to edit the manifest.
 
-- **Add document** links an existing design inside the project folder. Browse for a file or enter a relative path, give it a display name and click **Add link**. Materia detects buildings, assemblies and parts from their HXD blocks.
+- **New document…** creates a building, assembly or part from the same templates as the Start page. Enter a name such as `Bracket`, review the suggested filename and click **Create and open**. Materia saves the design beside the manifest, links it and opens it in a new tab. Your startup document stays the same. Choose a different name if that file already exists.
+- **Link existing…** links an existing design inside the project folder. Browse for a file or enter a relative path, give it a display name and click **Add link**. Materia detects buildings, assemblies and parts from their HXD blocks.
 - **Rename link** changes the selected display name while keeping its ID, file path and contents.
 - **Remove link** asks for confirmation and keeps the file and open tab. Choose another startup design first if needed. The unlinked tab becomes independent. Switch to a linked tab or reopen the manifest to return to the project.
 

@@ -101,6 +101,26 @@ class DesignProjectTests {
     check(!editor.workspace.isOpen("design-documents"), "Unrelated tab inherited the project");
     editor.switchTab(0);
     check(editor.workspace.isOpen("design-documents"), "Tab did not restore the browser");
+    final startup = reloaded.rootId;
+    final originalCount = reloaded.links.length;
+    final tabCount = editor.openTabs.length;
+    for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
+      final label = "Linked " + kind;
+      final command = app.DesignProject.newDocument(kind, label);
+      editor.editProject(reloaded, reloaded.links[0], command);
+      editor.submit(frame);
+      final active = editor.session;
+      final added = reloaded.links[reloaded.links.length - 1];
+      check(active.designProject == reloaded && added.kind == kind && added.label == label
+        && active.path == reloaded.location(added) && reloaded.rootId == startup, "Wrong linked design " + label);
+      editor.editProject(reloaded, added, command);
+      check(editor.documents.error != null && editor.session == active, "Duplicate changed active tab");
+      editor.documents.dismissError();
+      editor.switchTab(0);
+    }
+    final saved = app.DesignProject.inspect(manifest) ?? throw new Exception("Missing expanded project");
+    check(saved.item.link.id == startup && saved.project.links.length == originalCount + 3
+      && editor.openTabs.length == tabCount + 3 && editing.draft == "Building {", "Linked document persistence");
     final destination = directory + "/Workshop";
     editor.showStartPage();
     editor.createProject(destination, Existing(partPath));

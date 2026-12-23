@@ -49,7 +49,7 @@ Pass HXD source text as the optional fifth argument to create the startup design
 
 Use `ProjectFiles.setRoot(path, opened.source, "c1")` to change the startup document by ID. It validates the edited manifest and all linked files, checks the original source against disk, then replaces the manifest atomically. Keep the returned source for subsequent edits. The check and replacement are separate filesystem operations, so callers should coordinate concurrent writes.
 
-Pass a `ProjectEdit` to `ProjectFiles.edit` to get an updated, validated snapshot. Each operation writes only the manifest.
+Pass a `ProjectEdit` to `ProjectFiles.edit` to get an updated, validated snapshot. Use `AddLink` for a file already on disk. Use `CreateLink("Bracket", "bracket.part.hxd", templateText)` to create the file and link it in one edit. The latter uses the same exclusive design creation and rollback as template project creation. Other edits write only the manifest.
 
 ```haxe
 final added = ProjectFiles.edit(path, opened.source, AddLink("Bracket", "parts/bracket.part.hxd")).unwrap();

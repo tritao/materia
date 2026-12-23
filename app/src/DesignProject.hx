@@ -1,5 +1,6 @@
 package app;
 
+import projectkit.authoring.ProjectEdit;
 import projectkit.authoring.ProjectFiles;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
 import projectkit.authoring.ProjectModel.DocumentKind;
@@ -68,17 +69,29 @@ class DesignProject implements Observable {
           ?? throw new Exception("Save the project in the design folder or one of its parent folders.");
         ProjectFiles.create(path, title, designName(file), source).unwrap();
       case Template(kind):
-        final template = switch kind {
-          case Building: {
-            suffix: ".building.hxd",
-            text: archkit.Authoring.template("Empty").unwrap().binding.document.source
-          };
-          case Assembly: {suffix: ".assembly.hxd", text: Embed.text("../templates/motor.assembly.hxd")};
-          case Part: {suffix: ".part.hxd", text: Embed.text("../../core/cadkit/examples/lug.part.hxd")};
-        };
-        ProjectFiles.create(path, title, title, title + template.suffix, template.text).unwrap();
+        ProjectFiles.create(path, title, title, title + extension(kind), template(kind)).unwrap();
     };
     return selection(path, files) ?? throw new Exception("Expected a design project");
+  }
+
+  public static function extension(kind:DocumentKind):String {
+    return switch kind {
+      case Building: ".building.hxd";
+      case Assembly: ".assembly.hxd";
+      case Part: ".part.hxd";
+    };
+  }
+
+  static function template(kind:DocumentKind):String {
+    return switch kind {
+      case Building: archkit.Authoring.template("Empty").unwrap().binding.document.source;
+      case Assembly: Embed.text("../templates/motor.assembly.hxd");
+      case Part: Embed.text("../../core/cadkit/examples/lug.part.hxd");
+    };
+  }
+
+  public static function newDocument(kind:DocumentKind, title:String):ProjectEdit {
+    return CreateLink(title, title + extension(kind), template(kind));
   }
 
   public function relativeSource(file:Path):Null<String> return relativeTo(directory, file);
@@ -90,7 +103,7 @@ class DesignProject implements Observable {
     return path.startsWith(prefix) ? path.slice(prefix.endIndex()) : null;
   }
 
-  internal function edit(change:projectkit.authoring.ProjectEdit):Void {
+  internal function edit(change:ProjectEdit):Null<DesignSelection> {
     final files = ProjectFiles.edit(Path.of(path), source, change).unwrap();
     switch files.model.content {
       case Documents(root, updated):
@@ -99,6 +112,15 @@ class DesignProject implements Observable {
         links = updated;
       case Generator(_): throw new Exception("Expected a design project");
     }
+    return switch change {
+      case CreateLink(_, file, _):
+        final item = files.documents.find(candidate -> candidate.link.source == file)
+          ?? throw new Exception("Missing created design");
+        {
+          project:this, item:item
+        };
+      default: null;
+    };
   }
 
   /** Reopen closed designs from bounded reads. Never replace a live tab with this disk copy. */

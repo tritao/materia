@@ -978,10 +978,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (documents.blocked() || simulation.isActive() || session.designProject != project
       || session.path != project.location(link)) return;
     try {
-      project.edit(change);
+      final created = project.edit(change);
       projectLinkEditor.reset();
       for (tab in openTabs) if (tab.session.designProject == project) tab.session.attachProject(project);
-      if (session.designProject == null) syncDomainLayout();
+      if (created != null) openProjectLink(project, created.item.link, created);
+      else if (session.designProject == null) syncDomainLayout();
     } catch (failure:Exception) {
       documents.fail(failure);
     }

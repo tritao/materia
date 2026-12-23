@@ -10,6 +10,11 @@ import std.json.Json;
 import std.random.Random;
 import std.text.Format;
 
+private typedef PendingDesign = {
+  final source:String;
+  final text:String;
+}
+
 typedef LinkedDocument = {
   final link:ProjectLink;
   final document:Document;
@@ -35,9 +40,9 @@ class ProjectFiles {
     return root.readText(path).mapErr(e -> e.describe());
   }
 
-  static function readLink(root:Root, link:ProjectLink):Result<LinkedDocument, String> {
+  static function readLink(root:Root, link:ProjectLink, ?template:String):Result<LinkedDocument, String> {
     final prefix = 'Document #${link.id} (${link.source}): ';
-    final text = try readFile(root, link.source).mapErr(e -> prefix + e);
+    final text = template == null ? (try readFile(root, link.source).mapErr(e -> prefix + e)) : template;
     final doc = try Document.parse(text).mapErr(e -> prefix + e.describe(text));
     final expected = switch link.kind {
       case Building: "Building";
@@ -88,12 +93,12 @@ class ProjectFiles {
       case Generator(_): return Err("Expected a document project");
       case Documents(startup, _): try revise(root, doc, startup.id, change);
     };
-    final files = try stage(root, path, edited.source);
-    final current = try readFile(root, path.name()).mapErr(e -> path.toString() + ": " + e);
-    if (current != expectedSource) return Err("Project manifest changed. Reopen the project to refresh its documents.");
-    if (edited.source != current)
-      try root.writeAtomicText(path.name(), edited.source).mapErr(e -> path.toString() + ": " + e.describe());
-    return Ok(files);
+    final pending:Null<PendingDesign> = switch change {
+      case CreateLink(_, source, template): {source: source, text: template};
+      default: null;
+    };
+    final files = try stage(root, path, edited.source, pending);
+    return publish(root, path, files, expectedSource, pending);
   }
 
   /** Link an existing design or create it from template text. Both writes use exclusive creation. */
@@ -103,7 +108,7 @@ class ProjectFiles {
     if (directory == null || !path.name().endsWith(".project.hxd")) return Err("Expected a .project.hxd file");
     scoped var root = try Root.open(directory).mapErr(e -> path.toString() + ": " + e.describe());
     final id = freshId(null);
-    final design = try startupDocument(root, source, template);
+    final design = try designDocument(root, source, template);
     final link = try declaration(design, id, label, source);
     final text = 'project ${Json.print(Text(name))} {\n  version = 1\n  root = "$id"\n\n  '
       + link.replace("\n", "\n  ") + "\n}\n";
@@ -112,23 +117,38 @@ class ProjectFiles {
       case Documents(first, _): first;
       case Generator(_): return Err("Expected a design project");
     };
-    if (template != null)
-      _ = try root.create(source, Bytes.ofString(template)).mapErr(e -> source + ": " + e.describe());
-    switch root.create(path.name(), Bytes.ofString(text)) {
-      case Ok(_):
+    final files = new ProjectFiles(model, text, [{link: startup, document: design}]);
+    return publish(root, path, files, null, template == null ? null : {source: source, text: template});
+  }
+
+  /** Publish the manifest last. Never replace a design or remove a changed file during rollback. */
+  static function publish(root:Root, path:Path, files:ProjectFiles, expected:Null<String>,
+      pending:Null<PendingDesign>):Result<ProjectFiles, String> {
+    if (expected != null) {
+      final current = try readFile(root, path.name()).mapErr(e -> path.toString() + ": " + e);
+      if (current != expected) return Err("Project manifest changed. Reopen the project to refresh its documents.");
+      if (files.source == current) return Ok(files);
+    }
+    if (pending != null) {
+      final design:PendingDesign = pending;
+      _ = try root.create(design.source, Bytes.ofString(design.text)).mapErr(e -> design.source + ": " + e.describe());
+    }
+    final result = expected == null ? root.create(path.name(), Bytes.ofString(files.source))
+      : root.writeAtomicText(path.name(), files.source);
+    switch result {
+      case Ok(_): return Ok(files);
       case Err(error):
         final reason = path.toString() + ": " + error.describe();
-        if (template != null) {
-          // A concurrent edit must not be discarded during rollback.
+        if (pending != null) {
+          final source = pending.source;
           switch root.readText(source) {
-            case Ok(current) if (current == template):
+            case Ok(current) if (current == pending.text):
               _ = try root.delete(source).mapErr(e -> reason + "; could not remove " + source + ": " + e.describe());
             default: return Err(reason + "; left changed or unreadable design " + source);
           }
         }
         return Err(reason);
     }
-    return Ok(new ProjectFiles(model, text, [{link: startup, document: design}]));
   }
 
   static function freshId(doc:Null<Document>):String {
@@ -139,7 +159,7 @@ class ProjectFiles {
     return id;
   }
 
-  static function startupDocument(root:Root, source:String, ?template:String):Result<Document, String> {
+  static function designDocument(root:Root, source:String, ?template:String):Result<Document, String> {
     _ = try ProjectReader.checkSource(source).mapErr(e -> "Document " + e);
     final text = template == null ? (try readFile(root, source).mapErr(e -> source + ": " + e)) : template;
     return Document.parse(text).mapErr(e -> e.describe(text));
@@ -161,7 +181,10 @@ class ProjectFiles {
     final action:std.document.StructureEdit = switch change {
       case AddLink(label, source):
         final id = freshId(doc);
-        Insert(project, try declaration(try startupDocument(root, source), id, label, source));
+        Insert(project, try declaration(try designDocument(root, source), id, label, source));
+      case CreateLink(label, source, template):
+        final design = try designDocument(root, source, template);
+        Insert(project, try declaration(design, freshId(doc), label, source));
       case SetStartup(id):
         if (doc.byId(id) == null) return Err("Unknown project document #" + id);
         final field = project.field("root");
@@ -180,12 +203,15 @@ class ProjectFiles {
     return doc.restructure([action], ProjectReader.path).mapErr(e -> e.describe(doc.source));
   }
 
-  static function stage(root:Root, path:Path, source:String):Result<ProjectFiles, String> {
+  static function stage(root:Root, path:Path, source:String, ?pending:PendingDesign):Result<ProjectFiles, String> {
     final model = try ProjectReader.parse(path.toString(), source);
     final docs:Array<LinkedDocument> = [];
     switch model.content {
       case Documents(_, links):
-        for (link in links) docs.push(try readLink(root, link));
+        for (link in links) {
+          final template = pending != null && pending.source == link.source ? pending.text : null;
+          docs.push(try readLink(root, link, template));
+        }
       case Generator(_):
         // Generator metadata is inspectable even when the SDK and generator are absent.
     }
