@@ -13,4 +13,4 @@ module = "ExtrusionFramePreview"
 function = "preview"
 documentInput = true
 reconcilesSavedRecipe = true
-cache = { inputs = ["ExtrusionFrame.hx", "ExtrusionFramePreview.hx"] }
+cache = {}
