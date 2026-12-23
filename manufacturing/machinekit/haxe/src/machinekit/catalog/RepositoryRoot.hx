@@ -17,6 +17,11 @@ class RepositoryRoot {
   /** A directory is the repository root when it holds this one. */
   public static final marker = "manufacturing/machinekit/haxe/src";
 
+  #if !wasm
+  /** The program's path resolved as it starts: a relative one no longer names the program once the working directory moves. */
+  static final program = absolute(Environment.programPath());
+  #end
+
   static var found:Null<String>;
   static var searched = false;
 
@@ -30,8 +35,8 @@ class RepositoryRoot {
     if (configured != null && configured != "") return configured;
     if (!searched) {
       searched = true;
-      var program = absolute(Environment.programPath()).parent();
-      found = program == null ? null : search(program.toString());
+      var directory = program.parent();
+      found = directory == null ? null : search(directory.toString());
       if (found == null) found = search(Files.workingDirectory().toString());
     }
     return found;

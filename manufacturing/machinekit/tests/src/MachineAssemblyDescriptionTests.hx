@@ -1667,6 +1667,7 @@ class MachineAssemblyDescriptionTests {
       new machinekit.power.PhaseRmsCurrent(2.8),
       16,
       new machinekit.power.DcVoltage(24));
+    var undriven = assembly.encode();
     assembly.addComponent("amplifier", driver);
     assembly.addMotor("motor-drive", "input", "motor", "amplifier");
     if (assembly.check().hasErrors()) throw "Normal NEMA 23 usable torque must fit a 20-tooth GT2-6 belt";
@@ -1681,11 +1682,20 @@ class MachineAssemblyDescriptionTests {
     if (!faults.hasErrors()) throw "An overvoltage belt motor must report a design error";
     overvoltage.describe();
     if (assembly.check().hasErrors()) throw "A repaired belt motor must clear its design error";
-    var mismatched = MachineAssembly.decode(assembly.encode());
-    mismatched.replaceComponent("amplifier", new machinekit.motion.MotorDriver("GENERIC-SERVO-AMP",
-      new machinekit.power.PhaseRmsCurrent(2.8),
-      1,
-      new machinekit.power.DcVoltage(24)));
+    // Wired, its voltage is known only once a supply is connected, so the mismatch shows in the finished assembly.
+    var servoAmplifier = new machinekit.motion.MotorDriver("GENERIC-SERVO-AMP",
+      new machinekit.power.PhaseRmsCurrent(2.8));
+    // A bus amplifier has no step input, so it cannot stand in for the fitted stepper driver.
+    var swapRefused = false;
+    try MachineAssembly.decode(assembly.encode()).replaceComponent("amplifier", servoAmplifier)
+    catch (error:Exception) swapRefused = '$error'.indexOf("/step-dir") >= 0;
+    if (!swapRefused) throw "A replacement without the fitted driver's step input must be refused";
+    var mismatched = MachineAssembly.decode(undriven);
+    mismatched.addComponent("amplifier", servoAmplifier);
+    mismatched.addMotor("motor-drive", "input", "motor", "amplifier");
+    mismatched.addComponent("servoSupply",
+      new machinekit.motion.PowerSupply(new machinekit.power.DcVoltage(24), new machinekit.power.DcCurrent(10)));
+    mismatched.connectPorts("servoPower", "servoSupply", "power1", "amplifier", "power");
     if (!mismatched.check().hasErrors()) throw "A mismatched belt motor and driver must report a design error";
     mismatched.describe();
     assembly.addComponent("unrelatedMotor", NemaStepper.frame(17));

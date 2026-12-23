@@ -417,9 +417,75 @@ void stopped_phase_preserves_microscopic_moves() {
     mk_trajectory_destroy(trajectory);
 }
 
+// An acceleration ramp shorter than a millisecond moves by more than the validator's relative
+// slack when its end is rounded to the clock, so the plan must stay that much below the limit.
+void stiff_jerk_keeps_the_acceleration_limit() {
+    for (const double jerk : {500.0, 1000.0, 2960.0, 7000.0, 15000.0}) {
+        for (int step = 1; step <= 40; ++step) {
+            auto request = standard(2);
+            for (uint32_t joint = 0; joint < 2; ++joint) {
+                request.target_position[joint] = (joint == 0 ? 0.0037 : 0.0021) * step;
+                request.max_velocity[joint] = 0.0403;
+                request.max_acceleration[joint] = 0.5;
+                request.max_jerk[joint] = jerk;
+            }
+            mk_trajectory_handle trajectory{};
+            int32_t result = -999;
+            assert(mk_generate_state_to_state(&request, &trajectory, &result) == MK_OK);
+            expect_all_pass(trajectory, request);
+            mk_trajectory_destroy(trajectory);
+        }
+    }
+}
+
+// The runtime joins a plan's phases and its final hold within a fixed acceleration tolerance. A move
+// along one profile from rest to rest must not lose any of it to the clock, however stiff the jerk.
+void move_from_rest_is_continuous_on_the_clock() {
+    for (const uint32_t joints : {1u, 2u}) for (const double jerk : {5.0, 500.0, 2960.0, 15000.0, 660000.0}) {
+        for (int step = 0; step <= 40; ++step) {
+            auto request = standard(joints);
+            request.synchronization = joints == 1 ? MK_SYNCHRONIZATION_TIME : MK_SYNCHRONIZATION_PHASE;
+            for (uint32_t joint = 0; joint < joints; ++joint) {
+                // The first step is a move of micrometres, over in a few milliseconds.
+                request.target_position[joint] = (joint == 0 ? 0.0037 : -0.0021) *
+                    (step == 0 ? 0.001 : step);
+                request.max_velocity[joint] = 0.0403;
+                request.max_acceleration[joint] = jerk > 1e5 ? 10.0 : 0.5;
+                request.max_jerk[joint] = jerk;
+            }
+            mk_trajectory_handle trajectory{};
+            int32_t result = -999;
+            assert(mk_generate_state_to_state(&request, &trajectory, &result) == MK_OK);
+            expect_all_pass(trajectory, request);
+            uint32_t count = 0;
+            assert(mk_trajectory_segment_count(trajectory, &count) == MK_OK);
+            std::vector<double> position(joints), velocity(joints, 0.0), acceleration(joints, 0.0);
+            for (uint32_t index = 0; index <= count; ++index) {
+                mk_segment segment{};
+                segment.struct_size = sizeof(segment);
+                if (index < count) assert(mk_trajectory_get_segment(trajectory, index, &segment) == MK_OK);
+                const double seconds = static_cast<double>(segment.duration_ns) * 1e-9;
+                for (uint32_t joint = 0; joint < joints; ++joint) {
+                    const auto &c = segment.coefficients[joint].value;
+                    // After the last phase comes the hold at the target.
+                    near(position[joint], index < count ? c[0] : request.target_position[joint], 1e-15);
+                    near(velocity[joint], c[1], 1e-15);
+                    near(acceleration[joint], 2.0 * c[2], 1e-13);
+                    position[joint] = c[0] + seconds * (c[1] + seconds * (c[2] + seconds * c[3]));
+                    velocity[joint] = c[1] + seconds * (2.0 * c[2] + seconds * 3.0 * c[3]);
+                    acceleration[joint] = 2.0 * c[2] + seconds * 6.0 * c[3];
+                }
+            }
+            mk_trajectory_destroy(trajectory);
+        }
+    }
+}
+
 } // namespace
 
 int main() {
+    move_from_rest_is_continuous_on_the_clock();
+    stiff_jerk_keeps_the_acceleration_limit();
     stopped_phase_preserves_microscopic_moves();
     stopped_phase_intersects_all_joint_limits();
     baseline_and_multiaxis();

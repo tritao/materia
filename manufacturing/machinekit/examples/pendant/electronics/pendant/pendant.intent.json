@@ -801,7 +801,7 @@
       }
     },
     "envelope": {
-      "digest": "1ee2b1b7d6f08f3d0d332ee09e208137ebfc20ec745782dd29d6d6a7545abc22",
+      "digest": "1f354e502fdd0e13adaa38628fd20e8bc30b9dcbc9b2306f0d4b4d04330fd33c",
       "file": "pendant.envelope.json"
     },
     "groups": {
@@ -859,22 +859,6 @@
     "outline": {
       "polygon_mm": [
         [
-          74,
-          169
-        ],
-        [
-          104,
-          169
-        ],
-        [
-          104,
-          192.75
-        ],
-        [
-          96.75,
-          192.75
-        ],
-        [
           96.75,
           200
         ],
@@ -969,6 +953,22 @@
         [
           74,
           139
+        ],
+        [
+          74,
+          169
+        ],
+        [
+          104,
+          169
+        ],
+        [
+          104,
+          192.75
+        ],
+        [
+          96.75,
+          192.75
         ]
       ]
     },
@@ -1076,12 +1076,6 @@
         "note": "the room to case/plate (PANEL-PLATE), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
-            2.5,
-            37,
-            9.5,
-            44
-          ],
-          [
             7,
             187,
             14,
@@ -1098,6 +1092,12 @@
             49,
             101,
             56
+          ],
+          [
+            2.5,
+            37,
+            9.5,
+            44
           ]
         ],
         "side": "bottom"
@@ -1163,7 +1163,7 @@
           },
           "value": 6.5
         },
-        "note": "the room to cycle-keys/hold/body (HMI-PUSH-BUTTON-ASSUMED-2c36e89dc1a8-BODY), read from its solid in 0.5 mm steps",
+        "note": "the room to cycle-keys/hold/body (HMI-BODY-3C9D073F), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             53.5,
@@ -1187,7 +1187,7 @@
           },
           "value": 6.5
         },
-        "note": "the room to cycle-keys/start/body (HMI-PUSH-BUTTON-ASSUMED-077e18513458-BODY), read from its solid in 0.5 mm steps",
+        "note": "the room to cycle-keys/start/body (HMI-BODY-BA77BB12), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             80.5,
@@ -1211,7 +1211,7 @@
           },
           "value": 6.5
         },
-        "note": "the room to cycle-keys/stop/body (HMI-PUSH-BUTTON-ASSUMED-36e35b6f05e4-BODY), read from its solid in 0.5 mm steps",
+        "note": "the room to cycle-keys/stop/body (HMI-BODY-95A3B122), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             26.5,
@@ -1235,7 +1235,7 @@
           },
           "value": 21.5
         },
-        "note": "the room to display/connector (HMI-OLED-MODULE-CATALOG-ad614e53c1f4-CONNECTOR), read from its solid in 0.5 mm steps",
+        "note": "the room to display/connector (HMI-CONNECTOR-A4003F66), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             73.55,
@@ -1259,7 +1259,7 @@
           },
           "value": 22
         },
-        "note": "the room to display/header (HMI-OLED-MODULE-CATALOG-ad614e53c1f4-HEADER), read from its solid in 0.5 mm steps",
+        "note": "the room to display/header (HMI-HEADER-A4003F66), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             33.37,
@@ -1499,7 +1499,7 @@
           },
           "value": 6.5
         },
-        "note": "the room to function-keys/f1/body (HMI-PUSH-BUTTON-ASSUMED-f453f255966f-BODY), read from its solid in 0.5 mm steps",
+        "note": "the room to function-keys/f1/body (HMI-BODY-24145A4B), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             80.5,
@@ -1523,7 +1523,7 @@
           },
           "value": 6.5
         },
-        "note": "the room to function-keys/f2/body (HMI-PUSH-BUTTON-ASSUMED-f453f255966f-BODY), read from its solid in 0.5 mm steps",
+        "note": "the room to function-keys/f2/body (HMI-BODY-24145A4B), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             53.5,
@@ -1547,7 +1547,7 @@
           },
           "value": 6.5
         },
-        "note": "the room to function-keys/f3/body (HMI-PUSH-BUTTON-ASSUMED-f453f255966f-BODY), read from its solid in 0.5 mm steps",
+        "note": "the room to function-keys/f3/body (HMI-BODY-24145A4B), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             26.5,
@@ -1747,7 +1747,7 @@
           },
           "value": 6.5
         },
-        "note": "the room to jog/wheel-enable/body (HMI-PUSH-BUTTON-ASSUMED-c2d7d84c10bd-BODY), read from its solid in 0.5 mm steps",
+        "note": "the room to jog/wheel-enable/body (HMI-BODY-709751ED), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             -0.5,
@@ -1771,14 +1771,8 @@
           },
           "value": 26.5
         },
-        "note": "the room to jog/wheel/nuts (HMI-HAND-WHEEL-CATALOG-e8f4f69aaf9e-NUTS), read from its solid in 0.5 mm steps",
+        "note": "the room to jog/wheel/nuts (HMI-NUTS-88A1867D), read from its solid in 0.5 mm steps",
         "rects_mm": [
-          [
-            49.25,
-            141.4246,
-            54.75,
-            147.7754
-          ],
           [
             71.247,
             179.5246,
@@ -1790,6 +1784,12 @@
             179.5246,
             32.753,
             185.8754
+          ],
+          [
+            49.25,
+            141.4246,
+            54.75,
+            147.7754
           ]
         ],
         "side": "bottom"
@@ -1807,14 +1807,8 @@
           },
           "value": 21.5
         },
-        "note": "the room to jog/wheel/studs (HMI-HAND-WHEEL-CATALOG-e8f4f69aaf9e-STUDS), read from its solid in 0.5 mm steps",
+        "note": "the room to jog/wheel/studs (HMI-STUDS-88A1867D), read from its solid in 0.5 mm steps",
         "rects_mm": [
-          [
-            50.5,
-            143.1,
-            53.5,
-            146.1
-          ],
           [
             72.497,
             181.2,
@@ -1826,6 +1820,12 @@
             181.2,
             31.503,
             184.2
+          ],
+          [
+            50.5,
+            143.1,
+            53.5,
+            146.1
           ]
         ],
         "side": "bottom"
@@ -1843,7 +1843,7 @@
           },
           "value": 26.5
         },
-        "note": "the room to jog/wheel/terminal-screws (HMI-HAND-WHEEL-CATALOG-e8f4f69aaf9e-TERMINAL-SCREWS), read from its solid in 0.5 mm steps",
+        "note": "the room to jog/wheel/terminal-screws (HMI-TERMINAL-SCREWS-88A1867D), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             60.1023,
@@ -1885,7 +1885,7 @@
           },
           "value": 27
         },
-        "note": "the room to jog/wheel/terminal-screws (HMI-HAND-WHEEL-CATALOG-e8f4f69aaf9e-TERMINAL-SCREWS), read from its solid in 0.5 mm steps",
+        "note": "the room to jog/wheel/terminal-screws (HMI-TERMINAL-SCREWS-88A1867D), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             59.7539,
@@ -1927,7 +1927,7 @@
           },
           "value": 26
         },
-        "note": "the room to jog/wheel/terminals (HMI-HAND-WHEEL-CATALOG-e8f4f69aaf9e-TERMINALS), read from its solid in 0.5 mm steps",
+        "note": "the room to jog/wheel/terminals (HMI-TERMINALS-88A1867D), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             64.8,
@@ -1975,7 +1975,7 @@
           },
           "value": 27.5
         },
-        "note": "the room to jog/wheel/terminals (HMI-HAND-WHEEL-CATALOG-e8f4f69aaf9e-TERMINALS), read from its solid in 0.5 mm steps",
+        "note": "the room to jog/wheel/terminals (HMI-TERMINALS-88A1867D), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             38,
@@ -1999,7 +1999,7 @@
           },
           "value": 6.5
         },
-        "note": "the room to selectors/axis/body (HMI-ROTARY-SWITCH-ASSUMED-42452af2ce18-BODY), read from its solid in 0.5 mm steps",
+        "note": "the room to selectors/axis/body (HMI-BODY-95B412AC), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             -2,
@@ -2023,7 +2023,7 @@
           },
           "value": 6.5
         },
-        "note": "the room to selectors/step/body (HMI-ROTARY-SWITCH-ASSUMED-4c59401974c6-BODY), read from its solid in 0.5 mm steps",
+        "note": "the room to selectors/step/body (HMI-BODY-A038BE67), read from its solid in 0.5 mm steps",
         "rects_mm": [
           [
             29,
@@ -2469,10 +2469,10 @@
     }
   ],
   "workflow": {
-    "decisions": "machinekit/examples/pendant/electronics/pendant/decisions.json",
-    "netlist": "machinekit/examples/pendant/electronics/pendant/pendant.net",
-    "parts_lock": "machinekit/examples/pendant/electronics/pendant/parts.lock.json",
-    "requirements": "machinekit/examples/pendant/electronics/pendant/requirements.json",
+    "decisions": "manufacturing/machinekit/examples/pendant/electronics/pendant/decisions.json",
+    "netlist": "manufacturing/machinekit/examples/pendant/electronics/pendant/pendant.net",
+    "parts_lock": "manufacturing/machinekit/examples/pendant/electronics/pendant/parts.lock.json",
+    "requirements": "manufacturing/machinekit/examples/pendant/electronics/pendant/requirements.json",
     "schema": 1
   }
 }

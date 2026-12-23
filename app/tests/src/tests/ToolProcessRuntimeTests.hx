@@ -2,7 +2,6 @@ package tests;
 
 import app.ApplicationSimulation;
 import app.GeneratedAssemblyScene;
-import app.Present;
 import app.ProjectDocumentSession;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
@@ -229,7 +228,7 @@ class ToolProcessRuntimeTests {
     var document = new ProjectDocumentSession(null, false);
     var application = new ApplicationSimulation(new RobotWorld(), backend);
     try {
-      document.openGeneratedProject(scene(mounted), Present.of(null));
+      document.openGeneratedProject(scene(mounted), "");
       check(application.rebuild(document.sensors, document.scene, document),
         'Mounted $mounted startup on backend $backend: ${application.error}');
       var physical = application.simulation,

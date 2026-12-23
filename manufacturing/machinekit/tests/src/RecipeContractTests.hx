@@ -14,6 +14,7 @@ import machinekit.component.ComponentDetail.*;
 import machinekit.component.ComponentParameterType;
 import machinekit.component.ComponentParameterType.*;
 import machinekit.component.ComponentValues;
+import machinekit.component.ComponentType;
 import machinekit.component.MachineComponent;
 import machinekit.component.MachineKitComponents;
 import materia.project.MaterialLibrary;
@@ -24,6 +25,12 @@ private class UnregisteredCup extends SuctionCup {
 }
 
 class RecipeContractTests {
+  /** Whether `component`'s geometry can be built here: a ZPP vise member is its supplier's STEP, which a checkout may lack. */
+  static function hasCad(type:ComponentType, component:MachineComponent):Bool
+    return !(component is machinekit.milling.ZppComponent)
+      || SupplierCadAvailability.hasZpp(["CV15075", "TS52-108", "ps16f", "AR155_I", "TS96-155", "ps20f"],
+      'RecipeContractTests (${type.id})');
+
   public static function run():Void {
     check(new UnregisteredCup().componentType() == null, "Unregistered cup subclass must remain code-only");
     var hoseBom = new Bom();
@@ -52,6 +59,7 @@ class RecipeContractTests {
       var component:MachineComponent;
       try component = type.create(fixtureValues(type)) catch (_:Exception) continue;
       if (!component.hasGeometry()) continue;
+      if (!hasCad(type, component)) continue;
       var preview = component.geometry(Preview), envelope = component.geometry(Envelope);
       var inner = preview.shape.bounds(), outer = envelope.shape.bounds();
       // A threaded part's envelope is its thread root, so its crests may enter a mating thread; a thread is
@@ -105,6 +113,7 @@ class RecipeContractTests {
         if (prior != null && prior != key) throw '${type.id}: part number "$partNumber" aliases different values';
         partNumbers.set(partNumber, key);
 
+        if (!hasCad(type, component)) continue;
         // Every recipe produces one solid Envelope; purchased supplier models keep their shipped solids in Preview.
         checkSolid(component.geometry(Envelope), '${type.id} $key Envelope');
         if (component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier)

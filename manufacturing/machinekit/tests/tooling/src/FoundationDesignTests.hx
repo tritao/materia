@@ -422,9 +422,8 @@ class FoundationDesignTests {
       '$e'.indexOf("Unsupported insert hole recipe") >= 0;
     assertions++;
     if (!rejected) throw "Legacy insert hole encoding must be rejected";
-    var cwd = std.fs.Files.workingDirectory().toString(),
-      root = (std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
-        ? cwd + "/manufacturing/machinekit/tests/tooling" : cwd) + "/fixtures/foundation-design";
+    var root =
+      machinekit.catalog.RepositoryRoot.path("manufacturing/machinekit/tests/tooling/fixtures/foundation-design");
     var frame = MillProject.smallFrame();
     columnCornerCorrection(frame);
     if (std.process.Environment.arguments().indexOf("--export-approved-mill") >= 0) {

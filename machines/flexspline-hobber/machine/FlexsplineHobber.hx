@@ -38,6 +38,8 @@ class FlexsplineHobber extends MachineAssembly {
   public static final A_BRAKE_HOLDING = 87.0;
   /** ASSUMED acceleration limit of A, rad/s^2: the old torque-motor head used the same; not a vendor value. */
   public static final A_ACCELERATION:Float = Math.PI / 2;
+  /** ASSUMED jerk limit of A, rad/s^3: `A_ACCELERATION` is reached in no less than 0.1 s. ZeroErr publishes no torque slew. */
+  public static final A_JERK:Float = A_ACCELERATION / 0.1;
   public final spec:GearSpec;
   public final hob:Hob;
   public final mandrel:ExpandingMandrel;

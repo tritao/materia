@@ -269,7 +269,22 @@ class BoardEnvelope {
         points.push({x: s.cx + s.radius * Math.cos(a), y: s.cy + s.radius * Math.sin(a)});
       }
     }
-    return points;
+    return fromLowest(points);
+  }
+
+  /** The closed loop `points` from its lowest vertex: the kernel starts a section's loop at any of them. */
+  static function fromLowest(points:Array<{x:Float, y:Float}>):Array<{x:Float, y:Float}> {
+    var first = 0;
+    for (i in 1...points.length) if (comparePlaces(points[i].x, points[i].y, points[first].x, points[first].y) < 0)
+      first = i;
+    return points.slice(first).concat(points.slice(0, first));
+  }
+
+  /** Order by y, then x; coordinates the kernel only rounds differently count as equal. */
+  static function comparePlaces(ax:Float, ay:Float, bx:Float, by:Float):Int {
+    if (Math.abs(ay - by) > 1e-6) return ay < by ? -1 : 1;
+    if (Math.abs(ax - bx) > 1e-6) return ax < bx ? -1 : 1;
+    return 0;
   }
 
   static function isDeclaredHole(loop:cadkit.PlanarRegion.PlanarLoop, spec:BoardEnvelopeSpec):Bool {
@@ -336,7 +351,12 @@ class BoardEnvelope {
       }
     }
     // Zones only restrict: a rectangle inside a kept one of the same side with no more room adds nothing.
-    found.sort((a, b) -> a.level != b.level ? a.level - b.level : (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)));
+    // Places break ties, so the record does not follow the order the kernel lists a section's loops in.
+    found.sort((a, b) -> {
+      if (a.level != b.level) return a.level - b.level;
+      if (a.id != b.id) return a.id < b.id ? -1 : 1;
+      return comparePlaces(a.x0, a.y0, b.x0, b.y0);
+    });
     var kept:Array<{side:String, id:String, level:Int, x0:Float, y0:Float, x1:Float, y1:Float}> = [];
     for (f in found) {
       var covered = false;

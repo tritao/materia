@@ -87,7 +87,7 @@ import materia.project.CanonicalJson;
       assemblyState: null,
       localCentersByDefinition: new Map(),
       metresPerUnit: 1.0,
-      physical: Present.of(null),
+      physical: {metresPerUnit: 1.0, parts: []},
       recipeDocument: null,
       projectVariant: "single-seam",
       missions: null
