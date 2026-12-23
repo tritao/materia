@@ -276,6 +276,32 @@ part "Turned Bushing" #b001 {
     near(driven.result().volume(), (60 * 40 + Math.PI * (200 - 100)) * 12, "formula-driven pin");
   }
 
+  static function faceFinishes():Void {
+    final source = Embed.text("../../examples/drafted-tray.part.hxd");
+    final tray = DocumentHxd.parse(source).unwrap();
+    defer tray.close();
+    final tapered = tray.featureByBlockId("b2")?.currentShape() ?? throw new Exception("Missing taper");
+    near(tapered.volume(), 48000 - 8000 * Math.tan(8 * Math.PI / 180), "draft removes a wedge");
+    check(tapered.elementNames(CadKit.ShapeKind.Face).contains("hxd-b2:draft(hxd-b1:box.+x)"), "persistent drafted wall");
+    final copy = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(tray.document));
+    defer copy.close();
+    near(copy.result().volume(), tray.result().volume(), "native draft and shell round trip");
+    final centered = tray.editField("b2", "offset", Units.lengthMm(10)).unwrap();
+    defer centered.close();
+    near((centered.featureByBlockId("b2")?.currentShape() ?? throw new Exception("Missing taper")).volume(),
+      48000, "neutral plane through the centre preserves volume");
+    check(DocumentHxd.parse(source.replace("hxd-b1:box.+x", "hxd-b1:box.-x")).isErr(), "reject reversed wall");
+    check(DocumentHxd.parse(source.replace("hxd-b1:box.+z", "hxd-b1:missing")).isErr(), "reject missing opening");
+    check(DocumentHxd.parse(source.replace("angle = 8deg", "angle = 90deg")).isErr(), "reject vertical taper");
+    final box = source.replace('source = "b2"', 'source = "b1"');
+    final hollow = DocumentHxd.parse(box).unwrap();
+    defer hollow.close();
+    near(hollow.result().volume(), 48000 - 56 * 36 * 18, "two millimetre inward shell");
+    final outward = DocumentHxd.parse(box.replace("thickness = -2mm", "thickness = 2mm")).unwrap();
+    defer outward.close();
+    check(outward.result().bounds().get_max().get_x() > 31.9, "positive thickness builds outward");
+  }
+
   static function patternedSolids():Void {
     final flange = Embed.text("../../examples/bolt-circle.part.hxd");
     final doc = DocumentHxd.parse(flange).unwrap();
@@ -305,6 +331,7 @@ part "Turned Bushing" #b001 {
 
   public static function run():Void {
     patternedSolids();
+    faceFinishes();
     constrainedProfile();
     occtSolidParityAndIncrementalEdit();
     setFieldRenameAndMove();

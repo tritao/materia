@@ -52,6 +52,22 @@ depth. Both require a positive amount and derive their direction from the
 face. Omit `direction`, `reversed` and `symmetric`. Existing extrusions default
 to `operation = "new"` and continue to create a separate solid.
 
+### Shell and draft
+
+The [drafted tray](examples/drafted-tray.part.hxd) combines two named face
+operations. Each stores the source solid ID, a `face_name` and the expected
+outward normal in `face_axis`. A changed reference stops regeneration.
+
+- `draft` tilts a planar wall about its intersection with the neutral plane.
+  The plane has equation `normalize(pull) · point = offset`. The pull direction
+  must be parallel to the wall. The signed angle is in radians in the native API.
+- `shell` removes the selected face. Its signed `thickness` offsets the other
+  walls inward for negative values and outward for positive values.
+
+The programmatic builder exposes `draft(source, selection, pull, offset, angle)`
+and `shell(source, thickness, selection)`. Both use the same CadKit features
+and history as HXD.
+
 ### Solid patterns and mirror
 
 The [bolt-circle part](examples/bolt-circle.part.hxd) uses a circular pattern

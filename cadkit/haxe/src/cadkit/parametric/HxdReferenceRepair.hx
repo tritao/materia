@@ -45,6 +45,7 @@ class HxdReferenceRepair {
         add(owner, "source", "edge_name", "edge");
         for (child in owner.children) if (child.kind == "edge")
           add(child, "source", "edge_name", "edge #" + child.id);
+      case "shell", "draft": add(owner, "source", "face_name", "face");
       case "hole": add(owner, "target", "face_name", "face");
       case "constrained":
         add(owner, "support", "face_name", "face");

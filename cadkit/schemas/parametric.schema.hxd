@@ -21,7 +21,9 @@ schema "part" {
       "boolean",
       "linearPattern",
       "circularPattern",
-      "mirror"
+      "mirror",
+      "shell",
+      "draft"
     ]
     field "length_unit" { type = "String" default = "mm" }
     field "output" { type = "String" required = false }
@@ -54,7 +56,9 @@ schema "part" {
       "boolean",
       "linearPattern",
       "circularPattern",
-      "mirror"
+      "mirror",
+      "shell",
+      "draft"
     ]
     field "output" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
@@ -403,6 +407,26 @@ schema "part" {
     field "start" { type = "quantity:angle" default = 0deg }
     field "span" { type = "quantity:angle" default = 360deg }
     field "orient" { type = "Bool" default = true }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "shell" {
+    labels = 1
+    field "source" { type = "String" }
+    field "face_axis" { type = "List<Float>" }
+    field "face_name" { type = "String" }
+    field "thickness" { type = "quantity:length" }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "draft" {
+    labels = 1
+    field "source" { type = "String" }
+    field "face_axis" { type = "List<Float>" }
+    field "face_name" { type = "String" }
+    field "pull" { type = "List<Float>" default = [0, 0, 1] }
+    field "offset" { type = "quantity:length" default = 0mm }
+    field "angle" { type = "quantity:angle" }
     field "active" { type = "Bool" default = true }
   }
 

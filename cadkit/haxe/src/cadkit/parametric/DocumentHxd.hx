@@ -33,6 +33,10 @@ import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.LinearPatternFeature;
 import cadkit.parametric.features.PolarPatternFeature;
 import cadkit.parametric.features.MirrorFeature;
+import cadkit.parametric.features.ShellFeature;
+import cadkit.parametric.features.DraftFeature;
+import cadkit.parametric.DocumentHxdSchema.HxdPartShell;
+import cadkit.parametric.DocumentHxdSchema.HxdPartDraft;
 import cadkit.parametric.DocumentHxdSchema.HxdPartLinearPattern;
 import cadkit.parametric.DocumentHxdSchema.HxdPartCircularPattern;
 import cadkit.parametric.DocumentHxdSchema.HxdPartMirror;
@@ -377,6 +381,8 @@ class DocumentHxd {
       else if (current is FilletFeature) current = cast(current, FilletFeature).source;
       else if (current is LinearPatternFeature) current = cast(current, LinearPatternFeature).source;
       else if (current is PolarPatternFeature) current = cast(current, PolarPatternFeature).source;
+      else if (current is ShellFeature) current = cast(current, ShellFeature).source;
+      else if (current is DraftFeature) current = cast(current, DraftFeature).source;
       else if (current is MirrorFeature) current = cast(current, MirrorFeature).source;
       else if (current is ChamferFeature) current = cast(current, ChamferFeature).source;
       else throw new ParametricError("Cannot suppress the output without a base solid");
@@ -696,7 +702,7 @@ class DocumentHxd {
         [for (h in prev.hole) projectHole(h, evaluator, dirty)],
         [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
         [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
-        prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror);
+        prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft);
     } catch (_:Exception) {
       return null;
     }
@@ -718,7 +724,7 @@ class DocumentHxd {
       [for (h in prev.hole) projectHole(h, evaluator, dirty)],
       [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
       [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
-      prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror);
+      prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft);
   }
 
   static function projectParam(prev:HxdPartParam,
@@ -892,6 +898,8 @@ class DocumentHxd {
     final lines = new Map<String, HxdPartLinearPattern>();
     final circles = new Map<String, HxdPartCircularPattern>();
     final mirrors = new Map<String, HxdPartMirror>();
+    final shells = new Map<String, HxdPartShell>();
+    final drafts = new Map<String, HxdPartDraft>();
     final bodies = new Map<String, HxdPartBody>();
 
     function indexFeatures(s:Array<HxdPartSketch>,
@@ -905,7 +913,10 @@ class DocumentHxd {
         f:Array<HxdPartFillet>,
         ch:Array<HxdPartChamfer>,
         bo:Array<HxdPartBoolean>, linear:Array<HxdPartLinearPattern>,
-        circular:Array<HxdPartCircularPattern>, reflected:Array<HxdPartMirror>):Void {
+        circular:Array<HxdPartCircularPattern>, reflected:Array<HxdPartMirror>,
+        shell:Array<HxdPartShell>, draft:Array<HxdPartDraft>):Void {
+      for (item in shell) shells.set(headerPath(item.header), item);
+      for (item in draft) drafts.set(headerPath(item.header), item);
       for (item in linear) lines.set(headerPath(item.header), item);
       for (item in circular) circles.set(headerPath(item.header), item);
       for (item in reflected) mirrors.set(headerPath(item.header), item);
@@ -932,7 +943,7 @@ class DocumentHxd {
       part.hole,
       part.fillet,
       part.chamfer,
-      part.boolean, part.linearPattern, part.circularPattern, part.mirror);
+      part.boolean, part.linearPattern, part.circularPattern, part.mirror, part.shell, part.draft);
     for (body in part.body) {
       bodies.set(headerPath(body.header), body);
       indexFeatures(body.sketch,
@@ -945,7 +956,7 @@ class DocumentHxd {
         body.hole,
         body.fillet,
         body.chamfer,
-        body.boolean, body.linearPattern, body.circularPattern, body.mirror);
+        body.boolean, body.linearPattern, body.circularPattern, body.mirror, body.shell, body.draft);
     }
 
     final cadDoc = new Document(null, true, part.length_unit);
@@ -1244,6 +1255,19 @@ class DocumentHxd {
               : resolveVector(data.radial, "pattern radial direction");
             final feat = cadDoc.add(new PolarPatternFeature(source, data.count, data.radius.value / mmPerUnit,
               data.span.value, new Vector(), axis, radial, data.orient, data.start.value));
+            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+          case "shell":
+            final data = shells.get(path) ?? throw new ParametricError('Missing shell at $path');
+            final source = solidInput(data.source, path);
+            final selection = HxdFaceSupport.recipe(resolveVector(data.face_axis, "opening normal"), data.face_name, "all", false);
+            final feat = cadDoc.add(new ShellFeature(source, data.thickness.value / mmPerUnit, selection));
+            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+          case "draft":
+            final data = drafts.get(path) ?? throw new ParametricError('Missing draft at $path');
+            final source = solidInput(data.source, path);
+            final selection = HxdFaceSupport.recipe(resolveVector(data.face_axis, "wall normal"), data.face_name, "all", false);
+            final feat = cadDoc.add(new DraftFeature(source, selection, resolveVector(data.pull, "pull direction"),
+              data.offset.value / mmPerUnit, data.angle.value));
             {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
           case "mirror":
             final data = mirrors.get(path) ?? throw new ParametricError('Missing mirror at $path');
