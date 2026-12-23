@@ -194,6 +194,9 @@ nkgpu_result apply_stroke_surfaces(GpuExecutorState &state, const RenderPlan &pl
     data.viewport = {static_cast<float>(std::max(state.viewport_width, 1u)),
                      static_cast<float>(std::max(state.viewport_height, 1u)), by_depth ? 1.0f : 0.0f, 1.0e-6f};
     nkgpu_result result = NKGPU_OK;
+#if NKSCENE_REPEAT_BENCHMARK
+    if (render_internal::reference_edges && !by_depth) data.viewport[2] = -1.f;
+#endif
     if ((result = nkgpu_apply_image(state.renderer, 0, state.pick_color)) != NKGPU_OK ||
         (result = nkgpu_apply_image(state.renderer, 1, state.surface_distances)) != NKGPU_OK ||
         (result = nkgpu_apply_image(state.renderer, 2, state.pick_subelement)) != NKGPU_OK ||
@@ -201,8 +204,9 @@ nkgpu_result apply_stroke_surfaces(GpuExecutorState &state, const RenderPlan &pl
         return result;
     return nkgpu_apply_uniform_data(state.renderer, 4, reinterpret_cast<const std::uint8_t *>(&data), sizeof(data));
 }
-bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, std::uint32_t samples) {
-    auto &pipeline = state.pipelines[pipeline_slot(samples)].stroke;
+bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, std::uint32_t samples, bool indexed) {
+    auto &set = state.pipelines[pipeline_slot(samples)];
+    auto &pipeline = indexed ? set.indexed_stroke : set.stroke;
     if (pipeline.id)
         return true;
     nkgpu_result result = NKGPU_OK;
@@ -290,7 +294,8 @@ bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, s
                                                 NKGPU_PRIMITIVETYPE_TRIANGLES)) != NKGPU_OK)
         return set_failure(state, stats, result);
 
-    if ((result = nkgpu_pipeline_attribute(pipeline_builder, 7, 0, offsetof(StrokeVertex, step),
+    if ((indexed && (result = nkgpu_pipeline_index_type(pipeline_builder, NKGPU_INDEXTYPE_UINT32)) != NKGPU_OK) ||
+        (result = nkgpu_pipeline_attribute(pipeline_builder, 7, 0, offsetof(StrokeVertex, step),
                                            NKGPU_VERTEXFORMAT_FLOAT)) != NKGPU_OK ||
         (result = nkgpu_pipeline_attribute(pipeline_builder, 8, 1, offsetof(InstanceData, pick_color),
                                            NKGPU_VERTEXFORMAT_FLOAT4)) != NKGPU_OK ||
@@ -373,7 +378,7 @@ std::array<float,4> stroke_color_for(const RenderPlan &plan,const MaterialResour
 /* Whether any batch draws strokes. */
 bool frame_has_strokes(const GpuExecutorState &state) {
     return std::any_of(state.batches.begin(), state.batches.end(), [](const auto &batch) {
-        return batch.display_stroke_vertices != 0;
+        return batch.display_stroke_elements != 0;
     });
 }
 
@@ -402,8 +407,9 @@ bool ensure_surface_pipelines(GpuExecutorState &state, const SceneSnapshot &snap
     }
     return true;
 }
-bool ensure_pick_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, int cap_mode) {
-    auto &pipeline = cap_mode ? state.pick_caps[cap_mode-1] : state.pick_pipeline;
+bool ensure_pick_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, int cap_mode, bool indexed) {
+    auto &pipeline = cap_mode ? state.pick_caps[cap_mode-1] :
+                     indexed ? state.visibility_pipeline : state.pick_pipeline;
     const bool stencil_only = cap_mode == 1 || cap_mode == 2;
     if (pipeline.id)
         return true;
@@ -450,7 +456,8 @@ bool ensure_pick_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, int
 
     nkgpu_pipeline_builder pipeline_builder{};
     if ((result = nkgpu_pipeline_begin(state.renderer, state.pick_shader, pick_vertex_stride,
-                                       &pipeline_builder)) != NKGPU_OK)
+                                       &pipeline_builder)) != NKGPU_OK ||
+        (indexed && (result = nkgpu_pipeline_index_type(pipeline_builder, NKGPU_INDEXTYPE_UINT32)) != NKGPU_OK))
         return set_failure(state, stats, result);
     if ((result = nkgpu_pipeline_attribute(pipeline_builder, 0, 0, 0, NKGPU_VERTEXFORMAT_FLOAT3)) !=
             NKGPU_OK ||
@@ -864,7 +871,7 @@ bool ensure_line_layer(GpuExecutorState &state, std::uint32_t width, std::uint32
             (result = nkgpu_pipeline_end(builder, &state.lines_pipeline)) != NKGPU_OK)
             return set_failure(state, stats, result);
     }
-    return ensure_stroke_pipeline(state, stats, line_layer_samples);
+    return ensure_stroke_pipeline(state, stats, line_layer_samples, indexed_strokes());
 }
 bool ensure_workplane_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, std::uint32_t samples) {
     auto &pipeline = state.pipelines[pipeline_slot(samples)].workplane;

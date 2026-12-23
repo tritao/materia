@@ -264,6 +264,10 @@ std::span<const CameraResource> SceneSnapshot::cameras() const noexcept {
     return *state_->cameras;
 }
 
+std::span<const SceneNode *const> SceneSnapshot::light_nodes() const noexcept {
+    return state_->light_nodes;
+}
+
 std::span<const LightResource> SceneSnapshot::lights() const noexcept {
     return *state_->lights;
 }

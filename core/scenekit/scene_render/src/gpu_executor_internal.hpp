@@ -123,6 +123,24 @@ constexpr std::array<std::array<float, 2>, 12> stroke_corners{{
         {{-stroke_cap_extent, 0.0f}}, {{0.0f, stroke_cap_extent}}, {{0.0f, -stroke_cap_extent}},
         {{1.0f, stroke_cap_extent}}, {{1.0f + stroke_cap_extent, 0.0f}}, {{1.0f, -stroke_cap_extent}}}};
 
+// Both body triangles share two vertices. Cap corners have a different
+// extent and must stay distinct to preserve the original coverage.
+constexpr std::array<unsigned, 10> stroke_unique{0,1,2,5,6,7,8,9,10,11};
+constexpr std::array<unsigned, 12> stroke_pattern{0,1,2,0,2,3,4,5,6,7,8,9};
+static_assert([] {
+    for (unsigned i = 0; i < stroke_corners.size(); ++i)
+        if (stroke_corners[stroke_unique[stroke_pattern[i]]] != stroke_corners[i]) return false;
+    return true;
+}());
+
+inline bool indexed_strokes() {
+#if NKSCENE_REPEAT_BENCHMARK
+    return !render_internal::reference_edges;
+#else
+    return true;
+#endif
+}
+
 struct ClipUniformData {
     std::array<std::array<float, 4>, RenderPlan::max_clip_planes> planes{};
     std::array<float, 4> count{};
@@ -225,6 +243,8 @@ struct GpuExecutorState {
     BufferPages vertices{NKGPU_BUFFER_VERTEX, 256 * 1024, true};
     BufferPages indices{NKGPU_BUFFER_INDEX, 128 * 1024, true};
     BufferPages instances{NKGPU_BUFFER_VERTEX, 16 * 1024, false};
+    BufferPages::Slice stroke_indices{};
+    std::size_t stroke_capacity = 0;
     BufferPages picks{NKGPU_BUFFER_VERTEX, 256 * 1024, true};
     BufferPages contour_pages{NKGPU_BUFFER_VERTEX, 64 * 1024, true};
 
@@ -247,13 +267,14 @@ struct GpuExecutorState {
         BufferPages::Slice buffer{};
         BufferPages::Slice index_buffer{};
         BufferPages::Slice pick_buffer{};
+        BufferPages::Slice visibility_indices{};
         BufferPages::Slice stroke_buffer{};
         std::uint64_t revision = 0;
         std::uint64_t pick_revision = 0;
         std::uint32_t vertex_count = 0;
         std::uint32_t index_count = 0;
         std::uint32_t pick_vertex_count = 0;
-        std::uint32_t stroke_vertex_count = 0;
+        std::uint32_t stroke_element_count = 0;
         bool indexed = false;
     };
 
@@ -276,7 +297,7 @@ struct GpuExecutorState {
         std::vector<NodeId> instances;
         std::vector<InstanceData> records;
         bool skip_display = false;
-        std::uint32_t display_stroke_vertices = 0;
+        std::uint32_t display_stroke_elements = 0;
         std::vector<std::uint64_t> transform_revisions;
         std::vector<std::uint32_t> pick_ids;
     };
@@ -293,7 +314,7 @@ struct GpuExecutorState {
         nkgpu_pipeline blend{};
         nkgpu_pipeline indexed_blend{};
         /** Strokes and section contours, decided by the visible-surface buffer (no depth test). */
-        nkgpu_pipeline stroke{};
+        nkgpu_pipeline stroke{}, indexed_stroke{};
         nkgpu_pipeline workplane{};
         std::array<nkgpu_pipeline, 3> caps{};
         nkgpu_pipeline indexed_parity{};
@@ -317,6 +338,7 @@ struct GpuExecutorState {
     nkgpu_sampler lines_sampler{};
     nkgpu_shader pick_shader{};
     nkgpu_pipeline pick_pipeline{};
+    nkgpu_pipeline visibility_pipeline{};
     std::array<nkgpu_pipeline,3> pick_caps{};
     struct CapDraw { std::size_t batch, instance, plane; std::array<int,4> scissor; };
     std::vector<CapDraw> caps;
@@ -424,7 +446,7 @@ struct GpuExecutorState {
     }
 
     void destroy_pass_pipelines(PassPipelines &set) noexcept {
-        for (auto *pipeline : {&set.surface, &set.indexed, &set.blend, &set.indexed_blend, &set.stroke,
+        for (auto *pipeline : {&set.surface, &set.indexed, &set.blend, &set.indexed_blend, &set.stroke, &set.indexed_stroke,
                                &set.workplane, &set.caps[0], &set.caps[1], &set.caps[2], &set.indexed_parity}) {
             if (renderer.id && pipeline->id)
                 (void)nkgpu_pipeline_destroy(renderer, *pipeline);
@@ -482,6 +504,8 @@ struct GpuExecutorState {
         if (renderer.id && ao_sampler.id) (void)nkgpu_sampler_destroy(renderer, ao_sampler);
         if (renderer.id && shader.id)
             (void)nkgpu_shader_destroy(renderer, shader);
+        if (renderer.id && visibility_pipeline.id)
+            (void)nkgpu_pipeline_destroy(renderer, visibility_pipeline);
         if (renderer.id && pick_pipeline.id)
             (void)nkgpu_pipeline_destroy(renderer, pick_pipeline);
         if (renderer.id && pick_shader.id)
@@ -494,6 +518,8 @@ struct GpuExecutorState {
             (void)nkgpu_shader_destroy(renderer, postprocess_shader);
         if (renderer.id && workplane_shader.id)
             (void)nkgpu_shader_destroy(renderer, workplane_shader);
+        stroke_indices = {};
+        stroke_capacity = 0;
         geometry_resources.clear();
         material_revisions.clear();
         material_resources.clear();
@@ -510,6 +536,7 @@ struct GpuExecutorState {
         shader = {};
         ao_sampler = {};
         pick_pipeline = {};
+        visibility_pipeline = {};
         pick_shader = {};
         postprocess_pipeline = {};
         postprocess_shader = {};
@@ -560,10 +587,10 @@ nkgpu_result cap_pipeline_state(nkgpu_pipeline_builder builder, int mode);
 bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool indexed, bool blended,
                      std::uint32_t samples, int cap_mode = 0);
 nkgpu_result apply_stroke_surfaces(GpuExecutorState &state, const RenderPlan &plan, bool by_depth = false);
-bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, std::uint32_t samples);
+bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, std::uint32_t samples, bool indexed = false);
 bool ensure_surface_pipelines(GpuExecutorState &state, const SceneSnapshot &snapshot, std::uint32_t samples,
                               GpuExecutionStats &stats);
-bool ensure_pick_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, int cap_mode = 0);
+bool ensure_pick_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, int cap_mode = 0, bool indexed = false);
 bool ensure_pick_targets(GpuExecutorState &state, std::uint32_t width, std::uint32_t height,
                          GpuExecutionStats &stats);
 bool ensure_capture_targets(GpuExecutorState &state, std::uint32_t width, std::uint32_t height,
@@ -590,8 +617,6 @@ DesiredBatch desired_batch(const RenderPlan &plan, BatchKey key,
                            const render_internal::BatchMaterials &materials);
 std::vector<DesiredBatch> desired_batches(const RenderPlan &plan,
                                           const render_internal::BatchMaterials &materials);
-bool create_instance_buffer(GpuExecutorState &state, const DesiredBatch &desired,
-                            nkgpu_buffer &out_buffer, GpuExecutionStats &stats);
 bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, GpuExecutionStats &stats);
 // Once a frame: simplifies geometry that has stopped changing, at most one a frame.
 bool simplify_settled_geometry(GpuExecutorState &state, const SceneSnapshot &snapshot, GpuExecutionStats &stats);
@@ -609,7 +634,8 @@ void remove_command(GpuExecutorState &state, std::size_t command_index);
 void patch_commands(GpuExecutorState &state, const RenderPlan &plan,
                     std::span<const NodeId> affected_nodes, GpuExecutionStats &stats);
 void remove_batch(GpuExecutorState &state, std::size_t batch_index) noexcept;
-bool install_batch(GpuExecutorState &state, const DesiredBatch &desired, GpuExecutionStats &stats);
+bool install_batch(GpuExecutorState &state, const DesiredBatch &desired, GpuExecutionStats &stats,
+                   BufferPages::Slice previous = {}, std::uint32_t offset = 0);
 bool update_batch(GpuExecutorState &state, const DesiredBatch &desired, std::size_t batch_index,
                   GpuExecutionStats &stats);
 bool synchronize_batches(GpuExecutorState &state, const RenderPlan &plan, GpuExecutionStats &stats,

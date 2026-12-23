@@ -144,8 +144,9 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
         if (result != NKGPU_OK || pixels.size() != width * height * 4 ||
             after.failed_allocations != baseline.failed_allocations || after.failed_allocations == UINT64_MAX)
             return false;
-        if (!frame) {
-            std::ofstream image(directory / (std::to_string(copies) + ".ppm"), std::ios::binary);
+        if (!frame || (profile && (frame == 2 || frame == 4))) {
+            const auto suffix = frame == 2 ? "-edited.ppm" : frame == 4 ? "-restored.ppm" : ".ppm";
+            std::ofstream image(directory / (std::to_string(copies) + suffix), std::ios::binary);
             image << "P6\n" << width << " " << height << "\n255\n";
             for (std::size_t p = 0; p < pixels.size(); p += 4)
                 image.write(reinterpret_cast<const char *>(pixels.data() + p), 3);
@@ -209,24 +210,37 @@ inline void repeat_scene(nkgpu_renderer renderer, const RenderPlan &source, cons
         control.open(std::filesystem::path(reference) / "frames.csv");
         control << header << std::fixed << std::setprecision(4);
     }
+    const bool reference_last = std::getenv("NKSCENE_REPEAT_REFERENCE_LAST") != nullptr;
     for (int copies : {1, 10, 100}) {
-        if (reference && *reference) {
+        for (bool baseline : {!reference_last, reference_last}) {
+            if (!baseline) {
+                if (!csv || !run(renderer, source, snapshot, copies, path, csv)) {
+                    std::fprintf(stderr, "Repeat benchmark failed at %d: %s\n", copies, nkgpu_last_error());
+                    return;
+                }
+                continue;
+            }
+            if (!reference || !*reference) continue;
             const auto mode = std::getenv("NKSCENE_REPEAT_REFERENCE");
             render_internal::reference_cad_lod = mode && std::string_view(mode) == "cad";
             render_internal::reference_vertices = mode && std::string_view(mode) == "vertices";
-            render_internal::reference_display = !render_internal::reference_cad_lod && !render_internal::reference_vertices;
+            render_internal::reference_lighting = mode && std::string_view(mode) == "lighting";
+            render_internal::reference_visibility = mode && std::string_view(mode) == "visibility";
+            render_internal::reference_edges = mode && std::string_view(mode) == "edges";
+            render_internal::reference_display = !render_internal::reference_cad_lod &&
+                !render_internal::reference_vertices && !render_internal::reference_edges &&
+                !render_internal::reference_visibility && !render_internal::reference_lighting;
             const bool ok = control && run(renderer, source, snapshot, copies, reference, control);
             render_internal::reference_display = false;
             render_internal::reference_cad_lod = false;
             render_internal::reference_vertices = false;
+            render_internal::reference_edges = false;
+            render_internal::reference_visibility = false;
+            render_internal::reference_lighting = false;
             if (!ok) {
                 std::fprintf(stderr, "Repeat reference failed at %d: %s\n", copies, nkgpu_last_error());
                 return;
             }
-        }
-        if (!csv || !run(renderer, source, snapshot, copies, path, csv)) {
-            std::fprintf(stderr, "Repeat benchmark failed at %d: %s\n", copies, nkgpu_last_error());
-            return;
         }
     }
     std::fprintf(stderr, "Repeat benchmark complete\n");

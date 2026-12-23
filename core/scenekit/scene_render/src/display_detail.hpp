@@ -11,6 +11,9 @@ namespace nkscene::render_internal {
 
 #if NKSCENE_REPEAT_BENCHMARK
 // Only the opt-in paired benchmark disables the filter on the render thread.
+inline thread_local bool reference_lighting = false;
+inline thread_local bool reference_visibility = false;
+inline thread_local bool reference_edges = false;
 inline thread_local bool reference_vertices = false;
 inline thread_local bool reference_cad_lod = false;
 inline thread_local std::uint64_t cad_triangles_saved = 0;

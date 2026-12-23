@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -14,6 +15,7 @@
 #include <cstring>
 #include <initializer_list>
 #include <limits>
+#include <numeric>
 #include <map>
 #include <string>
 #include <thread>
@@ -224,25 +226,6 @@ bool valid_geometry_payload(const GeometryResource &resource) {
                                    return static_cast<std::size_t>(index) >= vertex_count;
                                }));
 }
-bool create_instance_buffer(GpuExecutorState &state, const DesiredBatch &desired,
-                            typename GpuExecutorState::BatchGpu &target, GpuExecutionStats &stats) {
-    std::vector<InstanceData> data;
-    data.reserve(desired.transforms.size());
-    for (std::size_t index = 0; index < desired.transforms.size(); ++index)
-        data.push_back({desired.transforms[index], encode_pick_id(desired.pick_ids[index]),
-                        desired.highlight_tints[index]});
-    const auto byte_size = data.size() * sizeof(InstanceData);
-    if (byte_size > std::numeric_limits<std::uint32_t>::max())
-        return set_failure(state, stats, NKGPU_ERROR_INVALID_ARGUMENT);
-    target.buffer = state.instances.store(data);
-    target.records = std::move(data);
-    target.key = desired.key;
-    target.instances = desired.instances;
-    target.transform_revisions = desired.transform_revisions;
-    target.pick_ids = desired.pick_ids;
-    ++stats.instance_buffers_created;
-    return true;
-}
 
 namespace {
 
@@ -325,13 +308,28 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
         return true;
     cached.lods.clear();
     std::vector<StrokeVertex> stroke_vertices;
-    stroke_vertices.reserve(resource.payload->stroke_segments.size() * stroke_corners.size());
+    const auto segments = resource.payload->stroke_segments.size();
+    const auto corners = indexed_strokes() ? stroke_unique.size() : stroke_corners.size();
+    // Every mesh, including a filtered prefix, uses the same index sequence.
+    if (indexed_strokes() && segments > state.stroke_capacity) {
+        const auto capacity = std::bit_ceil(segments);
+        std::vector<std::uint32_t> indices;
+        indices.reserve(capacity * stroke_pattern.size());
+        for (std::size_t i = 0; i < capacity; ++i)
+            for (auto index : stroke_pattern)
+                indices.push_back(static_cast<std::uint32_t>(i*stroke_unique.size()+index));
+        state.stroke_indices = state.indices.store(indices);
+        state.stroke_capacity = capacity;
+    }
+    stroke_vertices.reserve(segments * corners);
     for (auto index : render_internal::order_edges(*resource.payload, cached.edges)) {
         const auto &segment = resource.payload->stroke_segments[index];
-        for (const auto &corner : stroke_corners)
+        for (unsigned i = 0; i < corners; ++i) {
+            const auto &corner = stroke_corners[indexed_strokes() ? stroke_unique[i] : i];
             stroke_vertices.push_back({segment.start, segment.end, corner, segment.step,
                                        {segment.faces[0] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[0]))),
                                         segment.faces[1] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[1])))}});
+        }
     }
     std::vector<std::uint32_t> shared_indices;
     const auto &surface_indices = share_vertices(resource, packed_vertices, shared_indices);
@@ -350,7 +348,7 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
     cached.revision = resource.revision;
     cached.vertex_count = static_cast<std::uint32_t>(packed_vertices.size());
     cached.index_count = static_cast<std::uint32_t>(surface_indices.size());
-    cached.stroke_vertex_count = static_cast<std::uint32_t>(stroke_vertices.size());
+    cached.stroke_element_count = static_cast<std::uint32_t>(segments * stroke_pattern.size());
     cached.indexed = !surface_indices.empty();
     if (inserted)
         ++stats.geometry_resources_created;
@@ -411,6 +409,31 @@ bool ensure_pick_geometry(GpuExecutorState &state, const GeometryResource &resou
         pick_vertices.push_back({packed_vertices[source].position,
                                  static_cast<float>(index / 3 + 1),
                                  index / 3 < triangle_subelements.size() ? triangle_subelements[index / 3] : 0.0f});
+    }
+    // Visibility reads the B-rep face, never the triangle id. Reuse an
+    // existing corner only for identical position and face bits. The draw
+    // still visits every triangle in order. Picks and stencil parity keep
+    // the original expanded stream, including its unique triangle ids.
+    cached.visibility_indices = {};
+    bool index_visibility = pick_vertex_count >= 96;
+#if NKSCENE_REPEAT_BENCHMARK
+    if (render_internal::reference_visibility) index_visibility = false;
+#endif
+    if (index_visibility) {
+        const meshopt_Stream streams[] = {
+            {pick_vertices.front().position.data(), sizeof(PickVertex::position), sizeof(PickVertex)},
+            {&pick_vertices.front().subelement, sizeof(float), sizeof(PickVertex)}
+        };
+        std::vector<std::uint32_t> indices(pick_vertex_count);
+        std::iota(indices.begin(), indices.end(), 0u);
+        meshopt_generateShadowIndexBufferMulti(indices.data(), indices.data(), indices.size(),
+                                                pick_vertex_count, streams, 2);
+        // Keep a second index stream only when reuse pays for its bandwidth.
+        std::size_t shared = 0;
+        for (std::size_t i = 0; i < indices.size(); ++i)
+            shared += indices[i] != i;
+        if (shared * sizeof(PickVertex) > indices.size() * sizeof(std::uint32_t))
+            cached.visibility_indices = state.indices.store(indices);
     }
     cached.pick_buffer = state.picks.store(pick_vertices);
     cached.pick_vertex_count = static_cast<std::uint32_t>(pick_vertex_count);
@@ -635,10 +658,29 @@ void remove_batch(GpuExecutorState &state, std::size_t batch_index) noexcept {
     batch = {};
     state.free_batches.push_back(batch_index);
 }
-bool install_batch(GpuExecutorState &state, const DesiredBatch &desired, GpuExecutionStats &stats) {
-    typename GpuExecutorState::BatchGpu target;
-    if (!create_instance_buffer(state, desired, target, stats))
-        return false;
+bool install_batch(GpuExecutorState &state, const DesiredBatch &desired, GpuExecutionStats &stats,
+                   BufferPages::Slice previous, std::uint32_t offset) {
+    GpuExecutorState::BatchGpu target;
+    std::vector<InstanceData> data;
+    data.reserve(desired.transforms.size());
+    for (std::size_t index = 0; index < desired.transforms.size(); ++index)
+        data.push_back({desired.transforms[index], encode_pick_id(desired.pick_ids[index]),
+                        desired.highlight_tints[index]});
+    const auto byte_size = data.size() * sizeof(InstanceData);
+    if (byte_size > std::numeric_limits<std::uint32_t>::max())
+        return set_failure(state, stats, NKGPU_ERROR_INVALID_ARGUMENT);
+    if (previous && state.instances.retain(previous, offset, data.data(), byte_size)) {
+        target.buffer = std::move(previous);
+    } else {
+        previous = {};
+        target.buffer = state.instances.store(data);
+        ++stats.instance_buffers_created;
+    }
+    target.records = std::move(data);
+    target.key = desired.key;
+    target.instances = desired.instances;
+    target.transform_revisions = desired.transform_revisions;
+    target.pick_ids = desired.pick_ids;
     std::size_t batch_index = 0;
     if (state.free_batches.empty()) {
         batch_index = state.batches.size();
@@ -659,8 +701,20 @@ bool update_batch(GpuExecutorState &state, const DesiredBatch &desired, std::siz
     stats.batch_instances_inspected += desired.instances.size();
     auto &have = state.batches[batch_index];
     if (have.instances != desired.instances || have.pick_ids != desired.pick_ids) {
+        // A camera move can trim just the ends of a row of instances.
+        // Reuse a window only when every byte, including pick IDs and tints,
+        // matches. Other layout changes use normal batch replacement.
+        BufferPages::Slice previous;
+        std::uint32_t offset = 0;
+        if (!desired.instances.empty() && desired.instances.size() < have.instances.size()) {
+            const auto first = std::find(have.instances.begin(), have.instances.end(), desired.instances.front());
+            if (first != have.instances.end()) {
+                offset = static_cast<std::uint32_t>((first-have.instances.begin()) * instance_stride);
+                previous = std::move(have.buffer);
+            }
+        }
         remove_batch(state, batch_index);
-        return install_batch(state, desired, stats);
+        return install_batch(state, desired, stats, std::move(previous), offset);
     }
     std::size_t first = have.records.size(), last = 0, changed = 0;
     for (std::size_t instance = 0; instance < desired.transform_revisions.size(); ++instance) {

@@ -494,6 +494,16 @@ void Scene::publish_state(const ChangeSet *changes,
             node_state->changed_handles.reset();
         }
     }
+    // Resolve only the sparse light components against the final pages.
+    // Component order can change on deletion. Preserve nodes() order so
+    // choosing the first N lights stays deterministic.
+    state->light_nodes.reserve(light_refs_.size());
+    light_refs_.for_each([&](NodeHandle handle, const LightRef &) {
+        const auto &page = node_state->pages[handle.slot / published_node_page_capacity];
+        state->light_nodes.push_back(&page->values[handle.slot % published_node_page_capacity]);
+    });
+    std::sort(state->light_nodes.begin(), state->light_nodes.end(),
+              [](const SceneNode *a, const SceneNode *b) { return a->node.value < b->node.value; });
     state->nodes = std::move(node_state);
     std::shared_ptr<const PublishedSceneState> published = std::move(state);
     published_.store(std::move(published), std::memory_order_release);

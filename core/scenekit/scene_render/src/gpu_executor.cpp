@@ -258,7 +258,7 @@ GpuExecutionStats NativeKitGpuExecutor::execute(const RenderPlan &plan,
         }
         state_->surface_buffer_ready = true;
         // Pipelines cannot be made inside the pass. This one draws straight to the window: there is no layer to limit.
-        if (!ensure_stroke_pipeline(*state_, stats, 1))
+        if (!ensure_stroke_pipeline(*state_, stats, 1, indexed_strokes()))
             return stats;
     }
 
@@ -421,7 +421,12 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     }
 
     const auto clip_data = clip_uniform_data(plan);
+    const auto lighting_start = timing.active ? std::chrono::steady_clock::now()
+                                              : std::chrono::steady_clock::time_point{};
     auto lighting_data = lighting_uniform_data(plan, snapshot);
+    if (timing.active)
+        timing.lighting_ms = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - lighting_start).count();
     set_lighting_camera(lighting_data, plan);
     if (use_ao) {
         lighting_data.ao_params = detail;

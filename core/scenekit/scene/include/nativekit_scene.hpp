@@ -485,6 +485,9 @@ public:
     std::span<const SamplerResource> samplers() const noexcept;
     std::span<const CameraResource> cameras() const noexcept;
     std::span<const LightResource> lights() const noexcept;
+    /** Nodes with light references in node ID order. Pointers remain valid
+     * for the lifetime of this snapshot. No full node list is materialized. */
+    std::span<const SceneNode *const> light_nodes() const noexcept;
     std::uint64_t geometry_resources_revision() const noexcept;
     std::uint64_t material_resources_revision() const noexcept;
     /** Returns false for future or unretained revisions.

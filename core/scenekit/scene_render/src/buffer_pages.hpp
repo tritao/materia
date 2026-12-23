@@ -120,13 +120,19 @@ public:
             }
         }
         std::uint32_t offset = 0;
-        for (auto &weak : pages_) {
-            auto page = weak.lock();
-            if (page && page->take(size, offset)) {
-                slice.range = std::make_shared<Range>(page, offset, size);
-                break;
+        // Instance membership changes during camera motion. Pack replacements
+        // into pages already due for upload before dirtying another page.
+        const auto allocate = [&](bool dirty_only) {
+            for (auto &weak : pages_) {
+                auto page = weak.lock();
+                if (page && (!dirty_only || page->dirty) && page->take(size, offset)) {
+                    slice.range = std::make_shared<Range>(page, offset, size);
+                    return;
+                }
             }
-        }
+        };
+        if (!share_ && dirty_) allocate(true);
+        if (!slice) allocate(false);
         if (!slice) {
             auto page = std::make_shared<Page>(std::max(capacity_, size));
             pages_.push_back(page);
@@ -137,6 +143,21 @@ public:
         std::memcpy(slice.range->page->bytes.data() + offset, values.data(), size);
         slice.range->page->dirty = dirty_ = true;
         return slice;
+    }
+
+    // Keep an unchanged contiguous window of a mutable allocation in place.
+    // Releasing either end does not require touching the GPU buffer.
+    bool retain(Slice &slice, std::uint32_t start, const void *data, std::uint32_t size) {
+        auto &r = slice.range;
+        if (share_ || !r || r.use_count() != 1 || !data || !size ||
+            start > r->size || size > r->size - start ||
+            std::memcmp(r->page->bytes.data() + r->offset + start, data, size)) return false;
+        if (start) r->page->release(r->offset, start);
+        if (const auto tail = r->size - start - size)
+            r->page->release(r->offset + start + size, tail);
+        r->offset += start;
+        r->size = size;
+        return true;
     }
 
     nkgpu_result patch(const Slice &slice, std::uint32_t start, const void *data, std::uint32_t size) {

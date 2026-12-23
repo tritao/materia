@@ -195,9 +195,53 @@ void snapshots_expose_reverse_indexes() {
     assert(material_nodes.size() == 2);
 }
 
+void light_nodes_follow_snapshot_pages() {
+    auto scene = std::make_shared<Scene>();
+    assert(scene->snapshot().light_nodes().empty());
+    const auto light = scene->create_light();
+    const auto parent = scene->reserve_node_id();
+    const auto first = scene->reserve_node_id();
+    const auto second = scene->reserve_node_id();
+    Transaction create(scene);
+    create.add_create(parent);
+    create.add_create(second);
+    create.add_create(first);
+    create.add_parent(first, parent);
+    create.add_light(second, light);
+    create.add_light(first, light);
+    ChangeSet changes;
+    assert(scene->commit(create, changes) == NKS_OK);
+    create.close();
+
+    const auto original = scene->snapshot();
+    assert(original.light_nodes().size() == 2);
+    assert(original.light_nodes()[0]->node == first);
+    assert(original.light_nodes()[1]->node == second);
+    nkscene::LocalTransform transform;
+    transform.matrix[12] = 4;
+    Transaction move(scene);
+    move.add_transform(parent, transform);
+    move.add_light(second, nkscene::invalid_light);
+    assert(scene->commit(move, changes) == NKS_OK);
+    move.close();
+    const auto moved = scene->snapshot();
+    assert(moved.light_nodes().size() == 1);
+    assert(moved.light_nodes().front()->world_transform.transform.matrix[12] == 4);
+    assert(original.light_nodes().front()->world_transform.transform.matrix[12] == 0);
+
+    Transaction remove(scene);
+    remove.add_destroy(first);
+    assert(scene->commit(remove, changes) == NKS_OK);
+    remove.close();
+    assert(scene->snapshot().light_nodes().empty());
+    assert(moved.light_nodes().front()->node == first);
+    assert(original.light_nodes().back()->light == light);
+}
+
 } // namespace
 
 int main() {
+    light_nodes_follow_snapshot_pages();
     published_payloads_are_shared_and_snapshot_safe();
     readers_can_hold_old_snapshots_during_commits();
     snapshots_expose_reverse_indexes();

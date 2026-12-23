@@ -30,9 +30,11 @@ def summarize(directory):
                 values = [s["gpuPassMilliseconds"][key] for s in valid if key in s["gpuPassMilliseconds"]]
                 return round(median(values), 3) if len(values) == len(group) else ""
 
+            lighting = [s["lightingMilliseconds"] for s,_ in group if "lightingMilliseconds" in s]
             rows.append(dict(copies=copies, phase=phase, frames=len(group), gpu_samples=len(valid),
                              visibility_ms=gpu("aoSurfaces"), surfaces_ms=gpu("surfaces"),
                              edges_ms=gpu("surfaceEdges"), composite_ms=gpu("lineComposite"),
+                             lighting_cpu_ms=round(median(lighting), 6) if len(lighting) == len(group) else "",
                              readback_ms=round(median(s["readbackMilliseconds"] for s,_ in group),3),
                              elapsed_ms=round(median(float(r.get("render_ms",r.get("elapsed_ms"))) for _,r in group),3),
                              max_upload_bytes=max(int(r["upload_bytes"]) for _,r in group)))

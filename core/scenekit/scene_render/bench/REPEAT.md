@@ -93,3 +93,51 @@ pass includes ambient occlusion when enabled. Compare studio and AO surface
 timings to estimate its incremental cost. GPU columns are blank if any
 sample lacks the corresponding timestamp. Readback measures CPU elapsed
 time including waiting on the GPU, so it overlaps the GPU passes.
+
+## CAD edges
+
+Use `NKSCENE_REPEAT_REFERENCE=edges` with `NKSCENE_REPEAT_REFERENCE_DIR`
+and `NKSCENE_REPEAT_PASSES=1` to compare expanded stroke vertices and
+full visibility evaluation against indexed edges and early rejection.
+Both cases share surface detail settings, camera motion and instance
+page allocation. Section contours continue to use expanded geometry.
+
+Compare the `edges_ms` column, buffer MiB and the seven PPM pairs.
+To measure a change to the instance allocator, compare `upload_bytes`
+in the same zoom sequence across builds. Orbit and zoom can change the
+visible instance list even when the mesh data is unchanged.
+
+## Indexed visibility
+
+Set `NKSCENE_REPEAT_REFERENCE=visibility` with the reference directory
+and pass timings enabled. Both cases render the same triangles in the
+same order. The reference submits expanded vertices. The optimized pass
+can reuse vertices with identical position and CAD face ID. Explicit
+triangle picking and section stencil passes stay expanded in both cases.
+
+Compare `visibility_ms` across camera and edit frames as well as redraws.
+The extra index data is retained per geometry revision, so also compare
+buffer MiB and cold upload bytes. Check all seven PPM pairs for differences.
+
+## Single-part edit latency
+
+Set `NKSCENE_REPEAT_REFERENCE=lighting` with the reference directory
+and `NKSCENE_REPEAT_PASSES=1`. The reference enumerates the full
+snapshot to find lights. The optimized path visits only nodes that
+reference lights. Both use the same snapshot publication code.
+
+Compare `edit_to_pixels_ms` in the repeat summary with `lighting_cpu_ms`
+on edit frames in the pass summary. The latter is part of CPU submission.
+It can overlap GPU timestamp intervals when the GPU waits for more commands.
+It is blank for older traces. The repeat scene copies geometry and materials
+and uses the default light. Explicit lights are covered by scene and GPU tests.
+
+Pass profiling saves the first moved frame and the first restored frame
+for each site as `N-edited.ppm` and `N-restored.ppm`. Check those against
+the corresponding reference and compare the restored view with `N.ppm`.
+
+For a second pair, use fresh directories and set
+`NKSCENE_REPEAT_REFERENCE_LAST=1` to run the optimized case first at
+each site size. The output directories keep their original roles.
+A speed difference that reverses with run order can reflect warm-up
+or contention. Report both runs and compare CPU lighting time separately.

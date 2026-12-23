@@ -94,6 +94,7 @@ struct PublishedSceneState {
     std::shared_ptr<const std::vector<SamplerResource>> samplers;
     std::shared_ptr<const std::vector<CameraResource>> cameras;
     std::shared_ptr<const std::vector<LightResource>> lights;
+    std::vector<const SceneNode *> light_nodes; // points into this snapshot's immutable pages
 };
 
 class NKS_API Scene {

@@ -73,8 +73,9 @@ void surface_lod_regression(nkgpu_renderer renderer, bool cad) {
         payload.stroke_segments.push_back({payload.vertices.front().position, payload.vertices[side].position, 7});
     const auto original_indices = payload.indices;
     const auto original_vertices = payload.vertices;
-    for (unsigned i = 0; i < original_indices.size()/3; ++i)
-        mesh.edit_subelements().ranges.push_back({i,1,i+1});
+    const unsigned face_size = cad ? 2 : 1;
+    for (unsigned i = 0; i < original_indices.size()/3; i+=face_size)
+        mesh.edit_subelements().ranges.push_back({i,face_size,i+1});
     const auto material = scene->reserve_material_id();
     scene->material_store().create(material).edit_state().base_color = {0.3f,0.6f,0.2f,1};
     const auto node = scene->reserve_node_id();
@@ -99,6 +100,33 @@ void surface_lod_regression(nkgpu_renderer renderer, bool cad) {
         assert(capture() == automatic);
         assert(nkgpu_renderer_get_stats(renderer,&after) == NKGPU_OK);
         assert(before.upload_bytes == after.upload_bytes && before.resource_creations == after.resource_creations);
+        if (cad) {
+            // Each pair shares two corners in the face-based visibility pass.
+            // Picking must still return both triangle IDs. Splitting all faces
+            // disables sharing, and then restoring them must rebuild it.
+            std::vector<std::uint32_t> ids, triangles;
+            std::vector<float> depths;
+            const auto read = [&] {
+                assert(executor.capture_pick_ids(plan,scene->snapshot(),64,64,ids,&triangles) == NKGPU_OK);
+                assert(executor.capture_depth(plan,scene->snapshot(),64,64,depths) == NKGPU_OK);
+            };
+            read();
+            const auto expected_ids = ids, expected_triangles = triangles;
+            const auto expected_depths = depths;
+            for (unsigned i=1; i<=original_indices.size()/3; ++i)
+                assert(std::find(triangles.begin(),triangles.end(),i) != triangles.end());
+            for (unsigned size : {1u,2u}) {
+                auto &ranges = mesh.edit_subelements().ranges;
+                ranges.clear();
+                for (unsigned i=0; i<original_indices.size()/3; i+=size)
+                    ranges.push_back({i,size,i+1});
+                scene->publish();
+                nkscene::refresh(plan,scene->snapshot(),view);
+                assert(capture() == automatic);
+                read();
+                assert(ids == expected_ids && triangles == expected_triangles && depths == expected_depths);
+            }
+        }
         view.full_detail = true;
         nkscene::refresh(plan,scene->snapshot(),view);
         assert(plan.full_detail() && capture() == automatic);
@@ -1395,6 +1423,58 @@ static void display_detail_regression(nkgpu_renderer renderer) {
     std::puts("display detail passed");
 }
 
+static void zoom_instance_regression(nkgpu_renderer renderer) {
+    auto scene = std::make_shared<Scene>();
+    const auto id = scene->reserve_geometry_id();
+    auto &mesh = scene->geometry_store().create(id);
+    mesh.bounds = {{-.1f,-.1f,0}, {.1f,.1f,0}, true};
+    mesh.edit_payload().vertices = {{{{-.1f,-.1f,0}}}, {{{.1f,-.1f,0}}}, {{{0,.1f,0}}}};
+    const auto material = scene->reserve_material_id();
+    scene->material_store().create(material).edit_state().base_color = {1,0,0,1};
+    std::array<nkscene::NodeId,3> nodes;
+    Transaction create(scene);
+    for (unsigned i=0; i<nodes.size(); ++i) {
+        const auto node = nodes[i] = scene->reserve_node_id();
+        create.add_create(node);
+        create.add_geometry(node,id);
+        create.add_material(node,material);
+        nkscene::LocalTransform transform;
+        transform.matrix[12] = (float(i)-1)*.7f;
+        create.add_transform(node,transform);
+    }
+    ChangeSet changes;
+    assert(scene->commit(create,changes) == NKS_OK);
+    create.close();
+    nkscene::SceneView view;
+    view.camera.enabled = view.camera.orthographic = true;
+    const auto snapshot = scene->snapshot();
+    auto plan = nkscene::compile(snapshot,view);
+    nkscene::NativeKitGpuExecutor executor(renderer);
+    executor.set_sample_count(1);
+    auto pick = [&](unsigned x, unsigned index) {
+        nkscene::PickResult result;
+        assert(executor.pick_pixel(plan,snapshot,101,101,x,50,&result) == NKGPU_OK);
+        assert(result.node == nodes[index]);
+    };
+    pick(15,0);
+    pick(50,1);
+    pick(85,2);
+    nkgpu_renderer_stats before{}, after{};
+    before.struct_size = after.struct_size = sizeof(before);
+    assert(nkgpu_renderer_get_stats(renderer,&before) == NKGPU_OK);
+    view.camera.view_projection[0] = 2;
+    nkscene::refresh(plan,snapshot,view);
+    assert(plan.visible_items() == 1);
+    pick(50,1);
+    assert(nkgpu_renderer_get_stats(renderer,&after) == NKGPU_OK);
+    assert(before.upload_bytes == after.upload_bytes);
+    view.camera.view_projection[0] = 1;
+    nkscene::refresh(plan,snapshot,view);
+    assert(plan.visible_items() == 3);
+    pick(15,0);
+    pick(85,2);
+}
+
 static void buffer_page_regression(nkgpu_renderer renderer) {
     using nkscene::BufferPages;
     BufferPages geometry(NKGPU_BUFFER_VERTEX, 64, true);
@@ -1434,6 +1514,23 @@ static void buffer_page_regression(nkgpu_renderer renderer) {
     }
     assert(transforms.flush(renderer) == NKGPU_OK);
     assert(transforms.flush(renderer) == NKGPU_OK && transforms.uploads == 2);
+    const auto offset = first.offset();
+    const auto original = first.handle().id;
+    assert(!transforms.retain(first, 12, data.data(), 8)); // overrun
+    assert(!transforms.retain(first, 4, data.data(), 8)); // different contents
+    assert(!geometry.retain(c, 0, data.data(), 8)); // immutable
+    auto another = first;
+    assert(!transforms.retain(first, 4, data.data()+1, 8)); // aliased
+    another = {};
+    assert(transforms.retain(first, 4, data.data()+1, 8));
+    assert(first.handle().id == original && first.offset() == offset+4);
+    assert(transforms.flush(renderer) == NKGPU_OK && transforms.uploads == 2);
+    assert(transforms.patch(first, 0, data.data(), 12) == NKGPU_ERROR_INVALID_ARGUMENT);
+    auto left = transforms.store(std::vector<unsigned>{1});
+    auto right = transforms.store(std::vector<unsigned>{2});
+    assert(left.offset() == offset && right.offset() == offset+12);
+    assert(transforms.patch(first, 0, data.data(), 8) == NKGPU_OK);
+    assert(transforms.flush(renderer) == NKGPU_OK && transforms.uploads == 3);
 }
 
 // Distinct ids must remain pickable even when their packed mesh is identical.
@@ -1526,6 +1623,7 @@ int main() {
 
     display_detail_regression(renderer);
     buffer_page_regression(renderer);
+    zoom_instance_regression(renderer);
     paged_geometry_regression(renderer);
     highlight_alpha_regression(renderer);
     surface_lod_regression(renderer, false);

@@ -40,6 +40,7 @@ public:
         double geometry_ms = 0.0;
         double packing_ms = 0.0;
         double submit_ms = 0.0;
+        double lighting_ms = 0.0;
         double readback_ms = 0.0;
         nkgpu_renderer_stats before{};
         std::uint64_t draw_calls = 0, triangles = 0, upload_bytes = 0;
@@ -257,6 +258,7 @@ private:
              << ",\"lodTrianglesSaved\":" << sample.lod_triangles_saved
              << ",\"uploadBytes\":" << sample.upload_bytes
              << ",\"readbackMilliseconds\":" << sample.readback_ms
+             << ",\"lightingMilliseconds\":" << sample.lighting_ms
              << ",\"submitMilliseconds\":" << sample.submit_ms << ",\"gpuMilliseconds\":";
         std::map<std::string,double> passes;double total=0;
         for(const auto &interval:sample.intervals){passes[interval.pass]+=interval.ms;total+=interval.ms;}

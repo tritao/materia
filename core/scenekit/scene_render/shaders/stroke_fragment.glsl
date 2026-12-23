@@ -287,7 +287,22 @@ void main() {
     if (coverage <= 0.0) discard;
     bool by_faces = edge_faces.x >= 0.0 && surface_viewport.z < 0.5;
     vec2 visibility;
-    if (by_faces) visibility = edge_visibility(nearest.x, pixel_size, across);
+    if (by_faces) {
+        // point_visibility cannot show a point if all four neighbours belong
+        // to other parts. Keep background (id zero) and silhouette samples.
+        if (surface_viewport.z >= 0.0 && point_clip.w > 0.0) {
+            vec2 position = (point_clip.xy / point_clip.w * 0.5 + 0.5) * surface_viewport.xy;
+            ivec2 base = ivec2(floor(position - 0.5));
+            bool candidate = false;
+            for (int y = 0; y < 2; ++y) for (int x = 0; x < 2; ++x) {
+                ivec2 q = clamp(base + ivec2(x,y), ivec2(1), ivec2(surface_viewport.xy) - 2);
+                float part = part_at(q);
+                candidate = candidate || part == 0.0 || part == stroke_instance;
+            }
+            if (!candidate) discard;
+        }
+        visibility = edge_visibility(nearest.x, pixel_size, across);
+    }
     // The outline of a cut is an outline; the edges of a transparent part, whose surroundings are unknown, are not.
     else visibility = hidden_by_surface(world_position) ? vec2(0.0) : vec2(1.0, clip_plane_count.y > 0.5 ? 1.0 : 0.0);
     if (visibility.x <= 0.0) discard;
