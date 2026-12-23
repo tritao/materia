@@ -1,0 +1,19 @@
+item,system,envelope_mm,locations
+Ceiling seal location,cold,20.0,2
+Ceiling seal location,electrical,20.0,33
+Ceiling seal location,electrical,40.0,1
+Ceiling seal location,hot,20.0,2
+Floor seal location,waste,50.0,4
+Floor seal location,waste,110.0,1
+Lining protection,cold,20.0,1
+Lining protection,cold,25.0,1
+Lining protection,extract,100.0,2
+Lining protection,extract,125.0,1
+Lining protection,hot,20.0,1
+Sleeve allowance,waste,50.0,4
+Sleeve allowance,waste,110.0,1
+Wall seal location,cold,20.0,1
+Wall seal location,cold,25.0,1
+Wall seal location,extract,100.0,2
+Wall seal location,extract,125.0,1
+Wall seal location,hot,20.0,1

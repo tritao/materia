@@ -1,6 +1,7 @@
 """Screen the Casa Pátio service schedule against the unmodified framing IFC (metres)."""
 import argparse
 import csv
+import hashlib
 from pathlib import Path
 import uuid
 
@@ -11,15 +12,18 @@ import ifcopenshell.util.shape
 import ifcopenshell.util.unit
 import numpy as np
 
+from penetration_review import Review
+from service_geometry import hits, separation
 
-def bounds(model):
+
+def bounds(model, parts=None):
     settings = ifc.geom.settings()
     settings.set(settings.USE_WORLD_COORDS, True)
     boxes = []
     for kind in ("IfcMember", "IfcMechanicalFastener", "IfcDoor", "IfcWindow",
                  "IfcRoof", "IfcBuildingElementPart"):
         for part in model.by_type(kind):
-            tag = part.Tag or part.Name
+            tag = part.Tag or part.Name or part.GlobalId
             review = kind == "IfcBuildingElementPart"
             if review:
                 if "/sheathing/" in tag:
@@ -36,30 +40,10 @@ def bounds(model):
                     else:
                         shape = ifc.geom.create_shape(settings, part)
                         xyz = ifc.util.shape.get_vertices(shape.geometry)
+                    if parts is not None:
+                        parts.append((kind, part.GlobalId, part.Tag or tag))
                     boxes.append((tag, review, xyz.min(axis=0)*1000, xyz.max(axis=0)*1000))
     return boxes
-
-
-def hits(a, b, radius, lo, hi):
-    # Clip each axis independently against the expanded solid bounds.
-    d = b-a
-    parallel = d == 0
-    outside = np.any(parallel & ((a < lo-radius) | (a > hi+radius)), axis=1)
-    t = (np.array([lo-radius, hi+radius])-a) / np.where(parallel, 1, d)
-    start = np.maximum(0, np.where(parallel, -np.inf, t.min(axis=0)).max(axis=1))
-    end = np.minimum(1, np.where(parallel, np.inf, t.max(axis=0)).min(axis=1))
-    for i in np.flatnonzero(~outside & (start <= end)):
-        yield i, start[i], end[i]
-
-
-def separation(a, b, c, d):
-    def distance(p, q, v):
-        return np.linalg.norm(p-q-v*np.clip((p-q)@v/(v@v), 0, 1))
-    u, v = b-a, d-c
-    s, t = np.linalg.lstsq(np.column_stack((u, -v)), c-a, rcond=None)[0]
-    if 0 <= s <= 1 and 0 <= t <= 1:
-        return np.linalg.norm(a+s*u-c-t*v)
-    return min(distance(a,c,v), distance(b,c,v), distance(c,a,u), distance(d,a,u))
 
 
 def read_runs(path):
@@ -72,7 +56,7 @@ def read_runs(path):
             yield row, a, b, radius
 
 
-def screen(runs, boxes):
+def screen(runs, boxes, report=None):
     lo, hi = [np.array(x) for x in list(zip(*boxes))[2:]]
     reviews, clashes = [], []
     for n, (row, a, b, radius) in enumerate(runs):
@@ -88,12 +72,17 @@ def screen(runs, boxes):
             if separation(a, b, c, d) <= radius+r:
                 clashes.append((label, other["name"] + "/" + other["segment"]))
         hosts = {}
+        contacts = {}
         for i, t0, t1 in hits(a,b,radius,lo,hi):
             tag, review = boxes[i][:2]
+            if report is not None:
+                contacts.setdefault((tag, review), []).append((i,t0,t1))
             if review:
                 hosts.setdefault(tag, []).extend([t0,t1])
             else:
                 clashes.append((label, tag))
+        if report is not None:
+            report.record(n, contacts)
         for host, ts in sorted(hosts.items()):
             mid = a + (b-a)*((min(ts)+max(ts))/2)
             # Reference slab sleeves to the raft top, independent of edge thickening.
@@ -217,10 +206,11 @@ def main():
     parser.add_argument("schedule", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--electrical", type=Path)
+    parser.add_argument("--supplier-rules", type=Path, help="Location-specific supplier CSV for this revision")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     target = args.output/"housing-services.ifc"
-    if target.exists():
+    if any(args.output.glob("housing-*")):
         raise SystemExit("Use a fresh output directory to avoid mixing revisions")
     runs = list(read_runs(args.schedule))
     devices = read_devices(args.electrical, runs)
@@ -228,7 +218,19 @@ def main():
     if (model.schema != "IFC4" or ifc.util.unit.calculate_unit_scale(model) != 1
             or model.by_type("IfcFlowSegment") or not runs):
         raise ValueError("Expected the original IFC4 framing export in metres")
-    reviews, clashes = screen(runs, bounds(model))
+    parts = []
+    boxes = bounds(model, parts)
+    revision = hashlib.sha256()
+    for path in (args.building, args.schedule):
+        with path.open("rb") as stream:
+            revision.update(hashlib.file_digest(stream, "sha256").digest())
+    report = Review(runs, boxes, parts, revision.hexdigest(), args.supplier_rules)
+    reviews, clashes = screen(runs, boxes, report)
+    report.write(args.output, clashes)
+    locations = {row["mark"] for row in report.rows}
+    steel = [row for row in report.rows if row["category"] == "steel"]
+    print(f"{len(locations)} review locations, {len(steel)} member contacts, "
+          f"{sum(bool(row['hole_mm']) for row in steel)} factory hole candidates")
     for filename, header, rows in [
         ("housing-penetrations.csv", "run,segment,system,host,envelope_mm,x_mm,y_mm,z_mm,status", reviews),
         ("housing-clashes.csv", "segment,conflict", clashes)

@@ -28,6 +28,51 @@ The calculator takes useful annual heat, cooling and hot-water demand, divides e
 
 For an arithmetic example at €0.22/kWh, the default A and B inputs produce 2,187.8 and 1,675.2 kWh/year. B costs €1,100 more to install and €30 more per year to maintain. Electricity falls by €112.77 per year, leaving B €272.28 higher over ten years at constant prices. The values illustrate sensitivity only. They are unrelated to a measured Pataias load or tariff. The comparison excludes replacements, financing, appliances, lighting and fixed utility charges. Export a separate rate file for each offer. The TSV applies the installed rates only.
 
+## M2 penetration review
+
+[Open the marked plans](examples/housing-review.html) · [Review register](examples/housing-review.csv) · [Quantity allowances](examples/housing-allowances.csv)
+
+The W1 framing export screened against M2 has **54 host records at 49 locations**. P101 shows five waste drops and six wall crossings. P102 shows 38 ceiling contacts. Select a mark to find the corresponding entry on P104. P03 and similar labels are location marks, separate from sheet numbers. The optional P103 sheet appears only for obstruction or steel contacts.
+
+| Interface | Locations | Review allowance |
+| --- | ---: | --- |
+| Raft | 5 | Five sleeve positions, four for 50 mm and one for 110 mm waste envelopes |
+| Floor finish | 5 | Five floor seals at the same positions as the sleeves |
+| Wall | 6 | Six lining protection and seal locations for water or extract |
+| Ceiling | 38 | 34 electrical and four water seal locations |
+
+The counts are provisional locations. A seal location may require several components. The route envelope diameter does not size the sleeve or hole. No steel contacts were detected in M2. No machining or rerouting is proposed. The screen uses expanded world-axis bounding boxes, which can include empty space. It does not check unmodelled components, installation tolerances or required clearances.
+
+### Regenerate and review
+
+Use Python 3.11 or later with IfcOpenShell and NumPy. Set `frame` to the unmodified IFC4 framing export in metres for this design. This study reuses the W1 frame. Regenerate the frame whenever the structure changes. Start with a new output directory.
+
+```sh
+house=framingkit/examples/housing-t2-m2.hxd
+out=framingkit/build/housing/m2-review
+mkdir -p "$out"
+haxeon/scripts/haxeon run --project framingkit/examples -- --services "$house" > "$out/services.csv"
+haxeon/scripts/haxeon run --project framingkit/examples -- --electrical "$house" > "$out/electrical.csv"
+python3 archkit/ifc/tools/coordinate_services.py "${frame:?Set frame to the framing IFC}" \
+  "$out/services.csv" "$out/coordination" --electrical "$out/electrical.csv"
+python3 archkit/ifc/tests/fixtures/verify_housing_services.py \
+  "$out/coordination/housing-services.ifc" "$out/services.csv" "$out/electrical.csv"
+```
+
+Record the reviewer and decision on each register row. Keep the revision with the returned register. Marks can change with route order. A vertical drop through both the raft and finish gets one mark and two checks. Coordinates are in mm from the IFC origin. The raft uses its top surface. Other marks use the midpoint of the screened interval. Through and partial describe the route span along the estimated host normal. The nearest member is a locator only. A member contact has its own row with the member tag in `host` and an IFC identifier in `member_guid`.
+
+### Blocked routes and supplier input
+
+The tool writes the review files before stopping on clashes. For an obstructed axis-aligned segment, it tests two-bend offsets of 100, 200 and 300 mm in both directions along each perpendicular axis. The first screened option appears as two intermediate XYZ points in `via_xyz_mm`. Elbows, bend radii, access and routing inside the building still need review. Gravity waste and diagonal runs require manual redesign. Update the editable HXD and rerun coordination before accepting a detour.
+
+For a specific member contact, a supplier can return one CSV row per run, segment and member with the following header. Copy the revision, keys and XYZ values from the register. Enter the proposed diameter in mm and a supplier drawing or rule reference. Pass the file with `--supplier-rules path.csv`.
+
+```csv
+revision,run,segment,member_guid,x_mm,y_mm,z_mm,hole_mm,reference
+```
+
+The revision covers the exact IFC and route CSV bytes. Stale, duplicate, unreferenced and unmatched entries are rejected. A matched proposal stays on HOLD and still blocks IFC export. Verify the actual web, machining station, edge distances, reinforcement and supplier approval separately. The review does not modify steel, produce CNC instructions or release fabrication.
+
 ## Verification
 
 The frame and service models are review outputs. The two frame audits match K2 with 817 members and 1,874 matched fasteners. The coordinated IFCs use the W1 frame geometry with each updated service schedule. M1 contains 143 service segments and M2 contains 141. Both screens reported zero potential clashes and 54 host crossings for review. The IFC verifier reconciled terminal positions, circuit assignments, service solids and schedule endpoints. This does not certify performance, sizing, constructability or compliance.
