@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.wire.WireFailure;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -146,7 +147,7 @@ class PresentationTests {
       subtree: false},
       b:PartSelector = {occurrence: "unit/b", subtree: false};
     var path:PresentationMotion = {
-      path: [{x: 0, y: 0, z: 0}, {x: 0, y: 10, z: 0}],
+      path: [new AssemblyVector(0, 0, 0), new AssemblyVector(0, 10, 0)],
       evidence: Checked("swept-removal", Passed, "geometry", "group report")
     };
     var members:Array<PartMotion> = [{select: a, motion: path}, {select: b, motion: path}];
@@ -247,7 +248,7 @@ class PresentationTests {
     var select:PartSelector = {occurrence: "unit", subtree: true};
     var leaf:PartSelector = {occurrence: "unit/a", subtree: false};
     var motion:PresentationMotion = {
-      path: [{x: 0, y: 0, z: 0}, {x: 0, y: 5, z: 0}],
+      path: [new AssemblyVector(0, 0, 0), new AssemblyVector(0, 5, 0)],
       evidence: Checked("checker", Failed, "geometry", "report")
     };
     var value:AssemblyPresentation = {
@@ -257,8 +258,8 @@ class PresentationTests {
       views: [new materia.presentation.AssemblyPresentation.PresentationView("assembled", "Assembled",
         Frame([select], 0, 0, 1), [], [], 0)],
       explode: [
-        {select: select, direction: {x: 1, y: 0, z: 0}, distance: 10, stage: 1},
-        {select: leaf, direction: {x: 0, y: 1, z: 0}, distance: 20, stage: 2}
+        {select: select, direction: new AssemblyVector(1, 0, 0), distance: 10, stage: 1},
+        {select: leaf, direction: new AssemblyVector(0, 1, 0), distance: 20, stage: 2}
       ],
       procedures: [{
         id: "remove",
@@ -345,7 +346,7 @@ class PresentationTests {
     check(pose(frame).x == 10 && pose(frame).y == 20, "Nested explode offsets compose");
     poses.set("unit", AssemblyFrames.turnY(Math.PI / 2));
     var turnedValue = withPres(value, null, null, null,
-      [value.explode[0], withExplode(value.explode[1], {x: 1, y: 0, z: 0})]);
+      [value.explode[0], withExplode(value.explode[1], new AssemblyVector(1, 0, 0))]);
     frame = PresentationEvaluator.evaluate(definition, poses, turnedValue, cursor, "geometry");
     check(Math.abs(pose(frame).x - 10) < 1e-8 && Math.abs(pose(frame).z + 20) < 1e-8,
       "Child explode follows rotated parent frame");
@@ -356,7 +357,11 @@ class PresentationTests {
     check(frame.visibility.get("unit/a") == Transparent && frame.visibility.get("unit/b") == Hidden,
       "Ordered visibility overrides");
     var secValue = withPres(value, null, null,
-      [withView(value.views[0], [], [{occurrence: "unit/a", point: {x: 1, y: 2, z: 3}, normal: {x: 0, y: 1, z: 0}}])]);
+      [withView(value.views[0], [], [{
+        occurrence: "unit/a",
+        point: new AssemblyVector(1, 2, 3),
+        normal: new AssemblyVector(0, 1, 0)
+      }])]);
     frame = PresentationEvaluator.evaluate(definition, poses, secValue, cursor, "geometry");
     check(frame.sections[0].point.x == 11 && frame.sections[0].point.y == 22, "Section follows displayed occurrence");
     var original = poses.get("unit/a");
@@ -460,7 +465,7 @@ class PresentationTests {
       default: false;
     }), "Authored procedure source round trip");
     var nanMotion:PresentationMotion = {
-      path: [motion.path[0], {x: Math.NaN, y: motion.path[1].y, z: motion.path[1].z}],
+      path: [motion.path[0], new AssemblyVector(Math.NaN, motion.path[1].y, motion.path[1].z)],
       evidence: Illustrative
     };
     rejects(() -> PresentationCodec.validate(definition, withProcMotion(value, nanMotion, Authored)));
@@ -490,22 +495,15 @@ class PresentationTests {
       }]
     };
     var baseGroup = AssemblyFrames.turnY(Math.PI / 2);
-    var group:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: 100,
-      y: baseGroup.y,
-      z: baseGroup.z,
-      qx: baseGroup.qx,
-      qy: baseGroup.qy,
-      qz: baseGroup.qz,
-      qw: baseGroup.qw
-    };
+    var group:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(100, baseGroup.y, baseGroup.z,
+      baseGroup.qx, baseGroup.qy, baseGroup.qz, baseGroup.qw);
     var solved = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
     solved.set("unit/a", AssemblyFrames.compose(group, a));
     solved.set("unit/b", AssemblyFrames.compose(group, b));
     var cursor = PresentationEvaluator.reset(value);
     cursor = new PresentationCursor(cursor.view, 1, cursor.procedure, cursor.step, cursor.progress);
     var turnedValue = withPres(value, null, null, null,
-      [value.explode[0], withExplode(value.explode[1], {x: 1, y: 0, z: 0})]);
+      [value.explode[0], withExplode(value.explode[1], new AssemblyVector(1, 0, 0))]);
     var frame = PresentationEvaluator.evaluate(definition, solved, turnedValue, cursor, "geometry");
     check(Math.abs(pose(frame).x - 110) < 1e-8 && Math.abs(pose(frame).z + 21) < 1e-8,
       "Nested assembly offsets recover the solved parent scope from flattened poses");
@@ -527,7 +525,7 @@ class PresentationTests {
         parentConnector: "pin",
         child: "jaw",
         childConnector: "pin",
-        axis: {x: 1, y: 0, z: 0},
+        axis: new AssemblyVector(1, 0, 0),
         defaultValue: 0,
         limits: {lower: null, upper: null, velocity: null, effort: null}
       }]

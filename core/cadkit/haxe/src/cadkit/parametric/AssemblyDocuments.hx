@@ -570,7 +570,8 @@ class AssemblyDocuments {
         case Ok(value): value;
         case Err(error): throw new WireFailure(error);
       };
-    return {x: number(relationship, "axisX"), y: number(relationship, "axisY"), z: number(relationship, "axisZ")};
+    return new AssemblyVector(number(relationship, "axisX"), number(relationship, "axisY"),
+      number(relationship, "axisZ"));
   }
 
   static function readLimits(relationship:Relationship):AssemblyJointLimits {

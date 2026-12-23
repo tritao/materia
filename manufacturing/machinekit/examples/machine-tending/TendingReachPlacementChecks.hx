@@ -1,4 +1,5 @@
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** The saved placement is a search hint, not permission to extend the design's candidate set. */
 @:access(TendingReach) class TendingReachPlacementChecks {
@@ -15,15 +16,8 @@ import materia.assembly.AssemblyFrames;
     for (i in 0...3) require(candidates[i + 1] == original[i], "fallback candidate order is preserved");
     require(original[3].baseYOffset == -150 && saved.y == -1023, "candidate and saved frame values are unchanged");
     var baseNonfinite = AssemblyFrames.compose(saved, AssemblyFrames.identity());
-    var nonfinite:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: Math.NaN,
-      y: baseNonfinite.y,
-      z: baseNonfinite.z,
-      qx: baseNonfinite.qx,
-      qy: baseNonfinite.qy,
-      qz: baseNonfinite.qz,
-      qw: baseNonfinite.qw
-    };
+    var nonfinite:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(Math.NaN, baseNonfinite.y,
+      baseNonfinite.z, baseNonfinite.qx, baseNonfinite.qy, baseNonfinite.qz, baseNonfinite.qw);
     for (invalid in [
       AssemblyFrames.translation(174.15, -1023, 550),
       AssemblyFrames.fromRotationMatrix(175.15, -1023, 550, [0.0, 1, 0, -1, 0, 0, 0, 0, 1]),
@@ -36,15 +30,8 @@ import materia.assembly.AssemblyFrames;
     }
     var nearby = original.copy();
     var baseShifted = AssemblyFrames.compose(saved, AssemblyFrames.identity());
-    var shifted:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: baseShifted.x,
-      y: baseShifted.y - 5,
-      z: baseShifted.z,
-      qx: baseShifted.qx,
-      qy: baseShifted.qy,
-      qz: baseShifted.qz,
-      qw: baseShifted.qw
-    };
+    var shifted:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseShifted.x, baseShifted.y - 5,
+      baseShifted.z, baseShifted.qx, baseShifted.qy, baseShifted.qz, baseShifted.qw);
     require(TendingReach.prioritizePlacement(nearby, shifted, 174.15, -873, true),
       "changed design grid keeps a nearby placement hint");
     require(nearby.length == original.length && nearby[0] == original[3],

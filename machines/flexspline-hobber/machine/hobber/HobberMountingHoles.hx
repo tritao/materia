@@ -7,6 +7,7 @@ import machinekit.structural.InsertHoles;
 import machinekit.structural.InsertMountPattern;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertManufacturing.InsertHoleRoute;
 
 /** Purchased-part connectors own mounting-hole positions. A separate source
@@ -168,15 +169,7 @@ class HobberMountingHoles {
       var holeId = "soleJoint" + (++n);
       spec.holes.push({
         id: holeId,
-        frame: {
-          x: q.x,
-          y: q.y,
-          z: h.frame.z,
-          qx: h.frame.qx,
-          qy: h.frame.qy,
-          qz: h.frame.qz,
-          qw: h.frame.qw
-        },
+        frame: new AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
         diameter: h.diameter,
         depth: h.depth,
         extent: h.extent,
@@ -220,15 +213,7 @@ class HobberMountingHoles {
         var holeId = support + "Bar" + (++n);
         spec.holes.push({
           id: holeId,
-          frame: {
-            x: q.x,
-            y: q.y,
-            z: h.frame.z,
-            qx: h.frame.qx,
-            qy: h.frame.qy,
-            qz: h.frame.qz,
-            qw: h.frame.qw
-          },
+          frame: new AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
           diameter: h.diameter,
           depth: h.depth,
           extent: h.extent,
@@ -252,15 +237,7 @@ class HobberMountingHoles {
         h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
       spec.holes.push({
         id: face.id,
-        frame: {
-          x: q.x,
-          y: q.y,
-          z: h.frame.z,
-          qx: h.frame.qx,
-          qy: h.frame.qy,
-          qz: h.frame.qz,
-          qw: h.frame.qw
-        },
+        frame: new AssemblyFrame(q.x, q.y, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
         diameter: h.diameter,
         depth: h.depth,
         extent: h.extent,
@@ -297,15 +274,7 @@ class HobberMountingHoles {
     var h = InsertHoles.records(skeleton.fixtureHoles(thickness))[0];
     spec.holes.push({
       id: h.id,
-      frame: {
-        x: h.frame.x,
-        y: gaps[0],
-        z: h.frame.z,
-        qx: h.frame.qx,
-        qy: h.frame.qy,
-        qz: h.frame.qz,
-        qw: h.frame.qw
-      },
+      frame: new AssemblyFrame(h.frame.x, gaps[0], h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz, h.frame.qw),
       diameter: h.diameter,
       depth: h.depth,
       extent: h.extent,

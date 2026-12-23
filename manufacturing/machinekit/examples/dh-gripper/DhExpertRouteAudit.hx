@@ -38,15 +38,8 @@ class DhExpertRouteAudit {
     return out.toString();
   }
   static function n(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
-  static function f(v:Dynamic):AssemblyFrame return {
-    x: n(v.x),
-    y: n(v.y),
-    z: n(v.z),
-    qx: n(v.qx),
-    qy: n(v.qy),
-    qz: n(v.qz),
-    qw: n(v.qw)
-  };
+  static function f(v:Dynamic):AssemblyFrame return new AssemblyFrame(n(v.x), n(v.y), n(v.z), n(v.qx), n(v.qy), n(v.qz),
+    n(v.qw));
   static function place(s:Shape, p:AssemblyFrame):Shape {
     var r = AssemblyFrames.toRotationMatrix(p);
     var result = new Location(new Plane(new Vector(p.x, p.y, p.z),

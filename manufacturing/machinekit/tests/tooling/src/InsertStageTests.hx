@@ -6,6 +6,7 @@ import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
 import machinekit.tooling.ToolingInsertCad;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertManufacturing;
 import materia.casting.InsertManufacturing.InsertManufacturingCodec;
 import materia.casting.InsertSpec.InsertBodyCodec;
@@ -132,7 +133,7 @@ class InsertStageTests {
       var rf = receiver.frame;
       return {
         id: receiver.id,
-        frame: {x: x, y: rf.y, z: rf.z, qx: rf.qx, qy: rf.qy, qz: rf.qz, qw: rf.qw},
+        frame: new AssemblyFrame(x, rf.y, rf.z, rf.qx, rf.qy, rf.qz, rf.qw),
         diameter: receiver.diameter,
         depth: receiver.depth,
         extent: receiver.extent,
@@ -185,7 +186,7 @@ class InsertStageTests {
     var holes = InsertHoles.records(pattern), h0 = holes[0], h0f = h0.frame;
     var first:materia.casting.InsertHole = {
       id: "pre",
-      frame: {x: -12, y: h0f.y, z: h0f.z, qx: h0f.qx, qy: h0f.qy, qz: h0f.qz, qw: h0f.qw},
+      frame: new AssemblyFrame(-12, h0f.y, h0f.z, h0f.qx, h0f.qy, h0f.qz, h0f.qw),
       diameter: h0.diameter,
       depth: h0.depth,
       extent: h0.extent,
@@ -203,7 +204,7 @@ class InsertStageTests {
       s0f = s0.frame;
     var second:materia.casting.InsertHole = {
       id: "post",
-      frame: {x: 12, y: s0f.y, z: s0f.z, qx: s0f.qx, qy: s0f.qy, qz: s0f.qz, qw: s0f.qw},
+      frame: new AssemblyFrame(12, s0f.y, s0f.z, s0f.qx, s0f.qy, s0f.qz, s0f.qw),
       diameter: s0.diameter,
       depth: s0.depth,
       extent: s0.extent,

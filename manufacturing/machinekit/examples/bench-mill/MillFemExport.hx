@@ -45,9 +45,9 @@ class MillFemExport {
     // Connector frames use mate conventions; their local Z is not the table's upward normal.
     var height = F.transformVector(state.worldPose("xyStage/table"), 0, 0, 50);
     return {
-      toolTipMm: state.worldConnector("spindle/tool", "tip"),
-      tableTopMm: table,
-      workpieceReferenceMm: F.translation(table.x + height.x, table.y + height.y, table.z + height.z),
+      toolTipMm: F.record(state.worldConnector("spindle/tool", "tip")),
+      tableTopMm: F.record(table),
+      workpieceReferenceMm: F.record(F.translation(table.x + height.x, table.y + height.y, table.z + height.z)),
       workpieceReferenceNote: "20 kg payload centre, assumed 50 mm above table; not a qualified cutting contact"
     };
   }
@@ -172,7 +172,7 @@ class MillFemExport {
           second: steel,
           overlapMm3: overlap,
           connection: "unassigned",
-          datumMm: state.worldConnector(steel, "top")
+          datumMm: F.record(state.worldConnector(steel, "top"))
         });
       }
     });
@@ -183,14 +183,14 @@ class MillFemExport {
         first: base,
         second: column,
         connection: "unassigned",
-        datumMm: state.worldConnector(base, "top")
+        datumMm: F.record(state.worldConnector(base, "top"))
       });
       var foot = 'frame/levelingFoot$corner';
       supports.push({
         id: corner,
         member: foot,
-        floorMm: state.worldConnector(foot, "floor"),
-        seatMm: state.worldConnector('frame/base/foot$corner', "top"),
+        floorMm: F.record(state.worldConnector(foot, "floor")),
+        seatMm: F.record(state.worldConnector('frame/base/foot$corner', "top")),
         restraint: "unassigned"
       });
     }
@@ -207,7 +207,7 @@ class MillFemExport {
       guides.push({
         axis: group.axis,
         member: id,
-        topMm: state.worldConnector(id, "top"),
+        topMm: F.record(state.worldConnector(id, "top")),
         stiffness: "unassigned",
         railWidthMm: block.spec.railWidth,
         blockLengthMm: block.spec.blockLength

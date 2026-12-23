@@ -12,6 +12,7 @@ import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Fixed housing and design interface for a two-jaw gripper. The complete
  * mechanism, moving jaws and pneumatic drive live in `ParallelGripper`. */
@@ -44,11 +45,11 @@ class ParallelGripperBody extends MachineComponent {
     addConnector("valveSeat",
       Mount,
       AssemblyFrames.compose(AssemblyFrames.translation(spec.valveSeatX(), -spec.bodyDepth / 2, spec.bodyLength * 0.25),
-      AssemblyFrames.compose({x: 0, y: 0, z: 0, qx: Math.sin(Math.PI / 4), qy: 0, qz: 0, qw: Math.cos(Math.PI / 4)},
+      AssemblyFrames.compose(new AssemblyFrame(0, 0, 0, Math.sin(Math.PI / 4), 0, 0, Math.cos(Math.PI / 4)),
       AssemblyFrames.axial(0, 0, 0))));
     // Grasp planning uses tool +X for jaw travel and +Z for finger insertion.
     // The mechanism's guide axes are already body +X, with fingers along +Z.
-    addConnector("tcp", Face, {x: 0, y: 0, z: spec.bodyLength + spec.fingerLength, qx: 0, qy: 0, qz: 0, qw: 1});
+    addConnector("tcp", Face, new AssemblyFrame(0, 0, spec.bodyLength + spec.fingerLength, 0, 0, 0, 1));
     addPort({name: "open", kind: Signal, role: Consumer, iface: Plug("24V-input", 2), required: false});
     addPort({name: "close", kind: Signal, role: Consumer, iface: Plug("24V-input", 2), required: false});
     addFacet(new GripFacet(spec.totalJawTravel,

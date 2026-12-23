@@ -2,6 +2,7 @@ package machinekit.enclosure;
 
 import machinekit.assembly.MachineAssembly;
 import machinekit.structural.RectTubeMember;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /** Geometric guide and leaf with a real prismatic joint. Closed/open coordinate switches are exported with the assembly. */
@@ -28,7 +29,7 @@ class SlidingDoor extends MachineAssembly {
       "slide",
       "leaf",
       "mount",
-      {x: 1, y: 0, z: 0},
+      new AssemblyVector(1, 0, 0),
       0,
       {
         lower: 0,

@@ -1090,15 +1090,13 @@ class HobberFrameChecks {
    * torque with a 1.5 reserve, speed, inertia ratio). Returns one line per axis; throws when an axis fails.
    */
   public static function sizing(machine:FlexsplineHobber):Array<String> {
-    var report:Dynamic = FlexsplineHobberLayoutReport.measure(machine), lines:Array<String> = [];
-    for (entry in (report.drives:Array<Dynamic>)) {
-      var rawId:Null<String> = entry.axis;
-      if (rawId == null) throw "Missing drive axis";
-      var id:String = rawId, members = machine.components();
+    var report = FlexsplineHobberLayoutReport.measure(machine), lines:Array<String> = [];
+    for (entry in report.drives) {
+      var id = entry.axis, members = machine.components();
       var motor:machinekit.motion.ServoMotor = cast members.filter(m -> m.id == HobberDrives.member(id,
         "motor"))[0].component;
       var nut:machinekit.motion.BallNut = cast members.filter(m -> m.id == HobberDrives.member(id, "nut"))[0].component;
-      var lead = 0.005, q = lead / (2 * Math.PI), mass:Float = entry.movingMassKg;
+      var lead = 0.005, q = lead / (2 * Math.PI), mass = entry.movingMassKg;
       var demand = machinekit.sizing.LinearDriveSizing.demand({
         massKg: mass, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
         acceleration: 0.5, velocity: 0.2, strokeM: id == "Y" ? 0.03 : id == "X" ? 0.095 : 0.2,

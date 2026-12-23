@@ -8,6 +8,7 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyJointStop;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.Appearance.Appearances;
 import materia.project.CabinetKind;
 import materia.project.MaterialDef;
@@ -222,15 +223,8 @@ class ProjectKitTests {
       };
 
   static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?y:Float, ?z:Float,
-      ?qw:Float):materia.assembly.AssemblyRecord.AssemblyFrame return {
-        x: x ?? f.x,
-        y: y ?? f.y,
-        z: z ?? f.z,
-        qx: f.qx,
-        qy: f.qy,
-        qz: f.qz,
-        qw: qw ?? f.qw
-      };
+      ?qw:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x ?? f.x, y ?? f.y, z ?? f.z,
+    f.qx, f.qy, f.qz, qw ?? f.qw);
 
 
   /** Force-search commissioning data is explicit, sensor-bound and stable before it reaches a mission. */
@@ -490,7 +484,7 @@ class ProjectKitTests {
         parentConnector: "pin",
         child: "arm",
         childConnector: "pin",
-        axis: {x: 0.0, y: 0.0, z: 1.0},
+        axis: new AssemblyVector(0.0, 0.0, 1.0),
         limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
         defaultValue: 0.0
       }]
@@ -641,7 +635,7 @@ class ProjectKitTests {
       [model.occurrences[0], withOcc(model.occurrences[1], "base")])), "duplicate occurrence ID");
     rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null,
       [withJoint(model.joints[0], null, null, null, null,
-      {x: model.joints[0].axis.x, y: model.joints[0].axis.y, z: 0})])),
+      new AssemblyVector(model.joints[0].axis.x, model.joints[0].axis.y, 0))])),
       "zero joint axis");
     rejects(() -> AssemblyDefinitionCodec.encode(withDef(model, null, null, null, null, null,
       [withJoint(model.joints[0], null, null, null, null, null, withLimits(model.joints[0].limits, 2))])),
@@ -681,7 +675,7 @@ class ProjectKitTests {
           parentConnector: "pin",
           child: "tool",
           childConnector: "pin",
-          axis: {x: 1.0, y: 0.0, z: 0.0},
+          axis: new AssemblyVector(1.0, 0.0, 0.0),
           limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
           defaultValue: 0.0
         }
@@ -758,7 +752,7 @@ class ProjectKitTests {
   }
 
   static function frames():Void {
-    var turn = AssemblyFrames.axisMotion(AssemblyJointType.Revolute, {x: 0, y: 0, z: 1}, Math.PI / 2);
+    var turn = AssemblyFrames.axisMotion(AssemblyJointType.Revolute, new AssemblyVector(0, 0, 1), Math.PI / 2);
     near(turn.qz, Math.sin(Math.PI / 4), "quaternion z component");
     near(turn.qw, Math.cos(Math.PI / 4), "quaternion w component");
     near(turn.qx, 0, "quaternion x component");
@@ -1623,7 +1617,7 @@ class ProjectKitTests {
         parentConnector: "pin",
         child: id,
         childConnector: "pin",
-        axis: {x: 0.0, y: 0.0, z: 1.0},
+        axis: new AssemblyVector(0.0, 0.0, 1.0),
         limits: {lower: 0.0, upper: 300.0, velocity: null, effort: null},
         defaultValue: 0.0
       });
@@ -1734,7 +1728,7 @@ class ProjectKitTests {
         parentConnector: "pin",
         child: "R",
         childConnector: "pin",
-        axis: {x: 0.0, y: 0.0, z: 1.0},
+        axis: new AssemblyVector(0.0, 0.0, 1.0),
         limits: {lower: -25.0, upper: 120.0, velocity: null, effort: null},
         defaultValue: 0.0
       }]));
@@ -1819,7 +1813,7 @@ class ProjectKitTests {
           parentConnector: "pin",
           child: child,
           childConnector: "pin",
-          axis: {x: 0.0, y: 1.0, z: 0.0},
+          axis: new AssemblyVector(0.0, 1.0, 0.0),
           limits: {lower: null, upper: null, velocity: 10.0, effort: 1.0},
           defaultValue: 0.0
         };
@@ -2476,7 +2470,7 @@ class ProjectKitTests {
       parentConnector: "pin",
       child: "arm2",
       childConnector: "pin",
-      axis: {x: 0.0, y: 0.0, z: 1.0},
+      axis: new AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
       defaultValue: 0.0
     });
@@ -2488,7 +2482,7 @@ class ProjectKitTests {
       parentConnector: "pin",
       child: mount[1],
       childConnector: "pin",
-      axis: {x: 0.0, y: 0.0, z: 1.0},
+      axis: new AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0.0
     });
@@ -2609,7 +2603,7 @@ class ProjectKitTests {
       parentConnector: "pin",
       child: "master",
       childConnector: "pin",
-      axis: {x: 0.0, y: 0.0, z: 1.0},
+      axis: new AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0.0
     });
@@ -2702,7 +2696,7 @@ class ProjectKitTests {
       parentConnector: "pin",
       child: "toolB",
       childConnector: "pin",
-      axis: {x: 0.0, y: 0.0, z: 1.0},
+      axis: new AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0.0
     });
@@ -2714,7 +2708,7 @@ class ProjectKitTests {
       parentConnector: "pin",
       child: "toolB/tip",
       childConnector: "pin",
-      axis: {x: 0.0, y: 0.0, z: 1.0},
+      axis: new AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0.0
     });
@@ -3247,7 +3241,7 @@ class ProjectKitTests {
       parentConnector: "pin",
       child: child,
       childConnector: "pin",
-      axis: {x: 0.0, y: 0.0, z: 1.0},
+      axis: new AssemblyVector(0.0, 0.0, 1.0),
       limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
       defaultValue: 0.0
     };
@@ -3444,7 +3438,7 @@ class ProjectKitTests {
           parentConnector: "pin",
           child: child,
           childConnector: "pin",
-          axis: {x: 0.0, y: 0.0, z: 1.0},
+          axis: new AssemblyVector(0.0, 0.0, 1.0),
           limits: {lower: -1.0, upper: 1.0, velocity: null, effort: null},
           defaultValue: 0.0
         };
@@ -3660,7 +3654,7 @@ class ProjectKitTests {
           parentConnector: "pin",
           child: child,
           childConnector: "pin",
-          axis: {x: 0.0, y: 0.0, z: 1.0},
+          axis: new AssemblyVector(0.0, 0.0, 1.0),
           limits: {lower: null, upper: null, velocity: null, effort: null},
           defaultValue: 0.0
         };
@@ -3734,6 +3728,7 @@ class ProjectKitTests {
     assertions += LaunchPathsTests.run();
     assertions += DrawingProjectionTests.run();
     assertions += CanonicalJsonTests.run(sceneData());
+    assertions += CommandTests.run(sceneData());
     SceneScrewTests.run();
     SceneScrewFeederTests.run();
     SceneBlowFeedTests.run();
@@ -3832,7 +3827,7 @@ class ProjectKitTests {
         child: "carriage",
         parentConnector: "a",
         childConnector: "a",
-        axis: {x: 1, y: 0, z: 0},
+        axis: new AssemblyVector(1, 0, 0),
         limits: {lower: 0, upper: 100, velocity: null, effort: null},
         defaultValue: 0
       }],

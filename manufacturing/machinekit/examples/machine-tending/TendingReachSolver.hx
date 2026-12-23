@@ -158,7 +158,7 @@ class TendingReachSolver {
           };
         }
         solved.push(saved.position.copy());
-        targets.push(TendingReachReuse.copyFrame(saved.target));
+        targets.push(saved.target);
         yawsSolved.push(saved.toolYaw);
         continue;
       }

@@ -2,6 +2,7 @@ package machinekit.milling;
 
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -39,7 +40,7 @@ class MillIndexer extends MachineAssembly {
     addMemberConnector("body", "wormSeat", wormSeat);
     addMate("worm-in-body", Fixed, "body", "wormSeat", "worm", "input");
     addComponent("faceplate", part("faceplate"), F.translation(0, 0, h));
-    addMateOnAxis("A", Continuous, "body", "rotation", "faceplate", "axis", {x: 0, y: 1, z: 0}, 0,
+    addMateOnAxis("A", Continuous, "body", "rotation", "faceplate", "axis", new AssemblyVector(0, 1, 0), 0,
       {
         lower: null,
         upper: null,
@@ -59,7 +60,7 @@ class MillIndexer extends MachineAssembly {
         addComponent('jaw$i', new MillIndexerPart(spec.values().setToken("role", "jaw").setNumber("grip", grip)),
           F.compose(F.translation(0, 0, h), guide));
         addMemberConnector("chuck", 'jawGuide$i', guide);
-        addMateOnAxis('chuck-jaw$i', Prismatic, "chuck", 'jawGuide$i', 'jaw$i', "guide", {x: 0, y: 0, z: 1}, 0,
+        addMateOnAxis('chuck-jaw$i', Prismatic, "chuck", 'jawGuide$i', 'jaw$i', "guide", new AssemblyVector(0, 0, 1), 0,
           {lower: 0, upper: stroke, velocity: null, effort: null});
         if (i > 0) addCoupling('self-centring-$i', "chuck-jaw0", 'chuck-jaw$i', 1);
       }

@@ -1,6 +1,7 @@
 package app;
 
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import processkit.session.MissionPerception;
 import processkit.session.MissionPerception.LookSkill;
 import robotkit.streams.CameraImage;
@@ -29,7 +30,7 @@ class TendingVisionFrameTests {
       var step = places[0], at = step.at, channel = step.tool;
       if (at == null || channel == null) throw "Vision frame fixture lost its selected place/tool";
       var truth = handling.designFrame(at.occurrence);
-      var delta = {x: 0.0, y: 0.0, z: 0.0, qx: 0.0, qy: 0.0, qz: Math.sin(0.1), qw: Math.cos(0.1)};
+      var delta = new AssemblyFrame(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(0.1), Math.cos(0.1));
       var estimated = AssemblyFrames.compose(delta, truth);
       var connector = handling.connectorFrame(at);
       perception.registeredPlaces.set(MissionPerception.key(at), AssemblyFrames.compose(estimated, connector));
@@ -49,7 +50,7 @@ class TendingVisionFrameTests {
       ProjectSourceTestSupport.check(orientation().angularDistance(physical) < 1e-7,
         "Unregistered placements retain their ordinary carrier heading");
       // Advance the camera clock without running or triggering the mission.
-      cell.simulation.activeSession().step();
+      Present.of(cell.simulation.activeSession()).step();
       var looks = [for (step in mission.mission.steps) if (step.kind == "look" && step.look != null) step.look];
       if (looks.length == 0) throw "Vision frame fixture needs a look";
       checkFrames(perception, looks[0]);

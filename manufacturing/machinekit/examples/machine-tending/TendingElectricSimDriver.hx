@@ -1,6 +1,7 @@
 import RobotKitRuntime;
 import TendingElectricEdgeExecutor.TendingElectricEdgeDriver;
 import TendingElectricEdgeExecutor.TendingElectricEdgeFeedback;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import robotkit.runtime.*;
 import robotkit.simulation.*;
 import runtime.memory.NativeArena;
@@ -103,15 +104,8 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     j).get_position()];
   function tip():Array<Float> {
     var p = harness.simulation.linkPose(0, scene.flangeLink);
-    var f = materia.assembly.AssemblyFrames.compose({
-      x: p.position[0],
-      y: p.position[1],
-      z: p.position[2],
-      qx: p.rotation[0],
-      qy: p.rotation[1],
-      qz: p.rotation[2],
-      qw: p.rotation[3]
-    },
+    var f = materia.assembly.AssemblyFrames.compose(new AssemblyFrame(p.position[0], p.position[1], p.position[2],
+      p.rotation[0], p.rotation[1], p.rotation[2], p.rotation[3]),
       scene.flangeOffset);
     return [f.x, f.y, f.z];
   }
@@ -195,15 +189,8 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     for (payload in payloads) {
       var p = harness.simulation.objectPose(payload.object);
       var c = payload.mass.centerOfMass;
-      var point = materia.assembly.AssemblyFrames.transformPoint({
-        x: p.x,
-        y: p.y,
-        z: p.z,
-        qx: p.qx,
-        qy: p.qy,
-        qz: p.qz,
-        qw: p.qw
-      },
+      var point = materia.assembly.AssemblyFrames.transformPoint(new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz,
+        p.qw),
         c.x,
         c.y,
         c.z);

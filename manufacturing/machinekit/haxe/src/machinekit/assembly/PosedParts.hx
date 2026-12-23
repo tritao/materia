@@ -209,11 +209,10 @@ class PosedParts implements std.Disposable {
 
   /** The axis-aligned box holding `box` moved by the rigid `pose`: the box around its eight moved corners. */
   public static function carried(box:PartBox, pose:AssemblyFrame):PartBox {
-    var corner = {x: 0.0, y: 0.0, z: 0.0};
     var minX = Math.POSITIVE_INFINITY, minY = Math.POSITIVE_INFINITY, minZ = Math.POSITIVE_INFINITY;
     var maxX = Math.NEGATIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY, maxZ = Math.NEGATIVE_INFINITY;
     for (x in [box.minX, box.maxX]) for (y in [box.minY, box.maxY]) for (z in [box.minZ, box.maxZ]) {
-      AssemblyFrames.transformPointInto(pose, x, y, z, corner);
+      var corner = AssemblyFrames.transformPoint(pose, x, y, z);
       minX = Math.min(minX, corner.x);
       minY = Math.min(minY, corner.y);
       minZ = Math.min(minZ, corner.z);

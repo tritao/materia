@@ -1,6 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-scopeSourceRoots = false
+rootPackage = "processkit.session"
 target = "host"
 nullSafety = "strict"
 [package]
@@ -25,4 +25,4 @@ spatialkit = { workspace = true }
 visionkit = { workspace = true }
 
 [lint]
-enable = ["no-unsafe-cast", "no-untyped"]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

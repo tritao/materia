@@ -47,7 +47,6 @@ class PresentationCodec {
     if (!Math.isFinite(value)) throw "Presentation values must be finite";
   }
   static function vector(value:materia.assembly.AssemblyDefinition.AssemblyVector, nonzero:Bool = false):Void {
-    if (value == null) throw "Missing presentation vector";
     finite(value.x);
     finite(value.y);
     finite(value.z);

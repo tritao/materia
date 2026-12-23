@@ -4,14 +4,13 @@ import std.Observable;
 
 import app.MissionController;
 import app.MissionStepPresentation;
-import materia.project.SceneArtifact.SceneArtifactMission;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.core.View;
 import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.collections.ListView;
@@ -20,6 +19,7 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.Text;
+import materia.project.SceneArtifact.SceneArtifactMission;
 
 /** Read-only mission monitor. Execution stays on the shared simulation transport. */
 class MissionPanel implements Observable {

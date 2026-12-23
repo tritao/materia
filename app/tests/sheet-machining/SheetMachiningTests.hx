@@ -1,3 +1,4 @@
+import app.Present;
 import app.ProjectArtifactLoader;
 import app.ProjectScenePreparation;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -75,9 +76,10 @@ class SheetMachiningTests {
     if (loaded == null) throw "missing loaded machining job";
     check(requested == "programs/doors.nc" && loaded.source == source.toString(),
       "loader resolves the exact hashed program dependency");
-    check(loaded.workOffsets[0].number == 55 && loaded.workOffsets[0].offset[1] == 0.2 && loaded.stockSpacing == 0.001,
+    check(Present.of(loaded.workOffsets)[0].number == 55 && Present.of(loaded.workOffsets)[0].offset[1] == 0.2
+      && loaded.stockSpacing == 0.001,
       "work offsets and stock pitch reach the CNC job");
-    var target = loaded.targets[0];
+    var target = Present.of(loaded.targets)[0];
     check(target.id == "door" && target.stock == "blank", "per-part identity and stock association survive loading");
     var found = false;
     for (i in 0...(target.positions.length / 3).toInt()) if (Math.abs(target.positions[i * 3] - 0.1) < 1e-10

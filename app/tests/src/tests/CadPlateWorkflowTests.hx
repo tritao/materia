@@ -1,31 +1,32 @@
 package tests;
 
 import CadKit;
-import cadkit.Shape;
 import app.CadBracketModel;
 import app.CadDocumentSession;
 import app.CadPlateModel;
 import app.CadPlateModel.CadPlateParameters;
-import cadkit.parametric.features.ConstrainedSketchFeature;
-import cadkit.parametric.features.ExtrudeFeature;
-import cadkit.sketch.SketchConstraint;
 import app.EditorScene;
 import app.PerspectiveCamera;
+import app.Present;
 import app.ProjectDocumentSession;
 import app.SceneCodec;
+import cadkit.Shape;
 import cadkit.parametric.EvaluationCancelled;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.ReferenceState;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReference;
+import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.sketch.SketchConstraint;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
+import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import spatialkit.Degrees;
 import spatialkit.Millimetres;
-import haxeon.ui.properties.PropertyValue;
 
 /** End-to-end parametric plate edit, history, persistence, and interchange. */
 class CadPlateWorkflowTests {
@@ -39,7 +40,8 @@ class CadPlateWorkflowTests {
     return root;
   }
   static function check(value:Bool, message:String):Void if (!value) throw message;
-  static function object(scene:EditorScene, id:String):app.EditorScene.EditorSceneObject return scene.object(id);
+  static function object(scene:EditorScene,
+      id:String):app.EditorScene.EditorSceneObject return Present.of(scene.object(id));
   static function near(actual:Float,
       expected:Float, message:String):Void nearWithin(actual, expected, 0.00001, message);
 
@@ -82,7 +84,7 @@ class CadPlateWorkflowTests {
     var measuredHeight = height.y("p2") - height.y("p1");
     check((toggle(scene, "Reference height (measured)", true)).isApplied(),
       "the height can become a reference");
-    check(scene.sketchEditSummary().indexOf("1 degree") >= 0,
+    check(Present.of(scene.sketchEditSummary()).indexOf("1 degree") >= 0,
       'a reference height frees the rectangle: ${scene.sketchEditSummary()}');
     var row = [for (descriptor in scene.properties()) if (descriptor.label == "Reference height") descriptor];
     check(row.length == 1 && row[0].readOnly, "the reference height is shown read-only");
@@ -119,7 +121,7 @@ class CadPlateWorkflowTests {
       "a finished drag becomes the draft");
 
     check((toggle(scene, "Reference height (measured)", false)).isApplied(), "and driving again");
-    check(scene.sketchEditSummary().indexOf("0 degrees of freedom") >= 0,
+    check(Present.of(scene.sketchEditSummary()).indexOf("0 degrees of freedom") >= 0,
       'which fixes the rectangle again: ${scene.sketchEditSummary()}');
   }
 
@@ -171,7 +173,8 @@ class CadPlateWorkflowTests {
       var id = scene.selectedId;
       check(scene.createSketch(), "start a new sketch draft in an empty part");
       check(scene.hasActiveSketchEdit()
-        && scene.sketchEditSummary().indexOf("empty") >= 0 && scene.cadSession(id).document.featureCount() == 0,
+        && Present.of(scene.sketchEditSummary()).indexOf("empty") >= 0
+        && scene.cadSession(id).document.featureCount() == 0,
         "an empty sketch remains a transient draft without creating an invalid feature");
       check(!scene.canApplySelectedSketchEdit(), "an empty draft cannot be applied as a profile");
       final editor = scene.sketchEditor();
@@ -188,17 +191,18 @@ class CadPlateWorkflowTests {
       check(drawn != null && drawn.points().length == 4 && drawn.entities().length == 4
         && drawn.constraints().length == 7 && drawnSolution != null && scene.canApplySelectedSketchEdit(),
         "the drawn rectangle becomes a solved, fully constrained profile");
-      near(drawnSolution.x("rect1.p0"), -17, "dragged rectangle preserves its lower-left point");
-      near(drawnSolution.y("rect1.p0"), 4, "dragged rectangle preserves its lower-left point height");
-      near(drawnSolution.x("rect1.p1") - drawnSolution.x("rect1.p0"),
+      near(Present.of(drawnSolution).x("rect1.p0"), -17, "dragged rectangle preserves its lower-left point");
+      near(Present.of(drawnSolution).y("rect1.p0"), 4, "dragged rectangle preserves its lower-left point height");
+      near(Present.of(drawnSolution).x("rect1.p1") - Present.of(drawnSolution).x("rect1.p0"),
         20,
         "dragged rectangle width follows the pointer span");
-      near(drawnSolution.y("rect1.p2") - drawnSolution.y("rect1.p1"),
+      near(Present.of(drawnSolution).y("rect1.p2") - Present.of(drawnSolution).y("rect1.p1"),
         20,
         "dragged rectangle height follows the pointer span");
       check(scene.clearSketchDraft(), "clear an interactively drawn sketch before starting another profile");
       check(scene.addSketchDraftRectangle(), "add starter geometry to the empty draft");
-      check(scene.canApplySelectedSketchEdit() && scene.sketchEditSummary().indexOf("0 degrees of freedom") >= 0,
+      check(scene.canApplySelectedSketchEdit()
+        && Present.of(scene.sketchEditSummary()).indexOf("0 degrees of freedom") >= 0,
         "the draft exposes solver state and enables apply after it forms a closed profile");
       check(edit(scene, "Dimension width", 30).isApplied(),
         "starter sketch width can be edited before the feature is created");
@@ -290,13 +294,13 @@ class CadPlateWorkflowTests {
       session.save(file);
       session.open(file);
       scene = session.scene;
-      var restoredDraft = scene.sketchDraftSnapshot();
+      var restoredDraft = Present.of(scene.sketchDraftSnapshot());
       var restoredSolution = scene.sketchDraftSolution();
       check(scene.hasActiveSketchEdit() && scene.canApplySelectedSketchEdit() && restoredDraft.points().length == 4
         && restoredSolution != null && scene.cadSession(id).document.featureCount() == 0,
         "saved draft geometry reopens as an isolated, solved profile");
-      near(restoredSolution.x("rect1.p0"), 1, "saved draft retains its workplane position");
-      near(restoredSolution.y("rect1.p0"), 2, "saved draft retains its workplane position");
+      near(Present.of(restoredSolution).x("rect1.p0"), 1, "saved draft retains its workplane position");
+      near(Present.of(restoredSolution).y("rect1.p0"), 2, "saved draft retains its workplane position");
 
       check(scene.cancelSelectedSketchEdit() && session.isDirty(),
         "cancelling a saved draft marks its removal for persistence");
@@ -533,7 +537,7 @@ class CadPlateWorkflowTests {
       check(scene.applySelectedSketchEdit(), "apply the attached sketch");
       var feature:ConstrainedSketchFeature = cast scene.cadSession(id).document.featureAt(2);
       var support = feature.support;
-      var sourceReference:TopologyReference = feature.supportFaceReference;
+      var sourceReference:TopologyReference = Present.of(feature.supportFaceReference);
       if (support == null || sourceReference == null
         || sourceReference.currentShape() == null) throw "attached sketch has no support face to copy";
       // Exercise the genuinely unresolved case: this attached sketch has no
@@ -546,11 +550,11 @@ class CadPlateWorkflowTests {
         feature.supportFlipped,
         sourceReference.currentShape());
       scene.cadSession(id).perform(owner -> {
-        var added:ConstrainedSketchFeature = owner.document.add(repairTarget);
+        owner.document.add(repairTarget);
         owner.document.recompute();
       });
       check(scene.selectTreeKey(id + ":feature:3"), "select the attached sketch without a fallback recipe");
-      var reference:TopologyReference = repairTarget.supportFaceReference;
+      var reference:TopologyReference = Present.of(repairTarget.supportFaceReference);
       if (reference == null || !reference.isResolved()) throw "attached sketch did not store a resolved face identity";
 
       // Model a saved reference whose original support face disappeared. The UI must
@@ -595,7 +599,7 @@ class CadPlateWorkflowTests {
       var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       try {
         var restored:ConstrainedSketchFeature = cast reopened.cadSession(id).document.featureAt(3);
-        var restoredReference:TopologyReference = restored.supportFaceReference;
+        var restoredReference:TopologyReference = Present.of(restored.supportFaceReference);
         check(restoredReference != null && restoredReference.isResolved(),
           "the repaired face identity survives save and reopen");
         check(restored.workplane() != null, "the reopened face sketch keeps its support workplane");
@@ -637,11 +641,11 @@ class CadPlateWorkflowTests {
           tool,
           cadkit.parametric.features.BooleanOperation.Cut));
         d.recompute();
-        var shape = body.currentShape();
-        var names = shape.elementNames(CadKit.ShapeKind.Face);
+        var shape = Present.of(body.currentShape());
+        var names = Present.of(shape).elementNames(CadKit.ShapeKind.Face);
         var top = names.indexOf("f" + plate.id.toInt() + ":box.+z");
         var face = shape.subshape(CadKit.ShapeKind.Face, top);
-        var sketch = d.add(new ConstrainedSketchFeature(square(),
+        d.add(new ConstrainedSketchFeature(square(),
           body,
           null,
           cadkit.modeling.Vector.X(),
@@ -653,7 +657,7 @@ class CadPlateWorkflowTests {
         sketchIndex = d.featureCount() - 1;
       });
       var feature:ConstrainedSketchFeature = cast session.document.featureAt(sketchIndex);
-      var reference:TopologyReference = feature.supportFaceReference;
+      var reference:TopologyReference = Present.of(feature.supportFaceReference);
       check(reference.isResolved(), "the sketch sits on the plate's top face");
 
       step = "load it with the slot across the plate";
@@ -677,14 +681,15 @@ class CadPlateWorkflowTests {
       var candidates = reference.candidates();
       var right = candidates[0].x > candidates[1].x ? 0 : 1;
       check(scene.repairSelectedReference(0, right), "repair the reference with the chosen piece");
-      check(reference.isResolved() && reference.currentShape().center().get_x() > 30,
+      check(reference.isResolved() && Present.of(reference.currentShape()).center().get_x() > 30,
         "the sketch now sits on the chosen piece");
       check(scene.selectedReferenceIssues().length == 0, "nothing is left to repair");
 
       step = "undo and redo the repair";
       check(scene.document.undo() && reference.state == ReferenceState.Ambiguous,
         "project undo restores the broken reference");
-      check(scene.document.redo() && reference.isResolved() && reference.currentShape().center().get_x() > 30,
+      check(scene.document.redo() && reference.isResolved()
+        && Present.of(reference.currentShape()).center().get_x() > 30,
         "project redo reapplies the choice");
     } catch (error:Exception) {
       scene.dispose();
@@ -719,10 +724,10 @@ class CadPlateWorkflowTests {
           tool,
           cadkit.parametric.features.BooleanOperation.Cut));
         d.recompute();
-        var shape = body.currentShape();
-        var top = shape.elementNames(CadKit.ShapeKind.Face).indexOf("f" + plate.id.toInt() + ":box.+z");
+        var shape = Present.of(body.currentShape());
+        var top = Present.of(shape).elementNames(CadKit.ShapeKind.Face).indexOf("f" + plate.id.toInt() + ":box.+z");
         var face = shape.subshape(CadKit.ShapeKind.Face, top);
-        var sketch:ConstrainedSketchFeature = d.add(new ConstrainedSketchFeature(square(),
+        d.add(new ConstrainedSketchFeature(square(),
           body,
           null,
           cadkit.modeling.Vector.X(),
@@ -734,7 +739,7 @@ class CadPlateWorkflowTests {
         sketchIndex = d.featureCount() - 1;
       });
       var feature:ConstrainedSketchFeature = cast session.document.featureAt(sketchIndex);
-      var reference:TopologyReference = feature.supportFaceReference;
+      var reference:TopologyReference = Present.of(feature.supportFaceReference);
       check(reference.isResolved() && scene.pendingReferenceChoice() == null, "the sketch sits on the top face");
 
       step = "move the slot across the plate";
@@ -748,7 +753,7 @@ class CadPlateWorkflowTests {
 
       step = "cancel the edit";
       scene.cancelPendingReferenceChoice();
-      var slot = session.document.featureById(slotId);
+      var slot = Present.of(session.document.featureById(slotId));
       check(scene.pendingReferenceChoice() == null && slot.parameter("place.x").value == -50 && reference.isResolved(),
         "cancelling keeps the previous model");
 
@@ -759,16 +764,18 @@ class CadPlateWorkflowTests {
       check(choices.length == 2, "the reference holds both pieces");
       var right = choices[0].x > choices[1].x ? 0 : 1;
       check(scene.resolvePendingReferenceChoice(right), "apply the edit with the chosen piece");
-      check(session.document.featureById(slotId).parameter("place.x").value == 28
-        && reference.isResolved() && reference.currentShape().center().get_x() > 30,
+      check(Present.of(session.document.featureById(slotId)).parameter("place.x").value == 28
+        && reference.isResolved() && Present.of(reference.currentShape()).center().get_x() > 30,
         "the slot moved and the sketch sits on the right-hand piece");
 
       step = "undo and redo the edit";
       check(scene.document.undo()
-        && session.document.featureById(slotId).parameter("place.x").value == -50 && reference.isResolved()
-        && reference.currentShape().center().get_x() < 31 && reference.currentShape().center().get_x() > 29,
+        && Present.of(session.document.featureById(slotId)).parameter("place.x").value == -50 && reference.isResolved()
+        && Present.of(reference.currentShape()).center().get_x() < 31
+        && Present.of(reference.currentShape()).center().get_x() > 29,
         "undo puts the slot and the sketch's face back");
-      check(scene.document.redo() && reference.isResolved() && reference.currentShape().center().get_x() > 30,
+      check(scene.document.redo() && reference.isResolved()
+        && Present.of(reference.currentShape()).center().get_x() > 30,
         "redo moves the slot and keeps the chosen piece");
     } catch (error:Exception) {
       scene.dispose();
@@ -792,8 +799,8 @@ class CadPlateWorkflowTests {
         var box = d.add(cadkit.parametric.features.BlockFeature.corner(30, 20, 10));
         d.recompute();
         boxId = box.id.toInt();
-        var shape = box.currentShape();
-        var rim = shape.elementNames(CadKit.ShapeKind.Edge).indexOf('E(f$boxId:box.+x|f$boxId:box.+z)');
+        var shape = Present.of(box.currentShape());
+        var rim = Present.of(shape).elementNames(CadKit.ShapeKind.Edge).indexOf('E(f$boxId:box.+x|f$boxId:box.+z)');
         var edge = new cadkit.Edge(shape.subshape(CadKit.ShapeKind.Edge, rim));
         var fillet:cadkit.parametric.features.FilletFeature = d.add(new cadkit.parametric.features.FilletFeature(box,
           1,
@@ -823,7 +830,7 @@ class CadPlateWorkflowTests {
         "f99:gone");
       reference.restore(null, broken, ReferenceState.Unresolved);
       check(scene.selectTreeKey(id + ":feature:" + filletIndex), "select the fillet");
-      var output = session.document.outputFeatureOrNull().currentShape();
+      var output = Present.of(Present.of(session.document.outputFeatureOrNull()).currentShape());
       var wanted = 'E(f$boxId:box.+y|f$boxId:box.+z)';
       var pickedEdge = output.elementNames(CadKit.ShapeKind.Edge).indexOf(wanted);
       check(pickedEdge >= 0, "the untouched top/back edge is on the output");
@@ -831,8 +838,8 @@ class CadPlateWorkflowTests {
       var issues = scene.selectedReferenceIssues();
       check(issues.length == 1 && issues[0].kind == "edge" && issues[0].pickable,
         "the picked edge can repair it: " + '$issues');
-      check(scene.selectedElementLabel().indexOf("block ") == 0
-        && scene.selectedElementLabel().indexOf("edge between back and top") > 0,
+      check(Present.of(scene.selectedElementLabel()).indexOf("block ") == 0
+        && Present.of(scene.selectedElementLabel()).indexOf("edge between back and top") > 0,
         "the pick reads as words: " + scene.selectedElementLabel());
 
       step = "repair with the picked edge";
@@ -1058,7 +1065,7 @@ class CadPlateWorkflowTests {
       check(scene.pick(0.049, 0.0) == id && scene.pick(0.051, 0.0) == "scene",
         "resized mesh and picking agree at the boundary");
 
-      var current = object(scene, id);
+      object(scene, id);
       var graph = scene.currentCadGraph(id);
       var undoCount = scene.document.history.undoCount;
       check(!edit(scene, "Hole diameter", 0.2).isApplied(), "invalid hole recompute is rejected");
@@ -1108,7 +1115,7 @@ class CadPlateWorkflowTests {
       var id = scene.selectedId;
       var camera = new PerspectiveCamera();
       camera.frame(0.02, 0.0, 0.0, 0.08, 0.05, 0.006, 4.0 / 3.0);
-      var point:app.PerspectiveCamera.PerspectiveScreenPoint = camera.project(0.02, 0.0, 0.0, 800, 600);
+      var point:app.PerspectiveCamera.PerspectiveScreenPoint = Present.of(camera.project(0.02, 0.0, 0.0, 800, 600));
       check(point != null, "project target point into perspective viewport");
       var ray = camera.screenRay(point.x, point.y, 800, 600);
       check(scene.selectAtRay(ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY, ray.directionZ)
@@ -1313,7 +1320,7 @@ class CadPlateWorkflowTests {
       var cancelled = false;
       try cadSession.perform(active -> {
         active.model.setSceneDimensions(dimensions.width + 0.005, dimensions.height, dimensions.depth);
-      }) catch (error:EvaluationCancelled) cancelled = true;
+      }) catch (_:EvaluationCancelled) cancelled = true;
       cadSession.document.afterRecompute = null;
       var restored = cadSession.model.sceneDimensions();
       check(cancelled, "a superseded recompute is reported as cancellation");

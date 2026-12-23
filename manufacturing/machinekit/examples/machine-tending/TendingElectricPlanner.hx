@@ -171,15 +171,8 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
         rendered.vertexCount)) v / 1000]) : Mesh(vertices,
         [for (i in 0...rendered.indexCount) rendered.indices.getInt32(i * 4)]);
       var local = AssemblyFrames.compose(flange.offset,
-        {
-          x: ts.worldPose(o.id).x / 1000,
-          y: ts.worldPose(o.id).y / 1000,
-          z: ts.worldPose(o.id).z / 1000,
-          qx: ts.worldPose(o.id).qx,
-          qy: ts.worldPose(o.id).qy,
-          qz: ts.worldPose(o.id).qz,
-          qw: ts.worldPose(o.id).qw
-        });
+        new AssemblyFrame(ts.worldPose(o.id).x / 1000, ts.worldPose(o.id).y / 1000, ts.worldPose(o.id).z / 1000,
+        ts.worldPose(o.id).qx, ts.worldPose(o.id).qy, ts.worldPose(o.id).qz, ts.worldPose(o.id).qw));
       var owner = toolBody, offset = pose(local, 1), name = "tool/" + o.id;
       if (work.stockFixed() && o.id == side + "-blank-60") {
         owner = description.addBody("stock/" + work.station, 0, true, pose(work.stockPose(ts), 0.001));
@@ -191,7 +184,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
         || o.id.endsWith("finger-right"))) {
         var at = openState.worldPose(o.id);
         var opened = AssemblyFrames.compose(flange.offset,
-          {x: at.x / 1000, y: at.y / 1000, z: at.z / 1000, qx: at.qx, qy: at.qy, qz: at.qz, qw: at.qw});
+          new AssemblyFrame(at.x / 1000, at.y / 1000, at.z / 1000, at.qx, at.qy, at.qz, at.qw));
         toolObjects.set(o.id + "/open-envelope",
           description.addObject("tool/" + o.id + "/open-envelope",
           toolBody,

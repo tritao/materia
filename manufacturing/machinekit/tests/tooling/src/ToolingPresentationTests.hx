@@ -22,13 +22,13 @@ class ToolingPresentationTests {
         parentConnector: "seat",
         child: "cover",
         childConnector: "seat",
-        axis: {x: 0, y: 0, z: 1},
+        axis: new AssemblyVector(0, 0, 1),
         defaultValue: 0,
         limits: {lower: null, upper: null, velocity: null, effort: null}
       }]
     };
     var offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
-    offsets.set("cover", {x: 10, y: 0, z: 0});
+    offsets.set("cover", new AssemblyVector(10, 0, 0));
     var record = ToolingExplode.presentation(definition, "test", offsets), cursor = PresentationEvaluator.reset(record);
     var solved = new Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>();
     solved.set("base", rotation);
@@ -51,7 +51,7 @@ class ToolingPresentationTests {
       }]
     };
     offsets = new Map();
-    offsets.set("unit/cover", {x: 10, y: 0, z: 0});
+    offsets.set("unit/cover", new AssemblyVector(10, 0, 0));
     record = ToolingExplode.presentation(nested, "test", offsets);
     cursor = PresentationEvaluator.reset(record);
     cursor = cursor.withExplode(1);

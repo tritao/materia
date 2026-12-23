@@ -23,11 +23,9 @@ class MotedisProductCodec {
     return result;
   }
 
-  /** Polymorphic boundary retained for `app/src/CadImportedModel.hx` (`DocumentCodec.fromJson`). */
-  public static function decode(value:Dynamic):MotedisProduct {
-    var obj:Null<JsonObject> = value == null ? null : (value is JsonObject) ? (cast value:JsonObject)
-      : (value is JsonValue) ? (cast value:JsonValue).asObject()
-      : CanonicalJson.toJsonValue(value).asObject();
+  /** Reads a product from a `JsonValue` or from the plain record `DocumentCodec.fromJson` makes of one. */
+  public static function decode(value:Null<Any>):MotedisProduct {
+    var obj = CanonicalJson.toJsonValue(value).asObject();
     if (obj == null) throw "Invalid Motedis product field: sku";
     return decodeObject(obj);
   }

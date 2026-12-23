@@ -1,0 +1,121 @@
+package materia.commands;
+
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+
+/** The error codes JSON-RPC 2.0 reserves. */
+private enum RpcErrorCode:Int {
+  ParseError = -32700;
+  InvalidRequest = -32600;
+  MethodNotFound = -32601;
+  InvalidParams = -32602;
+  InternalError = -32603;
+}
+
+private struct RpcError {
+  public final code:RpcErrorCode;
+  public final message:String;
+}
+
+/**
+ * The server side of the Model Context Protocol over any transport: one JSON-RPC message in, at most one out. It offers each
+ * command of a registry as a tool, and keeps no session state.
+ */
+class McpProtocol {
+  /** The protocol revisions spoken, newest first. They differ in nothing a tools-only server does. */
+  static final VERSIONS = ["2025-11-25", "2025-06-18"];
+
+  final registry:CommandRegistry;
+  final version:String;
+
+  /** Serves the commands of `registry` as version `version` of Materia. */
+  public function new(registry:CommandRegistry, version:String) {
+    this.registry = registry;
+    this.version = version;
+  }
+
+  /** The answer to a message, or null for a notification, which gets none. */
+  public function handle(message:String):Null<String> {
+    final response = switch Json.parse(message) {
+      case Ok(request): respond(request);
+      case Err(error): failed(JsonValue.Null, RpcError(ParseError, 'Invalid JSON: $error'));
+    };
+    return response == null ? null : Json.print(response);
+  }
+
+  function respond(message:JsonValue):Null<JsonValue> {
+    final request = message.asObject();
+    if (request == null) return failed(JsonValue.Null,
+      RpcError(InvalidRequest, "Expected one JSON-RPC request object"));
+    final id = request.field("id");
+    final validId = id == null || id.match(Text(_)) || id.match(Integer(_));
+    final method = request.string("method");
+    if (request.string("jsonrpc") != "2.0" || method == null || !validId)
+      return failed(validId && id != null ? id : JsonValue.Null,
+        RpcError(InvalidRequest, 'A request needs "jsonrpc": "2.0", a "method" and a string or integer "id"'));
+    // Nothing a client only notifies of, `notifications/initialized` included, needs acting on.
+    if (id == null) return null;
+    final params = (request.field("params") ?? object([])).asObject();
+    if (params == null) return failed(id, RpcError(InvalidParams, '"params" must be an object'));
+    return switch call(method, params) {
+      case Ok(result): envelope(id, JsonField("result", result));
+      case Err(error): failed(id, error);
+    };
+  }
+
+  function call(method:String, params:JsonObject):Result<JsonValue, RpcError> return switch method {
+    case "initialize": Ok(initialize(params));
+    case "ping": Ok(object([]));
+    case "tools/list": Ok(object([JsonField("tools", List([for (command in registry.list()) object([
+      JsonField("name", Text(command.name)),
+      JsonField("description", Text(command.doc)),
+      JsonField("inputSchema", command.inputSchema),
+      JsonField("annotations", object([JsonField("readOnlyHint", Bool(command.readOnly))]))
+    ])]))]));
+    case "tools/call": callTool(params);
+    case _: Err(RpcError(MethodNotFound, 'Unknown method "$method"'));
+  }
+
+  function initialize(params:JsonObject):JsonValue {
+    final asked = params.string("protocolVersion");
+    return object([
+      JsonField("protocolVersion", Text(asked != null && VERSIONS.contains(asked) ? asked : VERSIONS[0])),
+      JsonField("capabilities", object([JsonField("tools", object([]))])),
+      JsonField("serverInfo", object([JsonField("name", Text("materia")), JsonField("version", Text(version))]))
+    ]);
+  }
+
+  /** A refusal, bad arguments included, is a result with `isError`: the model that called reads it and can try again. */
+  function callTool(params:JsonObject):Result<JsonValue, RpcError> {
+    final name = params.string("name");
+    if (name == null) return Err(RpcError(InvalidParams, '"name" must be a string'));
+    if (registry.find(name) == null) return Err(RpcError(InvalidParams, 'Unknown tool "$name"'));
+    final args = params.field("arguments") ?? object([]);
+    if (args.asObject() == null) return Err(RpcError(InvalidParams, '"arguments" must be an object'));
+    try {
+      return Ok(switch registry.dispatchJson(name, args) {
+        case Ok(value): toolResult(Json.print(value), false);
+        case Err(message): toolResult(message, true);
+      });
+    } catch (error:Exception) {
+      return Err(RpcError(InternalError, 'Tool "$name" failed: ${error.message}'));
+    }
+  }
+
+  static function toolResult(text:String, isError:Bool):JsonValue return object([
+    JsonField("content", List([object([JsonField("type", Text("text")), JsonField("text", Text(text))])])),
+    JsonField("isError", Bool(isError))
+  ]);
+
+  static function failed(id:JsonValue, error:RpcError):JsonValue return envelope(id, JsonField("error", object([
+    JsonField("code", Integer(error.code.rawValue)),
+    JsonField("message", Text(error.message))
+  ])));
+
+  static function envelope(id:JsonValue, outcome:JsonField):JsonValue
+    return object([JsonField("jsonrpc", Text("2.0")), JsonField("id", id), outcome]);
+
+  static function object(fields:Array<JsonField>):JsonValue return Object(JsonObject.of(fields));
+}

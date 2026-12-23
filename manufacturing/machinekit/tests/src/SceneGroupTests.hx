@@ -3,6 +3,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblySets;
 import machinekit.standard.HexNut;
 import machinekit.standard.DowelPin;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 class SceneGroupTests {
   static function expect(value:Bool, message:String):Void {
@@ -75,7 +76,7 @@ class SceneGroupTests {
           parentConnector: "front",
           child: "fixed",
           childConnector: "front",
-          axis: {x: 1.0, y: 0.0, z: 0.0},
+          axis: new AssemblyVector(1.0, 0.0, 0.0),
           limits: {lower: null, upper: null, velocity: null, effort: null},
           defaultValue: 0
         },
@@ -87,7 +88,7 @@ class SceneGroupTests {
           parentConnector: "front",
           child: "unit/nut",
           childConnector: "front",
-          axis: {x: 1.0, y: 0.0, z: 0.0},
+          axis: new AssemblyVector(1.0, 0.0, 0.0),
           limits: {lower: null, upper: null, velocity: null, effort: null},
           defaultValue: 0
         }

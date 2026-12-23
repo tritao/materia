@@ -1,5 +1,9 @@
 package app;
 
+import app.workbench.ArchitectureWorkbenchAdapter;
+import app.workbench.BuiltinWorkbenches;
+import app.workbench.Workbench.WorkbenchContext;
+import app.workbench.WorkbenchRegistry;
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
 import std.Observable;
@@ -463,13 +467,17 @@ class ArchitectureSession implements Observable {
   public final assemblies = new AssemblyPanel();
   public var pending(default, null):Bool = false;
   var deadline:Float = 0;
-  public final geometry = new ArchitectureGeometry();
+  public final workbenches = BuiltinWorkbenches.standard();
+  public final geometry:ArchitectureGeometry;
 
   public function registerWorkbench(plugin:ArchitectureWorkbench):Void {
-    if (geometry.workbenches.exists(p -> p.id() == plugin.id()))
-      throw new Exception("Duplicate architecture workbench");
-    geometry.workbenches.push(plugin);
+    workbenches.register(new ArchitectureWorkbenchAdapter(plugin, this));
   }
+
+  public function currentScene():EditorScene return session.scene;
+
+  public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext
+    return new WorkbenchContext(Architecture, session.scene, this, files);
 
   public function refreshView():Bool {
     try geometry.prepare(live, plan.building, session.scene) catch (error:Exception) {
@@ -501,11 +509,12 @@ class ArchitectureSession implements Observable {
 
   public function new(session:ProjectDocumentSession, source:String) {
     this.session = session;
+    geometry = new ArchitectureGeometry(workbenches);
     plan = Plan.load(source).unwrap();
     live = new LiveModel(plan.building);
     accepted = source;
     draft = source;
-    registerWorkbench(new app.plugins.LgsWorkbench());
+    for (plugin in BuiltinWorkbenches.architecture()) registerWorkbench(plugin);
     chooseAssembly();
     if (plan.levels[0].spaces.length == 0 && plan.levels[0].walls.length == 0
       && plan.levels[0].polygons.length == 0) setTool("Room");

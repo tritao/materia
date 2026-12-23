@@ -258,6 +258,33 @@ class AssemblyPreview {
     return result;
   }
 
+  /** `scene` with the machine work given here in place of its own; what is left out stays as it was. */
+  public static function withWork(scene:SceneArtifactData,
+      ?machineMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion,
+      ?printing:materia.project.SceneArtifact.SceneArtifactPrinting,
+      ?wireCutting:materia.project.SceneWireCutting):SceneArtifactData return {
+        sheets: scene.sheets,
+        lengthUnit: scene.lengthUnit,
+        metresPerUnit: scene.metresPerUnit,
+        parts: scene.parts,
+        assemblyDefinition: scene.assemblyDefinition,
+        assemblyState: scene.assemblyState,
+        presentation: scene.presentation,
+        recipeDocument: scene.recipeDocument,
+        recipeDiagnostics: scene.recipeDiagnostics,
+        machining: scene.machining,
+        mobileBase: scene.mobileBase,
+        missions: scene.missions,
+        robotTools: scene.robotTools,
+        robotSensors: scene.robotSensors,
+        machineMotion: machineMotion ?? scene.machineMotion,
+        controllers: scene.controllers,
+        signals: scene.signals,
+        project: scene.project,
+        printing: printing ?? scene.printing,
+        wireCutting: wireCutting ?? scene.wireCutting
+      };
+
   static function displayBelt(part:SceneArtifactPart, belt:machinekit.transmission.TimingBelt,
       side:Int):SceneArtifactPart {
     var mesh = machinekit.transmission.TimingBeltMesh.build(belt, 0.0, side);

@@ -16,9 +16,9 @@ int main() {
         blueprint.links[i].mass = 1.0;
         blueprint.links[i].inertia_tensor[0] = blueprint.links[i].inertia_tensor[4] = blueprint.links[i].inertia_tensor[8] = 1.0;
     }
-    blueprint.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -1.0, 1.0, 3.0};
+    blueprint.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -1.0, 1.0, 3.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     blueprint.joints[0].limit_flags |= RK_LIMIT_EFFORT;
-    blueprint.joints[1] = {1, RK_RUNTIME_JOINT_REVOLUTE, 1, 2, -1.0, 1.0, 3.0};
+    blueprint.joints[1] = {1, RK_RUNTIME_JOINT_REVOLUTE, 1, 2, -1.0, 1.0, 3.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     blueprint.joints[1].limit_flags |= RK_LIMIT_EFFORT;
     for (auto &joint : blueprint.joints) {
         joint.parent_frame_rotation[3] = joint.child_frame_rotation[3] = 1.0;
@@ -67,13 +67,13 @@ int main() {
     blueprint.sensors[0].rotation[3] = 1.0;
     blueprint.sensor_joint[0] = 0;
     blueprint.brake_count = 1;
-    blueprint.joint_servo[0] = {100.0, 10.0};
+    blueprint.joint_servo[0] = {100.0, 10.0, 0.0};
     blueprint.brakes[0] = {0, 0, 0, 0, 250'000'000, 30'000'000};
     assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_OK);
     // Mechanical brake interlocks do not require a simulation motor-spring model.
     blueprint.joint_servo[0] = {};
     assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_OK);
-    blueprint.joint_servo[0] = {100.0, 10.0};
+    blueprint.joint_servo[0] = {100.0, 10.0, 0.0};
     blueprint.sensors[0].update_rate = 20.0;
     assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_ERROR_INVALID_ARGUMENT);
     blueprint.sensors[0].update_rate = 100.0;
@@ -221,7 +221,7 @@ int main() {
     multi.joint_count = 3;
     multi.link_count = 4;
     multi.links[3] = multi.links[2];
-    multi.joints[2] = {2, RK_RUNTIME_JOINT_REVOLUTE, 2, 3, -10.0, 10.0, 3.0};
+    multi.joints[2] = {2, RK_RUNTIME_JOINT_REVOLUTE, 2, 3, -10.0, 10.0, 3.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     multi.joints[2].limit_flags |= RK_LIMIT_EFFORT;
     multi.joints[2].parent_frame_rotation[3] = multi.joints[2].child_frame_rotation[3] = 1.0;
     multi.joints[2].axis[2] = 1.0;

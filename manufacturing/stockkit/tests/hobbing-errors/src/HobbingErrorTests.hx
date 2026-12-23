@@ -322,15 +322,15 @@ class HobbingErrorTests {
     var comparisons = 0, finished = 0;
     var one = sweep.cut(dense, motion.axesAt,
       passes),
-      many = sweep.cutMany([a, b], motion.axesAt, passes, 3, 0.001, function(event:Dynamic):Void {
-        if (event.phase == "comparison") {
-          var domains:Array<Dynamic> = cast event.domains;
+      many = sweep.cutMany([a, b], motion.axesAt, passes, 3, 0.001, event -> switch event {
+        case Comparison(_, _, _, maxArcChangeMm, _, _, domains, _, _):
           comparisons++;
           check(domains.length == 2, "diagnostics cover every inspection domain");
-          for (domain in domains) check(domain.maxArcChangeMm <= event.maxArcChangeMm,
+          for (domain in domains) check(domain.maxArcChangeMm <= maxArcChangeMm,
             "domain change bounded by reported maximum");
-        }
-        if (event.phase == "cut" && event.completed == passes.length) finished++;
+        case Cut(_, completed, windows, _, _):
+          if (completed == windows) finished++;
+        case Start(_, _, _, _):
       });
     check(comparisons == many.refinement && finished == many.refinement + 1,
       "diagnostics cover every completed refinement");

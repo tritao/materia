@@ -65,15 +65,8 @@ class TendingElectricAccessSupport {
     f.z / 1000),
     new Quat(f.qx, f.qy, f.qz, f.qw));
 
-  public static function yaw(a:Float):AssemblyFrame return {
-    x: 0,
-    y: 0,
-    z: 0,
-    qx: 0,
-    qy: 0,
-    qz: Math.sin(a / 2),
-    qw: Math.cos(a / 2)
-  };
+  public static function yaw(a:Float):AssemblyFrame return new AssemblyFrame(0, 0, 0, 0, 0, Math.sin(a / 2),
+    Math.cos(a / 2));
 
   public static function shift(f:AssemblyFrame,
       x:Float,
@@ -112,15 +105,7 @@ class TendingElectricAccessSupport {
 
   public static function readFrame(value:Dynamic):AssemblyFrame {
     function n(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
-    return {
-      x: n(value.x),
-      y: n(value.y),
-      z: n(value.z),
-      qx: n(value.qx),
-      qy: n(value.qy),
-      qz: n(value.qz),
-      qw: n(value.qw)
-    };
+    return new AssemblyFrame(n(value.x), n(value.y), n(value.z), n(value.qx), n(value.qy), n(value.qz), n(value.qw));
   }
 
   public static function requirePose(a:AssemblyFrame, b:AssemblyFrame, label:String):Void {

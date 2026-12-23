@@ -14,7 +14,7 @@ class EndEffectorFrames {
   /** Change both connector-relative bases from MachineKit +Y to RobotKit +Z. */
   public static function approachYToZ(frame:AssemblyFrame):AssemblyFrame {
     var half = Math.sqrt(0.5);
-    var toRobot:AssemblyFrame = {x: 0, y: 0, z: 0, qx: half, qy: 0, qz: 0, qw: half};
+    var toRobot:AssemblyFrame = new AssemblyFrame(0, 0, 0, half, 0, 0, half);
     return AssemblyFrames.compose(AssemblyFrames.compose(toRobot, frame), AssemblyFrames.inverse(toRobot));
   }
 

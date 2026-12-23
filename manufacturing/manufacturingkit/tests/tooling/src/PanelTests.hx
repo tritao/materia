@@ -18,15 +18,8 @@ import materia.tooling.panel.PanelPlan.PanelOperationKind;
 class PanelTests {
   static var count = 0;
 
-  static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return {
-    x: x,
-    y: frame.y,
-    z: frame.z,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return new AssemblyFrame(x, frame.y, frame.z,
+    frame.qx, frame.qy, frame.qz, frame.qw);
 
   static function withPlacement(p:PanelPlacement,
       ?pose:AssemblyFrame,

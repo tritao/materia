@@ -18,7 +18,7 @@ class MachineAssemblySnapshot {
         target.mechanical.addSubassembly({
           id: entry.id,
           assembly: entry.assembly,
-          pose: entry.pose == null ? null : MachineAssembly.copyFrame(entry.pose)
+          pose: entry.pose == null ? null : entry.pose
         });
       }
     }
@@ -27,7 +27,7 @@ class MachineAssemblySnapshot {
     for (entry in source.mechanical.memberConnectors) target.mechanical.memberConnectors.push({
       instanceId: entry.instanceId,
       name: entry.name,
-      frame: MachineAssembly.copyFrame(entry.frame)
+      frame: entry.frame
     });
     for (entry in source.mechanical.connectorExposures) target.mechanical.connectorExposures.push({
       name: entry.name,

@@ -3,7 +3,6 @@ entry = "app.WelderDeviceTests"
 sourceRoots = ["src", "tests/src", "../robotics/processkit/tests/modbus"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = false
 outputDir = "build/welder-device"
 
 [package]

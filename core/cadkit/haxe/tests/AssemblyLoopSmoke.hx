@@ -44,15 +44,8 @@ class AssemblyLoopSmoke {
     throws(() -> fourBar.solveClosures(["coupler", "coupler"]), "dependent coordinates must be distinct");
   }
 
-  public static function frame(x:Float, y:Float, z:Float, ?angle:Float = 0.0):AssemblyFrame return {
-    x: x,
-    y: y,
-    z: z,
-    qx: 0,
-    qy: 0,
-    qz: Math.sin(angle / 2),
-    qw: Math.cos(angle / 2)
-  };
+  public static function frame(x:Float, y:Float, z:Float, ?angle:Float = 0.0):AssemblyFrame return new AssemblyFrame(x,
+    y, z, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2));
 
   public static function bar(id:String, length:Float):AssemblyComponentDefinition return {
     id: id,
@@ -77,10 +70,8 @@ class AssemblyLoopSmoke {
         parentConnector: parentConnector,
         child: child,
         childConnector: childConnector,
-        axis: alongX ? {
-          x: 1.0, y: 0.0, z: 0.0
-        }
-          : {x: 0.0, y: 0.0, z: 1.0},
+        axis: alongX ? new AssemblyVector(1.0, 0.0, 0.0)
+          : new AssemblyVector(0.0, 0.0, 1.0),
         limits: {lower: lower, upper: upper, velocity: null, effort: null},
         defaultValue: value
       };

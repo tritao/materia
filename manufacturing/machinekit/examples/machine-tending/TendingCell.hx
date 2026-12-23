@@ -1,6 +1,7 @@
 import cnckit.controller.RobotInterface;
 import cnckit.controller.RobotInterfaceChannels;
 import machinekit.robotics.DualArmGripperTool;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 
@@ -15,7 +16,7 @@ class TendingCell {
   public static function offsetTraysPreview():Bytes {
     function installed(x:Float, y:Float, degrees:Float):materia.assembly.AssemblyRecord.AssemblyFrame {
       var half = degrees * Math.PI / 360;
-      return {x: x, y: y, z: 0, qx: 0, qy: 0, qz: Math.sin(half), qw: Math.cos(half)};
+      return new AssemblyFrame(x, y, 0, 0, 0, Math.sin(half), Math.cos(half));
     }
     return project(new TendingControllers(null, {infeed: installed(8, -6, 4), outfeed: installed(-7, 5, -3)}));
   }

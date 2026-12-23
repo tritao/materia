@@ -39,8 +39,8 @@ haxeon-ui = { path = "haxeon/packages/ui" }
 humankit = { path = "sim/humankit" }
 humankit-facility = { path = "sim/humankit/facility" }
 humankit-sim = { path = "sim/humankit/sim" }
-kinematicskit = { path = "robotics/kinematicskit" }
-kinematicskit-native = { path = "robotics/kinematicskit/native" }
+kinematicskit = { path = "core/kinematicskit" }
+kinematicskit-native = { path = "core/kinematicskit/native" }
 machinekit = { path = "manufacturing/machinekit" }
 machinekit-actuator = { path = "manufacturing/machinekit/actuator/core" }
 machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
@@ -111,23 +111,11 @@ forbidCompat = ["haxe"]
 exclude = ["exosuit", "haxeon", "third_party", "vendor"]
 allowSplitPackages = []
 forbidNullSafetyDowngrade = true
-allowNullSafetyDowngrade = ["app"]
+allowNullSafetyDowngrade = []
 forbidWarningsAsErrorsOptOut = true
-# app/haxeon.toml is zero-warning and no longer opted out; these remaining app/ manifests still opt out
-# (app/haxeon.sheet-press.toml, app/haxeon.project-source.toml, and app/tests/haxeon.toml pull in app/tests/**).
-allowWarningsAsErrorsOptOut = [
-  "app/haxeon.live.toml",
-  "app/haxeon.project-source.toml",
-  "app/haxeon.sheet-press.toml",
-  "app/haxeon.welder-device.toml",
-  "app/tests/haxeon.toml",
-  "app/web/examples/haxeon.toml",
-]
+allowWarningsAsErrorsOptOut = []
 forbidScopeSourceRootsFalse = true
-allowScopeSourceRootsFalse = [
-  "app",
-  "robotics/processkit/session",
-]
+allowScopeSourceRootsFalse = ["app"]
 
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"
@@ -175,10 +163,12 @@ name = "steelkit"
 [[projects]]
 path = "sim/animkit/tests/haxeon.toml"
 name = "animkit"
+tags = ["native"]
 
 [[projects]]
 path = "robotics/automationkit/tests/haxeon.toml"
 name = "automationkit"
+tags = ["native"]
 
 [[projects]]
 path = "manufacturing/camkit/tests/haxeon.toml"
@@ -188,14 +178,17 @@ tags = ["cadkit"]
 [[projects]]
 path = "manufacturing/cnckit/tests/haxeon.toml"
 name = "cnckit"
+tags = ["native"]
 
 [[projects]]
 path = "docs/figures/haxeon.toml"
 name = "docs-figures"
+tags = ["native"]
 
 [[projects]]
 path = "docs/components/haxeon.toml"
 name = "docs-components"
+tags = ["cadkit"]
 
 [[projects]]
 path = "manufacturing/gearkit/tests/haxeon.toml"
@@ -208,6 +201,7 @@ name = "haxeon-editor"
 [[projects]]
 path = "sim/humankit/tests/haxeon.toml"
 name = "humankit"
+tags = ["native"]
 
 [[projects]]
 path = "sim/humankit/sim/tests/haxeon.toml"
@@ -238,6 +232,7 @@ name = "manufacturingkit"
 [[projects]]
 path = "robotics/motionkit/tests/haxeon.toml"
 name = "motionkit"
+tags = ["cadkit"]
 shards = 4
 
 [[projects]]
@@ -253,10 +248,12 @@ tags = ["cadkit"]
 [[projects]]
 path = "robotics/processkit/tests/haxeon.toml"
 name = "processkit"
+tags = ["native"]
 
 [[projects]]
 path = "robotics/processkit/tests/moonraker/haxeon.toml"
 name = "processkit-moonraker"
+tags = ["native"]
 
 [[projects]]
 path = "core/projectkit/authoring/tests/haxeon.toml"
@@ -271,16 +268,22 @@ path = "robotics/sensorkit/tests/haxeon.toml"
 name = "sensorkit"
 
 [[projects]]
+path = "tools/mcp/tests/haxeon.toml"
+name = "mcp"
+
+[[projects]]
 path = "core/spatialkit/tests/haxeon.toml"
 name = "spatialkit"
 
 [[projects]]
 path = "robotics/robotkit/core/tests/haxeon.toml"
 name = "robotkit-core"
+tags = ["native"]
 
 [[projects]]
 path = "robotics/robotkit/tests/haxeon.toml"
 name = "robotkit"
+tags = ["native"]
 
 [[projects]]
 path = "robotics/robotkit/tests/integration/haxeon.toml"
@@ -296,6 +299,7 @@ tags = ["cadkit"]
 [[projects]]
 path = "manufacturing/stockkit/tests/core/haxeon.toml"
 name = "stockkit-core"
+tags = ["native"]
 
 [[projects]]
 path = "manufacturing/stockkit/tests/haxeon.toml"
@@ -310,10 +314,12 @@ name = "toolpathkit"
 [[projects]]
 path = "manufacturing/toolpathkit/motion/tests/haxeon.toml"
 name = "toolpathkit-motion"
+tags = ["cadkit"]
 
 [[projects]]
 path = "manufacturing/machinekit/tests/gearing/haxeon.toml"
 name = "hobber-gearing"
+tags = ["native"]
 
 [[projects]]
 path = "robotics/visionkit/tests/haxeon.toml"
@@ -337,16 +343,18 @@ tags = ["cadkit"]
 shards = 4
 
 [[projects]]
-path = "robotics/kinematicskit/tests/haxeon.toml"
+path = "core/kinematicskit/tests/haxeon.toml"
 name = "kinematicskit"
 
 [[projects]]
-path = "robotics/kinematicskit/native/tests/haxeon.toml"
+path = "core/kinematicskit/native/tests/haxeon.toml"
 name = "kinematicskit-native"
+tags = ["native"]
 
 [[projects]]
 path = "core/collisionkit/native/tests/haxeon.toml"
 name = "collisionkit-native"
+tags = ["native"]
 
 [[projects]]
 path = "core/scenekit/scene_interaction/tests/gizmo/haxeon.toml"

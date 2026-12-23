@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import app.editor.DocumentPathLabel;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -89,18 +90,18 @@ import haxeon.ui.core.UiContext;
       var root = submit(1100);
       var node = find(root, value);
       check(shown(node) == value, "full path uses available width without a character limit");
-      check(node.resolved == null || node.resolved.shownText == null, "a fitting path offers no tooltip");
+      check(node.resolved == null || Present.of(node.resolved).shownText == null, "a fitting path offers no tooltip");
       root = submit(230);
       node = find(root, value);
       var text = shown(node);
       check(text != null && text.startsWith("/home"), "narrow paths keep their start");
       check(text != null && text.indexOf("…") > 0, "narrow paths are shortened in the middle");
       check(text != null && text.endsWith("preview.mtrg"), "shortening keeps the file name");
-      check(node.resolved != null && node.resolved.shownText != null,
+      check(node.resolved != null && Present.of(node.resolved).shownText != null,
         "a shortened path offers its whole path in a tooltip");
       root = submit(1100);
       node = find(root, value);
-      check(shown(node) == value && (node.resolved == null || node.resolved.shownText == null),
+      check(shown(node) == value && (node.resolved == null || Present.of(node.resolved).shownText == null),
         "widening restores the complete inline path");
       var session = new app.ProjectDocumentSession(null, false);
       check(DocumentPathLabel.documentPath(session) == "Untitled", "new documents retain their untitled label");

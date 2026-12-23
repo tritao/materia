@@ -9,7 +9,6 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.Placement;
 import cadkit.parametric.TypedProperty;
-import cadkit.parametric.features.BlockFeature;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;
@@ -38,16 +37,16 @@ class BimKitSmoke {
     return parent.elementId.value;
   }
 
-  static function propertyValue(element:cadkit.parametric.Element, name:String):Dynamic {
+  static function propertyValue(element:cadkit.parametric.Element, name:String):String {
     var property = element.property(name);
     if (property == null) throw "missing property " + name;
-    return property.value;
+    return cast(property.value, String);
   }
 
-  static function definitionPropertyValue(definition:cadkit.parametric.Definition, name:String):Dynamic {
+  static function definitionPropertyValue(definition:cadkit.parametric.Definition, name:String):String {
     var property = definition.property(name);
     if (property == null) throw "missing definition property " + name;
-    return property.value;
+    return cast(property.value, String);
   }
 
   static function spatialBackbone():Void {
@@ -136,10 +135,10 @@ class BimKitSmoke {
     var restored = BimCodec.decode(BimCodec.encode(model));
     var restoredGround = restored.cad.element(ground.id);
     var restoredBase = restored.storeyBaseLevel(ground.id);
-    var restoredWindow:cadkit.parametric.InstanceElement = cast restored.cad.element(window.id);
+    var restoredWindow = cast(restored.cad.element(window.id), cadkit.parametric.InstanceElement);
     var restoredWindowType = restored.cad.definition(restoredWindow.definitionId);
     var restoredTypeClass = restoredWindowType.property("bim.class");
-    var restoredDoor:cadkit.parametric.InstanceElement = cast restored.cad.element(firstDoor.id);
+    var restoredDoor = cast(restored.cad.element(firstDoor.id), cadkit.parametric.InstanceElement);
     var restoredDoorType = restored.cad.definition(restoredDoor.definitionId);
     var restoredDoorTypeClass = restoredDoorType.property("bim.class");
     check(restored.cad.implicitOutputEnabled == false && restored.containedElements(ground.id).length == 4
@@ -248,9 +247,9 @@ class BimKitSmoke {
       + globalIds.exists("0abcdefghijklmnopqrstu") + ", count=" + globalIdCount;
     var saved = BimCodec.encode(model);
     var restored = BimCodec.decode(saved);
-    var restoredWindow:cadkit.parametric.InstanceElement = cast restored.cad.element(fixture.windows[0].id);
+    var restoredWindow = cast(restored.cad.element(fixture.windows[0].id), cadkit.parametric.InstanceElement);
     var restoredWindowType = restored.cad.definition(restoredWindow.definitionId);
-    var restoredDoor:cadkit.parametric.InstanceElement = cast restored.cad.element(fixture.doors[0].id);
+    var restoredDoor = cast(restored.cad.element(fixture.doors[0].id), cadkit.parametric.InstanceElement);
     check(restored.aggregateChildren(fixture.building.id).length == 2
       && restored.containedElements(fixture.groundStorey.id).length == 9
       && restored.openingsForWall(fixture.groundWalls[0].id).length == 2
@@ -260,7 +259,7 @@ class BimKitSmoke {
       "the complete spatial, type, and host graph survives a single document save and reopen");
 
     var sharedWindowVolume = restoredWindow.shape().volume();
-    var otherWindow:cadkit.parametric.InstanceElement = cast restored.cad.element(fixture.windows[1].id);
+    var otherWindow = cast(restored.cad.element(fixture.windows[1].id), cadkit.parametric.InstanceElement);
     var otherWindowVolume = otherWindow.shape().volume();
     restoredWindowType.setDefault("width", 1300);
     check(restoredWindow.shape().volume() != sharedWindowVolume && otherWindow.shape().volume() != otherWindowVolume,
@@ -282,7 +281,7 @@ class BimKitSmoke {
     check(restored.undo(), "makeUnique returns to the shared building type");
 
     var upperHeight = restored.wallRole(fixture.upperWalls[0].id).height;
-    var restoredUpperLevel:cadkit.parametric.LevelElement = cast restored.cad.element(fixture.upperLevel.id);
+    var restoredUpperLevel = cast(restored.cad.element(fixture.upperLevel.id), cadkit.parametric.LevelElement);
     restoredUpperLevel.setElevation(3300);
     restored.cad.recompute();
     check(restored.wallRole(fixture.upperWalls[0].id).height < upperHeight,
@@ -358,7 +357,7 @@ class BimKitSmoke {
     var committedWindow = first.shape();
     var invalidResize = false;
     try definition.setDefault("width", 2200) catch (error:Exception) {
-      var typed:BimError = cast error;
+      var typed = cast(error, BimError);
       invalidResize = typed.message.indexOf(first.id.value) >= 0 && typed.message.indexOf(second.id.value) >= 0;
     }
     check(invalidResize && firstWall.shape().volume() == committed
@@ -366,7 +365,7 @@ class BimKitSmoke {
       "definition edits reject overlapping openings before changing committed shapes");
     var failed = false;
     try model.moveOpening(second.id, 1500, 900) catch (error:Exception) {
-      var typed:BimError = cast error;
+      var typed = cast(error, BimError);
       failed = typed.message.indexOf(first.id.value) >= 0;
     }
     check(failed && firstWall.shape().volume() == committed && model.relationship(second.id).along == 3000,
@@ -409,7 +408,8 @@ class BimKitSmoke {
       "undo restores relationship and derived placement together");
     check(model.redo(), "rehosting is redoable as one update");
     var role = model.wallRole(secondWall.id);
-    var fixedBody:cadkit.parametric.features.BlockFeature = cast role.body;
+    var fixedBody = role.body;
+    if (fixedBody == null) throw "a straight wall has a block body";
     fixedBody.x.set(1000);
     failed = false;
     try model.cad.recompute() catch (_:Exception) failed = true;
@@ -436,8 +436,7 @@ class BimKitSmoke {
     try {
       restored = BimCodec.decode(BimCodec.encode(model));
     } catch (error:Exception) {
-      var decodeError:BimError = cast error;
-      throw decodeError.message;
+      throw error.message;
     }
     check(restored.relationship(first.id).wallId.value == secondWall.id.value, "hosting relationships survive reload");
     check(restored.openingsForWall(secondWall.id).length == 1, "wall opening index survives reload by derivation");
@@ -463,7 +462,7 @@ class BimKitSmoke {
       500,
       "host coordinates derive placement again during reload");
     repaired.close();
-    var restoredFirst:cadkit.parametric.InstanceElement = cast restored.cad.element(first.id);
+    var restoredFirst = cast(restored.cad.element(first.id), cadkit.parametric.InstanceElement);
     restored.unhostOpening(first.id);
     check(!restoredFirst.placementDerived
       && parentId(restoredFirst) == "" && restored.openingsForWall(secondWall.id).length == 0,
@@ -524,7 +523,7 @@ class BimKitSmoke {
     repeated.upper.setElevation(3500);
     repeated.model.cad.recompute();
     check(repeated.firstWall.shape().volume() > wallVolume, "upper level changes wall height and retained cuts");
-    var ground:cadkit.parametric.LevelElement = cast repeated.model.cad.elementAt(0);
+    var ground = cast(repeated.model.cad.elementAt(0), cadkit.parametric.LevelElement);
     ground.setElevation(200);
     repeated.model.cad.recompute();
     near(repeated.windows[0].shape().bounds().get_min().get_z(),

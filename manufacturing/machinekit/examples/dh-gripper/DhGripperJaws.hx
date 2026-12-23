@@ -1,6 +1,7 @@
 import cadkit.Shape;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.Vector;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /** Kinematic reference inferred from the pinned supplier pads and 50 mm total stroke. */
@@ -18,7 +19,7 @@ class DhGripperJaws {
         id,
         id,
         "slide",
-        {x: id == "jaw-left" ? -1.0 : 1.0, y: 0, z: 0},
+        new AssemblyVector(id == "jaw-left" ? -1.0 : 1.0, 0, 0),
         TOTAL_STROKE_MM / 2,
         {lower: 0, upper: TOTAL_STROKE_MM / 2, velocity: null, effort: null});
     }

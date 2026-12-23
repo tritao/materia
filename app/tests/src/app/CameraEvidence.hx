@@ -113,7 +113,7 @@ class CameraEvidence implements SimulationStepObserver {
       worstTargetTurn = Math.max(worstTargetTurn, turn);
       log.push('${view.target} registered ${position * 1000} mm, ${turn * 1000} mrad from where it is');
     }
-    for (site in view.sites) {
+    for (site in Present.of(view.sites)) {
       var part = site.part;
       if (part == null) continue;
       var measured = mission.perception.measuredPart(part);

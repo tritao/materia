@@ -7,6 +7,7 @@ import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import processkit.session.AssemblyRobot;
 import robotkit.execution.ProcessEventValue;
@@ -96,7 +97,7 @@ class ScrewdrivingProjectTests {
       + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxd").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (pickup in [true, false]) {
       println('Screwdriving CAD: begin transport loss backend $backend, pickup $pickup');
-      var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
+      var generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
       if (definition == null || definition.steps.length != 4) throw "Transport-loss cell lost its CAD mission";
       var job = materia.project.SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);
       if (job == null) throw "Transport-loss cell lost its first fastening";
@@ -181,7 +182,7 @@ class ScrewdrivingProjectTests {
       if (selectedBackend != null
         && backend != selectedBackend || selectedDamaged != null && damaged != selectedDamaged) continue;
       println('Screwdriving CAD: begin whole backend $backend, damaged $damaged');
-      var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
+      var generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
       if (definition == null || definition.steps.length != 4) throw "Whole screw cell lost its mission";
       var jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
       for (step in definition.steps) {
@@ -248,25 +249,11 @@ class ScrewdrivingProjectTests {
           var fixture = mission.assemblyParts.get("project:" + job.frame);
           check(fixture.carries(body), "The exact threaded fixture carries the actual installed body");
           var actual = mission.assemblyParts.get("project:" + installed).pose(), live = fixture.pose();
-          var socket = AssemblyFrames.compose({
-            x: actual.position[0],
-            y: actual.position[1],
-            z: actual.position[2],
-            qx: actual.rotation[0],
-            qy: actual.rotation[1],
-            qz: actual.rotation[2],
-            qw: actual.rotation[3]
-          },
+          var socket = AssemblyFrames.compose(new AssemblyFrame(actual.position[0], actual.position[1],
+            actual.position[2], actual.rotation[0], actual.rotation[1], actual.rotation[2], actual.rotation[3]),
             job.socket);
-          var seat = AssemblyFrames.compose({
-            x: live.position[0],
-            y: live.position[1],
-            z: live.position[2],
-            qx: live.rotation[0],
-            qy: live.rotation[1],
-            qz: live.rotation[2],
-            qw: live.rotation[3]
-          },
+          var seat = AssemblyFrames.compose(new AssemblyFrame(live.position[0], live.position[1], live.position[2],
+            live.rotation[0], live.rotation[1], live.rotation[2], live.rotation[3]),
             job.seat);
           var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
           check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
@@ -299,7 +286,7 @@ class ScrewdrivingProjectTests {
     }
     println("Screwdriving CAD: begin whole portable export");
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
-    var flags = portable.project, mission = portable.missions[0];
+    var flags = portable.project, mission = Present.of(portable.missions)[0];
     check(flags != null && flags.dynamicParts.length == 8 && mission != null && mission.steps.length == 4,
       "Portable assembly retains all eight identified screw supplies and four CAD fastenings");
     if (mission == null) throw "Portable assembly lost its mission";
@@ -320,7 +307,7 @@ class ScrewdrivingProjectTests {
   public static function checkScrewPhysicalThread(root:String):Void {
     var manifest = std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxd").unwrap().toString();
-    var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
+    var generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
     if (definition == null || definition.steps.length != 4) throw "Whole screw cell lost its mission";
     definition.screwEngagement = {
       mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
@@ -370,25 +357,11 @@ class ScrewdrivingProjectTests {
         if (installed == null) throw "Completed fastening has no installed body";
         var actual = mission.assemblyParts.get("project:" + installed).pose(),
           live = mission.assemblyParts.get("project:" + job.frame).pose();
-        var socket = AssemblyFrames.compose({
-          x: actual.position[0],
-          y: actual.position[1],
-          z: actual.position[2],
-          qx: actual.rotation[0],
-          qy: actual.rotation[1],
-          qz: actual.rotation[2],
-          qw: actual.rotation[3]
-        },
+        var socket = AssemblyFrames.compose(new AssemblyFrame(actual.position[0], actual.position[1],
+          actual.position[2], actual.rotation[0], actual.rotation[1], actual.rotation[2], actual.rotation[3]),
           job.socket);
-        var seat = AssemblyFrames.compose({
-          x: live.position[0],
-          y: live.position[1],
-          z: live.position[2],
-          qx: live.rotation[0],
-          qy: live.rotation[1],
-          qz: live.rotation[2],
-          qw: live.rotation[3]
-        },
+        var seat = AssemblyFrames.compose(new AssemblyFrame(live.position[0], live.position[1], live.position[2],
+          live.rotation[0], live.rotation[1], live.rotation[2], live.rotation[3]),
           job.seat);
         var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
         check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
@@ -415,7 +388,7 @@ class ScrewdrivingProjectTests {
         ApplicationSimulation.DETERMINISTIC
       ];
     for (backend in backends) {
-      var generated = MateriaProjectRunner.loadProject(manifest), missionDefinition = generated.missions[0];
+      var generated = MateriaProjectRunner.loadProject(manifest), missionDefinition = Present.of(generated.missions)[0];
       var definition = generated.assemblyDefinition, stateRecord = generated.assemblyState;
       if (missionDefinition == null || missionDefinition.steps.length != 5 || definition == null
         || stateRecord == null) throw "Touch-registration cell lost its probe step, four fastenings or assembly state";
@@ -448,15 +421,8 @@ class ScrewdrivingProjectTests {
       var fixtureRoots = ["work/plate", "fixtureLeft", "fixtureRight"];
       for (rootId in fixtureRoots) if (!roots.exists(rootId))
         throw 'Touch-registration test cannot identify movable fixture root "$rootId"';
-      var movedFrame = {
-        x: nominal.x - 10,
-        y: nominal.y + 7,
-        z: nominal.z,
-        qx: rotation.x,
-        qy: rotation.y,
-        qz: rotation.z,
-        qw: rotation.w
-      };
+      var movedFrame = new AssemblyFrame(nominal.x - 10, nominal.y + 7, nominal.z, rotation.x, rotation.y, rotation.z,
+        rotation.w);
       var delta = AssemblyFrames.compose(movedFrame, AssemblyFrames.inverse(nominal));
       for (rootId in fixtureRoots) displaced.setRootPose(rootId,
         AssemblyFrames.compose(delta, original.worldPose(rootId)));
@@ -528,7 +494,7 @@ class ScrewdrivingProjectTests {
     var failures = failureFilter == "normal" ? [false] : failureFilter == "jam" ? [true] : [false, true];
     for (backend in backends) for (jam in failures) {
       println('Screw feeder CAD: begin backend $backend, jam $jam');
-      var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
+      var generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
       if (definition == null || definition.screwFeeders == null
         || definition.screwFeeders.length != 1) throw "Fed flange lost its one replenishing material path";
       var jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
@@ -597,7 +563,7 @@ class ScrewdrivingProjectTests {
       println('Screw feeder CAD: end backend $backend, jam $jam');
     }
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
-    var work = portable.missions[0];
+    var work = Present.of(portable.missions)[0];
     check(work != null
       && work.screwFeeders != null && work.screwFeeders.length == 1 && work.screwFeeders[0].inventory.length == 4,
       "Portable fed flange retains one material path and all four inventory identities");
@@ -619,7 +585,7 @@ class ScrewdrivingProjectTests {
       "stop"
     ]) {
       println('Blow-feed CAD: begin backend $backend, $failure');
-      var generated = MateriaProjectRunner.loadProject(manifest), work = generated.missions[0];
+      var generated = MateriaProjectRunner.loadProject(manifest), work = Present.of(generated.missions)[0];
       if (work == null
         || work.blowFeeds == null || work.blowFeeds.length != 1) throw "Blown flange lost its receiving path";
       for (step in work.steps) {
@@ -683,7 +649,7 @@ class ScrewdrivingProjectTests {
         var currentPhase = currentScrew == null ? "none" : '${@:privateAccess currentScrew.phase}';
         var currentResult = currentScrew == null ? null : currentScrew.tighteningResult;
         var screwDetail = currentResult == null ? "none"
-          : 'outcome ${currentResult.outcome}, torque ${currentResult.torqueNm}, angle ${currentResult.angle}, cause ${currentScrew.failure()}';
+          : 'outcome ${currentResult.outcome}, torque ${currentResult.torqueNm}, angle ${currentResult.angle}, cause ${Present.of(currentScrew).failure()}';
         if (failure == "none") {
           check(mission.finished && mission.failure == null && feeder.model.transport.deliveries == 4,
             'Blown flange tightens four delivered screws: ${mission.failure}, time ${clock.simulationTime()}, step ${mission.stepIndex}, phase ${currentPhase}, screw ${screwDetail}, deliveries ${feeder.model.transport.deliveries}, joints ${(@:privateAccess mission.robot).robot.description().joints.join(",")}, q ${(@:privateAccess mission.robot).runtime.snapshot().q.toArray()}');
@@ -761,8 +727,10 @@ class ScrewdrivingProjectTests {
     var offsets = forceCase == "nominal" ? [0.0] : forceCase == "offset" ? [0.001] : [0.0, 0.001];
     for (offsetMeters in offsets) {
       println('Force-search CAD: begin lateral offset ${offsetMeters*1000} mm');
-      var forceProject = MateriaProjectRunner.loadProject(manifest), forceMission = forceProject.missions[0];
-      var generated = MateriaProjectRunner.loadProject(registrationManifest), missionDefinition = generated.missions[0];
+      var forceProject = MateriaProjectRunner.loadProject(manifest),
+        forceMission = Present.of(forceProject.missions)[0];
+      var generated = MateriaProjectRunner.loadProject(registrationManifest),
+        missionDefinition = Present.of(generated.missions)[0];
       var definition = generated.assemblyDefinition, stateRecord = generated.assemblyState;
       if (missionDefinition == null || missionDefinition.steps.length != 5
         || missionDefinition.steps[0].kind != "findWork" || missionDefinition.steps[0].contactWork == null
@@ -853,7 +821,7 @@ class ScrewdrivingProjectTests {
                 + 'active=${mission.screwing == null ? "none" : "" + @:privateAccess mission.screwing.phase} '
                 + 'slot=${controls == null ? -1 : controls.program} vacuum=${controls == null ? false : controls.vacuum} '
                 + 'selected=$selectedName attached=$attachedName attachedFlag=${driver.physicalThreadAttached()} error=$error');
-              var live:robotkit.simulation.Simulation = @:privateAccess simulation.simulation;
+              var live:robotkit.simulation.Simulation = Present.of(@:privateAccess simulation.simulation);
               var runtimes:Array<robotkit.runtime.RobotRuntime> = @:privateAccess live.robots;
               if (runtimes.length > 0) {
                 var missionRobot:AssemblyRobot = @:privateAccess mission.robot;
@@ -902,7 +870,7 @@ class ScrewdrivingProjectTests {
                 var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
                 var driver:Null<processkit.simulation.SimulatedScrewdriver> = null;
                 if (tools != null && tools.screwdrivers.length == 1) driver = tools.screwdrivers[0];
-                var screwText = "none", welded = false, feed = 0.0;
+                var screwText = "none", welded = false;
                 var slide = search.feed;
                 var feedJoint = slide == null ? 0.0 : snapshot.positions.get(slide.joint) * 1000;
                 var armSpeed = 0.0;
@@ -911,7 +879,6 @@ class ScrewdrivingProjectTests {
                 if (driver != null) {
                   welded = driver.welded();
                   screwText = 'reading ${materia.project.CanonicalJson.write(driver.reading())} ';
-                  feed = driver.reading().strokeMm;
                   var screwBody = driver.carried();
                   if (screwBody != null) {
                     var screwPose = @:privateAccess driver.simulation.objectPose(screwBody);
@@ -925,7 +892,7 @@ class ScrewdrivingProjectTests {
                   + '${control.compressionN} N, welded $welded, feed joint $feedJoint mm, arm speed $armSpeed, '
                   + 'trajectory ${snapshot.trajectoryActive}, screw $screwText');
                 if (control.compressionN > 0.1) {
-                  var live:robotkit.simulation.Simulation = @:privateAccess simulation.simulation;
+                  var live:robotkit.simulation.Simulation = Present.of(@:privateAccess simulation.simulation);
                   var missionRobot:AssemblyRobot = @:privateAccess mission.robot;
                   for (contact in live.robotContacts(missionRobot.runtime)) if (contact.active)
                     println('  contact link=${contact.linkIndex} toolPiece=${contact.toolPieceIndex} '
@@ -962,7 +929,7 @@ class ScrewdrivingProjectTests {
           "Force-search entry preserves its authored joint program");
         if (entry == null || origin == null) throw "Force search did not record its entry and origin";
         var seated:spatialkit.Transform3 = entry, start:spatialkit.Transform3 = origin;
-        var axes:processkit.screwdriving.ScrewEntryController = control;
+        var axes:processkit.screwdriving.ScrewEntryController = Present.of(control);
         var delta = seated.translation().sub(start.translation());
         var lateral = Math.sqrt(Math.pow(delta.dot(axes.axisU), 2) + Math.pow(delta.dot(axes.axisV), 2));
         // The screw seats on the true hole axis, `offsetMeters` from where registration aimed, within the bore's play.
@@ -991,7 +958,7 @@ class ScrewdrivingProjectTests {
       + "/manufacturing/machinekit/examples/robot-screwdriver/materia.staged.project.hxd").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (scenario in 0...5) {
       println('Screwdriving CAD: begin staged backend $backend, scenario $scenario');
-      var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
+      var generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
       if (definition == null
         || definition.steps.length != 8) throw "Staged CAD cell needs four snug and four final passes";
       var jobs:Array<materia.project.SceneScrewDefinition.SceneScrew> = [];
@@ -1090,25 +1057,11 @@ class ScrewdrivingProjectTests {
                 "The exact threaded fixture owns the final installed body");
               var actual = mission.assemblyParts.get("project:" + installed).pose();
               var live = mission.assemblyParts.get("project:" + job.frame).pose();
-              var socket = AssemblyFrames.compose({
-                x: actual.position[0],
-                y: actual.position[1],
-                z: actual.position[2],
-                qx: actual.rotation[0],
-                qy: actual.rotation[1],
-                qz: actual.rotation[2],
-                qw: actual.rotation[3]
-              },
+              var socket = AssemblyFrames.compose(new AssemblyFrame(actual.position[0], actual.position[1],
+                actual.position[2], actual.rotation[0], actual.rotation[1], actual.rotation[2], actual.rotation[3]),
                 job.socket);
-              var seat = AssemblyFrames.compose({
-                x: live.position[0],
-                y: live.position[1],
-                z: live.position[2],
-                qx: live.rotation[0],
-                qy: live.rotation[1],
-                qz: live.rotation[2],
-                qw: live.rotation[3]
-              },
+              var seat = AssemblyFrames.compose(new AssemblyFrame(live.position[0], live.position[1], live.position[2],
+                live.rotation[0], live.rotation[1], live.rotation[2], live.rotation[3]),
                 job.seat);
               var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
               check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
@@ -1142,7 +1095,7 @@ class ScrewdrivingProjectTests {
       println('Screwdriving CAD: end staged backend $backend, scenario $scenario');
     }
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
-    var mission = portable.missions[0], flags = portable.project;
+    var mission = Present.of(portable.missions)[0], flags = portable.project;
     check(mission != null && mission.steps.length == 8 && flags != null && flags.dynamicParts.length == 8,
       "Portable staged CAD keeps eight passes and exactly eight distinct supplies");
     println("Screwdriving staged assembly passed on both backends with retained engagement and shared replacement recovery");
@@ -1155,7 +1108,7 @@ class ScrewdrivingProjectTests {
       if (virtualNutrunner) println('Virtual nutrunner CAD: begin backend $backend, absent $absent');
       else println('Screwdriving CAD: begin backend $backend, absent $absent');
       var generated = MateriaProjectRunner.loadProject(manifest);
-      var work = generated.missions[0];
+      var work = Present.of(generated.missions)[0];
       if (work == null || work.steps.length != 1) throw "Drive-one CAD must publish one mission step";
       var authoredMission = virtualNutrunner ? materia.project.CanonicalJson.write(work) : null;
       var step = work.steps[0], job = materia.project.SceneScrewInvocation.job(step.screw, work.steps);
@@ -1238,7 +1191,8 @@ class ScrewdrivingProjectTests {
           var driver = tools.screwdrivers[0];
           check((driver.supply is processkit.simulation.VirtualNutrunnerSupply),
             "The CAD spindle uses the actual RKD6 supply");
-          var supply = cast(driver.supply, processkit.simulation.VirtualNutrunnerSupply);
+          var installed:processkit.simulation.SimulationScrewdriverSupply = Present.of(driver.supply);
+          var supply = cast(installed, processkit.simulation.VirtualNutrunnerSupply);
           check(std.Int64.compare(@:privateAccess supply.sequence, std.Int64.ofInt(0)) > 0,
             "The unchanged mission receives real seven-value SENSOR6 acquisitions");
           var toolIndex = @:privateAccess supply.robotIndex;
@@ -1274,25 +1228,11 @@ class ScrewdrivingProjectTests {
           var screw = mission.assemblyParts.get("project:" + job.screw),
             fixture = mission.assemblyParts.get("project:" + job.frame);
           var actual = screw.pose(), live = fixture.pose();
-          var socket = AssemblyFrames.compose({
-            x: actual.position[0],
-            y: actual.position[1],
-            z: actual.position[2],
-            qx: actual.rotation[0],
-            qy: actual.rotation[1],
-            qz: actual.rotation[2],
-            qw: actual.rotation[3]
-          },
+          var socket = AssemblyFrames.compose(new AssemblyFrame(actual.position[0], actual.position[1],
+            actual.position[2], actual.rotation[0], actual.rotation[1], actual.rotation[2], actual.rotation[3]),
             job.socket);
-          var seat = AssemblyFrames.compose({
-            x: live.position[0],
-            y: live.position[1],
-            z: live.position[2],
-            qx: live.rotation[0],
-            qy: live.rotation[1],
-            qz: live.rotation[2],
-            qw: live.rotation[3]
-          },
+          var seat = AssemblyFrames.compose(new AssemblyFrame(live.position[0], live.position[1], live.position[2],
+            live.rotation[0], live.rotation[1], live.rotation[2], live.rotation[3]),
             job.seat);
           var offsetX = socket.x - seat.x, offsetY = socket.y - seat.y;
           check(Math.sqrt(offsetX * offsetX + offsetY * offsetY) <= job.simulation.leadInMm / 1000
@@ -1313,7 +1253,8 @@ class ScrewdrivingProjectTests {
           var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
           if (tools == null || tools.screwdrivers.length != 1) throw "Shared process proof lost its actual CAD tool";
           var driver = tools.screwdrivers[0];
-          var supply = cast(driver.supply, processkit.simulation.VirtualNutrunnerSupply);
+          var installed:processkit.simulation.SimulationScrewdriverSupply = Present.of(driver.supply);
+          var supply = cast(installed, processkit.simulation.VirtualNutrunnerSupply);
           var vacuum = supply.controls().vacuum;
           var common = new processkit.screwdriving.ScrewdriverProcessDevice(new processkit.screwdriving
             .ChannelScrewdriverOutputs(driver.runtime, driver.channels),
@@ -1350,7 +1291,7 @@ class ScrewdrivingProjectTests {
     if (virtualNutrunner) println("Virtual nutrunner CAD: begin portable export");
     else println("Screwdriving CAD: begin portable export");
     var portable = materia.project.SceneArtifact.decode(MateriaProjectRunner.exportArtifact(manifest));
-    var flags = portable.project, task = portable.missions[0];
+    var flags = portable.project, task = Present.of(portable.missions)[0];
     check(flags != null && flags.dynamicParts.length == 1 && flags.dynamicParts[0] == "work/flange/screw1"
       && task != null && task.steps.length == 1 && task.steps[0].screw != null,
       "The portable artifact retains the identified free screw and its CAD mission");

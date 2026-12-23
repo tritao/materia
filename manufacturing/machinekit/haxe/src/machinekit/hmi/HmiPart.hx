@@ -13,6 +13,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.PanelBoss;
 import machinekit.component.PanelMountFacet;
 import machinekit.transmission.ValueBasis;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -169,7 +170,7 @@ class HmiPart extends MachineComponent {
         joint.id + "-fixed",
         joint.child,
         joint.id + "-turning",
-        {x: 0, y: 0, z: 1},
+        new AssemblyVector(0, 0, 1),
         joint.defaultValue,
         joint.limits);
     }

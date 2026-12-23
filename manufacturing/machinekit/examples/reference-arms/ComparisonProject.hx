@@ -11,15 +11,8 @@ import std.text.StringBuilder;
 /** Metre-scale comparison of prepared arms with an identical synthetic tool. */
 class ComparisonProject {
   public static final ROOT = ReferenceAssetLocation.DIRECTORY;
-  static function scaled(frame:AssemblyFrame, factor:Float):AssemblyFrame return {
-    x: frame.x * factor,
-    y: frame.y * factor,
-    z: frame.z * factor,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  static function scaled(frame:AssemblyFrame, factor:Float):AssemblyFrame return new AssemblyFrame(frame.x * factor,
+    frame.y * factor, frame.z * factor, frame.qx, frame.qy, frame.qz, frame.qw);
   static function streamScaled(bytes:Bytes, factor:Float):Bytes {
     if (bytes == null) return null;
     var output = Bytes.alloc(bytes.length);
@@ -228,7 +221,7 @@ class ComparisonProject {
       id: part.id,
       connectors: [
         {name: "origin", frame: AssemblyFrames.identity()},
-        {name: "tcp", frame: scaled({x: 0, y: 0, z: 0.15, qx: 0, qy: 0, qz: 0, qw: 1}, factor)}
+        {name: "tcp", frame: scaled(new AssemblyFrame(0, 0, 0.15, 0, 0, 0, 1), factor)}
       ]
     });
     definition.occurrences.push({
@@ -244,7 +237,7 @@ class ComparisonProject {
       parentConnector: component.robotFlangeConnector,
       child: part.id,
       childConnector: "origin",
-      axis: {x: 0, y: 0, z: 1},
+      axis: new AssemblyVector(0, 0, 1),
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0
     });
@@ -298,9 +291,9 @@ class ComparisonProject {
       case "floor":
         AssemblyFrames.identity();
       case "wall":
-        {x: 0.0, y: 0.0, z: 1.1, qx: Math.sqrt(0.5), qy: 0.0, qz: 0.0, qw: Math.sqrt(0.5)};
+        new AssemblyFrame(0.0, 0.0, 1.1, Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5));
       case "ceiling":
-        {x: 0.0, y: 0.0, z: 1.5, qx: 1.0, qy: 0.0, qz: 0.0, qw: 0.0};
+        new AssemblyFrame(0.0, 0.0, 1.5, 1.0, 0.0, 0.0, 0.0);
       default:
         throw "Unknown comparison mounting";
     };
@@ -330,15 +323,8 @@ class ComparisonProject {
       if ('${report.sourceFingerprint}'
         != ComparisonReview.fingerprint(raw)) throw "Stale comparison task; rerun --comparison";
       var source = withTool(raw);
-      var placement = {
-        x: rotation.x + (i - 1) * 1.2,
-        y: rotation.y,
-        z: rotation.z,
-        qx: rotation.qx,
-        qy: rotation.qy,
-        qz: rotation.qz,
-        qw: rotation.qw
-      };
+      var placement = new AssemblyFrame(rotation.x + (i - 1) * 1.2, rotation.y, rotation.z, rotation.qx, rotation.qy,
+        rotation.qz, rotation.qw);
       append(target, source, ids[i] + "/", placement);
     }
     AssemblyDefinitionCodec.validate(target.assemblyDefinition);

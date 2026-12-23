@@ -3,6 +3,7 @@ import cadkit.modeling.AssemblyState;
 import machinekit.component.*;
 import machinekit.motion.*;
 import machinekit.standard.*;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -34,7 +35,7 @@ class SupportedSfu20Axis extends MachineAssembly {
     rail = LinearRail.metric("HGH20CA", l.railLength, LinearRail.MEASURED);
     block = LinearRailBlock.metric("HGH20CA", LinearRailBlock.SUPPLIER);
     addComponent("base", new Sfu20AxisPart("base", l));
-    attach("fixed", fixed, "base", {x: 0, y: 28, z: l.fixedCentreZ(), qx: 0, qy: 1, qz: 0, qw: 0});
+    attach("fixed", fixed, "base", new AssemblyFrame(0, 28, l.fixedCentreZ(), 0, 1, 0, 0));
     attach("floating", floating, "base", F.translation(0, 28, l.floatingCentreZ()));
     attach("motorBracket", new Sfu20AxisPart("motorBracket", l), "base", F.identity());
     attach("motor", NemaStepper.model("23HS22-2804S"), "base", F.translation(0, 28, 0));
@@ -62,11 +63,11 @@ class SupportedSfu20Axis extends MachineAssembly {
       "travelSeat",
       "carriage",
       "slide",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: l.travel, velocity: null, effort: null});
-    attach("housing", housing, "carriage", {x: 0, y: 0, z: -20, qx: 0, qy: 0, qz: 1, qw: 0});
-    attach("nut", nut, "carriage", {x: 0, y: -22, z: -40, qx: 0, qy: 0, qz: -Math.sqrt(0.5), qw: Math.sqrt(0.5)});
+    attach("housing", housing, "carriage", new AssemblyFrame(0, 0, -20, 0, 0, 1, 0));
+    attach("nut", nut, "carriage", new AssemblyFrame(0, -22, -40, 0, 0, -Math.sqrt(0.5), Math.sqrt(0.5)));
     for (side in ["Left", "Right"]) {
       var x = side == "Left" ? -l.railSpacing / 2 : l.railSpacing / 2;
       attach("block" + side, block, "carriage", F.translation(x, -12.5, 0));

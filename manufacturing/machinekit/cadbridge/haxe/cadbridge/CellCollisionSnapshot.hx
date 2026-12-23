@@ -372,15 +372,8 @@ class CellCollisionSnapshot {
       var scale = part.metresPerUnit, frame = part.frame;
       var at = root.inverse().compose(Transform3.fromArrays([frame.x * scale, frame.y * scale, frame.z * scale],
         [frame.qx, frame.qy, frame.qz, frame.qw]));
-      var posed:AssemblyFrame = {
-        x: at.translation().x / scale,
-        y: at.translation().y / scale,
-        z: at.translation().z / scale,
-        qx: at.rotation().x,
-        qy: at.rotation().y,
-        qz: at.rotation().z,
-        qw: at.rotation().w
-      };
+      var posed:AssemblyFrame = new AssemblyFrame(at.translation().x / scale, at.translation().y / scale,
+        at.translation().z / scale, at.rotation().x, at.rotation().y, at.rotation().z, at.rotation().w);
       var owner:CollisionOwner = part.owner == null ? Fixture : part.owner;
       var group:Int = switch owner {
         case Loose:

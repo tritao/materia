@@ -17,7 +17,6 @@ import robotkit.simulation.SimulationPresentationSnapshot;
 private class ChainAttachment {
   public final part:AssemblyPart;
   public final connector:AssemblyFrame;
-  public final frame:AssemblyFrame = F.identity();
   public var world:AssemblyFrame = F.identity();
   public function new(project:ProjectDocumentSession, robot:AssemblyRobot, end:SceneArtifactChainEnd, scale:Float) {
     part = robot.part("project:" + end.occurrence);
@@ -26,10 +25,8 @@ private class ChainAttachment {
     var definition = materia.assembly.AssemblyDefinitionFlattener.flatten(source);
     var occurrence = [for (o in definition.occurrences) if (o.id == end.occurrence) o][0];
     var component = [for (c in definition.definitions) if (c.id == occurrence.definition) c][0];
-    connector = F.compose(F.identity(), [for (c in component.connectors) if (c.name == end.connector) c.frame][0]);
-    connector.x *= scale;
-    connector.y *= scale;
-    connector.z *= scale;
+    var local = [for (c in component.connectors) if (c.name == end.connector) c.frame][0];
+    connector = F.withTranslation(local, local.x * scale, local.y * scale, local.z * scale);
   }
 }
 private class ChainDisplay {
@@ -39,8 +36,6 @@ private class ChainDisplay {
   public final moving:ChainAttachment;
   public final chain:CableChain;
   public final mesh = new PackedCableChainMesh();
-  public final partFrame = F.identity();
-  public final inverse = F.identity();
   public var last:Null<Array<Float>> = null;
   public function new(project:ProjectDocumentSession,
       robot:AssemblyRobot, v:SceneArtifactCableChainVisual, scale:Float) {
@@ -74,13 +69,13 @@ class CableChainVisuals {
     scale = physical.metresPerUnit;
     for (v in chains) displays.push(new ChainDisplay(project, robot, v, scale));
   }
-  function frame(part:AssemblyPart, poses:Null<SimulationPresentationSnapshot>, target:AssemblyFrame):AssemblyFrame {
+  function frame(part:AssemblyPart, poses:Null<SimulationPresentationSnapshot>):AssemblyFrame {
     var link = poses == null ? null : poses.linkPose(part.robotIndex, part.linkIndex);
     if (link == null) {
       var p = simulation.linkPose(part.robotIndex, part.linkIndex);
-      AssemblyRobot.composeComponentsInto(p.position, p.rotation, part.offset, target);
-    } else AssemblyRobot.composeComponentsInto(link.position, link.rotation, part.offset, target);
-    return target;
+      return AssemblyRobot.composeFrame(p.position, p.rotation, part.offset);
+    }
+    return AssemblyRobot.composeFrame(link.position, link.rotation, part.offset);
   }
   public function reset():Void {
     for (d in displays) {
@@ -91,8 +86,8 @@ class CableChainVisuals {
   public function present(?poses:SimulationPresentationSnapshot):Void {
     var changed:Map<String, GeometryData> = [];
     for (d in displays) {
-      F.inverseInto(frame(d.part, poses, d.partFrame), d.inverse);
-      for (end in [d.fixed, d.moving]) end.world = F.compose(frame(end.part, poses, end.frame), end.connector);
+      var inverse = F.inverse(frame(d.part, poses));
+      for (end in [d.fixed, d.moving]) end.world = F.compose(frame(end.part, poses), end.connector);
       var relative = F.compose(F.inverse(d.fixed.world), d.moving.world);
       var position = relative.y / scale + d.chain.n("travel") / 2;
       // Physics has metre precision; tolerate a small display-only endpoint drift.
@@ -101,10 +96,8 @@ class CableChainVisuals {
       if (!Math.isFinite(position)
         || position < -0.05 || position > d.chain.n("travel") + 0.05) throw "Live cable chain end exceeds its travel";
       position = Math.max(0, Math.min(d.chain.n("travel"), position));
-      var fixed = F.compose(d.inverse, d.fixed.world);
-      fixed.x /= scale;
-      fixed.y /= scale;
-      fixed.z /= scale;
+      var inPart = F.compose(inverse, d.fixed.world);
+      var fixed = F.withTranslation(inPart, inPart.x / scale, inPart.y / scale, inPart.z / scale);
       var key = [position, fixed.x, fixed.y, fixed.z, fixed.qx, fixed.qy, fixed.qz, fixed.qw];
       var prior = d.last, same = prior != null;
       if (prior != null) for (i in 0...key.length) if (Math.abs(key[i] - prior[i]) > 1e-7) same = false;

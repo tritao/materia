@@ -8,6 +8,7 @@ import machinekit.robotics.ParallelGripperSpec;
 import machinekit.screwdriving.ScrewdriverBit;
 import machinekit.standard.DeepGrooveBearing;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Separate handling and fastening controllers, with fixed tools and sensed tray pockets. */
 class PickPlaceFastenCell extends ScrewdrivingCell {
@@ -65,7 +66,7 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
     group("Handling robot");
     include("handling",
       handling,
-      {x: -550, y: -450, z: 0, qx: 0, qy: 0, qz: Math.sin(Math.PI / 4), qw: Math.cos(Math.PI / 4)});
+      new AssemblyFrame(-550, -450, 0, 0, 0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)));
     // Keep a 25 mm gap from the fastening table while supporting all three tray footprints.
     group("Material handling");
     addComponent("handlingTable",

@@ -60,7 +60,7 @@ class SolidFeatureTypes {
     new ToolCollectionCodec()
   ];
 
-  public static function toVector(v:Vector):AssemblyVector return {x: v.x, y: v.y, z: v.z};
+  public static function toVector(v:Vector):AssemblyVector return new AssemblyVector(v.x, v.y, v.z);
 
   public static function fromVector(v:AssemblyVector):Vector return new Vector(v.x, v.y, v.z);
 

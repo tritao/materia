@@ -185,7 +185,7 @@ class AssemblyDragSmoke {
     check(stretch.status != Following, 'a target the rocker cannot reach is reported (${stretch.message})');
   }
 
-  static function at(x:Float, y:Float, z:Float):AssemblyFrame return {x: x, y: y, z: z, qx: 0, qy: 0, qz: 0, qw: 1};
+  static function at(x:Float, y:Float, z:Float):AssemblyFrame return new AssemblyFrame(x, y, z, 0, 0, 0, 1);
 
   static function check(value:Bool, label:String):Void {
     if (!value) throw label;

@@ -11,4 +11,4 @@ robotkit-remote = { workspace = true }
 trajectorykit = { workspace = true }
 
 [lint]
-enable = ["no-unsafe-cast", "no-untyped"]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

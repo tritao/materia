@@ -3,6 +3,7 @@ package tests;
 import app.CadExtrusionModel;
 import app.EditorScene;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.SceneCodec;
 import app.editor.ExtrusionBrowser;
 import app.editor.ExtrusionObjectKind;
@@ -14,6 +15,7 @@ import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.fs.Files;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.EditorScene) @:access(app.EditorPerspectiveViewport)
@@ -236,15 +238,8 @@ import std.fs.Files;
       var runtime = session.assemblyRuntime;
       if (runtime == null) throw "Missing frame state";
       var tilted = runtime.record();
-      for (root in tilted.rootPoses) if (root.occurrence == "post-0-0") root.pose = {
-        x: 100,
-        y: 200,
-        z: 300,
-        qx: Math.sin(Math.PI / 8),
-        qy: 0,
-        qz: 0,
-        qw: Math.cos(Math.PI / 8)
-      };
+      for (root in tilted.rootPoses) if (root.occurrence == "post-0-0") root.pose = new AssemblyFrame(100, 200, 300,
+        Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
       session.applyAssemblyStateRecord(tilted);
       var oldRoot = session.scene.extrusionPlacement.target("project:post-0-0").pose;
       var origin = materia.assembly.AssemblyFrames.transformPoint(oldRoot, -10, -10, 0);
@@ -769,15 +764,8 @@ import std.fs.Files;
   static function generatedSlotMates():Void {
     var assembly = new machinekit.assembly.MachineAssembly();
     var member = new machinekit.extrusion.ExtrusionMember("I5-1x1", 200);
-    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: 100,
-      y: 200,
-      z: 300,
-      qx: 0,
-      qy: 0,
-      qz: Math.sin(Math.PI / 4),
-      qw: Math.cos(Math.PI / 4)
-    };
+    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(100, 200, 300, 0, 0,
+      Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     assembly.addComponent("profile", member, pose);
     var artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "generated-slot-parent");
     var document = new cadkit.parametric.Document();
@@ -847,7 +835,8 @@ import std.fs.Files;
         && UiQuery.find(panel, "Extrusion series") != null && UiQuery.find(panel, "Part type") != null,
         "Browser has search and filters");
       var preview = UiQuery.find(root, "Selected component preview");
-      check(preview != null && preview.resolved != null && preview.resolved.width > 0 && preview.resolved.height > 0,
+      check(preview != null && preview.resolved != null && Present.of(preview.resolved).width > 0
+        && Present.of(preview.resolved).height > 0,
         "Selected part has a visible geometry preview");
       var before = editor.scene.objects.length;
       clickButton(editor, frame, "Insert part");
@@ -865,7 +854,8 @@ import std.fs.Files;
         "Mount mode uses the selected profile");
       root = editor.submit(frame);
       var fit = UiQuery.find(root, "Mount fit preview");
-      check(fit != null && fit.resolved != null && fit.resolved.width > 0, "Mount mode previews the generated fit");
+      check(fit != null && fit.resolved != null && Present.of(fit.resolved).width > 0,
+        "Mount mode previews the generated fit");
       clickButton(editor, frame, "Cancel / choose another part");
       check(editor.scene.items().length == count && editor.scene.document.revision == revision,
         "Cancel leaves document and history untouched");
@@ -943,7 +933,7 @@ import std.fs.Files;
       var product1076 = UiQuery.first(editor.submit(frame), node -> {
         var semantics = node.semantics;
         return semantics != null && semantics.role == AccessibilityRole.Button
-          && semantics.label.startsWith("1076 · ");
+          && Present.of(semantics.label).startsWith("1076 · ");
       });
       check(product1076 != null, "Motedis SKU 1076 result button exists");
       if (product1076 == null) throw "Missing Motedis 1076 button";
@@ -992,7 +982,7 @@ import std.fs.Files;
           {label: "Cut length (mm)", role: AccessibilityRole.TextField}
         ]) {
           var node = UiQuery.find(narrow, item.label, item.role);
-          check(node != null && node.resolved != null && node.resolved.clippedViewportBounds().height > 0,
+          check(node != null && node.resolved != null && Present.of(node.resolved).clippedViewportBounds().height > 0,
             'Control remains visible at $width: ${item.label}');
           if (node != null && node.resolved != null) {
             var nodeBounds = node.globalBounds();

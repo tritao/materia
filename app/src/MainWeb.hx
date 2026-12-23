@@ -2,13 +2,13 @@ package app;
 
 import app.editor.ExampleCatalog;
 
-import haxeon.ui.FontCollection.FontFamily;
 import app.Main.ReferenceEditorApp;
-import std.StackTrace;
+import haxeon.ui.FontCollection.FontFamily;
 import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostOptions.UiFontAsset;
 import haxeon.ui.theme.Theme;
+import std.StackTrace;
 
 /**
  * Browser entry point for the reference editor. The page calls the exposed `configure`, then `main` once, which starts

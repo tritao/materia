@@ -28,7 +28,7 @@ class CastingShopExport {
     std.fs.Files.delete(path).unwrap();
   }
 
-  static function data(dir:String, name:String, value:Dynamic):Void std.fs.Files.writeText(dir + "/" + name,
+  static function data(dir:String, name:String, value:Any):Void std.fs.Files.writeText(dir + "/" + name,
     ToolingCodec.canonical(value) + "\n").unwrap();
 
   static function processSpec(recipe:materia.tooling.ToolingRecipe,
@@ -54,7 +54,7 @@ class CastingShopExport {
     var text = std.fs.Files.readText(path).unwrap();
     if (std.bytes.Bytes.ofString(text).length > 2097152) throw "Process shop record exceeds size limit";
     return materia.tooling.process.CastingProcessSpec.ProcessSpecs
-      .fromRecord(cadkit.parametric.DocumentCodec.parseJson(text));
+      .fromRecord(cadkit.parametric.DocumentCodec.parseJsonValue(text));
   }
 
 
@@ -214,7 +214,7 @@ class CastingShopExport {
         workOrigin: settings.workOrigin,
         workholdingReference: settings.workholdingReference
       });
-    var programs:Array<Dynamic> = [];
+    var programs:Array<Any> = [];
     for (panel in panels) {
       try {
         var setups = CamToolingPanels.build(panel, settings);

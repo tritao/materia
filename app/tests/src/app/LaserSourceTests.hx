@@ -149,7 +149,7 @@ class LaserSourceTests {
         .toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
       session.openGeneratedProject(generated, manifest);
-      if (!simulation.rebuild(session.sensors, session.scene, session)) throw simulation.error;
+      if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
       var mission:MissionPlayer = cast MissionSessionProvider.player(simulation);
       var host:SimulatedLaserProfiles = cast LaserProfileSessionProvider.host(simulation);
       if (host == null) throw "Tracked mobile cell did not attach its rendered source";
@@ -166,8 +166,8 @@ class LaserSourceTests {
         original.latencySeconds));
       var stream = host.acquire(id);
       function receive():LaserProfileCapture {
-        var end = simulation.activeSession().simulationTime() + 30;
-        while (simulation.activeSession().simulationTime() < end) {
+        var end = Present.of(simulation.activeSession()).simulationTime() + 30;
+        while (Present.of(simulation.activeSession()).simulationTime() < end) {
           simulation.step();
           if (host.failure != null) throw 'Application laser capture failed: ${host.failure}';
           if (mission.failure != null) throw mission.failure;
@@ -204,7 +204,7 @@ class LaserSourceTests {
         for (index in 0...authored.steps.length) if (firstWeld < 0
           && authored.steps[index].kind == "weld") firstWeld = index;
         if (firstWeld < 0) throw "Tracked CAD mission has no weld";
-        var limit = simulation.activeSession().simulationTime() + (wholeMission ? 3000 : 1500);
+        var limit = Present.of(simulation.activeSession()).simulationTime() + (wholeMission ? 3000 : 1500);
         var lastPhase = "", lastDistanceBucket = -1;
         var tipSamples = 0, maxTipError = 0.0;
         var measuredBeads:WeldBeads = cast MissionSessionProvider.beads(simulation);
@@ -216,7 +216,7 @@ class LaserSourceTests {
         var noisySequence = -1;
         var faultRunner:Null<processkit.TrackedWeldingRunner> = null;
         while ((diagnosticProject == null && !wholeMission ? mission.stepIndex <= firstWeld : !mission.finished)
-          && !mission.finished && simulation.activeSession().simulationTime() < limit) {
+          && !mission.finished && Present.of(simulation.activeSession()).simulationTime() < limit) {
           if (injected && scenario == "noise") {
             var packet = host.latest.get(id), source = host.sources.get(id);
             if (packet != null && source != null && packet.profile.sequence > noisySequence) {
@@ -263,7 +263,7 @@ class LaserSourceTests {
               break;
             }
             recordFailure(root, mission, host);
-            throw 'Tracked CAD welding failed at ${simulation.activeSession().simulationTime()} s: ${mission.failure}';
+            throw 'Tracked CAD welding failed at ${Present.of(simulation.activeSession()).simulationTime()} s: ${mission.failure}';
           }
           var report = mission.planReport();
           if (report != lastPhase && mission.weldingStep() >= 0) {
@@ -274,7 +274,7 @@ class LaserSourceTests {
           if (tracked != null && tracked.phaseName() == "Depositing") {
             var bucket = (tracked.distance * 100).toInt();
             if (bucket != lastDistanceBucket) {
-              println('CAD tracked progress: step ${mission.weldingStep()}, ${tracked.distance * 1000} mm, ${simulation.activeSession().simulationTime()} s');
+              println('CAD tracked progress: step ${mission.weldingStep()}, ${tracked.distance * 1000} mm, ${Present.of(simulation.activeSession()).simulationTime()} s');
               lastDistanceBucket = bucket;
             }
           }
@@ -314,7 +314,7 @@ class LaserSourceTests {
                 var source = host.sources.get(id);
                 if (source == null) throw "CAD optical fault lost its configured source";
                 source.clear();
-                source.nextCapture = simulation.activeSession().simulationTime() + 60;
+                source.nextCapture = Present.of(simulation.activeSession()).simulationTime() + 60;
                 if (scenario == "missing") host.latest.remove(id);
               } else if (scenario != "noise") {
                 welder.supplyReady = false;
@@ -373,7 +373,7 @@ class LaserSourceTests {
             throw 'Tracked CAD mission omitted the bead for weld step $index';
           if (host.latestObservation(id, "map", Transform3.identity()) != null)
             throw "Completed CAD welding retained optical acquisition after releasing its motion owner";
-          println('Application tracked CAD welding: ${wholeMission ? "whole mission" : "first seam"} complete at ${simulation.activeSession().simulationTime()} s, $checked beads, ${mission.weldRestarts()} restarts');
+          println('Application tracked CAD welding: ${wholeMission ? "whole mission" : "first seam"} complete at ${Present.of(simulation.activeSession()).simulationTime()} s, $checked beads, ${mission.weldRestarts()} restarts');
         }
       }
       if (!simulation.reset()) throw "Application laser session could not reset";

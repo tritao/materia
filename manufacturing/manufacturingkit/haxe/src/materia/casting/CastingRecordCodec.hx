@@ -9,7 +9,7 @@ import std.json.JsonValue;
 
 class CastingRecordCodec {
   /** Parse JSON text into plain Haxe values using `std.json.Json`. */
-  public static function parseJson(text:String):Dynamic return fromJson(Json.parse(text).unwrap());
+  public static function parseJson(text:String):Null<Any> return fromJson(Json.parse(text).unwrap());
 
   /** Parse JSON text directly into a `JsonValue`. */
   public static function parseJsonValue(text:String):JsonValue return Json.parse(text).unwrap();
@@ -134,15 +134,8 @@ class CastingRecordCodec {
     var obj = requireObject(raw, "casting frame");
     if (obj.length != 7) throw "Unexpected casting record fields";
     for (name in ["x", "y", "z", "qx", "qy", "qz", "qw"]) if (!obj.has(name)) throw "Missing casting field: " + name;
-    var f:AssemblyFrame = {
-      x: jsonNumber(obj, "x"),
-      y: jsonNumber(obj, "y"),
-      z: jsonNumber(obj, "z"),
-      qx: jsonNumber(obj, "qx"),
-      qy: jsonNumber(obj, "qy"),
-      qz: jsonNumber(obj, "qz"),
-      qw: jsonNumber(obj, "qw")
-    };
+    var f:AssemblyFrame = new AssemblyFrame(jsonNumber(obj, "x"), jsonNumber(obj, "y"), jsonNumber(obj, "z"),
+      jsonNumber(obj, "qx"), jsonNumber(obj, "qy"), jsonNumber(obj, "qz"), jsonNumber(obj, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(f);
     return f;
   }
@@ -155,7 +148,7 @@ class CastingRecordCodec {
   }
 
   /** Project a `JsonValue` tree into plain Haxe values for record validators. */
-  public static function fromJson(value:JsonValue):Dynamic return switch value {
+  public static function fromJson(value:JsonValue):Null<Any> return switch value {
     case Null:
       null;
     case Bool(b):
@@ -169,12 +162,12 @@ class CastingRecordCodec {
     case List(items):
       [for (item in items) fromJson(item)];
     case Object(obj):
-      var result:Dynamic = {};
+      var result:Any = {};
       for (entry in obj) runtime.DynamicAccess.setField(result, entry.name, fromJson(entry.value));
       result;
   };
 
-  public static function asObject(raw:Dynamic):Null<JsonObject> {
+  public static function asObject(raw:Null<Any>):Null<JsonObject> {
     if (raw == null || (raw is Bool) || (raw is Int) || (raw is Float) || (raw is String) || (raw is Array))
       return null;
     if ((raw is JsonObject)) return cast(raw, JsonObject);
@@ -182,33 +175,33 @@ class CastingRecordCodec {
     return CanonicalJson.toJsonValue(raw).asObject();
   }
 
-  public static function asList(raw:Dynamic):Null<Array<Dynamic>> {
+  public static function asList(raw:Null<Any>):Null<Array<Any>> {
     if (raw == null) return null;
-    if ((raw is Array)) return (cast raw:Array<Dynamic>);
+    if ((raw is Array)) return (cast raw:Array<Any>);
     if ((raw is JsonValue)) {
       var list = (cast raw:JsonValue).asList();
-      return list == null ? null : [for (item in list)(item:Dynamic)];
+      return list == null ? null : [for (item in list)(item:Any)];
     }
     return null;
   }
 
-  public static function has(raw:Dynamic, name:String):Bool {
+  public static function has(raw:Null<Any>, name:String):Bool {
     var obj = asObject(raw);
     return obj != null && obj.has(name);
   }
 
-  public static function field(raw:Dynamic, name:String):Null<JsonValue> {
+  public static function field(raw:Null<Any>, name:String):Null<JsonValue> {
     var obj = asObject(raw);
     var v = obj == null ? null : obj.field(name);
     return v == null || v == JsonValue.Null ? null : v;
   }
 
-  public static function rawField(raw:Dynamic, name:String):Null<JsonValue> {
+  public static function rawField(raw:Null<Any>, name:String):Null<JsonValue> {
     var obj = asObject(raw);
     return obj == null ? null : obj.field(name);
   }
 
-  public static function withField(raw:Dynamic, name:String, value:Dynamic):JsonValue {
+  public static function withField(raw:Null<Any>, name:String, value:Null<Any>):JsonValue {
     var obj = asObject(raw);
     if (obj == null) throw "Expected casting record object";
     var encoded = CanonicalJson.toJsonValue(value);
@@ -224,7 +217,7 @@ class CastingRecordCodec {
     return JsonValue.Object(JsonObject.of(fields));
   }
 
-  public static function withoutField(raw:Dynamic, name:String):JsonValue {
+  public static function withoutField(raw:Null<Any>, name:String):JsonValue {
     var obj = asObject(raw);
     if (obj == null) throw "Expected casting record object";
     return JsonValue.Object(JsonObject.of([for (entry in obj) if (entry.name != name) entry]));
@@ -239,7 +232,7 @@ class CastingRecordCodec {
     }
   }
 
-  public static function number(raw:Dynamic, name:String):Float {
+  public static function number(raw:Null<Any>, name:String):Float {
     var obj = asObject(raw);
     var n = obj == null ? null : obj.number(name);
     if (n == null) throw "Invalid casting number: " + name;
@@ -247,39 +240,32 @@ class CastingRecordCodec {
     return n;
   }
 
-  public static function optionalNumber(raw:Dynamic, name:String):Null<Float>
+  public static function optionalNumber(raw:Null<Any>, name:String):Null<Float>
     return field(raw, name) == null ? null : number(raw, name);
 
-  public static function optionalBool(raw:Dynamic, name:String):Null<Bool> {
+  public static function optionalBool(raw:Null<Any>, name:String):Null<Bool> {
     var obj = asObject(raw);
     return obj == null ? null : obj.bool(name);
   }
 
-  public static function string(raw:Dynamic, name:String):String {
+  public static function string(raw:Null<Any>, name:String):String {
     var obj = asObject(raw);
     var s = obj == null ? null : obj.string(name);
     if (s == null) throw "Invalid casting text: " + name;
     return s;
   }
 
-  public static function array(raw:Dynamic, name:String):Array<Dynamic> {
+  public static function array(raw:Null<Any>, name:String):Array<Any> {
     var obj = asObject(raw);
     var list = obj == null ? null : obj.array(name);
     if (list == null) throw "Invalid casting array: " + name;
-    return [for (item in list)(item:Dynamic)];
+    return [for (item in list)(item:Any)];
   }
 
-  public static function frame(raw:Dynamic):AssemblyFrame {
+  public static function frame(raw:Null<Any>):AssemblyFrame {
     CastingFeatureCodec.fields(raw, ["x", "y", "z", "qx", "qy", "qz", "qw"]);
-    var f = {
-      x: number(raw, "x"),
-      y: number(raw, "y"),
-      z: number(raw, "z"),
-      qx: number(raw, "qx"),
-      qy: number(raw, "qy"),
-      qz: number(raw, "qz"),
-      qw: number(raw, "qw")
-    };
+    var f = new AssemblyFrame(number(raw, "x"), number(raw, "y"), number(raw, "z"), number(raw, "qx"),
+      number(raw, "qy"), number(raw, "qz"), number(raw, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(f);
     return f;
   }

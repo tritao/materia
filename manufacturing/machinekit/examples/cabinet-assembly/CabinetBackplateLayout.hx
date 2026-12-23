@@ -80,14 +80,6 @@ class CabinetBackplateLayout {
   }
   public function graspFrame(id:String, body:AssemblyFrame):AssemblyFrame {
     var chosen = grip(id), a = chosen.yawRad / 2;
-    return AssemblyFrames.compose(body, {
-      x: 0,
-      y: 0,
-      z: chosen.tipHeightMm,
-      qx: Math.cos(a),
-      qy: Math.sin(a),
-      qz: 0,
-      qw: 0
-    });
+    return AssemblyFrames.compose(body, new AssemblyFrame(0, 0, chosen.tipHeightMm, Math.cos(a), Math.sin(a), 0, 0));
   }
 }

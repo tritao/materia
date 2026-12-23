@@ -66,3 +66,8 @@ jobs:
           git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!manufacturing/stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
             ':!manufacturing/machinekit/examples/reference-arms/CellRegistration.hx' \
             | xargs -0 haxeon/scripts/haxeon lint --only shadowed-local --no-server
+      # Guards against a Mutex acquired and never released in the same function. Only a file that calls `.acquire()` can break
+      # the rule, so only those are typed, each in the workspace project that owns it.
+      - run: |
+          git grep -lzF '.acquire()' -- '*.hx' ':!exosuit/*' ':!haxeon/*' \
+            | xargs -0 haxeon/scripts/haxeon lint --only mutex-defer-release --no-server --workspace materia.workspace.toml

@@ -68,8 +68,8 @@ jobs:
         run: |
           set -euo pipefail
           cargo clippy --version >/dev/null 2>&1 || rustup component add clippy
-          # robotics/robotkit/device_protocol still has 8 lints in scheduled_core.rs and step_generator.rs (pending follow-up).
           # cargo fmt --check is not gated yet because the crates have no rustfmt.toml and pre-existing style drift.
+          cargo clippy --offline --all-targets --manifest-path robotics/robotkit/device_protocol/Cargo.toml --features std -- -D warnings
           cargo clippy --offline --all-targets --manifest-path robotics/robotkit/device_virtual/Cargo.toml -- -D warnings
           cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/operator_link/Cargo.toml -- -D warnings
           cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/pendant_core/Cargo.toml -- -D warnings
@@ -89,7 +89,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'robotics/kinematicskit/native/CMakeLists.txt', 'robotics/kinematicskit/native/src/**', 'robotics/kinematicskit/native/include/**', 'robotics/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
       - name: Check out lightweight native submodules
@@ -103,7 +103,7 @@ jobs:
             robotics/motionkit/native/vendor/eigen \
             robotics/motionkit/native/vendor/toppra \
             robotics/motionkit/native/vendor/eaik \
-            robotics/kinematicskit/native/vendor/proxsuite \
+            core/kinematicskit/native/vendor/proxsuite \
             sim/simkit/vendor/mujoco \
             sim/simkit/vendor/mujoco-deps/ccd \
             sim/simkit/vendor/mujoco-deps/lodepng \
@@ -154,7 +154,7 @@ jobs:
           ctest --test-dir build/ci/motionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test kinematicskit
         run: |
-          cmake -S robotics/kinematicskit/native -B build/ci/kinematicskit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+          cmake -S core/kinematicskit/native -B build/ci/kinematicskit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/kinematicskit --parallel "$(nproc)"
           ctest --test-dir build/ci/kinematicskit --output-on-failure --parallel "$(nproc)"
@@ -237,7 +237,7 @@ jobs:
               robotics/motionkit/native/vendor/eigen
               robotics/motionkit/native/vendor/toppra
               robotics/motionkit/native/vendor/eaik
-              robotics/kinematicskit/native/vendor/proxsuite
+              core/kinematicskit/native/vendor/proxsuite
           - shard: scene-sim-sensor
             apt_packages: ninja-build ccache libgl-dev
             submodules: >-
@@ -279,7 +279,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'robotics/kinematicskit/native/CMakeLists.txt', 'robotics/kinematicskit/native/src/**', 'robotics/kinematicskit/native/include/**', 'robotics/kinematicskit/native/tests/**') }}
+          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-motion-
       - name: Cache ccache (ASan+UBSan, scene-sim-sensor)
@@ -381,7 +381,7 @@ jobs:
       - name: Build and test kinematicskit (ASan+UBSan)
         if: matrix.shard == 'motion'
         run: |
-          cmake -S robotics/kinematicskit/native -B build/ci-asan/kinematicskit -G Ninja \
+          cmake -S core/kinematicskit/native -B build/ci-asan/kinematicskit -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
@@ -510,43 +510,9 @@ jobs:
           done
       - name: Compile app bytecode
         run: haxeon/scripts/haxeon build --project app --compiler-only && rm -rf app/build
+      # Every workspace project without a tag: a tag names what a project needs beyond Haxeon itself (native is a C++ build),
+      # so a new pure-Haxe suite runs here as soon as materia.workspace.toml lists it.
       - name: Run pure-Haxe test suites
-        run: |
-          set -euo pipefail
-          suites=(
-            core/spatialkit/tests/haxeon.toml
-            robotics/sensorkit/tests/haxeon.toml
-            core/projectkit/tests/haxeon.toml
-            robotics/kinematicskit/tests/haxeon.toml
-            manufacturing/gearkit/tests/haxeon.toml
-            manufacturing/toolpathkit/tests/haxeon.toml
-            manufacturing/manufacturingkit/tests/haxeon.toml
-            core/scenekit/scene_interaction/tests/gizmo/haxeon.toml
-            manufacturing/machinekit/tests/enclosure/haxeon.toml
-            manufacturing/machinekit/tests/actuator/haxeon.toml
-          )
-          for suite in "${suites[@]}"; do
-            echo "::group::$suite"
-            haxeon/scripts/haxeon run --project="$suite"
-            rm -rf "$(dirname "$suite")/build"
-            echo "::endgroup::"
-          done
-      - name: Run pure-Haxe discovery test suites
-        run: |
-          set -euo pipefail
-          suites=(
-            core/materialkit/tests/haxeon.toml
-            aec/steelkit/tests/haxeon.toml
-            core/componentkit/tests/haxeon.toml
-            aec/bimkit/core/tests/haxeon.toml
-            core/projectkit/authoring/tests/haxeon.toml
-            aec/cabinetrykit/tests/haxeon.toml
-            aec/framingkit/tests/haxeon.toml
-            aec/archkit/tests/haxeon.toml
-          )
-          for suite in "${suites[@]}"; do
-            echo "::group::$suite"
-            haxeon/scripts/haxeon test --project "$suite"
-            rm -rf "$(dirname "$suite")/build"
-            echo "::endgroup::"
-          done
+        run: >-
+          haxeon/scripts/haxeon workspace test --workspace materia.workspace.toml
+          --exclude-tag native,cadkit,mujoco,opencv,peer --jobs 4

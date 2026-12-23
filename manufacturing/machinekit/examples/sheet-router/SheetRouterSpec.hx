@@ -7,6 +7,7 @@ import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
 import machinekit.motion.LeadScrewThread.LeadScrewHand;
 import machinekit.component.ComponentValues;
 import machinekit.structural.RectTube;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Authored layout assumptions in mm. Work length excludes the rear tool-change zone. */
 class SheetRouterSpec {
@@ -79,8 +80,8 @@ class SheetRouterSpec {
           0.5)),
         structure: Steel(new RectTube(100, 100, 6), new RectTube(100, 200, 6.3)),
         cableChain: new CableChain(),
-        cableChainOffsetY: {x: -80.0, y: 0.0, z: 150.0},
-        cableChainOffsetX: {x: 0.0, y: 200.0, z: 400.0}
+        cableChainOffsetY: new AssemblyVector(-80.0, 0.0, 150.0),
+        cableChainOffsetX: new AssemblyVector(0.0, 200.0, 400.0)
       });
   }
 }

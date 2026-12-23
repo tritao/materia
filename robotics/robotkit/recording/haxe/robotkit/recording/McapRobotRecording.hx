@@ -94,7 +94,7 @@ class McapRobotRecording implements RobotRecordingSink implements std.Disposable
       case Overflow(_, _):
     }
   }
-  public function recordChannel(robotId:RobotId, name:String, payload:Dynamic):Void {
+  public function recordChannel(robotId:RobotId, name:String, payload:Any):Void {
     if (channels.get(name) == null) throw 'Unregistered recording channel $name';
     staging.recordChannel(robotId, name, payload);
     flushLast();

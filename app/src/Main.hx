@@ -1,6 +1,7 @@
 package app;
 
 import app.editor.StyledBox;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import std.Observable;
 
 import haxeon.ui.CornerRadii;
@@ -3308,8 +3309,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       for (step in procedure.steps) for (member in materia.presentation.StepMotions.members(step.action))
         member.motion.evidence = Illustrative;
     }
-    var direction = {x: 0.0, y: 0.0,
-      z: 1.0},
+    var direction = new AssemblyVector(0, 0, 1),
       distance = Math.max(item.width, Math.max(item.height, item.depth)) * 2 / session.assemblyUnitMetres();
     for (offset in controller.record.explode) if (offset.select.occurrence == select.occurrence) {
       direction = offset.direction;
@@ -3326,7 +3326,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       highlight: [select],
       action: Remove(select,
         {
-          path: [{x: 0, y: 0, z: 0}, {x: direction.x * distance, y: direction.y * distance, z: direction.z * distance}],
+          path: [
+            new AssemblyVector(0, 0, 0),
+            new AssemblyVector(direction.x * distance, direction.y * distance, direction.z * distance)
+          ],
           evidence: Illustrative
         })
     });

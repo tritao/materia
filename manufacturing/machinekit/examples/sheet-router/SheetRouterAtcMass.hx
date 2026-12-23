@@ -42,7 +42,7 @@ class SheetRouterAtcMass {
           parentId: parents.get(id),
           materialId: component.materialId,
           representation: "mass-only",
-          poseMm: pose,
+          poseMm: F.record(pose),
           massKg: mass.mass,
           massSource: "CAD/declared",
           centreOfMassMm: F.transformPoint(pose, c.x, c.y, c.z),

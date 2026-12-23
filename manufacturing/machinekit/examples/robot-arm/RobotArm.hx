@@ -21,6 +21,7 @@ import machinekit.robotics.ArmLink.ArmAxis;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.Pedestal;
 import machinekit.robotics.RobotFlange;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -328,7 +329,7 @@ class RobotArm extends MachineAssembly {
       rotorConnector,
       child,
       childConnector,
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       spec.initial,
       {lower: spec.lower, upper: spec.upper, velocity: null, effort: null});
   }

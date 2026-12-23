@@ -1,5 +1,6 @@
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 class ClosureSceneTests {
   static function check(ok:Bool, message:String):Void {
@@ -38,7 +39,7 @@ class ClosureSceneTests {
         .compose(processkit.screwdriving.ScrewScenePlan.frame(job.entry));
       var point = entry.translation().sub(entry.rotation().rotate(new spatialkit.Vec3(0, 0, 0.04))),
         r = entry.rotation();
-      var target = {x: point.x * 1000, y: point.y * 1000, z: point.z * 1000, qx: r.x, qy: r.y, qz: r.z, qw: r.w};
+      var target = new AssemblyFrame(point.x * 1000, point.y * 1000, point.z * 1000, r.x, r.y, r.z, r.w);
       check(robot.solveToolFrame(target), "Actual closure socket approach must be reachable: " + job.screw);
       var tool = tools[0],
         actual = CabinetToolExchange.metric(robot.state.worldConnector(tool.contact.occurrence,

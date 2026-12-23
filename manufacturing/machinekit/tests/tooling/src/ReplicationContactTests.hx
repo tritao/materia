@@ -3,6 +3,7 @@ import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.tooling.ReplicationContactCad;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 
 /** Exact boundary contacts: coincident bounding boxes and sampled corners are insufficient. */
@@ -315,9 +316,8 @@ class ReplicationContactTests {
       check(report.status == ToolingCheckStatus.Unsupported,
         "noncoincident planes do not become an invented tolerance-aware layer projection");
       var bi = F.identity(), error = "";
-      var invalid:materia.assembly.AssemblyRecord.AssemblyFrame = {
-        x: bi.x, y: bi.y, z: bi.z, qx: bi.qx, qy: bi.qy, qz: bi.qz, qw: 0
-      };
+      var invalid:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(bi.x, bi.y, bi.z, bi.qx, bi.qy,
+        bi.qz, 0);
       try machinekit.tooling.PlanarContactCad.coverage(master,
         F.identity(), target, invalid) catch (failure:Exception) error = '$failure';
       check(error.indexOf("finite position and unit rotation") >= 0,

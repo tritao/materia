@@ -4,6 +4,7 @@ import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
 import machinekit.transmission.TimingBeltProfile;
 import machinekit.transmission.ValueBasis;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Mechanical drive choice: ratios are derived from these physical parts. */
 enum GantryDrive {
@@ -196,13 +197,9 @@ class GantrySpec {
     structure = selected.structure == null ? Aluminium : selected.structure;
     cableChain = selected.cableChain;
     supplyCurrent = selected.supplyCurrent;
-    cableChainOffsetX = selected.cableChainOffsetX == null ? {
-      x: 0.0, y: 0.0, z: 0.0
-    }
+    cableChainOffsetX = selected.cableChainOffsetX == null ? new AssemblyVector(0.0, 0.0, 0.0)
       : selected.cableChainOffsetX;
-    cableChainOffsetY = selected.cableChainOffsetY == null ? {
-      x: 0.0, y: 0.0, z: 0.0
-    }
+    cableChainOffsetY = selected.cableChainOffsetY == null ? new AssemblyVector(0.0, 0.0, 0.0)
       : selected.cableChainOffsetY;
     for (offset in [cableChainOffsetX, cableChainOffsetY]) for (value in [offset.x,
       offset.y, offset.z]) if (!Math.isFinite(value)) throw "Cable-chain mounting offsets must be finite";

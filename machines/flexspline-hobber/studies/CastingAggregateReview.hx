@@ -39,7 +39,7 @@ class CastingAggregateReview {
           HobberMoldSetup.HobberMoldCasting.Column);
       entries.push({id: "hobber-column", document: document, options: HobberMoldSetup.options(document.input)});
     }
-    var summary:Array<Dynamic> = [], allRows:Array<Array<String>> = [], allWitnesses:Array<Array<String>> = [];
+    var summary:Array<Any> = [], allRows:Array<Array<String>> = [], allWitnesses:Array<Array<String>> = [];
     for (entry in entries) if (only == null || entry.id == only) {
       println("START aggregate source " + entry.id);
       var plan = CastingMoldCad.plan(entry.document, entry.options),

@@ -1,0 +1,71 @@
+package app.workbench;
+
+import app.ViewportParameters;
+import app.editor.ObjectKindProvider;
+import app.editor.RibbonBar.RibbonTab;
+import app.workbench.Workbench.WorkbenchContext;
+import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
+import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.properties.PropertyDescriptor;
+import processkit.session.SessionProvider;
+
+/** The workbenches of one document. Every query and collection follows registration order. */
+class WorkbenchRegistry {
+  final workbenches:Array<Workbench> = [];
+
+  public function new() {}
+
+  /** Throws for an empty id or one already registered, leaving the registry unchanged. */
+  public function register(workbench:Workbench):Void {
+    final id = workbench.descriptor().id;
+    if (id == "") throw new Exception("A workbench needs an id");
+    if (byId(id) != null) throw new Exception('Workbench "$id" is already registered');
+    workbenches.push(workbench);
+  }
+
+  /** Returns whether there was a workbench `id`. */
+  public function unregister(id:String):Bool {
+    final workbench = byId(id);
+    return workbench != null && workbenches.remove(workbench);
+  }
+
+  public function all():Array<Workbench> return workbenches.copy();
+
+  public function byId(id:String):Null<Workbench> return workbenches.find(w -> w.descriptor().id == id);
+
+  public function descriptors():Array<WorkbenchDescriptor> return [for (w in workbenches) w.descriptor()];
+
+  public function forDomain(domain:WorkbenchDomain):Array<Workbench>
+    return workbenches.filter(w -> w.matchesDocument(domain));
+
+  public function activeForDomain(domain:WorkbenchDomain):Array<Workbench>
+    return workbenches.filter(w -> w.active() && w.matchesDocument(domain));
+
+  public function registerCommands(commands:CommandRegistry):Void for (w in workbenches) w.registerCommands(commands);
+
+  public function collectRibbonTabs(context:WorkbenchContext):Array<RibbonTab>
+    return [for (w in forDomain(context.documentDomain)) for (tab in w.ribbonTabs(context)) tab];
+
+  public function collectInspectorProperties(context:WorkbenchContext, selectedId:String,
+      rows:Array<PropertyDescriptor>):Void {
+    for (w in forDomain(context.documentDomain)) w.inspectorProperties(context, selectedId, rows);
+  }
+
+  /** The caller disposes the handles. */
+  public function collectViewportHandles(context:WorkbenchContext):Array<ViewportParameters> {
+    final result:Array<ViewportParameters> = [];
+    for (w in forDomain(context.documentDomain)) {
+      final handles = w.viewportHandles(context);
+      if (handles != null) result.push(handles);
+    }
+    return result;
+  }
+
+  /** The providers of the active workbenches. */
+  public function collectSessionProviders():Array<SessionProvider>
+    return [for (w in workbenches) if (w.active()) for (provider in w.sessionProviders()) provider];
+
+  /** The kinds of every workbench: a document that holds one must open whether or not its workbench is active. */
+  public function collectObjectKindProviders():Array<ObjectKindProvider>
+    return [for (w in workbenches) for (provider in w.objectKindProviders()) provider];
+}

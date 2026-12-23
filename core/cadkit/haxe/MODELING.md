@@ -413,7 +413,7 @@ The current document format is 16 and rejects previous versions.
 
 ### Sheet manufacturing blanks
 
-`SheetBlank.requirement(FlatPattern.of(sheet), order)` derives material, thickness
+CamKit's `camkit.SheetBlank.requirement(FlatPattern.of(sheet), order)` derives material, thickness
 and rectangular stock dimensions from the current sheet. Supply a typed
 `SheetBlankOrder` with requirement and part ids, their positive revisions, quantity,
 and `SheetTolerance(minus, plus)` values in mm for thickness, width and height.

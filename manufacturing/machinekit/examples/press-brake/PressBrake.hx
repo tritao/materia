@@ -100,7 +100,7 @@ class PressGaugeCarriage extends PressBlock {
       AssemblyFrames.compose(atFrame(450, 20, end == 0 ? 15 : 377.5),
       ScrewSupportUnit.bk12().connector("mount").frame));
     var railRotation = machinekit.assembly.AxisBuilder.orient(0, 0, 0, [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]);
-    var liftRotation:AssemblyFrame = {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 1, qw: 0};
+    var liftRotation:AssemblyFrame = new AssemblyFrame(0, 0, 0, 0, 0, 1, 0);
     for (side in [-1, 1]) {
       var name = side < 0 ? "Left" : "Right";
       addConnector('block$name', Mount, AssemblyFrames.compose(atFrame(side * 200, 0, 0), railRotation));
@@ -335,13 +335,14 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
       var rod = cylinder.movingRod();
       place('rod$name', rod, AssemblyFrames.compose(pose('cylinder$name'),
         at(0, 0, cylinder.bodyLength + cylinder.stemLength)));
-      addMateOnAxis(joint, "prismatic", 'cylinder$name', "extension", 'rod$name', "mount", {x: 0, y: 1, z: 0}, 0, {
-        lower: 0,
-        upper: stroke,
-        velocity: null,
-        effort: null,
-        overtravel: 1
-      });
+      addMateOnAxis(joint, "prismatic", 'cylinder$name', "extension", 'rod$name', "mount", new AssemblyVector(0, 1, 0),
+        0, {
+          lower: 0,
+          upper: stroke,
+          velocity: null,
+          effort: null,
+          overtravel: 1
+        });
       setJointStop(joint, ramStopResponse());
       mounted('scale$name', new LinearScale(stroke + 40, 1000), "mount", "bed", 'scale$name');
       addEncoder('ram$name', joint, 'scale$name');
@@ -389,7 +390,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     group("Ram");
     var ram = new PressBlock("PRESS-RAM", "Ram beam", bedLength - 50, 50, 220);
     ram.seat("cylinderLeft", AssemblyFrames.compose(at(-650, 0, 220),
-      AssemblyFrames.compose({x: 0, y: 0, z: 0, qx: 1, qy: 0, qz: 0, qw: 0}, AssemblyFrames.axial(0, 0, 0))));
+      AssemblyFrames.compose(new AssemblyFrame(0, 0, 0, 1, 0, 0, 0), AssemblyFrames.axial(0, 0, 0))));
     mounted("ram", ram, "cylinderLeft", "rodLeft", "mount");
     for (side in [-1, 1]) {
       var name = side < 0 ? "Left" : "Right";
@@ -430,19 +431,20 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     mounted("depthRail", LinearRail.metric("MGN12C", 300), "base", "bed", "depthRail");
     addMemberConnector("depthRail", "block-start", AssemblyFrames.axial(0, 0, 140));
     place("depthBlock", LinearRailBlock.metric("MGN12C"), AssemblyFrames.compose(pose("depthRail"), at(0, 0, 140)));
-    addMateOnAxis("depth", "prismatic", "depthRail", "block-start", "depthBlock", "rail", {x: 0, y: -1, z: 0}, 0, {
-      lower: 0,
-      upper: stroke,
-      velocity: null,
-      effort: null,
-      overtravel: 1
-    });
+    addMateOnAxis("depth", "prismatic", "depthRail", "block-start", "depthBlock", "rail", new AssemblyVector(0, -1, 0),
+      0, {
+        lower: 0,
+        upper: stroke,
+        velocity: null,
+        effort: null,
+        overtravel: 1
+      });
     var stop = new PressBlock("PRESS-DEPTH-STOP", "Mechanical depth stop", 100, 80, 40);
-    stop.seat("block", {x: 0, y: 40, z: 20, qx: 0, qy: 0, qz: 1, qw: 0});
+    stop.seat("block", new AssemblyFrame(0, 40, 20, 0, 0, 1, 0));
     stop.seat("nutBracket", at(90, 0, 40));
     mounted("depthStop", stop, "block", "depthBlock", "top");
-    servoScrew("depth", "depthStop", "depth", new PressBallScrew(300), at(730, 447, 940), {x: 0, y: 0, z: -1},
-      {x: 0, y: 0, z: 1}, "GENERIC-LV-SERVO-50W", 1);
+    servoScrew("depth", "depthStop", "depth", new PressBallScrew(300), at(730, 447, 940), new AssemblyVector(0, 0, -1),
+      new AssemblyVector(0, 0, 1), "GENERIC-LV-SERVO-50W", 1);
     group("X backgauge");
     var carriage = new PressGaugeCarriage();
     var gaugeRail = LinearRail.metric("MGN12C", 650);
@@ -455,17 +457,19 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
       throw "Backgauge block must stay on its physical rail through full X travel";
     addMemberConnector("gaugeRailLeft", "block-start", AssemblyFrames.axial(0, 0, 80));
     place("gaugeBlockLeft", block, AssemblyFrames.compose(pose("gaugeRailLeft"), at(0, 0, 80)));
-    addMateOnAxis("X", "prismatic", "gaugeRailLeft", "block-start", "gaugeBlockLeft", "rail", {x: 0, y: 1, z: 0}, 0, {
-      lower: 0,
-      upper: gaugeTravel,
-      velocity: null,
-      effort: null,
-      overtravel: 1
-    });
+    addMateOnAxis("X", "prismatic", "gaugeRailLeft", "block-start", "gaugeBlockLeft", "rail",
+      new AssemblyVector(0, 1, 0), 0, {
+        lower: 0,
+        upper: gaugeTravel,
+        velocity: null,
+        effort: null,
+        overtravel: 1
+      });
     mounted("gaugeX", carriage, "blockLeft", "gaugeBlockLeft", "top");
     mounted("gaugeBlockRight", LinearRailBlock.metric("MGN12C"), "top", "gaugeX", "blockRight");
     var alongY = machinekit.assembly.AxisBuilder.orient(0, 180, 635, [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]);
-    servoScrew("X", "gaugeX", "gaugeX", new PressBallScrew(650), alongY, {x: 0, y: 1, z: 0}, {x: 0, y: 1, z: 0},
+    servoScrew("X", "gaugeX", "gaugeX", new PressBallScrew(650), alongY, new AssemblyVector(0, 1, 0),
+      new AssemblyVector(0, 1, 0),
       "GENERIC-LV-SERVO-200W", 2);
     group(withR ? "R backgauge" : "X backgauge");
     var gaugeParent = withR ? "gaugeR" : "gaugeFixed";
@@ -479,7 +483,8 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     if (withR) {
       place("gaugeRBlockLeft", liftBlock,
         AssemblyFrames.compose(pose("gaugeRRailLeft"), at(0, 0, gaugeBaseHeight - 750)));
-      addMateOnAxis("R", "prismatic", "gaugeRRailLeft", "lift-start", "gaugeRBlockLeft", "rail", {x: 0, y: 1, z: 0}, 0,
+      addMateOnAxis("R", "prismatic", "gaugeRRailLeft", "lift-start", "gaugeRBlockLeft", "rail",
+        new AssemblyVector(0, 1, 0), 0,
         {
           lower: -gaugeDownTravel,
           upper: gaugeRTravel,
@@ -494,14 +499,15 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     }
     mounted(gaugeParent, lift, "blockLeft", "gaugeRBlockLeft", "top");
     mounted("gaugeRBlockRight", LinearRailBlock.metric("MGN12C"), "top", gaugeParent, "blockRight");
-    if (withR) servoScrew("R", gaugeParent, "gaugeR", new PressBallScrew(400), at(450, 270, 650), {x: 0, y: 0, z: 1},
-      {x: 0, y: 0, z: 1}, "GENERIC-LV-SERVO-100W", 3);
+    if (withR) servoScrew("R", gaugeParent, "gaugeR", new PressBallScrew(400), at(450, 270, 650),
+      new AssemblyVector(0, 0, 1),
+      new AssemblyVector(0, 0, 1), "GENERIC-LV-SERVO-100W", 3);
     for (side in [-1, 1]) {
       var id = side < 0 ? "fingerLeft" : "fingerRight";
       place(id, new GaugeFinger(), at(side * fingerHalfSpacing, 0, gaugeBaseHeight));
       var joint = '$id-hinge';
       addMateOnAxis(joint, "revolute", gaugeParent, side < 0 ? "fingerLeft" : "fingerRight", id, "mount",
-        {x: -1, y: 0, z: 0}, 0, {
+        new AssemblyVector(-1, 0, 0), 0, {
           lower: -GaugeFinger.DROP_ANGLE,
           upper: 0,
           velocity: null,
@@ -561,7 +567,8 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
       joint == "X" ? "gaugeMotorPlate" : joint == "R" ? "liftMotorPlate" : "depthMotorPlate");
     mounted('$id-motor', motor, "mountFace", '$id-motorPlate', "motor");
     place('$id-screw', screw, screwPose);
-    addMateOnAxis('$id-turn', "continuous", '$id-motor', "shaftAxis", '$id-screw', "input", {x: 0, y: 1, z: 0});
+    addMateOnAxis('$id-turn', "continuous", '$id-motor', "shaftAxis", '$id-screw', "input",
+      new AssemblyVector(0, 1, 0));
 
     var nut = new BallNut();
     mounted('$id-nutBracket', new PressNutBracket(nut, joint == "X" ? 100 : joint == "R" ? 200 : 140,

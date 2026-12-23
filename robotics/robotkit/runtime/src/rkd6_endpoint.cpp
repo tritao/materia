@@ -100,8 +100,8 @@ Rkd6Endpoint::Rkd6Endpoint(std::unique_ptr<Rkd6Transport> transport,
     device_wire6::SessionAck6 ack, double target_error, std::uint64_t clock_bound_ns,
     std::uint64_t link_latency_ns, std::vector<DeviceActuator6> layout,
     std::uint32_t joint_count)
-    : transport_(std::move(transport)), ack_(ack), clock_(ack.device_tick_hz, clock_bound_ns),
-      layout_(std::move(layout)), joint_count_(joint_count), target_error_(target_error),
+    : transport_(std::move(transport)), ack_(ack), layout_(std::move(layout)),
+      joint_count_(joint_count), clock_(ack.device_tick_hz, clock_bound_ns), target_error_(target_error),
       link_latency_ns_(link_latency_ns) {}
 
 std::shared_ptr<Rkd6Endpoint> Rkd6Endpoint::attach(std::unique_ptr<Rkd6Transport> transport,
@@ -1170,7 +1170,7 @@ rk_result Rkd6Endpoint::sample(std::uint64_t timestamp_ns, rk_robot_state &state
     state.joint_count = joint_count_;
     state.source_timestamp_ns = static_cast<std::uint64_t>(
         state_header_.timestamp_ticks * (1e9 / ack_.device_tick_hz));
-    state.safety = status_.fault ? RK_SAFETY_FAULT :
+    state.safety = status_.fault ? static_cast<rk_safety_state>(RK_SAFETY_FAULT) :
         static_cast<rk_safety_state>(state_header_.safety);
     for (std::size_t joint = 0; joint < joint_count_; ++joint)
         state.effort[joint] = 0.0;

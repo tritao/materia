@@ -1,6 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import cadkit.sketch.edit.SketchEditor;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -100,26 +101,27 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       "R picks the rectangle tool");
     click(editor, 0, 0);
     click(editor, 6, 4);
-    check(editor.scene.sketchDraftSnapshot().entities().length >= 4, "a rectangle was drawn");
+    check(Present.of(editor.scene.sketchDraftSnapshot()).entities().length >= 4, "a rectangle was drawn");
 
     // Escape steps back inside the sketch and never leaves it; Ctrl+Z is the draft's own.
     check(editor.commands.dispatch(UiKey.Escape, UiModifier.empty()) && editor.scene.hasActiveSketchEdit(),
       "Escape does not leave the sketch");
-    var before = editor.scene.sketchDraftSnapshot().entities().length;
+    var before = Present.of(editor.scene.sketchDraftSnapshot()).entities().length;
     check(editor.commands.dispatch(UiKey.Z, UiModifier.Control) && editor.scene.hasActiveSketchEdit()
-      && editor.scene.sketchDraftSnapshot().entities().length < before, "Ctrl+Z undoes inside the draft");
+      && Present.of(editor.scene.sketchDraftSnapshot()).entities().length < before, "Ctrl+Z undoes inside the draft");
     check(editor.commands.dispatch(UiKey.Z, UiModifier.Control | UiModifier.Shift)
-      && editor.scene.sketchDraftSnapshot().entities().length == before, "Ctrl+Shift+Z redoes");
+      && Present.of(editor.scene.sketchDraftSnapshot()).entities().length == before, "Ctrl+Shift+Z redoes");
     check(editor.commands.execute("sketch.fully-define"), "Fully define from the panel");
     var sketcher:SketchEditor = cast editor.scene.sketchEditor();
     var diagnostic = sketcher.diagnostic();
     check(diagnostic != null && diagnostic.status == "fully-constrained",
       "the sketch is fully constrained: " + (diagnostic == null ? "none" : diagnostic.status));
     tree = editor.submit(frame);
-    var listed = editor.scene.sketchDraftSnapshot().constraints();
+    var listed = Present.of(editor.scene.sketchDraftSnapshot()).constraints();
     check(listed.length > 0 && UiQuery.first(tree, node -> node.semantics != null
       && node.semantics.role == AccessibilityRole.Button
-      && node.semantics.label.indexOf(listed[0].id) >= 0) != null, "the constraint list shows the constraints");
+      && Present.of(node.semantics.label).indexOf(listed[0].id) >= 0) != null,
+      "the constraint list shows the constraints");
     var dimension:Null<String> = null;
     for (constraint in listed)
       if (constraint.kind == "distance" || constraint.kind == "horizontalDistance"
@@ -130,12 +132,12 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     tree = editor.submit(frame);
     check(UiQuery.first(tree, node -> node.semantics != null
       && node.semantics.role == AccessibilityRole.TextField
-      && node.semantics.label.indexOf(cast dimension) >= 0) != null,
+      && Present.of(node.semantics.label).indexOf(cast dimension) >= 0) != null,
       "selecting a dimension shows its value field");
     check(editor.scene.sketchCommand("dimension", dimension + "=7.5") && editor.scene.sketchMessage() == "",
       "set a dimension from text: " + editor.scene.sketchMessage());
     var changed = false;
-    for (constraint in editor.scene.sketchDraftSnapshot().constraints())
+    for (constraint in Present.of(editor.scene.sketchDraftSnapshot()).constraints())
       if (constraint.id == dimension && Math.abs(constraint.value - 7.5) < 1e-9) changed = true;
     check(changed, "the dimension took the typed value");
     check(!editor.scene.sketchCommand("dimension", dimension + "=-3") && editor.scene.sketchMessage() != "",

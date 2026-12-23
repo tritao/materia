@@ -100,8 +100,8 @@ class InsertAnchorGeometry {
   /** Exact ray exit to the exposed composite-casting boundary. Steel/resin
 	 * interfaces do not substitute for that surface. Used by source sizing and
 	 * its independent tooling review; source geometry is borrowed. */
-  public static function axialEmbedment(point:materia.assembly.AssemblyDefinition.AssemblyVector,
-      direction:materia.assembly.AssemblyDefinition.AssemblyVector,
+  public static function axialEmbedment(point:{x:Float, y:Float, z:Float},
+      direction:{x:Float, y:Float, z:Float},
       bulk:cadkit.modeling.Part):Float
     return InsertAnchorCadReview.axialEmbedment(point, direction, bulk);
 

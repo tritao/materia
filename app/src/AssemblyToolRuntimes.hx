@@ -143,15 +143,8 @@ class AssemblyToolRuntimes implements SessionMember {
       center:String->Null<Array<Float>>):Void {
     function local(at:SceneArtifactPlace):AssemblyFrame {
       var frame = AssemblyRobot.connectorFrame(definition, at);
-      return {
-        x: frame.x * metres,
-        y: frame.y * metres,
-        z: frame.z * metres,
-        qx: frame.qx,
-        qy: frame.qy,
-        qz: frame.qz,
-        qw: frame.qw
-      };
+      return new AssemblyFrame(frame.x * metres, frame.y * metres, frame.z * metres, frame.qx, frame.qy, frame.qz,
+        frame.qw);
     }
     for (entry in tools) {
       var robot = entry.robot, changer = entry.program.toolChanger;
@@ -168,27 +161,13 @@ class AssemblyToolRuntimes implements SessionMember {
       var world:AssemblyFrame;
       if (carrier != null) {
         var pose = AssemblyRobot.partPose(simulation, carrier);
-        world = {
-          x: pose.position[0],
-          y: pose.position[1],
-          z: pose.position[2],
-          qx: pose.rotation[0],
-          qy: pose.rotation[1],
-          qz: pose.rotation[2],
-          qw: pose.rotation[3]
-        };
+        world = new AssemblyFrame(pose.position[0], pose.position[1], pose.position[2], pose.rotation[0],
+          pose.rotation[1], pose.rotation[2], pose.rotation[3]);
       } else if (body != null) {
         var pose = simulation.objectPose(body), offset = center(at.occurrence);
         if (offset == null) throw 'Tool dock "${at.occurrence}" has no CAD preview centre';
-        world = AssemblyFrames.compose({
-          x: pose.x,
-          y: pose.y,
-          z: pose.z,
-          qx: pose.qx,
-          qy: pose.qy,
-          qz: pose.qz,
-          qw: pose.qw
-        }, AssemblyFrames.translation(-offset[0] * metres, -offset[1] * metres, -offset[2] * metres));
+        world = AssemblyFrames.compose(new AssemblyFrame(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw),
+          AssemblyFrames.translation(-offset[0] * metres, -offset[1] * metres, -offset[2] * metres));
       } else throw 'Tool support "${at.occurrence}" has no physical body';
       var root = robot.part("project:" + entry.tool.occurrence);
       var mount = AssemblyFrames.compose(root.offset,

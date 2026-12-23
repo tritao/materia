@@ -19,25 +19,10 @@ class TendingReleasedStockReturnCheck {
   static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   static function physical(sim:Simulation, link:Int):AssemblyFrame {
     var p = sim.linkPose(0, link);
-    return {
-      x: p.position[0],
-      y: p.position[1],
-      z: p.position[2],
-      qx: p.rotation[0],
-      qy: p.rotation[1],
-      qz: p.rotation[2],
-      qw: p.rotation[3]
-    };
+    return new AssemblyFrame(p.position[0], p.position[1], p.position[2], p.rotation[0], p.rotation[1], p.rotation[2],
+      p.rotation[3]);
   }
-  static function frame(t:Transform3):AssemblyFrame return {
-    x: t.x,
-    y: t.y,
-    z: t.z,
-    qx: t.qx,
-    qy: t.qy,
-    qz: t.qz,
-    qw: t.qw
-  };
+  static function frame(t:Transform3):AssemblyFrame return new AssemblyFrame(t.x, t.y, t.z, t.qx, t.qy, t.qz, t.qw);
   public static function run(scene:TendingElectricSimScene,
       sim:Simulation,
       stock:SimObject,
@@ -119,7 +104,7 @@ class TendingReleasedStockReturnCheck {
       if (object.handle.rawValue == stock.handle.rawValue) throw "Released stock is still marked carried";
       var p = sim.objectPose(object),
         local = AssemblyFrames.compose(inverse,
-          {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw});
+          new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw));
       var body = bodies.carry(flange, "observed-payload-" + object.handle.rawValue, 2);
       description.addObject("retained payload",
         body,

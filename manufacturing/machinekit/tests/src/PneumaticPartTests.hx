@@ -9,6 +9,7 @@ import machinekit.pneumatic.AirSupply;
 import machinekit.pneumatic.PneumaticCylinder;
 import machinekit.pneumatic.RoutedHose;
 import machinekit.pneumatic.SolenoidValve;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /** Cylinder areas, valve state and air-service reconstruction before runtime integration. */
@@ -109,7 +110,7 @@ class PneumaticPartTests {
       "guide",
       "carriage",
       "guide",
-      {x: 0, y: 0, z: 1},
+      new AssemblyVector(0, 0, 1),
       0,
       {lower: 0, upper: 460, velocity: null, effort: null, overtravel: 0});
     bound.addComponent("cylinder", door, AssemblyFrames.translation(0, 0, -door.bodyLength - door.stemLength));
@@ -161,7 +162,7 @@ class PneumaticPartTests {
       "guide",
       "carriage",
       "guide",
-      {x: 0, y: 0, z: 1},
+      new AssemblyVector(0, 0, 1),
       0,
       {lower: 0, upper: 460, velocity: null, effort: null});
     crossed.addComponent("cylinder", door, AssemblyFrames.translation(0, 0, -door.bodyLength - door.stemLength));

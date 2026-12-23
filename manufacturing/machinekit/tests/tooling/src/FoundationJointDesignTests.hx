@@ -6,6 +6,7 @@ import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
 import machinekit.structural.MineralFoundation;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.FoundationJoint;
 import materia.casting.InterfaceRequirement;
 
@@ -362,7 +363,7 @@ class FoundationJointDesignTests {
     check(!passes("thread-tip-gap"), "a screw short of the drill floor can still violate usable-thread tip clearance");
     reset();
     var bf = screw().bearingFrame;
-    setScrewBearing({x: bf.x + 0.1, y: bf.y, z: bf.z, qx: bf.qx, qy: bf.qy, qz: bf.qz, qw: bf.qw});
+    setScrewBearing(new AssemblyFrame(bf.x + 0.1, bf.y, bf.z, bf.qx, bf.qy, bf.qz, bf.qw));
     check(!passes("thread-axis"), "an offset screw cannot qualify by interval overlap alone");
     reset();
     setScrewBearing(F.compose(screw().bearingFrame, F.turnY(0.001)));

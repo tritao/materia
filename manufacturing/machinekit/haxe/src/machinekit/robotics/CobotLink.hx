@@ -31,15 +31,8 @@ class CobotLink extends MachineComponent {
     }
     // Wider links use a lightweight 2 mm shell rather than scaling their wall with diameter.
     var wall = Math.max(1, Math.min(2, radius * 0.12));
-    var seat:AssemblyFrame = {
-      x: a,
-      y: 0,
-      z: d - previous.length,
-      qx: Math.sin(alpha / 2),
-      qy: 0,
-      qz: 0,
-      qw: Math.cos(alpha / 2)
-    };
+    var seat:AssemblyFrame = new AssemblyFrame(a, 0, d - previous.length, Math.sin(alpha / 2), 0, 0,
+      Math.cos(alpha / 2));
     super('COBOT-LINK-${Dimension.format(a)}-${Dimension.format(d)}-${Dimension.format(alpha)}-'
       + '${Dimension.format(previous.diameter)}x${Dimension.format(previous.length)}-${Dimension.format(nextRadius)}',
       "Offset cobot tube link",

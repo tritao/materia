@@ -4,6 +4,7 @@ import machinekit.structural.RectTube;
 import machinekit.structural.RectTubeMember;
 import machinekit.structural.fem.AssemblyFemExport;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MaterialLibrary;
 
 /** Geometry-backed inputs for the explicitly reduced SR5 structural screen. */
@@ -16,6 +17,7 @@ class SheetRouterFemExport {
   }
   static function pointVector(v:cadkit.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
   static function vector(v:{x:Float, y:Float, z:Float}):Array<Float> return [v.x, v.y, v.z];
+  static function origin(frame:AssemblyFrame):Array<Float> return [frame.x, frame.y, frame.z];
   public static function packet(machine:SheetRouter, folder:String):{
     parts:Array<machinekit.structural.fem.AssemblyFemExport.FemPartRecord>,
     beams:Array<Dynamic>
@@ -61,7 +63,7 @@ class SheetRouterFemExport {
             machinekit.gantry.GantryParts.GantryStiffenedPlate).ribWidth : 0,
           ribThicknessMm: (plate is machinekit.gantry.GantryParts.GantryStiffenedPlate) ? cast(plate,
             machinekit.gantry.GantryParts.GantryStiffenedPlate).ribWall : 0,
-          poseMm: pose,
+          poseMm: F.record(pose),
           youngsMPa: modulus(material.physical.youngsModulusPa, member.component.materialSpec())
         });
       }
@@ -90,8 +92,8 @@ class SheetRouterFemExport {
         result.push({
           id: member.id,
           axis: axis,
-          railPointMm: vector(state.worldConnector(member.id, "rail")),
-          mountPointMm: vector(state.worldConnector(member.id, "top")),
+          railPointMm: origin(state.worldConnector(member.id, "rail")),
+          mountPointMm: origin(state.worldConnector(member.id, "top")),
           radialNPerMm: axis == "y" ? 539000.0 : 460000.0,
           lateralNPerMm: 100000.0,
           basis: "HIWIN HG20C/HG25C ZA radial rigidity, table 3.5; lateral 100 N/um remains assumed; no local rotational spring"
@@ -100,7 +102,7 @@ class SheetRouterFemExport {
       return result;
     }
     function drives():Array<Dynamic> return [for (id in ["pinionX", "pinionYLeft", "pinionYRight", "screwZNut"]) {
-      id: id, pointMm: vector(state.worldPose(id))
+      id: id, pointMm: origin(state.worldPose(id))
     }];
     var poses:Array<Dynamic> = [];
     for (x in [0.0, spec.workX / 2, spec.workX]) for (y in [0.0, spec.workY / 2, spec.workY]) {
@@ -111,9 +113,9 @@ class SheetRouterFemExport {
         x: x,
         y: y,
         z: spec.travelZ,
-        toolTipMm: vector(state.worldConnector("longestTool", "tip")),
-        blockXMm: vector(state.worldPose("blockX")),
-        blockZMm: vector(state.worldPose("blockZ")),
+        toolTipMm: origin(state.worldConnector("longestTool", "tip")),
+        blockXMm: origin(state.worldPose("blockX")),
+        blockZMm: origin(state.worldPose("blockZ")),
         blocks: blocks(),
         drives: drives(),
         spindleMountsMm: [for (mx in [-50.0, 50.0]) for (z in [110.0, 230.0])
@@ -126,7 +128,7 @@ class SheetRouterFemExport {
     var supports:Array<Dynamic> = [];
     for (side in 0...2) for (end in 0...4) {
       var id = 'foot${side}${end}';
-      supports.push({id: id, pointMm: vector(state.worldPose(id))});
+      supports.push({id: id, pointMm: origin(state.worldPose(id))});
     }
     var axes:Array<Dynamic> = [];
     for (axis in ["x", "y", "z"]) axes.push(SheetRouterSizing.report(machine, axis));

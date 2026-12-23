@@ -295,15 +295,7 @@ class DrillTapStudy {
           pq = requirePose(poses, q),
           cp = requirePart(rowsById, p),
           cq = requirePart(rowsById, q),
-          moved = {
-            x: pp.x + dx,
-            y: pp.y,
-            z: pp.z,
-            qx: pp.qx,
-            qy: pp.qy,
-            qz: pp.qz,
-            qw: pp.qw
-          };
+          moved = new AssemblyFrame(pp.x + dx, pp.y, pp.z, pp.qx, pp.qy, pp.qz, pp.qw);
         if (PosedParts.apart(xCache.box(cp, moved), xCache.box(cq, pq), 0)) continue;
         var v = xCache.overlap(cp, moved, cq, pq);
         check(v < 1e-3, '$p at X ${Math.round(dx)} clears $q ($v mm³)');
@@ -336,15 +328,7 @@ class DrillTapStudy {
           pq = requirePose(poses, q),
           cp = requirePart(rowsById, p),
           cq = requirePart(rowsById, q),
-          moved = {
-            x: pp.x,
-            y: pp.y + dy,
-            z: pp.z,
-            qx: pp.qx,
-            qy: pp.qy,
-            qz: pp.qz,
-            qw: pp.qw
-          };
+          moved = new AssemblyFrame(pp.x, pp.y + dy, pp.z, pp.qx, pp.qy, pp.qz, pp.qw);
         if (PosedParts.apart(yCache.box(cp, moved), yCache.box(cq, pq), 0)) continue;
         var v = yCache.overlap(cp, moved, cq, pq);
         check(v < 1e-3, '$p at Y ${Math.round(dy)} clears $q ($v mm³)');

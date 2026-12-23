@@ -5,6 +5,8 @@ import machinekit.structural.MineralFoundation;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import machinekit.tooling.FoundationAssemblyContext;
 import machinekit.tooling.FoundationToolingAdapter;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingInterfaceContext.InterfaceContextSource;
 import materia.casting.InterfaceRequirement;
 import materia.casting.InterfaceRelationship;
@@ -94,7 +96,7 @@ class FoundationContextTests {
       "mount",
       "axisWitness",
       "mount",
-      {x: 0, y: 1, z: 0});
+      new AssemblyVector(0, 1, 0));
     var relationship:InterfaceRelationship = {
       id: "seat-pair",
       kind: Parallel,
@@ -157,9 +159,8 @@ class FoundationContextTests {
     if (alteredContext == null) throw "Expected a source context";
     var alteredSources = [for (source in alteredContext.sources) switch source {
       case Precision(member, requirement, pose):
-        member == "base/left" ? Precision(member, requirement, {
-          x: pose.x + 1, y: pose.y, z: pose.z, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw
-        }) : source;
+        member == "base/left" ? Precision(member, requirement,
+          new AssemblyFrame(pose.x + 1, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw)) : source;
       case Axis(_, _, _):
         source;
     }];

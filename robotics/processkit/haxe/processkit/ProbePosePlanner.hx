@@ -162,7 +162,7 @@ class ProbePosePlanner {
     var current = motion.arm.tcpPose(start).rotation();
     var candidates = orientations(outward, current, rolls);
     var reasons:Array<String> = [];
-    function note(error:Dynamic):Void {
+    function note(error:Exception):Void {
       var reason = '$error';
       if (reasons.length < 8 && reasons.indexOf(reason) < 0) reasons.push(reason);
     }

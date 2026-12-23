@@ -2,6 +2,7 @@ import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyStaging;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
 
 /** Detaching a parent or staging presenter screws must preserve world poses and coupled observations. */
@@ -23,15 +24,7 @@ class AssemblyStagingTests {
       model.mate("second", "fixed", "middle", "out", "leaf", "in");
       var definition = model.definition(), before = new AssemblyState(definition);
       var baseRoot = AssemblyFrames.turnY(0.7);
-      var root = {
-        x: 100.0,
-        y: -80.0,
-        z: 35.0,
-        qx: baseRoot.qx,
-        qy: baseRoot.qy,
-        qz: baseRoot.qz,
-        qw: baseRoot.qw
-      };
+      var root = new AssemblyFrame(100.0, -80.0, 35.0, baseRoot.qx, baseRoot.qy, baseRoot.qz, baseRoot.qw);
       before.setRootPose("parent", root);
       var scene:SceneArtifactData = {
         metresPerUnit: 0.001,

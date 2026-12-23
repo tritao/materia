@@ -1,14 +1,24 @@
 package materia.assembly;
 
 /** Rigid frame in the artifact's length unit; quaternion order is x, y, z, w. */
-@:wire typedef AssemblyFrame = {
-  @:id(1) var x:Float;
-  @:id(2) var y:Float;
-  @:id(3) var z:Float;
-  @:id(4) var qx:Float;
-  @:id(5) var qy:Float;
-  @:id(6) var qz:Float;
-  @:id(7) var qw:Float;
+@:wire struct AssemblyFrame implements Hashable {
+  @:id(1) public final x:Float;
+  @:id(2) public final y:Float;
+  @:id(3) public final z:Float;
+  @:id(4) public final qx:Float;
+  @:id(5) public final qy:Float;
+  @:id(6) public final qz:Float;
+  @:id(7) public final qw:Float;
+
+  public function new(x:Float, y:Float, z:Float, qx:Float, qy:Float, qz:Float, qw:Float) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.qx = qx;
+    this.qy = qy;
+    this.qz = qz;
+    this.qw = qw;
+  }
 }
 
 @:wire typedef AssemblyConnector = {

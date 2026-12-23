@@ -792,15 +792,8 @@ class TendingReachPoseSelector {
             name: TendingPoses.name(requests[stagingIndex].pose),
             tool: request.tool,
             position: holding.position,
-            target: {
-              x: world.translation().x * 1000,
-              y: world.translation().y * 1000,
-              z: world.translation().z * 1000,
-              qx: world.rotation().x,
-              qy: world.rotation().y,
-              qz: world.rotation().z,
-              qw: world.rotation().w
-            },
+            target: new AssemblyFrame(world.translation().x * 1000, world.translation().y * 1000, world.translation().z
+              * 1000, world.rotation().x, world.rotation().y, world.rotation().z, world.rotation().w),
             toolYaw: yaw
           };
           candidateEntry = holdingEntry;

@@ -1,5 +1,6 @@
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.assembly.AssemblyFrames;
@@ -172,7 +173,7 @@ class TendingElectricSimScene {
       for (side in ["a", "b"]) for (member in ["jaw-left", "jaw-right", "finger-left", "finger-right"]) {
         var id = side + "-" + member, part:AssemblySimulationBridge.AssemblyPartLink = cast tool.partLinks.get(id);
         var p = snapshot.bodyPose(kinematic.bodyIndex(tool.model.links[part.link].id));
-        var actual = AssemblyFrames.compose({x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw},
+        var actual = AssemblyFrames.compose(new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw),
           part.offset),
           expected = authored.worldPose(id);
         var orientation = actual.qx
@@ -258,7 +259,7 @@ class TendingElectricSimScene {
       var at = AssemblyFrames.compose(cast referenceGrasps.get(side), TendingStockDatum.local(reference, graspProfile));
       graspFrames.set(side,
         AssemblyFrames.compose(carrier.offset,
-        {x: at.x * 0.001, y: at.y * 0.001, z: at.z * 0.001, qx: at.qx, qy: at.qy, qz: at.qz, qw: at.qw}));
+        new AssemblyFrame(at.x * 0.001, at.y * 0.001, at.z * 0.001, at.qx, at.qy, at.qz, at.qw)));
     }
     var graspFrame = model.addFrame(new Frame("observed-grasp-carrier", model.links[carrier.link]));
     var base:AssemblySimulationBridge.AssemblyPartLink = cast arm.partLinks.get("baseFlange");

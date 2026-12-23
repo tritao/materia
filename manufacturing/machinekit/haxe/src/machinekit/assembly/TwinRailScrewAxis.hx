@@ -4,6 +4,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.component.*;
 import machinekit.motion.*;
 import machinekit.standard.*;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import cadkit.modeling.AssemblyState;
@@ -82,7 +83,7 @@ class TwinRailScrewAxis extends MachineAssembly {
       "travel",
       "bracket",
       "slide",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: layout.travel, velocity: null, effort: null});
     addComponent("carriage", fabricate("carriage"));

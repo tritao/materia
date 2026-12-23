@@ -1,12 +1,12 @@
 package componentkit;
 
 import componentkit.TypeFamily;
-import std.document.Document;
 import std.bytes.Bytes;
-import std.json.Json;
+import std.document.Document;
 import std.expression.Evaluator;
 import std.expression.Expression;
 import std.expression.Value;
+import std.json.Json;
 import std.schema.Schema;
 
 /** Domain metadata absent from a structural HXD field rule. */

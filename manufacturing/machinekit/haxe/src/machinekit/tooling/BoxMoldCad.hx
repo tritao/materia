@@ -1,5 +1,6 @@
 package machinekit.tooling;
 
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
 import materia.tooling.casting.MoldCores;
 
@@ -87,26 +88,26 @@ class BoxMoldCad {
     var b = p.cavity, offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (m in p.panels.members) offsets.set(m.panel.id, switch m.panel.id {
       case "bed":
-        {x: 0.0, y: 0.0, z: -b.height * 0.6};
+        new AssemblyVector(0.0, 0.0, -b.height * 0.6);
       case "south":
-        {x: 0.0, y: -b.depth * 0.9, z: 0.0};
+        new AssemblyVector(0.0, -b.depth * 0.9, 0.0);
       case "north":
-        {x: 0.0, y: b.depth * 0.9, z: 0.0};
+        new AssemblyVector(0.0, b.depth * 0.9, 0.0);
       case "east":
-        {x: b.width * 0.9, y: 0.0, z: 0.0};
+        new AssemblyVector(b.width * 0.9, 0.0, 0.0);
       case "west":
-        {x: -b.width * 0.9, y: 0.0, z: 0.0};
+        new AssemblyVector(-b.width * 0.9, 0.0, 0.0);
       case _:
         throw "Unknown box template panel";
     });
     for (i in 0...p.supportPanels.length) offsets.set(p.supportPanels[i].panel.id,
-      {x: 0, y: 0, z: (i + 1) * b.height * 0.5});
+      new AssemblyVector(0, 0, (i + 1) * b.height * 0.5));
     for (c in p.cores) {
-      offsets.set(c.id, {x: 0, y: 0, z: b.height * 1.3});
+      offsets.set(c.id, new AssemblyVector(0, 0, b.height * 1.3));
       if (c.support.foot != null) offsets.set(materia.tooling.ToolingIds.derive("", c.id, "-foot"),
-        {x: 0, y: 0, z: -b.height});
+        new AssemblyVector(0, 0, -b.height));
     }
-    offsets.set(p.document.input.inserts[0].id, {x: b.width * 1.4, y: -b.depth * 1.4, z: 0});
+    offsets.set(p.document.input.inserts[0].id, new AssemblyVector(b.width * 1.4, -b.depth * 1.4, 0));
     return ToolingExplode.presentation(definition, "box-mold", offsets);
   }
 

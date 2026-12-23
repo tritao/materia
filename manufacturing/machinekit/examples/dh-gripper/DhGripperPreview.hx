@@ -6,6 +6,8 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import std.bytes.Bytes;
@@ -309,7 +311,7 @@ class DhGripperPreview {
         else {
           var pose = Location.translation(offset).compose(placement).plane;
           // Assembly frame is derived from the same orthonormal cable tangent placement.
-          model.add(ids[i], {x: pose.origin.x, y: pose.origin.y, z: pose.origin.z, qx: 0, qy: 0, qz: -1, qw: 0});
+          model.add(ids[i], new AssemblyFrame(pose.origin.x, pose.origin.y, pose.origin.z, 0, 0, -1, 0));
         }
       }
       for (i in 0...2) {
@@ -415,11 +417,8 @@ class DhGripperPreview {
       var presentation = if (custom) {
         var bounds = body.bounds(), low = bounds.get_min(), high = bounds.get_max();
         DhGripperPresentation.build(definition,
-          {
-            x: (low.get_x() + high.get_x()) / 2 + offset.x,
-            y: (low.get_y() + high.get_y()) / 2 + offset.y,
-            z: (low.get_z() + high.get_z()) / 2 + offset.z
-          });
+          new AssemblyVector((low.get_x() + high.get_x()) / 2 + offset.x, (low.get_y() + high.get_y()) / 2 + offset.y,
+          (low.get_z() + high.get_z()) / 2 + offset.z));
       } else null;
       var artifact:materia.project.SceneArtifact.SceneArtifactData = presentation == null
         ? {

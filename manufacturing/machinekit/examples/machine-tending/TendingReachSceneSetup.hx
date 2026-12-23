@@ -160,15 +160,8 @@ class TendingReachSceneSetup {
       gripper.maximumPartWidth(),
       gripper.fingerLength,
       new Vec3(1, 0, 0));
-    var graspLocal:AssemblyFrame = {
-      x: grasp.contact.x,
-      y: grasp.contact.y,
-      z: grasp.contact.z,
-      qx: grasp.toolRotation.x,
-      qy: grasp.toolRotation.y,
-      qz: grasp.toolRotation.z,
-      qw: grasp.toolRotation.w
-    };
+    var graspLocal:AssemblyFrame = new AssemblyFrame(grasp.contact.x, grasp.contact.y, grasp.contact.z,
+      grasp.toolRotation.x, grasp.toolRotation.y, grasp.toolRotation.z, grasp.toolRotation.w);
     var graspWorld = AssemblyFrames.compose(blank, graspLocal);
     var graspYaws:Array<Float> = [];
     for (yaw in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
@@ -443,15 +436,9 @@ class TendingReachSceneSetup {
       for (connector in component.connectors) if (connector.name == "tcp") tcpConnector = connector.frame;
     if (tcpConnector == null) throw "Physical reach tool has no TCP connector";
     var frame = converted.model.addFrame(new Frame("reach-tcp", converted.model.links[carrier.link]));
-    var tcpLocal:AssemblyFrame = {
-      x: tcpConnector.x * scene.metresPerUnit,
-      y: tcpConnector.y * scene.metresPerUnit,
-      z: tcpConnector.z * scene.metresPerUnit,
-      qx: tcpConnector.qx,
-      qy: tcpConnector.qy,
-      qz: tcpConnector.qz,
-      qw: tcpConnector.qw
-    };
+    var tcpLocal:AssemblyFrame = new AssemblyFrame(tcpConnector.x * scene.metresPerUnit,
+      tcpConnector.y * scene.metresPerUnit, tcpConnector.z * scene.metresPerUnit, tcpConnector.qx, tcpConnector.qy,
+      tcpConnector.qz, tcpConnector.qw);
     var tcp = AssemblyFrames.compose(carrier.offset, tcpLocal);
     frame.position = [tcp.x, tcp.y, tcp.z];
     frame.rotation = [tcp.qx, tcp.qy, tcp.qz, tcp.qw];

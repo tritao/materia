@@ -278,9 +278,14 @@ private typedef JointMotionContext = {
   var indices:Array<Int>;
 }
 
-private typedef CachedJointMotion = {
-  var motion:ManipulatorMotion;
-  var space:Null<ManipulatorPlannerSpace>;
+/** A reusable motion controller and the native collision world its last plan ran in. */
+private class CachedJointMotion {
+  public final motion:ManipulatorMotion;
+  public var space:Null<ManipulatorPlannerSpace> = null;
+
+  public function new(motion:ManipulatorMotion) {
+    this.motion = motion;
+  }
 }
 
 typedef MissionProgress = {
@@ -624,15 +629,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       if (tip == null) throw 'The robot has no frame for torch "${tool.channel}"';
       var weldKinematics:HandlingToolKinematics = {
         link: carrier.linkIndex,
-        tip: {
-          x: tip.position[0],
-          y: tip.position[1],
-          z: tip.position[2],
-          qx: tip.rotation[0],
-          qy: tip.rotation[1],
-          qz: tip.rotation[2],
-          qw: tip.rotation[3]
-        }
+        tip: new AssemblyFrame(tip.position[0], tip.position[1], tip.position[2], tip.rotation[0], tip.rotation[1],
+          tip.rotation[2], tip.rotation[3])
       };
       torchKinematics = {channel: tool.channel, kinematics: weldKinematics};
       welding = new MissionWelding(tool,
@@ -696,15 +694,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       if (toolKinematicsEntry == null) handling.kinematics.set(tool.channel,
         {
           link: carrier.linkIndex,
-          tip: {
-            x: tip.position[0],
-            y: tip.position[1],
-            z: tip.position[2],
-            qx: tip.rotation[0],
-            qy: tip.rotation[1],
-            qz: tip.rotation[2],
-            qw: tip.rotation[3]
-          }
+          tip: new AssemblyFrame(tip.position[0], tip.position[1], tip.position[2], tip.rotation[0], tip.rotation[1],
+            tip.rotation[2], tip.rotation[3])
         });
       var selectedKinematics = handling.kinematics.get(tool.channel);
       if (selectedKinematics == null) throw "Contact registration lost the selected tool's link and TCP";
@@ -1851,7 +1842,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       () -> robot.runtime.pollEvents(),
       arm.jointIndices());
     var planningArm = arm;
-    var cached:CachedJointMotion = {motion: executing, space: null};
+    var cached = new CachedJointMotion(executing);
     var prepareTravel:Null<Void->Null<String>> = null;
     if (plannedTravel) {
       jointMotions.set("screw:" + job.screw, cached);
@@ -2124,7 +2115,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         signals.wired,
         () -> robot.runtime.pollEvents(),
         indices);
-      cached = {motion: motion, space: null};
+      cached = new CachedJointMotion(motion);
       jointMotions.set(name, cached);
     }
     if (cached == null) throw "Joint-motion cache was not created";
@@ -2496,15 +2487,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     if (tool == null) throw 'The mission has no tool frame for "$channel"';
     var tip = tool.tip;
     var link = simulation.linkPose(robotIndex, tool.link);
-    var at:AssemblyFrame = {
-      x: link.position[0],
-      y: link.position[1],
-      z: link.position[2],
-      qx: link.rotation[0],
-      qy: link.rotation[1],
-      qz: link.rotation[2],
-      qw: link.rotation[3]
-    };
+    var at:AssemblyFrame = new AssemblyFrame(link.position[0], link.position[1], link.position[2], link.rotation[0],
+      link.rotation[1], link.rotation[2], link.rotation[3]);
     var point = AssemblyFrames.transformPoint(at, tip.x, tip.y, tip.z);
     return new Vec3(point.x, point.y, point.z);
   }

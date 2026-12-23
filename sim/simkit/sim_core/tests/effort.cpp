@@ -1101,7 +1101,7 @@ int main() {
         // tangent mobility; friction must oppose sliding along its axis without
         // amplifying orthogonal impulse noise.
         auto b = world(0, 0, -9.81);
-        auto floor = collider(*b, NKSIM_MOTION_STATIC, 0, {0, 0, 0}, {1, 1, .05});
+        collider(*b, NKSIM_MOTION_STATIC, 0, {0, 0, 0}, {1, 1, .05});
         auto carrier = body(*b, false, 0);
         auto rail = body(*b, true, .5);
         BackendJointDesc vz;

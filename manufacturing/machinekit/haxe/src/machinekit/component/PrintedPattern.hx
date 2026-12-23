@@ -69,6 +69,6 @@ class PrintedPatterns {
       qy = (m12 + m21) / s;
       qz = s / 4;
     }
-    return {x: x, y: y, z: z, qx: qx, qy: qy, qz: qz, qw: qw};
+    return new AssemblyFrame(x, y, z, qx, qy, qz, qw);
   }
 }

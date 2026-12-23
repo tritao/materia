@@ -32,6 +32,8 @@
 /app/tests/start-page/build/
 /build/
 /tools/humanoid/tests/build/
+/tools/mcp/build/
+/tools/mcp/tests/build/
 
 /robotics/robotkit/tests/spike/build/
 

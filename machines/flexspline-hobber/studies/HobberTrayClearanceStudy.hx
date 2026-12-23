@@ -7,24 +7,12 @@ import machinekit.assembly.PosedParts;
 /** Rectangular sheet against existing machine at travel endpoints; no fabricated backing/strength claim. */
 class HobberTrayClearanceStudy {
   public static function main():Void {
-    var root = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json").isOk())
-      {
-      var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
-      });
-      if (parent == root || parent.length == 0) throw "Cannot find tray proposal";
-      root = parent;
-    }
-    var folder = root + "/machines/flexspline-hobber",
-      p:Dynamic = cadkit.parametric.DocumentCodec
-        .parseJson(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
-    var blank:Array<Float> = p.tray.blankMm, opening:Array<Float> = p.tray.openingBoundsMm;
+    var proposal = new HobberTrayProposal(), blank = proposal.blankMm, opening = proposal.openingBoundsMm;
     var z = hobber.HobberSkeleton.reference().foundationDimensions("bed")[2];
     var raw = Part.box(blank[0], blank[1], blank[2]),
       sheet = raw.translated(new Vector(0,
         0,
-        z + p.stackZMm.trayUnderside));
+        z + proposal.trayUndersideMm));
     raw.close();
     var tool = Part.prism([
       new Vector(opening[0], opening[1]),
@@ -32,8 +20,8 @@ class HobberTrayClearanceStudy {
       new Vector(opening[2], opening[3]),
       new Vector(opening[0], opening[3])
     ],
-      z + p.stackZMm.trayUnderside - 1,
-      z + p.stackZMm.trayTop + 1);
+      z + proposal.trayUndersideMm - 1,
+      z + proposal.trayTopMm + 1);
     var ring = machinekit.component.Solids.cut(sheet, [tool]);
     var machine = new FlexsplineHobber(), model = new AssemblyModel("mm");
     machine.addTo(model, "");
@@ -45,7 +33,7 @@ class HobberTrayClearanceStudy {
       samples = 0,
       exact = 0,
       verified:Map<String, Bool> = [];
-    var conflicts:Array<Dynamic> = [];
+    var conflicts:Array<{part:String, overlapMm3:Float, X:Float, Y:Float, Z:Float, A:Float}> = [];
     {
       defer {
         cache.close();
@@ -74,9 +62,9 @@ class HobberTrayClearanceStudy {
         samples++;
       }
     }
-    std.fs.Files.writeText(folder + "/studies/data/tray-clearance-screen.json",
+    std.fs.Files.writeText(proposal.folder + "/studies/data/tray-clearance-screen.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
-        revision: p.revision,
+        revision: proposal.revision,
         samples: samples,
         exactPairs: exact,
         conflicts: conflicts,

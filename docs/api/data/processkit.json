@@ -10690,11 +10690,11 @@
        "doc": "Compose directly from pose components without allocating a temporary pose wrapper."
       },
       {
-       "name": "composeComponentsInto",
+       "name": "composeFrame",
        "kind": "method",
-       "signature": "(position:Array<Float>, rotation:Array<Float>, offset:AssemblyFrame, target:AssemblyFrame):Void",
+       "signature": "(position:Array<Float>, rotation:Array<Float>, offset:AssemblyFrame):AssemblyFrame",
        "static": true,
-       "doc": "Compose a link pose and part offset into reusable frame storage."
+       "doc": "The frame of a part `offset` from its link, for a link pose given as position and xyzw rotation."
       },
       {
        "name": "rotate",
@@ -11649,7 +11649,7 @@
       {
        "name": "targets",
        "kind": "var",
-       "signature": ":Map<String, {qw:Float, qx:Float, qy:Float, qz:Float, x:Float, y:Float, z:Float}>",
+       "signature": ":Map<String, AssemblyFrame>",
        "final": true,
        "doc": "The most recent registration of each target, in the world."
       },
@@ -12234,7 +12234,7 @@
       {
        "name": "SERVICES",
        "kind": "var",
-       "signature": ":SessionKey<{cellCollision:(String, Transform3, Array<String>) -> CellCollisionCapture, contactSequence:({calibratedError:Float, contactOffset:Float, faces:Array<{centre:Array<Float>, chords:Array<Array<Array<Float>>>, face:String, member:String, normal:Array<Float>, target:Bool}>, frame:String, measurementError:Float, nominal:{qw:Float, qx:Float, qy:Float, qz:Float, x:Float, y:Float, z:Float}, rotation:Array<Float>, translation:Array<Float>}, ProbeMotionPlanner, () -> Array<Float>, Null<String>, Null<String>, Transform3) -> ContactRegistrationSequence}>",
+       "signature": ":SessionKey<{cellCollision:(String, Transform3, Array<String>) -> CellCollisionCapture, contactSequence:({calibratedError:Float, contactOffset:Float, faces:Array<{centre:Array<Float>, chords:Array<Array<Array<Float>>>, face:String, member:String, normal:Array<Float>, target:Bool}>, frame:String, measurementError:Float, nominal:AssemblyFrame, rotation:Array<Float>, translation:Array<Float>}, ProbeMotionPlanner, () -> Array<Float>, Null<String>, Null<String>, Transform3) -> ContactRegistrationSequence}>",
        "static": true,
        "final": true,
        "doc": "The cell services the application supplies to its missions."
@@ -12762,12 +12762,12 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "():Dynamic"
+       "signature": "():JsonValue"
       },
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<RobotMotionTrack>",
+       "signature": "(raw:Null<Any>):Array<RobotMotionTrack>",
        "static": true
       }
      ]

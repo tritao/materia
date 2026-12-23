@@ -86,25 +86,20 @@ class LinearMountCompliance implements ComponentFacet {
       schema: schema,
       host: requireString(value, "host", "Invalid mount compliance host"),
       element: requireString(value, "element", "Invalid mount compliance element"),
-      frame: {
-        x: requireNumber(frame, "x", "Missing mount frame coordinate: x"),
-        y: requireNumber(frame, "y", "Missing mount frame coordinate: y"),
-        z: requireNumber(frame, "z", "Missing mount frame coordinate: z"),
-        qx: requireNumber(frame, "qx", "Missing mount frame coordinate: qx"),
-        qy: requireNumber(frame, "qy", "Missing mount frame coordinate: qy"),
-        qz: requireNumber(frame, "qz", "Missing mount frame coordinate: qz"),
-        qw: requireNumber(frame, "qw", "Missing mount frame coordinate: qw")
-      },
+      frame: new AssemblyFrame(requireNumber(frame, "x", "Missing mount frame coordinate: x"), requireNumber(frame, "y",
+        "Missing mount frame coordinate: y"), requireNumber(frame, "z", "Missing mount frame coordinate: z"),
+        requireNumber(frame, "qx", "Missing mount frame coordinate: qx"), requireNumber(frame, "qy",
+        "Missing mount frame coordinate: qy"), requireNumber(frame, "qz", "Missing mount frame coordinate: qz"),
+        requireNumber(frame, "qw", "Missing mount frame coordinate: qw")),
       terms: terms
     };
   }
   static function copy(value:MountComplianceRecord):MountComplianceRecord {
     if (value == null || value.frame == null || value.terms == null) throw "Incomplete mount compliance record";
-    var frame = value.frame;
     return {schema: value.schema,
       host: value.host,
       element: value.element,
-      frame: {x: frame.x, y: frame.y, z: frame.z, qx: frame.qx, qy: frame.qy, qz: frame.qz, qw: frame.qw},
+      frame: value.frame,
       terms: [for (term in value.terms) {
         if (term == null || term.members == null) throw "Incomplete mount compliance term";
         {

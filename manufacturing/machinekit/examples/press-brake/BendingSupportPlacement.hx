@@ -7,6 +7,7 @@ import machinekit.pressbrake.planning.BendTimeModel;
 import machinekit.pressbrake.planning.PressCollisionGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import spatialkit.Quat;
 import spatialkit.Transform3;
@@ -138,15 +139,9 @@ class BendingSupportPlacement {
       }
       var top = cell.solvedPoses().get(candidate.support.occurrence);
       if (top == null) throw "Support placement lost its solved support pose";
-      var record:materia.assembly.AssemblyRecord.AssemblyFrame = {
-        x: candidate.origin.x,
-        y: candidate.origin.y,
-        z: candidate.origin.z,
-        qx: candidate.rotation.x,
-        qy: candidate.rotation.y,
-        qz: candidate.rotation.z,
-        qw: candidate.rotation.w
-      };
+      var record:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(candidate.origin.x,
+        candidate.origin.y, candidate.origin.z, candidate.rotation.x, candidate.rotation.y, candidate.rotation.z,
+        candidate.rotation.w);
       if (authorSeat) cell.addMemberConnector(candidate.support.occurrence, name,
         AssemblyFrames.compose(AssemblyFrames.inverse(top), record));
       return {

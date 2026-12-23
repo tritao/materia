@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingInterfaceContext;
@@ -14,15 +15,8 @@ class ReplicationRelationshipTests {
     assertions++;
     if (!ok) throw message;
   }
-  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return {
-    x: frame.x,
-    y: frame.y,
-    z: z,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
+    frame.qx, frame.qy, frame.qz, frame.qw);
   static function withRequirement(r:InterfaceRequirement, ?geometry:PrecisionGeometry, ?route:InterfaceRoute,
       ?allowanceMm:Float, ?permittedFinishes:Array<InterfaceFinish>):InterfaceRequirement return {
         id: r.id,
@@ -203,7 +197,7 @@ class ReplicationRelationshipTests {
     r = withRelationship(r, Parallel, [ComponentInterface("casting", "a"), MachineAxis("C")]);
     context = withContext(context, [
       Precision("casting", a, F.identity()),
-      Axis("C", F.turnY(Math.PI / 2), {x: 0, y: 0, z: 1})
+      Axis("C", F.turnY(Math.PI / 2), new AssemblyVector(0, 0, 1))
     ]);
     j = withJig(j, null, [
       j.masters[0],
@@ -217,7 +211,7 @@ class ReplicationRelationshipTests {
     a = withRequirement(a, Plane(F.identity()), InterfaceRoute.Replicated, 1, [InterfaceFinish.JigMaster]);
     context = withContext(context, [
       Precision("casting", a, F.identity()),
-      Axis("C", F.identity(), {x: 0, y: 0, z: 1})
+      Axis("C", F.identity(), new AssemblyVector(0, 0, 1))
     ]);
     r = withRelationship(r, Perpendicular);
     check(evaluate().status == ToolingCheckStatus.Pass,

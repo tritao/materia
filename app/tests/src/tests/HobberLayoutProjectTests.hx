@@ -2,6 +2,7 @@ package tests;
 
 import app.EditorScene.EditorSceneObject;
 import app.MateriaProjectRunner;
+import app.Present;
 import app.ProjectDocumentSession;
 import cadkit.parametric.InstanceElement;
 
@@ -34,7 +35,7 @@ class HobberLayoutProjectTests {
     var found = session.scene.object("project:" + id);
     if (found == null) throw 'the scene has no "$id"';
     var object:EditorSceneObject = cast found;
-    return object.meshSnapshot;
+    return Present.of(object.meshSnapshot);
   }
 
   public static function main():Int {

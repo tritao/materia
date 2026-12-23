@@ -272,7 +272,7 @@ int main(void) {
     assert(pick.subelement == 1);
     assert(pick.depth == 1.0f);
     nkscene_render_ray rays[1] = {ray};
-    nkscene_render_pick_result picks[1] = {{0}};
+    nkscene_render_pick_result picks[1] = {0};
     assert(nkscene_render_spatial_index_pick_rays(spatial_index, rays, 1, picks) == NKS_OK);
     assert(picks[0].node.value == node.value);
     assert(picks[0].subelement == 1);

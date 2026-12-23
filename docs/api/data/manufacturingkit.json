@@ -556,7 +556,7 @@
       {
        "name": "fields",
        "kind": "method",
-       "signature": "(raw:Dynamic, names:Array<String>):Void",
+       "signature": "(raw:Null<Any>, names:Array<String>):Void",
        "static": true
       },
       {
@@ -1328,7 +1328,7 @@
       {
        "name": "parseJson",
        "kind": "method",
-       "signature": "(text:String):Dynamic",
+       "signature": "(text:String):Null<Any>",
        "static": true,
        "doc": "Parse JSON text into plain Haxe values using `std.json.Json`."
       },
@@ -1468,50 +1468,50 @@
       {
        "name": "fromJson",
        "kind": "method",
-       "signature": "(value:JsonValue):Dynamic",
+       "signature": "(value:JsonValue):Null<Any>",
        "static": true,
        "doc": "Project a `JsonValue` tree into plain Haxe values for record validators."
       },
       {
        "name": "asObject",
        "kind": "method",
-       "signature": "(raw:Dynamic):Null<JsonObject>",
+       "signature": "(raw:Null<Any>):Null<JsonObject>",
        "static": true
       },
       {
        "name": "asList",
        "kind": "method",
-       "signature": "(raw:Dynamic):Null<Array<Dynamic>>",
+       "signature": "(raw:Null<Any>):Null<Array<Any>>",
        "static": true
       },
       {
        "name": "has",
        "kind": "method",
-       "signature": "(raw:Dynamic, name:String):Bool",
+       "signature": "(raw:Null<Any>, name:String):Bool",
        "static": true
       },
       {
        "name": "field",
        "kind": "method",
-       "signature": "(raw:Dynamic, name:String):Null<JsonValue>",
+       "signature": "(raw:Null<Any>, name:String):Null<JsonValue>",
        "static": true
       },
       {
        "name": "rawField",
        "kind": "method",
-       "signature": "(raw:Dynamic, name:String):Null<JsonValue>",
+       "signature": "(raw:Null<Any>, name:String):Null<JsonValue>",
        "static": true
       },
       {
        "name": "withField",
        "kind": "method",
-       "signature": "(raw:Dynamic, name:String, value:Dynamic):JsonValue",
+       "signature": "(raw:Null<Any>, name:String, value:Null<Any>):JsonValue",
        "static": true
       },
       {
        "name": "withoutField",
        "kind": "method",
-       "signature": "(raw:Dynamic, name:String):JsonValue",
+       "signature": "(raw:Null<Any>, name:String):JsonValue",
        "static": true
       },
       {
@@ -1524,37 +1524,37 @@
       {
        "name": "number",
        "kind": "method",
-       "signature": "(raw:Dynamic, name:String):Float",
+       "signature": "(raw:Null<Any>, name:String):Float",
        "static": true
       },
       {
        "name": "optionalNumber",
        "kind": "method",
-       "signature": "(raw:Dynamic, name:String):Null<Float>",
+       "signature": "(raw:Null<Any>, name:String):Null<Float>",
        "static": true
       },
       {
        "name": "optionalBool",
        "kind": "method",
-       "signature": "(raw:Dynamic, name:String):Null<Bool>",
+       "signature": "(raw:Null<Any>, name:String):Null<Bool>",
        "static": true
       },
       {
        "name": "string",
        "kind": "method",
-       "signature": "(raw:Dynamic, name:String):String",
+       "signature": "(raw:Null<Any>, name:String):String",
        "static": true
       },
       {
        "name": "array",
        "kind": "method",
-       "signature": "(raw:Dynamic, name:String):Array<Dynamic>",
+       "signature": "(raw:Null<Any>, name:String):Array<Any>",
        "static": true
       },
       {
        "name": "frame",
        "kind": "method",
-       "signature": "(raw:Dynamic):AssemblyFrame",
+       "signature": "(raw:Null<Any>):AssemblyFrame",
        "static": true
       }
      ]
@@ -3374,7 +3374,7 @@
       {
        "name": "liftingPositions",
        "kind": "method",
-       "signature": "(body:Box3, center:AssemblyVector, count:Int):Array<AssemblyVector>",
+       "signature": "(body:Box3, center:{x:Float, y:Float, z:Float}, count:Int):Array<AssemblyVector>",
        "static": true,
        "doc": "The same CoM-based source locations used by the castability proposals.\nThey propose attachment positions, not rigging or compound capacity."
       },
@@ -4524,9 +4524,8 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<InsertMountHoleRequirement>",
-       "static": true,
-       "doc": "Polymorphic boundary retained for Wave 34C `LinearMountSteel.hx` (`DocumentCodec.parseJson`)."
+       "signature": "(raw:JsonValue):Array<InsertMountHoleRequirement>",
+       "static": true
       },
       {
        "name": "references",
@@ -7959,21 +7958,21 @@
       {
        "name": "canonical",
        "kind": "method",
-       "signature": "(value:Dynamic):String",
+       "signature": "(value:Null<Any>):String",
        "static": true,
        "doc": "`value` as tooling text: each tooling type as its record, object keys sorted and every field spelled, null included,\nso field construction order is irrelevant (`CanonicalJson.write`). The tooling files are written in it."
       },
       {
        "name": "digest",
        "kind": "method",
-       "signature": "(value:Dynamic):String",
+       "signature": "(value:Null<Any>):String",
        "static": true,
        "doc": "The identity of `value`: the canonical digest of its record (`CanonicalJson.digest`), which a null field and an\nabsent one share. Every tooling id and fingerprint taken from a value's content is this."
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(value:Dynamic):Dynamic",
+       "signature": "(value:Null<Any>):Null<Any>",
        "static": true,
        "doc": "`value` as plain JSON data: each tooling type as its record, arrays and objects through their items."
       }
@@ -17180,9 +17179,8 @@
       {
        "name": "fromRecord",
        "kind": "method",
-       "signature": "(raw:Dynamic):CastingProcessSpec",
-       "static": true,
-       "doc": "Polymorphic boundary retained for Wave 34C `CastingShopExport.hx` (`DocumentCodec.parseJson`)."
+       "signature": "(raw:JsonValue):CastingProcessSpec",
+       "static": true
       }
      ]
     },

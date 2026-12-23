@@ -3,6 +3,7 @@ package processkit.session;
 import NativeKitSim;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import nativekit.sim.SimObject;
 import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.SimulatedTools.GripObject;
@@ -234,15 +235,7 @@ class SimulationAssemblyParts {
     var found = [for (connector in component.connectors) if (connector.name == name) connector.frame];
     if (found.length != 1) throw 'No unique named CAD connector "$id/$name"';
     var frame = found[0], scale = physical.metresPerUnit;
-    return {
-      x: frame.x * scale,
-      y: frame.y * scale,
-      z: frame.z * scale,
-      qx: frame.qx,
-      qy: frame.qy,
-      qz: frame.qz,
-      qw: frame.qw
-    };
+    return new AssemblyFrame(frame.x * scale, frame.y * scale, frame.z * scale, frame.qx, frame.qy, frame.qz, frame.qw);
   }
 
   public function get(id:String):SimulationAssemblyPart {

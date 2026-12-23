@@ -40,7 +40,9 @@ trap cleanup EXIT
 python3 -m http.server "$http_port" --bind 127.0.0.1 --directory "$site_dir" >"$temp_dir/http.log" 2>&1 &
 http_pid=$!
 page_url="http://127.0.0.1:$http_port/index.html"
-"$browser" --headless=new --no-sandbox --disable-dev-shm-usage --enable-unsafe-swiftshader --use-angle=swiftshader \
+# A new profile installs Chrome's preset extensions seconds after it starts, which cancels the requests the page has in
+# flight: without --disable-extensions the editor now and then fails to load its fonts.
+"$browser" --headless=new --disable-extensions --no-sandbox --disable-dev-shm-usage --enable-unsafe-swiftshader --use-angle=swiftshader \
 	--window-size=1400,900 --no-first-run --user-data-dir="$temp_dir/profile" \
 	--remote-debugging-port="$debug_port" --remote-allow-origins='*' "$page_url" >"$temp_dir/browser.log" 2>&1 &
 browser_pid=$!

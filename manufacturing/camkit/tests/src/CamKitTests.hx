@@ -91,6 +91,10 @@ class CamKitTests {
       },
       {name: "SheetOperationsChecks", run: SheetOperationsChecks.main},
       {
+        name: "SheetBlankChecks",
+        run: () -> println('Sheet blank checks passed (${SheetBlankChecks.run()} assertions)')
+      },
+      {
         name: "SheetLegacyChecks",
         run: () -> println('Legacy panel CAM checks passed (${CamToolingPanelTests.run()} assertions)')
       }

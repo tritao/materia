@@ -221,7 +221,7 @@ class ReferenceRobot {
             parentConnector: "origin",
             child: id,
             childConnector: "origin",
-            axis: {x: 0, y: 0, z: 1},
+            axis: new AssemblyVector(0, 0, 1),
             limits: {lower: null, upper: null, velocity: null, effort: null},
             defaultValue: 0
           });
@@ -276,7 +276,7 @@ class ReferenceRobot {
       parentConnector: joint.id,
       child: joint.child,
       childConnector: "origin",
-      axis: {x: joint.axis[0], y: joint.axis[1], z: joint.axis[2]},
+      axis: new AssemblyVector(joint.axis[0], joint.axis[1], joint.axis[2]),
       limits: {
         lower: joint.limits.lower,
         upper: joint.limits.upper,

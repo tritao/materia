@@ -4,6 +4,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /** Hand-loaded single-size presenter, with a sliding escapement and a physical presence volume. */
@@ -23,7 +24,7 @@ class ScrewPresenter extends MachineAssembly {
         "gate",
         "escapement",
         "mount",
-        {x: 1, y: 0, z: 0},
+        new AssemblyVector(1, 0, 0),
         0,
         {lower: 0, upper: 15, velocity: 50, effort: 10});
       exposePort("escapement", "escapement", "control");

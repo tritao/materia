@@ -24,6 +24,7 @@ import machinekit.pressbrake.planning.PressCollisionGeometry;
 import machinekit.pressbrake.planning.PressCollisionOwner;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.Vec2;
 
 /** Independent press-frame material probes verify row placement, relief and evaluated sheet ownership. */
@@ -323,7 +324,7 @@ private class RotatedPressGeometrySource implements machinekit.pressbrake.planni
   public function new(source:PressBrake) {
     this.source = source;
     assembly = new machinekit.assembly.MachineAssembly();
-    assembly.include("turned", source, {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 1, qw: 0});
+    assembly.include("turned", source, new AssemblyFrame(0, 0, 0, 0, 0, 1, 0));
   }
 
   public function pressAssembly():machinekit.assembly.MachineAssembly return assembly;

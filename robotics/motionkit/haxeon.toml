@@ -10,7 +10,7 @@ spatialkit = { workspace = true }
 trajectorykit = { workspace = true }
 
 [native]
-cmake = { target = "motionkit_core", inputs = ["native/CMakeLists.txt", "native/include/motionkit.h", "native/src", "../kinematicskit/native/vendor/proxsuite/include", "../kinematicskit/native/src/proxsuite_config", "native/vendor/eaik/CPP/src", "native/vendor/eaik/CPP/external/ik-geo/cpp/subproblems"], library = "motionkit_core", source = "native" }
+cmake = { target = "motionkit_core", inputs = ["native/CMakeLists.txt", "native/include/motionkit.h", "native/src", "../../core/kinematicskit/native/vendor/proxsuite/include", "../../core/kinematicskit/native/src/proxsuite_config", "native/vendor/eaik/CPP/src", "native/vendor/eaik/CPP/external/ik-geo/cpp/subproblems"], library = "motionkit_core", source = "native" }
 
 [ffi]
 interfaces = ["native/bindings/motionkit.hxi"]

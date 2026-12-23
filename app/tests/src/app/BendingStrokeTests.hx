@@ -91,7 +91,7 @@ class BendingStrokeTests {
       var actual = source.flat().set(bend.id, angle);
       var pose = PressSheetPose.manufactured(source, actual, bend.id, tooling, station, orientation);
       stroke.update(feedback(gap + pose.depth, false), true, true);
-      var stepped = session.step();
+      session.step();
       if (!stroke.heldByPress() || session.objectCarrier(stock.root).rawValue != carrierBody.out_body.rawValue)
         throw "A registered contact stroke must retain motion ownership on its press carrier";
       near(stock.measuredAngle(bend.id), angle, Math.PI / 1800,
@@ -105,18 +105,19 @@ class BendingStrokeTests {
     if (worst > 0.00005) throw 'Physical stroke and its follow target disagree by $worst m';
     var loaded = stock.measuredAngle(bend.id);
     stroke.update(feedback(gap + initial.depth, false), false, true);
-    var held = session.step();
+    session.step();
     near(stock.measuredAngle(bend.id), loaded, Math.PI / 1800,
       "Opening holds the loaded shape until measured decompression");
     stroke.update(feedback(gap + initial.depth, true), false, true);
     var released = stroke.releasedAngle;
     if (released == null || !stroke.released() || stroke.heldByPress())
       throw "Measured decompression must release exactly one stroke";
-    var releasedPose = stroke.releasedGripPose(), afterRelease = session.step();
+    var releasedPose = stroke.releasedGripPose();
+    session.step();
     var loadedState = source.flat();
-    var retainedLoad = loadedState.set(bend.id, loaded);
+    loadedState.set(bend.id, loaded);
     var unloadedState = source.flat();
-    var retainedRelease = unloadedState.set(bend.id, released);
+    unloadedState.set(bend.id, released);
     var loadedPose = PressSheetPose.manufactured(source, loadedState, bend.id, tooling, station, orientation);
     var unloadedPose = loadedPose.withStateAtRoot(source, unloadedState);
     var predictedRelease = PressBendFollowTarget.atPose(source, unloadedPose, grip, Transform3.identity(), gripFromTcp);

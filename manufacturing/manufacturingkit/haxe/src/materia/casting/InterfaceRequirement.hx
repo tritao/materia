@@ -186,10 +186,10 @@ class InterfaceRequirements {
   public static function geometryRecord(g:PrecisionGeometry):std.json.JsonValue return switch g {
     case Plane(frame):
       materia.assembly.AssemblyCodec.validateFrame(frame);
-      materia.project.CanonicalJson.toJsonValue({kind: "plane", frame: frame});
+      materia.project.CanonicalJson.toJsonValue({kind: "plane", frame: materia.assembly.AssemblyFrames.record(frame)});
     case Line(frame):
       materia.assembly.AssemblyCodec.validateFrame(frame);
-      materia.project.CanonicalJson.toJsonValue({kind: "line", frame: frame});
+      materia.project.CanonicalJson.toJsonValue({kind: "line", frame: materia.assembly.AssemblyFrames.record(frame)});
   };
 
 

@@ -2,6 +2,7 @@ package machinekit.screwdriving;
 
 import machinekit.assembly.MachineAssembly;
 import machinekit.motion.LinearScale;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /** Assumed 20 Nm, 600 rpm tool on a 20 mm compliant feed. Rates are design inputs, not catalog claims. */
@@ -44,7 +45,7 @@ class ScrewdriverSpindle extends MachineAssembly {
       "end",
       "slide",
       "mount",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: -strokeMm, upper: 0, velocity: 100, effort: springRate * strokeMm, overtravel: 1.1});
     // The extended stop is steel. A critically damped stop overshoots by about v * tau / e; a light slide released
@@ -56,7 +57,7 @@ class ScrewdriverSpindle extends MachineAssembly {
       "end",
       "carrier",
       "mount",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: null, upper: null, velocity: maxSpeed, effort: maxTorque});
     addMate("bit-mount", "fixed", "carrier", "bit", "bit", "mount");

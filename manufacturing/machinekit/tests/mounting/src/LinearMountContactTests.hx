@@ -182,7 +182,7 @@ class LinearMountContactTests {
           connector: element.connectors[i].name,
           size: "M6",
           lengthMm: screw.length,
-          counterboreBearing: seat,
+          counterboreBearing: F.record(seat),
           washerThicknessMm: washer.thickness
         });
         contacts.push({connector: element.connectors[i].name, toRackMm: toRack, toSteelMm: toSteel});

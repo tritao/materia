@@ -10,7 +10,6 @@ haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
 haxeon-schema = { workspace = true }
 kinematicskit = { workspace = true }
-manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 spatialkit = { workspace = true }
 

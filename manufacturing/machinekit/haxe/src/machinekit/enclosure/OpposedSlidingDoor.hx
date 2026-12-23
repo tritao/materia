@@ -4,6 +4,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
 import machinekit.standard.DeepGrooveBearing;
 import machinekit.structural.BlockBracket;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -90,7 +91,7 @@ class OpposedSlidingDoor extends MachineAssembly {
         joint,
         id,
         "mount",
-        {x: 1, y: 0, z: 0},
+        new AssemblyVector(1, 0, 0),
         0,
         {
           lower: left ? -stroke : 0,

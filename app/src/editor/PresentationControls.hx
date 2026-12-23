@@ -1,16 +1,16 @@
 package app.editor;
 
 import app.EditorPerspectiveViewport;
-import haxeon.ui.core.View;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Select;
-import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.controls.Select.SelectOption;
-import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 
 /** Shared controls for the main viewport, dock and picture-in-picture. */

@@ -32,7 +32,7 @@ class PendantPresentation {
       if (offset == null) continue;
       result.explode.push({
         select: {occurrence: id, subtree: false},
-        direction: {x: 0, y: 0, z: offset.up ? 1 : -1},
+        direction: new AssemblyVector(0, 0, offset.up ? 1 : -1),
         distance: offset.distance,
         stage: offset.stage,
         source: Generated("pendant")

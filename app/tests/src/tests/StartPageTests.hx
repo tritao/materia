@@ -1,6 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.editor.ExampleBrowser;
 import app.editor.ExampleCatalog;
 import haxeon.ui.FontCollection;
@@ -174,7 +175,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       loadingTitle = status.title;
       check(UiQuery.find(loadingRoot, status.title) != null && cancel != null && cancel.resolved != null,
         "global progress and cancel exist without Start at width " + width);
-      var bounds = cancel.globalBounds();
+      var bounds = Present.of(cancel).globalBounds();
       check(bounds.width > 0 && bounds.x >= 0 && bounds.x + bounds.width <= width, "Cancel remains on screen");
     }
     pending.control.phase("Preparing geometry and physics");

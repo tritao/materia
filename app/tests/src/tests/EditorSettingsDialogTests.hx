@@ -2,6 +2,7 @@ package tests;
 
 import app.AppSettings;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -198,23 +199,23 @@ import haxeon.ui.theme.Theme;
     check(editor.commands.execute("scene.toggle-grid") && !editor.gridVisible
       && !store.getBool(AppSettings.GRID_VISIBLE),
       "Toggle grid saves the choice");
-    check(editor.commands.get("scene.toggle-grid").isChecked() == false, "and the menu shows it");
+    check(Present.of(editor.commands.get("scene.toggle-grid")).isChecked() == false, "and the menu shows it");
     check(editor.simulationOverlaysVisible && editor.commands.execute("scene.toggle-simulation-overlays")
       && !editor.simulationOverlaysVisible && !store.getBool(AppSettings.SIMULATION_OVERLAYS)
-      && editor.commands.get("scene.toggle-simulation-overlays").isChecked() == false,
+      && Present.of(editor.commands.get("scene.toggle-simulation-overlays")).isChecked() == false,
       "Toggle simulation overlays saves the choice and the menu shows it");
     editor.commands.execute("scene.toggle-simulation-overlays");
     editor.commands.execute("scene.toggle-grid-snap");
     editor.commands.execute("scene.grid-spacing-0.5");
     check(editor.gridSnapEnabled && editor.gridSpacing == 0.5 && store.getFloat(AppSettings.GRID_SPACING) == 0.5,
       "snapping and spacing commands save their choices");
-    check(editor.commands.get("scene.grid-spacing-0.5").isChecked(), "the spacing menu item is checked");
+    check(Present.of(editor.commands.get("scene.grid-spacing-0.5")).isChecked(), "the spacing menu item is checked");
 
     store.set(AppSettings.GRID_SPACING, PropertyValue.Float(0.25));
-    check(editor.gridSpacing == 0.25 && !editor.commands.get("scene.grid-spacing-0.5").isChecked(),
+    check(editor.gridSpacing == 0.25 && !Present.of(editor.commands.get("scene.grid-spacing-0.5")).isChecked(),
       "a spacing typed in the dialog reaches the editor");
     store.set(AppSettings.LIGHTING, PropertyValue.Enum("contrast"));
-    check(editor.lightingPreset == 2 && editor.commands.get("scene.lighting-contrast").isChecked(),
+    check(editor.lightingPreset == 2 && Present.of(editor.commands.get("scene.lighting-contrast")).isChecked(),
       "lighting chosen in the dialog reaches the editor and its menu");
 
     check(editor.commands.execute("editor.toggle-dark-theme")

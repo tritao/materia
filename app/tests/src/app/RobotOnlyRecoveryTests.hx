@@ -13,8 +13,11 @@ class RobotOnlyRecoveryTests {
       var generated = MateriaProjectRunner.loadProject(manifest);
       // Keep this control regression independent of the demonstration arm's motion route.
       // An unconnected external start remains unknown and cannot complete this wait.
-      generated.missions[0].loop = false;
-      generated.missions[0].steps = [{kind: "waitFor", waitFor: {name: "operator-start", value: true, timeout: 30}}];
+      Present.of(generated.missions)[0].loop = false;
+      Present.of(generated.missions)[0].steps = [{
+        kind: "waitFor",
+        waitFor: {name: "operator-start", value: true, timeout: 30}
+      }];
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
       try {

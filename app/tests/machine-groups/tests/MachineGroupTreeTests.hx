@@ -27,7 +27,7 @@ class MachineGroupTreeTests {
       members:Array<String>, label:String):Void {
     var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
     try {
-      var savedTree = new EditorSceneTree(saved, definition);
+      new EditorSceneTree(saved, definition);
       for (item in saved.items()) expect(saved.isVisible(item.id) == (members.indexOf(item.id) >= 0),
         label + " persists " + item.id);
     } catch (error:Exception) {

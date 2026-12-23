@@ -61,7 +61,7 @@ class SceneWireCuttingTests {
           child: bodies[i + 1],
           parentConnector: "seat",
           childConnector: "seat",
-          axis: {x: i % 2 == 0 ? 1.0 : 0.0, y: 0.0, z: i % 2 == 1 ? 1.0 : 0.0},
+          axis: new AssemblyVector(i % 2 == 0 ? 1.0 : 0.0, 0.0, i % 2 == 1 ? 1.0 : 0.0),
           limits: {lower: 0.0, upper: 2.0, velocity: null, effort: null},
           defaultValue: 0.0
         }

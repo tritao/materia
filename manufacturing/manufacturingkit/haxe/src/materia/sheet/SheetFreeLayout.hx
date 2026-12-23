@@ -40,8 +40,8 @@ class SheetFreeLayout {
   static function xml(text:String):String return text.replace("&", "&amp;").replace("<", "&lt;").replace(">",
     "&gt;").replace('"', "&quot;");
   public static function csv(plan:SheetCutPlan):String {
-    function quote(value:Dynamic):String return '"' + '$value'.replace('"', '""') + '"';
-    function row(values:Array<Dynamic>):String return [for (v in values) quote(v)].join(",");
+    function quote(value:Any):String return '"' + '$value'.replace('"', '""') + '"';
+    function row(values:Array<Any>):String return [for (v in values) quote(v)].join(",");
     function loopsJson(loops:materia.sheet.SheetPolygon.SheetShape):String return std.json.Json.print(std.json.JsonValue
       .List([for (loop in loops)
       std.json.JsonValue.List([for (point in loop) std.json.JsonValue.Object(std.json.JsonObject

@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.tooling.casting.CastingMoldPlanner as P;
 
 import materia.assembly.AssemblyFrames as F;
@@ -120,7 +121,7 @@ class RegionMoldPlannerTests {
       var fp = feature.geometry.pose;
       feature = withFeature(feature, null,
         materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(41, 40, 40)),
-        {x: 100.5, y: fp.y, z: fp.z, qx: fp.qx, qy: fp.qy, qz: fp.qz, qw: fp.qw},
+        new AssemblyFrame(100.5, fp.y, fp.z, fp.qx, fp.qy, fp.qz, fp.qw),
         {degrees: 2, axis: feature.draft.axis},
         2);
       nextInput = withInput(document.input, null, [feature]);

@@ -68,7 +68,7 @@ class MarlinFoamInterpreter {
     return ops.copy();
   }
 
-  function fail(block:CncBlock, message:String):Dynamic throw new CncDiagnostic(Error,
+  @:noReturn function fail(block:CncBlock, message:String):Void throw new CncDiagnostic(Error,
     "CNC_MARLIN_FOAM",
     block.span,
     message);

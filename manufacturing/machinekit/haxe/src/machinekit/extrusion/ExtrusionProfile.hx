@@ -71,7 +71,7 @@ class ExtrusionProfile implements StructuralProfile {
     var offset = (slot + 0.5) * series.grid - count * series.grid / 2;
     var p = sectionPoint(face, offset, 0);
     var angle = (face - 1) * Math.PI / 2;
-    return {x: p.x, y: p.y, z: distance, qx: 0, qy: 0, qz: Math.sin(angle / 2), qw: Math.cos(angle / 2)};
+    return new AssemblyFrame(p.x, p.y, distance, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2));
   }
 
   /** Map across-slot coordinate and inward depth onto a face. */

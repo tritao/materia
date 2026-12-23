@@ -1,6 +1,7 @@
 import machinekit.structural.*;
 import machinekit.transmission.*;
 import machinekit.component.*;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 class RealRackMountTests {
   static var assertions = 0;
   static function check(v:Bool, s:String):Void {
@@ -111,15 +112,8 @@ class RealRackMountTests {
     copy.truncate(0);
     check(built.mount.contacts.length == originalCount, "contact graph is immutable through its public view");
     var changedDatum = built.mount.datum, originalZ = changedDatum.z;
-    changedDatum = {
-      x: changedDatum.x,
-      y: changedDatum.y,
-      z: changedDatum.z + 100,
-      qx: changedDatum.qx,
-      qy: changedDatum.qy,
-      qz: changedDatum.qz,
-      qw: changedDatum.qw
-    };
+    changedDatum = new AssemblyFrame(changedDatum.x, changedDatum.y, changedDatum.z + 100, changedDatum.qx,
+      changedDatum.qy, changedDatum.qz, changedDatum.qw);
     check(changedDatum.z == originalZ + 100 && built.mount.datum.z == originalZ,
       "mount datum is immutable through its public view");
     for (id in built.members) if (id.endsWith("Receiver")) {
@@ -168,15 +162,8 @@ class RealRackMountTests {
     }, "a free drill bottom does not excuse missing full-thread tip clearance");
     b.replaceComponent(webId, originalWeb);
     var baseWrong = materia.assembly.AssemblyFrames.compose(b.zeroPose("host"), built.mount.datum);
-    var wrong = {
-      x: baseWrong.x,
-      y: baseWrong.y,
-      z: baseWrong.z + 1,
-      qx: baseWrong.qx,
-      qy: baseWrong.qy,
-      qz: baseWrong.qz,
-      qw: baseWrong.qw
-    };
+    var wrong = new AssemblyFrame(baseWrong.x, baseWrong.y, baseWrong.z + 1, baseWrong.qx, baseWrong.qy, baseWrong.qz,
+      baseWrong.qw);
     reject(() -> {
       machinekit.assembly.RackMesh.layout({id: "y", lower: 0.0, upper: 100.0, initial: 0.0},
         [0.0, 1, 0],
@@ -197,7 +184,7 @@ class RealRackMountTests {
     var masses:Array<Dynamic> = [], total = 0.0;
     for (id in built.members) {
       var part = b.component(id), mass = part.massProperties(), f = b.zeroPose(id);
-      masses.push({id: id, massKg: mass.mass, pose: f});
+      masses.push({id: id, massKg: mass.mass, pose: materia.assembly.AssemblyFrames.record(f)});
       total += mass.mass;
     }
     println("Local mount added mass kg=" + total);

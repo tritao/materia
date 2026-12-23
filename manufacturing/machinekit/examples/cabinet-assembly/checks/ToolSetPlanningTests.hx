@@ -3,6 +3,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.robotics.CobotArm;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.Quat;
 
 /** Declared changer mounts and fitted tool frames, without BRep or dynamics. */
@@ -55,15 +56,8 @@ class ToolSetPlanningTests {
           "Changer reach checks must include the added stack length");
       } else {
         var targetBase = AssemblyFrames.compose(origin, placed.worldConnector("controller", "grasp"));
-        var target:materia.assembly.AssemblyRecord.AssemblyFrame = {
-          x: targetBase.x,
-          y: targetBase.y,
-          z: targetBase.z,
-          qx: 1,
-          qy: 0,
-          qz: 0,
-          qw: 0
-        };
+        var target:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(targetBase.x, targetBase.y,
+          targetBase.z, 1, 0, 0, 0);
         targets.push(target);
       }
       for (target in targets) {

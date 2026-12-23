@@ -97,7 +97,7 @@ sit on the other side of a published interface, never a private hook. See
 | Modelling | GearKit | Gear geometry, tooth profiles, inspection | `manufacturing/gearkit/` |
 | Modelling | BimKit | Buildings as typed CadKit documents, IFC export | [`aec/bimkit/`](../../../aec/bimkit/README.md) |
 | Modelling | AnimKit, HumanKit | Skinned characters; human workers with landmarks and held props | [`sim/animkit/`](../../../sim/animkit/README.md), [`sim/humankit/`](../../../sim/humankit/README.md) |
-| Motion | KinematicsKit | One kinematics core: forest, forward kinematics, Jacobians, solvers | [`robotics/kinematicskit/`](../../../robotics/kinematicskit/README.md) |
+| Motion | KinematicsKit | One kinematics core: forest, forward kinematics, Jacobians, solvers | [`core/kinematicskit/`](../../../core/kinematicskit/README.md) |
 | Motion | MotionKit | Paths, planners (Ruckig, TOPP-RA), machine-axis views | [`robotics/motionkit/`](../../../robotics/motionkit/README.md) |
 | Motion | TrajectoryKit | Joint polynomials and immutable execution plans | [`robotics/trajectorykit/`](../../../robotics/trajectorykit/README.md) |
 | Process | ProcessKit | Work surfaces, process paths, welding, finishing, screwdriving skills | [`robotics/processkit/`](../../../robotics/processkit/README.md) |

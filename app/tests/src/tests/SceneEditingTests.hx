@@ -1,57 +1,59 @@
 package tests;
 
 import NativeKitScene;
+import app.Present;
 
 import haxeon.ui.widgets.text.Text;
 
 
+import app.ApplicationSimulation;
+import app.EditorPerspectiveViewport;
 import app.EditorScene;
 import app.EditorSceneTree;
-import haxeon.ui.properties.PropertyBinding;
-import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
-import nativekit.scene.GeometryData;
-import haxeon.ui.LayoutFrame;
-import haxeon.platform.event.EventPump;
+import app.Main.ReferenceEditorApp;
+import app.PerspectiveCamera;
+import app.PerspectiveSceneDrag;
 import app.ProjectDocumentSession;
 import app.SceneCodec;
 import app.SensorConfiguration;
-import app.ApplicationSimulation;
-import app.PerspectiveCamera;
-import app.EditorPerspectiveViewport;
-import app.PerspectiveSceneDrag;
-import app.Main.ReferenceEditorApp;
+import haxeon.platform.event.EventPump;
+import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
-import haxeon.ui.core.UiKey;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
+import haxeon.ui.properties.PropertyBinding;
+import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
+import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import tests.UiQuery.PaintMark;
-import robotkit.world.RobotWorld;
-import robotkit.recording.McapRobotRecording;
-import robotkit.recording.McapRecordingReader;
-import robotkit.recording.ReplayRobot;
-import robotkit.recording.RobotRecording;
-import robotkit.core.RobotCommand;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.Appearance.Appearances;
+import materia.project.MaterialLibrary;
+import materia.project.SceneArtifact;
+import nativekit.scene.GeometryData;
+import nativekit.scene.SceneView;
+import nativekit.scene.Transform;
 import robotkit.core.JointTarget;
+import robotkit.core.RobotCommand;
+import robotkit.model.CollisionApproximation;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointLimits;
 import robotkit.model.JointType;
 import robotkit.model.Link;
-import robotkit.model.CollisionApproximation;
-import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.profile.RobotDriveConfiguration;
-import robotkit.profile.RobotMobileConfiguration;
 import robotkit.profile.RobotForkConfiguration;
+import robotkit.profile.RobotMobileConfiguration;
+import robotkit.recording.McapRecordingReader;
+import robotkit.recording.McapRobotRecording;
+import robotkit.recording.ReplayRobot;
+import robotkit.recording.RobotRecording;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.world.RobotWorld;
 import std.bytes.Bytes;
-import materia.project.SceneArtifact;
-import materia.project.Appearance.Appearances;
-import materia.project.MaterialLibrary;
+import tests.UiQuery.PaintMark;
 
 @:access(app.EditorScene) @:access(app.EditorPerspectiveViewport) @:access(app.ApplicationSimulation) @:access(app.Main
   .ReferenceEditorApp) @:access(haxeon.ui.core.RenderNode) class SceneEditingTests {
@@ -103,11 +105,11 @@ import materia.project.MaterialLibrary;
     }
     check(name != null && rate != null, "sensor properties are identified by id");
     var before = sensors.document.revision;
-    check((new PropertyBinding(name,
+    check((new PropertyBinding(Present.of(name),
       sensors.context()).apply(PropertyValue.Text("Renamed sensor"))).isApplied() && sensors.document.revision > before,
       "sensor rename is recorded in the shared document");
     before = sensors.document.revision;
-    check((new PropertyBinding(rate,
+    check((new PropertyBinding(Present.of(rate),
       sensors.context()).apply(PropertyValue.Float(12.0))).isApplied() && sensors.document.revision > before,
       "sensor acquisition change is recorded in the shared document");
     sensors.dispose();
@@ -367,8 +369,8 @@ import materia.project.MaterialLibrary;
       800,
       600);
     check(clipped != null, "perspective line clipping retains the visible segment");
-    check(Math.abs(clipped[0].x - 400.0) < 1.0 && Math.abs(clipped[0].y - 300.0) < 1.0
-      && Math.abs(clipped[1].x - 400.0) < 1.0 && Math.abs(clipped[1].y - 300.0) < 1.0,
+    check(Math.abs(Present.of(clipped)[0].x - 400.0) < 1.0 && Math.abs(Present.of(clipped)[0].y - 300.0) < 1.0
+      && Math.abs(Present.of(clipped)[1].x - 400.0) < 1.0 && Math.abs(Present.of(clipped)[1].y - 300.0) < 1.0,
       "clipped line stays within a pixel of the viewport center");
     check(camera.projectSegment(centerRay.originX - centerRay.directionX * 2.0,
       centerRay.originY - centerRay.directionY * 2.0,
@@ -416,9 +418,9 @@ import materia.project.MaterialLibrary;
     camera.frame(-1.5, 0.0, 0.0, 1.6, 1.2, 0.05, 4.0 / 3.0);
     var drag = PerspectiveSceneDrag.begin(scene, camera, "box", 400, 300, 800, 600, false, 0.2);
     check(drag != null, "perspective drag begins on its movement plane");
-    check(drag.update(camera, 500, 300, 800, 600), "perspective drag previews movement");
+    check(Present.of(drag).update(camera, 500, 300, 800, 600), "perspective drag previews movement");
     var movedX = scene.info("box").localTransform().element(12);
-    check(movedX != -1.5 && drag.commit(), "perspective release commits one move");
+    check(movedX != -1.5 && Present.of(drag).commit(), "perspective release commits one move");
     check(scene.document.history.undoCount == 1, "perspective drag creates one undo entry");
     scene.document.undo();
     near(scene.info("box").localTransform().element(12), -1.5, "undo restores the perspective drag origin");
@@ -427,7 +429,7 @@ import materia.project.MaterialLibrary;
     var cancel = PerspectiveSceneDrag.begin(scene, camera, "box", 400, 300, 800, 600, true, 0.2);
     check(cancel != null && cancel.update(camera, 450, 350, 800, 600),
       "snapped perspective drag previews movement");
-    check(cancel.cancel(), "perspective drag cancels");
+    check(Present.of(cancel).cancel(), "perspective drag cancels");
     near(scene.info("box").localTransform().element(12), movedX, "cancel restores the perspective drag origin");
     check(scene.document.history.undoCount == 1, "cancel adds no undo entry");
     scene.dispose();
@@ -483,13 +485,13 @@ import materia.project.MaterialLibrary;
   static function cadPlateMesh():Void {
     var scene = new EditorScene();
     check(scene.createMountingPlate(), "CAD mounting plate creation succeeds");
-    var plate:app.EditorScene.EditorSceneObject = scene.object(scene.selectedId);
+    var plate:app.EditorScene.EditorSceneObject = Present.of(scene.object(scene.selectedId));
     check(plate != null && plate.kind == "cad-plate", "CAD plate retains its stable document kind");
     near(plate.width, 0.08, "CadKit millimetres convert to scene metres");
     check(scene.pick(0.0, 0.0) == "scene", "mesh picking passes through the CAD hole");
     check(scene.pick(0.03, 0.0) == plate.id, "mesh picking selects CAD material around the hole");
     var restored = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-    var restoredPlate:app.EditorScene.EditorSceneObject = restored.object(plate.id);
+    var restoredPlate:app.EditorScene.EditorSceneObject = Present.of(restored.object(plate.id));
     check(restoredPlate != null && restoredPlate.kind == "cad-plate", "CAD object kind survives scene encoding");
     check(restored.pick(0.0, 0.0) == "scene" && restored.pick(0.03, 0.0) == plate.id,
       "reopened CAD geometry retains its through-hole mesh");
@@ -504,15 +506,8 @@ import materia.project.MaterialLibrary;
         position: [1.5, -2.0, 0.25],
         rotation: [2 * sine / 3, -sine / 3, 2 * sine / 3, Math.cos(angle / 2)]
       };
-      var offset:materia.assembly.AssemblyRecord.AssemblyFrame = {
-        x: 0.25 * index,
-        y: -0.5,
-        z: 0.75,
-        qx: Math.sin(angle),
-        qy: 0.0,
-        qz: 0.0,
-        qw: Math.cos(angle)
-      };
+      var offset:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(0.25 * index, -0.5, 0.75,
+        Math.sin(angle), 0.0, 0.0, Math.cos(angle));
       var composed = processkit.session.AssemblyRobot.compose(pose, offset);
       var moved = processkit.session.AssemblyRobot.rotate(pose.rotation, [offset.x, offset.y, offset.z]);
       var probe = [0.75, -0.25, 1.0];
@@ -834,7 +829,7 @@ import materia.project.MaterialLibrary;
     var mast = authored.model.addLink(new Link("Mast", "link/mast"));
     var carriage = authored.model.addLink(new Link("Carriage", "link/carriage"));
     var forksLink = authored.model.addLink(new Link("Forks", "link/forks"));
-    var configuredLidar:robotkit.model.Sensor = authored.selected();
+    var configuredLidar:robotkit.model.Sensor = Present.of(authored.selected());
     configuredLidar.startAngleRadians = -Math.PI * 0.5;
     configuredLidar.fieldOfViewRadians = Math.PI;
     function addJoint(id:String, name:String, type:JointType, child:Link, lower:Float, upper:Float):Void {
@@ -870,7 +865,7 @@ import materia.project.MaterialLibrary;
     var reopenedForks:Null<RobotForkConfiguration> = reopenedAuthored.profile.forkMechanism;
     check(reopenedMobile != null && reopenedForks != null && reopenedAuthored.diagnostics().length == 0,
       "Materia robot records preserve and validate authored mechanism roles");
-    var reopenedLidar:robotkit.model.Sensor = reopenedAuthored.selected();
+    var reopenedLidar:robotkit.model.Sensor = Present.of(reopenedAuthored.selected());
     check(reopenedLidar.startAngleRadians == -Math.PI * 0.5 && reopenedLidar.fieldOfViewRadians == Math.PI,
       "sensor records preserve LiDAR angular coverage");
     var mobileConfig:RobotMobileConfiguration = cast reopenedMobile;
@@ -1021,7 +1016,7 @@ import materia.project.MaterialLibrary;
     check(simulation.rebuild(sensors, scene), "replacement scene rebuild succeeds");
     simulation.step();
     var observation = simulation.snapshot().robot("materia/robot");
-    check(observation != null && world.robot("materia/robot").streams().latestFrames().length > 0,
+    check(observation != null && Present.of(world.robot("materia/robot")).streams().latestFrames().length > 0,
       "applied sensor configuration produces simulated measurements");
     simulation.dispose();
     world.close();
@@ -1109,8 +1104,8 @@ import materia.project.MaterialLibrary;
       "RobotModel v2 physical properties, geometry references, joint frames, and axis survive reload");
     var compiled = RobotRuntimeCompiler.compile(session.sensors.model, new robotkit.profile.RobotProfile());
     check(compiled.links.length == 2 && compiled.links[1].mass == 2.5
-      && compiled.joints[0].axis[0] == 1.0 && compiled.identity.visualGeometry(1) == "geometry/arm-visual"
-      && compiled.identity.collisionGeometry(1) == "geometry/arm-collision",
+      && compiled.joints[0].axis[0] == 1.0 && Present.of(compiled.identity).visualGeometry(1) == "geometry/arm-visual"
+      && Present.of(compiled.identity).collisionGeometry(1) == "geometry/arm-collision",
       "runtime compiler lowers physical properties and retains geometry asset references");
     var emptyLegacyFrames:Array<Dynamic> = [];
     var emptyLegacySensors:Array<Dynamic> = [];
@@ -1175,14 +1170,14 @@ import materia.project.MaterialLibrary;
       session.scene) && simulation.isRunning() && world.robot("monitor/remote") == monitor,
       "running scene rebuild preserves unrelated remote adapters");
     simulation.stop();
-    for (index in 0...9) simulation.step();
+    for (_ in 0...9) simulation.step();
     var observation = simulation.snapshot();
     check(observation.robotIds().length == 3,
       "shared world publishes two simulated robots and its unchanged remote adapter");
     var firstRobot = observation.robot("materia/robot");
     if (firstRobot == null) throw "Shared simulation lost the first robot";
     var sawObstacle = false;
-    for (frame in world.robot("materia/robot").streams().latestFrames()) if (frame.kind
+    for (frame in Present.of(world.robot("materia/robot")).streams().latestFrames()) if (frame.kind
       == "lidar") for (value in frame.values.toArray()) if (value
       < session.sensors.model.sensors[0].maxRange) sawObstacle = true;
     check(sawObstacle, "LiDAR observes geometry populated from the Materia scene");
@@ -1198,7 +1193,7 @@ import materia.project.MaterialLibrary;
     for (robotId in observation.robotIds()) {
       var robot = observation.robot(robotId);
       if (robot == null) throw "Shared simulation snapshot lost a robot";
-      for (frame in world.robot(robotId).streams().latestFrames()) writer.recordSensor(robotId, frame);
+      for (frame in Present.of(world.robot(robotId)).streams().latestFrames()) writer.recordSensor(robotId, frame);
     }
     writer.close();
     var loaded = McapRecordingReader.load(recordingPath);
@@ -1234,17 +1229,17 @@ import materia.project.MaterialLibrary;
     var initialObstacleZ = [for (object in initialObjects) if (object.id == "tower") object.position[2]][0];
     var mountedRobot = mujocoObservation.robot("materia/robot-b");
     if (mountedRobot == null) throw "MuJoCo world lost the articulated robot";
-    var mountedLidar = mujocoWorld.robot("materia/robot-b").streams().latestFrames()[0], initialHit = false;
+    var mountedLidar = Present.of(mujocoWorld.robot("materia/robot-b")).streams().latestFrames()[0], initialHit = false;
     for (value in mountedLidar.values.toArray()) if (value < 10.0) initialHit = true;
     check(mountedLidar.linkId == "arm" && initialHit,
       "joint-mounted LiDAR observes the dynamic obstacle in MuJoCo");
     mujocoWorld.submit("materia/robot-b", RobotCommand.JointTargets([JointTarget.position(0, 0.6)], null));
-    for (index in 0...8) mujocoSimulation.step();
+    for (_ in 0...8) mujocoSimulation.step();
     mujocoObservation = mujocoSimulation.snapshot();
     var mujocoRobot = mujocoObservation.robot("materia/robot");
     if (mujocoRobot == null) throw "MuJoCo world lost the configured robot";
-    var mujocoFrames = mujocoWorld.robot("materia/robot").streams().latestFrames();
-    check(mujocoWorld.robot("materia/robot").streams().latestFrames().length > 0
+    var mujocoFrames = Present.of(mujocoWorld.robot("materia/robot")).streams().latestFrames();
+    check(Present.of(mujocoWorld.robot("materia/robot")).streams().latestFrames().length > 0
       && mujocoSimulation.visualState().length == 2,
       "MuJoCo backend publishes the same observable multi-robot contract");
     var movedVisual = mujocoSimulation.visualState()[1];
@@ -1556,7 +1551,7 @@ import materia.project.MaterialLibrary;
         -1) && nearValue(rotatedBounds[5],
         7),
         "clip bounds preserve rotated and scaled box extents");
-      var box:app.EditorScene.EditorSceneObject = scene.object("box");
+      var box:app.EditorScene.EditorSceneObject = Present.of(scene.object("box"));
       if (box == null) throw "missing box fixture";
       viewport.setSimulationState(true, [{id: "box", position: [1.0, 2.0, 3.0], rotation: [0.0, 0.0, 0.0, 1.0]}],
         1);
@@ -1575,7 +1570,7 @@ import materia.project.MaterialLibrary;
       check(nextBounds == firstBounds, "clip bounds reuse caller storage");
       check(nearValue(nextBounds[0], 4.0),
         "new pose input invalidates transforms even when the supplied revision is unchanged");
-      viewport.setSimulationState(false, null, 2);
+      viewport.setSimulationState(false, Present.of(null), 2);
       var authoredBounds = EditorPerspectiveViewport.transformedBounds(viewport.displayTransform(box), 0, 0, 0);
       check(nearValue(authoredBounds[0], box.x), "stopping simulation restores the authored display transform");
       viewport.renderedWidth = 800;
@@ -1801,7 +1796,7 @@ import materia.project.MaterialLibrary;
     view.replacePoses([second], [Transform.identity()]);
     check(view.poseOverrideCount() == 1, "bulk replacement discards incremental poses");
     var rejected = false;
-    try view.replacePoses([first, second], [Transform.identity()]) catch (error:Exception) rejected = true;
+    try view.replacePoses([first, second], [Transform.identity()]) catch (_:Exception) rejected = true;
     check(rejected && view.poseOverrideCount() == 1, "invalid bulk replacement preserves existing poses");
     view.clearPoses();
     check(view.poseOverrideCount() == 0, "clearing removes packed poses");

@@ -21,3 +21,6 @@ spatialkit = { workspace = true }
 stockkit = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
+
+[lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

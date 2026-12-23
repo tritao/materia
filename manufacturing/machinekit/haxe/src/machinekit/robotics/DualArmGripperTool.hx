@@ -4,6 +4,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.fluid.FluidManifold;
 import machinekit.pneumatic.SolenoidValve;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Two independently valved parallel grippers mounted at right angles on one wrist plate. */
 class DualArmGripperTool implements ArmTool {
@@ -99,7 +100,7 @@ class DualArmGripperTool implements ArmTool {
     result.mount("plate", "robot");
     var seatA = plate.connector("toolBolt3").frame;
     var seatB = AssemblyFrames.compose(plate.connector("toolBolt1").frame,
-      {x: 0, y: 0, z: 0, qx: 0, qy: Math.sin(Math.PI / 4), qz: 0, qw: Math.cos(Math.PI / 4)});
+      new AssemblyFrame(0, 0, 0, 0, Math.sin(Math.PI / 4), 0, Math.cos(Math.PI / 4)));
     result.addMemberConnector("plate", "gripperASeat", seatA);
     result.addMemberConnector("plate", "gripperBSeat", seatB);
     result.include("gripperA", new ParallelGripper(spec));

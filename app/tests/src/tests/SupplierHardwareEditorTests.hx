@@ -2,6 +2,7 @@ package tests;
 
 import app.EditorScene;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.SceneCodec;
 import app.editor.ExtrusionBrowser;
 import haxeon.ui.FontCollection;
@@ -142,11 +143,11 @@ import std.fs.Files;
           var hardware = model.supplierHardware();
           if (hardware == null) throw "Missing cap interface";
           reject(() -> machinekit.extrusion.ExtrusionMount.placement(new machinekit.extrusion.ExtrusionMember(profile,
-            4), hardware,
+            4), Present.of(hardware),
             {parent: parent, face: 0, slot: 0, distance: 0, end: 0}));
           reject(() -> machinekit.extrusion.ExtrusionMount
             .placement(new machinekit.extrusion.ExtrusionMember(id == SupplierHardware.CAP20 ? "MOTEDIS-20x40-I5"
-            : "MOTEDIS-20x20-I5", 100), hardware, {
+            : "MOTEDIS-20x20-I5", 100), Present.of(hardware), {
               parent: parent,
               face: 0,
               slot: 0,

@@ -3,6 +3,7 @@ package machinekit.milling;
 import machinekit.assembly.AxisBuilder;
 import machinekit.component.ComponentValues;
 import machinekit.motion.*;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -63,11 +64,8 @@ class MillGuidedXDrive {
     stage.place("screwX", screw, along(top, -1));
     stage.connect("fixedBearingX", "screwX");
     // The stage's connectors are world-aligned, so the screw turns about its own axis given in world terms: -X.
-    stage.addMateOnAxis("screwX-turn", "continuous", "fixedBearingX", "to-screwX", "screwX", "attach-screwX", {
-      x: -1,
-      y: 0,
-      z: 0
-    });
+    stage.addMateOnAxis("screwX-turn", "continuous", "fixedBearingX", "to-screwX", "screwX", "attach-screwX",
+      new AssemblyVector(-1, 0, 0));
     stage.attach("motorShaftX", drive.motor.shaft(), along(face, -1), "screwX");
     stage.attach("couplingX", drive.coupling, along(face - drive.couplingTop, -1), "screwX");
     stage.attach("nutBracketX",

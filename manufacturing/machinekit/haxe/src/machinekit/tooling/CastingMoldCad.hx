@@ -1,6 +1,7 @@
 package machinekit.tooling;
 
 import machinekit.tooling.InsertAnchorGeometry;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
 import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
 import materia.tooling.casting.MoldCores;
@@ -329,32 +330,33 @@ class CastingMoldCad {
     var b = p.cavity, offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (m in p.panels.members) offsets.set(m.panel.id, switch m.panel.id {
       case "bed":
-        {x: 0.0, y: 0.0, z: -b.height * 0.7};
+        new AssemblyVector(0.0, 0.0, -b.height * 0.7);
       case "east":
-        {x: b.width, y: 0.0, z: 0.0};
+        new AssemblyVector(b.width, 0.0, 0.0);
       case "west":
-        {x: -b.width, y: 0.0, z: 0.0};
+        new AssemblyVector(-b.width, 0.0, 0.0);
       case "north":
-        {x: 0.0, y: b.depth * 0.4, z: 0.0};
+        new AssemblyVector(0.0, b.depth * 0.4, 0.0);
       case "south":
-        {x: 0.0, y: -b.depth * 0.4, z: 0.0};
+        new AssemblyVector(0.0, -b.depth * 0.4, 0.0);
       case _:
-        {x: 0.0, y: 0.0, z: 0.0};
+        new AssemblyVector(0.0, 0.0, 0.0);
     });
     for (i in 0...p.supportPanels.length) offsets.set(p.supportPanels[i].panel.id,
-      {x: 0, y: 0, z: b.height * (0.5 + i * 0.15)});
+      new AssemblyVector(0, 0, b.height * (0.5 + i * 0.15)));
     for (i in 0...p.cores.length) for (id in MoldCores.assemblyMembers(p.cores[i])) offsets.set(id,
-      {x: 0, y: 0, z: b.height * (0.8 + i * 0.12)});
+      new AssemblyVector(0, 0, b.height * (0.8 + i * 0.12)));
     for (seal in p.seals) {
       var panelOffset = offsets.get(seal.panelId);
       if (panelOffset != null) offsets.set(seal.volume.id, panelOffset);
     }
     for (f in p.formers) offsets.set(f.volume.id,
-      {x: f.withdrawal.x * b.width * 0.7, y: f.withdrawal.y * b.depth * 0.4, z: f.withdrawal.z * b.height * 0.7});
+      new AssemblyVector(f.withdrawal.x * b.width * 0.7, f.withdrawal.y * b.depth * 0.4,
+      f.withdrawal.z * b.height * 0.7));
     for (f in p.fixtures) for (volume in MoldFixtures.volumes(f)) offsets.set(volume.id,
-      {x: MoldFixtures.withdrawal(f).x * b.width, y: 0, z: MoldFixtures.withdrawal(f).z * b.height * 1.4});
+      new AssemblyVector(MoldFixtures.withdrawal(f).x * b.width, 0, MoldFixtures.withdrawal(f).z * b.height * 1.4));
     for (i in p.document.input.inserts) offsets.set(materia.tooling.ToolingIds.derive("insert-", i.id),
-      {x: b.width * 1.8, y: 0, z: 0});
+      new AssemblyVector(b.width * 1.8, 0, 0));
     for (hardware in anchorComponents(p)) {
       var insertOffset = offsets.get(materia.tooling.ToolingIds.derive("insert-", hardware.insertId));
       if (insertOffset != null) offsets.set(hardware.id, insertOffset);

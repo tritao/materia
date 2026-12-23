@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
@@ -126,15 +127,8 @@ class ContactWorkTests {
     }
     var base = job();
     bad(withWork(base, "missing"), "Unknown registration frame is rejected");
-    bad(withWork(base, null, {
-      x: base.nominal.x,
-      y: base.nominal.y,
-      z: base.nominal.z,
-      qx: base.nominal.qx,
-      qy: base.nominal.qy,
-      qz: base.nominal.qz,
-      qw: 2
-    }), "Non-unit nominal frame rotation is rejected");
+    bad(withWork(base, null, new AssemblyFrame(base.nominal.x, base.nominal.y, base.nominal.z, base.nominal.qx,
+      base.nominal.qy, base.nominal.qz, 2)), "Non-unit nominal frame rotation is rejected");
     bad(withWork(base, null, null, [-0.02, base.translation[1], base.translation[2]]),
       "Negative parking uncertainty is rejected");
     bad(withWork(base, null, null, null, [base.rotation[0], base.rotation[1], Math.PI / 2]),

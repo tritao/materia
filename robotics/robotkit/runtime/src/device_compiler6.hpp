@@ -22,7 +22,7 @@ struct DeviceActuator6 {
     std::uint32_t min_step_ticks = 1;
     std::uint16_t direction_setup_ticks = 0;
     double dual_drive_skew_bound = 0.0;
-    std::string id;
+    std::string id{};
     // Original shaft mapping; 255 retains the legacy planner mapping.
     std::uint8_t feedback_joint = 255;
     double feedback_ratio = 1.0;

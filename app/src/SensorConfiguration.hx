@@ -6,15 +6,14 @@ import haxeon.ui.widgets.text.Text;
 
 
 import haxeon.ui.core.Command.CommandContext;
-import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.editing.EditHistory.EditOperation;
+import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
-import haxeon.ui.properties.PropertyValue.PropertyOption;
-import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
-import robotkit.model.Frame;
+import haxeon.ui.properties.PropertyValue.PropertyOption;
 import robotkit.model.CollisionApproximation;
+import robotkit.model.Frame;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.model.RobotModelCodec;

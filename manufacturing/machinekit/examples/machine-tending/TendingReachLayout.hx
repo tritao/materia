@@ -230,7 +230,7 @@ class TendingReachLayout {
   static function frameOf(value:JsonValue):AssemblyFrame {
     var values = numbers(value);
     if (values.length != 7) throw "Tending reach certificate has a malformed frame";
-    return {x: values[0], y: values[1], z: values[2], qx: values[3], qy: values[4], qz: values[5], qw: values[6]};
+    return new AssemblyFrame(values[0], values[1], values[2], values[3], values[4], values[5], values[6]);
   }
 
   static function cobotClass(name:String):CobotClass {

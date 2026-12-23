@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneScrewInvocation.ScrewInvocation;
 import materia.project.SceneScrewFeeder;
 import materia.project.SceneScrewFeeder.SceneScrewFeeders;
@@ -65,15 +66,8 @@ class SceneScrewFeederTests {
       presenter: feeder.presenter,
       presentSensor: feeder.presentSensor,
       inventory: feeder.inventory,
-      deposit: {
-        x: 4294967296.0,
-        y: feeder.deposit.y,
-        z: feeder.deposit.z,
-        qx: feeder.deposit.qx,
-        qy: feeder.deposit.qy,
-        qz: feeder.deposit.qz,
-        qw: feeder.deposit.qw
-      },
+      deposit: new AssemblyFrame(4294967296.0, feeder.deposit.y, feeder.deposit.z, feeder.deposit.qx, feeder.deposit.qy,
+        feeder.deposit.qz, feeder.deposit.qw),
       bufferCapacity: feeder.bufferCapacity,
       trackDelay: feeder.trackDelay,
       deliveryDelay: feeder.deliveryDelay,
@@ -139,26 +133,12 @@ class SceneScrewFeederTests {
       check(failed, "Invalid feeder ownership or commissioning must be rejected");
     }
     var baseDeposit = feed.deposit;
-    invalid(withFeed(feed, null, null, {
-      x: 0.1,
-      y: baseDeposit.y,
-      z: baseDeposit.z,
-      qx: baseDeposit.qx,
-      qy: baseDeposit.qy,
-      qz: baseDeposit.qz,
-      qw: baseDeposit.qw
-    }));
+    invalid(withFeed(feed, null, null, new AssemblyFrame(0.1, baseDeposit.y, baseDeposit.z, baseDeposit.qx,
+      baseDeposit.qy, baseDeposit.qz, baseDeposit.qw)));
     invalid(withFeed(feed, null, null, null, 0));
     invalid(withFeed(feed, null, null, null, null, 0.1));
-    invalid(withFeed(feed, null, null, {
-      x: baseDeposit.x,
-      y: baseDeposit.y,
-      z: baseDeposit.z,
-      qx: baseDeposit.qx,
-      qy: baseDeposit.qy,
-      qz: baseDeposit.qz,
-      qw: 2
-    }));
+    invalid(withFeed(feed, null, null, new AssemblyFrame(baseDeposit.x, baseDeposit.y, baseDeposit.z, baseDeposit.qx,
+      baseDeposit.qy, baseDeposit.qz, 2)));
     invalid(withFeed(feed, "missing"));
     invalid(withFeed(feed, null, ["screw1", "screw1"]));
     invalid(withFeed(feed, null, ["work"]));

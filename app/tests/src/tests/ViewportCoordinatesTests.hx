@@ -2,6 +2,7 @@ package tests;
 
 import app.EditorPerspectiveViewport;
 import app.EditorScene;
+import app.Present;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;
@@ -220,7 +221,7 @@ import nativekit.scene.SceneView;
         var node = viewportNode(ui.submit(new KeyedRoot("coordinates", () -> layout),
           new LayoutFrame(size[0], size[1])));
         check(node != null, "docked viewport resolves");
-        var bounds = node.globalBounds(), width = bounds.width, height = bounds.height;
+        var bounds = Present.of(node).globalBounds(), width = bounds.width, height = bounds.height;
         near(bounds.x, 300, "viewport accounts for the hierarchy dock");
         near(bounds.y, 80, "viewport accounts for the toolbar");
         near(viewport.viewportWidth, width, "input dimensions update during layout before painting");

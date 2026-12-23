@@ -4,6 +4,7 @@ import app.AppSettings;
 import app.EditorPerspectiveViewport;
 import app.EditorScene;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.SceneCollision;
 import app.SceneCollision.SceneCollisionPair;
 import collisionkit.native.NativeCollisionWorld;
@@ -165,7 +166,7 @@ import nativekit.scene.Transform;
       app.scene.setPosition(id, 1, 0.0);
       ids.push(id);
     }
-    app.scene.select(null);
+    app.scene.select(Present.of(null));
     var pairs = app.editingCollisions();
     check(pairs.length == 1 && app.collisionSummary != null && app.collisionSummary.indexOf("1 collision") == 0,
       'the editor finds the overlap (${app.collisionSummary})');

@@ -6,6 +6,7 @@ import app.EditorScene.EditorSceneObject;
 import app.PerspectiveCamera;
 import app.PerspectiveCamera.PerspectivePlanePoint;
 import app.PerspectiveCamera.PerspectiveScreenPoint;
+import app.Present;
 import app.editor.SketchViewportInput;
 import app.editor.SketchViewportInput.SketchViewportPoint;
 import cadkit.sketch.SketchConstraint;
@@ -80,7 +81,7 @@ class SketchSceneTests {
   static function annotations(scene:EditorScene):Void {
     var editor:SketchEditor = cast scene.sketchEditor();
     var circle:Null<String> = null, line:Null<String> = null;
-    for (entity in scene.sketchDraftSnapshot().entities()) {
+    for (entity in Present.of(scene.sketchDraftSnapshot()).entities()) {
       if (entity.kind == "circle") circle = entity.id;
       if (entity.kind == "line" && line == null) line = entity.id;
     }
@@ -106,12 +107,12 @@ class SketchSceneTests {
     check(scene.sketchSelectConstraint(radiusId) && scene.sketchSelectedConstraints().join(",") == radiusId,
       "a constraint can be selected by its label");
     var labelBefore = found.filter(item -> item.constraintId == radiusId)[0];
-    var constraintCount = scene.sketchDraftSnapshot().constraints().length;
+    var constraintCount = Present.of(scene.sketchDraftSnapshot()).constraints().length;
     scene.sketchSetLabelOffset(radiusId, 3.0, -2.0);
     var after = scene.sketchAnnotations(0.1).filter(item -> item.constraintId == radiusId)[0];
     check(Math.abs(after.x - labelBefore.x - 3.0) < 1e-9 && Math.abs(after.y - labelBefore.y + 2.0) < 1e-9,
       "the label follows its offset");
-    check(scene.sketchDraftSnapshot().constraints().length == constraintCount,
+    check(Present.of(scene.sketchDraftSnapshot()).constraints().length == constraintCount,
       "moving a label does not change the sketch");
     scene.sketchSetLabelOffset(radiusId, 0.0, 0.0);
 
@@ -222,7 +223,7 @@ class SketchSceneTests {
 
   /** Hover highlight, the snapping grid and the grid spacing the viewport draws. */
   static function hoverAndGrid(scene:EditorScene):Void {
-    var first = scene.sketchDraftSnapshot().entities()[0];
+    var first = Present.of(scene.sketchDraftSnapshot()).entities()[0];
     check(first.kind == "line", "the first thing drawn is the line along the x axis");
     scene.sketchPointer(1, 5, 0.01, 0.05);
     var hovered = [for (curve in scene.sketchOverlay(0.01)) if (curve.hovered) curve.entityId];
@@ -263,13 +264,13 @@ class SketchSceneTests {
   /** What the viewport draws: every curve as a polyline, with its state. */
   static function overlay(scene:EditorScene):Void {
     var curves = scene.sketchOverlay(0.01);
-    check(curves.length == scene.sketchDraftSnapshot().entities().length, "a polyline for every entity");
+    check(curves.length == Present.of(scene.sketchDraftSnapshot()).entities().length, "a polyline for every entity");
     var circles = [for (curve in curves) if (curve.points.length > 40) curve];
     check(circles.length >= 1, "curved entities are tessellated finely");
     check(scene.sketchOverlay(0.01) == curves, "the overlay is cached until the draft changes");
     scene.sketchKey("s");
     check(scene.sketchToolName() == "select", "S picks the select tool");
-    var first = scene.sketchDraftSnapshot().entities()[0];
+    var first = Present.of(scene.sketchDraftSnapshot()).entities()[0];
     var editor:SketchEditor = cast scene.sketchEditor();
     editor.selection.selectEntity(first.id);
     scene.sketchPointer(1, 0, 0, 0.05);
@@ -449,10 +450,12 @@ class SketchSceneTests {
       check(kinds(scene).indexOf("spline") >= 0, "a spline was drawn: " + kinds(scene));
 
       // History is the draft's own: undo walks the drawing back, redo returns it.
-      var count = scene.sketchDraftSnapshot().entities().length;
-      check(scene.sketchUndo() && scene.sketchDraftSnapshot().entities().length < count, "undo removes the spline");
-      check(scene.sketchRedo() && scene.sketchDraftSnapshot().entities().length == count, "redo brings it back");
-      check(scene.sketchKey("ctrl+z") && scene.sketchDraftSnapshot().entities().length < count,
+      var count = Present.of(scene.sketchDraftSnapshot()).entities().length;
+      check(scene.sketchUndo() && Present.of(scene.sketchDraftSnapshot()).entities().length < count,
+        "undo removes the spline");
+      check(scene.sketchRedo() && Present.of(scene.sketchDraftSnapshot()).entities().length == count,
+        "redo brings it back");
+      check(scene.sketchKey("ctrl+z") && Present.of(scene.sketchDraftSnapshot()).entities().length < count,
         "ctrl+z through the keymap");
 
       // The draft is still one document edit: apply needs a closed profile.

@@ -2,6 +2,7 @@ import machinekit.assembly.*;
 import machinekit.component.*;
 import machinekit.motion.*;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import cadkit.modeling.AssemblyModel;
@@ -25,7 +26,7 @@ class HzMotionAxis extends MachineAssembly {
     var tip = mount.connector("screwShoulder").frame.z - HzMotionDrawingScrew.FIXED_END;
     addComponent("screw", screw, F.translation(0, 25, tip));
     addMemberConnector("mount", "screwSeat", F.axial(0, 25, tip));
-    addMateOnAxis("screw-turn", "continuous", "mount", "screwSeat", "screw", "input", {x: 0, y: 1, z: 0});
+    addMateOnAxis("screw-turn", "continuous", "mount", "screwSeat", "screw", "input", new AssemblyVector(0, 1, 0));
     attach("motorShaft", motor.shaft(), F.translation(0, 25, 0), "screw");
     attach("coupling", coupling, F.translation(0, 25, 16), "screw");
     var floating = tip + screw.totalLength - 11;
@@ -48,7 +49,7 @@ class HzMotionAxis extends MachineAssembly {
       "nutTravel",
       "nut",
       "travelSeat",
-      {x: 0, y: 0, z: 1},
+      new AssemblyVector(0, 0, 1),
       0,
       {lower: 0, upper: 200, velocity: null, effort: null});
     addCoupling("screw-lead", "travel", "screw-turn", 2 * Math.PI / screw.thread.signedLead());

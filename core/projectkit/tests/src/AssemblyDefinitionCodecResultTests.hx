@@ -41,7 +41,7 @@ class AssemblyDefinitionCodecResultTests {
         parentConnector: "mount",
         child: "arm-1",
         childConnector: "pivot",
-        axis: {x: 0, y: 0, z: 1},
+        axis: new AssemblyVector(0, 0, 1),
         defaultValue: 0,
         limits: {
           lower: -1,

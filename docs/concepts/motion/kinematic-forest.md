@@ -128,12 +128,12 @@ Indices never appear in RobotKit or CadKit APIs.
 | Problems and tasks | `KinematicProblem`, `FrameTask`, `LookAtTask`, `SwivelTask`, `PostureTask`, `DofDampingTask`, `RootDampingTask`, `FrameVelocityTask`, `ClosureTask` |
 | Solvers and results | `DampedLeastSquares`, `LevenbergMarquardt`, `PrioritizedSolver`, `KinematicSolution`, `KinematicStatus` |
 | Moving roots, step limits | `RootMotion`, `StepLimits` |
-| Native core and QP step | `robotics/kinematicskit/native` (package `kinematicskit-native`): `NativeKinematics`, `DifferentialIk`, over a C ABI with Eigen and ProxQP inside |
+| Native core and QP step | `core/kinematicskit/native` (package `kinematicskit-native`): `NativeKinematics`, `DifferentialIk`, over a C ABI with Eigen and ProxQP inside |
 | Motion bounds for collision checks | `KinematicBodyPairs`, `MotionReach`, `ClearanceMotionBounds`, `AvoidanceRows` |
 | CAD compiler and users | `cadkit.modeling.AssemblyKinematics`, `AssemblyState`, `AssemblyLoopSolver`, `AssemblyMateSolver`, `AssemblyDrag` |
 | Robot compiler and IK | `robotkit.kinematics.RobotKinematics`, `robotkit.manipulation.KinematicGroup`, `Manipulator`, `IkOptions` |
 | Planner contract | `motionkit.kinematics.KinematicsSolver`; `ManipulatorKinematics`, `ManipulatorServo`, `RedundancyResolver` in MotionKit |
-| Kit | [`robotics/kinematicskit/`](../../../robotics/kinematicskit/README.md) |
+| Kit | [`core/kinematicskit/`](../../../core/kinematicskit/README.md) |
 
 The Haxe package depends on nothing. Only callers that want the native QP
 step (MotionKit's robot package, for servoing) depend on the native package.
@@ -186,7 +186,7 @@ fixed-base arm.
   follow-up read `RobotModel.mobileBase`, which is now on `RobotProfile`
   (`KinematicGroup.baseMotion`). K0 lists "coupling targets not also driven",
   but a follower can now sum several leaders (`KinematicModel.COMBINED`).
-  K0 has three closure kinds; there are ten (`robotics/kinematicskit/plans/KINEMATICS.md`).
+  K0 has three closure kinds; there are ten (`core/kinematicskit/plans/KINEMATICS.md`).
 - **Pose types are still duplicated.** `kinematicskit.Transform`, RobotKit's
   `Transform3`, MotionKit's `Pose3` and ProjectKit's `AssemblyFrame` describe
   the same thing; the kit converts only at its boundary.

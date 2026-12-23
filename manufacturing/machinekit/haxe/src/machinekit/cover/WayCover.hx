@@ -7,6 +7,7 @@ import machinekit.component.MachineComponent;
 import machinekit.cover.WayCoverPlan.CoverShape;
 import machinekit.cover.WayCoverSection.WayCoverRole;
 import machinekit.design.DesignRequirement;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /**
@@ -108,11 +109,8 @@ class WayCover {
       var ratio = s / n;
       var low = Math.min(ratio * p.leader.lower, ratio * p.leader.upper),
         high = Math.max(ratio * p.leader.lower, ratio * p.leader.upper);
-      builder.addMateOnAxis(id + "-joint", "prismatic", parent, 'to-$id', id, 'attach-$id', {
-        x: p.along[0],
-        y: p.along[1],
-        z: p.along[2]
-      },
+      builder.addMateOnAxis(id + "-joint", "prismatic", parent, 'to-$id', id, 'attach-$id',
+        new AssemblyVector(p.along[0], p.along[1], p.along[2]),
         ratio * p.leader.initial, {lower: low, upper: high, velocity: null, effort: null});
       builder.addCoupling(id + "-follows", p.leader.id, id + "-joint", ratio);
       skins.push(id);

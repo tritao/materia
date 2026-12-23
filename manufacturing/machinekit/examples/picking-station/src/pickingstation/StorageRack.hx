@@ -4,6 +4,7 @@ import machinekit.assembly.InstancePath;
 import machinekit.assembly.MachineAssembly;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Composes one rack, its shelves, bins, indicators, frame, and feet. */
 class StorageRack extends MachineAssembly {
@@ -132,15 +133,9 @@ class StoragePosition {
     this.shelfIndex = shelfIndex;
     this.binIndex = binIndex;
     var radians = config.shelfInclinationDegrees * Math.PI / 180;
-    placement = {
-      x: config.binX(binIndex),
-      y: config.binY() * Math.cos(radians) - 18 * Math.sin(radians),
-      z: config.shelfZ(shelfIndex) + config.binY() * Math.sin(radians) + 18 * Math.cos(radians),
-      qx: Math.sin(radians / 2),
-      qy: 0,
-      qz: 0,
-      qw: Math.cos(radians / 2)
-    };
+    placement = new AssemblyFrame(config.binX(binIndex), config.binY() * Math.cos(radians) - 18 * Math.sin(radians),
+      config.shelfZ(shelfIndex) + config.binY() * Math.sin(radians) + 18 * Math.cos(radians), Math.sin(radians / 2), 0,
+      0, Math.cos(radians / 2));
     indicatorId = config.indicatorId(shelfIndex, binIndex, prefix);
     indicatorPlacement = materia.assembly.AssemblyFrames.translation(config.binX(binIndex),
       config.indicatorY(),

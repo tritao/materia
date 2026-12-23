@@ -18,6 +18,14 @@ struct RunResult {
     std::vector<VirtualStepRecord6> steps;
 };
 
+rk_robot_command plain_command(std::uint64_t sequence, rk_command_kind kind) {
+    rk_robot_command command{};
+    command.struct_size = sizeof(command);
+    command.sequence = sequence;
+    command.kind = kind;
+    return command;
+}
+
 RunResult run(VirtualDeviceConfig6 config, bool cut = false, bool replace = false,
     bool hold = false, bool append = false, bool resynced = false) {
     rk_robot_runtime_blueprint blueprint{};
@@ -815,14 +823,12 @@ void runtime_idle_rest_process_latches(rk_robot_runtime_blueprint blueprint,
     assert(!snapshot.trajectory_active && snapshot.session_state == RK_SESSION_IDLE);
     for (uint32_t i = 0; i < 3; ++i) assert(endpoint->channel_values()[i] == 1.0f);
     assert(endpoint->event_log().size() == 3);
-    assert(runtime.submit({.struct_size = sizeof(rk_robot_command),
-        .sequence = 2, .kind = RK_COMMAND_HOLD}) == RK_OK);
+    assert(runtime.submit(plain_command(2, RK_COMMAND_HOLD)) == RK_OK);
     for (int i = 0; i < 10; ++i) snapshot = cycle();
     assert(snapshot.session_state == RK_SESSION_HELD && !snapshot.trajectory_active);
     auto values = endpoint->channel_values();
     assert(values[0] == 1.0f && values[1] == 0.0f && values[2] == 0.0f);
-    assert(runtime.submit({.struct_size = sizeof(rk_robot_command),
-        .sequence = 3, .kind = RK_COMMAND_RESUME}) == RK_OK);
+    assert(runtime.submit(plain_command(3, RK_COMMAND_RESUME)) == RK_OK);
     for (int i = 0; i < 10; ++i) snapshot = cycle();
     assert(snapshot.session_state == RK_SESSION_IDLE && !snapshot.trajectory_active);
     values = endpoint->channel_values();
@@ -916,8 +922,7 @@ void runtime_hold_rest_resume_fires_final_event() {
     rk_robot_snapshot snapshot{};
     for (int i = 0; i < 40; ++i) snapshot = cycle();
     assert(snapshot.trajectory_active != 0);
-    assert(runtime.submit({.struct_size = sizeof(rk_robot_command),
-        .sequence = 2, .kind = RK_COMMAND_HOLD}) == RK_OK);
+    assert(runtime.submit(plain_command(2, RK_COMMAND_HOLD)) == RK_OK);
     bool held = false;
     for (int i = 0; i < 100; ++i) {
         snapshot = cycle();
@@ -935,8 +940,7 @@ void runtime_hold_rest_resume_fires_final_event() {
     assert(snapshot.trajectory_time_ns == held_time);
     assert(endpoint->event_log().size() == 1);
     assert(endpoint->channel_values()[0] == 0.0f);
-    assert(runtime.submit({.struct_size = sizeof(rk_robot_command),
-        .sequence = 3, .kind = RK_COMMAND_RESUME}) == RK_OK);
+    assert(runtime.submit(plain_command(3, RK_COMMAND_RESUME)) == RK_OK);
 
     bool completed = false;
     for (int i = 0; i < 200; ++i) {
@@ -1331,7 +1335,8 @@ void runtime_override_survives_source_completion() {
     row.duration_ns=500'000'000;row.degree=5;
     row.coefficients[0].value[3]=.08;row.coefficients[0].value[4]=-.24;row.coefficients[0].value[5]=.192;
     plan.segments.segments={row};assert(runtime->submit_plan(plan)==RK_OK);
-    while(now<1'000'000'000)cycle();const auto before=state.trajectory_time_ns;
+    while(now<1'000'000'000)cycle();
+    const auto before=state.trajectory_time_ns;
     while(now<1'200'000'000)cycle();
     assert(state.trajectory_time_ns-before>95'000'000 && state.trajectory_time_ns-before<105'000'000);
     assert(state.trajectory_active && state.position[0]>0);
@@ -1885,8 +1890,11 @@ int main() {
     assert(std::abs(replaced_disturbed.position - 1.0) <= 0.00101);
     assert(replaced_disturbed.state.safety == RK_SAFETY_READY);
     assert(disturbed.steps == run(config).steps);
-    const auto interrupted = run(VirtualDeviceConfig6{.controller = config.controller,
-        .steps_per_unit = config.steps_per_unit, .clock_bound_ns = config.clock_bound_ns}, true);
+    VirtualDeviceConfig6 interrupted_config;
+    interrupted_config.controller = config.controller;
+    interrupted_config.steps_per_unit = config.steps_per_unit;
+    interrupted_config.clock_bound_ns = config.clock_bound_ns;
+    const auto interrupted = run(interrupted_config, true);
     assert(interrupted.position < 0.5);
     assert(interrupted.state.safety == RK_SAFETY_FAULT);
 

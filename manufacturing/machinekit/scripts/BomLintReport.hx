@@ -1,5 +1,6 @@
 import machinekit.component.MachineKitComponents;
 import machinekit.component.PartNumberLint;
+import std.json.JsonValue;
 
 private class LintCounts {
   public var lines:Int = 0;
@@ -31,13 +32,13 @@ class BomLintReport {
     }
     println('recipes: $checked checked, $bad invalid, $unavailable defaults unavailable');
     for (path in paths) {
-      var doc:Dynamic = machinekit.component.BomJson.parse(std.fs.Files.readText(path).unwrap());
+      var doc = machinekit.component.BomJson.parse(std.fs.Files.readText(path).unwrap());
       var engineering = new LintCounts();
       lintNode(doc.assembly, path, engineering);
-      var lines:Array<Dynamic> = doc.procurement;
+      var lines = doc.procurement;
       var invalid = 0;
       for (line in lines) {
-        var number:String = line.item.partNumber;
+        var number = line.item.partNumber;
         var problems = PartNumberLint.problems(number);
         if (problems.length > 0) {
           invalid++;
@@ -49,16 +50,20 @@ class BomLintReport {
     }
   }
 
-  static function lintNode(node:Dynamic, path:String, counts:LintCounts):Void {
-    var lines:Array<Dynamic> = node.lines, children:Array<Dynamic> = node.children;
+  static function lintNode(node:JsonValue, path:String, counts:LintCounts):Void {
+    var record = node.asObject();
+    var lines = record == null ? null : record.array("lines"),
+      children = record == null ? null : record.array("children");
     if (lines == null || children == null) throw 'Invalid engineering tree: $path';
     for (line in lines) {
-      var number:String = line.item.partNumber;
+      var item = line.field("item"), fields = item == null ? null : item.asObject();
+      var number = fields == null ? null : fields.string("partNumber");
+      if (fields == null || number == null) throw 'Invalid engineering tree: $path';
       var problems = PartNumberLint.problems(number);
       counts.lines++;
       if (problems.length > 0) {
         counts.invalid++;
-        println('$path: engineering $number [type ${line.item.typeId}]: ${problems.join(", ")}');
+        println('$path: engineering $number [type ${fields.string("typeId")}]: ${problems.join(", ")}');
       }
     }
     for (child in children) lintNode(child, path, counts);

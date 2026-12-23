@@ -49,6 +49,7 @@ import machinekit.structural.TSlotExtrusion;
 import machinekit.structural.WeldedFrame.FrameSeat;
 import machinekit.transmission.Rack;
 import machinekit.transmission.SpurGear;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -685,7 +686,7 @@ class FoamCutter extends AxisBuilder {
     var ratio = addTransmission(screwId + "-lead", axis.id, screwId + "-turn", Transmission.LeadScrew(screwId, nutId),
       screwSense(axis.id, down));
     addMateOnAxis(screwId + "-turn", "continuous", motorId, 'to-$couplingId', couplingId, 'attach-$couplingId',
-      {x: 0, y: 0, z: -1}, ratio * axis.initial);
+      new AssemblyVector(0, 0, -1), ratio * axis.initial);
     supportScrew(screwId + "-lead", near.support, far.support);
     addMotor(motorId, screwId + "-turn", motorId, addDriver(motorId));
   }

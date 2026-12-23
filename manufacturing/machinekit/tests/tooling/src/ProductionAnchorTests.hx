@@ -1,5 +1,6 @@
 import machinekit.structural.CastInsert;
 import machinekit.tooling.InsertAnchorGeometry;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 class ProductionAnchorTests {
   static var assertions = 0;
@@ -168,7 +169,7 @@ class ProductionAnchorTests {
       var bf = baseHole.frame;
       var hole:materia.casting.InsertHole = {
         id: "service-" + longHoles.length,
-        frame: {x: bf.x, y: y, z: bf.z, qx: bf.qx, qy: bf.qy, qz: bf.qz, qw: bf.qw},
+        frame: new AssemblyFrame(bf.x, y, bf.z, bf.qx, bf.qy, bf.qz, bf.qw),
         diameter: baseHole.diameter,
         depth: baseHole.depth,
         extent: baseHole.extent,
@@ -206,15 +207,7 @@ class ProductionAnchorTests {
       var h0 = holes[0], hf = h0.frame;
       holes[0] = {
         id: h0.id,
-        frame: {
-          x: width / 2 + 4.0 - 22,
-          y: 45.0 / 2 + 4.5 - 27,
-          z: hf.z,
-          qx: hf.qx,
-          qy: hf.qy,
-          qz: hf.qz,
-          qw: hf.qw
-        },
+        frame: new AssemblyFrame(width / 2 + 4.0 - 22, 45.0 / 2 + 4.5 - 27, hf.z, hf.qx, hf.qy, hf.qz, hf.qw),
         diameter: h0.diameter,
         depth: h0.depth,
         extent: h0.extent,

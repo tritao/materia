@@ -2,6 +2,7 @@ import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import motionkit.kinematics.IkTolerance;
@@ -141,24 +142,17 @@ class ComparisonReview {
         var root = roots[0];
         var rootPose = state.worldPose(id + "/" + root.id);
         var sourceRoot = original.worldPose(root.id);
-        var scaledRoot = {
-          x: sourceRoot.x * source.metresPerUnit,
-          y: sourceRoot.y * source.metresPerUnit,
-          z: sourceRoot.z * source.metresPerUnit,
-          qx: sourceRoot.qx,
-          qy: sourceRoot.qy,
-          qz: sourceRoot.qz,
-          qw: sourceRoot.qw
-        };
+        var scaledRoot = new AssemblyFrame(sourceRoot.x * source.metresPerUnit, sourceRoot.y * source.metresPerUnit,
+          sourceRoot.z * source.metresPerUnit, sourceRoot.qx, sourceRoot.qy, sourceRoot.qz, sourceRoot.qw);
         // Independent fixture specification: display stations along global X.
         var station = IDS.indexOf(id) - 1;
         var mount = switch mounting {
           case "floor":
-            {x: station * 1.2, y: 0.0, z: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0};
+            new AssemblyFrame(station * 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
           case "wall":
-            {x: station * 1.2, y: 0.0, z: 1.1, qx: Math.sqrt(0.5), qy: 0.0, qz: 0.0, qw: Math.sqrt(0.5)};
+            new AssemblyFrame(station * 1.2, 0.0, 1.1, Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5));
           case "ceiling":
-            {x: station * 1.2, y: 0.0, z: 1.5, qx: 1.0, qy: 0.0, qz: 0.0, qw: 0.0};
+            new AssemblyFrame(station * 1.2, 0.0, 1.5, 1.0, 0.0, 0.0, 0.0);
           default:
             throw "Unknown mounting";
         };
@@ -173,15 +167,8 @@ class ComparisonReview {
           "Saved common TCP placement " + id);
         for (o in (cast source.assemblyDefinition:AssemblyDefinition).occurrences) {
           var before = original.worldPose(o.id);
-          var scaled = {
-            x: before.x * source.metresPerUnit,
-            y: before.y * source.metresPerUnit,
-            z: before.z * source.metresPerUnit,
-            qx: before.qx,
-            qy: before.qy,
-            qz: before.qz,
-            qw: before.qw
-          };
+          var scaled = new AssemblyFrame(before.x * source.metresPerUnit, before.y * source.metresPerUnit,
+            before.z * source.metresPerUnit, before.qx, before.qy, before.qz, before.qw);
           var expected = AssemblyFrames.compose(mount, scaled), actual = state.worldPose(id + "/" + o.id);
           var a = AssemblyFrames.transformPoint(actual, 0.017, -0.011, 0.007),
             b = AssemblyFrames.transformPoint(expected,

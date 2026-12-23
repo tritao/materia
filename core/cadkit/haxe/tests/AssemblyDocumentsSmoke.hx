@@ -44,7 +44,7 @@ class AssemblyDocumentsSmoke {
           parentConnector: "mount",
           child: "module",
           childConnector: "base",
-          axis: {x: 0, y: 1, z: 0},
+          axis: new AssemblyVector(0, 1, 0),
           limits: limits,
           defaultValue: 0
         },
@@ -56,7 +56,7 @@ class AssemblyDocumentsSmoke {
           parentConnector: "tip",
           child: "follower",
           childConnector: "base",
-          axis: {x: 0, y: 1, z: 0},
+          axis: new AssemblyVector(0, 1, 0),
           limits: limits,
           defaultValue: 0
         }

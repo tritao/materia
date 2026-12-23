@@ -1,10 +1,12 @@
 package tests;
 
+import app.Present;
 import haxeon.ui.core.UiEvent.UiEventPhase;
 
 import app.ApplicationSimulation;
 import app.ProjectArtifactLoader;
 import app.ProjectDocumentSession;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.SceneArtifact;
 import robotkit.world.RobotWorld;
 
@@ -78,7 +80,7 @@ class EnclosureRuntimeTests {
     var badProject = badCamera.presentation;
     if (badProject == null) throw "Missing presentation";
     badProject.views[1].camera = Anchored({occurrence: "missing-camera-target", subtree: false},
-      {x: 0, y: 0, z: 0},
+      new AssemblyVector(0, 0, 0),
       40,
       0,
       0);
@@ -89,7 +91,8 @@ class EnclosureRuntimeTests {
       cameraRejected = true;
     }
     check(cameraRejected, "Artifact rejects missing camera anchors");
-    badProject.views[1].camera = Anchored({occurrence: "machine/blank", subtree: false}, {x: 0, y: 0, z: 0}, -1, 0, 0);
+    badProject.views[1].camera = Anchored({occurrence: "machine/blank", subtree: false}, new AssemblyVector(0, 0, 0),
+      -1, 0, 0);
     cameraRejected = false;
     try {
       SceneArtifact.encode(badCamera);
@@ -144,21 +147,22 @@ class EnclosureRuntimeTests {
       function hobTurning():Bool return Math.abs(observedRobot.robot.snapshot().velocities.get(hobIndex)) > 1;
       function tick():Void {
         simulation.step();
-        guard.present();
+        Present.of(guard).present();
       }
       function until(test:Void->Bool, limit:Int, why:String):Void {
         var n = 0;
-        while (!test() && n < limit && !guard.status().fault && cut.failure == null) {
+        while (!test() && n < limit && !Present.of(guard).status().fault && Present.of(cut).failure == null) {
           tick();
           n++;
         }
         println(why + " after " + n + " ticks");
         _ = std.io.Stdio.stdout().flush();
-        check(test(), why + ": " + guard.status().message + (cut.failure == null ? "" : " / " + cut.failure));
+        check(test(), why + ": " + Present.of(guard).status().message
+          + (Present.of(cut).failure == null ? "" : " / " + Present.of(cut).failure));
       }
-      until(() -> guard.status().canStart, 2000, "Measured closed and lock feedback make runtime ready");
+      until(() -> Present.of(guard).status().canStart, 2000, "Measured closed and lock feedback make runtime ready");
       check(!cut.cutStarted && !guard.status().allowCut, "Play/stepping alone cannot start cutting");
-      until(() -> guard.status().initialized, 3000, "Controller confirms startup feedback and standstill");
+      until(() -> Present.of(guard).status().initialized, 3000, "Controller confirms startup feedback and standstill");
       check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
         && !guard.status().canStartCut,
         "Stepping while paused does not enable playback actions");
@@ -174,17 +178,17 @@ class EnclosureRuntimeTests {
       check(runningStatus.state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Ready,
         "Previously published status remains immutable after pausing");
       guard.requestOpen();
-      until(() -> guard.status().open, 50000, "Actual native door joint reaches open feedback");
+      until(() -> Present.of(guard).status().open, 50000, "Actual native door joint reaches open feedback");
       guard.requestCut();
       for (_ in 0...100) tick();
       check(!cut.cutStarted && !guard.status().allowCut, "Door-open cut request cannot start the program");
       guard.requestClose();
-      until(() -> guard.status().closed && guard.status().locked,
+      until(() -> Present.of(guard).status().closed && Present.of(guard).status().locked,
         50000,
         "Closure waits for measured switch and independent lock actuator");
       check(!cut.cutStarted, "Closure does not reuse the rejected cut request");
       guard.requestCut();
-      until(() -> cut.cutStarted && hobTurning(), 50000, "Fresh Start cut runs the actual hob spindle");
+      until(() -> Present.of(cut).cutStarted && hobTurning(), 50000, "Fresh Start cut runs the actual hob spindle");
       guard.requestOpen();
       tick();
       check(!guard.status().allowCut && guard.status().locked,
@@ -204,7 +208,8 @@ class EnclosureRuntimeTests {
         "Controlled stop completes before actual door opens");
       check(cut.failure == null, "Controlled access stop does not fault the motion runtime");
       guard.requestClose();
-      until(() -> guard.status().closed && guard.status().locked, 50000, "Door can reclose after controlled stop");
+      until(() -> Present.of(guard).status().closed && Present.of(guard).status().locked, 50000,
+        "Door can reclose after controlled stop");
       guard.requestCut();
       for (_ in 0...100) tick();
       check(!guard.status().allowCut, "Interrupted stock requires explicit simulation reset before another cut");
@@ -212,17 +217,17 @@ class EnclosureRuntimeTests {
       check(!guard.status().initialized && !guard.status().feedbackSampled
         && guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused,
         "Reset clears initialization and stale feedback");
-      until(() -> guard.status().canStart, 2000, "Reset waits for fresh lock feedback");
+      until(() -> Present.of(guard).status().canStart, 2000, "Reset waits for fresh lock feedback");
       check(!cut.cutStarted && !guard.status().allowCut, "Reset cannot automatically restart cutting");
       guard.requestCut();
-      until(() -> cut.cutStarted, 1000, "Fresh start after reset is accepted");
+      until(() -> Present.of(cut).cutStarted, 1000, "Fresh start after reset is accepted");
       guard.setBoundaryClear(false);
       tick();
       check(guard.status().fault && !guard.status().allowCut, "Access-boundary interruption trips the live cut gate");
       check(simulation.reset(), "Boundary fault requires explicit reset");
-      until(() -> guard.status().canStart, 2000, "Guard ready for native E-stop check");
+      until(() -> Present.of(guard).status().canStart, 2000, "Guard ready for native E-stop check");
       check(simulation.emergencyStop(), "Native emergency stop delivered");
-      until(() -> guard.status().fault, 100, "Native E-stop feedback reaches the guard");
+      until(() -> Present.of(guard).status().fault, 100, "Native E-stop feedback reaches the guard");
       check(!guard.status().allowCut && guard.status().locked,
         "Native E-stop removes cutting permission and keeps the door locked");
       var fonts = haxeon.ui.FontCollection.create();
@@ -238,7 +243,7 @@ class EnclosureRuntimeTests {
         true);
       var panel = app.editor.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
       check(panel != null, "Runtime exposes operator guard controls");
-      var tree = editor.ui.submit(panel, new haxeon.ui.LayoutFrame(900, 600));
+      var tree = editor.ui.submit(Present.of(panel), new haxeon.ui.LayoutFrame(900, 600));
       check(has(tree, "Open door") && has(tree, "Close door") && has(tree, "Start cut") && has(tree, "Reset guard"),
         "Operator panel contains door and cutting actions");
       editor.session.openGeneratedProject(loaded, "door-design-preview");
@@ -331,9 +336,10 @@ class EnclosureRuntimeTests {
         lens = value;
       };
       function wheel(delta:Float):haxeon.ui.core.UiEvent {
-        var event = new haxeon.ui.core.UiEvent(haxeon.ui.core.UiEvent.UiEventKind.Scroll, imageNode.id, 200, 150, 0,
+        var event = new haxeon.ui.core.UiEvent(haxeon.ui.core.UiEvent.UiEventKind.Scroll, Present.of(imageNode).id, 200,
+          150, 0,
           delta);
-        @:privateAccess imageNode.invokePhase(event, UiEventPhase.Bubble);
+        @:privateAccess Present.of(imageNode).invokePhase(event, UiEventPhase.Bubble);
         return event;
       }
       var scroll = wheel(-120);
@@ -352,9 +358,9 @@ class EnclosureRuntimeTests {
         "Wheel zoom preserves camera position and orientation");
       function pointer(kind:haxeon.ui.core.UiEvent.UiEventKind, x:Float, y:Float,
           ?modifiers:haxeon.ui.core.UiEvent.UiModifier, button:Int = 2):haxeon.ui.core.UiEvent {
-        var event = new haxeon.ui.core.UiEvent(kind, imageNode.id, x, y, 0, 0, button,
+        var event = new haxeon.ui.core.UiEvent(kind, Present.of(imageNode).id, x, y, 0, 0, button,
           modifiers: modifiers == null ? haxeon.ui.core.UiEvent.UiModifier.empty() : modifiers);
-        @:privateAccess imageNode.invokePhase(event, UiEventPhase.Bubble);
+        @:privateAccess Present.of(imageNode).invokePhase(event, UiEventPhase.Bubble);
         return event;
       }
       var oldYaw = camera.yaw;

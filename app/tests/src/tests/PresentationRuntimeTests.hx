@@ -1,6 +1,7 @@
 package tests;
 
 import app.EditorPerspectiveViewport;
+import app.Present;
 import app.ProjectArtifactLoader;
 import app.ProjectDocumentSession;
 import cadkit.parametric.DocumentCodec;
@@ -76,16 +77,19 @@ import std.wire.JsonWire;
     record.views.push(new materia.presentation.AssemblyPresentation.PresentationView("inside", "See inside",
       record.views[0].camera,
       [{select: {occurrence: "cover", subtree: false}, mode: Transparent}],
-      [{occurrence: null, point: {x: 5, y: 5, z: 5}, normal: {x: 1, y: 1, z: 1}}],
+      [{occurrence: null, point: new AssemblyVector(5, 5, 5), normal: new AssemblyVector(1, 1, 1)}],
       0, Generated("test")));
     record.explode = [{
       select: {occurrence: "cover", subtree: false},
-      direction: {x: 0, y: 0, z: 1},
+      direction: new AssemblyVector(0, 0, 1),
       distance: 50,
       stage: 1
     }];
     var select:PartSelector = {occurrence: "cover", subtree: false};
-    var motion:PresentationMotion = {path: [{x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 50}], evidence: Illustrative};
+    var motion:PresentationMotion = {
+      path: [new AssemblyVector(0, 0, 0), new AssemblyVector(0, 0, 50)],
+      evidence: Illustrative
+    };
     record.procedures = [{
       id: "service",
       label: "Cover service",
@@ -372,7 +376,7 @@ import std.wire.JsonWire;
     check(std.fs.Files.readText(saved).unwrap() == firstDocument,
       "The complete saved document re-encodes byte-identically");
     edits.views[0].visibility = [{select: {occurrence: "renamed", subtree: false}, mode: Hidden}];
-    check(rejected(() -> PresentationEdits.merge(definition, record, edits)),
+    check(rejected(() -> PresentationEdits.merge(Present.of(definition), record, edits)),
       "Renamed occurrence fails authored validation");
     check(rejected(() -> SceneArtifact.decodeProject(DocumentCodec.parseJson('{"dynamicParts":[],"motions":[],"initialView":{"yaw":0,"pitch":0}}'))),
       "Old project camera fields are rejected");
@@ -382,12 +386,12 @@ import std.wire.JsonWire;
     bind(viewport);
     var offsetHistory = session.document.history.undoCount,
       offsetState = AssemblyDefinitionCodec.encodeState(definition,
-        session.projectAssemblyState);
+        Present.of(session.projectAssemblyState));
     check(viewport.beginPresentationOffsetEdit("project:cover", offset -> session.savePresentationOffset(offset)),
       "Offset gizmo starts on an assembly occurrence");
     @:privateAccess viewport.previewPresentationOffset(75);
     check(session.document.history.undoCount == offsetHistory && AssemblyDefinitionCodec.encodeState(definition,
-      session.projectAssemblyState) == offsetState,
+      Present.of(session.projectAssemblyState)) == offsetState,
       "Offset preview preserves engineering state and history");
     bind(viewport);
     check(viewport.presentationOffsetEditing(), "An ordinary editor rebind preserves the active offset preview");
@@ -445,7 +449,7 @@ import std.wire.JsonWire;
     viewport.camera.frame(0.02, 0, 0, 0.2, 0.2, 0.2, 800 / 600);
     var frame = new haxeon.ui.LayoutFrame(800, 600), saves = 0;
     var history = session.document.history.undoCount;
-    var engineering = AssemblyDefinitionCodec.encodeState(definition, session.projectAssemblyState);
+    var engineering = AssemblyDefinitionCodec.encodeState(definition, Present.of(session.projectAssemblyState));
     session.scene.onSelectionChanged = () -> {
       var pointer = viewport.cancelOffsetOnSelectionChange();
       if (pointer != null) ui.pointerCancel(pointer.id, pointer.x, pointer.y);
@@ -485,7 +489,7 @@ import std.wire.JsonWire;
     check(!viewport.presentationOffsetEditing() && tree.selectionKey() == "project:cover",
       "Escape still cancels the preview while keeping selection");
     check(saves == 0 && session.document.history.undoCount == history
-      && AssemblyDefinitionCodec.encodeState(definition, session.projectAssemblyState) == engineering,
+      && AssemblyDefinitionCodec.encodeState(definition, Present.of(session.projectAssemblyState)) == engineering,
       "dismissing previews never saves offsets or changes engineering state or undo history");
     session.scene.onSelectionChanged = oldListener;
     session.scene.select(oldSelection);

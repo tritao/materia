@@ -3,6 +3,7 @@ package machinekit.robotics;
 import machinekit.assembly.MachineAssembly;
 import machinekit.pneumatic.PneumaticCylinder;
 import machinekit.structural.BlockBracket;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /** A complete, assumed double-acting pneumatic parallel gripper. One cylinder moves
@@ -37,7 +38,7 @@ class ParallelGripper extends MachineAssembly {
       "leftGuide",
       "jawLeft",
       "start",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: spec.jawTravel(), velocity: spec.cylinderSpeed, effort: null, overtravel: cushion});
     addMateOnAxis("jaw-right-slide",
@@ -46,7 +47,7 @@ class ParallelGripper extends MachineAssembly {
       "rightGuide",
       "jawRight",
       "start",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: -spec.jawTravel(), upper: 0, velocity: spec.cylinderSpeed, effort: null, overtravel: cushion});
     addCoupling("jaw-mirror", "jaw-left-slide", "jaw-right-slide", -1);

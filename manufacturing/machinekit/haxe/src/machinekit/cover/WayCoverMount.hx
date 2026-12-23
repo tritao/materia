@@ -8,6 +8,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -208,15 +209,10 @@ class WayCoverMount extends MachineComponent {
     }];
   }
   static function readFrame(r:JsonObject):materia.assembly.AssemblyRecord.AssemblyFrame {
-    var frame:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: requireNumber(r, "x", "Invalid frame x"),
-      y: requireNumber(r, "y", "Invalid frame y"),
-      z: requireNumber(r, "z", "Invalid frame z"),
-      qx: requireNumber(r, "qx", "Invalid frame qx"),
-      qy: requireNumber(r, "qy", "Invalid frame qy"),
-      qz: requireNumber(r, "qz", "Invalid frame qz"),
-      qw: requireNumber(r, "qw", "Invalid frame qw")
-    };
+    var frame:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(requireNumber(r, "x",
+      "Invalid frame x"), requireNumber(r, "y", "Invalid frame y"), requireNumber(r, "z", "Invalid frame z"),
+      requireNumber(r, "qx", "Invalid frame qx"), requireNumber(r, "qy", "Invalid frame qy"),
+      requireNumber(r, "qz", "Invalid frame qz"), requireNumber(r, "qw", "Invalid frame qw"));
     materia.assembly.AssemblyCodec.validateFrame(frame);
     return frame;
   }

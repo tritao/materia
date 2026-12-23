@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import std.test.Shards;
 import CadKit;
 import cadkit.modeling.AssemblyModel;
@@ -111,7 +112,7 @@ private class MassTestBlock extends MachineComponent {
   public function new(?declared:Float, withInertia:Bool = false) {
     super("TEST-BLOCK", "10 mm test block", "aluminium 6061", true);
     addConnector("origin", Mount, AssemblyFrames.identity());
-    addConnector("right", Mount, {x: 20, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1});
+    addConnector("right", Mount, new AssemblyFrame(20, 0, 0, 0, 0, 0, 1));
     if (declared != null) declareMass(declared,
       new Vector(1, 2, 3),
       withInertia ? new InertiaTensor(2, 0, 0, 3, 0, 4) : null);
@@ -239,7 +240,7 @@ class MachineKitSmoke {
     var moving = new MachineAssembly();
     moving.addComponent("a", block);
     moving.addComponent("b", block);
-    moving.addMateOnAxis("slide", "prismatic", "a", "origin", "b", "origin", {x: 1, y: 0, z: 0}, 20);
+    moving.addMateOnAxis("slide", "prismatic", "a", "origin", "b", "origin", new AssemblyVector(1, 0, 0), 20);
     var model = new AssemblyModel();
     moving.addTo(model, "");
     var state = model.initialState();
@@ -264,7 +265,7 @@ class MachineKitSmoke {
     offsetInner.addComponent("part", block);
     offsetInner.addBomItem(tubeItem, 1, Attached(0.001, "part", new Vector(2, 0, 0)));
     var offsetOuter = new MachineAssembly();
-    offsetOuter.include("unit", offsetInner, {x: 50, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1});
+    offsetOuter.include("unit", offsetInner, new AssemblyFrame(50, 0, 0, 0, 0, 0, 1));
     near(offsetOuter.massProperties().centreOfMass.x,
       50 + (0.001 * 2) / (block.massProperties().mass + 0.001),
       "included attached mass follows include pose");
@@ -277,7 +278,7 @@ class MachineKitSmoke {
     var rotated = new MachineAssembly();
     rotated.addComponent("declared",
       new MassTestBlock(1, true),
-      {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: Math.sqrt(0.5), qw: Math.sqrt(0.5)});
+      new AssemblyFrame(0, 0, 0, 0, 0, Math.sqrt(0.5), Math.sqrt(0.5)));
     var rotatedInertia:InertiaTensor = cast rotated.massProperties().inertia;
     near(rotatedInertia.xx, 3, "declared tensor rotates into assembly frame");
     near(rotatedInertia.yy, 2, "declared tensor y moment rotates into assembly frame");

@@ -1,5 +1,7 @@
 package tests;
 
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+
 /** Capture a named presentation through the real editor without saving its session cursor. */
 @:access(app.Main) @:access(app.Main
   .ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class PresentationCapture {
@@ -149,7 +151,7 @@ package tests;
         lastTick = now;
         if (dragTick < dragFrames + 8) {
           var delta = 2.0 * Math.sin(dragTick * 2 * Math.PI / dragFrames), n = section.normal;
-          section.point = {x: point.x + n.x * delta, y: point.y + n.y * delta, z: point.z + n.z * delta};
+          section.point = new AssemblyVector(point.x + n.x * delta, point.y + n.y * delta, point.z + n.z * delta);
           controller.selectView(id);
           editor.invalidateView();
           dragTick++;

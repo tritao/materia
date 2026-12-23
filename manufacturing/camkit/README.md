@@ -41,6 +41,8 @@ Input adapters:
   boundaries as islands, finishing each island edge before the outer edge.
 - `CamSheetProfiles.fromPlan(plan, placementId)` turns a manufacturingkit
   rectangular sheet placement into a profile contour.
+- `SheetBlank.requirement(flat, order)` turns a cadkit sheet-metal flat pattern
+  into a manufacturingkit `SheetPartRequirement` for stock planning.
 
 Inside and outside profiles accept simple concave contours. The cutter path
 rounds exposed corners, trims recessed corners, and rejects offsets that

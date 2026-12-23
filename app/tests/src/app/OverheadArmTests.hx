@@ -36,7 +36,8 @@ import spatialkit.Transform3;
         var indices = runner.motion.jointIndices;
         check(indices.length == 9, "XYZ gantry and six-axis arm share one logical motion group");
         function axis(name:String):Int {
-          for (index in 0...indices.length) if (mission.robot.model.joints[indices[index]].name == name) return index;
+          for (index in 0...indices.length) if (Present.of(mission).robot.model.joints[indices[index]].name == name)
+            return index;
           throw 'Overhead arm lacks external axis $name';
         }
         var xyz = [axis("x"), axis("y"), axis("z")];
@@ -77,12 +78,12 @@ import spatialkit.Transform3;
           reachChecks++;
         }
         var lastDone = 0;
-        while (!mission.finished && simulation.activeSession().simulationTime() < 600) {
+        while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < 600) {
           simulation.step();
           check(mission.failure == null, "Overhead positioning mission: " + mission.failure);
           if (mission.completed > lastDone) {
             lastDone = mission.completed;
-            println('overhead arm ($backend): positioning step $lastDone at ${simulation.activeSession().simulationTime()} s');
+            println('overhead arm ($backend): positioning step $lastDone at ${Present.of(simulation.activeSession()).simulationTime()} s');
           }
         }
         check(mission.finished && mission.completed == 6, "Both overhead table stations complete");
@@ -120,8 +121,9 @@ import spatialkit.Transform3;
       .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(entry),
       new motionkit.MotionOptions(),
       motionkit.program.Blend.ExactStop)]));
-    var deadline = simulation.activeSession().simulationTime() + 180;
-    while (!motion.completed && motion.failure == null && simulation.activeSession().simulationTime() < deadline) {
+    var deadline = Present.of(simulation.activeSession()).simulationTime() + 180;
+    while (!motion.completed && motion.failure == null
+      && Present.of(simulation.activeSession()).simulationTime() < deadline) {
       motion.update(simulation.timestep);
       simulation.step();
     }
@@ -195,9 +197,10 @@ import spatialkit.Transform3;
         0.08,
         [])]));
       var previous = entry.copy(), last = entry.copy(), worst = 0.0, margin = Math.POSITIVE_INFINITY, jump = 0.0;
-      deadline = simulation.activeSession().simulationTime() + 180;
+      deadline = Present.of(simulation.activeSession()).simulationTime() + 180;
       var lengthSquared = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2];
-      while (!motion.completed && motion.failure == null && simulation.activeSession().simulationTime() < deadline) {
+      while (!motion.completed && motion.failure == null
+        && Present.of(simulation.activeSession()).simulationTime() < deadline) {
         motion.update(simulation.timestep);
         simulation.step();
         var feedback = mission.robot.robot.snapshot().positions;

@@ -14,6 +14,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
 import machinekit.standard.PropertyClass.PropertyClasses;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** ISO 4162 Type F, non-serrated, full-form (non-indented) hex flange bolt. The nominal CAD uses a
  * continuous flange and external hex, with no washer bore, socket or Type U
@@ -133,15 +134,8 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
       Part.prism(Polygon.regular(6, spec.acrossFlats), spec.flangeThickness, spec.headHeight)
     ]);
   }
-  public function bearingFrame():materia.assembly.AssemblyRecord.AssemblyFrame return {
-    x: 0,
-    y: 0,
-    z: 0,
-    qx: 1,
-    qy: 0,
-    qz: 0,
-    qw: 0
-  };
+  public function bearingFrame():materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(0, 0, 0, 1, 0,
+    0, 0);
   public function headClearanceRadius():Float return spec.flangeDiameter / 2;
   public function headBearingRadius():Float return spec.bearingOuterDiameter / 2;
   public function screwDrive():machinekit.standard.ScrewDrive return HexHead(spec.acrossFlats);
@@ -152,15 +146,8 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
     spec.threadLength) - THREAD_RUNOUT_PITCHES * spec.pitch;
   public function tightening():FastenerTightening.TighteningTableRow return FastenerTightening.forThread(thread,
     propertyClass);
-  public function driveFrame():materia.assembly.AssemblyRecord.AssemblyFrame return {
-    x: 0,
-    y: 0,
-    z: spec.headHeight,
-    qx: 1,
-    qy: 0,
-    qz: 0,
-    qw: 0
-  };
+  public function driveFrame():materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(0, 0,
+    spec.headHeight, 1, 0, 0, 0);
   override public function setMaterial(material:String):Void {
     if (material != PropertyClasses.material(propertyClass)) throw "Flange bolt material follows its property class";
     super.setMaterial(material);

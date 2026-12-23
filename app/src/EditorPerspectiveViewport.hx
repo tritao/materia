@@ -14,40 +14,40 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationEvaluator.PresentationCursor;
 import materia.presentation.PresentationEvaluator.PresentationFrame;
 
-import haxeon.editor.ViewportLook;
-import haxeon.platform.window.SurfaceFrameStep;
-import haxeon.ui.Canvas;
-import processkit.session.MissionPlayer.MissionOverlay;
-import haxeon.ui.Color;
-import haxeon.ui.GraphicsSurface;
-import haxeon.ui.Paint.GradientStop;
-import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutStyle;
-import haxeon.ui.core.RenderNode.LayoutVisualKind;
-import haxeon.ui.Rect;
-import haxeon.ui.Path.PathBuilder;
-import haxeon.ui.ResolvedLayoutItem;
-import cadkit.modeling.Vector;
-import nativekit.scene.SceneRenderer;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
-import spatialkit.Transform3;
-import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.ViewRoot;
-import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.UiEvent;
-import haxeon.ui.core.UiEvent.UiEventKind;
-import haxeon.ui.core.UiKey;
-import haxeon.ui.core.UiEvent.UiModifier;
-import nativekit.ffi.NativeKitTypes.ScrollSource;
-import haxeon.ui.core.View;
-import haxeon.ui.host.UiHostContext;
-import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import haxeon.ui.semantics.Semantics;
 import app.ApplicationSimulation.SimulationPoseVisual;
 import app.ApplicationSimulation.SimulationRobotVisual;
 import app.EditorScene.EditorSceneObject;
 import app.PerspectiveCamera.PerspectiveScreenPoint;
+import cadkit.modeling.Vector;
+import haxeon.editor.ViewportLook;
+import haxeon.platform.window.SurfaceFrameStep;
+import haxeon.ui.Canvas;
+import haxeon.ui.Color;
+import haxeon.ui.GraphicsSurface;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
+import haxeon.ui.Paint.GradientStop;
+import haxeon.ui.Path.PathBuilder;
+import haxeon.ui.Rect;
+import haxeon.ui.ResolvedLayoutItem;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.RenderNode.LayoutVisualKind;
+import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
+import haxeon.ui.host.UiHostContext;
+import haxeon.ui.semantics.Semantics;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import nativekit.ffi.NativeKitTypes.ScrollSource;
+import nativekit.scene.SceneRenderer;
+import nativekit.scene.SceneView;
+import nativekit.scene.Transform;
+import processkit.session.MissionPlayer.MissionOverlay;
+import spatialkit.Transform3;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
 class EditorPerspectiveViewport implements View implements Observable {
@@ -170,7 +170,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     var occurrence = id.substr(8);
     var draft:ExplodeOffset = {
       select: {occurrence: occurrence, subtree: false},
-      direction: {x: 0, y: 0, z: 1},
+      direction: new AssemblyVector(0, 0, 1),
       distance: Math.max(item.width, Math.max(item.height, item.depth)) * 2 / presentationScale,
       stage: 1,
       source: Authored
@@ -412,11 +412,9 @@ class EditorPerspectiveViewport implements View implements Observable {
     var factor = 0.5 / Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360) * 1.15 * Math.max(1,
       1 / aspect());
     var value = new PresentationView(id, label, Anchored({occurrence: anchor, subtree: false},
-      {
-        x: (camera.targetX - center[0]) / presentationScale,
-        y: (camera.targetY - center[1]) / presentationScale,
-        z: (camera.targetZ - center[2]) / presentationScale
-      },
+      new AssemblyVector((camera.targetX - center[0]) / presentationScale,
+      (camera.targetY - center[1]) / presentationScale,
+      (camera.targetZ - center[2]) / presentationScale),
       camera.distance / factor / presentationScale,
       camera.yaw,
       camera.pitch), selected.visibility, sourceSections(frame.sections), controller.cursor.explode, Authored);
@@ -458,14 +456,14 @@ class EditorPerspectiveViewport implements View implements Observable {
       var position = runtime == null ? [item.x, item.y, item.z] : runtime.position;
       var rotation = runtime == null ? item.rotation : runtime.rotation;
       if (rotation == null) rotation = [0, 0, 0, 1];
-      var pose:AssemblyFrame = {x: 0, y: 0, z: 0, qx: rotation[0], qy: rotation[1], qz: rotation[2], qw: rotation[3]};
+      var pose:AssemblyFrame = new AssemblyFrame(0, 0, 0, rotation[0], rotation[1], rotation[2], rotation[3]);
       var center = presentationCenters == null ? null : presentationCenters.get(part.definition);
       if (center == null) center = [0, 0, 0];
       var delta = AssemblyFrames.transformPoint(pose, center[0], center[1], center[2]);
-      pose.x = position[0] / presentationScale - delta.x;
-      pose.y = position[1] / presentationScale - delta.y;
-      pose.z = position[2] / presentationScale - delta.z;
-      solved.set(part.id, pose);
+      solved.set(part.id, AssemblyFrames.withTranslation(pose,
+        position[0] / presentationScale - delta.x,
+        position[1] / presentationScale - delta.y,
+        position[2] / presentationScale - delta.z));
     }
     var result = controller.evaluate(solved, presentationGeometryFingerprint, simulationActive);
     if (result.jointOverrides.keys().hasNext()) {
@@ -1079,8 +1077,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (onSectionEdit == null) throw "Section authoring requires a project document";
     onSectionEdit(sourceSections([{
       occurrence: null,
-      point: {x: x / presentationScale, y: y / presentationScale, z: z / presentationScale},
-      normal: {x: -normal[0], y: -normal[1], z: -normal[2]}
+      point: new AssemblyVector(x / presentationScale, y / presentationScale, z / presentationScale),
+      normal: new AssemblyVector(-normal[0], -normal[1], -normal[2])
     }]));
     host.requestFrame();
   }
@@ -1095,11 +1093,11 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (display == null) return planes;
     var inverse = AssemblyFrames.inverse(display);
     return [for (plane in planes) {
-      occurrence: null, point: AssemblyFrames.transformPoint(inverse,
-        plane.point.x, plane.point.y, plane.point.z), normal: AssemblyFrames.transformVector(inverse,
+      occurrence: null, point: AssemblyVector.of(AssemblyFrames.transformPoint(inverse,
+        plane.point.x, plane.point.y, plane.point.z)), normal: AssemblyVector.of(AssemblyFrames.transformVector(inverse,
         plane.normal.x,
         plane.normal.y,
-        plane.normal.z)
+        plane.normal.z))
     }];
   }
   public function clearSection():Void {
@@ -1109,11 +1107,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     var frame = presentationFrame();
     if (frame == null || onSectionEdit == null) return;
     onSectionEdit(sourceSections([for (plane in frame.sections) {
-      occurrence: null, point: plane.point, normal: {
-        x: -plane.normal.x,
-        y: -plane.normal.y,
-        z: -plane.normal.z
-      }
+      occurrence: null, point: plane.point,
+      normal: new AssemblyVector(-plane.normal.x, -plane.normal.y, -plane.normal.z)
     }]));
   }
   function sectionView(view:SceneView):SceneView {

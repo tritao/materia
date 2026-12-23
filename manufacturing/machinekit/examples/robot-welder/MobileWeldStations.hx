@@ -203,15 +203,8 @@ class MobileWeldStations {
     navigation = new AStarPlanner(map);
   }
 
-  static function scaled(frame:AssemblyFrame, scale:Float):AssemblyFrame return {
-    x: frame.x * scale,
-    y: frame.y * scale,
-    z: frame.z * scale,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  static function scaled(frame:AssemblyFrame, scale:Float):AssemblyFrame return new AssemblyFrame(frame.x * scale,
+    frame.y * scale, frame.z * scale, frame.qx, frame.qy, frame.qz, frame.qw);
   static function transform(frame:AssemblyFrame,
       scale:Float):Transform3 return Transform3.from(new Vec3(frame.x * scale, frame.y * scale, frame.z * scale),
     new Quat(frame.qx, frame.qy, frame.qz, frame.qw));
@@ -257,15 +250,8 @@ class MobileWeldStations {
   function contactWork():SceneContactWork {
     return {
       frame: cell.weldment().reference,
-      nominal: {
-        x: work.translation().x,
-        y: work.translation().y,
-        z: work.translation().z,
-        qx: work.rotation().x,
-        qy: work.rotation().y,
-        qz: work.rotation().z,
-        qw: work.rotation().w
-      },
+      nominal: new AssemblyFrame(work.translation().x, work.translation().y, work.translation().z, work.rotation().x,
+        work.rotation().y, work.rotation().z, work.rotation().w),
       translation: [0.02, 0.02, 0.0],
       rotation: [0.0, 0.0, 2 * Math.PI / 180],
       measurementError: 0.00001,

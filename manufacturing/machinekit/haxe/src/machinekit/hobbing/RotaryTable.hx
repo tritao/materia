@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.*;
@@ -48,7 +49,7 @@ class RotaryTable extends MachineAssembly implements machinekit.motion.Precision
       "platenSeat",
       "platen",
       "axis",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {
         lower: null,

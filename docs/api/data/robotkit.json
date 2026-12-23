@@ -16141,7 +16141,7 @@
       {
        "name": "fromRecord",
        "kind": "method",
-       "signature": "(value:Dynamic):RobotProfile",
+       "signature": "(value:Null<Any>):RobotProfile",
        "static": true
       }
      ]
@@ -19435,7 +19435,7 @@
       {
        "name": "recordChannel",
        "kind": "method",
-       "signature": "(robotId:RobotId, name:String, payload:Dynamic):Void"
+       "signature": "(robotId:RobotId, name:String, payload:Any):Void"
       },
       {
        "name": "attach",
@@ -19964,7 +19964,7 @@
       {
        "name": "recordChannel",
        "kind": "method",
-       "signature": "(robotId:RobotId, name:String, payload:Dynamic):Void"
+       "signature": "(robotId:RobotId, name:String, payload:Any):Void"
       },
       {
        "name": "recordEvent",
@@ -20204,7 +20204,7 @@
       {
        "name": "Channel",
        "kind": "case",
-       "signature": "(robotId:RobotId, channelName:String, payload:Dynamic)"
+       "signature": "(robotId:RobotId, channelName:String, payload:Any)"
       }
      ]
     },

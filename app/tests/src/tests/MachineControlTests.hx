@@ -4,6 +4,7 @@ import app.MachineControlModel;
 import app.ProjectDocumentSession;
 import app.SceneObjectData;
 import cadkit.modeling.AssemblyModel;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 @:access(app.Main
@@ -49,20 +50,20 @@ import materia.assembly.AssemblyFrames;
       "axis",
       "slide",
       "axis",
-      {x: 1, y: 0, z: 0},
+      new AssemblyVector(1, 0, 0),
       0,
       {lower: unit == "mm" ? -100 : -0.1, upper: unit == "mm" ? 100 : 0.1, velocity: null, effort: null});
-    model.mateOnAxis("screw-turn", "continuous", "base", "axis", "screw", "axis", {x: 0, y: 0, z: 1});
+    model.mateOnAxis("screw-turn", "continuous", "base", "axis", "screw", "axis", new AssemblyVector(0, 0, 1));
     model.mateOnAxis("tilt",
       "revolute",
       "slide",
       "axis",
       "head",
       "axis",
-      {x: 0, y: 0, z: 1},
+      new AssemblyVector(0, 0, 1),
       0,
       {lower: -Math.PI / 2, upper: Math.PI / 2, velocity: null, effort: null});
-    model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", {x: 0, y: 0, z: 1});
+    model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", new AssemblyVector(0, 0, 1));
     model.couple("drive", "x", "screw-turn", unit == "mm" ? Math.PI * 2 / 5 : Math.PI * 2 / 0.005);
     var data:Array<SceneObjectData> = [for (id in ["base", "slide", "screw", "head", "rotor"]) {
       id: "project:" + id, label: id, type: "rectangle", x: 0.0, y: 0.0, z: 0.0, width: 0.01, height: 0.01,

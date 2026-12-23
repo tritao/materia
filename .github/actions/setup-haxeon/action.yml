@@ -1,8 +1,7 @@
 name: Set up Haxeon
 description: >-
-  Checks out the pinned Haxeon and builds its haxeon command, haxeon/scripts/haxeon, as a Haxeon checkout does: the CLI
-  (the haxeon-command target) and the published VM binaries (the haxeon-vm target, including out/sdk/bin/hl), without the
-  rest of the SDK.
+  Checks out the pinned Haxeon and builds its haxeon command, haxeon/scripts/haxeon, as a Haxeon checkout does: the
+  haxeon-command target, which publishes the CLI and the hl VM it runs programs on, without the rest of the SDK.
 runs:
   using: composite
   steps:
@@ -13,11 +12,10 @@ runs:
         git -C haxeon submodule update --init --depth 1 vendor/hashlink vendor/libffi vendor/nativekit
     - shell: bash
       run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build autoconf automake libtool libpcre2-dev libuv1-dev libffi-dev
-    # Stock Haxe, Ninja and a static libffi in haxeon/.tools, then the command and published VM
-    # (scripts/haxeon alone only builds haxeon-command, which does not publish out/sdk/bin/hl).
+    # Stock Haxe, Ninja and a static libffi in haxeon/.tools, then the command and its hl.
     - shell: bash
       run: |
         haxeon/scripts/bootstrap-tools.sh
         cmake --preset release -S haxeon
-        cmake --build haxeon/out/cmake/release --target haxeon-command haxeon-vm
+        cmake --build haxeon/out/cmake/release --target haxeon-command
         haxeon/scripts/haxeon --version

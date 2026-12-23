@@ -36,7 +36,7 @@ class RobotMotionTrack {
     return keys[keys.length - 1].position;
   }
 
-  public function record():Dynamic {
+  public function record():JsonValue {
     var recordFields:Array<JsonField> = [
       new JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
       new JsonField("robotId", JsonValue.Text(robotId)),
@@ -53,9 +53,8 @@ class RobotMotionTrack {
     return JsonValue.Object(JsonObject.of(recordFields));
   }
 
-  public static function decode(raw:Dynamic):Array<RobotMotionTrack> {
-    if (raw == null) return [];
-    var value:JsonValue = (raw is JsonValue) ? cast(raw, JsonValue) : CanonicalJson.toJsonValue(raw);
+  public static function decode(raw:Null<Any>):Array<RobotMotionTrack> {
+    var value = CanonicalJson.toJsonValue(raw);
     if (value == JsonValue.Null) return [];
     var items = value.asList();
     if (items == null) throw "Robot motions must be an array";

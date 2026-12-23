@@ -28,7 +28,7 @@ class InsertMountHoleRequirements {
       componentPath: row.componentPath,
       componentFingerprint: row.componentFingerprint,
       connectorId: row.connectorId,
-      connectorFrame: row.connectorFrame,
+      connectorFrame: materia.assembly.AssemblyFrames.record(row.connectorFrame),
       clearanceReference: CastingInput.CastingInputs.textRecord(row.clearanceReference),
       permittedRoutes: row.permittedRoutes.copy(),
       budget: HoleClearanceBudgets.record(row.budget)
@@ -36,13 +36,9 @@ class InsertMountHoleRequirements {
   }
 
   public static function copy(rows:Array<InsertMountHoleRequirement>):Array<InsertMountHoleRequirement>
-    return readList(std.json.JsonValue.List(records(rows)));
+    return snapshot(std.json.JsonValue.List(records(rows)));
 
-  /** Polymorphic boundary retained for Wave 34C `LinearMountSteel.hx` (`DocumentCodec.parseJson`). */
-  public static function snapshot(raw:Dynamic):Array<InsertMountHoleRequirement>
-    return readList(materia.project.CanonicalJson.toJsonValue(raw));
-
-  static function readList(raw:std.json.JsonValue):Array<InsertMountHoleRequirement> {
+  public static function snapshot(raw:std.json.JsonValue):Array<InsertMountHoleRequirement> {
     var rows = raw.asList();
     if (rows == null) throw "Invalid mounting-hole requirements";
     if (rows.length > 256) throw "Too many mounting-hole requirements";

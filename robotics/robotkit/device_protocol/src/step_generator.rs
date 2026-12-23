@@ -43,7 +43,7 @@ impl<const A: usize> StepGenerator<A> {
         min_step_ticks: [u64; A]) -> Option<Self> {
         if A == 0 || A > 64 ||
             steps_per_unit.iter().any(|v| !v.is_finite() || *v <= 0.0) ||
-            min_step_ticks.iter().any(|v| *v == 0) { return None; }
+            min_step_ticks.contains(&0) { return None; }
         Some(Self { inputs: InputCapture::new(), homing_pair: None, held: [None; A],
             alignment_steps: [0.0; A], counter_origin_steps: [0.0; A], nominal_steps: [0.0; A], steps_per_unit, setup_ticks, min_step_ticks, step_tick: 0,
             direction: [None; A], direction_since: [0; A], last_step: [None; A],
@@ -172,8 +172,8 @@ impl<const A: usize> StepGenerator<A> {
     /// The owner must validate rest and the queue's expected state first.
     pub fn anchor_stopped_targets<B: Board>(&mut self, board: &B, targets: [f64; A]) -> bool {
         if targets.iter().any(|v| !v.is_finite()) { return false; }
-        for a in 0..A {
-            self.nominal_steps[a] = targets[a] * self.steps_per_unit[a];
+        for (a, &target) in targets.iter().enumerate() {
+            self.nominal_steps[a] = target * self.steps_per_unit[a];
             self.alignment_steps[a] = board.step_count(a) as f64 -
                 self.counter_origin_steps[a] - self.nominal_steps[a];
         }
@@ -208,8 +208,8 @@ impl<const A: usize> StepGenerator<A> {
         if !self.inputs.sample(board, None) { self.end_homing_pair(); return Err(StepFault::InputCounterOverflow); }
         let now = board.now_ticks();
         self.step_tick += 1;
-        for a in 0..count {
-            self.nominal_steps[a] = targets[a] * self.steps_per_unit[a];
+        for (a, &target) in targets.iter().enumerate().take(count) {
+            self.nominal_steps[a] = target * self.steps_per_unit[a];
             if let Some(physical) = self.held[a] {
                 self.alignment_steps[a] = physical as f64 - self.nominal_steps[a] - self.counter_origin_steps[a];
                 continue;

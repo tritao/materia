@@ -38,8 +38,9 @@ class TendingDoorStopTests {
       ];
       // Publish the first completed physics snapshot before reading raw joints.
       simulation.step();
-      function now():Float return physics.simulationTime();
-      function position():Float return simulation.simulation.jointSample(cnc.machineRobotIndex, joint).get_position();
+      function now():Float return Present.of(physics).simulationTime();
+      function position():Float return Present.of(simulation.simulation).jointSample(Present.of(cnc).machineRobotIndex,
+        joint).get_position();
       function command(open:Bool):Void {
         var toA = open ? drive.extendSign > 0 : drive.extendSign < 0;
         if (drive.channelB == null)
@@ -57,7 +58,7 @@ class TendingDoorStopTests {
         high = Math.max(high, q);
         ProjectSourceTestSupport.check(q >= limits.lowerLimit - limits.overtravel
           && q <= limits.upperLimit + limits.overtravel,
-          'Door stays inside its declared cushion in $phase at ${now()} s: $q m, velocity ${simulation.simulation.jointSample(cnc.machineRobotIndex, joint).get_velocity()} m/s');
+          'Door stays inside its declared cushion in $phase at ${now()} s: $q m, velocity ${Present.of(simulation.simulation).jointSample(Present.of(cnc).machineRobotIndex, joint).get_velocity()} m/s');
       }
       function hold(seconds:Float):Void {
         var until = now() + seconds;

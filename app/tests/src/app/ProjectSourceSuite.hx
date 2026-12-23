@@ -75,7 +75,7 @@ class ProjectSourceSuite {
       for (entry in defaults) println(entry.name);
       return 0;
     }
-    var only = std.process.Environment.variable("PROJECT_SOURCE_ONLY"),
+    var only = Present.of(std.process.Environment.variable("PROJECT_SOURCE_ONLY")),
       from = std.process.Environment.variable("PROJECT_SOURCE_FROM");
     if (nonEmpty(only) && nonEmpty(from)) throw "PROJECT_SOURCE_ONLY and PROJECT_SOURCE_FROM are exclusive";
     var selected:Array<ProjectSourceCase> = [];
@@ -84,7 +84,7 @@ class ProjectSourceSuite {
         var entry = byName.get(name.trim());
         if (entry == null) throw 'Unknown project-source case "$name"; cases: ' + [for (c in cases) c.name].join(", ");
         if (entry.run != null) selected.push(entry);
-        else for (member in entry.members) selected.push(byName.get(member));
+        else for (member in entry.members) selected.push(Present.of(byName.get(member)));
       }
     } else if (nonEmpty(from)) {
       var start = -1;
@@ -97,8 +97,9 @@ class ProjectSourceSuite {
   }
 
   static function runCase(root:String, entry:ProjectSourceCase):Void {
-    var check = entry.run;
-    if (check == null) throw 'Project-source group "${entry.name}" cannot run as a case';
+    var run = entry.run;
+    if (run == null) throw 'Project-source group "${entry.name}" cannot run as a case';
+    var check:String->Void = run;
     var started = std.time.Clock.unixTime();
     SimulationAcceptance.run(entry.name, entry.requirement, () -> check(root));
     var seconds = std.time.Clock.unixTime() - started;

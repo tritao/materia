@@ -2,17 +2,18 @@ package tests;
 
 import app.EditorScene;
 import app.EditorSceneTree;
+import app.Present;
+import app.ProjectDocumentSession;
 import app.SceneCodec;
 import app.SceneObjectData;
-import app.ProjectDocumentSession;
-import app.editor.SceneVisibility;
 import app.editor.HierarchyTreeView;
+import app.editor.SceneVisibility;
 import cadkit.modeling.AssemblyModel;
-import materia.assembly.AssemblyFrames;
+import haxeon.ui.core.NodeId;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
-import haxeon.ui.core.NodeId;
+import materia.assembly.AssemblyFrames;
 
 @:access(haxeon.ui.core.RenderNode)
 @:access(haxeon.ui.core.UiContext) class SceneVisibilityTests {
@@ -255,7 +256,7 @@ import haxeon.ui.core.NodeId;
         check(scene.isVisible(member), "isolate reveals the selected branch through its hidden ancestor");
         var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
         try {
-          var savedTree = new EditorSceneTree(saved, authored);
+          new EditorSceneTree(saved, authored);
           check(saved.isVisible(member), "saved isolation keeps its revealed ancestor visible");
           for (item in scene.items()) check(saved.isVisible(item.id) == scene.isVisible(item.id),
             "isolate rebind preserves " + item.id);
@@ -421,7 +422,7 @@ import haxeon.ui.core.NodeId;
     var regenerated = data();
     regenerated[0].hiddenBy = ["project:base"];
     var generatedScene = new EditorScene(regenerated);
-    var regeneratedTree = new EditorSceneTree(generatedScene, definition());
+    new EditorSceneTree(generatedScene, definition());
     check(!generatedScene.isVisible("project:bracket"),
       "regeneration rebinds hidden parent to newly introduced descendants");
     generatedScene.dispose();
@@ -556,7 +557,7 @@ import haxeon.ui.core.NodeId;
       var root = ui.submit(view(), frame);
       var cover = findNode(root, node -> node.semantics != null && node.semantics.label == "cover");
       check(cover != null, "popup has unfiltered hierarchy despite scene tree search");
-      var b = cover.globalBounds();
+      var b = Present.of(cover).globalBounds();
       check(b.x >= 0 && b.x + b.width <= 480 && b.y >= 0 && b.y + b.height <= 480, "popup clamps to the window");
       ui.pointerDown(b.x + 25, b.y + b.height / 2, 0);
       ui.pointerUp(b.x + 25, b.y + b.height / 2, 0);

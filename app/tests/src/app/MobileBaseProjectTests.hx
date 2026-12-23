@@ -72,10 +72,10 @@ class MobileBaseProjectTests {
       var base = simulation.mobileBase();
       if (base == null) throw 'mobile base has no drive on the $label backend';
       var id = "assembly:" + (cast generated.assemblyDefinition:AssemblyDefinition).id;
-      var odometry:robotkit.autonomy.mobile.DifferentialOdometry = base.driveModel.createOdometry();
+      var odometry:robotkit.autonomy.mobile.DifferentialOdometry = Present.of(base.driveModel.createOdometry());
       function step(seconds:Float):Void {
-        var until = simulation.activeSession().simulationTime() + seconds - 1e-9;
-        while (simulation.activeSession().simulationTime() < until) {
+        var until = Present.of(simulation.activeSession()).simulationTime() + seconds - 1e-9;
+        while (Present.of(simulation.activeSession()).simulationTime() < until) {
           simulation.step();
           var observed = world.snapshot().robot(id);
           if (observed == null) throw "mobile base is missing from the world snapshot";
@@ -88,9 +88,9 @@ class MobileBaseProjectTests {
         startLidar = pose(simulation, "project:robot/lidar");
       // One second straight ahead at 0.4 m/s.
       base.command(new robotkit.mobile.Twist2(0.4, 0.0));
-      var t0 = simulation.activeSession().simulationTime();
+      var t0 = Present.of(simulation.activeSession()).simulationTime();
       step(1.0);
-      var travelled = simulation.activeSession().simulationTime() - t0;
+      var travelled = Present.of(simulation.activeSession()).simulationTime() - t0;
       var plate = pose(simulation, "project:robot/basePlate"), lidar = pose(simulation, "project:robot/lidar");
       var dx = plate.position[0] - startPlate.position[0];
       check(Math.abs(dx - 0.4 * travelled) < 0.02 && Math.abs(plate.position[1] - startPlate.position[1]) < 1e-3
@@ -112,9 +112,9 @@ class MobileBaseProjectTests {
       // Half a second turning in place at 1 rad/s.
       var startYaw = yaw(plate.rotation);
       base.command(new robotkit.mobile.Twist2(0.0, 1.0));
-      t0 = simulation.activeSession().simulationTime();
+      t0 = Present.of(simulation.activeSession()).simulationTime();
       step(0.5);
-      var turned = simulation.activeSession().simulationTime() - t0;
+      var turned = Present.of(simulation.activeSession()).simulationTime() - t0;
       var spun = pose(simulation, "project:robot/basePlate");
       check(Math.abs(yaw(spun.rotation) - startYaw - turned) < 0.05
         && Math.abs(spun.position[0] - plate.position[0]) < 1e-3,
@@ -143,7 +143,7 @@ class MobileBaseProjectTests {
       + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
-    var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
+    var work:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
     var steps = work.steps;
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
@@ -187,7 +187,7 @@ class MobileBaseProjectTests {
       var log:Array<String> = [];
       var lastDone = 0;
       var trail:Array<String> = [];
-      while (mission.completed < steps.length && simulation.activeSession().simulationTime() < 300) {
+      while (mission.completed < steps.length && Present.of(simulation.activeSession()).simulationTime() < 300) {
         simulation.step();
         var failure = mission.failure;
         if (failure
@@ -195,7 +195,7 @@ class MobileBaseProjectTests {
         var poses = simulation.capturePresentationSnapshot().environment;
         var plate = [for (entry in poses) if (entry.id == "project:robot/basePlate") entry][0];
         var heading = yaw(plate.rotation);
-        trail.push('${Math.round(simulation.activeSession().simulationTime() * 100) / 100} s: '
+        trail.push('${Math.round(Present.of(simulation.activeSession()).simulationTime() * 100) / 100} s: '
           + '${Math.round(plate.position[0] * 1000)}, ${Math.round(plate.position[1] * 1000)} mm, '
           + '${Math.round(heading * 1000) / 1000} rad, step ${mission.stepIndex}');
         if (trail.length > 150) trail.shift();
@@ -212,7 +212,7 @@ class MobileBaseProjectTests {
           + [for (index in 0...trail.length) if (index % 5 == 0) trail[index]].join("\n");
         if (mission.completed == lastDone) continue;
         var step = steps[lastDone];
-        var now = Math.round(simulation.activeSession().simulationTime() * 10) / 10;
+        var now = Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10;
         switch step.kind {
           case "goTo":
             var goal:materia.project.SceneArtifact.SceneArtifactFloorPose = cast step.pose;
@@ -263,7 +263,7 @@ class MobileBaseProjectTests {
       + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
-    var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
+    var work:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
     var halfLength:Float = cast section.footprintLength, halfWidth:Float = cast section.footprintWidth;
     halfLength /= 2;
     halfWidth /= 2;
@@ -306,8 +306,9 @@ class MobileBaseProjectTests {
     var trail:Array<String> = [];
     function step():Void {
       simulation.step();
-      var failure = mission.failure;
-      if (failure != null) throw 'the mission failed after ${mission.completed} steps: $failure\n${trail.join("\n")}';
+      var failure = Present.of(mission).failure;
+      if (failure != null)
+        throw 'the mission failed after ${Present.of(mission).completed} steps: $failure\n${trail.join("\n")}';
     }
     // Cruise down the first leg.
     step();
@@ -347,7 +348,7 @@ class MobileBaseProjectTests {
       2.0);
     var dropped = active.simulationTime();
     function boxFloorPose():Array<Float> {
-      var frame = active.capture();
+      var frame = Present.of(active).capture();
       var pose = frame.objectPose(box);
       frame.dispose();
       return [pose.x, pose.y, yaw([pose.qx, pose.qy, pose.qz, pose.qw])];

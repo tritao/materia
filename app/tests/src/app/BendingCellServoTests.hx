@@ -77,7 +77,7 @@ class BendingCellServoTests {
       task.setTwist([0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 0.01);
       var workspace = new SolverWorkspace();
       workspace.prepare(problem);
-      problem.evaluate(primaryArm.stateOf(q), workspace.snapshot, workspace.residual, workspace.jacobian);
+      problem.evaluate(primaryArm.stateOf(q), Present.of(workspace.snapshot), workspace.residual, workspace.jacobian);
       var worst = 0.0;
       var basePose = primaryArm.tcpPose(q), delta = 0.000001;
       for (column in 0...q.length) {

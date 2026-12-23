@@ -1273,7 +1273,7 @@ class ArchKitPanel {
       new Keyed("divider", dividerH(tokens))
     ];
     final planRibbonTabs = planRibbon(state);
-    for (plugin in state.geometry.workbenches) planRibbonTabs.push(plugin.tab(state, session.scene));
+    for (tab in state.workbenches.collectRibbonTabs(state.workbenchContext(files))) planRibbonTabs.push(tab);
     rows.push(new Keyed("plan-ribbon-tabs", planRibbonHeader(state, planRibbonTabs, tokens)));
     if (!state.ribbon.collapsed) {
       rows.push(new Keyed("plan-ribbon-div", dividerH(tokens)));
@@ -1388,9 +1388,12 @@ class ArchKitPanel {
       new Keyed("types", toolbarButton("", IconName.FolderOpen, "Opening types",
         () -> state.openingLibrary.show(state.plan, scene.selectedId)))
     ];
-    for (plugin in state.geometry.workbenches)
-      headerItems.push(new Keyed("workbench-" + plugin.id(), toolbarButton(plugin.title(), null,
-        plugin.title() + " workbench", () -> plugin.toggle(state, scene), plugin.active())));
+    final workbenches = state.workbenches.forDomain(Architecture);
+    for (bench in workbenches) {
+      final about = bench.descriptor();
+      headerItems.push(new Keyed("workbench-" + about.id, toolbarButton(about.title, null,
+        about.title + " workbench", () -> bench.setActive(!bench.active()), bench.active())));
+    }
     if (openCode != null)
       headerItems.push(new Keyed("code", toolbarButton("", IconName.Terminal, "Open HXD code", openCode)));
 
@@ -1399,10 +1402,11 @@ class ArchKitPanel {
       new Keyed("divider", dividerH(tokens))
     ];
 
-    for (plugin in state.geometry.workbenches) {
-      final bars = plugin.controls(state, scene, files);
+    final context = state.workbenchContext(files);
+    for (bench in workbenches) {
+      final bars = bench.ribbonControls(context);
       for (i in 0...bars.length) {
-        final key = plugin.id() + "-actions-" + i;
+        final key = bench.descriptor().id + "-actions-" + i;
         rows.push(new Keyed(key, new Row(bars[i], contextBarStyle(tokens))));
         rows.push(new Keyed(key + "-divider", dividerH(tokens)));
       }

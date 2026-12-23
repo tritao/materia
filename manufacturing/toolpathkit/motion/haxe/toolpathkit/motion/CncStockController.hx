@@ -1,5 +1,6 @@
 package toolpathkit.motion;
 
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionBuildContext;
 import processkit.session.SimulationAssemblyParts;
@@ -82,15 +83,8 @@ class CncStockController {
     if (!Math.isFinite(range)
       || range <= 0.0) throw 'CNC part-presence input "$presenceSensorId" has no positive sensing range';
     var mount = AssemblyRobot.compose(simulation.linkPose(machineRobotIndex, sensor.link),
-      {
-        x: sensor.position.get(0),
-        y: sensor.position.get(1),
-        z: sensor.position.get(2),
-        qx: sensor.rotation.get(0),
-        qy: sensor.rotation.get(1),
-        qz: sensor.rotation.get(2),
-        qw: sensor.rotation.get(3)
-      });
+      new AssemblyFrame(sensor.position.get(0), sensor.position.get(1), sensor.position.get(2), sensor.rotation.get(0),
+      sensor.rotation.get(1), sensor.rotation.get(2), sensor.rotation.get(3)));
     var direction = AssemblyRobot.rotate(mount.rotation, [0.0, 0.0, 1.0]);
     var center = [for (axis in 0...3) mount.position[axis] + direction[axis] * range * 0.5];
     var volume = new Transform3(center[0],

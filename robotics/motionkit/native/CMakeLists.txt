@@ -137,13 +137,13 @@ endif()
 add_library(motionkit_core ${MK_LIBRARY_TYPE} src/generator.cpp src/eaik.cpp src/path_core.cpp src/path_lower.cpp src/path_toppra.cpp src/path_affine.cpp src/path_stream.cpp src/path_postprocess.cpp src/quintic_geometry.cpp src/analytic_cartesian.cpp src/orientation_lattice.cpp src/joint_lifts.cpp src/external_lattice.cpp src/candidate_sampling.cpp src/structured_ladder.cpp src/path_differential.cpp src/redundancy_qp.cpp)
 target_compile_features(motionkit_core PUBLIC cxx_std_17)
 # Reuse the pinned ProxQP headers; no additional vendor or optional dependencies.
-set(MK_PROXSUITE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../kinematicskit/native/vendor/proxsuite")
+set(MK_PROXSUITE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../core/kinematicskit/native/vendor/proxsuite")
 if(NOT EXISTS "${MK_PROXSUITE_DIR}/include/proxsuite/proxqp/sparse/sparse.hpp")
     message(FATAL_ERROR "Initialize kinematicskit/native/vendor/proxsuite submodule")
 endif()
 target_include_directories(motionkit_core SYSTEM PRIVATE
     "${MK_PROXSUITE_DIR}/include"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../kinematicskit/native/src/proxsuite_config")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../core/kinematicskit/native/src/proxsuite_config")
 target_link_libraries(motionkit_core PUBLIC trajectory_core PRIVATE EAIK ruckig::ruckig toppra Eigen3::Eigen Threads::Threads)
 target_include_directories(motionkit_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

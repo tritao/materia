@@ -193,7 +193,7 @@ class AssemblyMateJoints {
       parentConnector: parentConnector.name,
       child: inferred.child,
       childConnector: childConnector.name,
-      axis: {x: 0, y: 0, z: 1},
+      axis: new AssemblyVector(0, 0, 1),
       limits: {lower: null, upper: null, velocity: null, effort: null},
       defaultValue: 0
     };

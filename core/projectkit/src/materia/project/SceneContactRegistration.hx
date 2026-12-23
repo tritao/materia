@@ -59,15 +59,9 @@ class SceneContactRegistration {
   public static function decode(raw:JsonValue):SceneContactWork {
     var obj = object(raw);
     var pose = object(obj.field("nominal"));
-    var nominal:AssemblyFrame = {
-      x: number(pose.field("x")),
-      y: number(pose.field("y")),
-      z: number(pose.field("z")),
-      qx: number(pose.field("qx")),
-      qy: number(pose.field("qy")),
-      qz: number(pose.field("qz")),
-      qw: number(pose.field("qw"))
-    };
+    var nominal:AssemblyFrame = new AssemblyFrame(number(pose.field("x")), number(pose.field("y")),
+      number(pose.field("z")), number(pose.field("qx")), number(pose.field("qy")), number(pose.field("qz")),
+      number(pose.field("qw")));
     var faces:Array<SceneContactFace> = [for (faceValue in array(obj.field("faces"))) {
       var face = object(faceValue);
       var target = face.bool("target");

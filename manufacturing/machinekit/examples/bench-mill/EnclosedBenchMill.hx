@@ -11,6 +11,7 @@ import machinekit.component.BomItem;
 import machinekit.component.MachineComponent;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import machinekit.milling.MillPedestal;
@@ -165,7 +166,7 @@ class EnclosedBenchMill extends MachineAssembly {
       "slide",
       "doorSlider",
       "slide",
-      {x: 1, y: 0, z: 0},
+      new AssemblyVector(1, 0, 0),
       0,
       {lower: 0, upper: doorStroke, velocity: null, effort: null, overtravel: doorCylinder.endStopCompliance});
     var frameWidth = 25.0, leafDepth = 4.0, leafY = front - 10;
@@ -220,21 +221,14 @@ class EnclosedBenchMill extends MachineAssembly {
     var mountState = state();
     var doorTip = mountState.worldConnector("doorSlider", "slide");
     var quarter = Math.sqrt(0.5);
-    var doorAxis:AssemblyFrame = {x: 0, y: 0, z: 0, qx: 0, qy: quarter, qz: 0, qw: quarter};
-    var doorPose:AssemblyFrame = {
-      x: doorTip.x - doorCylinder.bodyLength - doorCylinder.stemLength,
-      y: doorTip.y,
-      z: doorTip.z,
-      qx: doorAxis.qx,
-      qy: doorAxis.qy,
-      qz: doorAxis.qz,
-      qw: doorAxis.qw
-    };
+    var doorAxis:AssemblyFrame = new AssemblyFrame(0, 0, 0, 0, quarter, 0, quarter);
+    var doorPose:AssemblyFrame = new AssemblyFrame(doorTip.x - doorCylinder.bodyLength - doorCylinder.stemLength,
+      doorTip.y, doorTip.z, doorAxis.qx, doorAxis.qy, doorAxis.qz, doorAxis.qw);
     group("Door");
     addComponent("doorCylinder", doorCylinder, doorPose);
     fixed("doorCylinderRod",
       doorCylinder.movingRod(),
-      {x: doorTip.x, y: doorTip.y, z: doorTip.z, qx: doorAxis.qx, qy: doorAxis.qy, qz: doorAxis.qz, qw: doorAxis.qw},
+      new AssemblyFrame(doorTip.x, doorTip.y, doorTip.z, doorAxis.qx, doorAxis.qy, doorAxis.qz, doorAxis.qw),
       "doorSlider");
     var vise = mill.vise;
     if (vise == null) throw "Enclosed bench mill needs a pneumatic vise";

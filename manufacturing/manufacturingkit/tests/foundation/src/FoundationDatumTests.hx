@@ -19,15 +19,8 @@ class FoundationDatumTests {
     try fn() catch (error:Exception) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
-  static function withFrame(frame:AssemblyFrame, ?x:Float, ?z:Float, ?qw:Float):AssemblyFrame return {
-    x: x == null ? frame.x : x,
-    y: frame.y,
-    z: z == null ? frame.z : z,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: qw == null ? frame.qw : qw
-  };
+  static function withFrame(frame:AssemblyFrame, ?x:Float, ?z:Float, ?qw:Float):AssemblyFrame return new AssemblyFrame(x
+    == null ? frame.x : x, frame.y, z == null ? frame.z : z, frame.qx, frame.qy, frame.qz, qw == null ? frame.qw : qw);
   static function withDatum(d:FoundationDatum, ?id:String, ?reference:DatumReference,
       ?frame:AssemblyFrame):FoundationDatum return {
         id: id == null ? d.id : id,

@@ -61,7 +61,7 @@ class BatteryCharger extends MachineComponent {
     this.massKg = massKg;
     this.dockPositionToleranceMm = dockPositionToleranceMm;
     this.dockHeadingToleranceRad = dockHeadingToleranceRad;
-    dockApproach = {x: -dockStandoff, y: 0, z: 0, qx: 0, qy: 0, qz: Math.sin(Math.PI / 4), qw: Math.cos(Math.PI / 4)};
+    dockApproach = new AssemblyFrame(-dockStandoff, 0, 0, 0, 0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("outputVoltage", "V", null, null, nominalVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("outputPower", "W", outputWatts),

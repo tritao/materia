@@ -2194,6 +2194,13 @@
        "doc": "Scene of `assembly` in millimetres, with its joints and initial pose; `assemblyId` names the definition.\n`massOf`, when given, stands in for each component's own mass properties (a display-only estimate).\nPlanning consumers can set `inspectionGeometry = false` to omit inspector face annotations and use bounds meshes\nfor members with authored collision solids; exact collision geometry, named assembly mates and mass properties\nare still exported normally."
       },
       {
+       "name": "withWork",
+       "kind": "method",
+       "signature": "(scene:SceneArtifactData, ?machineMotion:SceneArtifactMachineMotion, ?printing:SceneArtifactPrinting, ?wireCutting:SceneWireCutting):SceneArtifactData",
+       "static": true,
+       "doc": "`scene` with the machine work given here in place of its own; what is left out stays as it was."
+      },
+      {
        "name": "preserveOwnership",
        "kind": "method",
        "signature": "(definition:AssemblyDefinition, source:AssemblyDefinition):Void",
@@ -2313,7 +2320,7 @@
       {
        "name": "zeroPoses",
        "kind": "var",
-       "signature": ":Map<String, {qw:Float, qx:Float, qy:Float, qz:Float, x:Float, y:Float, z:Float}>",
+       "signature": ":Map<String, AssemblyFrame>",
        "final": true,
        "doc": "Poses with all axes at zero; these determine the mate connectors."
       },
@@ -4210,7 +4217,7 @@
       {
        "name": "machining",
        "kind": "var",
-       "signature": ":Map<String, Array<{depth:Float, diameter:Float, ?fit:Null<String>, frame:{qw:Float, qx:Float, qy:Float, qz:Float, x:Float, y:Float, z:Float}, ?kind:Null<HoleKind>, ?name:Null<String>, ?nominal:Null<Float>, ?recess:Null<{depth:Float, diameter:Float, ?name:Null<String>}>, ?through:Null<Bool>, x:Float, y:Float}>>",
+       "signature": ":Map<String, Array<{depth:Float, diameter:Float, ?fit:Null<String>, frame:AssemblyFrame, ?kind:Null<HoleKind>, ?name:Null<String>, ?nominal:Null<Float>, ?recess:Null<{depth:Float, diameter:Float, ?name:Null<String>}>, ?through:Null<Bool>, x:Float, y:Float}>>",
        "final": true,
        "doc": "The holes the joints need cut into their parts, by member id, in each part's frame: the tap-drill holes of a host\ndrilled to suit and the clearance holes of a clamped face whose holes the part does not draw. They are derived once,\nhere, from the solved joint; `MachineAssembly.deriveFasteners` hands them to the parts (`MachineComponent.machine`)."
       },
@@ -6319,12 +6326,6 @@
        "name": "definitionKey",
        "kind": "method",
        "signature": "(id:String, component:MachineComponent):String",
-       "static": true
-      },
-      {
-       "name": "copyFrame",
-       "kind": "method",
-       "signature": "(frame:AssemblyFrame):AssemblyFrame",
        "static": true
       }
      ]
@@ -9591,7 +9592,7 @@
       {
        "name": "assembly",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":JsonValue"
       },
       {
        "name": "generatedAt",
@@ -9688,7 +9689,7 @@
       {
        "name": "properties",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Null<Any>"
       },
       {
        "name": "quantity",
@@ -10476,9 +10477,9 @@
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(value:Dynamic):MotedisProduct",
+       "signature": "(value:Null<Any>):MotedisProduct",
        "static": true,
-       "doc": "Polymorphic boundary retained for `app/src/CadImportedModel.hx` (`DocumentCodec.fromJson`)."
+       "doc": "Reads a product from a `JsonValue` or from the plain record `DocumentCodec.fromJson` makes of one."
       },
       {
        "name": "products",
@@ -13105,7 +13106,7 @@
       {
        "name": "customDesignation",
        "kind": "method",
-       "signature": "(role:String, definingGeometry:Dynamic):String",
+       "signature": "(role:String, definingGeometry:Any):String",
        "static": true
       },
       {
@@ -14001,7 +14002,7 @@
       {
        "name": "exactKey",
        "kind": "method",
-       "signature": "(value:Dynamic):String",
+       "signature": "(value:Null<Any>):String",
        "static": true,
        "doc": "Canonical records of defining scalar inputs; binary64 numbers never use display rounding."
       }
@@ -66756,7 +66757,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(section:Dynamic)"
+       "signature": "(section:Any)"
       },
       {
        "name": "sectionText",
@@ -72166,7 +72167,7 @@
       {
        "name": "axialEmbedment",
        "kind": "method",
-       "signature": "(point:AssemblyVector, direction:AssemblyVector, bulk:Part):Float",
+       "signature": "(point:{x:Float, y:Float, z:Float}, direction:{x:Float, y:Float, z:Float}, bulk:Part):Float",
        "static": true,
        "doc": "Exact ray exit to the exposed composite-casting boundary. Steel/resin\ninterfaces do not substitute for that surface. Used by source sizing and\nits independent tooling review; source geometry is borrowed."
       },

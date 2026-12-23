@@ -19,19 +19,12 @@ class TendingGraspRegistration {
   static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   static function physical(sim:Simulation, link:Int):AssemblyFrame {
     var p = sim.linkPose(0, link);
-    return {
-      x: p.position[0],
-      y: p.position[1],
-      z: p.position[2],
-      qx: p.rotation[0],
-      qy: p.rotation[1],
-      qz: p.rotation[2],
-      qw: p.rotation[3]
-    };
+    return new AssemblyFrame(p.position[0], p.position[1], p.position[2], p.rotation[0], p.rotation[1], p.rotation[2],
+      p.rotation[3]);
   }
   static function objectFrame(sim:Simulation, object:SimObject):AssemblyFrame {
     var p = sim.objectPose(object);
-    return {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw};
+    return new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw);
   }
   static function pieces(object:SimObject):Array<Array<Float>> {
     var vertices = object.shape.convexVertices(), counts = object.shape.convexPieceCounts();
@@ -56,15 +49,8 @@ class TendingGraspRegistration {
     var local:AssemblyFrame = cast scene.graspFrames.get(side), nominal = AssemblyFrames.compose(wrist, local);
     // Orientation already passed the vise's full-pose check. Register translation
     // while retaining the reviewed wrist orientation and local finger arrangement.
-    var target:AssemblyFrame = {
-      x: wrist.x + stock.x - nominal.x,
-      y: wrist.y + stock.y - nominal.y,
-      z: wrist.z + stock.z - nominal.z,
-      qx: wrist.qx,
-      qy: wrist.qy,
-      qz: wrist.qz,
-      qw: wrist.qw
-    };
+    var target:AssemblyFrame = new AssemblyFrame(wrist.x + stock.x - nominal.x, wrist.y + stock.y - nominal.y,
+      wrist.z + stock.z - nominal.z, wrist.qx, wrist.qy, wrist.qz, wrist.qw);
     var from = [for (j in scene.armJoints) sim.jointSample(0, j).get_position()],
       to = solveWrist(scene,
         sim,
@@ -75,8 +61,8 @@ class TendingGraspRegistration {
       from: from,
       to: to,
       proof: proof,
-      observedStock: stock,
-      targetWrist: target,
+      observedStock: AssemblyFrames.record(stock),
+      targetWrist: AssemblyFrames.record(target),
       translationMm: [(stock.x - nominal.x) * 1000, (stock.y - nominal.y) * 1000, (stock.z - nominal.z) * 1000],
       poseSource: "simulation observation; hardware sensing uncommissioned",
       hardwareQualified: false
@@ -117,7 +103,7 @@ class TendingGraspRegistration {
     var base:cadbridge.AssemblySimulationBridge.AssemblyPartLink = cast scene.arm.partLinks.get("baseFlange");
     var local = scene.graspManipulator.forwardKinematics(q), p = local.translation(), r = local.rotation();
     return AssemblyFrames.compose(physical(sim, base.link),
-      {x: p.x, y: p.y, z: p.z, qx: r.x, qy: r.y, qz: r.z, qw: r.w});
+      new AssemblyFrame(p.x, p.y, p.z, r.x, r.y, r.z, r.w));
   }
   public static function escape(scene:TendingElectricSimScene,
       sim:Simulation,
@@ -136,15 +122,8 @@ class TendingGraspRegistration {
       q = [for (j in scene.armJoints) sim.jointSample(0, j).get_position()],
       result = [q];
     for (i in 1...count + 1) {
-      var target:AssemblyFrame = {
-        x: start.x + deltaMm[0] * i / count * 0.001,
-        y: start.y + deltaMm[1] * i / count * 0.001,
-        z: start.z + deltaMm[2] * i / count * 0.001,
-        qx: start.qx,
-        qy: start.qy,
-        qz: start.qz,
-        qw: start.qw
-      };
+      var target:AssemblyFrame = new AssemblyFrame(start.x + deltaMm[0] * i / count * 0.001, start.y + deltaMm[1] * i
+        / count * 0.001, start.z + deltaMm[2] * i / count * 0.001, start.qx, start.qy, start.qz, start.qw);
       q = solveWrist(scene, sim, target, q);
       result.push(q);
     }

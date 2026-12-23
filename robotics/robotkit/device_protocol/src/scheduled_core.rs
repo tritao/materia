@@ -95,12 +95,11 @@ impl<const A: usize> ScheduledSegment<A> {
         let tau = elapsed as f32 / tick_hz as f32;
         let mut acceleration = [0.0; A];
         if self.degree >= 2 {
-            for a in 0..A {
-                let c = &self.coefficients[a];
+            for (value_out, c) in acceleration.iter_mut().zip(&self.coefficients) {
                 let d = self.degree as usize;
                 let mut value = (d * (d - 1)) as f32 * c[d];
                 for k in (2..d).rev() { value = value * tau + (k * (k - 1)) as f32 * c[k]; }
-                acceleration[a] = value;
+                *value_out = value;
             }
         }
         acceleration
@@ -634,7 +633,7 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
             let (start_position, _) = segment.evaluate_fractional(segment.t0_ticks,0.0,self.tick_hz,&self.steps_per_unit);
             if let Some(restart)=self.held_restart.as_ref() {
                 if segment.plan_id==restart.token.plan_id {return Err(QueueError::BadExpectedState);}
-                for a in 0..A {
+                for (a, &start) in start_position.iter().enumerate() {
                     let c=&segment.coefficients[a];
                     if segment.degree>=1 && c[1]!=0.0 || segment.degree>=2 && c[2]!=0.0 {
                         return Err(QueueError::BadExpectedState);
@@ -645,8 +644,8 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
                     let roundoff=0.5*(next as f64-magnitude as f64)+
                         8.0*f64::EPSILON*(self.position[a].abs()+base.abs()+magnitude as f64);
                     let allowed=roundoff.min(restart.maximum_position_step[a]);
-                    if !roundoff.is_finite() || !start_position[a].is_finite() ||
-                        (start_position[a]-self.position[a]).abs()>allowed {
+                    if !roundoff.is_finite() || !start.is_finite() ||
+                        (start-self.position[a]).abs()>allowed {
                         return Err(QueueError::BadExpectedState);
                     }
                 }
@@ -726,7 +725,7 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
             self.path_clock=0;self.path_fraction=0.0;
             self.rate=if keep_held {0.0} else {feed as f32};self.target_rate=self.rate;
             self.held_restart=None;self.fresh_source=true;
-            self.restart_release_pending=!keep_held;self.restart_release_ready=false;
+            self.restart_release_pending = !keep_held;self.restart_release_ready=false;
         }
         if let Some(clock)=prepared {
             if !restarting {
@@ -1061,7 +1060,7 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
                 let (position, _) = segment.evaluate(segment.t0_ticks, self.tick_hz, &self.steps_per_unit);
                 let purpose = segment.purpose;
                 self.last_purpose = purpose;
-                for a in 0..A { self.clamp_and_emit(board, a, position[a], 0.0, purpose); }
+                for (a, &target) in position.iter().enumerate() { self.clamp_and_emit(board, a, target, 0.0, purpose); }
                 return;
             }
             if self.path_clock <= segment.end_ticks() { current = Some(*segment); break; }
@@ -1086,7 +1085,7 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
                 let (position, _) = final_segment.evaluate(final_segment.end_ticks(), self.tick_hz, &self.steps_per_unit);
                 let purpose = final_segment.purpose;
                 self.last_purpose = purpose;
-                for a in 0..A { self.clamp_and_emit(board, a, position[a], 0.0, purpose); }
+                for (a, &target) in position.iter().enumerate() { self.clamp_and_emit(board, a, target, 0.0, purpose); }
                 if committed_len == self.len {
                     self.segments.fill(None);
                     self.len = 0;

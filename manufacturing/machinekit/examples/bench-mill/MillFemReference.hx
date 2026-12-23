@@ -63,9 +63,9 @@ class MillFemReference {
           jointsMm: pose,
           parts: parts,
           keyDatums: {
-            toolTipMm: state.worldConnector("spindle/tool", "tip"),
-            tableTopMm: table,
-            workpieceReferenceMm: F.translation(table.x + offset.x, table.y + offset.y, table.z + offset.z)
+            toolTipMm: F.record(state.worldConnector("spindle/tool", "tip")),
+            tableTopMm: F.record(table),
+            workpieceReferenceMm: F.record(F.translation(table.x + offset.x, table.y + offset.y, table.z + offset.z))
           }
         });
       }

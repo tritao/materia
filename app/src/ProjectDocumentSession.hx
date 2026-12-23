@@ -4,6 +4,9 @@ import app.GeneratedAssemblyScene;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ProjectSceneRecord.ProjectSceneInstance;
 import app.ScriptOwnership.ScriptMaterialization;
+import app.workbench.BuiltinWorkbenches;
+import app.workbench.Workbench.WorkbenchContext;
+import app.workbench.WorkbenchRegistry;
 import bimkit.BimDocument;
 import cadkit.modeling.AssemblyDrag;
 import cadkit.modeling.AssemblyMateDrag;
@@ -209,6 +212,18 @@ class ProjectDocumentSession implements Observable {
   }
 
   public var architecture(default, null):Null<ArchitectureSession>;
+
+  final standardWorkbenches = BuiltinWorkbenches.standard();
+
+  /** The open document's workbenches. A building brings its own, so opening one changes the registry. */
+  public function workbenches():WorkbenchRegistry return architecture?.workbenches ?? standardWorkbenches;
+
+  public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext {
+    final editing = architecture;
+    if (editing != null) return editing.workbenchContext(files);
+    return new WorkbenchContext(mechanical != null ? Assembly : scene.hasActiveSketchEdit() ? Sketch : Cad, scene, null,
+      files);
+  }
 
   public function newBuilding(name:String):Void {
     openBuilding(null, archkit.Authoring.template(name).unwrap().binding.document.source);
@@ -770,15 +785,7 @@ class ProjectDocumentSession implements Observable {
       var pose = state.worldPose(occurrence), factor = assemblyMetresPerUnit * 1000;
       return {
         member: cast part,
-        pose: {
-          x: pose.x * factor,
-          y: pose.y * factor,
-          z: pose.z * factor,
-          qx: pose.qx,
-          qy: pose.qy,
-          qz: pose.qz,
-          qw: pose.qw
-        }
+        pose: new AssemblyFrame(pose.x * factor, pose.y * factor, pose.z * factor, pose.qx, pose.qy, pose.qz, pose.qw)
       };
     }
     return null;
@@ -1076,7 +1083,7 @@ class ProjectDocumentSession implements Observable {
       firstConnector: firstConnector,
       second: second,
       secondConnector: secondConnector,
-      axis: {x: 0, y: 0, z: 1}
+      axis: new AssemblyVector(0, 0, 1)
     };
     if (value != null) mate.value = value;
     var after = overlay.withMate(mate), generated = generatedAssemblyDefinition;

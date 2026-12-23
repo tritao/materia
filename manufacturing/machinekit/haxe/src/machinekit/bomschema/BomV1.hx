@@ -1,5 +1,7 @@
 package machinekit.bomschema;
 
+import std.json.JsonValue;
+
 /** Version-one wire types shared by the document reader and downstream consumers. */
 typedef Quantity = {
   var value:Float;
@@ -38,7 +40,8 @@ typedef Item = {
   var familyId:Null<String>;
   var manufacturingVariant:Null<String>;
   var manufacturingProcess:Null<String>;
-  var properties:Dynamic;
+  /** Panel metadata of the engineering item, passed through unread. */
+  var properties:Null<Any>;
   var cuts:Array<Cut>;
   var includedIn:Null<String>;
   var procurement:Null<Procurement>;
@@ -58,8 +61,7 @@ typedef Document = {
   var machineId:String;
   var sourceCommit:String;
   var generatedAt:String;
-  // The engineering tree is recursive; the current Haxeon structural reader
-  // cannot convert recursive anonymous records from Dynamic.
-  var assembly:Dynamic;
+  /** The engineering tree of `{path, lines, children}` nodes, as read: consumers walk it by field. */
+  var assembly:JsonValue;
   var procurement:Array<Line>;
 }

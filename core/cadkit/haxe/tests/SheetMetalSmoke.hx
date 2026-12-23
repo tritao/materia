@@ -146,7 +146,6 @@ class SheetMetalSmoke {
     assertions += SheetDrawingSmoke.run();
     assertions += SheetBoundaryOriginSmoke.run();
     assertions += SheetChecksSmoke.run();
-    assertions += SheetBlankSmoke.run();
     assertions += SheetAncestorSmoke.run();
     assertions += SheetProcessSmoke.run();
     assertions += SheetProcessRuleSmoke.run();
@@ -233,10 +232,6 @@ class SheetMetalSmoke {
     },
       {name: "SheetChecksSmoke", run: () -> {
         assertions += SheetChecksSmoke.run();
-      }
-    },
-      {name: "SheetBlankSmoke", run: () -> {
-        assertions += SheetBlankSmoke.run();
       }
     },
       {name: "SheetAncestorSmoke", run: () -> {

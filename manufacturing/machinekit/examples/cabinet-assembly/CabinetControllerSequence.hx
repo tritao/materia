@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneScrewDefinition.SceneScrew;
 import processkit.screwdriving.ScrewPlan;
@@ -27,7 +28,7 @@ private class CabinetControllerMotion implements ScrewdrivingMotion {
     sample = (pose, dt) -> {
       robot.setCoordinates(cell.planner.coordinates());
       var target = pose.compose(cell.flangeTtcp.inverse()), p = target.translation(), q = target.rotation();
-      if (!robot.solveFlange({x: p.x * 1000, y: p.y * 1000, z: p.z * 1000, qx: q.x, qy: q.y, qz: q.z, qw: q.w}))
+      if (!robot.solveFlange(new AssemblyFrame(p.x * 1000, p.y * 1000, p.z * 1000, q.x, q.y, q.z, q.w)))
         throw "Controller contact pose is outside actual arm reach";
       var actual = CabinetToolExchange.metric(robot.flange()).compose(cell.flangeTtcp);
       if (actual.translation().sub(pose.translation()).norm() > 0.000005

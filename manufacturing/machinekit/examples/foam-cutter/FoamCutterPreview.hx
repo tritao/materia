@@ -31,21 +31,30 @@ class FoamCutterPreview {
     var scene = AssemblyPreview.scene(new FoamCutter(), ASSEMBLY_ID);
     var machine = scene.machineMotion;
     if (machine == null) throw "Foam cutter preview lost its machine motion";
-    machine.virtualDevice = true;
-    machine.program = {
-      positionTolerance: 2.5e-5,
-      axes: ["x", "y", "u", "v"],
-      loop: true,
-      waypoints: [
-        [1.0, 0.3, 1.0, 0.3],
-        [1.3, 0.3, 1.25, 0.35],
-        [1.3, 0.6, 1.25, 0.55],
-        [1.0, 0.6, 1.05, 0.55],
-        [1.0, 0.3, 1.05, 0.35],
-        [1.0, 0.3, 1.0, 0.3]
-      ]
-    };
-    return SceneArtifact.encode(scene);
+    return SceneArtifact.encode(AssemblyPreview.withWork(scene, machineMotion: {
+      belts: machine.belts,
+      program: {
+        positionTolerance: 2.5e-5,
+        axes: ["x", "y", "u", "v"],
+        loop: true,
+        waypoints: [
+          [1.0, 0.3, 1.0, 0.3],
+          [1.3, 0.3, 1.25, 0.35],
+          [1.3, 0.6, 1.25, 0.55],
+          [1.0, 0.6, 1.05, 0.55],
+          [1.0, 0.3, 1.05, 0.35],
+          [1.0, 0.3, 1.0, 0.3]
+        ]
+      },
+      virtualDevice: true,
+      contacts: machine.contacts,
+      digitalProgram: machine.digitalProgram,
+      pressBrake: machine.pressBrake,
+      hobbing: machine.hobbing,
+      enclosureGuard: machine.enclosureGuard,
+      cableChains: machine.cableChains,
+      printedPatterns: machine.printedPatterns
+    }));
   }
 }
 

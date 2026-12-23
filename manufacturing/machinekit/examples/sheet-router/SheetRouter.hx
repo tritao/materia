@@ -8,6 +8,7 @@ import machinekit.structural.WeldedFrame.FrameWeld;
 import machinekit.control.ControlCabinet;
 import machinekit.fluid.FluidManifold;
 import machinekit.pneumatic.*;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import cadkit.modeling.Part;
@@ -126,15 +127,8 @@ class SheetRouter extends Gantry {
       "base");
     for (i in 0...rack.parameterCount("pockets")) {
       var pocket = F.compose(rackPose, rack.pocketFrame(i));
-      var pose:AssemblyFrame = {
-        x: pocket.x,
-        y: pocket.y - rack.n("depth") / 2 - 50,
-        z: pocket.z - 12,
-        qx: 0,
-        qy: 0,
-        qz: 1,
-        qw: 0
-      };
+      var pose:AssemblyFrame = new AssemblyFrame(pocket.x, pocket.y - rack.n("depth") / 2 - 50, pocket.z - 12, 0, 0, 1,
+        0);
       attach('fork${i+1}', new ToolFork(), pose, "toolRack");
       attach('forkRiser${i+1}',
         new GantryPlate("SRT-FORK-RISER", "fork riser", 80, 12, pose.z - rackPose.z - rack.n("height")),
@@ -223,7 +217,7 @@ class SheetRouter extends Gantry {
       joint + "Axis",
       id,
       joint + "Axis",
-      {x: along[0], y: along[1], z: along[2]},
+      new AssemblyVector(along[0], along[1], along[2]),
       initial,
       {lower: 0.0, upper: stroke, velocity: null, effort: null});
     var c = joint + "Cylinder", v = joint + "Valve";

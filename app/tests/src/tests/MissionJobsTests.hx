@@ -2,6 +2,7 @@ package tests;
 
 import app.GeneratedAssemblyScene;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.ProjectSourceLoader;
 import app.ProjectVariants;
 import app.SceneCodec;
@@ -86,7 +87,7 @@ import materia.project.CanonicalJson;
       assemblyState: null,
       localCentersByDefinition: new Map(),
       metresPerUnit: 1.0,
-      physical: null,
+      physical: Present.of(null),
       recipeDocument: null,
       projectVariant: "single-seam",
       missions: null
@@ -151,7 +152,7 @@ import materia.project.CanonicalJson;
     editor.documentChanged();
     check(editor.session.projectVariant == "single-seam" && editor.session.missions != null, "real seam job installs");
     var original = editor.session.document;
-    var originalMission = CanonicalJson.write(editor.session.missions[0]);
+    var originalMission = CanonicalJson.write(Present.of(editor.session.missions)[0]);
     editor.projectVariants.select("multipass");
     check(editor.session.document == original, "real job retains current document during preparation");
     var deadline = std.time.Clock.unixTime() + 240.0;
@@ -162,7 +163,8 @@ import materia.project.CanonicalJson;
     check(!editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null,
       "real job replacement succeeds: " + editor.projectVariants.snapshot().error);
     check(editor.session.projectVariant == "multipass"
-      && editor.session.document != original && CanonicalJson.write(editor.session.missions[0]) != originalMission,
+      && editor.session.document != original
+      && CanonicalJson.write(Present.of(editor.session.missions)[0]) != originalMission,
       "replacement installs selected process and mission");
     var file = directory + "/real-job.materia";
     editor.session.save(file);

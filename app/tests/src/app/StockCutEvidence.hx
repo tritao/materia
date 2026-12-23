@@ -5,6 +5,7 @@ import toolpathkit.motion.MachiningStock;
 
 /** CAD-surface measurements and optional actual cutter histories for independent replay. */
 @:access(toolpathkit.motion.CncProgramPlayer)
+@:access(toolpathkit.motion.CncStockController)
 class StockCutEvidence {
   public static function physicalDepth(cnc:CncProgramPlayer, cut:MachiningStock):Dynamic {
     var target = cnc.job.target;
@@ -17,17 +18,17 @@ class StockCutEvidence {
   }
 
   public static function finishedDepth(cnc:CncProgramPlayer, index:Int):Dynamic {
-    if (index < 0 || index >= cnc.completedStocks.length || index >= cnc.allStocks.length)
+    if (index < 0 || index >= cnc.completedStocks.length || index >= cnc.stocks.allStocks.length)
       throw "Finished-cut depth lost its matching machining stock";
-    return physicalDepth(cnc, cnc.allStocks[index]);
+    return physicalDepth(cnc, cnc.stocks.allStocks[index]);
   }
 
   public static function finished(cnc:CncProgramPlayer, index:Int):Void {
     var folder = std.process.Environment.variable("MATERIA_TEST_STOCK_TRACE");
     if (folder == null) return;
-    if (index < 0 || index >= cnc.completedStocks.length || index >= cnc.allStocks.length)
+    if (index < 0 || index >= cnc.completedStocks.length || index >= cnc.stocks.allStocks.length)
       throw "Finished-cut evidence lost its matching machining stock";
-    var cut = cnc.allStocks[index], captured = cut.stock.snapshot();
+    var cut = cnc.stocks.allStocks[index], captured = cut.stock.snapshot();
     try {
       write(cnc,
         cut,

@@ -262,7 +262,7 @@ class HobberSkeleton {
   public function alignedAt(x:Float, y:Float, z:Float, ?rotation:Array<Float>):AssemblyFrame {
     var basis = F.fromRotationMatrix(0, 0, 0, [0.0, -1, 0, 1, 0, 0, 0, 0, 1]);
     var pose = rotation == null ? basis : F.compose(basis, F.fromRotationMatrix(0, 0, 0, rotation));
-    return {x: x, y: y, z: z, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw};
+    return new AssemblyFrame(x, y, z, pose.qx, pose.qy, pose.qz, pose.qw);
   }
 
   /** The work frame in the machine frame: what the skeleton's work-frame poses are composed with to place parts. */
@@ -271,15 +271,7 @@ class HobberSkeleton {
   /** A pose given in the work frame (a part's datum, a fixture), in the machine frame: `workFrame` composed with it. */
   public function inMachine(pose:AssemblyFrame):AssemblyFrame {
     var at = F.compose(alignedAt(0, 0, 0), pose);
-    return {
-      x: -pose.y,
-      y: pose.x,
-      z: workDatumZ + pose.z,
-      qx: at.qx,
-      qy: at.qy,
-      qz: at.qz,
-      qw: at.qw
-    };
+    return new AssemblyFrame(-pose.y, pose.x, workDatumZ + pose.z, at.qx, at.qy, at.qz, at.qw);
   }
 
   /** Thickness of the X carriage's ground plate: the column's sole pads stand on it. */
@@ -405,15 +397,7 @@ class HobberSkeleton {
     var f = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
     holes.push({
       id: "fixture",
-      frame: {
-        x: offsetX,
-        y: f.frame.y,
-        z: f.frame.z,
-        qx: f.frame.qx,
-        qy: f.frame.qy,
-        qz: f.frame.qz,
-        qw: f.frame.qw
-      },
+      frame: new AssemblyFrame(offsetX, f.frame.y, f.frame.z, f.frame.qx, f.frame.qy, f.frame.qz, f.frame.qw),
       diameter: f.diameter,
       depth: f.depth,
       extent: f.extent,

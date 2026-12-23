@@ -147,7 +147,7 @@ class MissionPerception {
 
   /** Registers the target in one colour frame: its pose in the camera, or a failure. */
   @:allow(processkit.session.LookSkill)
-  function register(view:SceneArtifactLook, colour:SensorFrame):Dynamic {
+  function register(view:SceneArtifactLook, colour:SensorFrame):Result<MarkerRegistration, PerceptionFailure> {
     var mount = sensor(view.camera);
     var k = mount.camera;
     if (k == null) throw 'Camera "${view.camera}" has no intrinsics';
@@ -168,15 +168,8 @@ class MissionPerception {
       dictionary = printedMarker.dictionary;
       // The target's own layout is design geometry: each marker's pattern frame in the target's frame.
       var face = AssemblyFrames.compose(AssemblyFrames.compose(targetInverse, partFrame(marker)),
-        {
-          x: printed.position[0] * metres,
-          y: printed.position[1] * metres,
-          z: printed.position[2] * metres,
-          qx: printed.rotation[0],
-          qy: printed.rotation[1],
-          qz: printed.rotation[2],
-          qw: printed.rotation[3]
-        });
+        new AssemblyFrame(printed.position[0] * metres, printed.position[1] * metres, printed.position[2] * metres,
+        printed.rotation[0], printed.rotation[1], printed.rotation[2], printed.rotation[3]));
       layout.push(MarkerLayoutRegistration.squareCorners(printedMarker.id, transform(face), printed.widthMm * metres));
     }
     var detector = new MarkerDetector(dictionary);
@@ -188,10 +181,10 @@ class MissionPerception {
       seen,
       Math.min(MINIMUM_MARKERS, layout.length).toInt());
     if (registration == null)
-      return new PerceptionFailure('camera "${view.camera}" saw ${seen.length} markers, too few of target "${view.target}"');
+      return Err(new PerceptionFailure('camera "${view.camera}" saw ${seen.length} markers, too few of target "${view.target}"'));
     if (registration.rmsPixels > REGISTRATION_RMS_PIXELS)
-      return new PerceptionFailure('target "${view.target}" registers ${registration.rmsPixels} px off its markers');
-    return registration;
+      return Err(new PerceptionFailure('target "${view.target}" registers ${registration.rmsPixels} px off its markers'));
+    return Ok(registration);
   }
 
   @:allow(processkit.session.LookSkill)
@@ -310,21 +303,14 @@ class MissionPerception {
     // The part's origin is where its face stands its height below: the top of its bounds.
     var height = bounds.maximum[2];
     var s = Math.sin(yaw / 2), c = Math.cos(yaw / 2);
-    return {x: top.x, y: top.y, z: top.height - height, qx: 0, qy: 0, qz: s, qw: c};
+    return new AssemblyFrame(top.x, top.y, top.height - height, 0, 0, s, c);
   }
 
   function placeFrame(at:SceneArtifactPlace):AssemblyFrame {
     var connector = connectorFrame(at);
     return AssemblyFrames.compose(partFrame(at.occurrence),
-      {
-        x: connector.x * metres,
-        y: connector.y * metres,
-        z: connector.z * metres,
-        qx: connector.qx,
-        qy: connector.qy,
-        qz: connector.qz,
-        qw: connector.qw
-      });
+      new AssemblyFrame(connector.x * metres, connector.y * metres, connector.z * metres, connector.qx, connector.qy,
+      connector.qz, connector.qw));
   }
 
   static function key(at:SceneArtifactPlace):String return at.occurrence + "#" + at.connector;
@@ -382,20 +368,16 @@ class LookSkill implements Skill {
       && colour.sourceClockId == sourceClockId && depth.sourceClockId == sourceClockId
       && Int64.compare(colour.sourceTimestampNs, depth.sourceTimestampNs) == 0
       && Int64.compare(colour.sourceTimestampNs, triggeredAtNs) >= 0) {
-      var registered:Dynamic = perception.register(view, colour);
-      if ((registered is PerceptionFailure)) {
-        fail(cast(registered, PerceptionFailure));
-        return lifecycle.status();
-      }
-      var registration = (cast registered:MarkerRegistration);
-      var cameraTTarget = registration.cameraTTarget;
-      if (view.purpose == "calibrate") {
-        perception.addCalibrationView(view, link, registration);
-        lifecycle.succeed('camera "${view.camera}" saw target "${view.target}" for calibration');
-      } else {
-        var measured = perception.measure(view, link, cameraTTarget, depth);
-        if (measured != null) fail(measured);
-        else lifecycle.succeed('camera "${view.camera}" measured target "${view.target}"');
+      switch perception.register(view, colour) {
+        case Err(reason):
+          fail(reason);
+        case Ok(registration) if (view.purpose == "calibrate"):
+          perception.addCalibrationView(view, link, registration);
+          lifecycle.succeed('camera "${view.camera}" saw target "${view.target}" for calibration');
+        case Ok(registration):
+          var measured = perception.measure(view, link, registration.cameraTTarget, depth);
+          if (measured != null) fail(measured);
+          else lifecycle.succeed('camera "${view.camera}" measured target "${view.target}"');
       }
       return lifecycle.status();
     }

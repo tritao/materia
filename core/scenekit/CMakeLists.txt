@@ -24,6 +24,12 @@ add_subdirectory(scene_interaction)
 
 # Test and benchmark executables use assert for setup as well as checks.
 if(NK_BUILD_TESTS)
+    # ASan redzones inflate the largest benchmark and GPU test frames past 32 KB; keep it strict for normal builds.
+    if(CMAKE_CXX_FLAGS MATCHES "fsanitize=address")
+        set(scene_frame_limit -Wframe-larger-than=65536)
+    else()
+        set(scene_frame_limit -Wframe-larger-than=32768)
+    endif()
     foreach(scene_dir scene scene_render scene_interaction)
         get_property(scene_targets DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${scene_dir}"
             PROPERTY BUILDSYSTEM_TARGETS)
@@ -33,7 +39,7 @@ if(NK_BUILD_TESTS)
                 if(MSVC)
                     target_compile_options("${scene_target}" PRIVATE /UNDEBUG)
                 else()
-                    target_compile_options("${scene_target}" PRIVATE -UNDEBUG)
+                    target_compile_options("${scene_target}" PRIVATE -UNDEBUG -Wall -Wextra ${scene_frame_limit})
                 endif()
             endif()
         endforeach()
