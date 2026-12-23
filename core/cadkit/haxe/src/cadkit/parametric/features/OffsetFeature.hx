@@ -8,6 +8,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
+import std.collections.ReadonlyArray;
 
 /** Signed planar-wire offset. Zero is rejected during staged evaluation. */
 class OffsetFeature extends Feature {
@@ -28,7 +29,7 @@ class OffsetFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

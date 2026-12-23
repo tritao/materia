@@ -39,7 +39,7 @@ class Details {
           minimum = Threads.extent(face).minimum;
       }
     }
-    var attributes = shape.faceAttributes();
+    var attributes = shape.faceAttributes().copy();
     attributes.push(ThreadedFace.decoration(name, detail, minimum, 1, null));
     var copy = shape.cloneShape();
     copy.setThreadedFaces(attributes);

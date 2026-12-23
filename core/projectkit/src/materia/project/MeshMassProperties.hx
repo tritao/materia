@@ -1,11 +1,11 @@
 package materia.project;
 
 import std.bytes.Bytes;
-typedef MeshMassData = {
-  var volume:Float;
-  var centerOfMass:Array<Float>;
+struct MeshMassData {
+  public final volume:Float;
+  public final centerOfMass:Array<Float>;
   /** Unit-density inertia tensor about the centre, row major, in model-unit^5. */
-  var inertia:Array<Float>;
+  public final inertia:Array<Float>;
 }
 
 /** Integrates a closed, consistently wound triangle mesh as signed tetrahedra. */
@@ -47,6 +47,6 @@ class MeshMassProperties {
       inertia.push(identity * trace
         - sign * second[row * 3 + column] - volume * (identity * distanceSquared - center[row] * center[column]));
     }
-    return {volume: volume, centerOfMass: center, inertia: inertia};
+    return new MeshMassData(volume:, centerOfMass: center, inertia:);
   }
 }

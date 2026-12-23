@@ -1,6 +1,7 @@
 package cadkit.parametric.features;
 import cadkit.Geometry;
 import cadkit.parametric.*;
+import std.collections.ReadonlyArray;
 
 class LevelExtrudeFeature extends Feature {
   public final source:Feature;
@@ -34,7 +35,7 @@ class LevelExtrudeFeature extends Feature {
   }
   override public function serializationType():String return "level-extrude";
   override public function dependencies():Array<FeatureId> return [source.id];
-  override public function dependencyFeatures():Array<Feature> return [source];
+  override public function dependencyFeatures():ReadonlyArray<Feature> return [source];
   override public function datumDependencies():Array<String> return [base.elementId.value, top.elementId.value];
   override public function elementReferences():Array<ElementReference> return [base, top];
   override public function evaluate(context:EvaluationContext):EvaluationResult {

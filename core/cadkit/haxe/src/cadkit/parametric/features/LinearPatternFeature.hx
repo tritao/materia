@@ -10,6 +10,7 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /** Centered copies along one arbitrary direction and an optional second axis. */
 class LinearPatternFeature extends Feature {
@@ -65,7 +66,7 @@ class LinearPatternFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

@@ -16,7 +16,7 @@ class SketchTransforms {
   /** The ids the selection stands for: its points and entities, and the points its entities use. */
   private static function setOf(editor:SketchEditor, draft:ConstrainedSketch):SelectionSet {
     var entityIds = editor.selection.entities();
-    var pointIds = editor.selection.points();
+    var pointIds = editor.selection.points().copy();
     var entities:Array<SketchEntity> = [];
     for (entity in draft.viewEntities())
       if (entityIds.indexOf(entity.id) >= 0) {

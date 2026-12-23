@@ -8,6 +8,7 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
+import std.collections.ReadonlyArray;
 
 /** Directional projection; the native projection API does not supply operation history. */
 class ProjectFeature extends Feature {
@@ -40,7 +41,7 @@ class ProjectFeature extends Feature {
     return [source.id, target.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source, target];
   }
 

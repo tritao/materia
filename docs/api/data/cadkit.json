@@ -1811,7 +1811,7 @@
       {
        "name": "faceAttributes",
        "kind": "method",
-       "signature": "():Array<ThreadedFace>",
+       "signature": "():ReadonlyArray<ThreadedFace>",
        "doc": "Every face attribute, threads and details: what an operation carries from its inputs to its result."
       },
       {
@@ -4102,12 +4102,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(entities:Array<DrawingEntity>)"
+       "signature": "(entities:ReadonlyArray<DrawingEntity>)"
       },
       {
        "name": "entities",
        "kind": "method",
-       "signature": "():Array<DrawingEntity>"
+       "signature": "():ReadonlyArray<DrawingEntity>"
       },
       {
        "name": "bounds",
@@ -4407,65 +4407,85 @@
     },
     {
      "name": "DxfGap",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/drawing/DxfContours.hx",
      "fields": [
       {
-       "name": "distance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "layer",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "nearest",
-       "kind": "var",
-       "signature": ":Vec2"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "position",
        "kind": "var",
-       "signature": ":Vec2"
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "nearest",
+       "kind": "var",
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "reason",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layer:String, position:Vec2, nearest:Vec2, distance:Float, reason:String)"
       }
      ]
     },
     {
      "name": "DxfLabel",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/drawing/DxfReader.hx",
      "fields": [
       {
-       "name": "angle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "layer",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "position",
        "kind": "var",
-       "signature": ":Vec2"
+       "signature": ":Vec2",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "text",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layer:String, position:Vec2, height:Float, text:String, angle:Float)"
       }
      ]
     },
@@ -6539,7 +6559,7 @@
       {
        "name": "refs",
        "kind": "method",
-       "signature": "(shapes:Array<Shape>):Array<ShapeRef>",
+       "signature": "(shapes:ReadonlyArray<Shape>):Array<ShapeRef>",
        "static": true
       },
       {
@@ -6960,7 +6980,7 @@
       {
        "name": "borrowShapes",
        "kind": "method",
-       "signature": "():Array<Shape>"
+       "signature": "():ReadonlyArray<Shape>"
       },
       {
        "name": "all",
@@ -7981,7 +8001,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, kind:String, unit:String, defaultValue:DefinitionValue, ?allowedValues:Array<String>, editedByUser:Bool = false)"
+       "signature": "(name:String, kind:String, unit:String, defaultValue:DefinitionValue, ?allowedValues:ReadonlyArray<String>, editedByUser:Bool = false)"
       },
       {
        "name": "boolean",
@@ -7998,7 +8018,7 @@
       {
        "name": "token",
        "kind": "method",
-       "signature": "(name:String, value:String, allowedValues:Array<String>):DefinitionInput",
+       "signature": "(name:String, value:String, allowedValues:ReadonlyArray<String>):DefinitionInput",
        "static": true
       },
       {
@@ -8829,7 +8849,7 @@
       {
        "name": "namedParameters",
        "kind": "method",
-       "signature": "():Array<NamedParameter>"
+       "signature": "():ReadonlyArray<NamedParameter>"
       },
       {
        "name": "setOutput",
@@ -10883,7 +10903,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "datumDependencies",
@@ -12615,7 +12635,7 @@
       {
        "name": "bindings",
        "kind": "method",
-       "signature": "():Array<Parameter>"
+       "signature": "():ReadonlyArray<Parameter>"
       },
       {
        "name": "dependencies",
@@ -15470,7 +15490,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -15614,7 +15634,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -15933,7 +15953,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16204,7 +16224,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16446,7 +16466,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16716,7 +16736,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16790,7 +16810,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "faceName",
@@ -16844,7 +16864,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16916,7 +16936,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -16986,7 +17006,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17168,7 +17188,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17208,7 +17228,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:Feature, holes:Array<HoleSpec>)"
+       "signature": "(source:Feature, holes:ReadonlyArray<HoleSpec>)"
       },
       {
        "name": "validate",
@@ -17229,7 +17249,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "cuts",
@@ -17424,7 +17444,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "datumDependencies",
@@ -17509,7 +17529,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17550,7 +17570,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17610,7 +17630,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17658,7 +17678,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17784,7 +17804,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "datumDependencies",
@@ -17879,7 +17899,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -17965,7 +17985,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18209,7 +18229,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18357,7 +18377,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18417,7 +18437,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18470,7 +18490,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18689,7 +18709,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18737,7 +18757,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18786,7 +18806,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "evaluate",
@@ -18828,7 +18848,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "singleWire",
@@ -19019,7 +19039,7 @@
       {
        "name": "sheetHoles",
        "kind": "method",
-       "signature": "(source:SheetFeature, holes:Array<HoleSpec>):SheetHolesFeature",
+       "signature": "(source:SheetFeature, holes:ReadonlyArray<HoleSpec>):SheetHolesFeature",
        "doc": "Holes cut in the developed blank, on whichever walls each passes through square (see `SheetHolesFeature`)."
       },
       {
@@ -19253,7 +19273,7 @@
       {
        "name": "holes",
        "kind": "method",
-       "signature": "(target:Feature, specs:Array<HoleSpec>):HolesFeature",
+       "signature": "(target:Feature, specs:ReadonlyArray<HoleSpec>):HolesFeature",
        "doc": "`target` with the holes `specs` describe cut in one step, each named by its spec."
       },
       {
@@ -19283,7 +19303,7 @@
       {
        "name": "datums",
        "kind": "method",
-       "signature": "():Array<ReferencePlaneElement>",
+       "signature": "():ReadonlyArray<ReferencePlaneElement>",
        "doc": "The datum frames recorded so far, in order."
       },
       {
@@ -20631,17 +20651,17 @@
       {
        "name": "walls",
        "kind": "method",
-       "signature": "():Array<Wall>"
+       "signature": "():ReadonlyArray<Wall>"
       },
       {
        "name": "bends",
        "kind": "method",
-       "signature": "():Array<Bend>"
+       "signature": "():ReadonlyArray<Bend>"
       },
       {
        "name": "rips",
        "kind": "method",
-       "signature": "():Array<Rip>"
+       "signature": "():ReadonlyArray<Rip>"
       },
       {
        "name": "addWall",
@@ -20808,7 +20828,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "buildSheet",
@@ -21219,7 +21239,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "serializationType",
@@ -21329,7 +21349,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "serializationType",
@@ -21555,7 +21575,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       }
      ]
     },
@@ -22203,7 +22223,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:SheetFeature, holes:Array<HoleSpec>)"
+       "signature": "(source:SheetFeature, holes:ReadonlyArray<HoleSpec>)"
       },
       {
        "name": "serializationType",
@@ -22218,7 +22238,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "buildSheet",
@@ -22445,7 +22465,7 @@
       {
        "name": "dependencyFeatures",
        "kind": "method",
-       "signature": "():Array<Feature>"
+       "signature": "():ReadonlyArray<Feature>"
       },
       {
        "name": "serializationType",
@@ -22478,21 +22498,29 @@
     },
     {
      "name": "SheetSelectedEdge",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetEdgeFeature.hx",
+     "doc": "Selection roles survive graph edits independently of a contour's current indices.",
      "fields": [
-      {
-       "name": "identity",
-       "kind": "var",
-       "signature": ":String"
-      },
       {
        "name": "wall",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "identity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wall:Int, identity:String)",
+       "doc": "Selection roles survive graph edits independently of a contour's current indices."
       }
-     ],
-     "doc": "Selection roles survive graph edits independently of a contour's current indices."
+     ]
     },
     {
      "name": "SheetSide",
@@ -24914,7 +24942,7 @@
       {
        "name": "rows",
        "kind": "method",
-       "signature": "(x:Array<Float>, constraints:Array<Int>, rowCount:Int, w:SketchRowWriter, shapeOnly:Bool = false):Array<SketchSparseRow>",
+       "signature": "(x:Array<Float>, constraints:Array<Int>, rowCount:Int, w:SketchRowWriter, shapeOnly:Bool = false):Array<SparseRow>",
        "doc": "Analytic Jacobian with respect to the scaled variables (x / layout.normalizationScale),\nas sparse rows in the order `residuals` emits them, written through `w`. Each block below is\n∂f/∂x of the unscaled residual f: linear rows are f / s with variables\nx / s, so their entries are ∂f/∂x unchanged; angular rows are\ndimensionless and take ∂f/∂x · s."
       }
      ]
@@ -25494,19 +25522,19 @@
       {
        "name": "localRows",
        "kind": "method",
-       "signature": "(at:Array<Float>, part:SketchPart, rowCount:Int):Array<SketchSparseRow>",
+       "signature": "(at:Array<Float>, part:SketchPart, rowCount:Int):Array<SparseRow>",
        "doc": "Local Jacobian rows of `part` at `at`, reused across `diagnose` and `freeVariables` when the pose is the same."
       },
       {
        "name": "diagnose",
        "kind": "method",
-       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure, ?precomputed:Array<SketchSparseRow>):DiagnosisReport",
+       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure, ?precomputed:Array<SparseRow>):DiagnosisReport",
        "doc": "Diagnoses a part with its Jacobian taken at `at` (the solution, or a\nwitness pose) and feasibility judged from `set`, the residuals at the\nsolution; rows count as satisfied within ten times the solve tolerance."
       },
       {
        "name": "freeVariables",
        "kind": "method",
-       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure, ?precomputed:Array<SketchSparseRow>):Array<Int>",
+       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure, ?precomputed:Array<SparseRow>):Array<Int>",
        "doc": "The part's variables (sketch-wide indices) its constraints leave free at `at` (see\n`ConstraintDiagnosis.freedom`): what still moves the part's geometry."
       },
       {
@@ -25537,7 +25565,7 @@
       {
        "name": "rows",
        "kind": "method",
-       "signature": "(x:Array<Float>, part:SketchPart, rowCount:Int, shapeOnly:Bool = false):Array<SketchSparseRow>",
+       "signature": "(x:Array<Float>, part:SketchPart, rowCount:Int, shapeOnly:Bool = false):Array<SparseRow>",
        "doc": "The rows of `part` at `x` (only its shape constraints when `shapeOnly`), in reused storage."
       },
       {
@@ -25603,13 +25631,13 @@
       {
        "name": "localEntries",
        "kind": "method",
-       "signature": "(row:SketchSparseRow, part:SketchPart):SketchSparseRow",
+       "signature": "(row:SparseRow, part:SketchPart):SparseRow",
        "doc": "A row's entries in the part's local numbering, repeated variables added together."
       },
       {
        "name": "localEntriesInto",
        "kind": "method",
-       "signature": "(row:SketchSparseRow, part:SketchPart, outIndex:Array<Int>, outValue:Array<Float>):Void",
+       "signature": "(row:SparseRow, part:SketchPart, outIndex:Array<Int>, outValue:Array<Float>):Void",
        "doc": "Writes a row's entries in the part's local numbering into reused `outIndex`/`outValue` arrays."
       }
      ]
@@ -25956,21 +25984,29 @@
     },
     {
      "name": "SketchResidualSet",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/sketch/SketchResidualSet.hx",
+     "doc": "Residual values of a set of sketch constraints and the constraint each row belongs to.",
      "fields": [
-      {
-       "name": "owners",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
       {
        "name": "values",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "owners",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(values:Array<Float>, owners:Array<String>)",
+       "doc": "Residual values of a set of sketch constraints and the constraint each row belongs to."
       }
-     ],
-     "doc": "Residual values of a set of sketch constraints and the constraint each row belongs to."
+     ]
     },
     {
      "name": "SketchRowWriter",
@@ -25981,7 +26017,7 @@
       {
        "name": "rows",
        "kind": "var",
-       "signature": "(default, null):Array<SketchSparseRow>"
+       "signature": "(default, null):Array<SparseRow>"
       },
       {
        "name": "rowCount",
@@ -26198,24 +26234,6 @@
        "doc": "Test hook for `cadkit.solve.JacobianCheck`: the authored variables (point\nx/y pairs, then radii) and the residuals and analytic Jacobian as\nfunctions of them, in sketch units, with each row's constraint and the\nresidual a solve accepts as satisfied. Tangent sides and branches are\nfixed from the authored pose, as a solve would fix them."
       }
      ]
-    },
-    {
-     "name": "SketchSparseRow",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sketch/SketchSparseRow.hx",
-     "fields": [
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add."
     },
     {
      "name": "SketchSpline",
@@ -27988,7 +28006,7 @@
       {
        "name": "points",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "final": true
       },
       {
@@ -28018,7 +28036,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(entities:Array<String>, points:Array<String>, count:Int, x:Float, y:Float, angle:Float, ?existing:SketchPattern)"
+       "signature": "(entities:ReadonlyArray<String>, points:ReadonlyArray<String>, count:Int, x:Float, y:Float, angle:Float, ?existing:SketchPattern)"
       },
       {
        "name": "field",
@@ -29876,17 +29894,17 @@
       {
        "name": "points",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "entities",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "constraints",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "isEmpty",
@@ -30507,21 +30525,21 @@
       {
        "name": "diagnoseSparse",
        "kind": "method",
-       "signature": "(rows:Array<{index:Array<Int>, value:Array<Float>}>, variables:Int, owners:Array<String>, residuals:Array<Float>, ?rankTolerance:Float, ?protectedOwners:Array<String>, ?structure:RowStructure):DiagnosisReport",
+       "signature": "(rows:Array<SparseRow>, variables:Int, owners:Array<String>, residuals:Array<Float>, ?rankTolerance:Float, ?protectedOwners:Array<String>, ?structure:RowStructure):DiagnosisReport",
        "static": true,
        "doc": "`diagnose` for sparse rows (`index`/`value` pairs, each variable once\nper row), without a dense QR in the usual cases. JJᵀ (equilibrated) is\nfactored by Cholesky in reverse Cuthill-McKee order. A Gram pivot is\nabout the square of the row's distance from the earlier rows, and is\naccurate to about 1e-16, so with a rank tolerance t of at least\n`SPARSE_TOLERANCE` a pivot of at most t² drops the row as dependent\n(its fundamental circuit read from the factor) and any other keeps it.\nWith a smaller t the sparse path can only prove clear independence\n(pivot ≥ `INDEPENDENT_PIVOT`); anything else goes to the dense QR."
       },
       {
        "name": "freedom",
        "kind": "method",
-       "signature": "(rows:Array<{index:Array<Int>, value:Array<Float>}>, variables:Int, ?rankTolerance:Float, ?structure:RowStructure):Array<Float>",
+       "signature": "(rows:Array<SparseRow>, variables:Int, ?rankTolerance:Float, ?structure:RowStructure):Array<Float>",
        "static": true,
        "doc": "How free each variable is: 1 − P_ii for the projector P onto the rows' span (after the diagnosis's\nequilibration), so 0 for a variable the rows fix and up to 1 for one they do not touch. A variable is\nstill free when its value exceeds `FREE_TOLERANCE`: some motion the rows allow moves it.\n\nWith G = LLᵀ the Gram matrix of the independent rows (dependent rows dropped as in `diagnoseSparse`),\nP_ii = Σ v_p v_q (G⁻¹)_pq over the rows p, q that touch variable i. Two such rows share a variable, so the\nentry lies in the factor's envelope, where Takahashi's equations give G⁻¹ (a selected inversion) in\nO(rows · envelope width²): the cost of the factor, not of a solve per variable."
       },
       {
        "name": "rowGraph",
        "kind": "method",
-       "signature": "(rows:Array<{index:Array<Int>, value:Array<Float>}>):RowStructure",
+       "signature": "(rows:Array<SparseRow>):RowStructure",
        "static": true,
        "doc": "Rows are adjacent when they share a variable; ordered by reverse Cuthill-McKee."
       },
@@ -30858,6 +30876,32 @@
       }
      ],
      "doc": "A row graph for `ConstraintDiagnosis.diagnoseSparse` and its envelope\nordering, computed once by a caller whose structure does not change\nbetween diagnoses (a drag). `neighbours` must include every pair of rows\nthat can share a variable, so no entry ever falls outside the envelope."
+    },
+    {
+     "name": "SparseRow",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/solve/SparseRow.hx",
+     "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add.",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Array<Int>, value:Array<Float>)",
+       "doc": "One Jacobian row as (variable, entry) pairs; a variable may repeat and its entries then add."
+      }
+     ]
     }
    ]
   },
@@ -31124,7 +31168,7 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "(attributes:Array<ThreadedFace>):Bytes",
+       "signature": "(attributes:ReadonlyArray<ThreadedFace>):Bytes",
        "static": true
       },
       {

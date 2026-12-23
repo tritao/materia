@@ -1,6 +1,7 @@
 package cadkit.sketch;
 
 import cadkit.solve.EnvelopeCholesky;
+import cadkit.solve.SparseRow;
 
 /**
 	A sketch's parts: constraints grouped by what they reference (points, line
@@ -67,7 +68,7 @@ class SketchPartition {
   }
 
   /** A row's entries in the part's local numbering, repeated variables added together. */
-  public function localEntries(row:SketchSparseRow, part:SketchPart):SketchSparseRow {
+  public function localEntries(row:SparseRow, part:SketchPart):SparseRow {
     var index:Array<Int> = [], value:Array<Float> = [];
     var cap = row.index.length;
     if (cap > 0) {
@@ -75,11 +76,11 @@ class SketchPartition {
       value.reserve(cap);
     }
     localEntriesInto(row, part, index, value);
-    return {index: index, value: value};
+    return new SparseRow(index:, value:);
   }
 
   /** Writes a row's entries in the part's local numbering into reused `outIndex`/`outValue` arrays. */
-  public function localEntriesInto(row:SketchSparseRow, part:SketchPart, outIndex:Array<Int>,
+  public function localEntriesInto(row:SparseRow, part:SketchPart, outIndex:Array<Int>,
       outValue:Array<Float>):Void {
     outIndex.truncate(0);
     outValue.truncate(0);

@@ -6,6 +6,7 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /**
  * `target` less several tools in one step. The tools may overlap each other (a bore and the slit that opens it): they go to
@@ -27,7 +28,7 @@ class CutAllFeature extends Feature {
 
   override public function dependencies():Array<FeatureId> return [target.id].concat([for (tool in tools) tool.id]);
 
-  override public function dependencyFeatures():Array<Feature> return [target].concat(tools);
+  override public function dependencyFeatures():ReadonlyArray<Feature> return [target].concat(tools);
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var body = new Part(context.shape(target).cloneShape());

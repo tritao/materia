@@ -1,6 +1,7 @@
 package cadkit.parametric;
 
 import std.Observable;
+import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** What a definition input or an instance override holds: a Bool, an Int, a Float in canonical units, or a text or token String. */
@@ -33,7 +34,7 @@ class DefinitionInput implements Observable {
       kind:String,
       unit:String,
       defaultValue:DefinitionValue,
-      ?allowedValues:Array<String>,
+      ?allowedValues:ReadonlyArray<String>,
       editedByUser:Bool = false) {
     if (name == null
       || name.trim() == "") throw new ParametricError("definition input name must not be empty");
@@ -75,7 +76,7 @@ class DefinitionInput implements Observable {
     value);
 
   public static function token(name:String,
-      value:String, allowedValues:Array<String>):DefinitionInput return new DefinitionInput(name,
+      value:String, allowedValues:ReadonlyArray<String>):DefinitionInput return new DefinitionInput(name,
     TypedProperty.TypeToken,
     "1",
     value,

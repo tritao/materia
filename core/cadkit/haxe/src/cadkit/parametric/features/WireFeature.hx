@@ -7,6 +7,7 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
+import std.collections.ReadonlyArray;
 
 /** Select the sole wire of a profile; holes/multiple regions are intentionally ambiguous. */
 class WireFeature extends Feature {
@@ -25,7 +26,7 @@ class WireFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

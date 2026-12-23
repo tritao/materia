@@ -5,6 +5,7 @@ import cadkit.parametric.HoleSpec;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetDemoParts;
+import cadkit.sheetmetal.SheetEdgeFeature.SheetSelectedEdge;
 import cadkit.sheetmetal.SheetFeature;
 import materia.assembly.AssemblyFrames as F;
 
@@ -29,7 +30,7 @@ class SheetHolesSmoke {
       new Vector(0, 60)
     ]),
       SheetDemoParts.materialA(), b.length("thickness", 2));
-    return b.sheetFlange(base, [{wall: 1, identity: "sketch:e0"}], 10, Math.PI / 2, 2);
+    return b.sheetFlange(base, [new SheetSelectedEdge(wall: 1, identity: "sketch:e0")], 10, Math.PI / 2, 2);
   }
 
   static function holes():Array<HoleSpec> {

@@ -143,7 +143,7 @@ class Threads {
     }
     var direction = start == AxisMinimum ? 1 : -1;
     var mouth = axis.origin.add(axis.direction.scale((direction == 1 ? low : high) + direction * offset));
-    var attributes = shape.faceAttributes();
+    var attributes = shape.faceAttributes().copy();
     for (piece in pieces) {
       // The interval in the piece's own axial parameter: the same start point and the same sense along the bore.
       var sense = piece.direction.dot(axis.direction) > 0 ? 1 : -1;

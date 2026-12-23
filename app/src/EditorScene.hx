@@ -846,7 +846,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function sketchSelectConstraint(id:String, additive:Bool = false):Bool
     return sketchController.selectConstraint(id, additive);
 
-  public function sketchSelectedConstraints():Array<String> return sketchController.selectedConstraints();
+  public function sketchSelectedConstraints():ReadonlyArray<String> return sketchController.selectedConstraints();
 
   /** The draft's constraints laid out for display; `pixel` is sketch units per screen pixel. */
   public function sketchAnnotations(pixel:Float):Array<cadkit.sketch.edit.SketchAnnotation>

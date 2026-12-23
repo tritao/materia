@@ -7,6 +7,7 @@ import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Base sheet from one validated constrained-sketch region; the sketch can describe either sheet surface. */
 class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
@@ -66,7 +67,7 @@ class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

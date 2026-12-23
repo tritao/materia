@@ -1,14 +1,16 @@
 package cadkit.sketch;
 
+import cadkit.solve.SparseRow;
+
 /**
 	Where `SketchEquations` writes Jacobian rows: reusable row storage, the
 	first row of the constraint being written, and that constraint's scale.
 	Owned by one solve; callers consume the rows before writing again.
 */
 class SketchRowWriter {
-  public private(set) var rows:Array<SketchSparseRow> = [];
+  public private(set) var rows:Array<SparseRow> = [];
   public private(set) var rowCount:Int = 0;
-  var storage:Array<SketchSparseRow> = [];
+  var storage:Array<SparseRow> = [];
   var base:Int = 0;
   var scale:Float = 1;
 
@@ -23,7 +25,7 @@ class SketchRowWriter {
         var val:Array<Float> = [];
         idx.reserve(4);
         val.reserve(4);
-        storage.push({index: idx, value: val});
+        storage.push(new SparseRow(index: idx, value: val));
       }
     }
     for (r in 0...count) {

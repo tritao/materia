@@ -1,6 +1,7 @@
 package cadkit.sketch;
 
 import cadkit.solve.EnvelopeCholesky;
+import cadkit.solve.SparseRow;
 
 /**
 	Levenberg-Marquardt over one part, in lengths divided by the sketch's
@@ -33,7 +34,7 @@ class SketchPartSolver {
   }
 
   /** The rows of `part` at `x` (only its shape constraints when `shapeOnly`), in reused storage. */
-  public function rows(x:Array<Float>, part:SketchPart, rowCount:Int, shapeOnly:Bool = false):Array<SketchSparseRow>
+  public function rows(x:Array<Float>, part:SketchPart, rowCount:Int, shapeOnly:Bool = false):Array<SparseRow>
     return equations.rows(x, part.constraints, rowCount, writer, shapeOnly);
 
   /**
@@ -119,7 +120,7 @@ class SketchPartSolver {
     var outX = x == start ? start : x.copy();
     if (reuseBuffers)
       return {x: outX, set: current, norm: currentNorm, iterations: iterations};
-    var outSet:SketchResidualSet = {values: current.values.copy(), owners: current.owners.copy()};
+    var outSet:SketchResidualSet = new SketchResidualSet(values: current.values.copy(), owners: current.owners.copy());
     return {x: outX, set: outSet, norm: currentNorm, iterations: iterations};
   }
 

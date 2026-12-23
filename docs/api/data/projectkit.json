@@ -3333,65 +3333,85 @@
    "types": [
     {
      "name": "DrawingBounds",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
      "fields": [
       {
-       "name": "maxX",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxY",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "minX",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "minY",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, maxX:Float, maxY:Float)"
       }
      ]
     },
     {
      "name": "DrawingCallout",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
      "fields": [
       {
-       "name": "faceName",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "leaderX",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "leaderY",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "text",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leaderX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leaderY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "faceName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, leaderX:Float, leaderY:Float, text:String, faceName:String)"
       }
      ]
     },
@@ -3450,26 +3470,35 @@
     },
     {
      "name": "DrawingSectionSpec",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/projectkit/src/materia/drawing/DrawingProjection.hx",
+     "doc": "A section keeps the selected half-space of the source part.",
      "fields": [
       {
-       "name": "keepPositive",
+       "name": "origin",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
        "name": "normal",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
-       "name": "origin",
+       "name": "keepPositive",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:Array<Float>, normal:Array<Float>, keepPositive:Bool)",
+       "doc": "A section keeps the selected half-space of the source part."
       }
-     ],
-     "doc": "A section keeps the selected half-space of the source part."
+     ]
     },
     {
      "name": "DrawingSvgExporter",
@@ -6094,23 +6123,32 @@
     },
     {
      "name": "MeshMassData",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/projectkit/src/materia/project/MeshMassProperties.hx",
      "fields": [
       {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "centerOfMass",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
        "name": "inertia",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Unit-density inertia tensor about the centre, row major, in model-unit^5."
       },
       {
-       "name": "volume",
-       "kind": "var",
-       "signature": ":Float"
+       "name": "new",
+       "kind": "method",
+       "signature": "(volume:Float, centerOfMass:Array<Float>, inertia:Array<Float>)"
       }
      ]
     },
@@ -7938,7 +7976,7 @@
       {
        "name": "sources",
        "kind": "method",
-       "signature": "(map:SceneSourceMap, id:String):Array<String>",
+       "signature": "(map:SceneSourceMap, id:String):ReadonlyArray<String>",
        "static": true
       },
       {

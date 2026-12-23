@@ -1,5 +1,7 @@
 package cadkit.sketch;
 
+import cadkit.solve.SparseRow;
+
 /**
 	Each sketch constraint kind's residual and analytic Jacobian block, side by
 	side in meaning: `residuals` and `rows` walk the same constraints in the
@@ -180,7 +182,7 @@ class SketchEquations {
           values[valueIndex] /= layout.normalizationScale;
       for (_ in before...values.length) owners.push(c.id);
     }
-    return {values: values, owners: owners};
+    return new SketchResidualSet(values:, owners:);
   }
 
   function point(id:String, x:Array<Float>):Array<Float> {
@@ -407,7 +409,7 @@ class SketchEquations {
 		dimensionless and take ∂f/∂x · s.
 	*/
   public function rows(x:Array<Float>, constraints:Array<Int>, rowCount:Int, w:SketchRowWriter,
-      shapeOnly:Bool = false):Array<SketchSparseRow> {
+      shapeOnly:Bool = false):Array<SparseRow> {
     w.reset(rowCount);
     var row = 0, constraintIndex = 0;
     for (index in constraints) {

@@ -11,6 +11,7 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
+import std.collections.ReadonlyArray;
 
 class SweepFeature extends Feature {
   public final profile:Feature;
@@ -35,7 +36,7 @@ class SweepFeature extends Feature {
     return [profile.id, path.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [profile, path];
   }
 

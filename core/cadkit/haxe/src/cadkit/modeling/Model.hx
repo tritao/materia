@@ -3,6 +3,7 @@ package cadkit.modeling;
 import CadKit;
 import cadkit.Operation;
 import cadkit.Shape;
+import std.collections.ReadonlyArray;
 
 /** Owns its shape and optional last operation. Inputs to modeling methods are borrowed.
  * Returned models are independent owners and must be closed, or owned by a Scope.
@@ -65,7 +66,7 @@ class Model implements std.Disposable {
     shape.exportStep(path);
   }
 
-  public static function refs(shapes:Array<Shape>):Array<CadKit.ShapeRef> {
+  public static function refs(shapes:ReadonlyArray<Shape>):Array<CadKit.ShapeRef> {
     var result:Array<CadKit.ShapeRef> = [];
     for (shape in shapes) {
       var r = new CadKit.ShapeRef();

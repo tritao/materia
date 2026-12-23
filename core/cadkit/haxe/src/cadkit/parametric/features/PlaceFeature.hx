@@ -12,6 +12,7 @@ import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.ReferencePlaneElement;
+import std.collections.ReadonlyArray;
 
 /**
  * A solid moved rigidly from its own frame into a frame: the frame's origin is three length parameters (bindable to named
@@ -56,7 +57,7 @@ class PlaceFeature extends Feature {
 
   override public function dependencies():Array<FeatureId> return [source.id];
 
-  override public function dependencyFeatures():Array<Feature> return [source];
+  override public function dependencyFeatures():ReadonlyArray<Feature> return [source];
 
   override public function datumDependencies():Array<String> return datum == null ? [] : [datum.elementId.value];
 

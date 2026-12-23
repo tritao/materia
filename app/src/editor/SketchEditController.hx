@@ -29,6 +29,7 @@ import cadkit.sketch.edit.SketchPointerEvent;
 import cadkit.sketch.edit.SketchPreview;
 import cadkit.sketch.edit.SketchSpace;
 import std.Observable;
+import std.collections.ReadonlyArray;
 
 /** Shared sketch interaction. The document owner supplies placement and publishes accepted edits. */
 class SketchEditController implements Observable {
@@ -592,7 +593,7 @@ class SketchEditController implements Observable {
     return true;
   }
 
-  public function selectedConstraints():Array<String> {
+  public function selectedConstraints():ReadonlyArray<String> {
     var current = editor();
     return current == null ? [] : current.selection.constraints();
   }

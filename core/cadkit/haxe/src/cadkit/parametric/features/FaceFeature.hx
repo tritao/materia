@@ -10,6 +10,7 @@ import cadkit.parametric.ParametricError;
 import cadkit.parametric.ReferenceState;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyResolver;
+import std.collections.ReadonlyArray;
 
 /** Extracts an owning face profile, persisting a fingerprint after first evaluation. */
 class FaceFeature extends Feature {
@@ -33,7 +34,7 @@ class FaceFeature extends Feature {
     return [source.id];
   }
 
-  override public function dependencyFeatures():Array<Feature> {
+  override public function dependencyFeatures():ReadonlyArray<Feature> {
     return [source];
   }
 

@@ -51,7 +51,7 @@ class DocsComponents {
     var write = std.process.Environment.variable("DOCS_COMPONENTS_WRITE") == "1";
     var entries:Array<JsonValue> = [], models = new Map<String, Bytes>(), modelCount = 0, failures:Array<String> = [];
     var registry = MachineKitComponents.standard();
-    var types = registry.all();
+    var types = registry.all().copy();
     types.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (type in types) {
       try {

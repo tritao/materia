@@ -215,7 +215,7 @@ class DrawingProjectionTests {
       direction: [1, 0, 0],
       up: [0, 0, 1],
       showHiddenLines: true,
-      section: {origin: [0.5, 0, 0], normal: [1, 0, 0], keepPositive: true}
+      section: new DrawingSectionSpec(origin: [0.5, 0, 0], normal: [1, 0, 0], keepPositive: true)
     };
     var section = DrawingProjection.project(part, 0.001, sectionView);
     check([for (line in section.lines) if (line.style == "section") line].length >= 4,

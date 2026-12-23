@@ -2,6 +2,7 @@ package cadkit.parametric.recording;
 
 
 import materia.project.Patterns;
+import std.collections.ReadonlyArray;
 import std.text.StringBuilder;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -279,7 +280,7 @@ class DocumentBuilder implements std.Disposable {
 
   /** Cut the child-side seam of one permanent bend without deleting its allowance strip. */
   /** Holes cut in the developed blank, on whichever walls each passes through square (see `SheetHolesFeature`). */
-  public function sheetHoles(source:SheetFeature, holes:Array<HoleSpec>):SheetHolesFeature {
+  public function sheetHoles(source:SheetFeature, holes:ReadonlyArray<HoleSpec>):SheetHolesFeature {
     check();
     return document.add(new SheetHolesFeature(source, holes));
   }
@@ -896,7 +897,7 @@ class DocumentBuilder implements std.Disposable {
   }
 
   /** `target` with the holes `specs` describe cut in one step, each named by its spec. */
-  public function holes(target:Feature, specs:Array<HoleSpec>):HolesFeature {
+  public function holes(target:Feature, specs:ReadonlyArray<HoleSpec>):HolesFeature {
     check();
     return document.add(new HolesFeature(target, specs));
   }
@@ -929,7 +930,7 @@ class DocumentBuilder implements std.Disposable {
   }
 
   /** The datum frames recorded so far, in order. */
-  public function datums():Array<ReferencePlaneElement> return declaredDatums.copy();
+  public function datums():ReadonlyArray<ReferencePlaneElement> return declaredDatums;
 
   /**
    * `source` moved rigidly from its own frame into `frame` (relative to `datum` when given). The origin may be named

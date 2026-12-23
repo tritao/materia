@@ -3,11 +3,11 @@ package nativekit.scene;
 import NativeKitScene;
 import std.bytes.Bytes;
 /** Borrowed vertex stream; callers must keep its bytes immutable. */
-typedef GeometryStream = {
-  var bytes:Bytes;
-  var format:NksceneVertexFormat;
-  var count:Int;
-  var stride:Int;
+struct GeometryStream {
+  public final bytes:Bytes;
+  public final format:NksceneVertexFormat;
+  public final count:Int;
+  public final stride:Int;
 }
 
 /** Owns the backing arrays used to describe one geometry resource. */
@@ -172,12 +172,11 @@ class GeometryData {
 
   /** Read a stream without copying it, for overlays on the same tessellation. */
   public function stream(semantic:NksceneVertexSemantic):Null<GeometryStream> {
-    for (index in 0...streamSemantics.length) if (streamSemantics[index] == semantic) return {
-      bytes: streamData[index],
+    for (index in 0...streamSemantics.length) if (streamSemantics[index] == semantic)
+      return new GeometryStream(bytes: streamData[index],
       format: streamFormats[index],
       count: streamCounts[index],
-      stride: streamStrides[index]
-    };
+      stride: streamStrides[index]);
     return null;
   }
 

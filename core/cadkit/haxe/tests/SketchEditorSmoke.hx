@@ -11,6 +11,7 @@ import cadkit.sketch.edit.RectangleTool;
 import cadkit.sketch.edit.SketchEditor;
 import cadkit.sketch.edit.SketchSpace;
 import cadkit.sketch.edit.SketchToolHarness;
+import std.collections.ReadonlyArray;
 
 /**
 	the parts that need no window: what a dimension field accepts, where a sketch is in the scene, and the editor's tools, selection, picking and undo
@@ -316,7 +317,7 @@ class SketchEditorSmoke {
     expect(!editor.cancel(), "with nothing left, Escape is not used (it never leaves the sketch)");
   }
 
-  static function sorted(ids:Array<String>):String {
+  static function sorted(ids:ReadonlyArray<String>):String {
     var copy = ids.copy();
     std.Comparison.sort(copy);
     return copy.join(",");
