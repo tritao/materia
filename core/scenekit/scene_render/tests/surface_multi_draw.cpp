@@ -1,9 +1,10 @@
-// Merged surface draws against separate ones: the same pixels, ids and depths from fewer GPU calls.
+// Merged surface, edge and picking draws against separate ones: the same pixels, ids and depths from fewer GPU calls.
 #include "nativekit.h"
 #include "nativekit_scene_render.hpp"
 #include "nativekit_window.h"
 #include "scene_internal.hpp"
 
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <cmath>
@@ -33,8 +34,9 @@ struct Rig {
     std::vector<NodeId> nodes;
     SceneView view;
 
-    // A curved patch: enough triangles for a coarser level, and a different shape for every seed.
-    void shape(GeometryResource &mesh, unsigned seed, unsigned cells) {
+    // A curved patch with edges: enough triangles for a coarser level, and a different shape for every seed.
+    // `soup` leaves out the indices, as exporters do for small parts.
+    void shape(GeometryResource &mesh, unsigned seed, unsigned cells, bool soup = false) {
         auto &payload = mesh.edit_payload();
         payload.vertices.clear();
         payload.indices.clear();
@@ -49,16 +51,36 @@ struct Rig {
                 const auto a = y * (cells + 1) + x, b = a + 1, c = a + cells + 1, d = c + 1;
                 payload.indices.insert(payload.indices.end(), {a, b, d, a, d, c});
             }
+        const auto corner = [&](unsigned x, unsigned y) { return payload.vertices[y * (cells + 1) + x].position; };
+        // Without a face an edge asks the depth shown; with one, which face a pixel shows.
+        const std::array<std::int32_t, 2> faces{seed % 4 ? 0 : -1, -1};
+        payload.stroke_segments.clear();
+        for (unsigned i = 0; i < cells; ++i) {
+            payload.stroke_segments.push_back({corner(i, 0), corner(i + 1, 0), 0, 0, faces});
+            payload.stroke_segments.push_back({corner(0, i), corner(0, i + 1), 0, 0, faces});
+        }
+        payload.stroke_segments.push_back({corner(0, 0), corner(cells, cells), 0, 0, faces});
+        const auto triangles = static_cast<std::uint32_t>(payload.indices.size() / 3);
+        mesh.edit_subelements().ranges = {{0, triangles / 2, 0}, {triangles / 2, triangles - triangles / 2, 1}};
+        if (soup) {
+            std::vector<GeometryVertex> vertices;
+            for (const auto index : payload.indices) vertices.push_back(payload.vertices[index]);
+            payload.vertices = std::move(vertices);
+            payload.indices.clear();
+        }
         mesh.bounds = {{-0.1f, -0.1f, 0}, {0.1f, 0.1f, 0.1f}, true};
     }
 
-    void add(Transaction &create, GeometryId geometry, MaterialId material, float x, float y, float z, bool mirrored) {
+    void add(Transaction &create, GeometryId geometry, MaterialId material, float x, float y, float z, bool mirrored,
+             bool turned = false) {
         const auto node = scene->reserve_node_id();
         create.add_create(node);
         create.add_geometry(node, geometry);
         create.add_material(node, material);
         LocalTransform transform;
         if (mirrored) transform.matrix[0] = -1;
+        // Turned away, only a double-sided material shows it.
+        if (turned) transform.matrix[0] = transform.matrix[10] = -1;
         transform.matrix[12] = x;
         transform.matrix[13] = y;
         transform.matrix[14] = z;
@@ -71,17 +93,20 @@ struct Rig {
             materials.push_back(scene->reserve_material_id());
             auto &state = scene->material_store().create(materials.back()).edit_state();
             state.base_color = {0.2f + 0.15f * i, 0.9f - 0.15f * i, 0.3f, 1};
+            // Dark enough for the other edge colour.
+            if (i == 2) state.base_color = {0.1f, 0.05f, 0.1f, 1};
             if (i == 3) state.flags |= static_cast<std::uint32_t>(MaterialFlags::DoubleSided);
             if (i == 4) { state.alpha_mode = AlphaMode::Blend; state.opacity = 0.5f; }
         }
         Transaction create(scene);
         for (unsigned i = 0; i < columns * rows; ++i) {
             geometries.push_back(scene->reserve_geometry_id());
-            shape(scene->geometry_store().create(geometries.back()), i, i % 3 ? 4 + i % 5 : 20);
+            shape(scene->geometry_store().create(geometries.back()), i, i % 4 == 1 ? 1 : i % 3 ? 4 + i % 5 : 20,
+                  i % 8 == 1);
             const float x = -0.9f + 1.8f * (i % columns) / (columns - 1), y = -0.85f + 1.7f * (i / columns) / (rows - 1);
             // Runs of one material, broken now and then by another.
             const auto material = materials[i % 17 == 16 ? 4 : i / 20 % 4];
-            add(create, geometries.back(), material, x, y, 0.01f * (i % 3), i % 5 == 4);
+            add(create, geometries.back(), material, x, y, 0.01f * (i % 3), i % 5 == 4, i % 6 == 2);
             // The same shape in the same place in another material: only draw order decides which one shows.
             if (i % 9 == 0) add(create, geometries.back(), materials[(i / 20 + 1) % 4], x, y, 0.01f * (i % 3), false);
             // Another instance of a shape already drawn.
@@ -91,6 +116,8 @@ struct Rig {
         assert(scene->commit(create, changes) == NKS_OK);
         create.close();
         view.camera.enabled = true;
+        view.studio_lighting.edges_on_dark = {0.9f, 0.9f, 0.8f};
+        view.studio_lighting.edge_contrast_luminance = 0.05f;
     }
 };
 
@@ -108,14 +135,15 @@ void check(nkgpu_renderer renderer, bool supported) {
     merged.set_surface_multi_draw(true);
     // Both follow one plan through its edits, as a viewport does.
     auto plan = compile(rig.scene->snapshot(), rig.view);
-    std::uint64_t separate_calls = 0, merged_calls = 0;
-    const auto capture = [&](NativeKitGpuExecutor &executor, std::uint64_t &calls) {
+    struct Calls { std::uint64_t color = 0, picks = 0; } separate_calls, merged_calls;
+    const auto capture = [&](NativeKitGpuExecutor &executor, Calls &calls) {
         Images images;
         const auto &snapshot = rig.scene->snapshot();
         const auto before = draw_calls(renderer);
         assert(executor.capture_rgba8(plan, snapshot, side, side, {0, 0, 0, 0}, images.color) == NKGPU_OK);
-        calls = draw_calls(renderer) - before;
+        const auto between = draw_calls(renderer);
         assert(executor.capture_pick_ids(plan, snapshot, side, side, images.ids, &images.faces) == NKGPU_OK);
+        calls = {between - before, draw_calls(renderer) - between};
         assert(executor.capture_depth(plan, snapshot, side, side, images.depth) == NKGPU_OK);
         return images;
     };
@@ -124,12 +152,20 @@ void check(nkgpu_renderer renderer, bool supported) {
         refresh(plan, rig.scene->snapshot(), rig.view);
         const auto expected = capture(separate, separate_calls);
         const auto actual = capture(merged, merged_calls);
-        if (actual != expected) std::fprintf(stderr, "merged surfaces differ: %s\n", what);
+        if (actual != expected)
+            std::fprintf(stderr, "merged draws differ: %s:%s%s%s\n", what, actual.color != expected.color ? " color" : "",
+                         actual.ids != expected.ids || actual.faces != expected.faces ? " picks" : "",
+                         actual.depth != expected.depth ? " depth" : "");
         assert(actual == expected);
-        if (supported ? merged_calls >= separate_calls : merged_calls != separate_calls)
-            std::fprintf(stderr, "%s: %llu separate, %llu merged calls\n", what,
-                         static_cast<unsigned long long>(separate_calls), static_cast<unsigned long long>(merged_calls));
-        assert(supported ? merged_calls < separate_calls : merged_calls == separate_calls);
+        const bool fewer = supported ? merged_calls.color < separate_calls.color && merged_calls.picks < separate_calls.picks
+                                     : merged_calls.color == separate_calls.color && merged_calls.picks == separate_calls.picks;
+        if (!fewer)
+            std::fprintf(stderr, "%s: color %llu to %llu calls, picks %llu to %llu\n", what,
+                         static_cast<unsigned long long>(separate_calls.color),
+                         static_cast<unsigned long long>(merged_calls.color),
+                         static_cast<unsigned long long>(separate_calls.picks),
+                         static_cast<unsigned long long>(merged_calls.picks));
+        assert(fewer);
         const bool changed = expected.color != last.color;
         last = expected;
         return changed;
@@ -187,12 +223,30 @@ void check(nkgpu_renderer renderer, bool supported) {
     compare("full detail");
     rig.view.full_detail = false;
 
+    // Ambient occlusion reads the visible-surface buffer everywhere, not only under edges.
+    rig.view.studio_lighting.enabled = true;
+    rig.view.studio_lighting.surface_detail = {0.2f, 1.0f, 0.02f, 0};
+    assert(compare("ambient occlusion"));
+    rig.view.studio_lighting.enabled = false;
+
+    // A wall in front hides the first instance of a shape drawn twice, so its edges start at the second.
+    Transaction cover(rig.scene);
+    const auto wall = rig.scene->reserve_geometry_id();
+    auto &wall_mesh = rig.scene->geometry_store().create(wall);
+    wall_mesh.edit_payload().vertices = {{{{-3, -1.5f, 0}}}, {{{0.5f, -1.5f, 0}}}, {{{0.5f, 2, 0}}}};
+    wall_mesh.bounds = {{-3, -1.5f, 0}, {0.5f, 2, 0}, true};
+    rig.add(cover, wall, rig.materials[1], 0, 0, -1, false);
+    rig.add(cover, rig.geometries[3], rig.materials[0], 0.75f, -0.3f, -0.5f, false);
+    assert(rig.scene->commit(cover, changes) == NKS_OK);
+    cover.close();
+    assert(compare("hidden leading instance"));
+
     // Turned on late, it works with the buffers that are already there.
     separate.set_surface_multi_draw(true);
     refresh(plan, rig.scene->snapshot(), rig.view);
-    std::uint64_t late_calls = 0;
+    Calls late_calls;
     assert(capture(separate, late_calls) == capture(merged, merged_calls));
-    assert(!supported || late_calls < separate_calls);
+    assert(!supported || late_calls.color < separate_calls.color);
     separate.set_surface_multi_draw(false);
     compare("turned off again");
 }
@@ -207,7 +261,7 @@ int main() {
     nk_window_options options{};
     options.struct_size = sizeof(options);
     options.width = options.height = side;
-    options.title = "Merged surface draws";
+    options.title = "Merged draws";
     nk_window window{};
     nk_surface surface{};
     nkgpu_renderer renderer{};

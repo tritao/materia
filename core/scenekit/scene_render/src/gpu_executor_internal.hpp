@@ -5,6 +5,7 @@
 #include "buffer_pages.hpp"
 #include "display_detail.hpp"
 #include "material_batches.hpp"
+#include "merged_draws.hpp"
 #include "render_internal.hpp"
 #include "section_contours.hpp"
 
@@ -337,46 +338,51 @@ struct GpuExecutorState {
         const BufferPages::Slice &indices() const { return lod ? lod->buffer : geometry->index_buffer; }
     };
 
-    /* Consecutive surface draws. Merged ones share every binding and are drawn by the commands of the same numbers. */
-    struct SurfaceRun {
-        std::uint32_t first = 0, count = 0;
-        bool merged = false;
+    /* What a batch draws in the edge pass; nothing without a `batch`. */
+    struct StrokeDraw {
+        const BatchGpu *batch = nullptr;
+        const GeometryGpu *geometry = nullptr;
+        std::array<float, 4> color{};
+        /** The visible-surface buffer leaves the part out, as it does glass: its edges go by depth alone. */
+        bool by_depth = false;
     };
 
-    /* One command of nkgpu_multi_draw_indexed_indirect(). */
-    struct SurfaceCommand {
-        std::uint32_t index_count = 0, instance_count = 0, first_index = 0;
-        std::int32_t base_vertex = 0;
-        std::uint32_t base_instance = 0;
-
-        friend bool operator==(const SurfaceCommand &, const SurfaceCommand &) = default;
+    /* What a batch draws in a picking or visible-surface pass; nothing without a `batch`. */
+    struct PickDraw {
+        const BatchGpu *batch = nullptr;
+        const GeometryGpu *geometry = nullptr;
+        /** Null to draw the vertices as they come. */
+        const BufferPages::Slice *indices = nullptr;
+        bool double_sided = false;
     };
-    static_assert(sizeof(SurfaceCommand) == 20);
 
-    /* Opaque surface draws that share buffers and material go to the GPU in one call. */
-    struct SurfaceMerge {
+    /* Draws that share their buffers and uniforms go to the GPU in one call, a pass at a time. */
+    struct Merging {
         bool enabled = false;
         /** Whether this renderer can merge; unset until it was asked. */
         std::optional<bool> supported;
-        std::vector<SurfaceDraw> draws;
-        std::vector<SurfaceRun> runs;
-        std::vector<SurfaceCommand> commands, uploaded;
-        nkgpu_buffer buffer{};
-        std::size_t capacity = 0;
-    } surface_merge;
+        MergedDraws<SurfaceDraw> surfaces;
+        MergedDraws<StrokeDraw> strokes;
+        /** For the visible-surface buffer, and for exact picks. */
+        MergedDraws<PickDraw> visible, picks;
+        /** 0, 1, 2...: indices for geometry that has none, since only indexed draws merge. */
+        BufferPages::Slice sequence{};
+        std::size_t sequence_size = 0;
+    } merging;
 
-    /* Whether surface draws merge on this renderer. The first call that says so also makes geometry uploaded from then
-       on share large buffers; a backend that cannot merge keeps the small ones. */
-    bool merges_surfaces() {
-        if (!surface_merge.enabled || !renderer.id) return false;
-        if (!surface_merge.supported) {
-            surface_merge.supported = nkgpu_supports_multi_draw_indexed_indirect(renderer) != 0;
-            if (*surface_merge.supported) {
-                vertices.use_large_pages(8 * 1024 * 1024);
-                indices.use_large_pages(4 * 1024 * 1024);
+    /* Whether draws merge on this renderer. The first call that says so also makes what is uploaded from then on share
+       large buffers; a backend that cannot merge keeps the small ones. */
+    bool merges_draws() {
+        if (!merging.enabled || !renderer.id) return false;
+        if (!merging.supported) {
+            merging.supported = nkgpu_supports_multi_draw_indexed_indirect(renderer) != 0;
+            if (*merging.supported) {
+                for (auto *pages : {&vertices, &stroke_vertices, &picks, &indices})
+                    pages->use_large_pages(8 * 1024 * 1024);
+                instances.use_large_pages(1024 * 1024);
             }
         }
-        return *surface_merge.supported;
+        return *merging.supported;
     }
 
     struct BatchInstance {
@@ -503,7 +509,7 @@ struct GpuExecutorState {
             if (!capture_profiler->enabled()) capture_profiler.reset();
         }
         if (const char *merge = std::getenv("NK_SCENE_SURFACE_MULTI_DRAW"); merge && *merge && *merge != '0')
-            surface_merge.enabled = true;
+            merging.enabled = true;
     }
     ~GpuExecutorState() { release_gpu(); }
 
@@ -597,14 +603,13 @@ struct GpuExecutorState {
             (void)nkgpu_shader_destroy(renderer, postprocess_shader);
         if (renderer.id && workplane_shader.id)
             (void)nkgpu_shader_destroy(renderer, workplane_shader);
-        if (renderer.id && surface_merge.buffer.id)
-            (void)nkgpu_buffer_destroy(renderer, surface_merge.buffer);
-        surface_merge.buffer = {};
-        surface_merge.capacity = 0;
-        surface_merge.supported.reset();
-        surface_merge.uploaded.clear();
-        surface_merge.draws.clear();
-        surface_merge.runs.clear();
+        merging.surfaces.release(renderer);
+        merging.strokes.release(renderer);
+        merging.visible.release(renderer);
+        merging.picks.release(renderer);
+        merging.sequence = {};
+        merging.sequence_size = 0;
+        merging.supported.reset();
         stroke_indices = {};
         stroke_capacity = 0;
         geometry_resources.clear();
@@ -742,17 +747,18 @@ bool prepare_resources(GpuExecutorState &state, const RenderPlan &plan, const Sc
 LightingUniformData lighting_uniform_data(const RenderPlan &plan, const SceneSnapshot &snapshot) noexcept;
 ClipUniformData clip_uniform_data(const RenderPlan &plan);
 bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
-                         std::uint32_t samples, GpuExecutionStats &stats);
+                         std::uint32_t samples, GpuExecutionStats &stats, bool merged = false);
 nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
                            const ClipUniformData &clip_data, const LightingUniformData &lighting_data,
                            std::uint32_t samples, GpuExecutionStats &stats, bool image_lod = false,
                            bool merged = false);
 /**
- * Groups this frame's opaque surface draws and uploads their commands, which no pass allows: call it last before the
- * frame begins. Returns whether draw_surfaces() can draw the groups; when it cannot, the batches are drawn one by one.
+ * Group this frame's opaque surface draws, and its edges, and upload their commands: call them last before the frame
+ * begins. They return whether the pass can draw the groups (`merged`); when it cannot, it draws batch by batch.
  */
 bool prepare_surface_runs(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
                           std::uint32_t samples);
+bool prepare_stroke_runs(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot);
 bool prepare_caps_pass(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
                        unsigned width, unsigned height, unsigned samples, bool picking, GpuExecutionStats &stats);
 nkgpu_result draw_caps_pass(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,

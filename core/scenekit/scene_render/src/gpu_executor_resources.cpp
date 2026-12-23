@@ -442,7 +442,9 @@ bool ensure_pick_geometry(GpuExecutorState &state, const GeometryResource &resou
     // still visits every triangle in order. Picks and stencil parity keep
     // the original expanded stream, including its unique triangle ids.
     cached.visibility_indices = {};
-    bool index_visibility = pick_vertex_count >= 96;
+    // Merged draws need indices whatever they save.
+    const bool merges = state.merges_draws();
+    bool index_visibility = pick_vertex_count >= 96 || merges;
 #if NKSCENE_REPEAT_BENCHMARK
     if (render_internal::reference_visibility) index_visibility = false;
 #endif
@@ -459,7 +461,7 @@ bool ensure_pick_geometry(GpuExecutorState &state, const GeometryResource &resou
         std::size_t shared = 0;
         for (std::size_t i = 0; i < indices.size(); ++i)
             shared += indices[i] != i;
-        if (shared * sizeof(PickVertex) > indices.size() * sizeof(std::uint32_t))
+        if (merges || shared * sizeof(PickVertex) > indices.size() * sizeof(std::uint32_t))
             cached.visibility_indices = state.indices.store(indices);
     }
     cached.pick_buffer = state.picks.store(pick_vertices);

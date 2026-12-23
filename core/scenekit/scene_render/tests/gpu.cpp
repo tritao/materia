@@ -7,6 +7,7 @@
 #include "scene_internal.hpp"
 #include "buffer_pages.hpp"
 #include "display_detail.hpp"
+#include "merged_draws.hpp"
 #include "stroke_occlusion.hpp"
 #include "surface_lod.hpp"
 
@@ -1550,7 +1551,7 @@ static void display_detail_regression(nkgpu_renderer renderer) {
     std::puts("display detail passed");
 }
 
-static void zoom_instance_regression(nkgpu_renderer renderer) {
+static void zoom_instance_regression(nkgpu_renderer renderer, bool merged) {
     auto scene = std::make_shared<Scene>();
     const auto id = scene->reserve_geometry_id();
     auto &mesh = scene->geometry_store().create(id);
@@ -1578,6 +1579,7 @@ static void zoom_instance_regression(nkgpu_renderer renderer) {
     auto plan = nkscene::compile(snapshot,view);
     nkscene::NativeKitGpuExecutor executor(renderer);
     executor.set_sample_count(1);
+    executor.set_surface_multi_draw(merged);
     auto pick = [&](unsigned x, unsigned index) {
         nkscene::PickResult result;
         assert(executor.pick_pixel(plan,snapshot,101,101,x,50,&result) == NKGPU_OK);
@@ -1594,7 +1596,9 @@ static void zoom_instance_regression(nkgpu_renderer renderer) {
     assert(plan.visible_items() == 1);
     pick(50,1);
     assert(nkgpu_renderer_get_stats(renderer,&after) == NKGPU_OK);
-    assert(before.upload_bytes == after.upload_bytes);
+    // The instances stay where they are. A merged draw names its range in a command, which is all that changes.
+    const auto command = merged && nkgpu_supports_multi_draw_indexed_indirect(renderer) ? sizeof(nkscene::DrawCommand) : 0;
+    assert(after.upload_bytes - before.upload_bytes == command);
     view.camera.view_projection[0] = 1;
     nkscene::refresh(plan,snapshot,view);
     assert(plan.visible_items() == 3);
@@ -1751,7 +1755,7 @@ int main() {
     stroke_occlusion_regression(renderer);
     display_detail_regression(renderer);
     buffer_page_regression(renderer);
-    zoom_instance_regression(renderer);
+    for (const bool merged : {false, true}) zoom_instance_regression(renderer, merged);
     paged_geometry_regression(renderer);
     highlight_alpha_regression(renderer);
     surface_lod_regression(renderer, false);
