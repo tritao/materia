@@ -935,14 +935,25 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
           documents.fail(failure);
           return;
         }
-        if (destination != null) createProject(destination, file);
+        if (destination != null) createProject(destination, Existing(file));
       });
     });
   }
 
-  function createProject(destination:std.fs.Path, design:std.fs.Path):Void {
+  function requestProjectTemplate(kind:projectkit.authoring.ProjectModel.DocumentKind, name:String):Void {
+    final chooser = files;
+    if (chooser == null || documents.blocked() || simulation.isActive()) return;
+    final current = session;
+    chooser.chooseExport("Create project and startup design", name + ".project.hxd", (destination, failure) -> {
+      if (current != session || documents.blocked() || simulation.isActive()) return;
+      if (failure != null) documents.fail(failure);
+      else if (destination != null) createProject(destination, Template(kind));
+    });
+  }
+
+  function createProject(destination:std.fs.Path, start:DesignProject.ProjectStart):Void {
     try {
-      final selection = DesignProject.create(destination, design);
+      final selection = DesignProject.create(destination, start);
       openProjectRoot(selection);
       if (session.designProject == selection.project) workspace.close("start");
     } catch (failure:Exception) {

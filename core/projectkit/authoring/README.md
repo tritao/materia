@@ -45,6 +45,8 @@ final part = opened.byId("c1");
 
 Use `ProjectFiles.create(path, "Workshop", "Pivot lug", "parts/lug.part.hxd")` to create a manifest around an existing design. The path must end in `.project.hxd`. The reader checks the startup link before the exclusive file creation. The result contains the validated snapshot, ready for further edits.
 
+Pass HXD source text as the optional fifth argument to create the startup design alongside the manifest. ProjectKit validates the pair first and creates each file exclusively. If manifest creation fails, it checks that the new design still matches the template before removing it. The two creations are separate filesystem operations. A process interruption can leave the design by itself. Template selection and geometry validation belong to the application.
+
 Use `ProjectFiles.setRoot(path, opened.source, "c1")` to change the startup document by ID. It validates the edited manifest and all linked files, checks the original source against disk, then replaces the manifest atomically. Keep the returned source for subsequent edits. The check and replacement are separate filesystem operations, so callers should coordinate concurrent writes.
 
 Pass a `ProjectEdit` to `ProjectFiles.edit` to get an updated, validated snapshot. Each operation writes only the manifest.

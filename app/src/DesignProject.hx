@@ -2,6 +2,7 @@ package app;
 
 import projectkit.authoring.ProjectFiles;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
+import projectkit.authoring.ProjectModel.DocumentKind;
 import projectkit.authoring.ProjectModel.ProjectLink;
 import std.Observable;
 import std.fs.Files;
@@ -52,18 +53,31 @@ class DesignProject implements Observable {
     return end == null ? name : name.slice(name.startIndex(), end);
   }
 
-  public static function create(destination:Path, design:Path):DesignSelection {
+  public static function create(destination:Path, start:ProjectStart):DesignSelection {
     final parent = destination.parent() ?? throw new Exception("Choose a project folder");
     final folder = Files.canonical(parent).unwrap();
-    final file = Files.canonical(design).unwrap();
-    final source = relativeTo(folder, file)
-      ?? throw new Exception("Save the project in the design folder or one of its parent folders.");
     final name = destination.name();
     final suffix = ".project.hxd";
     final end = name.findLast(suffix);
     final title = name.endsWith(suffix) && end != null ? name.slice(name.startIndex(), end) : name;
     final path = folder.join(title + suffix);
-    final files = ProjectFiles.create(path, title, designName(file), source).unwrap();
+    final files = switch start {
+      case Existing(design):
+        final file = Files.canonical(design).unwrap();
+        final source = relativeTo(folder, file)
+          ?? throw new Exception("Save the project in the design folder or one of its parent folders.");
+        ProjectFiles.create(path, title, designName(file), source).unwrap();
+      case Template(kind):
+        final template = switch kind {
+          case Building: {
+            suffix: ".building.hxd",
+            text: archkit.Authoring.template("Empty").unwrap().binding.document.source
+          };
+          case Assembly: {suffix: ".assembly.hxd", text: Embed.text("../templates/motor.assembly.hxd")};
+          case Part: {suffix: ".part.hxd", text: Embed.text("../../core/cadkit/examples/lug.part.hxd")};
+        };
+        ProjectFiles.create(path, title, title, title + template.suffix, template.text).unwrap();
+    };
     return selection(path, files) ?? throw new Exception("Expected a design project");
   }
 
@@ -96,4 +110,9 @@ class DesignProject implements Observable {
 typedef DesignSelection = {
   final project:DesignProject;
   final item:LinkedDocument;
+}
+
+enum ProjectStart {
+  Existing(design:Path);
+  Template(kind:DocumentKind);
 }

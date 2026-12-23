@@ -55,6 +55,19 @@ import haxeon.ui.widgets.text.Text;
     #end
     rows.push(new Keyed("new", cardRow(shortcuts)));
 
+    #if !wasm
+    final canCreate = interactive && app.files != null && !app.simulation.isActive();
+    rows.push(new Keyed("templates-heading", app.sectionHeading("NEW PROJECT FROM TEMPLATE")));
+    rows.push(new Keyed("templates", cardRow([
+      new Keyed("building", card(app, "Building", IconName.Building, ["Empty ground floor"], null,
+        canCreate, () -> app.requestProjectTemplate(Building, "Building"))),
+      new Keyed("assembly", card(app, "Assembly", IconName.Hierarchy, ["Motor and mounting plate"], null,
+        canCreate, () -> app.requestProjectTemplate(Assembly, "Assembly"))),
+      new Keyed("part", card(app, "Part", IconName.Cube, ["Pivot lug with editable sketch"], null,
+        canCreate, () -> app.requestProjectTemplate(Part, "Part")))
+    ])));
+    #end
+
     #if archkit_editor
     rows.push(new Keyed("building-heading", app.sectionHeading("NEW BUILDING")));
     final templates:Array<Keyed> = [];

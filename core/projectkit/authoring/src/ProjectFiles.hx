@@ -96,18 +96,39 @@ class ProjectFiles {
     return Ok(files);
   }
 
-  /** Create a new project around one existing design. Never overwrite an existing file. */
-  public static function create(path:Path, name:String, label:String, source:String):Result<ProjectFiles, String> {
+  /** Link an existing design or create it from template text. Both writes use exclusive creation. */
+  public static function create(path:Path, name:String, label:String, source:String,
+      ?template:String):Result<ProjectFiles, String> {
     final directory = path.parent();
     if (directory == null || !path.name().endsWith(".project.hxd")) return Err("Expected a .project.hxd file");
     scoped var root = try Root.open(directory).mapErr(e -> path.toString() + ": " + e.describe());
     final id = freshId(null);
-    final link = try declaration(root, id, label, source);
+    final design = try startupDocument(root, source, template);
+    final link = try declaration(design, id, label, source);
     final text = 'project ${Json.print(Text(name))} {\n  version = 1\n  root = "$id"\n\n  '
       + link.replace("\n", "\n  ") + "\n}\n";
-    final files = try stage(root, path, text);
-    _ = try root.create(path.name(), Bytes.ofString(text)).mapErr(e -> path.toString() + ": " + e.describe());
-    return Ok(files);
+    final model = try ProjectReader.parse(path.toString(), text);
+    final startup = switch model.content {
+      case Documents(first, _): first;
+      case Generator(_): return Err("Expected a design project");
+    };
+    if (template != null)
+      _ = try root.create(source, Bytes.ofString(template)).mapErr(e -> source + ": " + e.describe());
+    switch root.create(path.name(), Bytes.ofString(text)) {
+      case Ok(_):
+      case Err(error):
+        final reason = path.toString() + ": " + error.describe();
+        if (template != null) {
+          // A concurrent edit must not be discarded during rollback.
+          switch root.readText(source) {
+            case Ok(current) if (current == template):
+              _ = try root.delete(source).mapErr(e -> reason + "; could not remove " + source + ": " + e.describe());
+            default: return Err(reason + "; left changed or unreadable design " + source);
+          }
+        }
+        return Err(reason);
+    }
+    return Ok(new ProjectFiles(model, text, [{link: startup, document: design}]));
   }
 
   static function freshId(doc:Null<Document>):String {
@@ -118,10 +139,13 @@ class ProjectFiles {
     return id;
   }
 
-  static function declaration(root:Root, id:String, label:String, source:String):Result<String, String> {
+  static function startupDocument(root:Root, source:String, ?template:String):Result<Document, String> {
     _ = try ProjectReader.checkSource(source).mapErr(e -> "Document " + e);
-    final text = try readFile(root, source).mapErr(e -> source + ": " + e);
-    final design = try Document.parse(text).mapErr(e -> e.describe(text));
+    final text = template == null ? (try readFile(root, source).mapErr(e -> source + ": " + e)) : template;
+    return Document.parse(text).mapErr(e -> e.describe(text));
+  }
+
+  static function declaration(design:Document, id:String, label:String, source:String):Result<String, String> {
     if (design.roots.length != 1) return Err("Expected one design block");
     final kind = switch design.roots[0].kind {
       case "Building": "building";
@@ -137,7 +161,7 @@ class ProjectFiles {
     final action:std.document.StructureEdit = switch change {
       case AddLink(label, source):
         final id = freshId(doc);
-        Insert(project, try declaration(root, id, label, source));
+        Insert(project, try declaration(try startupDocument(root, source), id, label, source));
       case SetStartup(id):
         if (doc.byId(id) == null) return Err("Unknown project document #" + id);
         final field = project.field("root");

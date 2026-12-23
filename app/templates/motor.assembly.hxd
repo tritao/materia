@@ -1,0 +1,12 @@
+assembly "Motor and plate" {
+  version = 1
+  recipe "motor" "machinekit.motion.nema-stepper" #b1 { version = 1 }
+  recipe "plate" "machinekit.assembly.motor-plate" #b2 { version = 1 }
+
+  motorType "NEMA 17" #a1 { model = "17HS19-1684S1" }
+  plateType "Mount" #a2 { motor = motor.id_c1.model thickness = 6mm }
+
+  motor "Drive" #c1 { type = "a1" }
+  plate "Carrier" #c2 { type = "a2" }
+  fixedMate #d1 { parent = "c1" parentConnector = "mountFace" child = "c2" childConnector = "motor" }
+}

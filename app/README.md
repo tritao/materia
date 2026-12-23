@@ -142,9 +142,17 @@ trust. A changed scene or manifest requires a fresh review. Launching with
 
 ## Creating a design project
 
-On the desktop Start page, choose **New project...** and select an existing HXD building, assembly or part. Save the project in the design's folder or a parent folder. For example, choose `parts/lug.part.hxd` and save `Workshop.project.hxd` beside the `parts` folder. Materia adds the `.project.hxd` suffix if needed and refuses to replace an existing file.
+On the desktop Start page, select **Building**, **Assembly** or **Part** under **New project from template**. Choose a project name and folder. For example, saving a part project as `Workshop.project.hxd` also creates `Workshop.part.hxd` in the same folder and opens it for editing. Both filenames must be available.
 
-The project opens with that design as its startup document. The original file stays in place. Use **Documents → Add document** to link other designs under the project folder. To start from a building template, save the building first.
+| Template | Startup design | File suffix |
+| --- | --- | --- |
+| Building | Empty ground floor with exterior and partition wall types | `.building.hxd` |
+| Assembly | Motor fixed to a mounting plate (read-only 3D view) | `.assembly.hxd` |
+| Part | Pivot lug with a sketch and extrusion | `.part.hxd` |
+
+To start with an existing HXD design, choose **New project...** and select the file. Save the project in the design's folder or a parent folder. For example, choose `parts/lug.part.hxd` and save `Workshop.project.hxd` beside the `parts` folder. Materia adds the `.project.hxd` suffix if needed and refuses to replace an existing file.
+
+The project opens with that design as its startup document. The original file stays in place. Use **Documents → Add document** to link other designs under the project folder.
 
 ## Browsing a design project
 

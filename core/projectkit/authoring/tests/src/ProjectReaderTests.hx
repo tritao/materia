@@ -183,3 +183,25 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Expect.equal(Files.readText(path).unwrap(), created.source);
   Expect.equal(Files.readText(part).unwrap(), 'part "Lug" {}');
 }
+
+@:test function templateProject():Void {
+  scoped var temp = TempDir.create().unwrap();
+  final path = temp.path.join("Studio.project.hxd");
+  final source = "Studio.part.hxd";
+  final part = temp.path.join(source);
+  final template = 'part "Plate" {}';
+  rejects(ProjectFiles.create(path, "Studio", "Plate", "../escape.hxd", template), "relative");
+  rejects(ProjectFiles.create(path, "Studio", "Plate", source, "Building {}"), "invalid building");
+  Expect.that(Files.metadata(path).isErr() && Files.metadata(part).isErr());
+  Files.writeText(path, "existing manifest").unwrap();
+  Expect.that(ProjectFiles.create(path, "Studio", "Plate", source, template).isErr());
+  Expect.equal(Files.readText(path).unwrap(), "existing manifest");
+  Expect.that(Files.metadata(part).isErr());
+  Files.remove(path).unwrap();
+  final created = ProjectFiles.create(path, "Studio", "Plate", source, template).unwrap();
+  Expect.equal(ProjectFiles.open(path).unwrap().source, created.source);
+  final other = temp.path.join("Other.project.hxd");
+  Expect.that(ProjectFiles.create(other, "Other", "Part", source, 'part "Different" {}').isErr());
+  Expect.equal(Files.readText(part).unwrap(), template);
+  Expect.that(Files.metadata(other).isErr());
+}

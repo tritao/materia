@@ -103,14 +103,32 @@ class DesignProjectTests {
     check(editor.workspace.isOpen("design-documents"), "Tab did not restore the browser");
     final destination = directory + "/Workshop";
     editor.showStartPage();
-    editor.createProject(destination, partPath);
+    editor.createProject(destination, Existing(partPath));
     final created = editor.session.designProject ?? throw new Exception("Missing created project");
     check(created.name == "Workshop" && created.path == destination + ".project.hxd"
       && created.links[0].label == "lug" && created.links[0].source == "lug.part.hxd"
       && editor.session.path == partPath && !editor.workspace.isOpen("start"), "Wrong new project");
-    editor.createProject(created.path, directory + "/house.hxd");
+    editor.createProject(created.path, Existing(directory + "/house.hxd"));
     check(editor.documents.error != null && editor.session.designProject == created, "Overwrote a project");
     editor.documents.dismissError();
+    for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
+      final title = "Starter " + kind;
+      final target = directory + "/" + title + ".project.hxd";
+      editor.createProject(target, Template(kind));
+      editor.submit(frame);
+      final starter = editor.session.designProject ?? throw new Exception("Missing template " + title);
+      check(starter.path == target && starter.links[0].kind == kind && !editor.documents.blocked(),
+        "Failed to open " + title + " " + editor.documents.error);
+      check(switch kind {
+        case Building: editor.session.architecture != null;
+        case Assembly: editor.session.mechanical != null;
+        case Part: editor.session.scene.part != null;
+      }, "Wrong editor for " + title);
+      final reopened = app.DesignProject.inspect(target) ?? throw new Exception("Missing startup design");
+      check(reopened.item.link.id == starter.rootId
+        && reopened.project.location(reopened.item.link) == editor.session.path,
+        "Template did not reopen");
+    }
     check(editing.draft == "Building {" && building.isDirty(), "New project discarded unsaved edits");
   }
 }
