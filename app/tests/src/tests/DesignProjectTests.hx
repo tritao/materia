@@ -32,6 +32,49 @@ class DesignProjectTests {
     check(records.length == 2 && Math.abs(records[1].x - records[0].x - 0.1) < 0.00001, "Placement mismatch");
     final volume = first.current.volume("c1");
     check(volume > 0 && Math.abs(first.current.volume("c2") - volume) < 0.001, "Part instance mismatch");
+    final camera = new app.PerspectiveCamera();
+    final handles = new app.RecipeHandles(session, first);
+    session.scene.select("recipe:c1");
+    session.scene.setVisible("recipe:c2", false);
+    final left = records[0];
+    final at = camera.project(left.x, left.y, left.z, 800, 600) ?? throw new Exception("Missing handle anchor");
+    check(handles.begin(camera, 800, 600, at.x - 48, at.y - 92), "Missing X handle");
+    handles.move(-25, 0);
+    handles.finish(false);
+    check(!session.isDirty() && !session.document.canUndo, "Cancelled drag entered history");
+    check(handles.begin(camera, 800, 600, at.x - 48, at.y - 92), "Missing X handle after cancel");
+    handles.move(-10, 0);
+    handles.move(-25, 0);
+    handles.finish(true);
+    handles.dispose();
+    check(session.isDirty() && first.current.source.document.source == pair.replace("-50mm", "-75mm")
+      && Math.abs(session.scene.records()[0].x - left.x + 0.025) < 0.00001
+      && session.scene.selectedId == "recipe:c1", "Placement drag failed: " + session.placementError);
+    session.document.undo();
+    check(!session.isDirty() && !session.document.canUndo && first.current.source.document.source == pair
+      && Math.abs(session.scene.records()[0].x - left.x) < 0.00001, "Placement undo failed");
+    session.document.redo();
+    check(!session.scene.isVisible("recipe:c2"), "Placement change revealed hidden occurrence");
+    final base = first.current.source;
+    check(first.apply(base, base.setPlacement("c2", "yaw", 90)).unwrap(), "Yaw failed");
+    Files.writeText(assembly, pair + "\n").unwrap();
+    var conflict = false;
+    try session.save() catch (_:Exception) conflict = true;
+    check(conflict && session.isDirty() && Files.readText(assembly).unwrap() == pair + "\n",
+      "External edit overwritten");
+    Files.writeText(assembly, pair).unwrap();
+    session.save();
+    check(!session.isDirty() && Files.readText(assembly).unwrap().contains("yaw = 90deg"), "Placement save failed");
+    check(session.tryOpenDesign(path), "Placement reopen failed");
+    final reopened = session.mechanical ?? throw new Exception("Missing saved assembly");
+    check(reopened.current.source.placementValue("c2", "yaw") == 90
+      && reopened.current.source.placementValue("c1", "x") == -75, "Lost placement on reopen");
+    final implicit = machinekit.authoring.RecipeDocument.load(base.binding,
+      pair.replace('placement #d2 { member = "c2" x = 50mm }', '').replace("-50mm", "-25mm * 2")).unwrap();
+    check(implicit.placementValue("c1", "x") == null, "Expression became editable");
+    final inserted = implicit.setPlacement("c2", "z", 5).unwrap();
+    check(inserted.placementValue("c2", "z") == 5 && inserted.document.source.contains("-25mm * 2"),
+      "Could not insert a missing placement");
     Files.writeText(part, lug.replace("amount = 12mm", "amount = 24mm")).unwrap();
     check(session.tryOpenDesign(path), "Refresh failed");
     final next = session.mechanical ?? throw new Exception("Missing refreshed projection");

@@ -84,12 +84,13 @@ import spatialkit.Radians;
     if (mechanical != null) {
       final selected = scene.object(scene.selectedId);
       final title = group != null ? group.label : selected == null ? "Mechanical assembly" : selected.label;
-      final info = mechanical.current.lines().length + " BOM lines · Read-only";
+      final info = mechanical.current.lines().length
+        + (session.canSaveAssembly() ? " BOM lines · Linked placements" : " BOM lines · Read-only");
       final rows = [
         new Keyed("heading", sectionHeading(title)),
         new Keyed("recipe-summary", new Text(info))
       ];
-      final warning = session.assemblyRefreshError;
+      final warning = session.placementError ?? session.assemblyRefreshError;
       if (warning != null) rows.push(new Keyed("refresh-warning",
         new Text(warning, null, app.appearance.theme.tokens.danger)));
       rows.push(new Keyed("frame", sceneAction("scene.frame-selected", "Frame selection", null)));

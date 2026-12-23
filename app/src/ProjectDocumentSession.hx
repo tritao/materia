@@ -250,6 +250,11 @@ class ProjectDocumentSession implements Observable {
   }
 
   public var mechanical(default, null):Null<RecipeProject>;
+  public var placementError:Null<String>;
+  var savedAssembly:Null<String>;
+
+  public function canSaveAssembly():Bool return mechanical != null && mechanical.current.source.hasLinkedParts()
+    && designProject != null && path != null;
 
   function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>):Void {
     final parsed = std.document.Document.parse(source).unwrap();
@@ -270,8 +275,24 @@ class ProjectDocumentSession implements Observable {
       case Ok(value): value;
       case Err(reason): throw new Exception(reason);
     };
-    final project = new RecipeProject("project", recipe, null, MAX_HISTORY_ESTIMATED_BYTES);
     var next:Null<EditorScene> = null;
+    var revision = generation + 1;
+    final project = new RecipeProject("project", recipe, view -> {
+      final target = next;
+      if (target != null) {
+        final update = RecipeScene.prepare(view, ++revision);
+        // Visibility belongs to the view, independently of placement history.
+        for (record in update.records) {
+          final previous = target.object(record.id);
+          if (previous != null) {
+            record.visible = previous.visible;
+            record.hiddenBy = previous.hiddenBy.copy();
+          }
+        }
+        target.replaceGeneratedGeometry(update.records, update.meshes);
+      }
+      return Ok();
+    }, MAX_HISTORY_ESTIMATED_BYTES);
     var nextSensors:Null<SensorConfiguration> = null;
     var handedOff = false;
     try {
@@ -283,6 +304,7 @@ class ProjectDocumentSession implements Observable {
       handedOff = true;
       replace(next, nextSensors, absolute, null, empty, project.document, background);
       mechanical = project;
+      savedAssembly = parsed.source;
     } catch (error:Exception) {
       if (!handedOff) {
         if (next != null) next.dispose();
@@ -316,7 +338,7 @@ class ProjectDocumentSession implements Observable {
     designProject = selection.project;
   }
 
-  /** Refresh only dependent read-only tabs. A failed rebuild leaves the previous projection live. */
+  /** Refresh only dependent tabs without pending edits. A failed rebuild leaves the previous projection live. */
   internal function refreshSavedPart(saved:String):Null<String> {
     final project = designProject;
     final assembly = mechanical;
@@ -1684,7 +1706,21 @@ class ProjectDocumentSession implements Observable {
       if (notify != null) notify(absolute);
       return;
     }
-    if (mechanical != null) throw new Exception("Mechanical HXD projects are read-only");
+    final assembly = mechanical;
+    if (assembly != null) {
+      final project = designProject;
+      if (!canSaveAssembly() || absolute != path || project == null)
+        throw new Exception("Only linked assemblies can be saved to their original project path");
+      final link = project.links.find(candidate -> project.location(candidate) == absolute);
+      if (link == null || project.read(link.id).item.document.source != savedAssembly)
+        throw new Exception("Assembly changed on disk. Reopen the project before saving.");
+      final source = assembly.current.source.document.source;
+      AtomicWrite.text(absolute, source);
+      savedAssembly = source;
+      document.markSaved();
+      scene.markSaved();
+      return;
+    }
     final editing = architecture;
     if (editing != null) {
       if (!absolute.endsWith(".hxd") || absolute.endsWith(".part.hxd")
@@ -1752,6 +1788,8 @@ class ProjectDocumentSession implements Observable {
     assemblyRefreshError = null;
     designProject = null;
     mechanical = null;
+    savedAssembly = null;
+    placementError = null;
     architecture = null;
     var previous = scene;
     var previousSensors = sensors;

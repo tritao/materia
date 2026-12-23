@@ -52,7 +52,7 @@ import haxeon.ui.core.UiKey;
       "Save",
       () -> app.documents.save(),
       new Shortcut(UiKey.S, UiModifier.Control),
-      () -> app.session.mechanical == null && !app.documents.blocked()));
+      () -> (app.session.mechanical == null || app.session.canSaveAssembly()) && !app.documents.blocked()));
     app.commands.register(new Command("editor.save-as",
       "Save As",
       () -> app.documents.save(true),

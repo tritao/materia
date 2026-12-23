@@ -86,6 +86,53 @@ class RecipeDocument {
     return validate(binding, doc, null);
   }
 
+  public function hasLinkedParts():Bool return document.roots[0].children.exists(block -> block.kind == "linkedPart");
+
+  function placement(id:String):Null<Block> {
+    for (block in document.roots[0].children) if (block.kind == "placement") {
+      switch model.resolve(ComponentContract.path(block) + ".member").unwrap() {
+        case Text(member) if (member == id): return block;
+        default:
+      }
+    }
+    return null;
+  }
+
+  /** Only literal placement fields on project occurrences are directly manipulable. */
+  public function placementValue(id:String, axis:String):Null<Float> {
+    if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw"].contains(axis)) return null;
+    final block = placement(id);
+    if (block == null) return 0;
+    final field = block.field(axis);
+    if (field == null) return 0;
+    switch field.expression {
+      case Decimal(_, _) | Negative(Decimal(_, _)):
+      default: return null;
+    }
+    return switch model.resolve(ComponentContract.path(block) + "." + axis).unwrap() {
+      case Number(value, _): value;
+      default: null;
+    };
+  }
+
+  public function setPlacement(id:String, axis:String, value:Float):Result<RecipeDocument, String> {
+    final initial = placementValue(id, axis);
+    if (initial == null || !Math.isFinite(value)) return Err("Invalid or driven placement");
+    if (initial == value) return Ok(this);
+    final text = value + (axis == "yaw" ? "deg" : "mm");
+    final block = placement(id);
+    final change = if (block != null) document.setField(block, axis, text) else {
+      var index = 1;
+      while (document.byId("d" + index) != null) index++;
+      final line = 'placement #d$index { member = "$id" $axis = $text }';
+      document.restructure([Insert(document.roots[0], line)], ComponentContract.path);
+    };
+    return switch change {
+      case Err(problem): Err(problem.describe(document.source));
+      case Ok(next): validate(binding, next);
+    };
+  }
+
   static function validate(binding:RecipeContract, doc:Document,
       ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String> {
     final ctx = new Context();
