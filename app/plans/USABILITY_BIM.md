@@ -9,8 +9,9 @@ run, nothing was built and no tests were run. Line numbers refer to that commit.
 Findings marked *trace* depend on a sequence of calls or on layout, so reproduce them
 before fixing. Paths are relative to `app/src/` unless they start with `haxeon/` or `aec/`.
 
-**Status updated 2026-12-23**, after wave 10 in `620eff8ca2` and wave 11A, which finished P0-3
-and P0-5. All P0 items are now **Done**. The fixes were read in the code, not tried in
+**Status updated 2026-12-23**, after wave 12 in `7b97c6f8f1`. All P0 items are **Done** (wave 10 in
+`620eff8ca2`, then wave 11A for P0-3 and P0-5). Of the P1 items, 1, 3, 7, 8, 9, 12, 13 and 14 are
+**Done**, and 2, 4, 5, 6, 10 and 11 are **Partly done**. The fixes were read in the code, not tried in
 the editor. Wave 10 also made the `BimModelEditor` toolbar wrap and its tree and inspector
 stretch to a narrow pane. The new `bimAndTelemetryBasics` journey covers the Spatial and Types
 trees and Telemetry. The wave 11 run of UsabilitySuite passed 19/19 with `--strict`: 0 findings
@@ -40,20 +41,20 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
 | P0-5 | Delete does nothing to a selected building element | Done |
 | P0-6 | A typed plan dimension is lost on click-away, and `m` breaks it | Done |
 | P0-7 | The BIM inspector lets the user type over `bim.class`, which can empty the tree | Done |
-| P1-1 | BIM trees have no empty state and no way to create anything | Open |
-| P1-2 | BIM selection is isolated from 3D, and switching trees loses it | Open |
-| P1-3 | BIM Undo and Redo are mislabelled and always look enabled | Open |
-| P1-4 | BIM properties show raw schema; types cannot be renamed; overrides cannot be reset | Open |
+| P1-1 | BIM trees have no empty state and no way to create anything | Done |
+| P1-2 | BIM selection is isolated from 3D, and switching trees loses it | Partly done |
+| P1-3 | BIM Undo and Redo are mislabelled and always look enabled | Done |
+| P1-4 | BIM properties show raw schema; types cannot be renamed; overrides cannot be reset | Partly done |
 | P1-5 | Four plan inputs parse numbers in different ways | Partly done |
-| P1-6 | The 100 mm snap button turns off all snapping, and most snaps say "Align" | Open |
-| P1-7 | Tools do not say when they cannot work | Open |
-| P1-8 | Room size fields stay set and affect later drags | Open |
-| P1-9 | Section, Elevation, Sheet and Quantities hide the plan's navigation | Open |
+| P1-6 | The 100 mm snap button turns off all snapping, and most snaps say "Align" | Partly done |
+| P1-7 | Tools do not say when they cannot work | Done |
+| P1-8 | Room size fields stay set and affect later drags | Done |
+| P1-9 | Section, Elevation, Sheet and Quantities hide the plan's navigation | Done |
 | P1-10 | Toolbars and split panes are tight at narrow widths | Partly done |
-| P1-11 | Code errors are plain text, and every edit is called "Edit HXD" | Open |
-| P1-12 | Library panels and the Display popover stay open over the user's work | Open |
-| P1-13 | Levels cannot be renamed outside Code | Open |
-| P1-14 | `ARCHKIT.md` names controls that no longer exist | Open |
+| P1-11 | Code errors are plain text, and every edit is called "Edit HXD" | Partly done |
+| P1-12 | Library panels and the Display popover stay open over the user's work | Done |
+| P1-13 | Levels cannot be renamed outside Code | Done |
+| P1-14 | `ARCHKIT.md` names controls that no longer exist | Done |
 
 ## 1. P0: broken or confusing basics
 
@@ -185,21 +186,34 @@ Redo (`:103-109`). *Fix:* explain what the panel is for and offer **New building
 HXD**. In the empty 2D Plan ("Open an HXD building to view a plan.", `ArchKitPanel.hx:585`),
 offer the same buttons.
 
+**Status: Done.** With nothing to list, the panel says what it is for and offers **Go to Start page**
+and **Open building**. 2D Plan and Code offer the same when no building is open.
+
 **P1-2. BIM selection is isolated.** Selecting a row sets only private fields
 (`BimModelEditor.hx:116-127`); it never selects or frames anything in 3D. Switching to Types
 clears the selected element (`:71-74`), so a window picked in Spatial cannot be followed to its
 type. Neither tree has search. *Fix:* keep the element across modes, add **Go to type** and
 **Show instances**, add search, and say when an element has no 3D object.
 
+**Status: Partly done.** The selected element is kept across Spatial and Types. An instance has **Go to
+type**, and **Show in Spatial** from Types. Open: selecting or framing in 3D, search, **Show
+instances**, and saying when an element has no 3D object.
+
 **P1-3. Misleading BIM history buttons.** "Undo BIM" undoes the last edit of the whole
 project (`BimModelEditor.hx:79-86`), which may not be a BIM edit. The buttons take no enabled
 state, so they look usable with no history. *Fix:* remove them and use the main toolbar.
+
+**Status: Done.** Both buttons are gone; the main toolbar's Undo and Redo cover BIM edits.
 
 **P1-4. Raw BIM properties.** ID and "Core kind" come first, and schema names are the labels
 (`BimInspectorDescriptors.hx:23-26`, `226-227`). A type has no Name field at all (`:30-37`).
 Instance values do not show whether they are inherited, and an override can only be cleared by
 Undo (`:105-117`). *Fix:* put Name first and IDs under Advanced, use readable labels, allow type
 renaming, and add an "Overridden" mark with **Reset to type**.
+
+**Status: Partly done.** IDs, kind and recipe come last, under Advanced, and a type shows its name. An
+overridden input is marked as modified, gives the type's value, and can be reset to it. Open: the
+type name is read-only, and inputs and properties still use schema names as labels.
 
 **P1-5. Number entry differs by gesture.**
 
@@ -213,8 +227,10 @@ renaming, and add an "Overridden" mark with **Reset to type**.
 Polygon corner drags accept no typing at all (`FloorPlanEdit.hx:293-297`). *Fix:* one parser for
 all four, with the parsed value echoed in mm.
 
-**Status: Partly done.** Clicked dimensions now take `m` and `mm` (P0-6). The other three inputs
-are unchanged.
+**Status: Partly done.** Clicked dimensions take `m` and `mm` (P0-6). Since wave 12 the size fields for
+rooms, walls, stairs, columns and beams do too, with a decimal point or comma, and show the size in mm
+(`SizeInput`). Open: typing during an ordinary drag still takes whole millimetres only, polygon corner
+drags take nothing, and a comma still separates X and Y in wall drawing.
 
 **P1-6. Snapping says one thing and does another.** The tooltip says "Disable 100 mm snap"
 (`ArchKitPanel.hx:737`), but turning it off also removes endpoint, midpoint, wall and guide
@@ -223,6 +239,10 @@ Transform (`FloorPlanView.hx:699`). While drawing, endpoint, centreline and face
 captioned "Align" (`FloorPlanRenderer.hx:1296-1298`), although `DrawingSnap.hx:21-29` has their
 names. *Fix:* separate Grid and Object snap, use the existing names, and support Alt everywhere.
 
+**Status: Partly done.** The button's tooltip now says that it turns off all snapping: grid, points,
+walls and guides. Open: separate Grid and Object snap, the snap names while drawing, and Alt outside
+Transform.
+
 **P1-7. Tools do not say when they cannot work.** Ribbon items have no disabled state
 (`ArchKitPanel.hx:189-201`). Polygon is refused on a level with rooms or walls only after a click
 (`FloorPlanView.hx:379-383`); Stair asks for a storey above only during a drag
@@ -230,16 +250,26 @@ names. *Fix:* separate Grid and Object snap, use the existing names, and support
 and Guides are all Grid (`ArchKitPanel.hx:211-255`). *Fix:* disable with a reason, offer **Add
 level above** from Stair, and give each tool its own icon.
 
+**Status: Done.** A tool that cannot work on the level says why in its tooltip and in a bar above the
+plan (`ArchKitPanel.missing`). The bar offers **Add level above** for Stair and **Add empty level**
+for Polygon. The tools stay clickable, so that the bar can explain. Leftover: unrelated tools still
+share icons.
+
 **P1-8. Sticky room sizes.** `roomWidth` and `roomDepth` survive placement and tool changes
 (`ArchitectureSession.hx:302-334`), unlike wall length (`:532`), and Extend uses the same fields
 (`ArchKitPanel.hx:1253-1258`). A later drag is silently forced to the old size
 (`PlanCreation.hx:222-223`). *Fix:* clear them after placement, or show a visible size lock.
+
+**Status: Done.** The sizes clear after a room is placed or extended, and when the tool changes.
 
 **P1-9. Document views hide navigation.** Section, Elevation and Sheet return before the ribbon
 and level picker are built (`ArchKitPanel.hx:602-723`); Quantities replaces the panel (`:588`).
 Those three show a view switcher that the plan itself lacks (`:134-141`, `728-741`), so the way
 in (**Views** tab) differs from the way back. *Fix:* the same view switcher in every view,
 including Plan and Quantities.
+
+**Status: Done.** Plan, Section, Elevation, Sheet and Quantities all start with the same view
+switcher. The ribbon and level picker are still only in Plan.
 
 **P1-10. Narrow widths** (*trace*). The primary bar is a fixed 38 px row with no wrapping or
 overflow menu (`ArchKitPanel.hx:97-107`), while Section puts up to ten items in it (`:675-697`).
@@ -249,8 +279,9 @@ and Terrain can then take height from the drawing. Below 620 px the BIM inspecto
 480 and 620 px. *Fix:* an overflow menu, a height cap for context rows, and a movable divider.
 
 **Status: Partly done.** The BIM toolbar wraps, and below 620 px the tree and inspector fill the
-width, with narrower labels and one scroll area. The inspector is still 220 px high there, and
-the plan's primary bar is unchanged.
+width, with narrower labels and one scroll area. Since wave 12 the primary bar of the plan and of the
+other drawing views wraps too. Open: the BIM inspector is still 220 px high in a narrow pane, and
+context rows have no height cap.
 
 **P1-11. Code feedback.** The error is plain text with no click-to-locate
 (`HxdCodePanel.hx:162-165`) and no mark in the source. Every change, from any panel, is recorded
@@ -258,24 +289,36 @@ as "Edit HXD" (`ArchitectureSession.hx:628`), and each 0.4 s pause in typing val
 *Fix:* underline the error and jump to it, name edits ("Move wall", "Edit code"), and merge
 consecutive Code edits.
 
+**Status: Partly done.** Adding or deleting an element is named, such as "Add door"; typing in Code is
+"Edit code", and consecutive Code edits merge until they are applied. Other changes, such as moving a
+wall, are all "Edit building". Open: marking the error in the source and jumping to it.
+
 **P1-12. Panels that stay open.** With Opening types or Assemblies open, the Inspector ignores
 the selection, so clicking a wall shows nothing about it (`ArchKitPanel.hx:1370-1371`). The
 Display popover closes only from its own button or a ribbon tool (`:138`, `197`, `740`), not by
 clicking outside or pressing Escape. *Fix:* return to properties on a new selection unless a
 form has changes; close the popover on Escape or an outside click.
 
+**Status: Done.** A new selection closes the libraries, unless a form in them is still being filled
+in. The Display popover closes on Escape or a click in the plan.
+
 **P1-13. Renaming.** The Inspector lists schema fields and uses labels only as headings
 (`ArchitectureInspector.hx:71`, `255-259`). A room can be renamed under Quantities
 (`QuantityPanel.hx:463`); no control was found for a level. *Fix:* Name as the first field for
 rooms, levels and elements.
+
+**Status: Done.** The Inspector starts with **Name** for elements, **Room name** for a room and
+**Level name** when nothing is selected. An unapplied draft makes it read-only.
 
 **P1-14. Out-of-date guide.** `ARCHKIT.md:376-388` refers to **BIM → 2D Plan**, **BIM → Code**,
 **Underlay off** and **Snap 100**. The panel now lists levels under Floor Plans and the source as
 "*file* (Code)" (`editor/ArchitectureDomain.hx:118-220`), Underlay is inside **Display**
 (`ArchKitPanel.hx:336-348`), and snap is a magnet icon.
 
-**Cleanup.** `PLAN_TOOLS`, `QUICK_TOOLS` and `floatingToolPalette` are unused
-(`ArchKitPanel.hx:46-69`, `143-170`). Use the palette or delete all three.
+**Status: Done.** `ARCHKIT.md` now describes the BIM panel's sections, the ribbon, the **Document
+view** list, **Display → Underlay** and the magnet button.
+
+**Cleanup.** Done: the unused `PLAN_TOOLS`, `QUICK_TOOLS` and `floatingToolPalette` are deleted.
 
 ## 3. Scenarios B1-B5
 
@@ -358,8 +401,8 @@ untested (P1-10).
 
 ## Suggested order
 
-Waves 10 and 11A did the P0 items in 1, 2 and 4. Next: encode B3 and B1, which cover them, then
-P1-5 and P1-8.
+Waves 10 and 11A did the P0 items, and wave 12 most of the P1 items. Next: encode B3 and B1, then
+finish P1-5, P1-11, P1-2, P1-4, P1-6 and P1-10.
 
 1. **Protect work:** P0-1, P0-2, P0-3 and P0-4 together, since all four concern the draft and its
    history. Encode B3 first.

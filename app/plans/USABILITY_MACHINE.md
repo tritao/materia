@@ -10,8 +10,9 @@ built, and neither the editor nor any test was run. Every finding was checked ag
 the code it cites. Findings marked *trace* depend on a sequence of calls, or on how
 something is drawn, and should be reproduced before being fixed.
 
-**Status updated 2026-12-23**, after wave 10 in `620eff8ca2` and wave 11A, which finished the
-leftovers of P0-5 and P0-10. All P0 items are now **Done**. The fixes were read in the code, not
+**Status updated 2026-12-23**, after wave 12 in `7b97c6f8f1`. All P0 items are **Done** (wave 10 in
+`620eff8ca2`, then wave 11A for the leftovers of P0-5 and P0-10). Of the P1 items, 1, 5, 6, 8, 9, 11
+and 12 are **Done**; 2, 3 and 7 are **Partly done**; 4 and 10 are **Open**. The fixes were read in the code, not
 tried in the editor. P0-1 is also covered by `MachineControlTests`; the scenarios in section 3 are
 not written yet. The wave 11 run of UsabilitySuite passed 19/19 with `--strict`: 0 findings across
 123 frames. The corrections to `docs/manual/simulate.md` are Done. Descriptions of a problem, their
@@ -35,20 +36,20 @@ Paths are relative to `app/src/editor/`, except `Main.hx` and other files marked
 | P0-9 | Telemetry shows an empty plot and a caption that stays wrong | Telemetry | Done |
 | P0-10 | A failed mission offers no recovery, and a failed job is not red | Mission | Done |
 | P0-11 | **Restart at line** can do nothing without saying so | CNC | Done |
-| P1-1 | Slider and dial ergonomics | Machine | Open |
-| P1-2 | Axis rows are long, and named and labelled inconsistently | Machine | Open |
+| P1-1 | Slider and dial ergonomics | Machine | Done |
+| P1-2 | Axis rows are long, and named and labelled inconsistently | Machine | Partly done |
 | P1-3 | Locked states do not offer the way out | Several | Partly done |
 | P1-4 | The machine panel shows no live positions while running | Machine | Open |
-| P1-5 | The CNC listing pulls the user back to the current line | CNC | Open |
-| P1-6 | The speed override has no visible label, and the manual has the wrong range | CNC | Partly done |
-| P1-7 | Rows of buttons do not wrap in narrow panels | Several | Open |
-| P1-8 | The scene card hides mission status when Play starts | Scene card | Open |
-| P1-9 | View controls are hidden behind an unrelated label | Scene card | Open |
+| P1-5 | The CNC listing pulls the user back to the current line | CNC | Done |
+| P1-6 | The speed override has no visible label, and the manual has the wrong range | CNC | Done |
+| P1-7 | Rows of buttons do not wrap in narrow panels | Several | Partly done |
+| P1-8 | The scene card hides mission status when Play starts | Scene card | Done |
+| P1-9 | View controls are hidden behind an unrelated label | Scene card | Done |
 | P1-10 | Variant switching gives little context | Variants | Open |
-| P1-11 | Mission details are raw numbers, and program markers may not draw | Mission | Open |
-| P1-12 | Hobber scenarios reset a paused run without asking | Hobber | Open |
+| P1-11 | Mission details are raw numbers, and program markers may not draw | Mission | Done |
+| P1-12 | Hobber scenarios reset a paused run without asking | Hobber | Done |
 
-Next: the P1 items. Leftovers of the finished items are listed under each.
+Next: P1-4 and P1-10, then the rest of P1-2, P1-3 and P1-7. Leftovers of the finished items are listed under each.
 
 ## 1. P0: broken or confusing basics
 
@@ -308,6 +309,11 @@ shows the reason. Leftover: print programs still show the button, disabled with 
 **Fix.** Let the strip fill the width, draw limits and detents, and give both controls the
 same keys and Shift behaviour. Merge a burst of key presses into one undo step.
 
+**Status: Done.** The strip fills the width. The dial marks its limits, initial position and detents,
+and the strip blocks out what is past a limit. Dial, strip and linear sliders share arrows, Shift for
+fine steps, Page Up and Page Down, and Home and End; the label's tooltip lists them. A held key is one
+undo step. Leftover: separate presses are still separate steps, and the dial is still 72 px.
+
 ### P1-2. Axis rows are long and inconsistent
 
 - Rotary joints get readable titles. Linear joints show the raw ID, such as
@@ -323,6 +329,11 @@ same keys and Shift behaviour. Merge a burst of key presses into one undo step.
 **Fix.** One naming function and one set of verbs. Collapse axes to name, value and slider,
 with the rest on expand. Highlight the axis of the selected part, and list linked joints.
 
+**Status: Partly done.** Linear joints have readable titles, with the ID in the tooltip, and both
+kinds use **Apply** and **Reset**. The selected part's axis is highlighted, linked joints are listed
+with what they follow, and **Save current pose as initial** says what it changes. Open: axes cannot
+be collapsed or filtered.
+
 ### P1-3. Locked states do not offer the way out
 
 - The Machine panel says "Stop simulation to edit these design positions" but has no Stop
@@ -336,8 +347,10 @@ with the rest on expand. Highlight the axis of the selected part, and list linke
 
 **Fix.** Reuse the Hierarchy's lock hint with its Stop button, and give the true reason.
 
-**Status: Partly done.** The geometry preview lock has a **Stop** button, and unsupported
-fidelity levels give a reason. The other cases are open.
+**Status: Partly done.** The Machine panel shows the Hierarchy's lock hint with **Stop**, and tells a
+script's control apart from an open dialog or file operation. Locked views, explode and procedures
+give a reason, as do unsupported fidelity levels. Open: the variant view has no Stop button, and the
+fidelity buttons still go grey during a simulation with no reason.
 
 ### P1-4. No live positions while running
 
@@ -346,6 +359,9 @@ During a simulation the panel shows locked *design* positions
 machine's axis positions are not shown there, and are easy to mistake for these.
 
 **Fix.** Show live positions, read-only and labelled **Live**, while a simulation exists.
+
+**Status: Open.** Since wave 12 the panel says that these are the design positions and that the
+simulated machine moves on its own. It still shows no live positions.
 
 ### P1-5. The CNC listing pulls the user back
 
@@ -358,6 +374,10 @@ following on scroll and offers **Follow current step** (`MissionPanel.hx:51-54`,
 Also: **Hold** stays enabled before the program starts and after it finishes
 (`CncPanel.hx:179-180`), and nothing explains how Hold differs from Pause.
 
+**Status: Done.** Scrolling the listing or picking a line stops following, and **Follow current
+line** resumes it. **Hold** is off before the program starts and after it finishes, with a reason, and
+its tooltip explains how it differs from Pause.
+
 ### P1-6. Speed override is unlabelled
 
 The shared slider draws no label (`Slider.hx:26-27`), and the panel adds none
@@ -368,7 +388,8 @@ caps at 100% (`ToolpathPlayer.hx:317`), but the manual says 200% (line 130).
 **Fix.** Add "Speed override · 60%" and a 100% reset button. Correct the manual. The
 geometry-time slider needs a label too; its time is two rows above it.
 
-**Status: Partly done.** The manual now says 5% to 100%. The label and reset button are open.
+**Status: Done.** The slider has a "Speed override · 60%" label and a **100%** reset button, and the
+manual says 5% to 100%. Leftover: the geometry-time slider still has no label of its own.
 
 ### P1-7. Narrow widths
 
@@ -387,6 +408,10 @@ expanded card can outgrow a short viewport.
 
 **Fix.** Use the wrapping style in all of these, and let the card's body scroll.
 
+**Status: Partly done.** The CNC, enclosure guard, fidelity and procedure rows wrap, and so do the
+mission's recovery buttons. The scene card's body scrolls in a short viewport. Open: the camera tools
+row (`InspectionCameraPanel.hx:158`).
+
 ### P1-8. The scene card hides mission status when Play starts
 
 Play collapses the card (`SceneControlsCard.hx:84-88`). Its collapsed header shows only the
@@ -395,6 +420,9 @@ matter. The toolbar's state chip shows it, but is dropped when the toolbar is co
 (`src/Main.hx:2648`).
 
 **Fix.** While running, show the mission status in the collapsed header.
+
+**Status: Done.** While the mission runs, the collapsed card keeps its status line, red for a
+failure and green when complete (`MissionStatusView.headline`).
 
 ### P1-9. View controls are hidden behind an unrelated label
 
@@ -406,6 +434,10 @@ exploded. **Add step** without a selected part only writes to the Console
 
 **Fix.** Keep Reset and Save beside the view picker. Show "Exploded 40%" when collapsed.
 Disable Add step without a selection, with a reason.
+
+**Status: Done.** **Reset view** and **Save current view** sit under the view picker, and the folded
+controls show "Exploded 40%". **Add step** and **Edit explode offset** are off without a selected
+part, with a reason.
 
 ### P1-10. Variant switching gives little context
 
@@ -427,6 +459,9 @@ placeholder unselectable.
 - Selecting a step with no target part, such as "Move joints", changes nothing in the 3D
   view, without saying so (`src/MissionController.hx:127-128`).
 
+**Status: Done.** Joint targets have units (mm or degrees) and poses are rounded. The program buttons
+use the selected state. A selected step with no target part says that it has none to show.
+
 ### P1-12. Hobber scenarios
 
 - The selector locks while running, but the tooltip still says "Select a scenario, then
@@ -439,6 +474,10 @@ placeholder unselectable.
 
 **Fix.** Say "Pause to change the scenario" when locked, and "Change and reset" when a run
 would be lost.
+
+**Status: Done.** The bar says "Pause to change the scenario" while running and "Changing it resets
+this run" when paused. The cup views say that they pause the simulation. Leftover: below 560 px the
+notice and status are only in the tooltip.
 
 ## 3. Scenarios M1-M6
 

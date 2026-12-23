@@ -35,6 +35,7 @@ class VisibilityPanel implements TreeViewModel {
       accessibilityLabel: label + (!state.shown && state.own ? " · Hidden by parent" : ""), indeterminate: state.mixed,
       enabled:);
   }
+  public function accessibleLabel(key:String):Null<String> return tree.visibilityLabel(key) + " visibility";
   public static function popup(tree:EditorSceneTree,
       x:Float,
       y:Float,

@@ -18,14 +18,14 @@ haxeon/scripts/haxeon run --project app/tests -- --only DesignHostTests
 
 Open **Start → New Building** and choose **Empty**, **House** or **Apartment**. Templates create untitled copies. Use **Save** to choose an HXD path. For a blank drawing from the command line, open a copy of [empty.hxd](../archkit/examples/empty.hxd).
 
-* **Room** draws a rectangle between opposite corners. The view stays in place while you draw adjacent rooms. Snap aligns to existing room edges within six pixels and otherwise rounds to 100 mm. Enter width or depth in whole millimetres to constrain either axis. With both set, click the southwest corner or drag to choose the quadrant.
+* **Room** draws a rectangle between opposite corners. The view stays in place while you draw adjacent rooms. Snap aligns to existing room edges within six pixels and otherwise rounds to 100 mm. Enter a width or depth in millimetres or metres, such as 2500 or 2.5m, to constrain either axis. The fields clear once the room is placed. With both set, click the southwest corner or drag to choose the quadrant.
 * **Extend** adds a rectangle to an existing room. Drag from an exposed edge into unoccupied space. The starting point must identify one room. Try extending the leftmost 2 m of a 6 m × 3 m room north by 2 m. The resulting [L-shaped studio](../archkit/examples/studio.hxd) has 22 m². Select either floor panel to edit all parts in the inspector.
 * **Partition** starts inside a rectangular space or a promoted room. Drag along the new wall to choose its orientation. The partition crosses the entire room at the starting coordinate. **Merge** joins two rooms across a shared wall. A partial shared side can produce a stepped room. Remove hosted openings on that partition first.
 * With **Door** or **Window**, choose a [shared type](#shared-opening-types) or **Individual**. Hover near the intended centre to preview the opening width and distances to both wall ends. With **Snap** on, align to the wall centre, usable ends or other openings. A red preview explains why placement is blocked. Click to place, then click another wall to repeat. Use **Select** to adjust an opening.
-* **+ Level** adds an empty storey above the building. **Duplicate** copies the current storey there with independent dimensions and new IDs. In Select mode, click empty space to inspect level heights, elevations and slabs.
+* The **Add level** button (plus icon) adds an empty storey above the building. **Duplicate level** (copy icon) copies the current storey there with independent dimensions and new IDs. In Select mode, click empty space to rename the level and inspect its heights, elevations and slabs.
 * **Remove** deletes a room or opening. **Remove level** deletes the displayed storey when another exists. Deleting a room also removes its associated wall overrides and openings. Undo restores them together.
 
-Return to **Select** with the tool menu or Escape in the drawing. Resolve an outstanding HXD draft before using a drawing tool.
+Return to **Select** with the ribbon (**Model → Select**) or Escape in the drawing. Resolve an outstanding HXD draft before using a drawing tool.
 
 ## Edit walls
 
@@ -263,7 +263,7 @@ Wall drags, room edge moves and edits to adjacent clear dimensions can move a ch
 
 Open the [Gallery frame](../archkit/examples/frame.hxd) to see six columns extending from Ground through Gallery. Select either level to inspect a column. The columns stop at the underside of the Terrace slab. Terrace shows no column footprints.
 
-1. Choose the starting storey in **2D Plan** and choose **Column** in the tool menu.
+1. Choose the starting storey in **2D Plan** and choose **Structure → Column** in the ribbon.
 2. Choose the last storey in **To**. The two millimetre fields are width and depth, in that order. Both default to 300.
 3. Click the centre in plan. With snapping enabled, the centre aligns to room boundaries, wall ends and the reference floor, with a 100 mm grid fallback.
 4. Switch to **Select** and click the column on any floor it crosses. Edit its centre, section or storey IDs in the Inspector. Changing an anchor elevation or the top storey height recalculates the solid.
@@ -332,12 +332,12 @@ For a [guarded stair](../archkit/examples/stair-guard.hxd), choose a preset with
 
 ## Inspect a vertical section
 
-Open [Pavilion](../archkit/examples/framing.hxd) and choose **Section** from the plan tool menu. Move the pointer across the plan to preview the cutting line, then click to open the section. **Snap 100** rounds the cut to a 100 mm grid. Turn snapping off for millimetre precision.
+Open [Pavilion](../archkit/examples/framing.hxd) and choose **Section** from the **Document view** list at the start of the plan toolbar, or **Views → Section** in the ribbon. Move the pointer across the plan to preview the cutting line, then click to open the section. With snapping on, the cut rounds to a 100 mm grid. For millimetre precision, turn it off with the magnet button in the plan toolbar before choosing **Section**, or type the offset.
 
 * **X–Z** cuts at a fixed Y. Enter **500** and click **Show** to cut the south row of supports and beams. The horizontal axis runs west to east.
 * Click the axis button to change to **Y–Z**. Enter **5000** and click **Show** to cut the centre beam from south to north. Offsets are signed building coordinates in millimetres.
 * **Pick** returns to the plan to reposition the plane. **−100** and **+100** step the cut by 100 mm. **Fit**, the wheel and middle-button drag control the section camera independently.
-* Select a cut face to inspect the corresponding model element. Inspector edits and undo update the drawing. **Back to plan** restores plan editing.
+* Select a cut face to inspect the corresponding model element. Inspector edits and undo update the drawing. Choose **Plan** in the **Document view** list, or press Escape, to return to plan editing.
 
 The left labels show storey elevations. The right dimensions show clear heights and the bottom dimension gives the horizontal extent of the cut solids. Dimensions are millimetres. Only intersected solids appear. Doors and windows leave voids in cut walls. The view omits objects beyond the cut plane. Previewing a cut leaves the document unchanged.
 
@@ -352,15 +352,15 @@ In **Select** or **Section**, click the blue name at the end of a dashed line to
 
 ## Exterior elevations
 
-Open [Riverside](../archkit/examples/house.hxd), choose **Elevation** from the plan tool menu, and choose **South** to see the entry door and living room window. The side names indicate where you stand looking toward the building. Try **East** for the kitchen window.
+Open [Riverside](../archkit/examples/house.hxd), choose **Elevation** from the **Document view** list, and choose **South** to see the entry door and living room window. The side names indicate where you stand looking toward the building. Try **East** for the kitchen window.
 
-* Click a visible face to select the same element in the inspector and 3D view. **Back to plan** or Escape returns to the floor plan. The wheel, middle drag, **Fit** and **Grid** control the drawing.
+* Click a visible face to select the same element in the inspector and 3D view. **Plan** in the **Document view** list or Escape returns to the floor plan. The wheel, middle drag, **Fit** and the grid button control the drawing.
 * The drawing shows storey elevations, clear heights and overall width. Opaque faces hide geometry behind them. Door and window symbols sit on the wall face and can be selected independently.
 * Choose **New elevation**, enter a name and click **Save**. **Update** commits a new name or side, and **Delete** removes the saved view. Save the project to persist these [HXD definitions](../archkit/LANGUAGE.md#named-elevations). Switching direction alone previews the result.
 
 ## Drawing sheets
 
-Open [Riverside](../archkit/examples/house.hxd), choose **Sheet** in the plan tool menu, and switch between **A101** and **A201**. **New** creates a blank A3 sheet with a unique number. The inspector lets you edit the title, number, paper size and orientation. Click **Apply** to commit these fields together. **Duplicate** copies the saved layout with fresh IDs. **Delete sheet** leaves the building and named views intact.
+Open [Riverside](../archkit/examples/house.hxd), choose **Sheet** from the **Document view** list, and switch between **A101** and **A201**. **New** creates a blank A3 sheet with a unique number. The inspector lets you edit the title, number, paper size and orientation. Click **Apply** to commit these fields together. **Duplicate** copies the saved layout with fresh IDs. **Delete sheet** leaves the building and named views intact.
 
 * Choose a plan, section or elevation under **Place a view**. Enter the denominator (50 for 1:50), then click **Place**. If the drawing does not fit, choose a larger denominator or larger paper.
 * Select a viewport on the page or from the inspector, enter the denominator and click **Set scale**. **Remove view** removes just that placement.
@@ -373,19 +373,19 @@ Use project Save to persist [sheet definitions](../archkit/LANGUAGE.md#scaled-sh
 
 ## Edit a floor plan
 
-HXD buildings open in Design with **2D Plan** and **Code** sharing a tab group beside **3D**. Select **Code** to edit the HXD file while watching the model. Drag the tab to a dock edge to see all three views together. Use **BIM → 2D Plan** or **BIM → Code** to reopen a closed view.
+HXD buildings open in Design with **2D Plan** and **Code** sharing a tab group beside **3D**. Select **Code** to edit the HXD file while watching the model. Drag the tab to a dock edge to see all three views together. To reopen a closed view, use the **BIM** panel: choose a level under **Floor Plans** for 2D Plan, or the file name marked **(Code)** under **Source**.
 
-In **2D Plan**, north is up. Choose the active storey by name and elevation in the first drop-down. Selecting a different building element in 3D or Hierarchy follows it to its storey.
+In **2D Plan**, north is up. The toolbar starts with the **Document view** list, which switches between Plan, Section, Elevation, Sheet and Quantities. Choose the active storey by name and elevation in the list beside it, or under **Floor Plans** in the **BIM** panel. The drawing tools are in the ribbon below, under **Model**, **Structure** and **Modify**. A tool that cannot work on the current level says why above the plan. Selecting a different building element in 3D or Hierarchy follows it to its storey.
 
-To trace an existing floor, add an empty level, then choose the original level from **Underlay off** in **Select** mode. The blue lines show reference wall centrelines. With snapping enabled, their axes and ends provide alignment guides when drawing or dragging. The reference stays visible across tools. It cannot be picked and creates no HXD links. Existing cross-storey expressions still apply. Switching to the referenced storey or removing it clears the underlay. The choice lasts only for this session.
+To trace an existing floor, add an empty level, then open **Display** in the plan toolbar and choose the original level under **Underlay**. The blue lines show reference wall centrelines. With snapping enabled, their axes and ends provide alignment guides when drawing or dragging. The reference stays visible across tools. It cannot be picked and creates no HXD links. Existing cross-storey expressions still apply. Switching to the referenced storey or removing it clears the underlay. The choice lasts only for this session.
 
 To keep edges aligned after tracing, open [Stack](../archkit/examples/stack.hxd), choose **Upper**, and set the reference to **Ground**. In **Select**, click Study and Ctrl-click its east handle. A green handle marks the linked edge. The reference room edge must coincide with the handle at its midpoint. For a shared divider the matching side takes priority. Choose **Ground** and move the divider between Living and Kitchen. Upper now follows in the same undo step. Return to Study and Ctrl-click the green handle to unlink, even with the underlay off.
 
 The link persists in HXD. It works on explicit rectangular spaces. Move the driver to adjust a linked divider. Conflicts reject the whole edit. See [alignment rules](../archkit/LANGUAGE.md#cross-storey-edge-alignment).
 
-Scroll to zoom around the pointer. Drag with the middle button or drag empty space to pan. **Fit** frames the active storey and any reference together. **Grid** toggles the adaptive metric grid. These controls leave project history unchanged.
+Scroll to zoom around the pointer. Drag with the middle button or drag empty space to pan. **Fit** frames the active storey and any reference together. The grid button toggles the adaptive metric grid. These controls leave project history unchanged.
 
-**Snap 100** uses the nearest geometric target within eight screen pixels, with a 100 mm grid as fallback. The green guide identifies the chosen endpoint, midpoint, centreline, wall face or alignment. Faces on half millimetres are skipped because building coordinates require whole millimetres. A red guide marks an invalid proposal. **Snap off** gives millimetre precision. Typed distances bypass snapping.
+The magnet button turns all snapping on or off: the 100 mm grid, points, walls and guides. While you drag an edge, it uses the nearest geometric target within eight screen pixels, with a 100 mm grid as fallback. The green guide identifies the chosen endpoint, midpoint, centreline, wall face or alignment. Faces on half millimetres are skipped because building coordinates require whole millimetres. A red guide marks an invalid proposal. Turning snapping off gives millimetre precision. Typed distances bypass snapping.
 
 Dimensions show millimetres for the whole plan or the selected room. Room labels include floor area in square metres where space permits. Click a wall, a window or a door opening along a wall to inspect it.
 
@@ -480,7 +480,7 @@ Try selecting **Ground / Entry** and setting **Living → width** to 6500. The e
 
 In **Code**, click an object declaration to select its geometry. Select an object in **3D** or **Hierarchy** to reveal its declaration. Generated parts such as stair glass share the source block of their parent stair. Hover over a reference to see its target in the toolbar. Ctrl-click (Command-click on macOS) to jump to the definition. In the [guarded stair example](../archkit/examples/stair-guard.hxd), try the `"10"` in `base = "10"` to find the Ground level.
 
-The source editor applies a draft after 400 ms without typing. **Apply** checks immediately and **Revert** restores the last accepted text. Invalid drafts keep the previous model visible and block saving. Save writes the accepted HXD atomically. Save As requires a file ending in `.hxd`. The built-in example is a real file, so use Save As for experiments.
+The source editor applies a draft after 400 ms without typing. **Apply** checks immediately and **Revert** restores the last accepted text. Invalid drafts keep the previous model visible. Save then offers to save the last valid version instead, and the text stays in Code. Otherwise Save writes the accepted HXD atomically. Save As requires a file ending in `.hxd`. The built-in example is a real file, so use Save As for experiments.
 
 ## Editing and geometry
 
@@ -686,7 +686,7 @@ Gross area is the room footprint. Usable area and inside perimeter follow the pl
 
 ### Material quantities
 
-In **2D Plan**, open the tool menu and choose **Quantities**. Single-storey plans also have a shortcut beside **Duplicate**. Filter by storey, element type, assembly or material. Click a material to highlight contributing walls, slabs and roofs in 3D. Click again to restore the normal selection. The inspector remains editable and the schedule follows accepted edits, undo and redo.
+In **2D Plan**, choose **Quantities** from the **Document view** list. Filter by storey, element type, assembly or material. Click a material to highlight contributing walls, slabs and roofs in 3D. Click again to restore the normal selection. The inspector remains editable and the schedule follows accepted edits, undo and redo.
 
 To save a schedule, select **Custom materials**, set the filters, enter a schedule name and choose **Create**. Save the document to keep it on disk. Select a saved schedule to reuse it. **Update** saves the name and filters, **Revert** restores the saved version and **Duplicate** creates an independent copy. **Reset** clears only the working filters. **Delete** requires a second click. These document changes participate in undo and redo.
 
