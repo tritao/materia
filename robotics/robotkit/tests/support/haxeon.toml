@@ -6,5 +6,7 @@ name = "robotkit-testing"
 
 [dependencies]
 collisionkit = { workspace = true }
+collisionkit-native = { workspace = true }
+robotkit-autonomy = { workspace = true }
 robotkit-core = { workspace = true }
 spatialkit = { workspace = true }

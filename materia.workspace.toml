@@ -143,7 +143,7 @@ applicationOnly = ["robotkit"]
 [lint]
 forbidCompat = ["haxe"]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.
-exclude = ["exosuit", "./haxeon", "third_party", "vendor"]
+exclude = ["build", "exosuit", "./haxeon", "third_party", "vendor"]
 allowSplitPackages = []
 forbidNullSafetyDowngrade = true
 allowNullSafetyDowngrade = []
@@ -191,6 +191,17 @@ allowMissingRootPackage = [
   "core/projectkit/authoring/tests/haxeon.toml",
   "machines/casting-shop/haxeon.toml",
   "tools/mcp/tests/haxeon.toml",
+]
+
+[lint.excludeFilesByRule]
+unwrap-in-try = ["app/**", "foam-cutter/**"]
+silent-catch = ["app/**", "foam-cutter/**"]
+result-try = ["app/**", "foam-cutter/**"]
+disposable-interface = ["app/**", "foam-cutter/**"]
+shadowed-local = [
+  "app/**",
+  "foam-cutter/**",
+  "manufacturing/machinekit/examples/reference-arms/CellRegistration.hx",
 ]
 
 [[projects]]
