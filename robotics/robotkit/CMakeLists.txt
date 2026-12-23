@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 3.21)
 
 project(RobotKit VERSION 0.1.0 LANGUAGES C CXX)
 
+# The repository root; a parent project may have set it.
+if(NOT DEFINED MATERIA_ROOT)
+    get_filename_component(MATERIA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+endif()
+
 include(GNUInstallDirs)
 include(CTest)
 
@@ -72,7 +77,7 @@ if(RK_BUILD_TESTS)
             --source ${CMAKE_CURRENT_SOURCE_DIR}/remote/haxe/robotkit/protocol
             --lock ${CMAKE_CURRENT_SOURCE_DIR}/schema/rkf1.lock.json)
     set_tests_properties(robotkit_rkf1_lock PROPERTIES
-        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../.. LABELS "robot;wire")
+        WORKING_DIRECTORY ${MATERIA_ROOT} LABELS "robot;wire")
 endif()
 
 set(RK_LIBRARY_TYPE STATIC)
@@ -82,11 +87,11 @@ endif()
 
 if(NOT TARGET trajectory_core)
     set(TC_BUILD_SHARED ${RK_BUILD_SHARED} CACHE BOOL "Build the shared trajectory core" FORCE)
-    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../trajectorykit/native" trajectory)
+    add_subdirectory("${MATERIA_ROOT}/robotics/trajectorykit/native" trajectory)
 endif()
 
 if(RK_BUILD_VISIONKIT AND NOT TARGET visionkit_core)
-    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../visionkit/native" visionkit)
+    add_subdirectory("${MATERIA_ROOT}/robotics/visionkit/native" visionkit)
 endif()
 
 add_subdirectory(runtime)
@@ -144,7 +149,7 @@ if(RK_BUILD_SIMKIT)
             target_link_libraries(robotkit_mixed_scene_tests PRIVATE RobotKit::runtime NativeKit::sim_mujoco)
             add_test(NAME robotkit_mixed_scene COMMAND robotkit_mixed_scene_tests)
             set_tests_properties(robotkit_mixed_scene PROPERTIES LABELS "robot;mujoco;mixed" TIMEOUT 120)
-            add_executable(robotkit_mujoco_backend_tests ../../sim/simkit/sim_mujoco/tests/mujoco.cpp)
+            add_executable(robotkit_mujoco_backend_tests "${MATERIA_ROOT}/sim/simkit/sim_mujoco/tests/mujoco.cpp")
             target_compile_features(robotkit_mujoco_backend_tests PRIVATE cxx_std_20)
             target_link_libraries(robotkit_mujoco_backend_tests PRIVATE NativeKit::sim_mujoco)
             add_test(NAME robotkit_mujoco_backend COMMAND robotkit_mujoco_backend_tests)

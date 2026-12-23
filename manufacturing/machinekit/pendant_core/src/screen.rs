@@ -33,7 +33,9 @@ pub struct Framebuffer {
 impl Framebuffer {
     pub const BYTES: usize = WIDTH * PAGES;
 
-    pub const fn new() -> Self { Framebuffer { pages: [[0; WIDTH]; PAGES] } }
+    pub const fn new() -> Self {
+        Framebuffer { pages: [[0; WIDTH]; PAGES] }
+    }
 
     pub fn pixel(&self, x: usize, y: usize) -> bool {
         x < WIDTH && y < HEIGHT && self.pages[y / 8][x] & (1 << (y % 8)) != 0
@@ -42,7 +44,11 @@ impl Framebuffer {
     pub fn set(&mut self, x: usize, y: usize, on: bool) {
         if x < WIDTH && y < HEIGHT {
             let bit = 1 << (y % 8);
-            if on { self.pages[y / 8][x] |= bit } else { self.pages[y / 8][x] &= !bit }
+            if on {
+                self.pages[y / 8][x] |= bit
+            } else {
+                self.pages[y / 8][x] &= !bit
+            }
         }
     }
 
@@ -77,14 +83,20 @@ pub struct Screen {
 }
 
 impl Screen {
-    pub const fn new() -> Self { Screen { rows: [[b' '; COLS]; ROWS], styles: [Style::Normal; ROWS] } }
+    pub const fn new() -> Self {
+        Screen { rows: [[b' '; COLS]; ROWS], styles: [Style::Normal; ROWS] }
+    }
 
     /// Writes `text` at column `col` of `row` (clipped to the row; lower case and unknown characters are drawn as the font draws them).
     pub fn put(&mut self, row: usize, col: usize, text: &[u8]) {
-        if row >= ROWS { return; }
+        if row >= ROWS {
+            return;
+        }
         let width = if self.styles[row] == Style::Double { DOUBLE_COLS } else { COLS };
         for (i, &c) in text.iter().enumerate() {
-            if col + i < width { self.rows[row][col + i] = c; }
+            if col + i < width {
+                self.rows[row][col + i] = c;
+            }
         }
     }
 
@@ -96,11 +108,15 @@ impl Screen {
     }
 
     pub fn style(&mut self, row: usize, style: Style) {
-        if row < ROWS { self.styles[row] = style; }
+        if row < ROWS {
+            self.styles[row] = style;
+        }
     }
 
     /// The row's characters as text (trailing blanks kept), for tests and logs.
-    pub fn row_text(&self, row: usize, out: &mut [u8; COLS]) { *out = self.rows[row]; }
+    pub fn row_text(&self, row: usize, out: &mut [u8; COLS]) {
+        *out = self.rows[row];
+    }
 
     pub fn render(&self) -> Framebuffer {
         let mut frame = Framebuffer::new();
@@ -115,7 +131,9 @@ impl Screen {
                         for (i, &column) in glyph.iter().enumerate() {
                             let mut wide: u16 = 0;
                             for bit in 0..7 {
-                                if column & (1 << bit) != 0 { wide |= 0b11 << (2 * bit); }
+                                if column & (1 << bit) != 0 {
+                                    wide |= 0b11 << (2 * bit);
+                                }
                             }
                             for repeat in 0..2 {
                                 let x = left + col * 2 * ADVANCE + i * 2 + repeat;
@@ -135,7 +153,9 @@ impl Screen {
                         }
                     }
                     if self.styles[row] == Style::Inverse {
-                        for byte in &mut frame.pages[row] { *byte = !*byte; }
+                        for byte in &mut frame.pages[row] {
+                            *byte = !*byte;
+                        }
                     }
                 }
             }
@@ -145,8 +165,16 @@ impl Screen {
     }
 }
 
-impl Default for Screen { fn default() -> Self { Screen::new() } }
-impl Default for Framebuffer { fn default() -> Self { Framebuffer::new() } }
+impl Default for Screen {
+    fn default() -> Self {
+        Screen::new()
+    }
+}
+impl Default for Framebuffer {
+    fn default() -> Self {
+        Framebuffer::new()
+    }
+}
 
 #[cfg(test)]
 mod tests {

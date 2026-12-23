@@ -1,6 +1,6 @@
 version = 1
 entry = "SheetRouterChecksRunner"
-sourceRoots = ["fem/contour-sampler", ".", "../../tests/src", "../press-brake", "..", "../robot-arm", "../cnc-router", "../mobile-base", "../robot-welder", "../corexy", "../printer", "../bench-mill", "../cobot-arm", "../machine-tending", "../../tests/mobile-welder/src", "../gantry-picker", "../track-arm", "../overhead-arm", "../robot-screwdriver", "../gantry-welder", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies"]
+sourceRoots = ["fem/contour-sampler", ".", "../../tests/src", "../press-brake", "..", "../robot-arm", "../cnc-router", "../mobile-base", "../robot-welder", "../corexy", "../printer", "../bench-mill", "../cobot-arm", "../machine-tending", "../../tests/mobile-welder/src", "../gantry-picker", "../track-arm", "../overhead-arm", "../robot-screwdriver", "../gantry-welder", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build/checks"

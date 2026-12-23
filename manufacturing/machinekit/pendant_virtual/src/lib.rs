@@ -99,7 +99,12 @@ pub unsafe extern "C" fn pendant_virtual_create(now_ms: u32, out_pendant: *mut H
         return ERROR_ARGUMENT;
     }
     let Ok(mut pendants) = PENDANTS.lock() else { return ERROR_HANDLE };
-    pendants.push(Some(PendantVirtual { core: PendantCore::new(now_ms).without_debounce(), frame: [0; 8], controller: None, last: None }));
+    pendants.push(Some(PendantVirtual {
+        core: PendantCore::new(now_ms).without_debounce(),
+        frame: [0; 8],
+        controller: None,
+        last: None,
+    }));
     *out_pendant = Handle { id: pendants.len() as u32 };
     OK
 }
@@ -115,9 +120,17 @@ pub extern "C" fn pendant_virtual_destroy(pendant: Handle) {
 
 #[no_mangle]
 pub extern "C" fn pendant_virtual_tick(
-    pendant: Handle, now_ms: u32, wheel_counts: u16, position: u8, step: u8, keys: u8, wheel_enable: u8, chain_closed: u8,
+    pendant: Handle,
+    now_ms: u32,
+    wheel_counts: u16,
+    position: u8,
+    step: u8,
+    keys: u8,
+    wheel_enable: u8,
+    chain_closed: u8,
 ) -> i32 {
-    let inputs = Inputs { wheel_counts, position, step, keys, wheel_enable: wheel_enable != 0, chain_closed: chain_closed != 0 };
+    let inputs =
+        Inputs { wheel_counts, position, step, keys, wheel_enable: wheel_enable != 0, chain_closed: chain_closed != 0 };
     code(with(pendant, |p| p.tick(now_ms, &inputs).is_some() as i32))
 }
 
@@ -138,11 +151,23 @@ fn records(blob: &[u8]) -> Option<Vec<Vec<u8>>> {
 /// Each pointer is null with its length zero, or points at that many readable bytes.
 #[no_mangle]
 pub unsafe extern "C" fn pendant_virtual_attach_controller(
-    pendant: Handle, now_ms: u32, profile: *const u8, profile_length: u32, reasons: *const u8, reasons_length: u32,
-    labels: *const u8, labels_length: u32,
+    pendant: Handle,
+    now_ms: u32,
+    profile: *const u8,
+    profile_length: u32,
+    reasons: *const u8,
+    reasons_length: u32,
+    labels: *const u8,
+    labels_length: u32,
 ) -> i32 {
     fn bytes<'a>(p: *const u8, n: u32) -> Option<&'a [u8]> {
-        if n == 0 { Some(&[]) } else if p.is_null() { None } else { Some(unsafe { slice::from_raw_parts(p, n as usize) }) }
+        if n == 0 {
+            Some(&[])
+        } else if p.is_null() {
+            None
+        } else {
+            Some(unsafe { slice::from_raw_parts(p, n as usize) })
+        }
     }
     let (Some(profile), Some(reasons), Some(labels)) =
         (bytes(profile, profile_length), bytes(reasons, reasons_length), bytes(labels, labels_length))
@@ -219,7 +244,13 @@ pub unsafe extern "C" fn pendant_virtual_frame(pendant: Handle, frame: *mut u8, 
 /// # Safety
 /// `bytes` points at `length` readable bytes.
 #[no_mangle]
-pub unsafe extern "C" fn pendant_virtual_on_frame(pendant: Handle, now_ms: u32, id: u32, bytes: *const u8, length: u32) -> i32 {
+pub unsafe extern "C" fn pendant_virtual_on_frame(
+    pendant: Handle,
+    now_ms: u32,
+    id: u32,
+    bytes: *const u8,
+    length: u32,
+) -> i32 {
     if bytes.is_null() && length != 0 {
         return ERROR_ARGUMENT;
     }
@@ -263,7 +294,12 @@ pub unsafe extern "C" fn pendant_virtual_display_power(pendant: Handle, now_ms: 
 /// # Safety
 /// `pixels` has `*inout_pixels_size` writable bytes, or is null with it zero.
 #[no_mangle]
-pub unsafe extern "C" fn pendant_virtual_pixels(pendant: Handle, now_ms: u32, pixels: *mut u8, inout_pixels_size: *mut u32) -> i32 {
+pub unsafe extern "C" fn pendant_virtual_pixels(
+    pendant: Handle,
+    now_ms: u32,
+    pixels: *mut u8,
+    inout_pixels_size: *mut u32,
+) -> i32 {
     code(with(pendant, |p| {
         let mut frame = vec![0u8; PIXELS];
         p.pixels(now_ms, &mut frame);
@@ -363,7 +399,15 @@ mod tests {
             if field == "-" {
                 return vec![];
             }
-            field.split(';').flat_map(|h| { let r = unhex(h); let mut v = vec![r.len() as u8]; v.extend(r); v }).collect()
+            field
+                .split(';')
+                .flat_map(|h| {
+                    let r = unhex(h);
+                    let mut v = vec![r.len() as u8];
+                    v.extend(r);
+                    v
+                })
+                .collect()
         };
         (unhex(f[2]), pack(f[3]), pack(f[4]))
     }
@@ -379,7 +423,16 @@ mod tests {
         };
         unsafe {
             assert_eq!(
-                pendant_virtual_attach_controller(p, 0, profile.as_ptr(), profile.len() as u32, reasons.as_ptr(), reasons.len() as u32, labels.as_ptr(), labels.len() as u32),
+                pendant_virtual_attach_controller(
+                    p,
+                    0,
+                    profile.as_ptr(),
+                    profile.len() as u32,
+                    reasons.as_ptr(),
+                    reasons.len() as u32,
+                    labels.as_ptr(),
+                    labels.len() as u32
+                ),
                 OK
             );
             assert_eq!(pendant_virtual_set_conditions(p, 0), OK);
@@ -404,7 +457,19 @@ mod tests {
         let (profile, reasons, labels) = vector("hobber");
         let p = create();
         unsafe {
-            assert_eq!(pendant_virtual_attach_controller(p, 0, profile.as_ptr(), profile.len() as u32, reasons.as_ptr(), reasons.len() as u32, labels.as_ptr(), labels.len() as u32), OK);
+            assert_eq!(
+                pendant_virtual_attach_controller(
+                    p,
+                    0,
+                    profile.as_ptr(),
+                    profile.len() as u32,
+                    reasons.as_ptr(),
+                    reasons.len() as u32,
+                    labels.as_ptr(),
+                    labels.len() as u32
+                ),
+                OK
+            );
         }
         // The hobber's pendant position 1 is X, the third axis of its profile; step 2 is x100 (0.1 per count); 4 counts turn.
         let (mut now, mut counts) = (0u32, 0u16);
@@ -433,7 +498,10 @@ mod tests {
     fn a_bad_profile_is_refused() {
         let p = create();
         let junk = [1u8, 2, 3];
-        assert_eq!(unsafe { pendant_virtual_attach_controller(p, 0, junk.as_ptr(), 3, [].as_ptr(), 0, [].as_ptr(), 0) }, ERROR_ARGUMENT);
+        assert_eq!(
+            unsafe { pendant_virtual_attach_controller(p, 0, junk.as_ptr(), 3, [].as_ptr(), 0, [].as_ptr(), 0) },
+            ERROR_ARGUMENT
+        );
         let (mut axis, mut jog) = (0u8, 0i32);
         assert_eq!(unsafe { pendant_virtual_take_jog(p, &mut axis, &mut jog) }, ERROR_ARGUMENT);
         pendant_virtual_destroy(p);
@@ -444,7 +512,16 @@ mod tests {
         let (profile, reasons, labels) = vector("hobber");
         let p = create();
         unsafe {
-            pendant_virtual_attach_controller(p, 0, profile.as_ptr(), profile.len() as u32, reasons.as_ptr(), reasons.len() as u32, labels.as_ptr(), labels.len() as u32);
+            pendant_virtual_attach_controller(
+                p,
+                0,
+                profile.as_ptr(),
+                profile.len() as u32,
+                reasons.as_ptr(),
+                reasons.len() as u32,
+                labels.as_ptr(),
+                labels.len() as u32,
+            );
         }
         let mut now = 0u32;
         while now < 2_000 {
@@ -468,7 +545,16 @@ mod tests {
         let (profile, reasons, labels) = vector("hobber");
         let p = create();
         unsafe {
-            pendant_virtual_attach_controller(p, 0, profile.as_ptr(), profile.len() as u32, reasons.as_ptr(), reasons.len() as u32, labels.as_ptr(), labels.len() as u32);
+            pendant_virtual_attach_controller(
+                p,
+                0,
+                profile.as_ptr(),
+                profile.len() as u32,
+                reasons.as_ptr(),
+                reasons.len() as u32,
+                labels.as_ptr(),
+                labels.len() as u32,
+            );
         }
         let sum = |now| {
             let mut sum = 0u32;

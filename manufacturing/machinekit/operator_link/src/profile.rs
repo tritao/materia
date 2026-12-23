@@ -13,7 +13,9 @@ pub enum ProfileError {
 }
 
 impl From<crate::WireError> for ProfileError {
-    fn from(e: crate::WireError) -> Self { ProfileError::Wire(e) }
+    fn from(e: crate::WireError) -> Self {
+        ProfileError::Wire(e)
+    }
 }
 
 /// A `PendantProfile` record from the host, decoded into the fixed tables `Authority` runs on.
@@ -51,8 +53,14 @@ impl CompiledProfile {
             _ => return Err(ProfileError::SpindleKey),
         };
         Ok(CompiledProfile {
-            pendant_axes: r.axes, rules, rule_count: count, has_spindle, spindle_key, step_units: r.step_units,
-            timeout_us: r.timeout_ms as u64 * 1000, host_timeout_us: r.host_timeout_ms as u64 * 1000,
+            pendant_axes: r.axes,
+            rules,
+            rule_count: count,
+            has_spindle,
+            spindle_key,
+            step_units: r.step_units,
+            timeout_us: r.timeout_ms as u64 * 1000,
+            host_timeout_us: r.host_timeout_ms as u64 * 1000,
             reasons: [[0; 21]; 8],
         })
     }
@@ -81,12 +89,18 @@ impl CompiledProfile {
     }
 
     /// How long an OperatorState stays fresh; give it to `HostLink::new`.
-    pub fn host_timeout_us(&self) -> u64 { self.host_timeout_us }
+    pub fn host_timeout_us(&self) -> u64 {
+        self.host_timeout_us
+    }
 
     pub fn config(&self) -> Config<'_> {
         Config {
-            pendant_axes: self.pendant_axes, rules: &self.rules[..self.rule_count], has_spindle: self.has_spindle,
-            spindle_key: self.spindle_key, step_units: self.step_units, timeout_us: self.timeout_us,
+            pendant_axes: self.pendant_axes,
+            rules: &self.rules[..self.rule_count],
+            has_spindle: self.has_spindle,
+            spindle_key: self.spindle_key,
+            step_units: self.step_units,
+            timeout_us: self.timeout_us,
         }
     }
 }
@@ -119,7 +133,10 @@ mod tests {
         // The hobber profile indexes its axes c b x y z a, so positions differ from HOBBER's x y z a b c.
         let c = hobber.config();
         assert_eq!(c.pendant_axes[..6], [2, 3, 4, 5, 1, 0]);
-        assert_eq!(c.rules, [JogRule { axis: 1, condition: 0, reason: 0 }, JogRule { axis: 0, condition: 0, reason: 0 }]);
+        assert_eq!(
+            c.rules,
+            [JogRule { axis: 1, condition: 0, reason: 0 }, JogRule { axis: 0, condition: 0, reason: 0 }]
+        );
         assert_eq!((c.has_spindle, c.spindle_key, c.step_units, c.timeout_us), (true, Some(1), [1, 10, 100], 50_000));
     }
 
@@ -127,7 +144,9 @@ mod tests {
     fn compiled_hobber_behaves_like_the_scenarios() {
         let v = vector("hobber");
         let mut p = CompiledProfile::from_record(&v.profile).unwrap();
-        for r in &v.reasons { p.set_reason(r).unwrap(); }
+        for r in &v.reasons {
+            p.set_reason(r).unwrap();
+        }
         assert_eq!(p.reason_text(0), b"Gearbox engaged");
         let mut a = Authority::new(p.config());
         let mut b = Bench::new();
@@ -159,7 +178,10 @@ mod tests {
         let good = vector("hobber").profile;
         let mut bad = good.clone();
         bad[11] = 9; // rule_count above 8
-        assert_eq!(CompiledProfile::from_record(&bad).unwrap_err(), ProfileError::Wire(crate::WireError::Constraint("PendantProfile.rule_count")));
+        assert_eq!(
+            CompiledProfile::from_record(&bad).unwrap_err(),
+            ProfileError::Wire(crate::WireError::Constraint("PendantProfile.rule_count"))
+        );
         let mut bad = good.clone();
         bad[12 + 5] = 1; // a rule slot beyond rule_count
         assert_eq!(CompiledProfile::from_record(&bad).unwrap_err(), ProfileError::Rule);

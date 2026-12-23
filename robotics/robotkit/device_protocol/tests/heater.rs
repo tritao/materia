@@ -8,11 +8,22 @@ struct Rig {
     duty: f32,
 }
 impl HeaterIo for Rig {
-    fn set_duty(&mut self, duty: f32) { self.duty = duty; }
-    fn adc_volts(&self) -> f32 { self.config.volts(self.sensed.unwrap_or(self.celsius)) }
+    fn set_duty(&mut self, duty: f32) {
+        self.duty = duty;
+    }
+    fn adc_volts(&self) -> f32 {
+        self.config.volts(self.sensed.unwrap_or(self.celsius))
+    }
 }
 
-struct Plant { capacity: f32, power: f32, loss: f32, ambient: f32, element: bool, extra_loss: f32 }
+struct Plant {
+    capacity: f32,
+    power: f32,
+    loss: f32,
+    ambient: f32,
+    element: bool,
+    extra_loss: f32,
+}
 impl Plant {
     fn step(&self, rig: &mut Rig, dt: f32) {
         let power = if self.element { self.power * rig.duty } else { 0.0 };
@@ -21,13 +32,33 @@ impl Plant {
 }
 
 fn hotend_config() -> HeaterConfig {
-    HeaterConfig { r0_ohm: 100_000.0, t0_c: 25.0, beta: 3950.0, pullup_ohm: 4_700.0, v_ref: 3.3,
-        kp: 0.08, ki: 0.004, kd: 0.5, max_duty: 1.0, max_temperature_c: 275.0, min_extrude_c: 170.0,
-        band_c: 3.0, pid_range_c: 10.0, gain_window_s: 20.0, gain_min_c: 2.0, hysteresis_c: 15.0, hysteresis_window_s: 10.0 }
+    HeaterConfig {
+        r0_ohm: 100_000.0,
+        t0_c: 25.0,
+        beta: 3950.0,
+        pullup_ohm: 4_700.0,
+        v_ref: 3.3,
+        kp: 0.08,
+        ki: 0.004,
+        kd: 0.5,
+        max_duty: 1.0,
+        max_temperature_c: 275.0,
+        min_extrude_c: 170.0,
+        band_c: 3.0,
+        pid_range_c: 10.0,
+        gain_window_s: 20.0,
+        gain_min_c: 2.0,
+        hysteresis_c: 15.0,
+        hysteresis_window_s: 10.0,
+    }
 }
-fn hotend() -> Plant { Plant { capacity: 10.0, power: 40.0, loss: 0.06, ambient: 25.0, element: true, extra_loss: 0.0 } }
+fn hotend() -> Plant {
+    Plant { capacity: 10.0, power: 40.0, loss: 0.06, ambient: 25.0, element: true, extra_loss: 0.0 }
+}
 
-fn rig(config: HeaterConfig, celsius: f32) -> Rig { Rig { config, celsius, sensed: None, duty: 0.0 } }
+fn rig(config: HeaterConfig, celsius: f32) -> Rig {
+    Rig { config, celsius, sensed: None, duty: 0.0 }
+}
 
 /// Runs the heater for `seconds` and returns the last frame.
 fn run(heater: &mut Heater, rig: &mut Rig, plant: &Plant, seconds: f64, target: f32, extruding: bool) -> [f32; VALUES] {
@@ -58,14 +89,18 @@ fn the_thermistor_reads_back_the_temperature_it_was_given() {
 fn a_hotend_heats_to_target_and_holds_it() {
     let c = hotend_config();
     let mut heater = Heater::new(c).unwrap();
-    let mut rig = rig(c, 25.0); let plant = hotend();
-    let mut reached = None; let mut peak = 0.0f32;
+    let mut rig = rig(c, 25.0);
+    let plant = hotend();
+    let mut reached = None;
+    let mut peak = 0.0f32;
     let dt = 0.05;
     for step in 0..(240.0 / dt) as usize {
         let frame = heater.tick(&mut rig, dt, 210.0, false);
         plant.step(&mut rig, dt as f32);
         peak = peak.max(rig.celsius);
-        if frame[AT_TARGET] == 1.0 && reached.is_none() { reached = Some(step as f64 * dt); }
+        if frame[AT_TARGET] == 1.0 && reached.is_none() {
+            reached = Some(step as f64 * dt);
+        }
     }
     let reached = reached.expect("the hotend reaches 210 C");
     eprintln!("hotend reaches 210 C in {reached:.1} s, peaks at {peak:.1} C");
@@ -74,8 +109,10 @@ fn a_hotend_heats_to_target_and_holds_it() {
     // Held for a minute, within a degree.
     let (mut low, mut high) = (f32::MAX, f32::MIN);
     for _ in 0..(60.0 / dt) as usize {
-        heater.tick(&mut rig, dt, 210.0, false); plant.step(&mut rig, dt as f32);
-        low = low.min(rig.celsius); high = high.max(rig.celsius);
+        heater.tick(&mut rig, dt, 210.0, false);
+        plant.step(&mut rig, dt as f32);
+        low = low.min(rig.celsius);
+        high = high.max(rig.celsius);
     }
     eprintln!("hotend holds {low:.2} to {high:.2} C");
     assert!(high - low < 1.0, "ripple {}", high - low);
@@ -84,18 +121,31 @@ fn a_hotend_heats_to_target_and_holds_it() {
 
 #[test]
 fn a_bed_heats_to_target_and_holds_it() {
-    let c = HeaterConfig { kp: 0.2, ki: 0.0008, kd: 2.0, min_extrude_c: 0.0, max_temperature_c: 120.0,
-        gain_window_s: 120.0, gain_min_c: 2.0, hysteresis_c: 10.0, hysteresis_window_s: 20.0, ..hotend_config() };
+    let c = HeaterConfig {
+        kp: 0.2,
+        ki: 0.0008,
+        kd: 2.0,
+        min_extrude_c: 0.0,
+        max_temperature_c: 120.0,
+        gain_window_s: 120.0,
+        gain_min_c: 2.0,
+        hysteresis_c: 10.0,
+        hysteresis_window_s: 20.0,
+        ..hotend_config()
+    };
     let mut heater = Heater::new(c).unwrap();
     let mut rig = rig(c, 25.0);
     let plant = Plant { capacity: 500.0, power: 250.0, loss: 0.7, ambient: 25.0, element: true, extra_loss: 0.0 };
-    let mut reached = None; let mut peak = 0.0f32;
+    let mut reached = None;
+    let mut peak = 0.0f32;
     let dt = 0.05;
     for step in 0..(400.0 / dt) as usize {
         let frame = heater.tick(&mut rig, dt, 60.0, false);
         plant.step(&mut rig, dt as f32);
         peak = peak.max(rig.celsius);
-        if frame[AT_TARGET] == 1.0 && reached.is_none() { reached = Some(step as f64 * dt); }
+        if frame[AT_TARGET] == 1.0 && reached.is_none() {
+            reached = Some(step as f64 * dt);
+        }
     }
     let reached = reached.expect("the bed reaches 60 C");
     eprintln!("bed reaches 60 C in {reached:.1} s, peaks at {peak:.1} C");
@@ -115,13 +165,23 @@ fn every_fault_turns_the_output_off_and_stays_until_reset() {
         run(&mut heater, &mut rig, &plant, 2.0, 210.0, false);
         assert!(rig.duty > 0.0);
         struct Fixed(f32, f32);
-        impl HeaterIo for Fixed { fn set_duty(&mut self, d: f32) { self.1 = d; } fn adc_volts(&self) -> f32 { self.0 } }
+        impl HeaterIo for Fixed {
+            fn set_duty(&mut self, d: f32) {
+                self.1 = d;
+            }
+            fn adc_volts(&self) -> f32 {
+                self.0
+            }
+        }
         let mut io = Fixed(volts_of, 1.0);
         let frame = heater.tick(&mut io, 0.05, 210.0, false);
-        assert_eq!(frame[FAULT], code as f32); assert_eq!(io.1, 0.0); assert_eq!(frame[AT_TARGET], 0.0);
+        assert_eq!(frame[FAULT], code as f32);
+        assert_eq!(io.1, 0.0);
+        assert_eq!(frame[AT_TARGET], 0.0);
         // The sensor comes back and the fault stays.
         let frame = heater.tick(&mut rig, 0.05, 210.0, false);
-        assert_eq!(frame[FAULT], code as f32); assert_eq!(rig.duty, 0.0);
+        assert_eq!(frame[FAULT], code as f32);
+        assert_eq!(rig.duty, 0.0);
         heater.reset(&mut rig);
         assert_eq!(heater.tick(&mut rig, 0.05, 210.0, false)[FAULT], 0.0);
     }
@@ -138,7 +198,8 @@ fn every_fault_turns_the_output_off_and_stays_until_reset() {
     assert_eq!(rig_cold.duty, 0.0);
     // A thermistor that has fallen off its block reads room temperature while the block heats.
     let mut heater = Heater::new(c).unwrap();
-    let mut rig_off = self::rig(c, 25.0); rig_off.sensed = Some(25.0);
+    let mut rig_off = self::rig(c, 25.0);
+    rig_off.sensed = Some(25.0);
     let frame = run(&mut heater, &mut rig_off, &plant, 30.0, 210.0, false);
     assert_eq!(frame[FAULT], fault::NOT_HEATING as f32);
     // A blast of air takes more than the heater gives.
@@ -203,20 +264,32 @@ fn open_loop_is_sensorless_and_does_not_watch_temperature() {
     use robotkit_device_protocol::heater::HeaterOutput;
     struct Output(f32);
     impl HeaterIo for Output {
-        fn set_duty(&mut self, value: f32) { self.0 = value; }
-        fn adc_volts(&self) -> f32 { panic!("open loop must never read an ADC"); }
+        fn set_duty(&mut self, value: f32) {
+            self.0 = value;
+        }
+        fn adc_volts(&self) -> f32 {
+            panic!("open loop must never read an ADC");
+        }
     }
     let mut io = Output(0.0);
-    let mut c = hotend_config(); c.kp = f32::NAN; c.r0_ohm = 0.0;
+    let mut c = hotend_config();
+    c.kp = f32::NAN;
+    c.r0_ohm = 0.0;
     let mut h = Heater::with_output(c, HeaterOutput::OpenLoop { full_scale: 70.0 }).unwrap();
-    for _ in 0..1000 { h.tick(&mut io, 1.0, 35.0, true); }
+    for _ in 0..1000 {
+        h.tick(&mut io, 1.0, 35.0, true);
+    }
     assert_eq!(io.0, 0.5);
     assert_eq!(h.fault(), 0);
     assert_eq!(h.values()[AT_TARGET], 0.0); // No fabricated temperature feedback.
-    h.tick(&mut io, 0.1, 0.0, false); assert_eq!(io.0, 0.0);
-    h.tick(&mut io, 0.1, 71.0, false); assert_eq!(io.0, 0.0);
+    h.tick(&mut io, 0.1, 0.0, false);
+    assert_eq!(io.0, 0.0);
+    h.tick(&mut io, 0.1, 71.0, false);
+    assert_eq!(io.0, 0.0);
     assert_eq!(h.fault(), fault::INVALID);
-    h.reset(&mut io); h.tick(&mut io, 0.1, 35.0, false); h.safe(&mut io);
+    h.reset(&mut io);
+    h.tick(&mut io, 0.1, 35.0, false);
+    h.safe(&mut io);
     assert_eq!(io.0, 0.0);
     assert!(Heater::with_output(c, HeaterOutput::OpenLoop { full_scale: 0.0 }).is_none());
 }

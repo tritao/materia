@@ -1,7 +1,7 @@
 version = 1
 entry = "MillProject"
 sources = ["BenchMill.hx", "BenchMillPreview.hx", "BearingBlock.hx", "BearingBlockJob.hx", "../cnc-router/CncRouter.hx", "EnclosedBenchMill.hx", "MillProject.hx", "MillFramePreview.hx", "MillCapacityStudy.hx", "MillMotorStudy.hx", "MillMachiningSetup.hx", "BearingBlockJob.hx", "BenchMillFrame.hx", "MillCastingDetails.hx", "MillLiftingPattern.hx", "DrillTapLayout.hx", "DrillTapGuides.hx", "DrillTapStudy.hx", "DrillTapTooling.hx", "ReferenceHousing.hx", "DrillTapScene.hx", "DrillTapHousingProgram.hx", "DrillTapProcessPlan.hx", "DrillTapAtc.hx", "MillAxisSizing.hx"]
-sourceRoots = ["../../../../machines/casting-shop", ".", "../cnc-router", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies"]
+sourceRoots = ["${workspace}/machines/casting-shop", ".", "../cnc-router", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"

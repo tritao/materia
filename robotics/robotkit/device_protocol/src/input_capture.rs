@@ -24,21 +24,27 @@ pub struct InputCapture {
 }
 
 impl Default for InputCapture {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl InputCapture {
     pub const fn new() -> Self {
         Self {
             bindings: [None; MAX_DEVICE_INPUTS],
-            observations: [InputObservation { active: false, closing_count: 0,
-                opening_count: 0, captured_steps: 0, captured_ticks: 0 }; MAX_DEVICE_INPUTS],
+            observations: [InputObservation {
+                active: false,
+                closing_count: 0,
+                opening_count: 0,
+                captured_steps: 0,
+                captured_ticks: 0,
+            }; MAX_DEVICE_INPUTS],
         }
     }
 
     /// Seed the present level without inventing an edge when a session opens.
-    pub fn bind<B: Board>(&mut self, board: &B, channel: usize,
-        binding: InputBinding, actuator_count: usize) -> bool {
+    pub fn bind<B: Board>(&mut self, board: &B, channel: usize, binding: InputBinding, actuator_count: usize) -> bool {
         if channel >= MAX_DEVICE_INPUTS || binding.actuator >= actuator_count {
             return false;
         }
@@ -59,18 +65,28 @@ impl InputCapture {
     /// False indicates exhausted edge counters; the owner must fault rather than reuse an edge.
     pub fn sample<B: Board>(&mut self, board: &B, actuator: Option<usize>) -> bool {
         for channel in 0..MAX_DEVICE_INPUTS {
-            let Some(binding) = self.bindings[channel] else { continue; };
-            if actuator.is_some() && actuator != Some(binding.actuator) { continue; }
+            let Some(binding) = self.bindings[channel] else {
+                continue;
+            };
+            if actuator.is_some() && actuator != Some(binding.actuator) {
+                continue;
+            }
             let active = board.read_input(channel) == binding.active_high;
             let observation = &mut self.observations[channel];
-            if active == observation.active { continue; }
+            if active == observation.active {
+                continue;
+            }
             if active {
-                let Some(count) = observation.closing_count.checked_add(1) else { return false; };
+                let Some(count) = observation.closing_count.checked_add(1) else {
+                    return false;
+                };
                 observation.closing_count = count;
                 observation.captured_steps = board.step_count(binding.actuator);
                 observation.captured_ticks = board.now_ticks();
             } else {
-                let Some(count) = observation.opening_count.checked_add(1) else { return false; };
+                let Some(count) = observation.opening_count.checked_add(1) else {
+                    return false;
+                };
                 observation.opening_count = count;
             }
             observation.active = active;

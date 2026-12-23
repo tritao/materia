@@ -2,27 +2,40 @@
 //! operator service. The pendant lease, the host link and a running program each change what the
 //! core is allowed to do.
 
-use cabinet_node::{core_conditions, enforce_jog, OperatorService, ticks_to_us, PURPOSE_JOG, PURPOSE_PROGRAM};
-use operator_link::profile::CompiledProfile;
+use cabinet_node::{core_conditions, enforce_jog, ticks_to_us, OperatorService, PURPOSE_JOG, PURPOSE_PROGRAM};
 use operator_link::operator_frame;
 use operator_link::operator_wire::{OperatorMessage, OperatorState, PendantState};
+use operator_link::profile::CompiledProfile;
 use robotkit_device_protocol::{ActuatorLimits, Board, ScheduledCore, ScheduledSegment, StopReason};
 
 const VECTORS: &str = include_str!("../../operator_link/vectors/profiles.txt");
 
 #[derive(Default)]
-struct TestBoard { tick: u64, stopped: bool }
+struct TestBoard {
+    tick: u64,
+    stopped: bool,
+}
 impl Board for TestBoard {
-    fn read_input(&self, _: usize) -> bool { false }
-    fn now_ticks(&self) -> u64 { self.tick }
-    fn tick_hz(&self) -> u64 { 1_000 }
+    fn read_input(&self, _: usize) -> bool {
+        false
+    }
+    fn now_ticks(&self) -> u64 {
+        self.tick
+    }
+    fn tick_hz(&self) -> u64 {
+        1_000
+    }
     fn position_target(&mut self, _: usize, _: f64) {}
     fn velocity_target(&mut self, _: usize, _: f32) {}
     fn step_pulse(&mut self, _: usize, _: bool) {}
-    fn step_count(&self, _: usize) -> i64 { 0 }
+    fn step_count(&self, _: usize) -> i64 {
+        0
+    }
     fn set_digital(&mut self, _: usize, _: bool) {}
     fn set_analog(&mut self, _: usize, _: f32) {}
-    fn stop_all(&mut self) { self.stopped = true; }
+    fn stop_all(&mut self) {
+        self.stopped = true;
+    }
 }
 
 fn profile(name: &str) -> CompiledProfile {
@@ -38,10 +51,18 @@ fn segment(purpose: u8) -> ScheduledSegment<1> {
 
 fn core_with(purpose: u8) -> ScheduledCore<1, 4> {
     // The host link is alive for the whole test: its own lease is not what is under test here.
-    let mut core = ScheduledCore::<1, 4>::new(1_000, ActuatorLimits {
-        max_velocity: [10.0], max_acceleration: [10.0], lower: [-10.0], upper: [10.0],
-        overtravel: [0.0], steps_per_unit: [1.0],
-    }, 1_000_000);
+    let mut core = ScheduledCore::<1, 4>::new(
+        1_000,
+        ActuatorLimits {
+            max_velocity: [10.0],
+            max_acceleration: [10.0],
+            lower: [-10.0],
+            upper: [10.0],
+            overtravel: [0.0],
+            steps_per_unit: [1.0],
+        },
+        1_000_000,
+    );
     core.queue_begin(1, 0).unwrap();
     core.push_segment(segment(purpose)).unwrap();
     core.commit(3_000).unwrap();
@@ -51,7 +72,8 @@ fn core_with(purpose: u8) -> ScheduledCore<1, 4> {
 fn pendant_frame(sequence: u16, position: u8, delta: i16, enable: bool) -> [u8; 8] {
     let mut out = [0u8; 8];
     PendantState { sequence, wheel_delta: delta, position, step: 1, buttons: 0, flags: if enable { 3 } else { 2 } }
-        .encode(&mut out).unwrap();
+        .encode(&mut out)
+        .unwrap();
     out
 }
 
@@ -66,7 +88,12 @@ fn host_frame(sequence: u16, allowed: bool) -> Vec<u8> {
 
 /// Runs the node for `until` ms. The pendant sends every 10 ms while `pendant_until` has not
 /// passed; the host sends an allowing OperatorState every 100 ms until `host_allows_until`, then goes silent.
-struct Run { board: TestBoard, core: ScheduledCore<1, 4>, service_stopped_at: Option<u64>, events: Vec<operator_link::operator_wire::PendantEvent> }
+struct Run {
+    board: TestBoard,
+    core: ScheduledCore<1, 4>,
+    service_stopped_at: Option<u64>,
+    events: Vec<operator_link::operator_wire::PendantEvent>,
+}
 
 fn run(purpose: u8, position: u8, pendant_until: u64, host_allows_until: Option<u64>, until: u64) -> Run {
     let compiled = profile("drill-tap");
@@ -87,10 +114,14 @@ fn run(purpose: u8, position: u8, pendant_until: u64, host_allows_until: Option<
         if ms % 10 == 0 && ms < pendant_until {
             seq += 1;
             let active = core_conditions(&r.core);
-            if let Some(e) = service.on_pendant_frame(&pendant_frame(seq, position, 5, true), now, active).unwrap() { r.events.push(e); }
+            if let Some(e) = service.on_pendant_frame(&pendant_frame(seq, position, 5, true), now, active).unwrap() {
+                r.events.push(e);
+            }
         }
         let verdict = service.poll(now);
-        if enforce_jog(&mut r.core, &verdict) && r.service_stopped_at.is_none() { r.service_stopped_at = Some(ms); }
+        if enforce_jog(&mut r.core, &verdict) && r.service_stopped_at.is_none() {
+            r.service_stopped_at = Some(ms);
+        }
         r.core.tick(&mut r.board);
     }
     r
@@ -169,7 +200,18 @@ fn bad_frames_are_refused() {
     // A controller-to-host message is not taken on this channel.
     let mut payload = [0u8; operator_link::operator_wire::PendantEvent::SIZE];
     let mut frame = vec![0u8; operator_frame::MAX_FRAME_SIZE];
-    operator_link::operator_wire::PendantEvent { sequence: 1, axis: 255, flags: 0, distance: 0, pressed: 0, refusal: 0, reason: 0, reserved: 0 }.encode(&mut payload).unwrap();
+    operator_link::operator_wire::PendantEvent {
+        sequence: 1,
+        axis: 255,
+        flags: 0,
+        distance: 0,
+        pressed: 0,
+        refusal: 0,
+        reason: 0,
+        reserved: 0,
+    }
+    .encode(&mut payload)
+    .unwrap();
     let n = operator_frame::encode(OperatorMessage::Event as u8, &payload, &mut frame).unwrap();
     assert_eq!(service.on_operator_frame(&frame[..n], 0), Err(cabinet_node::ServiceError::WrongType));
 }

@@ -42,8 +42,7 @@ fn stop_halts_motion_and_leaves_channels_to_the_events() {
 
 #[test]
 fn ten_seconds_of_output_uses_bounded_storage_and_active_actuators() {
-    let mut board = VirtualBoard::<64, 0>::new_with_actuator_count(
-        1_000_000, 0, 0, [1_000.0; 64], 1);
+    let mut board = VirtualBoard::<64, 0>::new_with_actuator_count(1_000_000, 0, 0, [1_000.0; 64], 1);
     for cycle in 0..400_000 {
         board.advance_host_ns(cycle * 25_000);
         board.position_target(0, cycle as f64 / 1_000.0);
@@ -54,8 +53,7 @@ fn ten_seconds_of_output_uses_bounded_storage_and_active_actuators() {
     assert!(board.records().len() <= 65_536);
     assert!(board.step_records().len() <= 65_536);
     assert!(board.records().iter().all(|r| match r.output {
-        robotkit_device_protocol::Output::Position(i, _) |
-        robotkit_device_protocol::Output::Velocity(i, _) => i == 0,
+        robotkit_device_protocol::Output::Position(i, _) | robotkit_device_protocol::Output::Velocity(i, _) => i == 0,
         _ => true,
     }));
 }
@@ -64,12 +62,12 @@ fn ten_seconds_of_output_uses_bounded_storage_and_active_actuators() {
 fn switch_inputs_follow_actual_steps_and_declared_polarity() {
     use robotkit_device_protocol::{Board, VirtualBoard, VirtualSwitch};
     let mut board = VirtualBoard::<2, 1>::new(1_000, 0, 0, [1000.0; 2]);
-    assert!(board.configure_switch(5, VirtualSwitch {
-        actuator: 1, threshold_steps: 2, active_above: true, active_high: true,
-    }));
-    assert!(board.configure_switch(6, VirtualSwitch {
-        actuator: 1, threshold_steps: 2, active_above: true, active_high: false,
-    }));
+    assert!(board
+        .configure_switch(5, VirtualSwitch { actuator: 1, threshold_steps: 2, active_above: true, active_high: true }));
+    assert!(board.configure_switch(
+        6,
+        VirtualSwitch { actuator: 1, threshold_steps: 2, active_above: true, active_high: false }
+    ));
     assert!(!board.read_input(5));
     assert!(board.read_input(6));
     board.step_pulse(0, true);
@@ -86,12 +84,12 @@ fn switch_inputs_follow_actual_steps_and_declared_polarity() {
     board.step_pulse(1, false);
     assert!(!board.read_input(5));
     assert!(board.read_input(6));
-    assert!(!board.configure_switch(64, VirtualSwitch {
-        actuator: 0, threshold_steps: 0, active_above: true, active_high: true,
-    }));
-    assert!(!board.configure_switch(1, VirtualSwitch {
-        actuator: 2, threshold_steps: 0, active_above: true, active_high: true,
-    }));
+    assert!(!board.configure_switch(
+        64,
+        VirtualSwitch { actuator: 0, threshold_steps: 0, active_above: true, active_high: true }
+    ));
+    assert!(!board
+        .configure_switch(1, VirtualSwitch { actuator: 2, threshold_steps: 0, active_above: true, active_high: true }));
     assert!(board.set_input(5, true));
     assert!(board.read_input(5));
 }

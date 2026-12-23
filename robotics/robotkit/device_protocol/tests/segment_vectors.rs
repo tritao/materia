@@ -2,8 +2,7 @@ use robotkit_device_protocol::ScheduledSegment;
 
 #[test]
 fn f32_evaluator_matches_motionkit_core_vectors() {
-    let segment = ScheduledSegment::new(1, 0, 1_000, 5,
-        [[0.1, 1.25, -0.3, 0.2, -0.05, 0.005]], false).unwrap();
+    let segment = ScheduledSegment::new(1, 0, 1_000, 5, [[0.1, 1.25, -0.3, 0.2, -0.05, 0.005]], false).unwrap();
     for line in include_str!("segment_vectors.tsv").lines() {
         let mut fields = line.split('\t');
         let tick: u64 = fields.next().unwrap().parse().unwrap();

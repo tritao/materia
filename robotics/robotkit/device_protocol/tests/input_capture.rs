@@ -4,9 +4,10 @@ use robotkit_device_protocol::{Board, InputBinding, StepGenerator, VirtualBoard,
 #[test]
 fn edge_capture_survives_later_motion_and_counts_repeated_closures() {
     let mut board = VirtualBoard::<2, 1>::new(1000, 0, 0, [1000.0; 2]);
-    assert!(board.configure_switch(3, VirtualSwitch {
-        actuator: 1, threshold_steps: 2, active_above: true, active_high: false,
-    }));
+    assert!(board.configure_switch(
+        3,
+        VirtualSwitch { actuator: 1, threshold_steps: 2, active_above: true, active_high: false }
+    ));
     let mut steps = StepGenerator::new([1000.0; 2], [0; 2], [1; 2]).unwrap();
     assert!(steps.bind_input(&board, 3, InputBinding { actuator: 1, active_high: false }, 2));
     assert!(!steps.bind_input(&board, 64, InputBinding { actuator: 0, active_high: true }, 2));

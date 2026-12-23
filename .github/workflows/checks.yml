@@ -55,6 +55,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check Rust formatting
+        run: |
+          set -euo pipefail
+          cargo fmt --version >/dev/null 2>&1 || rustup component add rustfmt
+          cargo fmt --check --manifest-path robotics/robotkit/device_protocol/Cargo.toml
+          cargo fmt --check --manifest-path robotics/robotkit/device_virtual/Cargo.toml
+          cargo fmt --check --manifest-path manufacturing/machinekit/operator_link/Cargo.toml
+          cargo fmt --check --manifest-path manufacturing/machinekit/pendant_core/Cargo.toml
+          cargo fmt --check --manifest-path manufacturing/machinekit/cabinet_node/Cargo.toml
+          cargo fmt --check --manifest-path manufacturing/machinekit/pendant_virtual/Cargo.toml
       - name: Test host Rust crates
         run: |
           set -euo pipefail
@@ -68,7 +78,6 @@ jobs:
         run: |
           set -euo pipefail
           cargo clippy --version >/dev/null 2>&1 || rustup component add clippy
-          # cargo fmt --check is not gated yet because the crates have no rustfmt.toml and pre-existing style drift.
           cargo clippy --offline --all-targets --manifest-path robotics/robotkit/device_protocol/Cargo.toml --features std -- -D warnings
           cargo clippy --offline --all-targets --manifest-path robotics/robotkit/device_virtual/Cargo.toml -- -D warnings
           cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/operator_link/Cargo.toml -- -D warnings

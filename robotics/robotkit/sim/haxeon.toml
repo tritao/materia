@@ -27,22 +27,22 @@ profile = "portable"
 depends = ["RobotKitRuntime", "NativeKitSim"]
 dependencyHxi = [
   "../runtime/bindings/robotkit-runtime.hxi",
-  "../../../haxeon/packages/platform/bindings/nativekit.hxi",
-  "../../../core/scenekit/scene/bindings/nativekit-scene.hxi",
-  "../../../sim/simkit/sim_core/bindings/nativekit-sim.hxi",
+  "${workspace}/haxeon/packages/platform/bindings/nativekit.hxi",
+  "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
+  "${workspace}/sim/simkit/sim_core/bindings/nativekit-sim.hxi",
 ]
 includes = [
   "../runtime/include",
-  "../../../sim/simkit/sim_core/include",
-  "../../../core/scenekit/scene/include",
-  "../../../haxeon/vendor/nativekit/include",
+  "${workspace}/sim/simkit/sim_core/include",
+  "${workspace}/core/scenekit/scene/include",
+  "${workspace}/haxeon/vendor/nativekit/include",
 ]
 excludeHeaders = [
   "../runtime/include/robotkit_runtime.h",
-  "../../../sim/simkit/sim_core/include/nativekit_sim.h",
-  "../../../sim/simkit/sim_core/include/nativekit_sim_session.h",
-  "../../../core/scenekit/scene/include/nativekit_scene.h",
-  "../../../haxeon/vendor/nativekit/include/nativekit.h",
+  "${workspace}/sim/simkit/sim_core/include/nativekit_sim.h",
+  "${workspace}/sim/simkit/sim_core/include/nativekit_sim_session.h",
+  "${workspace}/core/scenekit/scene/include/nativekit_scene.h",
+  "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
 ]
 sourceLabel = "runtime/bindings/robotkit_simkit_import.h"
 

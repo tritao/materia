@@ -54,15 +54,29 @@ impl View {
     }
 }
 
-impl Default for View { fn default() -> Self { View::new() } }
+impl Default for View {
+    fn default() -> Self {
+        View::new()
+    }
+}
 
 /// A small fixed buffer to build a line of text without an allocator.
-struct Line { bytes: [u8; COLS], len: usize }
+struct Line {
+    bytes: [u8; COLS],
+    len: usize,
+}
 
 impl Line {
-    fn new() -> Self { Line { bytes: [b' '; COLS], len: 0 } }
+    fn new() -> Self {
+        Line { bytes: [b' '; COLS], len: 0 }
+    }
     fn text(&mut self, text: &[u8]) -> &mut Self {
-        for &c in text { if self.len < COLS { self.bytes[self.len] = c; self.len += 1; } }
+        for &c in text {
+            if self.len < COLS {
+                self.bytes[self.len] = c;
+                self.len += 1;
+            }
+        }
         self
     }
     fn number(&mut self, mut n: u32) -> &mut Self {
@@ -72,16 +86,28 @@ impl Line {
             digits[count] = b'0' + (n % 10) as u8;
             count += 1;
             n /= 10;
-            if n == 0 { break; }
+            if n == 0 {
+                break;
+            }
         }
-        while count > 0 { count -= 1; self.text(&digits[count..count + 1]); }
+        while count > 0 {
+            count -= 1;
+            self.text(&digits[count..count + 1]);
+        }
         self
     }
-    fn at(&mut self, column: usize) -> &mut Self { self.len = column.min(COLS); self }
+    fn at(&mut self, column: usize) -> &mut Self {
+        self.len = column.min(COLS);
+        self
+    }
 }
 
 pub fn step_text(step: u8) -> &'static [u8] {
-    match step { 0 => b"X1", 1 => b"X10", _ => b"X100" }
+    match step {
+        0 => b"X1",
+        1 => b"X10",
+        _ => b"X100",
+    }
 }
 
 pub fn layout(view: &View) -> Screen {
@@ -100,7 +126,11 @@ pub fn layout(view: &View) -> Screen {
         &b"OFF"[..]
     } else {
         let name = label(&view.axis_names[view.position as usize - 1]);
-        if name.is_empty() { &b"AXIS"[..] } else { name }
+        if name.is_empty() {
+            &b"AXIS"[..]
+        } else {
+            name
+        }
     };
     let shown = &axis[..axis.len().min(crate::screen::DOUBLE_COLS)];
     screen.centre(0, shown);

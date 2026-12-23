@@ -1,6 +1,6 @@
 version = 1
 entry = "MachineTendingChecksRunner"
-sourceRoots = [".", "../bench-mill", "../cnc-router", "../../../../machines/casting-shop", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies"]
+sourceRoots = [".", "../bench-mill", "../cnc-router", "${workspace}/machines/casting-shop", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build/checks"

@@ -1,4 +1,6 @@
-use robotkit_device_protocol::{ActuatorLimits, Board, ProcessLinkLease, ScheduledCore, ScheduledSegment, QueueError, StopReason};
+use robotkit_device_protocol::{
+    ActuatorLimits, Board, ProcessLinkLease, QueueError, ScheduledCore, ScheduledSegment, StopReason,
+};
 
 fn core_limits(max_acceleration: f32, lower: f64, upper: f64) -> ActuatorLimits<1> {
     ActuatorLimits {
@@ -12,18 +14,37 @@ fn core_limits(max_acceleration: f32, lower: f64, upper: f64) -> ActuatorLimits<
 }
 
 #[derive(Default)]
-struct TestBoard { tick: u64, position: f64, velocity: f32, stopped: bool }
+struct TestBoard {
+    tick: u64,
+    position: f64,
+    velocity: f32,
+    stopped: bool,
+}
 impl Board for TestBoard {
-    fn read_input(&self, _channel: usize) -> bool { false }
-    fn now_ticks(&self) -> u64 { self.tick }
-    fn tick_hz(&self) -> u64 { 1_000 }
-    fn position_target(&mut self, _: usize, value: f64) { self.position = value; }
-    fn velocity_target(&mut self, _: usize, value: f32) { self.velocity = value; }
+    fn read_input(&self, _channel: usize) -> bool {
+        false
+    }
+    fn now_ticks(&self) -> u64 {
+        self.tick
+    }
+    fn tick_hz(&self) -> u64 {
+        1_000
+    }
+    fn position_target(&mut self, _: usize, value: f64) {
+        self.position = value;
+    }
+    fn velocity_target(&mut self, _: usize, value: f32) {
+        self.velocity = value;
+    }
     fn step_pulse(&mut self, _: usize, _: bool) {}
-    fn step_count(&self, _: usize) -> i64 { 0 }
+    fn step_count(&self, _: usize) -> i64 {
+        0
+    }
     fn set_digital(&mut self, _: usize, _: bool) {}
     fn set_analog(&mut self, _: usize, _: f32) {}
-    fn stop_all(&mut self) { self.stopped = true; }
+    fn stop_all(&mut self) {
+        self.stopped = true;
+    }
 }
 fn line(t0: u64, duration: u64, at_rest: bool) -> ScheduledSegment<1> {
     ScheduledSegment::new(1, t0, duration, 1, [[t0 as f32 / 1_000.0, 1.0, 0.0, 0.0, 0.0, 0.0]], at_rest).unwrap()
@@ -54,7 +75,10 @@ fn normal_stop_restarts_from_counter_anchor_and_current_clock() {
     core.tick(&mut board);
     core.stop(StopReason::Stop);
     assert_eq!(core.prepare_stopped_queue(250, [0.3]), Err(QueueError::Stopped));
-    for tick in 251..=400 { board.tick = tick; core.tick(&mut board); }
+    for tick in 251..=400 {
+        board.tick = tick;
+        core.tick(&mut board);
+    }
     assert!(core.is_stopped());
     assert_eq!(core.committed_until(), 0);
     // A long stopped interval and a quantized held counter must not carry
@@ -62,12 +86,13 @@ fn normal_stop_restarts_from_counter_anchor_and_current_clock() {
     board.tick = 2_000;
     core.prepare_stopped_queue(board.tick, [0.3]).unwrap();
     core.queue_begin_with_state(2, 2_100, [0.3], [0.0]).unwrap();
-    let next = ScheduledSegment::new(2, 2_100, 1_000, 1,
-        [[0.3, 0.1, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
+    let next = ScheduledSegment::new(2, 2_100, 1_000, 1, [[0.3, 0.1, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
     core.push_segment(next).unwrap();
     core.commit(3_100).unwrap();
-    board.tick = 2_100; core.tick(&mut board);
-    board.tick = 2_200; core.tick(&mut board);
+    board.tick = 2_100;
+    core.tick(&mut board);
+    board.tick = 2_200;
+    core.tick(&mut board);
     assert!((core.positions()[0] - 0.31).abs() < 1e-6);
     assert_eq!(core.stop_reason(), None);
     core.emergency_stop(&mut board);
@@ -83,8 +108,7 @@ fn replace_respects_committed_horizon() {
     assert_eq!(core.queue_begin(2, 999), Err(QueueError::Committed));
     core.queue_begin(2, 1_000).unwrap();
     core.push_segment(line(1_000, 1_000, true)).unwrap();
-    let jump = ScheduledSegment::new(1, 2_000, 1_000, 1,
-        [[0.0, 1.0, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
+    let jump = ScheduledSegment::new(1, 2_000, 1_000, 1, [[0.0, 1.0, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
     assert_eq!(core.push_segment(jump), Err(QueueError::BadBoundary));
 }
 
@@ -92,8 +116,7 @@ fn replace_respects_committed_horizon() {
 fn segment_revision_is_checked_by_the_shared_core() {
     let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(10.0, -10.0, 10.0), 500);
     core.queue_begin(2, 0).unwrap();
-    assert_eq!(core.push_segment_for_revision(1, line(0, 1_000, true)),
-        Err(QueueError::StaleRevision));
+    assert_eq!(core.push_segment_for_revision(1, line(0, 1_000, true)), Err(QueueError::StaleRevision));
     assert_eq!(core.push_segment_for_revision(2, line(0, 1_000, true)), Ok(()));
 }
 #[test]
@@ -110,7 +133,10 @@ fn evaluates_and_stops_on_link_loss() {
     core.tick(&mut board);
     assert_eq!(core.stop_reason(), Some(StopReason::LinkLost));
     assert!(board.velocity >= 0.0 && board.velocity < 1.0);
-    for tick in 1_101..2_000 { board.tick = tick; core.tick(&mut board); }
+    for tick in 1_101..2_000 {
+        board.tick = tick;
+        core.tick(&mut board);
+    }
     assert_eq!(board.velocity, 0.0);
     assert!(board.stopped);
 }
@@ -120,29 +146,35 @@ fn hold_after_rest_queue_drains_reports_held_and_resumes_next_path() {
     let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(2.0, -10.0, 10.0), 5_000);
     let mut board = TestBoard::default();
     core.queue_begin(1, 0).unwrap();
-    core.push_segment(ScheduledSegment::new(1, 0, 100, 3,
-        [[0.0; 6]], true).unwrap()).unwrap();
+    core.push_segment(ScheduledSegment::new(1, 0, 100, 3, [[0.0; 6]], true).unwrap()).unwrap();
     core.commit(100).unwrap();
-    board.tick = 101; core.tick(&mut board);
+    board.tick = 101;
+    core.tick(&mut board);
     assert_eq!(core.remaining_capacity(), 4);
     let rest_clock = core.path_clock();
     core.hold();
-    board.tick = 102; core.tick(&mut board);
+    board.tick = 102;
+    core.tick(&mut board);
     assert_eq!(core.rate(), 0.0);
     assert_eq!(core.path_clock(), rest_clock);
-    board.tick = 200; core.tick(&mut board);
+    board.tick = 200;
+    core.tick(&mut board);
     assert_eq!(core.path_clock(), rest_clock);
     assert_eq!(board.velocity, 0.0);
     core.resume();
-    board.tick = 201; core.tick(&mut board);
+    board.tick = 201;
+    core.tick(&mut board);
     assert_eq!(core.rate(), 1.0);
     let start = core.path_clock();
     assert_eq!(start, rest_clock + 1);
     core.queue_begin(2, start).unwrap();
-    core.push_segment(ScheduledSegment::new(2, start, 1_000, 5,
-        [[0.0, 0.0, 0.0, 0.1, -0.15, 0.06]], true).unwrap()).unwrap();
+    core.push_segment(ScheduledSegment::new(2, start, 1_000, 5, [[0.0, 0.0, 0.0, 0.1, -0.15, 0.06]], true).unwrap())
+        .unwrap();
     core.commit(start + 1_000).unwrap();
-    for tick in 202..=1_202 { board.tick = tick; core.tick(&mut board); }
+    for tick in 202..=1_202 {
+        board.tick = tick;
+        core.tick(&mut board);
+    }
     assert_eq!(core.stop_reason(), None);
     assert_eq!(core.remaining_capacity(), 4);
     assert!((board.position - 0.01).abs() < 1e-6);
@@ -162,12 +194,14 @@ fn hold_resume_respects_acceleration() {
         board.tick = t;
         let previous = board.velocity;
         core.tick(&mut board);
-        assert!((board.velocity - previous).abs() <= 0.00201,
-                "t={t} previous={previous} current={}", board.velocity);
+        assert!((board.velocity - previous).abs() <= 0.00201, "t={t} previous={previous} current={}", board.velocity);
     }
     assert_eq!(core.rate(), 0.0);
     let held_at = core.path_clock();
-    for t in 601..=650 { board.tick = t; core.tick(&mut board); }
+    for t in 601..=650 {
+        board.tick = t;
+        core.tick(&mut board);
+    }
     assert_eq!(core.path_clock(), held_at);
     core.resume();
     board.tick = 651;
@@ -180,9 +214,11 @@ fn active_process_link_lease_expires_without_motion() {
     let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(2.0, -10.0, 10.0), 500);
     let mut board = TestBoard::default();
     core.note_host_frame(0);
-    board.tick = 500; core.tick_with_process(&mut board, ProcessLinkLease::Standard);
+    board.tick = 500;
+    core.tick_with_process(&mut board, ProcessLinkLease::Standard);
     assert_eq!(core.stop_reason(), None);
-    board.tick = 501; core.tick_with_process(&mut board, ProcessLinkLease::Standard);
+    board.tick = 501;
+    core.tick_with_process(&mut board, ProcessLinkLease::Standard);
     assert_eq!(core.stop_reason(), Some(StopReason::LinkLost));
     assert!(board.stopped);
 }
@@ -193,7 +229,8 @@ fn keep_on_stop_extended_lease_expires_after_bounded_silence() {
     let mut board = TestBoard::default();
     core.note_host_frame(0);
     core.stop(StopReason::Stop);
-    board.tick = 1; core.tick_with_process(&mut board, ProcessLinkLease::Extended);
+    board.tick = 1;
+    core.tick_with_process(&mut board, ProcessLinkLease::Extended);
     assert!(core.is_stopped());
     assert_eq!(core.stop_reason(), Some(StopReason::Stop));
     // Survives past the standard 500-tick timeout up to the bounded extended lease (5,000 ticks).
@@ -211,10 +248,13 @@ fn completed_rest_segment_does_not_disable_link_lease() {
     let mut board = TestBoard::default();
     core.queue_begin(1, 0).unwrap();
     let dwell = ScheduledSegment::new(1, 0, 100, 0, [[0.0; 6]], true).unwrap();
-    core.push_segment(dwell).unwrap(); core.commit(100).unwrap();
-    board.tick = 100; core.tick_with_process(&mut board, ProcessLinkLease::Standard);
+    core.push_segment(dwell).unwrap();
+    core.commit(100).unwrap();
+    board.tick = 100;
+    core.tick_with_process(&mut board, ProcessLinkLease::Standard);
     assert_eq!(core.stop_reason(), None);
-    board.tick = 501; core.tick_with_process(&mut board, ProcessLinkLease::Standard);
+    board.tick = 501;
+    core.tick_with_process(&mut board, ProcessLinkLease::Standard);
     assert_eq!(core.stop_reason(), Some(StopReason::LinkLost));
 }
 
@@ -248,7 +288,10 @@ fn controlled_stop_clamps_at_travel_limit() {
     board.tick = 400;
     core.tick(&mut board);
     core.stop(StopReason::Stop);
-    for t in 401..=1_000 { board.tick = t; core.tick(&mut board); }
+    for t in 401..=1_000 {
+        board.tick = t;
+        core.tick(&mut board);
+    }
     assert!(board.position <= 0.6);
     assert_eq!(board.velocity, 0.0);
 }
@@ -290,8 +333,7 @@ fn future_device_tick_start_waits_for_its_boundary() {
     let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(2.0, -10.0, 10.0), 5_000);
     let mut board = TestBoard::default();
     core.queue_begin(1, 1_000).unwrap();
-    let segment = ScheduledSegment::new(1, 1_000, 1_000, 1,
-        [[0.0, 1.0, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
+    let segment = ScheduledSegment::new(1, 1_000, 1_000, 1, [[0.0, 1.0, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
     core.push_segment(segment).unwrap();
     core.commit(2_000).unwrap();
     board.tick = 500;
@@ -305,8 +347,7 @@ fn future_device_tick_start_waits_for_its_boundary() {
 #[test]
 fn queue_begin_checks_expected_start_state() {
     let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(2.0, -10.0, 10.0), 5_000);
-    assert_eq!(core.queue_begin_with_state(1, 0, [1.0], [0.0]),
-               Err(QueueError::BadExpectedState));
+    assert_eq!(core.queue_begin_with_state(1, 0, [1.0], [0.0]), Err(QueueError::BadExpectedState));
     core.queue_begin_with_state(1, 0, [0.0], [0.0]).unwrap();
 }
 
@@ -332,8 +373,7 @@ fn hold_accounts_for_path_acceleration() {
     let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(2.0, -10.0, 10.0), 5_000);
     let mut board = TestBoard::default();
     core.queue_begin(1, 0).unwrap();
-    let curve = ScheduledSegment::new(1, 0, 1_000, 2,
-        [[0.0, 1.0, -0.5, 0.0, 0.0, 0.0]], true).unwrap();
+    let curve = ScheduledSegment::new(1, 0, 1_000, 2, [[0.0, 1.0, -0.5, 0.0, 0.0, 0.0]], true).unwrap();
     core.push_segment(curve).unwrap();
     core.commit(1_000).unwrap();
     core.tick(&mut board);
@@ -342,8 +382,7 @@ fn hold_accounts_for_path_acceleration() {
         board.tick = t;
         let previous = board.velocity;
         core.tick(&mut board);
-        assert!((board.velocity - previous).abs() <= 0.00201,
-                "t={t} previous={previous} current={}", board.velocity);
+        assert!((board.velocity - previous).abs() <= 0.00201, "t={t} previous={previous} current={}", board.velocity);
     }
 }
 
@@ -353,8 +392,7 @@ fn hold_brakes_when_toppra_path_uses_full_acceleration() {
     let mut board = TestBoard::default();
     core.queue_begin(1, 0).unwrap();
     // q=t² is at the full 2 units/s² acceleration limit.
-    core.push_segment(ScheduledSegment::new(1, 0, 1_000, 2,
-        [[0.0, 0.0, 1.0, 0.0, 0.0, 0.0]], true).unwrap()).unwrap();
+    core.push_segment(ScheduledSegment::new(1, 0, 1_000, 2, [[0.0, 0.0, 1.0, 0.0, 0.0, 0.0]], true).unwrap()).unwrap();
     core.commit(1_000).unwrap();
     board.tick = 250;
     core.tick(&mut board);
@@ -384,16 +422,14 @@ fn completed_rest_plan_does_not_fault_when_link_goes_idle() {
 fn segment_purpose_is_retained_and_invalid_purpose_is_rejected() {
     let mut core = ScheduledCore::<1, 4>::new(1000, core_limits(10.0, -10.0, 10.0), 500);
     core.queue_begin(1, 0).unwrap();
-    let home = ScheduledSegment::new_with_purpose(9, 0, 100, 1,
-        [[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]], true, 2).unwrap();
+    let home = ScheduledSegment::new_with_purpose(9, 0, 100, 1, [[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]], true, 2).unwrap();
     core.push_segment(home).unwrap();
     core.commit(100).unwrap();
     assert_eq!(core.executing_purpose(), Some(2));
     let mut invalid = home;
     invalid.purpose = 3;
     assert_eq!(core.push_segment(invalid), Err(QueueError::InvalidSegment));
-    assert!(ScheduledSegment::<1>::new_with_purpose(9, 0, 100, 1,
-        [[0.0; 6]], true, 3).is_err());
+    assert!(ScheduledSegment::<1>::new_with_purpose(9, 0, 100, 1, [[0.0; 6]], true, 3).is_err());
     let program = ScheduledSegment::<1>::new(10, 100, 100, 1, [[0.0; 6]], true).unwrap();
     assert_eq!(program.purpose, 0);
 }
@@ -405,10 +441,18 @@ fn segment_purpose_is_retained_and_invalid_purpose_is_rejected() {
 fn a_position_millions_of_steps_from_zero_keeps_every_step() {
     let steps_per_unit = [1_000.0];
     let base: i64 = 60_000_000_007;
-    let mut core = ScheduledCore::<1, 4>::new(1_000, ActuatorLimits {
-        max_velocity: [10.0], max_acceleration: [10.0], lower: [-1.0e12], upper: [1.0e12],
-        overtravel: [0.0], steps_per_unit,
-    }, 5_000);
+    let mut core = ScheduledCore::<1, 4>::new(
+        1_000,
+        ActuatorLimits {
+            max_velocity: [10.0],
+            max_acceleration: [10.0],
+            lower: [-1.0e12],
+            upper: [1.0e12],
+            overtravel: [0.0],
+            steps_per_unit,
+        },
+        5_000,
+    );
     let mut board = TestBoard::default();
     let start = base as f64 / 1_000.0;
     core.stop(StopReason::Stop);
@@ -418,8 +462,8 @@ fn a_position_millions_of_steps_from_zero_keeps_every_step() {
     core.prepare_stopped_queue(0, [start]).unwrap();
     core.queue_begin_with_state(1, 0, [start], [0.0]).unwrap();
     // 0.001 units a tick: one step a tick, from the base.
-    let segment = ScheduledSegment::new(1, 0, 1_000, 1, [[0.0, 1.0, 0.0, 0.0, 0.0, 0.0]], true).unwrap()
-        .with_base_steps([base]);
+    let segment =
+        ScheduledSegment::new(1, 0, 1_000, 1, [[0.0, 1.0, 0.0, 0.0, 0.0, 0.0]], true).unwrap().with_base_steps([base]);
     core.push_segment(segment).unwrap();
     core.commit(1_000).unwrap();
     let mut last = start;
@@ -439,64 +483,69 @@ fn a_position_millions_of_steps_from_zero_keeps_every_step() {
 
 #[test]
 fn rejects_segments_violating_position_or_velocity_limits() {
-    let mut core = ScheduledCore::<1, 4>::new(1_000, ActuatorLimits {
-        max_velocity: [2.0],
-        max_acceleration: [10.0],
-        lower: [-1.0],
-        upper: [1.0],
-        overtravel: [0.2],
-        steps_per_unit: [1_000.0],
-    }, 5_000);
+    let mut core = ScheduledCore::<1, 4>::new(
+        1_000,
+        ActuatorLimits {
+            max_velocity: [2.0],
+            max_acceleration: [10.0],
+            lower: [-1.0],
+            upper: [1.0],
+            overtravel: [0.2],
+            steps_per_unit: [1_000.0],
+        },
+        5_000,
+    );
     core.queue_begin(1, 0).unwrap();
 
     // Linear segment leaving upper position limit is rejected.
-    let over_pos = ScheduledSegment::new(1, 0, 1_000, 1,
-        [[0.0, 1.5, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
+    let over_pos = ScheduledSegment::new(1, 0, 1_000, 1, [[0.0, 1.5, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
     assert_eq!(core.push_segment(over_pos), Err(QueueError::LimitViolation));
 
     // Quadratic segment whose endpoints are both 0.0 but whose interior peak reaches 1.25 is rejected.
     // q(t) = 5*t - 5*t^2 on [0, 1]: q(0)=0, q(1)=0, q(0.5)=1.25 > 1.0.
     // Use v_max = 10 to isolate position check.
-    let mut pos_core = ScheduledCore::<1, 4>::new(1_000, ActuatorLimits {
-        max_velocity: [10.0],
-        max_acceleration: [20.0],
-        lower: [-1.0],
-        upper: [1.0],
-        overtravel: [0.0],
-        steps_per_unit: [1_000.0],
-    }, 5_000);
+    let mut pos_core = ScheduledCore::<1, 4>::new(
+        1_000,
+        ActuatorLimits {
+            max_velocity: [10.0],
+            max_acceleration: [20.0],
+            lower: [-1.0],
+            upper: [1.0],
+            overtravel: [0.0],
+            steps_per_unit: [1_000.0],
+        },
+        5_000,
+    );
     pos_core.queue_begin(1, 0).unwrap();
-    let interior_overshoot = ScheduledSegment::new(1, 0, 1_000, 2,
-        [[0.0, 5.0, -5.0, 0.0, 0.0, 0.0]], true).unwrap();
+    let interior_overshoot = ScheduledSegment::new(1, 0, 1_000, 2, [[0.0, 5.0, -5.0, 0.0, 0.0, 0.0]], true).unwrap();
     assert_eq!(pos_core.push_segment(interior_overshoot), Err(QueueError::LimitViolation));
 
     // Segment within position limits [-1, 1] but exceeding max_velocity = 2.0 is rejected.
     // q(t) = 2.5*t over 0.2 s reaches 0.5 <= 1.0, but velocity is 2.5 > 2.0.
-    let over_vel = ScheduledSegment::new(1, 0, 200, 1,
-        [[0.0, 2.5, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
+    let over_vel = ScheduledSegment::new(1, 0, 200, 1, [[0.0, 2.5, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
     assert_eq!(core.push_segment(over_vel), Err(QueueError::LimitViolation));
 
     // Cubic segment with v(0)=0, v(1)=0, q(0)=0, q(1)=1.5? Wait: q(t) = 3*t^2 - 2*t^3 on [0, 0.5]:
     // q(t) = 1.0 * (3*(2t)^2 - 2*(2t)^3) = 12*t^2 - 16*t^3, q(0)=0, q(0.5)=1.0, v(0)=0, v(0.5)=0,
     // peak velocity v(0.25) = 24*0.25 - 48*0.0625 = 6 - 3 = 3.0 > 2.0!
-    let interior_vel = ScheduledSegment::new(1, 0, 500, 3,
-        [[0.0, 0.0, 12.0, -16.0, 0.0, 0.0]], true).unwrap();
+    let interior_vel = ScheduledSegment::new(1, 0, 500, 3, [[0.0, 0.0, 12.0, -16.0, 0.0, 0.0]], true).unwrap();
     assert_eq!(core.push_segment(interior_vel), Err(QueueError::LimitViolation));
 
     // Overtravel is rejected for program (purpose=0) and jog (purpose=1) segments.
     for purpose in [0u8, 1] {
-        let into_overtravel = ScheduledSegment::new_with_purpose(1, 0, 1_000, 1,
-            [[0.0, 1.1, 0.0, 0.0, 0.0, 0.0]], true, purpose).unwrap();
+        let into_overtravel =
+            ScheduledSegment::new_with_purpose(1, 0, 1_000, 1, [[0.0, 1.1, 0.0, 0.0, 0.0, 0.0]], true, purpose)
+                .unwrap();
         assert_eq!(core.push_segment(into_overtravel), Err(QueueError::LimitViolation));
     }
 
     // Homing (purpose=2) may enter declared overtravel up to upper + overtravel = 1.2,
     // but not beyond it.
-    let beyond_overtravel = ScheduledSegment::new_with_purpose(1, 0, 1_000, 1,
-        [[0.0, 1.25, 0.0, 0.0, 0.0, 0.0]], true, 2).unwrap();
+    let beyond_overtravel =
+        ScheduledSegment::new_with_purpose(1, 0, 1_000, 1, [[0.0, 1.25, 0.0, 0.0, 0.0, 0.0]], true, 2).unwrap();
     assert_eq!(core.push_segment(beyond_overtravel), Err(QueueError::LimitViolation));
-    let within_overtravel = ScheduledSegment::new_with_purpose(1, 0, 1_000, 1,
-        [[0.0, 1.15, 0.0, 0.0, 0.0, 0.0]], true, 2).unwrap();
+    let within_overtravel =
+        ScheduledSegment::new_with_purpose(1, 0, 1_000, 1, [[0.0, 1.15, 0.0, 0.0, 0.0, 0.0]], true, 2).unwrap();
     assert_eq!(core.push_segment(within_overtravel), Ok(()));
 }
 
@@ -504,22 +553,25 @@ fn rejects_segments_violating_position_or_velocity_limits() {
 fn pre_start_hold_and_final_rest_snap_clamp_to_position_limits() {
     // A stepper sitting half a step past its upper limit is admitted by the 1-step start tolerance
     // when moving inward, and both the pre-start hold and final at-rest snap clamp to [lower, upper].
-    let mut core = ScheduledCore::<1, 4>::new(1_000, ActuatorLimits {
-        max_velocity: [5.0],
-        max_acceleration: [10.0],
-        lower: [0.0],
-        upper: [1.0],
-        overtravel: [0.0],
-        steps_per_unit: [1_000.0],
-    }, 5_000);
+    let mut core = ScheduledCore::<1, 4>::new(
+        1_000,
+        ActuatorLimits {
+            max_velocity: [5.0],
+            max_acceleration: [10.0],
+            lower: [0.0],
+            upper: [1.0],
+            overtravel: [0.0],
+            steps_per_unit: [1_000.0],
+        },
+        5_000,
+    );
     let mut board = TestBoard::default();
     core.stop(StopReason::Stop);
     core.tick(&mut board);
     core.prepare_stopped_queue(0, [1.0005]).unwrap();
     core.queue_begin_with_state(1, 100, [1.0005], [0.0]).unwrap();
     // Stationary segment at 1.0005 starting in the future (t0 = 100, duration = 100).
-    let seg = ScheduledSegment::new(1, 100, 100, 0,
-        [[1.0005, 0.0, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
+    let seg = ScheduledSegment::new(1, 100, 100, 0, [[1.0005, 0.0, 0.0, 0.0, 0.0, 0.0]], true).unwrap();
     core.push_segment(seg).unwrap();
     core.commit(200).unwrap();
     // Pre-start hold (tick 50 < t0 = 100) must clamp to 1.0.
