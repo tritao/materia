@@ -11,6 +11,8 @@ interface PartFeatureInput {
 /** One unpublished operation. Only a successfully regenerated snapshot can be committed. */
 class PartFeatureDraft implements std.Observable {
   public final input:PartFeatureInput;
+  public var solid(get, never):Null<PartSolidDraft>;
+  function get_solid():Null<PartSolidDraft> return input is PartSolidDraft ? cast input : null;
   public var length(get, never):Null<PartLengthDraft>;
   function get_length():Null<PartLengthDraft> return input is PartLengthDraft ? cast input : null;
   public var hole(get, never):Null<PartHoleDraft>;

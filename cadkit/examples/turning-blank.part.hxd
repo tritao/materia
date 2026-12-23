@@ -1,0 +1,14 @@
+part "Turning blank" #aa08 {
+  output = "b1"
+
+  profile "Sleeve section" #a1 {
+    plane = "XZ"
+    vertex "Inner bottom" #a2 { u = 10mm v = 0mm }
+    vertex "Outer bottom" #a3 { u = 20mm v = 0mm }
+    vertex "Outer top" #a4 { u = 20mm v = 15mm }
+    vertex "Inner top" #a5 { u = 10mm v = 15mm }
+  }
+
+  block "Blank" #b1 { x = 50mm y = 50mm z = 15mm }
+  cylinder "Bore" #b2 { radius = 12mm from = -1mm to = 16mm }
+}

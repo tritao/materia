@@ -191,7 +191,7 @@ hierarchy to highlight the whole object.
 ### Editing a feature in context
 
 At **End**, double-click a face to edit its extrusion, pad, pocket, hole,
-fillet or chamfer. You can also double-click these operations or a constrained sketch
+fillet, chamfer, revolve or boolean. You can also double-click these operations or a constrained sketch
 in the strip, or select a step and choose **Edit feature**. The viewport shows the
 operation at that point in the model. A face sketch shows its supporting
 solid. Edit sketches with the usual sketch tools.
@@ -227,6 +227,33 @@ unit. You can also type units such as `0.25 in`.
 **Apply** adds one HXD hole step. **Cancel** discards the preview. Double-click
 a drilled wall or its timeline step to edit it again. Formula-driven values
 are read-only here. Invalid cuts keep the last valid preview visible.
+
+### Revolving a profile and combining solids
+
+Open the [turning blank](../cadkit/examples/turning-blank.part.hxd) and
+choose **End**. The square blank is the current output. The file also has a
+sleeve section in the XZ plane and a cylindrical tool.
+
+1. Choose **Revolve**. Select **Sleeve section** and the **Z** axis. Leave
+   the origin at zero. Type `270` for a three-quarter sleeve. **Apply** makes
+   that sleeve the new part output.
+2. Choose **Boolean**. Pick the revolve as **Target** and **Bore** as **Tool**.
+   **Cut** enlarges the bore. **Fuse** joins the tool to the sleeve.
+   **Intersect** keeps their shared volume. The preview updates as you switch.
+3. Choose **Apply** to commit one feature or **Cancel** to return to the
+   sleeve. Select either feature in the timeline and choose **Edit feature**
+   to change the inputs and rebuild its dependents.
+
+Revolve accepts sketches and closed profiles. Check the suggested axis and
+origin before applying. Choose X, Y or Z and position the axis with the three
+origin coordinates. Bare lengths use the part unit. A signed angle controls
+the direction, up to one full turn. Existing custom vectors survive unrelated
+edits. Author arbitrary axis directions and formulas in HXD.
+
+Boolean inputs must be distinct solids. The editor lists earlier active
+features with persistent IDs and names the selected inputs in the hierarchy.
+Only a valid solid preview can be applied. **Cut** also requires material
+removal. HXD stores the three operations as `cut`, `fuse` and `common`.
 
 ### Finishing an edge
 

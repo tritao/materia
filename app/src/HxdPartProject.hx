@@ -312,7 +312,7 @@ class HxdPartProject implements std.Observable {
 
   public function canEditFeature(step:HxdTimelineStep):Bool {
     return !editingFeature && !rolledBack && step.active && switch step.kind {
-      case "constrained", "extrude", "pad", "pocket", "fillet", "chamfer", "hole": true;
+      case "boolean", "revolve", "constrained", "extrude", "pad", "pocket", "fillet", "chamfer", "hole": true;
       default: false;
     };
   }
@@ -332,6 +332,7 @@ class HxdPartProject implements std.Observable {
         }
       } else {
         final draft = step.kind == "hole" ? new PartFeatureDraft(new PartHoleDraft(current, step.id), current.source)
+          : step.kind == "boolean" || step.kind == "revolve" ? new PartFeatureDraft(new PartSolidDraft(current, timeline, step.id, step.kind), current.source)
           : new PartFeatureDraft(new PartLengthDraft(current, step.id, step.kind), current.source);
         showFeature(current, step.id);
         historyStep = step;
@@ -364,6 +365,8 @@ class HxdPartProject implements std.Observable {
     try {
       final trial = loadPart(source, markFailure);
       defer trial.dispose();
+      final solid = draft.solid;
+      if (solid != null) solid.validate(trial.partDocument ?? throw new Exception("Missing preview"));
       final replacement = draft.replacement;
       if (replacement == null) showFeature(trial, draft.input.id);
       else {
@@ -505,6 +508,10 @@ class HxdPartProject implements std.Observable {
     if (row == null || !row.isEditableLiteral) return Err("Edit the driving expression instead");
     final part = current.partDocument;
     if (part == null) return Err("Missing part");
+    if (field == "angle" && part.blockById(id)?.kind == "revolve") switch value {
+      case Number(amount, _) if (!PartSolidDraft.validAngle(amount)): return Err("Choose a nonzero angle up to 360°");
+      default:
+    }
     final after = (try part.hxd.editField(id, field, value)).source;
     return publish("Edit part " + field, after);
   }
@@ -583,6 +590,33 @@ class HxdPartProject implements std.Observable {
       }, Math.round(local.x * mm * 1000) / 1000, Math.round(local.y * mm * 1000) / 1000);
       focusStep(-1);
       featureDraft = new PartFeatureDraft(hole);
+      previewFeature();
+      return true;
+    } catch (problem:Exception) {
+      report(problem.message);
+      return false;
+    }
+  }
+
+  public function canAddSolid(kind:String):Bool {
+    final doc = current.partDocument;
+    if (doc == null || editingFeature || rolledBack || (kind != "boolean" && kind != "revolve")) return false;
+    return PartSolidDraft.inputs(doc, timeline, kind).length >= (kind == "boolean" ? 2 : 1);
+  }
+
+  public function beginSolid(kind:String):Bool {
+    if (!canAddSolid(kind)) return false;
+    try {
+      final doc = current.partDocument ?? throw new Exception("Missing part");
+      final label = kind == "boolean" ? "Boolean" : "Revolve";
+      var number = 1;
+      while (doc.blockById("b" + number) != null || timeline.find(step -> step.label == label + " " + number) != null) number++;
+      final id = "b" + number;
+      final preferred = focusedStep?.id ?? (kind == "revolve" ? activeSketch?.id : null);
+      final input = new PartSolidDraft(current, timeline, id, kind, fields ->
+        appendOutput(doc, id, '$kind "$label $number" #$id { $fields }'), preferred);
+      focusStep(-1);
+      featureDraft = new PartFeatureDraft(input);
       previewFeature();
       return true;
     } catch (problem:Exception) {

@@ -916,6 +916,81 @@ part "Mini Block" #c001 {
     }
   }
 
+  static function solidFeatures(root:String):Void {
+    final path = std.process.Environment.temporaryDirectory().join("turn-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = Files.readText(root + "/cadkit/examples/turning-blank.part.hxd").unwrap();
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(path);
+    final part = session.scene.part ?? throw new Exception("Missing blank");
+    function volume(p:HxdPartProject):Float return (p.current.partDocument ?? throw new Exception("Missing solid")).result().volume();
+    function input(p:HxdPartProject):PartSolidDraft return p.featureDraft?.solid ?? throw new Exception("Missing trial");
+    check(part.beginSolid("boolean") && part.current.source == source, "start boolean");
+    final cut = input(part);
+    check(cut.choices[0].value == "b1" && cut.choices[1].value == "b2", "select target and tool");
+    cut.choices[1].value = "b1";
+    check(!part.previewFeature() && part.applyFeature().isErr(), "reject same solid");
+    cut.choices[1].value = "b2";
+    check(part.previewFeature() && part.applyFeature().unwrap(), "cut blank " + part.sketchMessage);
+    near(volume(part), 37500 - 15 * 144 * Math.PI, "cut volume");
+    for (mode in ["common", "fuse"]) {
+      check(part.beginFeature(3), "edit boolean " + part.sketchMessage);
+      final edit = input(part);
+      check(edit.choices[0].options.length == 2, "exclude self and later steps");
+      edit.choices[2].value = mode;
+      check(part.previewFeature() && part.applyFeature().unwrap(), "switch boolean " + part.sketchMessage);
+      near(volume(part), mode == "common" ? 15 * 144 * Math.PI : 37500 + 2 * 144 * Math.PI, "boolean " + mode);
+    }
+    check(session.document.undo() && session.document.undo() && session.document.undo() && part.current.source == source, "undo boolean history");
+    check(part.beginSolid("revolve") && part.featureDraft?.validSource != null, "preview full turn " + part.sketchMessage);
+    final turn = input(part);
+    for (bad in ["0", "361deg", "5mm"]) {
+      turn.dimensions[0].text = bad;
+      check(!part.previewFeature() && part.applyFeature().isErr(), "reject invalid turn " + bad);
+    }
+    turn.dimensions[0].text = "300";
+    check(part.previewFeature() && part.featureDraft?.validSource?.contains("angle = 300deg") == true, "clean angle literal");
+    turn.dimensions[0].text = "180deg";
+    check(part.previewFeature() && part.applyFeature().unwrap(), "half turn " + part.sketchMessage);
+    near(volume(part), 2250 * Math.PI, "half sleeve");
+    final half = part.current.source;
+    check(half.contains('source = "a1"') && half.contains('output = "b3"'), "stable profile and output");
+    session.save();
+    session.open(path);
+    final reopened = session.scene.part ?? throw new Exception("Missing sleeve");
+    check(reopened.beginFeature(3), "edit revolve");
+    input(reopened).dimensions[0].text = "360";
+    check(reopened.previewFeature() && reopened.applyFeature().unwrap(), "full sleeve " + reopened.sketchMessage);
+    near(volume(reopened), 4500 * Math.PI, "full sleeve");
+    check(reopened.beginFeature(3), "edit axis origin");
+    input(reopened).dimensions[1].text = "0.5cm";
+    check(reopened.previewFeature(), "offset axis " + reopened.sketchMessage);
+    reopened.cancelFeature();
+    near(volume(reopened), 4500 * Math.PI, "cancel offset");
+    check(session.document.undo() && reopened.current.source == half, "one undo restores partial turn");
+    final row = app.editor.PartInspector.rows(reopened).find(r -> r.id == "part.b3.angle") ?? throw new Exception("Missing turn angle");
+    final commit = row.commit ?? throw new Exception("Missing angle edit");
+    final context = new haxeon.ui.core.Command.CommandContext(session.document);
+    check(!commit(context, Float(400), null).isApplied() && commit(context, Float(90), null).isApplied(), "inspector angle in degrees");
+    near(volume(reopened), 1125 * Math.PI, "quarter sleeve");
+    check(session.document.undo(), "undo angle");
+    final computed = half.replace("angle = 180deg", "angle = 90deg * 2");
+    check(computed != half, "literal half turn");
+    Files.writeText(path, computed).unwrap();
+    session.open(path);
+    final driven = session.scene.part ?? throw new Exception("Missing driven sleeve");
+    check(driven.beginFeature(3) && !input(driven).dimensions[0].editable, "protect angle formula");
+    input(driven).dimensions[1].text = "2mm";
+    check(driven.previewFeature() && driven.applyFeature().unwrap() && driven.current.source.contains("angle = 90deg * 2"),
+      "retain angle expression when moving the axis");
+    check(driven.beginSolid("boolean") && input(driven).choices[0].value == "b3", "use current output as target");
+    input(driven).choices[1].value = "b1";
+    check(!driven.previewFeature() && driven.applyFeature().isErr(), "reject an empty cut");
+    driven.cancelFeature();
+  }
+
   static function edgeFeatures():Void {
     final path = std.process.Environment.temporaryDirectory().join("edges-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = 'part "Block" #aa { output = "b1"
@@ -2375,6 +2450,7 @@ part "Mini Block" #c001 {
     timelineFaces(root);
     edgeFeatures();
     edgeSets();
+    solidFeatures(root);
     holeFeatures();
     faceExtrusions(root);
     faceSketch(root);

@@ -148,6 +148,26 @@ import haxeon.ui.widgets.text.TextField;
               app.invalidateView();
             }, enabled)));
         }
+        final solid = state.solid;
+        if (solid != null) {
+          final style = new LayoutStyle();
+          style.width = haxeon.ui.LayoutAxis.stretch();
+          for (pick in solid.choices) {
+            rows.push(new Keyed("label-" + pick.key, new Text(pick.label)));
+            final options = [for (item in pick.options) new SelectOption<String>(item.value, item.label, item.value)];
+            rows.push(new Keyed("choice-" + pick.key, new Select<String>(options, pick.value, value -> {
+              pick.value = value;
+              queue();
+            }, style, enabled && pick.editable, pick.label)));
+          }
+          for (field in solid.dimensions) {
+            rows.push(new Keyed("label-" + field.key, new Text(field.label)));
+            rows.push(new Keyed("field-" + field.key, new TextField(field.text, text -> {
+              field.text = text;
+              queue();
+            }, label:field.label, enabled:enabled && field.editable)));
+          }
+        }
         final drilling = state.hole;
         if (drilling != null) {
           final hole:app.PartHoleDraft = drilling;
@@ -253,6 +273,14 @@ import haxeon.ui.widgets.text.TextField;
         ], ReferenceEditorApp.actionRowStyle())));
       }
       if (!part.editingFeature && !part.rolledBack) {
+        final project:app.HxdPartProject = part;
+        final operations:Array<Keyed> = [];
+        for (kind in ["revolve", "boolean"]) if (project.canAddSolid(kind))
+          operations.push(new Keyed(kind, new Button(kind == "revolve" ? "Revolve" : "Boolean", null, () -> {
+            project.beginSolid(kind);
+            app.invalidateView();
+          }, enabled)));
+        if (operations.length > 0) rows.push(new Keyed("solid-actions", new Row(operations, ReferenceEditorApp.actionRowStyle())));
         final ready = app.scene.canCreateFaceSketch();
         rows.push(new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
           app.scene.createFaceSketch();

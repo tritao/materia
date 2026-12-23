@@ -29,7 +29,7 @@ class PartInspector {
       for (row in session.inspectorRows(node.id)) {
         if (!row.isSet) continue;
         switch row.evaluatedValue {
-          case Number(amount, dimension) if (dimension == Units.LENGTH || ((node.kind == "angle" || node.kind == "hole") && dimension == Units.ANGLE)):
+          case Number(amount, dimension) if (dimension == Units.LENGTH || ((node.kind == "angle" || node.kind == "hole" || node.kind == "revolve") && dimension == Units.ANGLE)):
             final angular = dimension == Units.ANGLE;
             final displayed = angular ? amount * 180 / Math.PI : amount;
             final options = new PropertyDescriptorOptions();
@@ -47,6 +47,9 @@ class PartInspector {
               default: Rejected(angular ? "Enter an angle in degrees" : "Enter a length in mm");
             };
             final title = switch field {
+              case "origin_x": "Origin X";
+              case "origin_y": "Origin Y";
+              case "origin_z": "Origin Z";
               case "recess_diameter": "Recess Ø";
               case "recess_depth": "Recess depth";
               case "included_angle": "Angle";
