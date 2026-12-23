@@ -41,8 +41,8 @@ void solves_eye_in_hand() {
         flanges.push_back(pose(flange));
         targets.push_back(pose(inverse(camera)*inverse(flange)*target));
     }
-    vk_pose3 solved{sizeof(vk_pose3)};
-    vk_hand_eye_residual residual{sizeof(vk_hand_eye_residual)};
+    vk_pose3 solved{sizeof(vk_pose3), 0, 0, 0, 0, 0, 0, 0};
+    vk_hand_eye_residual residual{sizeof(vk_hand_eye_residual), 0, 0};
     assert(vk_hand_eye(flanges.data(), targets.data(), uint32_t(flanges.size()), &solved, &residual) == VK_OK);
     const Rigid found = rigid(solved);
     assert(cv::norm(found.t - camera.t) < 1e-6 && angle(found.r, camera.r) < 1e-6);
@@ -63,14 +63,14 @@ void rejects_nonfinite_reprojection_cost() {
         if(i%3==0)p.qx=s;else if(i%3==1)p.qy=s;else p.qz=s;
         targets[i]=p;targets[i].qx=-p.qx;targets[i].qy=-p.qy;targets[i].qz=-p.qz;
     }
-    vk_pose3 found{sizeof(vk_pose3)};vk_hand_eye_residual spread{sizeof(spread)};
+    vk_pose3 found{sizeof(vk_pose3),0,0,0,0,0,0,0};vk_hand_eye_residual spread{sizeof(spread),0,0};
     assert(vk_hand_eye(flanges,targets,6,&found,&spread)==VK_OK);
     vk_point3 objects[12];vk_pixel pixels[12]{};uint32_t views[12];
     for(int i=0;i<12;++i) {
         const double value=std::numeric_limits<double>::max();
         objects[i]={value,value,value};views[i]=i%6;
     }
-    const vk_camera_model model{sizeof(model),640,480,400,400,319.5,239.5,VK_DISTORTION_NONE};
+    const vk_camera_model model{sizeof(model),640,480,400,400,319.5,239.5,VK_DISTORTION_NONE,0,0,0,0,0};
     // Finite inputs can still overflow projection or its squared cost. A failed
     // fit must not report the unchanged seed as a successful calibration.
     found.x=123.0;spread.translation_m=456.0;
@@ -89,14 +89,14 @@ void refines_noisy_image_corners() {
     std::vector<vk_point3> objects(points);std::vector<vk_pixel> pixels(points);std::vector<uint32_t> views(points);
     for(uint32_t i=0;i<points;++i)input>>views[i]>>objects[i].x>>objects[i].y>>objects[i].z>>pixels[i].x>>pixels[i].y;
     assert(input);
-    const vk_camera_model model{sizeof(vk_camera_model),640,480,400,400,319.5,239.5,VK_DISTORTION_NONE};
+    const vk_camera_model model{sizeof(vk_camera_model),640,480,400,400,319.5,239.5,VK_DISTORTION_NONE,0,0,0,0,0};
     for(uint32_t view=0;view<count;++view){
         std::vector<vk_point3> o;std::vector<vk_pixel> p;
         for(uint32_t i=0;i<points;++i)if(views[i]==view){o.push_back(objects[i]);p.push_back(pixels[i]);}
         std::vector<double> errors(o.size());targets[view].struct_size=sizeof(vk_pose3);
         assert(vk_solve_pnp(&model,o.data(),p.data(),o.size(),VK_PNP_ITERATIVE,&targets[view],errors.data())==VK_OK);
     }
-    vk_pose3 found{sizeof(vk_pose3)};vk_hand_eye_residual spread{sizeof(vk_hand_eye_residual)};
+    vk_pose3 found{sizeof(vk_pose3),0,0,0,0,0,0,0};vk_hand_eye_residual spread{sizeof(vk_hand_eye_residual),0,0};
     assert(vk_hand_eye(flanges.data(),targets.data(),count,&found,&spread)==VK_OK);
     assert(cv::norm(rigid(found).t)>0.002); // Per-view pose fitting amplifies corner noise.
     assert(vk_refine_hand_eye(&model,flanges.data(),targets.data(),count,objects.data(),pixels.data(),views.data(),points,&found,&spread)==VK_OK);
@@ -111,7 +111,7 @@ void refines_noisy_image_corners() {
 void calibrates_small_raster_markers() {
     std::ifstream input(std::filesystem::path(__FILE__).parent_path()/"data/tending-calibration-patches.bin", std::ios::binary);
     uint32_t count=0; input>>count; assert(input && count==5);
-    const vk_camera_model model{sizeof(vk_camera_model),640,480,400,400,319.5,239.5,VK_DISTORTION_NONE};
+    const vk_camera_model model{sizeof(vk_camera_model),640,480,400,400,319.5,239.5,VK_DISTORTION_NONE,0,0,0,0,0};
     const vk_marker_detector_params params{sizeof(vk_marker_detector_params),0.03,1};
     vk_marker_detector detector=0; assert(vk_marker_detector_create(VK_ARUCO_4X4_50,&params,&detector)==VK_OK);
     std::vector<vk_pose3> flanges(count),targets(count);
@@ -147,7 +147,7 @@ void calibrates_small_raster_markers() {
         views.insert(views.end(),points.size(),view);
     }
     vk_marker_detector_destroy(detector);
-    vk_pose3 found{sizeof(vk_pose3)}; vk_hand_eye_residual spread{sizeof(vk_hand_eye_residual)};
+    vk_pose3 found{sizeof(vk_pose3),0,0,0,0,0,0,0}; vk_hand_eye_residual spread{sizeof(vk_hand_eye_residual),0,0};
     assert(vk_refine_hand_eye(&model,flanges.data(),targets.data(),count,objects.data(),pixels.data(),views.data(),objects.size(),&found,&spread)==VK_OK);
     assert(cv::norm(rigid(found).t)<0.00025);
     // With relativeCornerRefinmentWinSize=0.8f (for antialiased small corners), this
@@ -167,8 +167,8 @@ void measures_a_generated_board() {
     uint32_t count = 0;
     assert(vk_board_detect(&view, &board, corners.data(), uint32_t(corners.size()), &count) == VK_OK);
     assert(count == 35);
-    const vk_camera_model model{sizeof(vk_camera_model), width, height, 1000, 1000, 0, 0, VK_DISTORTION_NONE};
-    vk_pose3 camera_T_board{sizeof(vk_pose3)};
+    const vk_camera_model model{sizeof(vk_camera_model), width, height, 1000, 1000, 0, 0, VK_DISTORTION_NONE, 0, 0, 0, 0, 0};
+    vk_pose3 camera_T_board{sizeof(vk_pose3), 0, 0, 0, 0, 0, 0, 0};
     double rms = 0;
     assert(vk_board_pose(&model, &board, corners.data(), count, &camera_T_board, &rms) == VK_OK);
     // Pixel (0, 0) is the board's top-left corner, so the board origin lies on the camera's forward axis.
@@ -187,7 +187,7 @@ void writes_a_detectable_marker() {
     vk_marker_detector detector = VK_INVALID_MARKER_DETECTOR;
     assert(vk_marker_detector_create(VK_ARUCO_4X4_50, nullptr, &detector) == VK_OK);
     vk_image_view view{sizeof(vk_image_view), size, size, size, VK_PIXEL_GRAY8, uint32_t(image.size()), image.data()};
-    const vk_camera_model model{sizeof(vk_camera_model), size, size, 500, 500, size/2.0, size/2.0, VK_DISTORTION_NONE};
+    const vk_camera_model model{sizeof(vk_camera_model), size, size, 500, 500, size/2.0, size/2.0, VK_DISTORTION_NONE, 0, 0, 0, 0, 0};
     std::vector<vk_marker_observation> found(4);
     for (auto &item : found) item.struct_size = sizeof(vk_marker_observation);
     uint32_t count = 0;

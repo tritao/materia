@@ -215,7 +215,7 @@ extern "C" VK_API vk_result vk_board_pose(const vk_camera_model *model, const vk
         cv::Mat k=cv::Mat::eye(3,3,CV_64F),d;
         k.at<double>(0,0)=model->fx;k.at<double>(1,1)=model->fy;k.at<double>(0,2)=model->cx;k.at<double>(1,2)=model->cy;
         if(model->distortion_model==VK_DISTORTION_PLUMB_BOB)
-            d=(cv::Mat_<double>(1,5)<<model->k1,model->k2,model->p1,model->p2,model->k3);
+            d=cv::Mat(cv::Matx<double,1,5>(model->k1,model->k2,model->p1,model->p2,model->k3),true);
         cv::Mat rv,tv;
         if(!cv::solvePnP(objects,pixels,k,d,rv,tv,false,cv::SOLVEPNP_ITERATIVE)) return VK_ERROR_BACKEND;
         std::vector<cv::Point2f> projected; cv::projectPoints(objects,rv,tv,k,d,projected);

@@ -1898,23 +1898,30 @@ private:
             }
         }
 
-        if (model && data) {
-            if (mj_recompile(spec, nullptr, model, data) != 0) {
-                model = nullptr;
-                data = nullptr;
-                return NKSIM_ERROR_BACKEND;
-            }
-        } else {
-            model = mj_compile(spec, nullptr);
-            if (!model)
-                return NKSIM_ERROR_BACKEND;
-            data = mj_makeData(model);
-            if (!data) {
-                mj_deleteModel(model);
-                model = nullptr;
-                return NKSIM_ERROR_OUT_OF_MEMORY;
-            }
+        // spec is always freshly built from live records, so mj_recompile must
+        // not be used here: SaveState reads data->ctrl against the new spec's
+        // actuator count and uncompiled element addresses.
+        mjModel *next_model = mj_compile(spec, nullptr);
+        if (!next_model) {
+            if (data) mj_deleteData(data);
+            if (model) mj_deleteModel(model);
+            model = nullptr;
+            data = nullptr;
+            return NKSIM_ERROR_BACKEND;
         }
+        mjData *next_data = mj_makeData(next_model);
+        if (!next_data) {
+            mj_deleteModel(next_model);
+            if (data) mj_deleteData(data);
+            if (model) mj_deleteModel(model);
+            model = nullptr;
+            data = nullptr;
+            return NKSIM_ERROR_OUT_OF_MEMORY;
+        }
+        if (data) mj_deleteData(data);
+        if (model) mj_deleteModel(model);
+        model = next_model;
+        data = next_data;
 
         data->time = clock;
         restore_model_state();

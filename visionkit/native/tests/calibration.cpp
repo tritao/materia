@@ -14,13 +14,13 @@
 #include <fstream>
 #include <vector>
 namespace fs=std::filesystem;
-static vk_board_spec board(uint32_t kind){return {sizeof(vk_board_spec),kind,8,6,0.04,0.025,VK_ARUCO_4X4_50};}
+static vk_board_spec board(uint32_t kind){return {sizeof(vk_board_spec),kind,8,6,0.04,0.025,VK_ARUCO_4X4_50,0};}
 static std::vector<vk_board_corner> projected(const vk_board_spec &b,int view,bool noisy=false){
     std::vector<cv::Point3f> object;
     if(b.kind==VK_BOARD_CHESSBOARD)for(uint32_t y=0;y<b.rows;++y)for(uint32_t x=0;x<b.columns;++x)object.emplace_back(x*b.square_size_m,y*b.square_size_m,0);
     else {cv::aruco::CharucoBoard native(cv::Size(b.columns,b.rows),b.square_size_m,b.marker_size_m,cv::aruco::getPredefinedDictionary(cv::aruco::DICT_4X4_50));for(auto &p:native.getChessboardCorners())object.emplace_back(p.x,p.y,0);}
-    cv::Mat k=(cv::Mat_<double>(3,3)<<750,0,640,0,740,480,0,0,1);
-    cv::Mat d=(cv::Mat_<double>(1,5)<<0.04,-0.015,0.001,-0.002,0.003);
+    cv::Mat k(cv::Matx33d(750,0,640,0,740,480,0,0,1),true);
+    cv::Mat d(cv::Matx<double,1,5>(0.04,-0.015,0.001,-0.002,0.003),true);
     cv::Matx33d basis=cv::Matx33d::eye();
     cv::Mat rvec;cv::Rodrigues(cv::Mat(basis),rvec);
     rvec.at<double>(0)+=0.28*std::sin(view*1.3);rvec.at<double>(1)+=0.32*std::cos(view*0.9);
@@ -30,6 +30,9 @@ static std::vector<vk_board_corner> projected(const vk_board_spec &b,int view,bo
     return out;
 }
 int main(int argc,char **argv){
+#ifndef VK_HAVE_STB
+    (void)argc; (void)argv;
+#endif
     for(auto kind:{VK_BOARD_CHESSBOARD,VK_BOARD_CHARUCO}){
         auto b=board(kind);std::vector<std::vector<vk_board_corner>> points;
         for(int i=0;i<15;++i)points.push_back(projected(b,i));
@@ -39,7 +42,8 @@ int main(int argc,char **argv){
         vk_calibration_limits limits{sizeof(limits),0.1,1.0};
         auto status=vk_calibrate(&b,1280,960,views.data(),views.size(),&limits,0,&model,&rms,results.data());
         assert(vk_opencv_threads()==VK_OPENCV_THREADS);
-        if(status!=VK_OK)fprintf(stderr,"kind %u status %d\n",kind,status);assert(status==VK_OK);assert(rms<0.01);assert(std::abs(model.fx-750)<5);assert(std::abs(model.fy-740)<5);
+        if(status!=VK_OK)fprintf(stderr,"kind %u status %d\n",kind,status);
+        assert(status==VK_OK);assert(rms<0.01);assert(std::abs(model.fx-750)<5);assert(std::abs(model.fy-740)<5);
         assert(std::abs(model.cx-640)<5);assert(std::abs(model.cy-480)<5);
         assert(std::abs(model.k1-0.04)<0.01);
         assert(std::abs(model.k2+0.015)<0.03);

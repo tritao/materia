@@ -45,7 +45,7 @@ add_library(nativekit_sim_mujoco ${NK_LIBRARY_TYPE}
     src/mujoco_backend.cpp)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
 if(NOT MSVC)
-    target_compile_options(nativekit_sim_mujoco PRIVATE -Wframe-larger-than=65536)
+    target_compile_options(nativekit_sim_mujoco PRIVATE -Wall -Wextra -Wframe-larger-than=65536)
 endif()
 add_library(NativeKit::sim_mujoco ALIAS nativekit_sim_mujoco)
 
@@ -87,7 +87,8 @@ if(NK_BUILD_TESTS)
     target_compile_features(nativekit_sim_mujoco_tests PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_tests PRIVATE NativeKit::sim_mujoco)
     add_test(NAME sim_mujoco COMMAND nativekit_sim_mujoco_tests)
-    set_tests_properties(sim_mujoco PROPERTIES LABELS "sim;mujoco" TIMEOUT 30)
+    # ASan+UBSan takes ~2 min on sim_mujoco (~22x Release's ~5.6s).
+    set_tests_properties(sim_mujoco PROPERTIES LABELS "sim;mujoco" TIMEOUT 240)
 
     add_executable(nativekit_sim_mujoco_contact_patch_tests tests/contact_patch.cpp)
     target_compile_features(nativekit_sim_mujoco_contact_patch_tests PRIVATE cxx_std_20)
@@ -135,7 +136,7 @@ foreach(_assert_test_target IN LISTS _assert_test_targets)
         if(MSVC)
             target_compile_options(${_assert_test_target} PRIVATE /UNDEBUG)
         else()
-            target_compile_options(${_assert_test_target} PRIVATE -UNDEBUG)
+            target_compile_options(${_assert_test_target} PRIVATE -UNDEBUG -Wall -Wextra)
         endif()
     endif()
 endforeach()

@@ -136,8 +136,10 @@ rk_result preprocess(const Work& work, const Tensor& input, std::vector<uint8_t>
   const auto& p = work.image;
   if (input.shape.size() != 4 || input.type != RK_INFERENCE_FLOAT32) return RK_ERROR_UNSUPPORTED;
   const bool nchw = p.layout == RK_INFERENCE_NCHW;
-  if ((nchw && (input.shape[1] != 3 || input.shape[2] != p.target_height || input.shape[3] != p.target_width)) ||
-      (!nchw && (input.shape[1] != p.target_height || input.shape[2] != p.target_width || input.shape[3] != 3)))
+  const auto targetW = static_cast<int64_t>(p.target_width);
+  const auto targetH = static_cast<int64_t>(p.target_height);
+  if ((nchw && (input.shape[1] != 3 || input.shape[2] != targetH || input.shape[3] != targetW)) ||
+      (!nchw && (input.shape[1] != targetH || input.shape[2] != targetW || input.shape[3] != 3)))
     return RK_ERROR_INVALID_ARGUMENT;
   const float scale = std::min(float(p.target_width) / work.width, float(p.target_height) / work.height);
   const uint32_t resizedW = std::max(1u, uint32_t(std::lround(work.width * scale)));

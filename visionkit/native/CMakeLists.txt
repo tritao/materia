@@ -19,6 +19,9 @@ target_include_directories(visionkit_core PUBLIC
 target_compile_definitions(visionkit_core PRIVATE VK_BUILDING_LIBRARY
     VK_OPENCV_THREADS=${VK_OPENCV_THREADS})
 target_link_libraries(visionkit_core PRIVATE ${VK_OPENCV_LIBRARIES} ZLIB::ZLIB)
+if(NOT MSVC)
+    target_compile_options(visionkit_core PRIVATE -Wall -Wextra)
+endif()
 set_target_properties(visionkit_core PROPERTIES
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES
     VERSION ${PROJECT_VERSION} SOVERSION 0)
@@ -67,10 +70,11 @@ if(VK_BUILD_TESTS)
         target_compile_options(visionkit_fiducial_tests PRIVATE /UNDEBUG)
         target_compile_options(visionkit_hand_eye_tests PRIVATE /UNDEBUG)
     else()
-        target_compile_options(visionkit_calibration_tests PRIVATE -UNDEBUG)
-        target_compile_options(visionkit_camera_tests PRIVATE -UNDEBUG)
-        target_compile_options(visionkit_fiducial_tests PRIVATE -UNDEBUG)
-        target_compile_options(visionkit_hand_eye_tests PRIVATE -UNDEBUG)
+        target_compile_options(visionkit_smoke PRIVATE -Wall -Wextra)
+        target_compile_options(visionkit_calibration_tests PRIVATE -UNDEBUG -Wall -Wextra)
+        target_compile_options(visionkit_camera_tests PRIVATE -UNDEBUG -Wall -Wextra)
+        target_compile_options(visionkit_fiducial_tests PRIVATE -UNDEBUG -Wall -Wextra)
+        target_compile_options(visionkit_hand_eye_tests PRIVATE -UNDEBUG -Wall -Wextra)
     endif()
 endif()
 

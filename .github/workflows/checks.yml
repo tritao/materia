@@ -69,7 +69,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'stockkit/native/**', 'collisionkit/native/CMakeLists.txt', 'collisionkit/native/src/**', 'collisionkit/native/include/**', 'collisionkit/native/tests/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**', 'motionkit/native/CMakeLists.txt', 'motionkit/native/src/**', 'motionkit/native/include/**', 'motionkit/native/tests/**', 'motionkit/native/tools/**', 'kinematicskit/native/src/proxsuite_config/**', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'sensorkit/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'stockkit/native/**', 'collisionkit/native/CMakeLists.txt', 'collisionkit/native/src/**', 'collisionkit/native/include/**', 'collisionkit/native/tests/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**', 'motionkit/native/CMakeLists.txt', 'motionkit/native/src/**', 'motionkit/native/include/**', 'motionkit/native/tests/**', 'motionkit/native/tools/**', 'kinematicskit/native/src/proxsuite_config/**', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'simkit/sim_mujoco/**', 'sensorkit/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
       - name: Check out lightweight native submodules
@@ -84,6 +84,14 @@ jobs:
             motionkit/native/vendor/toppra \
             motionkit/native/vendor/eaik \
             kinematicskit/native/vendor/proxsuite \
+            simkit/vendor/mujoco \
+            simkit/vendor/mujoco-deps/ccd \
+            simkit/vendor/mujoco-deps/lodepng \
+            simkit/vendor/mujoco-deps/marchingcubecpp \
+            simkit/vendor/mujoco-deps/miniz \
+            simkit/vendor/mujoco-deps/qhull \
+            simkit/vendor/mujoco-deps/tinyobjloader \
+            simkit/vendor/mujoco-deps/tinyxml2 \
             haxeon
           git -C motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
           git -C haxeon submodule update --init --depth 1 vendor/nativekit
@@ -138,6 +146,15 @@ jobs:
             nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
           ctest --test-dir build/ci/simkit --output-on-failure --parallel "$(nproc)" \
             -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction)|sim_.*)$'
+      - name: Build and test simkit/sim_mujoco
+        run: |
+          cmake -S simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON
+          cmake --build build/ci/simkit --parallel "$(nproc)" --target \
+            nativekit_sim_mujoco_tests nativekit_sim_mujoco_contact_patch_tests nativekit_sim_mujoco_session_tests
+          ctest --test-dir build/ci/simkit --output-on-failure --parallel "$(nproc)" \
+            -R '^sim_mujoco'
       - name: Build and test robotkit_simkit (RK_BUILD_SIMKIT=ON)
         run: |
           set -euo pipefail
@@ -201,6 +218,18 @@ jobs:
               haxeon
               robotkit/vendor/mcap
               robotkit/vendor/lz4
+          - shard: mujoco
+            apt_packages: ninja-build ccache libgl-dev
+            submodules: >-
+              haxeon
+              simkit/vendor/mujoco
+              simkit/vendor/mujoco-deps/ccd
+              simkit/vendor/mujoco-deps/lodepng
+              simkit/vendor/mujoco-deps/marchingcubecpp
+              simkit/vendor/mujoco-deps/miniz
+              simkit/vendor/mujoco-deps/qhull
+              simkit/vendor/mujoco-deps/tinyobjloader
+              simkit/vendor/mujoco-deps/tinyxml2
     env:
       SAN_FLAGS: "-fsanitize=address,undefined -fno-omit-frame-pointer"
       SAN_LINK_FLAGS: "-fsanitize=address,undefined"
@@ -235,13 +264,21 @@ jobs:
           key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'sensorkit/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-scene-sim-sensor-
+      - name: Cache ccache (ASan+UBSan, mujoco)
+        if: matrix.shard == 'mujoco'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'simkit/sim_mujoco/**') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-asan-mujoco-
       - name: Check out native submodules (${{ matrix.shard }})
         run: |
           set -euo pipefail
           git submodule update --init --depth 1 ${{ matrix.submodules }}
           if [ "${{ matrix.shard }}" = "motion" ]; then
             git -C motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
-          elif [ "${{ matrix.shard }}" = "scene-sim-sensor" ]; then
+          elif [ "${{ matrix.shard }}" = "scene-sim-sensor" ] || [ "${{ matrix.shard }}" = "mujoco" ]; then
             git -C haxeon submodule update --init --depth 1 vendor/nativekit
             git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
           fi
@@ -375,6 +412,26 @@ jobs:
             nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests nativekit_sensor_sim_tests
           ctest --test-dir build/ci-asan/sensorkit --output-on-failure --parallel "$(nproc)" \
             -R '^sensor_(core|wire|stream|sim)$'
+      - name: Build and test simkit/sim_mujoco (ASan+UBSan)
+        if: matrix.shard == 'mujoco'
+        run: |
+          # Vendored MuJoCo passes NULL with length 0 to memcpy/memset in mju_copy/mju_zero/mju_copyInt.
+          cat > /tmp/mujoco_ubsan.supp <<'SUPP'
+          nonnull-attribute:simkit/vendor/mujoco/src/engine/engine_util_blas.c
+          nonnull-attribute:simkit/vendor/mujoco/src/engine/engine_util_misc.c
+          SUPP
+          cmake -S simkit -B build/ci-asan/simkit-mujoco -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DNK_BUILD_TESTS=ON -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=ON
+          cmake --build build/ci-asan/simkit-mujoco --parallel "$(nproc)" --target \
+            nativekit_sim_mujoco_tests nativekit_sim_mujoco_contact_patch_tests nativekit_sim_mujoco_session_tests
+          UBSAN_OPTIONS="$UBSAN_OPTIONS:suppressions=/tmp/mujoco_ubsan.supp" \
+            ctest --test-dir build/ci-asan/simkit-mujoco --output-on-failure --parallel "$(nproc)" \
+              -R '^sim_mujoco'
       - name: Show ccache statistics
         if: always()
         run: ccache --show-stats

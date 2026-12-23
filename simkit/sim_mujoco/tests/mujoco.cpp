@@ -2998,8 +2998,8 @@ void compound_shape_preserves_an_l_shaped_gap() {
     poses[0].rotation[3] = poses[1].rotation[3] = 1.0;
     assert(nksim_shape_create_compound(world, children, poses, 80, &compound) == NKSIM_OK);
     assert(nksim_shape_create_sphere(world, 0.08, &sphere) == NKSIM_OK);
-    const auto obstacle = make_body(world, make_node_xyz(scene, 0.0, 0.0, 0.0),
-                                    NKSIM_MOTION_STATIC, 0.0, compound);
+    (void)make_body(world, make_node_xyz(scene, 0.0, 0.0, 0.0),
+                    NKSIM_MOTION_STATIC, 0.0, compound);
     const auto gap = make_body(world, make_node_xyz(scene, 0.5, 0.0, 1.2),
                                NKSIM_MOTION_DYNAMIC, 1.0, sphere);
     const auto contact = make_body(world, make_node_xyz(scene, 0.95, 0.0, 1.2),

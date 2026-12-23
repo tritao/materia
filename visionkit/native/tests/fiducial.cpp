@@ -198,7 +198,7 @@ static void small_antialiased_marker_corners() {
             auto frame = view(image);
             vk_marker_observation found[4]{}; uint32_t count = 0;
             assert(vk_marker_detect(detector, &frame, &model, 0.02, found, 4, &count) == VK_OK);
-            assert(count == 1 && found[0].id == sample % 4);
+            assert(count == 1 && found[0].id == uint32_t(sample % 4));
             for (int corner = 0; corner < 4; ++corner) {
                 const double error = std::hypot(found[0].corners[corner].x - corners[corner].x,
                                                 found[0].corners[corner].y - corners[corner].y);
