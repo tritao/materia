@@ -285,6 +285,11 @@ name = "humankit-sim"
 tags = ["mujoco"]
 
 [[projects]]
+path = "tools/humanoid/tests/haxeon.toml"
+name = "humanoid"
+tags = ["mujoco"]
+
+[[projects]]
 path = "manufacturing/machinekit/tests/authoring/haxeon.toml"
 name = "machinekit-authoring"
 tags = ["cadkit"]

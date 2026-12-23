@@ -479,16 +479,19 @@ jobs:
         if: always()
         run: ccache --show-stats
 
-  haxe-unit:
-    name: Pure-Haxe unit test suites
+  # Types only: no C++ is built, so no submodule is checked out beyond the ones setup-haxeon needs for the compiler itself.
+  haxeon-check:
+    name: Haxeon type-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-haxeon
       - name: Check FFI ABI stamps
         run: haxeon/scripts/haxeon ffi sync --check --workspace materia.workspace.toml
+      # Every [[projects]] entry, whatever its tags: a tag names what running a project needs, and checking one needs none of it.
       - name: Type-check workspace projects
         run: haxeon/scripts/haxeon workspace check --workspace materia.workspace.toml --jobs 4 --compilers 2
+      # Manifests that are not test projects, so materia.workspace.toml does not list them.
       - name: Type-check secondary manifests
         run: |
           set -euo pipefail
@@ -497,22 +500,30 @@ jobs:
             aec/archkit/examples/haxeon.toml
             aec/archkit/ifc/haxeon.toml
             manufacturing/machinekit/examples/bench-mill/haxeon.checks.toml
-            manufacturing/machinekit/examples/cabinet-assembly/haxeon.checks.toml
             manufacturing/machinekit/examples/dh-gripper/haxeon.checks.toml
             manufacturing/machinekit/examples/machine-tending/haxeon.checks.toml
             manufacturing/machinekit/examples/press-brake/haxeon.sheet-simulation.toml
             manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml
             manufacturing/machinekit/examples/spindle-drive-study/haxeon.catalog.toml
             manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
+            manufacturing/machinekit/scripts/haxeon.toml
             machines/flexspline-hobber/haxeon.toml
             robotics/processkit/tests/laser/haxeon.replay.toml
             core/projectkit/tests/decoding/haxeon.toml
+            tools/humanoid/haxeon.toml
           )
           for manifest in "${manifests[@]}"; do
             echo "::group::$manifest"
             haxeon/scripts/haxeon check --project "$manifest"
             echo "::endgroup::"
           done
+
+  haxe-unit:
+    name: Pure-Haxe unit test suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-haxeon
       - name: Compile app bytecode
         run: haxeon/scripts/haxeon build --project app --compiler-only && rm -rf app/build
       # Every workspace project without a tag: a tag names what a project needs beyond Haxeon itself (native is a C++ build),
