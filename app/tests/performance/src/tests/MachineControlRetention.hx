@@ -80,9 +80,9 @@ import tests.HeadlessEditorProfile.Target;
         + expected;
     }
     function fieldValue():Float {
-      var semantics = positionField().semantics;
-      if (semantics == null || semantics.value == null) throw "Missing machine position field value";
-      return Float.parse(semantics.value.trim()).unwrapOr(Math.NaN);
+      var value = positionField().accessibleValue();
+      if (value == null) throw "Missing machine position field value";
+      return Float.parse(value.trim()).unwrapOr(Math.NaN);
     }
     function enter(value:String, cycle:Int):Void {
       var field = positionField();

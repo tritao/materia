@@ -54,14 +54,17 @@ class UiQuery {
    * The control of `role` nearest to `anchor`, labelled `label` when given: found in the smallest subtree around the
    * anchor that holds one, as a user reads a button off the row whose text names it.
    */
-  public static function near(anchor:RenderNode, role:AccessibilityRole, ?label:String):Null<RenderNode> {
+  public static function near(anchor:RenderNode, role:AccessibilityRole, ?label:String):Null<RenderNode>
+    return nearest(anchor, node -> {
+      var semantics = node.semantics;
+      return semantics != null && semantics.role == role && (label == null || semantics.label == label);
+    });
+
+  /** The first node `match` accepts, other than `anchor`, in the smallest subtree around the anchor that holds one. */
+  public static function nearest(anchor:RenderNode, match:RenderNode->Bool):Null<RenderNode> {
     var scope:Null<RenderNode> = anchor;
     while (scope != null) {
-      var found = first(scope, node -> {
-        var semantics = node.semantics;
-        return node != anchor && semantics != null && semantics.role == role
-          && (label == null || semantics.label == label);
-      });
+      var found = first(scope, node -> node != anchor && match(node));
       if (found != null) return found;
       scope = scope.parent;
     }

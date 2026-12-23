@@ -187,33 +187,38 @@ import materia.assembly.AssemblyFrames as F;
           default:
             throw "Missing lifting anchors";
         };
-        var bad:machinekit.structural.MineralFoundation.CastInsertPlacement = {
-          id: site.id,
-          purpose: site.purpose,
-          part: site.part,
-          openings: site.openings,
-          pose: F.compose(site.pose, F.translation(0, 1, 0))
-        };
-        var message = "";
-        try machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(bad,
-          neighbours,
-          resin,
-          HobberSkeleton.reference().foundationDimensions("column"),
-          cover) catch (error:Exception) message = '$error';
-        {
-          defer {
-            neighbours.close();
-            resin.close();
-          }
-          machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(site,
-            neighbours,
-            resin,
-            HobberSkeleton.reference().foundationDimensions("column"),
-            cover);
+        var dimensions = HobberSkeleton.reference().foundationDimensions("column"), rail = neighbour(rows, "railRight");
+        function rejection(offset:materia.assembly.AssemblyRecord.AssemblyFrame,
+            openings:Array<materia.casting.CastingFeature.CastingOpening>):String {
+          var moved:machinekit.structural.MineralFoundation.CastInsertPlacement = {
+            id: site.id,
+            purpose: site.purpose,
+            part: site.part,
+            openings: openings,
+            pose: F.compose(site.pose, offset)
+          };
+          try machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(moved, neighbours, resin, dimensions, cover)
+          catch (error:Exception) return '$error';
+          return "";
         }
-        check(message.indexOf("Lifting blank lacks casting cover to source anchor:") >= 0
-          && message.indexOf("rail") >= 0,
-          "Moving a merged plate 1 mm toward the rails is rejected against their real anchor heads, not only the rail blanks");
+        defer {
+          neighbours.close();
+          resin.close();
+        }
+        machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(site, neighbours, resin, dimensions, cover);
+        var toward = rejection(F.translation(0, 1, 0), site.openings);
+        check(toward.indexOf("Lifting blank lacks casting cover to source") >= 0 && toward.indexOf(rail.id) >= 0,
+          "Moving a merged plate 1 mm toward the rails is rejected: " + toward);
+        // The rail's anchors end below the plates, so its blank bounds them there. Level with the highest anchor, the plate
+        // keeps its cover to that blank and only the heads behind it are too close. It is buried there, so it opens no face of the body.
+        var heads = [for (anchor in machinekit.tooling.InsertAnchorGeometry.components(rail.part.insertSpec()))
+          F.compose(rail.pose, anchor.pose).z];
+        std.Comparison.sort(heads);
+        var level = rejection(F.translation(0, 0, heads[heads.length - 1] - site.pose.z
+          - site.part.boxDimensions(site.id).height / 2), []);
+        check(level.indexOf("Lifting blank lacks casting cover to source anchor:") >= 0 && level.indexOf(rail.id) >= 0,
+          "A plate level with the rail's anchors is rejected against their real heads, not only the rail blanks: "
+          + level);
         check(lifting.length == 2 && points.length == 4,
           "The merged source keeps four independent threads on two clear plates");
       }
@@ -230,6 +235,13 @@ import materia.assembly.AssemblyFrames as F;
       }
     }
   }
+
+  static function neighbour(rows:Array<machinekit.structural.MineralFoundation.CastInsertPlacement>,
+      id:String):machinekit.structural.MineralFoundation.CastInsertPlacement {
+    for (row in rows) if (row.id == id) return row;
+    throw "Missing source insert: " + id;
+  }
+
   public static function main():Void {
     if (!SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "HobberSourceTests")) return;
     bodyIntent();

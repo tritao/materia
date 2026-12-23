@@ -431,8 +431,8 @@ private typedef InputProbe = {
     function value(label:String):Null<String> {
       var root = editor.ui.root, result:Null<String> = null;
       if (root != null) root.walk(node -> {
-        var semantics = node.semantics;
-        if (semantics != null && semantics.label == label && semantics.value != null) result = semantics.value;
+        var semantics = node.semantics, shown = node.accessibleValue();
+        if (semantics != null && semantics.label == label && shown != null) result = shown;
       });
       return result;
     }
@@ -615,7 +615,8 @@ private typedef InputProbe = {
       showPanel(cameraEditor, frame, frames, "inspection-camera");
       if (!showsText(cameraEditor, "independent view")) throw "Inspection camera controls were not built";
       // The disclosure is named by what it does: open the explode controls, or hide them.
-      var presentationDisclosure = Target.button(["Explode & procedures", "Hide controls"]);
+      // The main viewport shows the same controls for its own view, so take the ones in the camera's panel.
+      var presentationDisclosure = Target.button(["Explode & procedures", "Hide controls"]).beside("independent view");
       for (cycle in 0...cycles) {
         var viewport = cameraEditor.inspectionCamera.viewport;
         if (viewport == null) throw "Inspection camera did not create its viewport";
@@ -815,14 +816,20 @@ private typedef InputProbe = {
     if (!showsText(editor, "Select a BIM object or type.") || showsText(editor, "Retention BIM"))
       throw "BIM dock retained a replaced document";
     showPanel(editor, frame, frames, "telemetry");
-    if (textStarting(editor, "Physics step") == null) throw "Telemetry does not show the physics step";
+    // The line is named by how the run is simulated, which the example decides.
+    var frameShown = editor.currentFramePresentation();
+    if (frameShown == null) throw "The worker gallery has no simulation frame";
+    if (frameShown.fidelity == nativekit.sim.SimulationFidelity.Kinematic)
+      throw "The worker gallery no longer runs its physics";
+    var stepLabel = nativekit.sim.SimulationCheck.label(frameShown.fidelity) + " step ";
+    if (textStarting(editor, stepLabel) == null) throw "Telemetry does not show the physics step";
     var seen:Map<String, Bool> = new Map();
     for (cycle in 0...cycles * 3) {
       beginActionCensus("telemetry-step");
       editor.simulation.step();
       editor.invalidateView();
       submit(editor, frame, frames, "telemetry-step", cycle);
-      var stepText = textStarting(editor, "Physics step");
+      var stepText = textStarting(editor, stepLabel);
       if (stepText == null) throw "Telemetry does not show the physics step";
       seen.set(stepText, true);
       if (textStarting(editor, "Zones:") == null) throw "Telemetry does not show the human workers";
@@ -1509,12 +1516,27 @@ class Target {
 
   final match:RenderNode->Bool;
 
-  function new(name:String, match:RenderNode->Bool) {
+  /** Text in the panel the control belongs to, where several panels show the same control. */
+  final landmark:Null<String>;
+
+  function new(name:String, match:RenderNode->Bool, ?landmark:String) {
     this.name = name;
     this.match = match;
+    this.landmark = landmark;
   }
 
-  public function find(root:RenderNode):Null<RenderNode> return UiQuery.first(root, match);
+  public function find(root:RenderNode):Null<RenderNode> {
+    var text = landmark;
+    return text == null ? UiQuery.first(root, match) : findBeside(root, text);
+  }
+
+  function findBeside(root:RenderNode, text:String):Null<RenderNode> {
+    var anchor = UiQuery.first(root, node -> node.text.indexOf(text) >= 0);
+    return anchor == null ? null : UiQuery.nearest(anchor, match);
+  }
+
+  /** This control in the panel that shows `text`. */
+  public function beside(text:String):Target return new Target(name + " beside \"" + text + "\"", match, text);
 
   /** The tab of dock panel `panelId`, named by its title (and its badge count, when it shows one). */
   public static function tab(editor:ReferenceEditorApp, panelId:String):Target {

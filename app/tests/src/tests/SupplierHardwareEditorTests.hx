@@ -22,6 +22,14 @@ import std.fs.Files;
 
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-6, message);
 
+  /** The pinned supplier STEP for `id`, which is fetched and never committed. */
+  static function source(id:String):String {
+    var path = TestPaths.of("build/extrusion-supplier-research/" + SupplierHardware.info(id).cacheName + ".stp");
+    if (!Files.metadata(path).isOk()) throw "Supplier STEP is missing at " + path
+      + "; run python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download";
+    return path;
+  }
+
   static function reject(fn:Void->Void):Void {
     var failed = false;
     try fn() catch (_:Exception) failed = true;
@@ -44,7 +52,7 @@ import std.fs.Files;
   static function models():Void {
     var scene = new EditorScene([]), browser = new ExtrusionBrowser();
     try {
-      var path = TestPaths.of("build/extrusion-supplier-research/bracket-I5-20.stp");
+      var path = source(SupplierHardware.BRACKET);
       check(scene.insertExtrusion("profile:MOTEDIS-20x20-I5", 300), "Create supplier stock");
       var parent = scene.selectedId;
       check(scene.importSupplierHardware(path, SupplierHardware.BRACKET),
@@ -118,14 +126,14 @@ import std.fs.Files;
         var profile = info.kind == "cap" ? info.profile : "MOTEDIS-20x20-I5";
         scene.insertExtrusion("profile:" + profile, 300);
         var parent = scene.selectedId;
-        scene.importSupplierHardware(TestPaths.of("build/extrusion-supplier-research/" + info.cacheName + ".stp"), id);
+        scene.importSupplierHardware(source(id), id);
         var child = scene.selectedId;
         var model = scene.extrusionPlacement.model(child);
         if (model == null) throw "Missing source hardware";
         check(model.supplierProduct() != null && model.component().bom.partNumber == id,
           "Supplier identity survives native geometry adaptation");
         reject(() -> SupplierHardware.verify(SupplierHardware.BRACKET,
-          Files.readText(TestPaths.of("build/extrusion-supplier-research/" + info.cacheName + ".stp")).unwrap()));
+          Files.readText(source(id)).unwrap()));
         browser.useExisting(scene, child);
         browser.useTarget(scene, parent);
         browser.mountDistance = "100";
@@ -198,7 +206,7 @@ import std.fs.Files;
     try {
       editor.scene.insertExtrusion("profile:MOTEDIS-20x20-I5", 300);
       var parent = editor.scene.selectedId;
-      editor.scene.importSupplierHardware(TestPaths.of("build/extrusion-supplier-research/bracket-I5-20.stp"),
+      editor.scene.importSupplierHardware(source(SupplierHardware.BRACKET),
         SupplierHardware.BRACKET);
       var child = editor.scene.selectedId;
       editor.documentChanged();

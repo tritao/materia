@@ -328,11 +328,12 @@ class DatumFixtures {
           true);
         datum.cuts.push({operation: receiver, pose: F.translation(0, 0, floor)});
       }
+      var fixingLength = entry.z - bed.pose.z + selected.insertion;
       p.hardware.push({
         id: fixingId,
-        kind: FixtureScrew,
+        kind: InsertFixturePlanner.fixingKind(fixingLength),
         diameter: thread.majorDiameter,
-        length: entry.z - bed.pose.z + selected.insertion,
+        length: fixingLength,
         pose: F.fromRotationMatrix(entry.x, entry.y, bed.pose.z, [1, 0, 0, 0, -1, 0, 0, 0, -1])
       });
       fixings.push({
@@ -503,7 +504,7 @@ class DatumFixtures {
           F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
         p.hardware.push({
           id: id,
-          kind: FixtureScrew,
+          kind: InsertFixturePlanner.fixingKind(grip + selected.insertion),
           diameter: thread.majorDiameter,
           length: grip + selected.insertion,
           pose: head
@@ -668,7 +669,8 @@ class DatumFixtures {
         var grip = panelGrip(panel, entry);
         var head = F.compose(F.compose(entry, F.translation(0, 0, -grip)),
           F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
-        if (hardware.length != 1 || hardware[0].kind != FixtureScrew || hardware[0].diameter != thread.majorDiameter
+        if (hardware.length != 1 || hardware[0].kind != InsertFixturePlanner.fixingKind(hardware[0].length)
+          || hardware[0].diameter != thread.majorDiameter
           || hardware[0].length != grip + selected.insertion || ToolingCodec.canonical(hardware[0].pose)
           != ToolingCodec.canonical(head)) throw "Panel fixing hardware differs from source engagement and stack";
         var cap:Null<{diameter:Float, length:Float, materialSpec:String}> = selected.plug;
@@ -811,7 +813,8 @@ class DatumFixtures {
           if (receivers.length != 1 || receivers[0].operation.kind != Drill
             || !receivers[0].operation.through || ToolingCodec.canonical(receivers[0].operation.contour)
             != ToolingCodec.canonical(expected)) throw "Datum fixing receiver must be a source-sized clearance bore";
-          if (fixings.length != 1 || hole.thread == null || screws.length != 1 || screws[0].kind != FixtureScrew
+          if (fixings.length != 1 || hole.thread == null || screws.length != 1
+            || screws[0].kind != InsertFixturePlanner.fixingKind(screws[0].length)
             || screws[0].diameter != thread.majorDiameter || Math.abs(screws[0].length - (entry.z
             - screws[0].pose.z + InsertFixturePlanner.minimumInsertion(hole))) > 1e-7 || Math.abs(screws[0].pose.x
             - entry.x) + Math.abs(screws[0].pose.y - entry.y) > 1e-7 || MoldOpenings.records(p,

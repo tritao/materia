@@ -3,7 +3,16 @@ import machinekit.cache.Memo;
 import machinekit.cache.Memos;
 import machinekit.cache.Once;
 import machinekit.cache.Parallel;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.MachineComponent;
 import std.thread.Mutex;
+import std.thread.Semaphore;
+import std.thread.Thread;
+
+private class SettledTestPart extends MachineComponent {
+  public function new() super("TEST-SETTLED", "Test part", "steel");
+}
 
 /** The build-time cache facility: bounds, copy-out, counters, and exclusion under real threads. */
 class MemoTests {
@@ -164,10 +173,43 @@ class MemoTests {
     check(nested.join(";") == "0,1,2;10,11,12;20,21,22;30,31,32", "nested steps keep their order");
   }
 
+  /** A recipe's input list, first asked for on a second thread while the first is still building the default part. */
+  static function recipeInputs():Void {
+    var building = new Semaphore(), asked = new Semaphore(), lock = new Mutex(), builds = 0;
+    var type = new ComponentType("test.settled-by-two-threads", [ComponentRecipeSupport.length("size", 10)], _ -> {
+      lock.acquire();
+      var first = builds++ == 0;
+      lock.release();
+      if (first) {
+        building.release();
+        asked.acquire();
+      }
+      return new SettledTestPart();
+    });
+    var first = Thread.spawn("settle", () -> type.parameters().length);
+    building.acquire();
+    var second = -1, failure = "";
+    try second = type.parameters().length catch (error:Exception) failure = '$error';
+    asked.release();
+    check(failure == "" && second == 2, "a second thread gets the inputs while the first builds the default part: "
+      + failure);
+    check(first.join() == second, "both threads get the same inputs");
+    var recursive:Null<ComponentType> = null;
+    recursive = new ComponentType("test.asks-for-itself", [ComponentRecipeSupport.length("size", 10)], _ -> {
+      recursive?.parameters();
+      return new SettledTestPart();
+    });
+    var refused = "";
+    try recursive.parameters() catch (error:Exception) refused = '$error';
+    check(refused.indexOf("asked for the full input list") >= 0,
+      "a default part that asks for its own inputs is still refused: " + refused);
+  }
+
   public static function main():Void {
     bounded();
     nativeCopies();
     threaded();
+    recipeInputs();
     println("memo tests: " + passed + " checks passed (" + Parallel.threads() + " threads)");
   }
 }

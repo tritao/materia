@@ -62,6 +62,10 @@ class ToolingFabricationExport {
       var plug = cast(component, machinekit.standard.SocketSetScrew);
       return {classification: SupportedHardware, lengthMm: plug.length, diameterMm: plug.thread.majorDiameter};
     }
+    if ((component is machinekit.standard.ThreadedRod)) {
+      var rod = cast(component, machinekit.standard.ThreadedRod);
+      return {classification: SupportedHardware, lengthMm: rod.length, diameterMm: rod.thread.majorDiameter};
+    }
     if ((component is ToolingPin)) return {
       classification: SupportedHardware,
       lengthMm: component.parameterNumber("length"),

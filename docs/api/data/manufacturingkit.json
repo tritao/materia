@@ -10890,6 +10890,14 @@
      "doc": "All mold constructions use the same source-thread access and axial depth budget.",
      "fields": [
       {
+       "name": "LONGEST_FIXTURE_SCREW_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "The longest planned fixture screw, grip plus insertion. The ISO 4762 preferred lengths end at 200 mm, and up to 5 mm\nof that goes through the washer under the head."
+      },
+      {
        "name": "requiredPostWidth",
        "kind": "method",
        "signature": "(input:CastingToolingInput, recipe:ToolingRecipe):Float",
@@ -10976,6 +10984,13 @@
        "kind": "method",
        "signature": "(hole:InsertHole):Float",
        "static": true
+      },
+      {
+       "name": "fixingKind",
+       "kind": "method",
+       "signature": "(length:Float):SupportHardwareKind",
+       "static": true,
+       "doc": "How a fixing of this planned length is made: a standard screw, or a cut stud where no screw is long enough."
       },
       {
        "name": "facing",
@@ -13418,6 +13433,14 @@
        "final": true
       },
       {
+       "name": "FixtureStud",
+       "kind": "var",
+       "signature": ":SupportHardwareKind",
+       "static": true,
+       "final": true,
+       "doc": "A cut threaded rod, washer and nut, where the grip is longer than any standard screw."
+      },
+      {
        "name": "FixturePin",
        "kind": "var",
        "signature": ":SupportHardwareKind",
@@ -13448,6 +13471,12 @@
      "fields": [
       {
        "name": "fixtureScrew",
+       "kind": "method",
+       "signature": "(id:String):Array<String>",
+       "static": true
+      },
+      {
+       "name": "fixtureStud",
        "kind": "method",
        "signature": "(id:String):Array<String>",
        "static": true
