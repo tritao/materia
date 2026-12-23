@@ -127,7 +127,7 @@ class RobotProfileCodec {
     }
   }
 
-  public static function toRecord(profile:RobotProfile):Dynamic return toJson(profile);
+  public static function toRecord(profile:RobotProfile):JsonValue return toJson(profile);
 
   public static function fromRecord(value:Dynamic):RobotProfile {
     if (value == null) return fromJson(null);

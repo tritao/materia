@@ -6639,7 +6639,7 @@
       {
        "name": "installInstance",
        "kind": "method",
-       "signature": "(name:String, id:ElementId, definitionId:DefinitionId, overrides:Map<String, Dynamic>):InstanceElement"
+       "signature": "(name:String, id:ElementId, definitionId:DefinitionId, overrides:Map<String, JsonValue>):InstanceElement"
       },
       {
        "name": "duplicateInstance",
@@ -7530,7 +7530,7 @@
       {
        "name": "installInstance",
        "kind": "method",
-       "signature": "(doc:Document, name:String, id:ElementId, definitionId:DefinitionId, overrides:Map<String, Dynamic>):InstanceElement",
+       "signature": "(doc:Document, name:String, id:ElementId, definitionId:DefinitionId, overrides:Map<String, JsonValue>):InstanceElement",
        "static": true
       },
       {
@@ -11579,7 +11579,7 @@
       {
        "name": "cause",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Exception",
        "final": true
       },
       {
@@ -11591,7 +11591,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(feature:FeatureId, cause:Dynamic)"
+       "signature": "(feature:FeatureId, cause:Exception)"
       }
      ]
     },
@@ -13444,7 +13444,7 @@
       {
        "name": "metadata",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Null<JsonValue>",
        "final": true,
        "doc": "Extra JSON-compatible data is retained even when the property's schema is unknown."
       },

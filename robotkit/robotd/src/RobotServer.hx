@@ -132,7 +132,7 @@ class RobotServer implements std.Disposable {
       else runtime.start();
       TransportInterop.listen(port, listenAddress);
     } catch (error:Exception) {
-      var stopError:Null<Dynamic> = null;
+      var stopError:Null<Exception> = null;
       try {
         if (simulation != null) simulation.stop();
         else runtime.stop();
@@ -148,7 +148,7 @@ class RobotServer implements std.Disposable {
       subscription = nativeRuntime.events.listen(onEvent);
     } catch (error:Exception) {
       listener.close();
-      var stopError:Null<Dynamic> = null;
+      var stopError:Null<Exception> = null;
       try {
         if (simulation != null) simulation.stop();
         else runtime.stop();

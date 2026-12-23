@@ -24,6 +24,7 @@ import cadkit.parametric.features.ToolCollectionFeature;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonValue;
+import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /** IFC4 STEP export for the BIM object, type, spatial, containment, and hosting subset. */
@@ -756,7 +757,7 @@ private class Ifc4Document {
   }
 
   function propertySetFor(property:TypedProperty):String {
-    var meta = property.metadata == null ? null : DocumentCodec.toJsonValue(property.metadata).asObject();
+    var meta = property.metadata == null ? null : property.metadata.asObject();
     var name = meta == null ? null : meta.string("propertySet");
     if (name != null && name.trim() != "") return name;
     if (property.name.startsWith("ifc.Pset_")) {
@@ -768,7 +769,7 @@ private class Ifc4Document {
 
   function propertyOutputName(property:TypedProperty):String {
     var setName = propertySetFor(property);
-    var meta = property.metadata == null ? null : DocumentCodec.toJsonValue(property.metadata).asObject();
+    var meta = property.metadata == null ? null : property.metadata.asObject();
     var metadataSet = meta == null ? null : meta.string("propertySet");
     if (metadataSet == setName) return afterLastDot(property.name);
     if (property.name.startsWith("ifc." + setName + ".")) return afterLastDot(property.name);
@@ -776,46 +777,56 @@ private class Ifc4Document {
   }
 
   function propertyNominalValue(property:TypedProperty):Null<String> {
-    var value:Dynamic = property.value;
-    var meta = property.metadata == null ? null : DocumentCodec.toJsonValue(property.metadata).asObject();
+    var meta = property.metadata == null ? null : property.metadata.asObject();
     var sourceType = meta == null ? null : meta.string("sourceType");
-    if (value != null && !(value is Bool) && !(value is Int) && !(value is Float) && !(value is String)
-      && !(value is Array) && !(value is PersistentReference) && !(value is Placement)) {
-      var valueObj = DocumentCodec.toJsonValue(value).asObject();
-      if (valueObj != null && valueObj.has("wrappedValue")) {
-        var wrapped = valueObj.field("wrappedValue");
-        value = wrapped == null ? null : DocumentCodec.fromJson(wrapped);
-      }
+    var hasSourceType = sourceType != null
+      && std.regex.Regex.compile("^Ifc[A-Za-z0-9]+$").unwrap().isMatch(sourceType);
+    var raw = property.value;
+    if ((raw is PersistentReference)) {
+      var reference:PersistentReference = cast raw;
+      var refText = reference.targetType + ":" + reference.documentId + ":" + reference.targetId;
+      if (hasSourceType && sourceType != null) return sourceType.toUpperCase()
+        + "(" + IfcStepWriter.string(refText) + ")";
+      return "IFCIDENTIFIER(" + IfcStepWriter.string(refText) + ")";
     }
-    if (sourceType != null
-      && std.regex.Regex.compile("^Ifc[A-Za-z0-9]+$").unwrap().isMatch(sourceType)) return sourceType.toUpperCase()
-      + "(" + rawStepValue(value) + ")";
+    if ((raw is Placement)) {
+      if (hasSourceType && sourceType != null) return sourceType.toUpperCase()
+        + "(" + IfcStepWriter.string(jsonString(DocumentCodec.toJsonValue(raw))) + ")";
+      return null;
+    }
+    var value:JsonValue = DocumentCodec.toJsonValue(raw);
+    var valueObj = value.asObject();
+    if (valueObj != null && valueObj.has("wrappedValue")) {
+      var wrapped = valueObj.field("wrappedValue");
+      value = wrapped == null ? JsonValue.Null : wrapped;
+    }
+    if (hasSourceType && sourceType != null) return sourceType.toUpperCase() + "(" + rawStepValue(value) + ")";
     return switch property.type {
       case TypedProperty.TypeBoolean:
-        "IFCBOOLEAN(" + (value == true ? ".T." : ".F.") + ")";
+        "IFCBOOLEAN(" + (value.asBool() == true ? ".T." : ".F.") + ")";
       case TypedProperty.TypeInteger:
-        "IFCINTEGER(" + '$value' + ")";
+        "IFCINTEGER(" + jsonScalarText(value) + ")";
       case TypedProperty.TypeText:
-        "IFCTEXT(" + IfcStepWriter.string('$value') + ")";
+        "IFCTEXT(" + IfcStepWriter.string(jsonScalarText(value)) + ")";
       case TypedProperty.TypeToken:
-        "IFCLABEL(" + IfcStepWriter.string('$value') + ")";
+        "IFCLABEL(" + IfcStepWriter.string(jsonScalarText(value)) + ")";
       case QuantityKind.Scalar:
-        "IFCREAL(" + real(cast value) + ")";
+        "IFCREAL(" + real(jsonNumber(value, "scalar")) + ")";
       case QuantityKind.Length:
-        "IFCLENGTHMEASURE(" + real(toMeters(cast value, property.unit)) + ")";
+        "IFCLENGTHMEASURE(" + real(toMeters(jsonNumber(value, "length"), property.unit)) + ")";
       case QuantityKind.Angle:
         var unit = property.unit;
         if (unit == null) throw new BimError("IFC angle value is missing its unit");
-        "IFCPLANEANGLEMEASURE(" + real(UnitConversion.toCanonical(cast value, QuantityKind.Angle, unit)) + ")";
+        "IFCPLANEANGLEMEASURE(" + real(UnitConversion.toCanonical(jsonNumber(value, "angle"),
+          QuantityKind.Angle,
+          unit)) + ")";
       case QuantityKind.Area:
-        "IFCAREAMEASURE(" + real(toSquareMeters(cast value, property.unit)) + ")";
+        "IFCAREAMEASURE(" + real(toSquareMeters(jsonNumber(value, "area"), property.unit)) + ")";
       case QuantityKind.Volume:
-        "IFCVOLUMEMEASURE(" + real(toCubicMeters(cast value, property.unit)) + ")";
+        "IFCVOLUMEMEASURE(" + real(toCubicMeters(jsonNumber(value, "volume"), property.unit)) + ")";
       case TypedProperty.TypeElementReference,
         TypedProperty.TypeDefinitionReference, TypedProperty.TypeFeatureReference:
-        var reference:PersistentReference = cast value;
-        "IFCIDENTIFIER("
-          + IfcStepWriter.string(reference.targetType + ":" + reference.documentId + ":" + reference.targetId) + ")";
+        throw new BimError("IFC reference property value is missing its PersistentReference");
       case TypedProperty.TypePlacement:
         null;
       default:
@@ -823,15 +834,31 @@ private class Ifc4Document {
     };
   }
 
-  function rawStepValue(value:Dynamic):String {
-    if (value == null) return "$";
-    if ((value is Bool)) return value == true ? ".T." : ".F.";
-    if ((value is Int) || (value is Float)) return real(cast value);
-    if ((value is String)) return IfcStepWriter.string(cast value);
-    return IfcStepWriter.string(jsonString(value));
+  static function jsonNumber(value:JsonValue, label:String):Float {
+    var numeric = value.asNumber();
+    if (numeric == null) throw new BimError('IFC $label value must be numeric');
+    return numeric;
   }
 
-  static function jsonString(value:Dynamic):String return Json.print(DocumentCodec.toJsonValue(value));
+  static function jsonScalarText(value:JsonValue):String return switch value {
+    case Null: "null";
+    case Bool(flag): flag ? "true" : "false";
+    case Integer(intValue): '$intValue';
+    case Number(floatValue): '$floatValue';
+    case Text(text): text;
+    case _: jsonString(value);
+  };
+
+  function rawStepValue(value:JsonValue):String return switch value {
+    case Null: "$";
+    case Bool(flag): flag ? ".T." : ".F.";
+    case Integer(intValue): real(intValue.toFloat());
+    case Number(floatValue): real(floatValue);
+    case Text(text): IfcStepWriter.string(text);
+    case _: IfcStepWriter.string(jsonString(value));
+  };
+
+  static function jsonString(value:JsonValue):String return Json.print(value);
 
   function isInternalProperty(name:String):Bool {
     return name == "bim.class"

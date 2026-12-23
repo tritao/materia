@@ -6609,13 +6609,13 @@
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(raw:Dynamic):SceneSourceMap",
+       "signature": "(raw:JsonValue):SceneSourceMap",
        "static": true
       },
       {
        "name": "decodeNavigation",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<SceneNavigation>",
+       "signature": "(raw:JsonValue):Array<SceneNavigation>",
        "static": true
       },
       {

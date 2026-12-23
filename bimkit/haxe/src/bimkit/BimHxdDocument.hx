@@ -473,7 +473,7 @@ class BimHxdDocument implements std.Disposable {
     return resolveLookup(levels, name, "level");
   }
 
-  static function describeError(error:Dynamic):String {
+  static function describeError(error:Exception):String {
     if ((error is BimError)) return (cast error:BimError).message;
     if ((error is cadkit.parametric.ParametricError)) return (cast error:cadkit.parametric.ParametricError).message;
     if ((error is Exception)) return (cast error:Exception).message;

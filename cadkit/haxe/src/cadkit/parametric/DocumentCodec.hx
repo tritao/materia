@@ -537,11 +537,11 @@ class DocumentCodec {
           eid);
         else if (kind == "instance") {
           var overrideRecords = requiredList(elementRecord, "overrides");
-          var overrides = new Map<String, Dynamic>();
+          var overrides = new Map<String, JsonValue>();
           for (overrideValue in overrideRecords) {
             var overrideRecord = overrideValue.asObject();
             if (overrideRecord == null) throw new ParametricError("document override must be an object");
-            overrides.set(stringField(overrideRecord, "name"), fromJson(requiredField(overrideRecord, "value")));
+            overrides.set(stringField(overrideRecord, "name"), requiredField(overrideRecord, "value"));
           }
           document.installInstance(ename, eid, new DefinitionId(stringField(elementRecord, "definition")), overrides);
         } else if (kind == "level") {
@@ -678,18 +678,17 @@ class DocumentCodec {
   private static function encodeProperties(values:Array<TypedProperty>):Array<JsonValue> {
     var result:Array<JsonValue> = [];
     for (property in values) {
-      var raw:Dynamic = property.value;
-      var encoded:JsonValue = if ((raw is PersistentReference)) {
-        var reference:PersistentReference = cast raw;
+      var encoded:JsonValue = if ((property.value is PersistentReference)) {
+        var reference:PersistentReference = cast property.value;
         JsonValue.Object(JsonObject.of([
           new JsonField("document", JsonValue.Text(reference.documentId)),
           new JsonField("targetType", JsonValue.Text(reference.targetType)),
           new JsonField("targetId", JsonValue.Text(reference.targetId))
         ]));
-      } else if ((raw is Placement)) {
-        JsonValue.Object(encodePlacement(cast raw));
+      } else if ((property.value is Placement)) {
+        JsonValue.Object(encodePlacement(cast property.value));
       } else {
-        toJsonValue(raw);
+        toJsonValue(property.value);
       };
       result.push(JsonValue.Object(JsonObject.of([
         new JsonField("name", JsonValue.Text(property.name)),
@@ -724,7 +723,7 @@ class DocumentCodec {
     var unit = optionalString(record, "unit");
     var tokenDomain = optionalString(record, "tokenDomain");
     var metadataField = record.field("metadata");
-    var metadata:Dynamic = metadataField == null ? null : fromJson(metadataField);
+    var metadata:Null<JsonValue> = metadataField;
     if (!record.has("value")) throw new ParametricError("property record has no value field: " + name);
     var rawValue = record.field("value");
     if (rawValue == null) throw new ParametricError("property record has no value field: " + name);

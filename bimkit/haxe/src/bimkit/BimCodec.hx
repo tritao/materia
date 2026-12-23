@@ -43,7 +43,7 @@ class BimCodec {
     }
   }
 
-  private static function errorText(error:Dynamic):String {
+  private static function errorText(error:Exception):String {
     if ((error is BimError)) return (cast error:BimError).message;
     if ((error is cadkit.parametric.ParametricError)) return (cast error:cadkit.parametric.ParametricError).message;
     if ((error is Exception)) return (cast error:Exception).message;

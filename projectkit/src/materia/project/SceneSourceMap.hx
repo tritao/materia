@@ -30,11 +30,9 @@ import std.json.JsonValue;
 }
 
 class SceneSourceMaps {
-  public static function decode(raw:Dynamic):SceneSourceMap
-    return decodeJson((raw is JsonValue) ? cast raw : CanonicalJson.toJsonValue(raw));
+  public static function decode(raw:JsonValue):SceneSourceMap return decodeJson(raw);
 
-  public static function decodeNavigation(raw:Dynamic):Array<SceneNavigation>
-    return decodeNavigationJson((raw is JsonValue) ? cast raw : CanonicalJson.toJsonValue(raw));
+  public static function decodeNavigation(raw:JsonValue):Array<SceneNavigation> return decodeNavigationJson(raw);
 
   static function jsonFields(raw:Null<JsonValue>, names:Array<String>):JsonObject {
     var obj = raw == null ? null : raw.asObject();

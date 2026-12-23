@@ -5,10 +5,10 @@ import cadkit.parametric.FeatureId;
 /** A feature failed while a document was being recomputed. */
 class RecomputeError extends Exception {
   public final feature:FeatureId;
-  public final cause:Dynamic;
+  public final cause:Exception;
   public final referenceState:Null<ReferenceState>;
 
-  public function new(feature:FeatureId, cause:Dynamic) {
+  public function new(feature:FeatureId, cause:Exception) {
     this.feature = feature;
     this.cause = cause;
     var state:Null<ReferenceState> = null;

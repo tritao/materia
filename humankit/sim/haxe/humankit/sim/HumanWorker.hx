@@ -58,7 +58,7 @@ class HumanWorker implements std.Disposable {
   final twoHandCarrier:SimActor;
   var pinned:Array<SimObject> = [];
   /** The Place whose part stays pinned until the action ends. */
-  var placing:Null<{action:Dynamic, object:SimObject, hand:HumanLimb, both:Bool}> = null;
+  var placing:Null<{action:HumanAction, object:SimObject, hand:HumanLimb, both:Bool}> = null;
   /** Placed parts that stay pinned until the hands are back on their animation and clear of them. */
   var releasing:Array<{object:SimObject, hand:HumanLimb, both:Bool}> = [];
   /** Parts in a hand, with their offset from the hand capsule. */
@@ -73,7 +73,7 @@ class HumanWorker implements std.Disposable {
   final startX:Float;
   final startY:Float;
   final startHeading:Float;
-  var bindings:Array<{action:Dynamic, object:SimObject, hand:HumanLimb, both:Bool, grasp:Array<Float>}> = [];
+  var bindings:Array<{action:HumanAction, object:SimObject, hand:HumanLimb, both:Bool, grasp:Array<Float>}> = [];
   var lastPick:Null<Pick> = null;
   var lastPlace:Null<Place> = null;
   var links:Array<{id:String, pose:Void->Transform3, radius:Float}> = [];
@@ -90,7 +90,7 @@ class HumanWorker implements std.Disposable {
     carrier:Null<Transform3>,
     touch:Null<Array<Float>>
   }> = [];
-  var lastAction:Dynamic;
+  var lastAction:Null<HumanAction> = null;
   var lastGrip:Bool = false;
   var animationTime:Float = 0.0;
   var observer:Int;
@@ -139,7 +139,7 @@ class HumanWorker implements std.Disposable {
     ArmL,
     true);
 
-  function bind(action:Dynamic, object:SimObject, graspPoint:Array<Float>, hand:HumanLimb, both:Bool):Void {
+  function bind(action:HumanAction, object:SimObject, graspPoint:Array<Float>, hand:HumanLimb, both:Bool):Void {
     if (graspPoint.length < 3 || (hand != ArmL && hand != ArmR)) throw "A binding needs a grasp point and hand";
     if ((action is Pick)) lastPick = cast action;
     if ((action is Place)) lastPlace = cast action;
@@ -369,7 +369,12 @@ class HumanWorker implements std.Disposable {
               carrier: grip ? (binding.both ? twoHandPose() : handPlacement(binding.hand)) : null,
               touch: grip ? body.gripPoint(binding.hand) : null
             });
-            if (!grip) placing = {action: current, object: binding.object, hand: binding.hand, both: binding.both};
+            if (!grip) placing = {
+              action: binding.action,
+              object: binding.object,
+              hand: binding.hand,
+              both: binding.both
+            };
           }
           lastGrip = grip;
           lastAction = current;

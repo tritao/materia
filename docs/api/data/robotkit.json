@@ -16135,7 +16135,7 @@
       {
        "name": "toRecord",
        "kind": "method",
-       "signature": "(profile:RobotProfile):Dynamic",
+       "signature": "(profile:RobotProfile):JsonValue",
        "static": true
       },
       {

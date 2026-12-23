@@ -30,6 +30,7 @@ import cadkit.parametric.Relationship;
 import cadkit.parametric.RelationshipId;
 import cadkit.parametric.Transaction;
 import spatialkit.LengthUnit;
+import std.json.JsonValue;
 
 /** Haxeon-owned parametric feature document. */
 @:allow(cadkit.parametric) class Document implements Observable implements std.Disposable {
@@ -195,7 +196,7 @@ import spatialkit.LengthUnit;
     return DocumentDefinitions.createInstance(this, name, definition, placement);
 
   public function installInstance(name:String,
-      id:ElementId, definitionId:DefinitionId, overrides:Map<String, Dynamic>):InstanceElement
+      id:ElementId, definitionId:DefinitionId, overrides:Map<String, JsonValue>):InstanceElement
     return DocumentDefinitions.installInstance(this, name, id, definitionId, overrides);
 
   public function duplicateInstance(source:InstanceElement, ?name:String):InstanceElement

@@ -14,6 +14,7 @@ import cadkit.parametric.ElementId;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.UnitConversion;
+import std.json.JsonValue;
 
 /** Definition, subgraph, instance, cache-key, default, and override helpers for `Document`. */
 class DocumentDefinitions {
@@ -111,7 +112,8 @@ class DocumentDefinitions {
     doc.definitions.insert(definition.id.value, index, definition);
   }
 
-  public static function createInstance(doc:Document, name:String, definition:Definition, ?placement:Placement):InstanceElement {
+  public static function createInstance(doc:Document, name:String, definition:Definition,
+      ?placement:Placement):InstanceElement {
     if (definition.document != doc) throw new ParametricError("definition belongs to another document");
     definition.primaryGeometryOutput();
     var id = doc.newElementId();
@@ -127,13 +129,16 @@ class DocumentDefinitions {
       name:String,
       id:ElementId,
       definitionId:DefinitionId,
-      overrides:Map<String, Dynamic>):InstanceElement {
+      overrides:Map<String, JsonValue>):InstanceElement {
     doc.definition(definitionId).primaryGeometryOutput();
     var result = new InstanceElement(doc, id, name, definitionId);
     for (key in overrides.keys()) {
       var input = doc.definition(definitionId).input(key);
+      var raw = overrides.get(key);
+      if (raw == null) continue;
       result.restoreOverride(key,
-        input.normalize(overrides.get(key), input.isNumeric() ? UnitConversion.canonicalUnit(input.kind) : input.unit));
+        input.normalize(DocumentCodec.fromJson(raw),
+        input.isNumeric() ? UnitConversion.canonicalUnit(input.kind) : input.unit));
     }
     DocumentElements.installRecord(doc, result);
     result.restoreDirectShape(resolveInstanceShape(doc, result));
@@ -142,8 +147,9 @@ class DocumentDefinitions {
 
   public static function duplicateInstance(doc:Document, source:InstanceElement, ?name:String):InstanceElement {
     DocumentElements.validateOwnedElement(doc, source);
-    var overrides = new Map<String, Dynamic>();
-    for (key in source.overrideNames()) overrides.set(key, source.typedOverrideValue(key));
+    var overrides = new Map<String, JsonValue>();
+    for (key in source.overrideNames())
+      overrides.set(key, DocumentCodec.toJsonValue(source.typedOverrideValue(key)));
     var result = installInstance(doc, name == null ? source.name + " copy" : name,
       doc.newElementId(),
       source.definitionId,

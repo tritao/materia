@@ -31,11 +31,7 @@ import std.text.StringBuilder;
  */
 class CanonicalJson {
   /** `value` (a JSON value: null, Bool, number, String, Array, anonymous object or `JsonValue`) as its identity text. */
-  public static function encode(value:Dynamic):String {
-    var out = new StringBuilder();
-    put(out, value, false);
-    return out.toString();
-  }
+  public static function encode(value:Dynamic):String return encodeJson(toJsonValue(value));
 
   /** `value` as its identity text. */
   public static function encodeJson(value:JsonValue):String {
@@ -48,7 +44,7 @@ class CanonicalJson {
   public static function encodeText(text:String):String return encodeJson(parse(text));
 
   /** The lowercase hex SHA-256 of `encode(value)`'s UTF-8 bytes. */
-  public static function digest(value:Dynamic):String return Sha256.digest(Bytes.ofString(encode(value))).toHex();
+  public static function digest(value:Dynamic):String return digestJson(toJsonValue(value));
 
   /** The lowercase hex SHA-256 of `encodeJson(value)`'s UTF-8 bytes. */
   public static function digestJson(value:JsonValue):String
@@ -58,11 +54,7 @@ class CanonicalJson {
   public static function digestText(text:String):String return digestJson(parse(text));
 
   /** `encode` for a file read back field by field: the same text, with each null field written as `null`. */
-  public static function write(value:Dynamic):String {
-    var out = new StringBuilder();
-    put(out, value, true);
-    return out.toString();
-  }
+  public static function write(value:Dynamic):String return writeJson(toJsonValue(value));
 
   /** `write` for a `JsonValue`. */
   public static function writeJson(value:JsonValue):String {
@@ -143,52 +135,6 @@ class CanonicalJson {
     case Number(floatValue): !Math.isFinite(floatValue);
     case _: false;
   };
-
-  static function put(out:StringBuilder, value:Dynamic, nulls:Bool):Void {
-    if ((value is JsonValue)) {
-      putJson(out, cast value, nulls);
-    } else if ((value is JsonObject)) {
-      putJson(out, JsonValue.Object(cast value), nulls);
-    } else if (absent(value)) {
-      out.append("null");
-    } else if ((value is String)) {
-      quote(out, value);
-    } else if ((value is Bool)) {
-      out.append((value:Bool) ? "true" : "false");
-    } else if ((value is Float)) {
-      out.append('${(value:Float)}');
-    } else if ((value is Array)) {
-      var items:Array<Dynamic> = cast value;
-      out.append("[");
-      for (index in 0...items.length) {
-        if (index > 0) out.append(",");
-        put(out, items[index], nulls);
-      }
-      out.append("]");
-    } else if (runtime.DynamicAccess.isFunction(value)) {
-      throw "A function has no JSON form";
-    } else {
-      var keys = runtime.DynamicAccess.fields(value);
-      keys.sort(compareKeys);
-      out.append("{");
-      var first = true;
-      for (key in keys) {
-        var field:Dynamic = runtime.DynamicAccess.field(value, key);
-        if (!nulls && ((field is JsonValue) ? absentJson(cast field) : absent(field))) continue;
-        if (!first) out.append(",");
-        first = false;
-        quote(out, key);
-        out.append(":");
-        put(out, field, nulls);
-      }
-      out.append("}");
-    }
-  }
-
-  /** Whether `value` is written as null: null itself, or a number with no JSON form. */
-  static function absent(value:Dynamic):Bool
-    return value == null
-      || ((value is Float) && !(value is Int) && !Math.isFinite((value:Float)));
 
   /** Keys in ascending order of their character codes. */
   static function compareKeys(a:String, b:String):Int {
