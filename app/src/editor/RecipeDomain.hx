@@ -6,7 +6,6 @@ import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.icons.IconName;
-import machinekit.authoring.RecipeDocument;
 
 /** Mechanical HXD projects use the normal perspective viewport and source-owned placements. */
 class RecipeDomain implements EditorDomain {
@@ -23,7 +22,7 @@ class RecipeDomain implements EditorDomain {
   }
   public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
     final project = session.mechanical;
-    return project == null ? null : new RecipeHierarchy(project.current.source);
+    return project == null ? null : new RecipeHierarchy(project);
   }
   public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {
     // An interference pair stays highlighted only while one of its parts is selected. Runs every frame.
@@ -61,10 +60,12 @@ class RecipeDomain implements EditorDomain {
 }
 
 private class RecipeHierarchy implements SceneHierarchyProvider {
-  final source:RecipeDocument;
-  public function new(source:RecipeDocument) this.source = source;
+  final project:RecipeProject;
+  public function new(project:RecipeProject) this.project = project;
 
   public function build(objectIds:Array<String>, labelOf:String->String):Null<SceneHierarchySnapshot> {
+    // Read the current revision: edits add and remove pattern groups.
+    final source = project.current.source;
     final root = source.document.roots[0];
     final assembly = "recipe-assembly";
     final groups = new Map<String, SceneHierarchyGroup>();
@@ -96,7 +97,8 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
       final nested = block.kind == "linkedAssembly";
       final prefix = RecipeScene.objectId(owner) + "/";
       final leaves = objectIds.filter(id -> id.startsWith(prefix));
-      if (leaves.length == 0) continue;
+      // A pattern with every copy suppressed keeps its group, so that it can still be selected and edited.
+      if (leaves.length == 0 && nested) continue;
       final key = (nested ? "recipe-assembly:" : "recipe-pattern:") + owner;
       final members = group(key, block.labels[0], nested ? "Linked assembly" : "Pattern");
       types.push(key);

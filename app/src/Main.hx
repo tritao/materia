@@ -1153,7 +1153,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function get_scene():EditorScene return session.scene;
   @:allow(app.editor.SceneObjectCommands) final files:Null<SceneFileDialogs>;
   var sceneGeneration:Int = 0;
-  @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor
+  @:allow(tests.PatternEditorTests) @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor
     .SceneObjectCommands) var treeModel:EditorSceneTree;
   final telemetry:TelemetryPanel;
   final missionPanel = new app.editor.MissionPanel();

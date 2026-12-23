@@ -256,6 +256,8 @@ class ProjectDocumentSession implements Observable {
   }
 
   public var mechanical(default, null):Null<RecipeProject>;
+  /** The unapplied pattern edit of this document, previewed in the viewport. */
+  public var patternDraft:Null<PatternDraft>;
   public var placementError:Null<String>;
   /** Reset optimistic inspector controls even when the same error repeats. */
   public var mateRejectionRevision(default, null):Int = 0;

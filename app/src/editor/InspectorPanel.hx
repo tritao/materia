@@ -134,6 +134,8 @@ import spatialkit.Radians;
       for (mate in mechanical.current.source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
         MateInspector.append(rows, session, mechanical, mate, () -> app.session != session || app.documents.blocked());
       FastenerInspector.append(rows, session, mechanical, () -> app.session != session || app.documents.blocked());
+      PatternInspector.append(rows, session, mechanical, groupKey, key -> app.treeModel.selectKey(key),
+        () -> app.session != session || app.documents.blocked(), () -> app.invalidateView());
       if (session.canCheckInterference()) {
         rows.push(new Keyed("interference", sceneAction("assembly.check-interference", "Check interference", null)));
         InterferenceResults.append(rows, session, () -> app.session != session || app.documents.blocked(),

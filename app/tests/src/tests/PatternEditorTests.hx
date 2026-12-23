@@ -1,0 +1,205 @@
+package tests;
+
+import app.Main.ReferenceEditorApp;
+import app.PatternGhosts;
+import app.ProjectDocumentSession;
+import app.RecipeProject;
+import app.RecipeProject.RecipeProjection;
+import haxeon.ui.FontCollection;
+import haxeon.ui.LayoutFrame;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
+import machinekit.authoring.PatternEdit;
+import machinekit.authoring.RecipeDocument;
+
+/** The pattern inspector and the source edits behind it. */
+@:access(tests.RevoluteJointTests)
+class PatternEditorTests {
+  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+
+  static function load(source:String, lug:String):RecipeDocument
+    return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap(), ["b1" => lug]).unwrap();
+
+  static function slots(view:RecipeProjection, id:String):String return [for (entry in (view.assembly
+    ?? throw new Exception("Missing view")).occurrences()) if (entry.occurrenceId.startsWith(id + "/"))
+    entry.occurrenceId].join(",");
+
+  /** Formulas and comments survive, unchanged edits write nothing and suppression follows the slots. */
+  static function sourceEdits(example:String, lug:String):Void {
+    final text = example.replace("count = 5 dx = 45mm", "count = 5 /* keep me */ dx = 20mm + 25mm");
+    final source = load(text, lug);
+    final state = PatternEdit.read(source, "f1");
+    check(!state.spec.fields.exists("dx") && state.locked.get("dx") == "45" && state.spec.fields.get("count") == "5",
+      "Formula not locked");
+    check(PatternEdit.propose(source, state.spec).unwrap() == source, "An unchanged edit rewrote the source");
+
+    state.spec.fields.set("count", "4");
+    state.spec.fields.set("dx", "1");
+    state.spec.fields.set("dy", "7");
+    final edited = PatternEdit.propose(source, state.spec).unwrap().document.source;
+    check(edited.contains("/* keep me */ dx = 20mm + 25mm") && edited.contains("count = 4")
+      && edited.contains("dy = 7mm") && edited.contains("suppress = [2]")
+      && edited.contains("// Three copies, 90 degrees apart"), "Edit lost source: " + edited);
+
+    state.spec.fields.set("count", "2");
+    final shrunk = PatternEdit.propose(source, state.spec).unwrap();
+    check(!shrunk.document.source.contains("suppress ="), "Kept a slot beyond the count");
+
+    final driven = load(example.replace("suppress = [2]", "suppress = [1 + 1]"), lug);
+    final locked = PatternEdit.read(driven, "f1");
+    check(locked.spec.suppressed == null, "Editable formula suppression");
+    locked.spec.fields.set("dx", "30");
+    check(PatternEdit.propose(driven, locked.spec).unwrap().document.source.contains("suppress = [1 + 1]"),
+      "Lost formula suppression");
+
+    final ring = PatternEdit.read(source, "f2");
+    ring.spec.fields.set("angle", "180");
+    check(PatternEdit.preview(source, ring.spec).match(Err(_)) && PatternEdit.propose(source, ring.spec).match(Err(_)),
+      "Accepted a copy on the seed");
+    ring.spec.fields.set("angle", "ninety");
+    check(PatternEdit.preview(source, ring.spec).match(Err(_)), "Accepted text for an angle");
+  }
+
+  static function jointed(lug:String):Void {
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxd");
+    final project = new RecipeProject("jointed", RevoluteJointTests.mated(pair, lug, "c2"));
+    defer project.close();
+    final seated = RevoluteJointTests.seated(project.current.source);
+    final made = seated.makeRevolute(seated.coaxialMates()[0]).unwrap();
+    final refusal = PatternEdit.refusal(made, "c1");
+    check(refusal != null && refusal.contains("joint"), "Offered a jointed seed");
+    check(PatternEdit.propose(made, {
+      id: null,
+      kind: "linearPattern",
+      seed: "c1",
+      fields: ["count" => "2", "dx" => "50"],
+      suppressed: []
+    }).match(Err(_)), "Patterned a jointed seed");
+    check(PatternEdit.refusal(made, "c2") == null, "Refused the parent");
+  }
+
+  static function editorInteraction(example:String, lug:String):Void {
+    scoped var temp = std.fs.TempDir.create().unwrap();
+    final directory = std.fs.Files.canonical(temp.path).unwrap().toString();
+    final manifest = directory + "/pattern.project.hxd";
+    final path = directory + "/patterns.hxd";
+    std.fs.Files.writeText(manifest, Embed.text("../../../../pattern-lugs.project.hxd")
+      .replace("app/examples/pattern-lugs.assembly.hxd", "patterns.hxd")
+      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd")).unwrap();
+    std.fs.Files.writeText(path, example).unwrap();
+    std.fs.Files.writeText(directory + "/lug.part.hxd", lug).unwrap();
+
+    final fonts = FontCollection.create();
+    defer fonts.dispose();
+    fonts.add(TestPaths.font());
+    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    defer editor.dispose();
+    final frame = new LayoutFrame(1320, 2000);
+    editor.documents.requestOpenPath(manifest);
+    final session = editor.session;
+    final project = session.mechanical ?? throw new Exception("Assembly did not open");
+    final original = project.current.source;
+
+    function click(label:String):Void {
+      final ui = editor.submit(frame);
+      UiQuery.click(editor.ui, UiQuery.require(ui, label));
+      editor.submit(frame);
+    }
+    function type(label:String, value:String):Void {
+      click(label);
+      editor.ui.key(UiEventKind.KeyDown, UiKey.A, UiModifier.Control);
+      editor.ui.text(UiEventKind.TextInput, value);
+      editor.submit(frame);
+    }
+    function offered(label:String):Bool return UiQuery.find(editor.submit(frame), label) != null;
+    function select(id:String):Void {
+      session.scene.select(id);
+      editor.submit(frame);
+    }
+
+    // Creating previews without touching the document; Cancel leaves no trace.
+    select("recipe:c1");
+    click("Add circular pattern");
+    check(session.patternDraft != null, "No draft");
+    click("Cancel pattern");
+    check(session.patternDraft == null && project.current.source == original && !session.isDirty(), "Cancel");
+
+    click("Add linear pattern");
+    type("Step Y (mm)", "-80");
+    type("Step X (mm)", "0");
+    var draft = session.patternDraft ?? throw new Exception("Lost the draft");
+    var outlines = PatternGhosts.corners(draft);
+    check(outlines.length == 2 && project.current.source == original && !session.isDirty()
+      && session.scene.records().length == 8, "Preview changed the document");
+    final previewed = outlines[1][0];
+    click("Apply pattern");
+    final made = project.current.source;
+    check(session.patternDraft == null && slots(project.current, "f3") == "f3/1,f3/2"
+      && session.scene.records().length == 10 && session.scene.selectedId == "recipe:c1", "Apply");
+    final low = project.current.occurrenceInstance("f3/2").shape().bounds().get_min();
+    check(Math.abs(low.get_x() - previewed[0]) < 1e-5 && Math.abs(low.get_y() - previewed[1]) < 1e-5,
+      "Preview does not match the result");
+    check(session.document.undo() && project.current.source == original && session.document.redo()
+      && project.current.source == made, "Creation must be one edit");
+
+    // Editing from a copy. Suppressing it moves the selection to the seed; the others keep their slots.
+    select("recipe:f1/3");
+    click("Edit pattern Row #f1");
+    click("Suppress slot 3");
+    click("Apply pattern");
+    final suppressed = project.current.source;
+    check(slots(project.current, "f1") == "f1/1,f1/4" && session.scene.selectedId == "recipe:c1", "Suppress");
+    check(session.document.undo() && project.current.source == made && session.document.redo()
+      && project.current.source == suppressed, "Suppression must be one edit");
+
+    // With every copy suppressed the group stays selectable and can restore them.
+    editor.submit(frame);
+    editor.treeModel.selectKey("recipe-pattern:f1");
+    click("Edit pattern Row #f1");
+    click("Suppress slot 1");
+    click("Suppress slot 4");
+    click("Apply pattern");
+    check(slots(project.current, "f1") == "" && editor.treeModel.selectionKey() == "recipe-pattern:f1",
+      "Lost the empty pattern: " + editor.treeModel.selectionKey());
+    click("Edit pattern Row #f1");
+    click("Restore slot 4");
+    click("Apply pattern");
+    check(slots(project.current, "f1") == "f1/4", "Restore");
+
+    // A draft does not outlive its selection or revision.
+    select("recipe:c2");
+    click("Edit pattern Ring #f2");
+    final stale = session.patternDraft ?? throw new Exception("No draft");
+    select("recipe:c1");
+    check(!offered("Apply pattern") && !stale.live(session), "Draft followed the selection");
+    select("recipe:c2");
+    click("Edit pattern Ring #f2");
+    draft = session.patternDraft ?? throw new Exception("No draft");
+    final before = project.current.source;
+    check(project.apply(before, before.setPlacement("c2", "z", 9)).unwrap(), "Seed edit");
+    final current = project.current.source;
+    check(!draft.apply(session) && !stale.apply(session) && project.current.source == current, "Stale apply");
+    editor.submit(frame);
+    check(!offered("Apply pattern") && !draft.live(session), "Stale draft survived");
+    check(session.document.undo() && project.current.source == before && !draft.live(session)
+      && session.document.redo(),
+      "Undo revived a cancelled draft");
+
+    session.save();
+    final reopened = new ProjectDocumentSession(null, false);
+    defer reopened.dispose();
+    check(reopened.tryOpenDesign(manifest), "Reopen");
+    final again = reopened.mechanical ?? throw new Exception("Missing reopened assembly");
+    check(slots(again.current, "f1") == "f1/4" && slots(again.current, "f3") == "f3/1,f3/2"
+      && again.current.source.document.source == current.document.source, "Reopen lost the edits");
+  }
+
+  public static function run():Void {
+    final example = Embed.text("../../../examples/pattern-lugs.assembly.hxd");
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
+    sourceEdits(example, lug);
+    jointed(lug);
+    editorInteraction(example, lug);
+  }
+}

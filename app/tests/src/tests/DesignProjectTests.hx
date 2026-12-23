@@ -552,6 +552,7 @@ class DesignProjectTests {
     AssemblyViewTests.run();
     InterferenceTests.run();
     OccurrencePatternTests.run();
+    PatternEditorTests.run();
     linkedParts();
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();

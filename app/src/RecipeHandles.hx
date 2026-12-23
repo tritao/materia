@@ -33,7 +33,8 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
 
   public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value + ":"
     + drag?.input + ":" + drag?.step + ":" + drag?.target?.x + ":" + drag?.target?.y + ":" + drag?.aligned + ":"
-    + (drag?.alignment != null);
+    + (drag?.alignment != null) + ":" + session.patternDraft?.revision + ":"
+    + (session.patternDraft?.live(session) == true);
 
   function selected():Null<String> {
     if (!session.canSaveAssembly() || session.mechanical != project || !scene.isVisible(scene.selectedId)) return null;
@@ -53,6 +54,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
     surface.beginPaint();
+    PatternGhosts.paint(canvas, session, camera, width, height);
     final id = selected();
     if (id != null) gizmo(id, camera, width, height).paint(canvas, fonts, surface, drag?.axis ?? -1, drag?.value ?? 0,
       drag?.input ?? "", drag?.step ?? 0, drag?.target, drag?.alignment != null, canAccept(), drag?.persistent == true);

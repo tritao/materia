@@ -1,0 +1,99 @@
+package app;
+
+import machinekit.authoring.OccurrencePattern;
+import machinekit.authoring.PatternEdit;
+import machinekit.authoring.PatternEdit.PatternSpec;
+import machinekit.authoring.RecipeDocument;
+
+/**
+ * An unapplied pattern edit, bound to the revision and selection it started on. It never changes the document or
+ * the scene, so cancelling is just dropping it.
+ */
+class PatternDraft {
+  public final project:RecipeProject;
+  public final base:RecipeDocument;
+  public final spec:PatternSpec;
+  /** Evaluated values of the fields that formulas drive. */
+  public final locked:Map<String, String>;
+  public final selectedId:String;
+  public final treeKey:String;
+  public var preview(default, null):Result<OccurrencePattern, String>;
+  /** Why the last Apply was refused. */
+  public var error(default, null):Null<String>;
+  /** Changes whenever the preview does. */
+  public var revision(default, null):Int = 0;
+  // Set while the inspector builds, where observable state cannot be written.
+  @:unobservable var cancelled = false;
+
+  function new(project:RecipeProject, spec:PatternSpec, locked:Map<String, String>, selectedId:String,
+      treeKey:String) {
+    this.project = project;
+    base = project.current.source;
+    this.spec = spec;
+    this.locked = locked;
+    this.selectedId = selectedId;
+    this.treeKey = treeKey;
+    preview = PatternEdit.preview(base, spec);
+  }
+
+  public static function edit(session:ProjectDocumentSession, id:String, treeKey:String):PatternDraft {
+    final project = session.mechanical ?? throw new Exception("No assembly");
+    final state = PatternEdit.read(project.current.source, id);
+    return new PatternDraft(project, state.spec, state.locked, session.scene.selectedId, treeKey);
+  }
+
+  public static function create(session:ProjectDocumentSession, kind:String, seed:String, treeKey:String):PatternDraft {
+    final project = session.mechanical ?? throw new Exception("No assembly");
+    final origin = project.current.placementOrigin(seed);
+    function rounded(value:Float):String return "" + Math.round(value * 1000) / 1000;
+    final fields:Map<String, String> = kind == OccurrencePattern.LINEAR
+      ? ["count" => "3", "dx" => "50", "dy" => "0", "dz" => "0"]
+      : [
+        "count" => "4", "angle" => "90", "axis" => "z",
+        // A centre beside the seed, so that the first ring is visibly a ring.
+        "centerX" => rounded(origin[0]), "centerY" => rounded(origin[1] + 60), "centerZ" => rounded(origin[2])
+      ];
+    return new PatternDraft(project, {id: null, kind: kind, seed: seed, fields: fields, suppressed: []}, [],
+      session.scene.selectedId, treeKey);
+  }
+
+  /** A cancelled draft stays dead, even if undo later restores its revision. */
+  public function cancel():Void cancelled = true;
+
+  /** False once cancelled, or once the revision, document or selection moved on. */
+  public function live(session:ProjectDocumentSession):Bool
+    return !cancelled && session.patternDraft == this && session.mechanical == project && !project.current.isClosed()
+      && project.current.source == base
+      && session.canSaveAssembly() && session.scene.selectedId == selectedId;
+
+  public function set(key:String, text:String):Void {
+    if (!spec.fields.exists(key) || spec.fields.get(key) == text) return;
+    spec.fields.set(key, text);
+    refresh();
+  }
+
+  public function toggle(slot:Int):Void {
+    final suppressed = spec.suppressed;
+    if (suppressed == null) return;
+    if (!suppressed.remove(slot)) suppressed.push(slot);
+    refresh();
+  }
+
+  function refresh():Void {
+    preview = PatternEdit.preview(base, spec);
+    error = null;
+    revision++;
+  }
+
+  /** Commit as one undoable source edit. False leaves the draft open with `error` set. */
+  public function apply(session:ProjectDocumentSession):Bool {
+    if (!live(session)) return false;
+    switch project.apply(base, PatternEdit.propose(base, spec)) {
+      case Ok(_): return true;
+      case Err(reason):
+        error = reason;
+        revision++;
+        return false;
+    }
+  }
+}

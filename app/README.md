@@ -194,7 +194,19 @@ circularPattern "Ring" #f2 { seed = "c2" count = 4 angle = 90deg centerY = 140mm
 - Copies follow the seed's solved position, including its face and concentric mates. Dragging the seed previews only the seed. Its copies move on release.
 - Each copy is selected, listed and checked for interference separately, under a group named after the pattern. Like the seed, copies are linked parts, so they add no purchase BOM lines.
 
-Only directly linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated, and a seed with a prismatic or revolute joint is refused. Create and edit patterns in HXD. Remove a seed's patterns before removing the seed.
+Only directly linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated, and a seed with a prismatic or revolute joint is refused. Remove a seed's patterns in HXD before removing the seed.
+
+#### Editing patterns in the inspector
+
+Select a linked part and choose **Add linear pattern** or **Add circular pattern**. To edit a pattern, select its seed, one of its copies or its group in the hierarchy, then choose **Edit pattern**. Set the count, step or axis, centre and angle, and suppress or restore individual slots. A group stays in the hierarchy when all of its copies are suppressed.
+
+Orange outlines show where the copies will go while you type. **Apply pattern** writes the changed fields as one undo step; **Cancel pattern** discards them. Selecting something else or changing the assembly, including undo and redo, also discards them.
+
+- The outlines are the seed's bounding box in each slot. The solid copies do not move until Apply.
+- The preview checks only the pattern's own rules. Other errors are reported on Apply.
+- A field set by a formula is shown read-only and kept as written. A formula `suppress` list cannot be toggled.
+- Lowering the count drops the suppression of slots that no longer exist.
+- The inspector does not rename or delete patterns or change a seed. Edit HXD for those.
 
 ### Linking a whole assembly
 
