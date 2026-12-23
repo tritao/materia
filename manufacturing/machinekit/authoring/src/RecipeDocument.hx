@@ -3,6 +3,7 @@ package machinekit.authoring;
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterState;
 import componentkit.ComponentDiagnostic;
+import machinekit.authoring.FaceMate.FaceMateEdit;
 import machinekit.authoring.RecipeContract.RecipeFamily;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
@@ -100,6 +101,63 @@ class RecipeDocument {
 
   var mates:Array<FaceMate> = [];
   public function faceMates():Array<FaceMate> return mates.copy();
+
+  public function editableMateField(mate:FaceMate, key:String):Bool {
+    if (!mates.contains(mate)) return false;
+    final field = document.byId(mate.id)?.field(key);
+    if (field == null) return key == "gap";
+    return switch field.expression {
+      case Text(_): key == "axis" || key == "parent" || key == "side";
+      case Decimal(_, _) | Negative(Decimal(_, _)): key == "gap";
+      default: false;
+    };
+  }
+
+  /** Change a single mate without renumbering it or replacing unrelated expressions. */
+  public function editFace(mate:FaceMate, change:FaceMateEdit):Result<RecipeDocument, String> {
+    if (!mates.contains(mate)) return Err("Stale face mate");
+    var next = document;
+    final key = switch change {
+      case SetGap(_): "gap";
+      case SetParent(_): "parent";
+      case SetSide(_): "side";
+      case SetAxis(_, _): "axis";
+    };
+    if (!editableMateField(mate, key)) return Err('Mate #${mate.id} uses an expression for $key. Edit it in HXD.');
+    final text = switch change {
+      case SetGap(value):
+        if (!Math.isFinite(value) || value < 0) return Err("Enter a nonnegative gap in millimetres.");
+        if (value == mate.gap) return Ok(this);
+        value + "mm";
+      case SetParent(id):
+        if (id == mate.parent) return Ok(this);
+        if (document.byId(id) == null || id == mate.child) return Err("Choose a different parent occurrence.");
+        '"$id"';
+      case SetSide(side):
+        if (side != "min" && side != "max") return Err("Choose the minimum or maximum face.");
+        if (side == (mate.sign > 0 ? "max" : "min")) return Ok(this);
+        '"$side"';
+      case SetAxis(axis, previous):
+        if (axis == mate.axis) return Ok(this);
+        if (!["x", "y", "z"].contains(axis) || !Math.isFinite(previous) || placementValue(mate.child, axis) == null)
+          return Err('The $axis axis is already driven. Choose a free axis.');
+        final field = placement(mate.child)?.field(axis);
+        if (field != null) switch document.removeField(field) {
+          case Ok(doc): next = doc;
+          case Err(problem): return Err(problem.describe(document.source));
+        }
+        '"$axis"';
+    };
+    final block = next.byId(mate.id) ?? throw new Exception("Missing mate");
+    final edited = switch next.setField(block, key, text) {
+      case Ok(doc): try validate(binding, doc);
+      case Err(problem): return Err(problem.describe(next.source));
+    };
+    return switch change {
+      case SetAxis(_, previous): edited.setPlacement(mate.child, mate.axis, previous);
+      default: Ok(edited);
+    };
+  }
 
   public function constrainFace(child:String, parent:String, axis:String, sign:Int,
       gap:Float):Result<RecipeDocument, String> {

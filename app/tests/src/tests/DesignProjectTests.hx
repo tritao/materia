@@ -220,7 +220,8 @@ class DesignProjectTests {
       && Math.abs(old.current.placementOrigin("c1")[2] - 14.5) < 0.00001, "Missing initial mate");
     switch constrained.constrainFace("c2", "c1", "z", 1, 0) {
       case Ok(_): throw new Exception("Cyclic face mate accepted");
-      case Err(_):
+      case Err(reason): check(reason.contains("#f1") && reason.contains("#f2") && reason.contains("Cycle on Z"),
+        "Missing cycle path");
     }
     switch constrained.setPlacement("c1", "z", 10) {
       case Ok(_): throw new Exception("Overwrote driven axis");
@@ -243,6 +244,42 @@ class DesignProjectTests {
     defer chain.close();
     check(Math.abs(chain.current.placementOrigin("c3")[2] - 29) < 0.00001
       && Math.abs(chain.current.placementOrigin("c1")[1] + 41) < 0.00001, "Wrong dependency order or independent axis");
+    final last = chain.current.source.faceMates().find(m -> m.id == "f3") ?? throw new Exception("Missing chain mate");
+    final redirected = chain.current.source.editFace(last, SetParent("c2")).unwrap();
+    check(chain.apply(chain.current.source, Ok(redirected)).unwrap()
+      && Math.abs(chain.current.placementOrigin("c3")[2] - 15) < 0.00001, "Parent edit did not propagate");
+    final mate = constrained.faceMates()[0];
+    switch constrained.editFace(mate, SetGap(-1)) {
+      case Ok(_): throw new Exception("Accepted negative gap");
+      case Err(reason): check(reason.contains("nonnegative"), "Missing gap diagnostic");
+    }
+    final formula = machinekit.authoring.RecipeDocument.load(initial.binding,
+      constrained.document.source.replace("2.5mm", "2mm + 0.5mm")).unwrap();
+    check(!formula.editableMateField(formula.faceMates()[0], "gap"), "Expression editable");
+    switch formula.editFace(formula.faceMates()[0], SetGap(3)) {
+      case Ok(_): throw new Exception("Replaced gap formula");
+      case Err(_):
+    }
+    final changed = constrained.editFace(mate, SetGap(4)).unwrap();
+    check(changed.document.source == constrained.document.source.replace("2.5mm", "4mm"),
+      "Gap edit changed unrelated HXD");
+    check(old.apply(constrained, Ok(changed)).unwrap() && Math.abs(old.current.placementOrigin("c1")[2] - 16) < 0.00001,
+      "Gap edit failed");
+    first.document.undo();
+    check(old.current.source == constrained, "Mate edit undo failed");
+    switch old.apply(constrained, constrained.editFace(mate, SetAxis("x", 14.5))) {
+      case Ok(_): throw new Exception("Invalid axis edit succeeded");
+      case Err(reason): check(reason.contains("maximum X") && reason.contains("#c2"),
+        "Missing face diagnostic: " + reason);
+    }
+    check(old.current.source == constrained && first.document.canRedo, "Failed edit lost history");
+    final lateral = constrained.editFace(mate, SetAxis("y", 14.5)).unwrap();
+    check(lateral.placementValue("c1", "z") == 14.5 && lateral.placementValue("c1", "y") == null
+      && lateral.faceMates()[0].id == mate.id, "Axis edit lost pose or identity");
+    final flipped = constrained.editFace(mate, SetSide("min")).unwrap();
+    check(old.apply(constrained, Ok(flipped)).unwrap()
+      && Math.abs(old.current.placementOrigin("c1")[2] + 14.5) < 0.00001, "Side flip failed");
+    first.document.undo();
     final released = constrained.releaseFace(constrained.faceMates()[0], 14.5).unwrap();
     check(released.faceMates().length == 0 && released.placementValue("c1", "z") == 14.5, "Release moved occurrence");
     editor.documents.save();

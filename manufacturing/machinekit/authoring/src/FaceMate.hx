@@ -5,6 +5,13 @@ import cadkit.parametric.InstanceElement;
 import cadkit.parametric.PlacementFrames;
 import materia.assembly.AssemblyFrames;
 
+enum FaceMateEdit {
+  SetGap(mm:Float);
+  SetParent(id:String);
+  SetSide(side:String);
+  SetAxis(axis:String, previousCoordinate:Float);
+}
+
 /** An independent translation constraint. A parent's outward plane drives the opposite child plane. */
 class FaceMate {
   public final id:String;
@@ -29,7 +36,9 @@ class FaceMate {
     final children = new Map<String, Array<FaceMate>>();
     for (mate in mates) {
       final key = mate.child + "." + mate.axis;
-      if (drivers.exists(key)) throw new RecipeFailure("assembly.driver", mate.id, "Multiple constraints on " + key);
+      final other = drivers.get(key);
+      if (other != null) throw new RecipeFailure("assembly.driver", mate.id,
+        '#$key is already driven by mate #${other.id}. Release it first.');
       drivers.set(key, mate);
       final parent = mate.parent + "." + mate.axis;
       if (!children.exists(parent)) children.set(parent, []);
@@ -42,7 +51,20 @@ class FaceMate {
       final dependents = children.get(next.child + "." + next.axis);
       if (dependents != null) for (mate in dependents) queue.push(mate);
     }
-    if (queue.length != mates.length) throw new RecipeFailure("assembly.cycle", "", "Cyclic face mates");
+    if (queue.length != mates.length) {
+      // Walk upstream past any blocked descendants to report the actual loop.
+      final unresolved = mates.find(mate -> !queue.contains(mate)) ?? throw new Exception("Missing unresolved mate");
+      var cursor = unresolved;
+      final path:Array<String> = [];
+      while (!path.contains(cursor.id)) {
+        path.push(cursor.id);
+        cursor = drivers.get(cursor.parent + "." + cursor.axis) ?? throw new Exception("Missing cycle driver");
+      }
+      final loop = path.slice(path.indexOf(cursor.id));
+      loop.push(cursor.id);
+      throw new RecipeFailure("assembly.cycle", cursor.id,
+        "Cycle on " + cursor.axis.toUpperCase() + " through #" + loop.join(" → #"));
+    }
     return queue;
   }
 
@@ -59,8 +81,13 @@ class FaceMate {
       final axis = ["x", "y", "z"].indexOf(mate.axis);
       final fixed = OuterFaces.support(parent.shape(), axis, mate.sign);
       final from = OuterFaces.support(child.shape(), axis, -mate.sign);
-      if (fixed == null || from == null) throw new RecipeFailure("assembly.face", mate.id,
-        "Missing opposing outer faces on " + mate.axis + " for #" + mate.parent + " and #" + mate.child);
+      if (fixed == null || from == null) {
+        final missing = fixed == null ? mate.parent : mate.child;
+        final sign = fixed == null ? mate.sign : -mate.sign;
+        final side = sign > 0 ? "maximum" : "minimum";
+        throw new RecipeFailure("assembly.face", mate.id,
+          '#$missing has no flat $side ${mate.axis.toUpperCase()} face. Choose another side or axis.');
+      }
       final delta = fixed - from + mate.sign * mate.gap;
       final move = AssemblyFrames.translation(axis == 0 ? delta : 0, axis == 1 ? delta : 0, axis == 2 ? delta : 0);
       child.setPlacement(PlacementFrames.fromAssemblyFrame(move).compose(child.localPlacement));

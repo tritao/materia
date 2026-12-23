@@ -192,6 +192,10 @@ faceMate #f1 {
 }
 ```
 
+Select the driven occurrence to edit its mates in the inspector. Each mate shows its HXD ID and solved position. Choose a parent, axis or parent face to rebuild immediately. Enter a nonnegative gap in millimetres and press **Enter** to apply it. Each successful change is one undo step. Changing axes preserves the solved position on the old axis. Coordinates driven by another mate or a formula are unavailable. Edit formula-backed mate fields in HXD.
+
+If an edit fails, the inspector reports the conflict and keeps the previous assembly. For a missing support, choose a side with a flat outer face. For a cycle, change the parent or release a mate in the reported chain.
+
 The parent side is the minimum or maximum outer plane (`min` or `max`) along a world axis. The child supplies the opposite plane. The solver finds these planes again from the current CAD geometry on every rebuild. It rejects missing flat supports, negative gaps, duplicate drivers and cycles along an axis. Omit the driven coordinate from the child's `placement` block. Other axes remain independent. This constrains plane separation only. It does not check lateral overlap or collisions with other components.
 
 ## Browsing a design project

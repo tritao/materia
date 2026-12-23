@@ -251,6 +251,14 @@ class ProjectDocumentSession implements Observable {
 
   public var mechanical(default, null):Null<RecipeProject>;
   public var placementError:Null<String>;
+  /** Reset optimistic inspector controls even when the same error repeats. */
+  public var mateRejectionRevision(default, null):Int = 0;
+
+  public function rejectMateEdit(id:String, reason:String):Void {
+    placementError = 'Mate #$id · $reason';
+    mateRejectionRevision++;
+  }
+
   var savedAssembly:Null<String>;
 
   public function canSaveAssembly():Bool return mechanical != null && mechanical.current.source.hasLinkedParts()
@@ -290,6 +298,7 @@ class ProjectDocumentSession implements Observable {
           }
         }
         target.replaceGeneratedGeometry(update.records, update.meshes);
+        placementError = null;
       }
       return Ok();
     }, MAX_HISTORY_ESTIMATED_BYTES);

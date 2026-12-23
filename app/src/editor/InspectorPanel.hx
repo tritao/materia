@@ -9,6 +9,7 @@ import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.Length;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.TextStyleOverride;
@@ -91,25 +92,14 @@ import spatialkit.Radians;
         new Keyed("recipe-summary", new Text(info))
       ];
       _ = scene.contentRevision;
-      final source = mechanical.current.source;
-      for (mate in source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child)) {
-        final axis = mate.axis.toUpperCase();
-        final parent = scene.object(RecipeScene.objectId(mate.parent));
-        rows.push(new Keyed("mate-" + mate.id,
-          new Text(axis + " · " + (parent?.label ?? mate.parent) + " · " + mate.gap + " mm gap")));
-        rows.push(new Keyed("release-" + mate.id, new Button("Release " + axis + " mate", null, () -> {
-          if (app.documents.blocked() || session.mechanical != mechanical
-            || mechanical.current.source != source) return;
-          final position = mechanical.current.placementOrigin(mate.child)[PlacementGizmo.axes.indexOf(mate.axis)];
-          switch mechanical.apply(source, source.releaseFace(mate, position)) {
-            case Ok(_): session.placementError = null;
-            case Err(reason): session.placementError = reason;
-          }
-        }, !app.documents.blocked())));
+      function warning(key:String, message:Null<String>):Void {
+        if (message != null) rows.push(new Keyed(key, new Text(message, null, app.appearance.theme.tokens.danger,
+          TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       }
-      final warning = session.placementError ?? session.assemblyRefreshError;
-      if (warning != null) rows.push(new Keyed("refresh-warning",
-        new Text(warning, null, app.appearance.theme.tokens.danger)));
+      warning("refresh-warning", session.assemblyRefreshError);
+      warning("placement-warning", session.placementError);
+      for (mate in mechanical.current.source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
+        MateInspector.append(rows, session, mechanical, mate, () -> app.session != session || app.documents.blocked());
       rows.push(new Keyed("frame", sceneAction("scene.frame-selected", "Frame selection", null)));
       return scrollingRows(rows, style);
     }
