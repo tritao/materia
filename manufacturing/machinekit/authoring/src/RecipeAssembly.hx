@@ -24,6 +24,7 @@ class RecipeAssembly {
   internal final mates:Array<FaceMate> = [];
   internal final coaxial:Array<CoaxialMate> = [];
   internal final prismatic:Array<PrismaticJoint> = [];
+  final patterns:Array<OccurrencePattern> = [];
   var drivers:Array<AxisDriver> = [];
   internal final machine = new MachineAssembly();
   internal final linked:Array<{id:String, label:String, key:String, text:String, pose:AssemblyFrame}> = [];
@@ -138,6 +139,25 @@ class RecipeAssembly {
       if (!Math.isFinite(position)) throw new RecipeFailure("assembly.joint", id, "Position must be finite");
       result.prismatic.push(new PrismaticJoint(id, mate, position));
     }
+    // Copies join the linked parts after every authored one. Nothing can name their generated IDs.
+    for (block in blocks) if (OccurrencePattern.isPattern(block.kind)) {
+      final pattern = OccurrencePattern.read(block,
+        key -> model.resolve(ComponentContract.path(block) + "." + key).unwrap());
+      final seed = result.linked.find(part -> part.id == pattern.seed);
+      if (seed == null) throw new RecipeFailure("assembly.pattern", pattern.id,
+        'Pattern #${pattern.id}: seed #${pattern.seed} is not a linked part');
+      if (result.prismatic.exists(joint -> joint.mate.child == pattern.seed))
+        throw new RecipeFailure("assembly.pattern", pattern.id,
+          'Pattern #${pattern.id}: seed #${pattern.seed} has a prismatic joint, which copies cannot follow');
+      result.patterns.push(pattern);
+      for (slot in pattern.slots) result.linked.push({
+        id: pattern.path(slot),
+        label: block.labels[0] + " " + slot,
+        key: seed.key,
+        text: seed.text,
+        pose: pattern.pose(slot, seed.pose)
+      });
+    }
     final driven = new Map<String, Bool>();
     for (block in blocks) if (block.kind == "fixedMate") {
       final child = member(block, "child");
@@ -195,6 +215,7 @@ class RecipeAssembly {
       instance.setProperty(TypedProperty.text(RecipeDocument.occurrenceProperty, part.id));
     }
     AxisDriver.solve(cad, projection.drivers, projection.coaxial, projection.prismatic);
+    OccurrencePattern.place(cad, projection.patterns);
   }
 
   static function writeMachine(cad:Document, assembly:MachineAssembly):Void {

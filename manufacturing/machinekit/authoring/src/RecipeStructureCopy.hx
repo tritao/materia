@@ -66,7 +66,7 @@ class RecipeStructureCopy {
   /** Equivalence report: the recipe rebuilt from `header` and `blocks`, compared with the original. */
   public final report:Array<CopyCheck> = [];
 
-  static final referenceFields = ["type", "member", "parent", "child", "document"];
+  static final referenceFields = ["type", "member", "parent", "child", "document", "seed"];
 
   function new(definition:AssemblyDefinition, state:AssemblyStateRecord, header:CopiedBlock, blocks:Array<CopiedBlock>,
       references:Array<CopiedReference>) {

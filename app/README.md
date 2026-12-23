@@ -178,6 +178,24 @@ Select a linked part in the assembly viewport. Drag a red X, green Y or blue Z a
 
 Expression-driven axes have no drag control. A first edit adds a placement block if needed. Save writes the original assembly HXD file and preserves comments and unrelated fields. MachineKit recipe members remain read-only. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
 
+### Patterning a linked part
+
+Open [pattern-lugs.project.hxd](../pattern-lugs.project.hxd) to see a row and a ring of pivot lugs. The [assembly source](examples/pattern-lugs.assembly.hxd) declares each pattern from a `linkedPart` seed:
+
+```hcl
+linearPattern "Row" #f1 { seed = "c1" count = 5 dx = 45mm suppress = [2] }
+circularPattern "Ring" #f2 { seed = "c2" count = 4 angle = 90deg centerY = 140mm }
+```
+
+- `count` includes the seed and runs from 1 to 100. The seed is unchanged.
+- Copies are numbered from slot 1 and identified as `f1/1`, `f1/3` and so on. `suppress` omits slots without renumbering the others. Changing `count` or the step keeps the IDs of the slots that remain.
+- A linear pattern steps each slot by `dx`, `dy` and `dz` in world millimetres.
+- A circular pattern turns each slot by `angle` from the one before, about a world `axis` (`"x"`, `"y"` or `"z"`, default `"z"`) through `centerX`, `centerY` and `centerZ`. Positive angles turn anticlockwise seen from the positive axis. Copies turn with the ring. An angle that would put a copy back on the seed is refused.
+- Copies follow the seed's solved position, including its face and concentric mates. Dragging the seed previews only the seed; its copies move on release.
+- Each copy is selected, listed and checked for interference separately, under a group named after the pattern. Like the seed, copies are linked parts, so they add no purchase BOM lines.
+
+Limitations: only linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated, and a seed with a prismatic joint is refused. Create and edit patterns in HXD; there is no inspector for them. Remove a seed's patterns before removing the seed.
+
 ### Checking interference
 
 In an open assembly, choose **Check interference** in the inspector or the command palette. It measures the volume that each pair of parts shares at the current positions, including hidden parts. Select a result to highlight the pair.

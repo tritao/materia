@@ -26,7 +26,7 @@ typedef DirectedPlacement = {
 }
 
 typedef AssemblyViewOccurrence = {
-  /** Authored occurrence path within its source document. */
+  /** Occurrence path within its source document: an authored ID, or a generated path under one. */
   var path:String;
   /** ID of the occurrence in the published definition and of its CAD instance. */
   var occurrenceId:String;
@@ -171,13 +171,15 @@ class AssemblyView {
     final relations = new Map<String, Array<DirectedPlacement>>();
     for (occurrence in definition.occurrences) {
       final id = occurrence.id;
-      final block = source.document.byId(id) ?? throw new Exception("Missing source for occurrence #" + id);
+      // A generated path such as `f2/1` belongs to the authored block named by its first segment.
+      final owner = id.split("/")[0];
+      final block = source.document.byId(owner) ?? throw new Exception("Missing source for occurrence #" + id);
       final directed:Array<DirectedPlacement> = [];
       relations.set(id, directed);
       entries.push({
         path: id,
         occurrenceId: id,
-        source: {id: id, kind: block.kind, start: block.start, labels: block.labels.copy()},
+        source: {id: owner, kind: block.kind, start: block.start, labels: block.labels.copy()},
         part: parts.get(id),
         directed: directed
       });

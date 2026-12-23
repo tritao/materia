@@ -551,6 +551,7 @@ class DesignProjectTests {
   public static function run():Void {
     AssemblyViewTests.run();
     InterferenceTests.run();
+    OccurrencePatternTests.run();
     linkedParts();
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();

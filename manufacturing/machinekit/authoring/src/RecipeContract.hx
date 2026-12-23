@@ -177,6 +177,9 @@ class RecipeContract {
         children.push("faceMate");
         children.push("coaxialMate");
         children.push("prismaticJoint");
+        children.push(OccurrencePattern.LINEAR);
+        children.push(OccurrencePattern.CIRCULAR);
+        for (rule in OccurrencePattern.schemaRules()) rules.push(rule);
         rules.push('block "prismaticJoint" {
           labels = 0
           field "mate" { type = "String" }

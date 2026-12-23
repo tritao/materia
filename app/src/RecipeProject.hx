@@ -119,10 +119,13 @@ class RecipeProjection {
     return instance(published.occurrence(path).occurrenceId);
   }
 
-  /** The authored ID of the recipe occurrence shown as scene object `sceneId`, or null. */
+  /**
+   * The ID of the recipe occurrence shown as scene object `sceneId`, or null. A generated ID such as `f2/1`
+   * names no source block.
+   */
   public function memberOf(sceneId:String):Null<String> {
-    final block = source.document.roots[0].children.find(b -> b.id != null && RecipeScene.objectId(b.id) == sceneId);
-    return block?.id;
+    for (id in instances.keys()) if (RecipeScene.objectId(id) == sceneId) return id;
+    return null;
   }
 
   @:allow(app.RecipeScene, app.FaceAlignment) function shape(id:String):cadkit.Shape return instance(id).shape();

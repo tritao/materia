@@ -1,0 +1,14 @@
+assembly "Patterned lugs" {
+  version = 1
+
+  linkedPart "Row lug" #c1 { document = "b1" }
+  linkedPart "Ring lug" #c2 { document = "b1" }
+  placement #d1 { member = "c1" x = -90mm }
+  placement #d2 { member = "c2" x = 60mm y = 140mm }
+
+  // Count includes the seed. Copies are f1/1, f1/3 and f1/4: slot 2 is suppressed.
+  linearPattern "Row" #f1 { seed = "c1" count = 5 dx = 45mm suppress = [2] }
+
+  // Three copies, 90 degrees apart, about a vertical axis through (0, 140).
+  circularPattern "Ring" #f2 { seed = "c2" count = 4 angle = 90deg centerY = 140mm }
+}
