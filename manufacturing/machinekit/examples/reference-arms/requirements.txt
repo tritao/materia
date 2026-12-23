@@ -3,3 +3,5 @@ trimesh==4.12.2
 pycollada==0.9.3
 numpy==2.5.4
 PyYAML==6.0.3
+scipy==1.18.1
+matplotlib==3.11.2
