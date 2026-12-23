@@ -2,6 +2,7 @@
 #include "scene_shader_sources.hpp"
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
+#include "../third_party/meshoptimizer/meshoptimizer.h"
 
 #include <algorithm>
 #include <array>
@@ -245,16 +246,48 @@ bool create_instance_buffer(GpuExecutorState &state, const DesiredBatch &desired
 
 namespace {
 
-// Adds the simplified index buffers of a geometry whose vertices are packed_vertices.
+// CAD exports often supply triangle soups. Shares only byte-identical shaded
+// vertices, preserving seams, primitive order and the original payload used by
+// the independent triangle-id pass. Returns the indices that draw the vertices:
+// the payload's own, or `shared` when sharing saves an upload. The same payload
+// always gives the same vertices, so a geometry simplified later refers to the
+// ones already uploaded.
+const std::vector<std::uint32_t> &share_vertices(const GeometryResource &resource, std::vector<SceneVertex> &vertices,
+                                                 std::vector<std::uint32_t> &shared) {
+    const auto &indices = resource.payload->indices;
+    const auto count = vertices.size();
+    // Some exporters supply an explicit index for every soup vertex.
+    if (count < 96 || (!indices.empty() && indices.size() != count))
+        return indices;
+    std::vector<std::uint32_t> remap(count);
+    const auto unique = meshopt_generateVertexRemap(remap.data(), indices.empty() ? nullptr : indices.data(), count,
+                                                    vertices.data(), count, sizeof(SceneVertex));
+    // Require a net upload saving after accounting for the index buffer.
+    if (unique * sizeof(SceneVertex) + (indices.empty() ? count * sizeof(std::uint32_t) : 0) >=
+        count * sizeof(SceneVertex))
+        return indices;
+    meshopt_remapVertexBuffer(vertices.data(), vertices.data(), count, sizeof(SceneVertex), remap.data());
+    vertices.resize(unique);
+    if (indices.empty()) {
+        shared = std::move(remap);
+    } else {
+        shared.resize(count);
+        meshopt_remapIndexBuffer(shared.data(), indices.data(), count, remap.data());
+    }
+    return shared;
+}
+
+// Adds the simplified index buffers of a geometry drawn from these vertices and indices.
 void build_geometry_lods(GpuExecutorState &state, const GeometryResource &resource,
-                         const std::vector<SceneVertex> &packed_vertices, GpuExecutorState::GeometryGpu &cached) {
+                         const std::vector<SceneVertex> &packed_vertices, const std::vector<std::uint32_t> &indices,
+                         GpuExecutorState::GeometryGpu &cached) {
     if (packed_vertices.empty() ||
         !std::all_of(packed_vertices.begin(), packed_vertices.end(), [&](const auto &v) {
             return v.color == packed_vertices.front().color;
         }))
         return;
     const auto levels = render_internal::build_surface_lods(packed_vertices.front().position.data(),
-        packed_vertices.front().normal.data(), packed_vertices.size(), sizeof(SceneVertex), resource.payload->indices,
+        packed_vertices.front().normal.data(), packed_vertices.size(), sizeof(SceneVertex), indices,
         resource.payload->stroke_segments);
     for (const auto &level : levels)
         cached.lods.push_back({state.indices.store(level.indices), static_cast<std::uint32_t>(level.indices.size()),
@@ -300,11 +333,13 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
                                        {segment.faces[0] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[0]))),
                                         segment.faces[1] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[1])))}});
     }
+    std::vector<std::uint32_t> shared_indices;
+    const auto &surface_indices = share_vertices(resource, packed_vertices, shared_indices);
     cached.buffer = state.vertices.store(packed_vertices);
-    cached.index_buffer = state.indices.store(resource.payload->indices);
+    cached.index_buffer = state.indices.store(surface_indices);
     cached.stroke_buffer = state.vertices.store(stroke_vertices);
     if (inserted) {
-        build_geometry_lods(state, resource, packed_vertices, cached);
+        build_geometry_lods(state, resource, packed_vertices, surface_indices, cached);
     } else {
         cached.lod_wait = render_internal::surface_lod_settle_frames
                           << std::min(cached.lod_rebuilds, render_internal::surface_lod_settle_doublings);
@@ -313,10 +348,10 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
             settling.push_back(resource.id);
     }
     cached.revision = resource.revision;
-    cached.vertex_count = static_cast<std::uint32_t>(vertex_count);
-    cached.index_count = static_cast<std::uint32_t>(index_count);
+    cached.vertex_count = static_cast<std::uint32_t>(packed_vertices.size());
+    cached.index_count = static_cast<std::uint32_t>(surface_indices.size());
     cached.stroke_vertex_count = static_cast<std::uint32_t>(stroke_vertices.size());
-    cached.indexed = !resource.payload->indices.empty();
+    cached.indexed = !surface_indices.empty();
     if (inserted)
         ++stats.geometry_resources_created;
     else if (revision_changed)
@@ -341,7 +376,9 @@ bool simplify_settled_geometry(GpuExecutorState &state, const SceneSnapshot &sna
             auto &packed_vertices = state.geometry_vertices;
             if (!pack_geometry_vertices(*resource, packed_vertices))
                 return set_failure(state, stats, NKGPU_ERROR_INVALID_ARGUMENT);
-            build_geometry_lods(state, *resource, packed_vertices, cached);
+            std::vector<std::uint32_t> shared_indices;
+            const auto &indices = share_vertices(*resource, packed_vertices, shared_indices);
+            build_geometry_lods(state, *resource, packed_vertices, indices, cached);
             ++cached.lod_rebuilds;
             built = true;
         }

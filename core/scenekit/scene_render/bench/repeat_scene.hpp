@@ -107,7 +107,11 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
     auto plan = compile(published, view);
     if (plan.visible_items() != parts.size() * copies) return false;
     const double setup = ms(start);
+    const bool profile = std::getenv("NKSCENE_REPEAT_PASSES") != nullptr;
+    auto &profile_path = render_internal::CaptureProfiler::benchmark_path;
+    if (profile) profile_path = (directory / (std::to_string(copies) + ".jsonl")).string();
     NativeKitGpuExecutor executor(renderer);
+    profile_path.clear();
     executor.set_sample_count(1);
     std::vector<std::uint8_t> pixels;
     for (int frame = 0; frame < 13; ++frame) {
@@ -155,6 +159,39 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
             << std::endl;
         if (!csv) return false;
     }
+    if (profile && copies == 1) {
+        // Exercise the same executor and retained resources with a changing
+        // camera, followed by matched studio frames isolating shader AO.
+        std::ofstream motion(directory / "motion.csv");
+        motion << "frame,phase,elapsed_ms,upload_bytes\n";
+        for (unsigned i = 0; i < 36; ++i) {
+            const auto before = stats();
+            start = Clock::now();
+            const auto phase = i < 12 ? "orbit" : i < 24 ? "zoom" : i%2 ? "ao" : "studio";
+            const float angle = i < 12 ? (i+1)*0.07f : 0.84f;
+            const float zoom = i < 12 ? 1.f : i < 24 ? 1.f+(i-11)*.08f : 1.96f;
+            const float c = std::cos(angle), s = std::sin(angle);
+            camera.view_direction = {.6f*s,-.6f*c,.8f};
+            camera.position = {span*s,-span*c,span*4/3};
+            camera.view_projection = {c*x*zoom,-s*.8f*y*zoom,-s*.6f*z,0,
+                s*x*zoom,c*.8f*y*zoom,c*.6f*z,0, 0,.6f*y*zoom,-.8f*z,0, 0,0,0,1};
+            view.studio_lighting.enabled = i >= 24;
+            view.studio_lighting.surface_detail = {i >= 24 && i%2 ? .4f : 0.f, 1.f, .08f, 0};
+            refresh(plan, published, view);
+            if (executor.capture_rgba8(plan, published, width, height,
+                    {.9f,.93f,.96f,1}, pixels) != NKGPU_OK) return false;
+            motion << i+14 << ',' << phase << ',' << ms(start) << ','
+                   << stats().upload_bytes-before.upload_bytes << '\n';
+            if (i == 11 || i == 23 || i >= 34) {
+                std::ofstream image(directory / (std::string(phase)+".ppm"), std::ios::binary);
+                image << "P6\n" << width << " " << height << "\n255\n";
+                for (std::size_t p=0; p<pixels.size(); p+=4)
+                    image.write(reinterpret_cast<const char *>(pixels.data()+p),3);
+                if (!image) return false;
+            }
+        }
+        if (!motion) return false;
+    }
     return true;
 }
 
@@ -176,10 +213,12 @@ inline void repeat_scene(nkgpu_renderer renderer, const RenderPlan &source, cons
         if (reference && *reference) {
             const auto mode = std::getenv("NKSCENE_REPEAT_REFERENCE");
             render_internal::reference_cad_lod = mode && std::string_view(mode) == "cad";
-            render_internal::reference_display = !render_internal::reference_cad_lod;
+            render_internal::reference_vertices = mode && std::string_view(mode) == "vertices";
+            render_internal::reference_display = !render_internal::reference_cad_lod && !render_internal::reference_vertices;
             const bool ok = control && run(renderer, source, snapshot, copies, reference, control);
             render_internal::reference_display = false;
             render_internal::reference_cad_lod = false;
+            render_internal::reference_vertices = false;
             if (!ok) {
                 std::fprintf(stderr, "Repeat reference failed at %d: %s\n", copies, nkgpu_last_error());
                 return;

@@ -394,7 +394,12 @@ struct GpuExecutorState {
     std::unique_ptr<render_internal::CaptureProfiler> capture_profiler;
 
     GpuExecutorState() {
-        if (const auto *path = std::getenv("NK_SCENE_GPU_TIMINGS"); path && *path) {
+        const char *path = std::getenv("NK_SCENE_GPU_TIMINGS");
+#if NKSCENE_REPEAT_BENCHMARK
+        if (!render_internal::CaptureProfiler::benchmark_path.empty())
+            path = render_internal::CaptureProfiler::benchmark_path.c_str();
+#endif
+        if (path && *path) {
             capture_profiler = std::make_unique<render_internal::CaptureProfiler>(path);
             if (!capture_profiler->enabled()) capture_profiler.reset();
         }

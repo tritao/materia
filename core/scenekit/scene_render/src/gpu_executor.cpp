@@ -494,6 +494,7 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
         /* Keep the raw scene in capture_color and run image-space effects in
          * a separate pass. Sampling and rendering to the same image in one
          * pass is undefined on several graphics APIs. */
+        if (profiler) profiler->pass("postProcess");
         nkgpu_render_pass_desc post_pass{};
         post_pass.struct_size = sizeof(post_pass);
         post_pass.color_count = 1;
@@ -553,9 +554,10 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
         state_->last_result = result;
         return result;
     }
-    if (profiler) profiler->finish(timing);
+    if (profiler) profiler->submitted(timing);
 
     if (out_image) {
+        if (profiler) profiler->finish(timing, false);
         result = nkgpu_image_get_graphics_image(
             state_->renderer,
             apply_post_process ? state_->postprocess_color : state_->capture_color, out_image);
@@ -589,6 +591,7 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
                                                        : NKGPU_ERROR_UNKNOWN;
     }
     (void)nkgpu_readback_destroy(state_->renderer, readback);
+    if (profiler) profiler->finish(timing, true);
     if (result != NKGPU_OK)
         out_pixels.clear();
     state_->last_result = result;

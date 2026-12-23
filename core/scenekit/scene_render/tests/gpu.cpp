@@ -9,6 +9,7 @@
 #include "display_detail.hpp"
 #include "surface_lod.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <chrono>
@@ -71,6 +72,9 @@ void surface_lod_regression(nkgpu_renderer renderer, bool cad) {
     if (cad)
         payload.stroke_segments.push_back({payload.vertices.front().position, payload.vertices[side].position, 7});
     const auto original_indices = payload.indices;
+    const auto original_vertices = payload.vertices;
+    for (unsigned i = 0; i < original_indices.size()/3; ++i)
+        mesh.edit_subelements().ranges.push_back({i,1,i+1});
     const auto material = scene->reserve_material_id();
     scene->material_store().create(material).edit_state().base_color = {0.3f,0.6f,0.2f,1};
     const auto node = scene->reserve_node_id();
@@ -111,7 +115,34 @@ void surface_lod_regression(nkgpu_renderer renderer, bool cad) {
         nkscene::refresh(plan,scene->snapshot(),view);
         assert(plan.full_detail() && capture() == automatic);
         view.clear_hover_material_overrides();
-        mesh.edit_payload().indices.resize(6);
+        // Expand into an unindexed soup. The GPU can compact the surface
+        // while picking must still resolve the original triangle.
+        auto &soup = mesh.edit_payload();
+        soup.vertices.clear();
+        for (auto index : original_indices) soup.vertices.push_back(original_vertices[index]);
+        soup.indices.clear();
+        scene->publish();
+        nkscene::refresh(plan,scene->snapshot(),view);
+        assert(capture() == automatic);
+        nkscene::PickResult expanded;
+        assert(executor.pick_pixel(plan,scene->snapshot(),64,64,32,32,&expanded) == NKGPU_OK);
+        assert(expanded.node == node && pick.subelement.value != 0 &&
+               expanded.subelement.value == pick.subelement.value);
+        assert(scene->snapshot().find_geometry(geometry)->payload->indices.empty());
+        // The exporter also supplies one explicit index per vertex. Use a
+        // non-identity order to catch accidental use of the remap as indices.
+        auto &explicit_soup = mesh.edit_payload();
+        std::reverse(explicit_soup.vertices.begin(), explicit_soup.vertices.end());
+        for (auto i = explicit_soup.vertices.size(); i > 0; --i)
+            explicit_soup.indices.push_back(static_cast<unsigned>(i-1));
+        scene->publish();
+        nkscene::refresh(plan,scene->snapshot(),view);
+        assert(capture() == automatic);
+        assert(executor.pick_pixel(plan,scene->snapshot(),64,64,32,32,&expanded) == NKGPU_OK);
+        assert(expanded.node == node && expanded.subelement.value == pick.subelement.value);
+        auto &small = mesh.edit_payload();
+        small.vertices = original_vertices;
+        small.indices.assign(original_indices.begin(), original_indices.begin()+6);
         scene->publish();
         nkscene::refresh(plan,scene->snapshot(),view);
         assert(!plan.full_detail());
@@ -150,6 +181,7 @@ void surface_lod_regression(nkgpu_renderer renderer, bool cad) {
     unsigned lod=0, full=0;
     std::vector<bool> selected_lod;
     while (std::getline(input,line)) {
+        assert(line.find("\"readbackMilliseconds\":") != std::string::npos);
         lod += line.find("\"lodDrawCalls\":1") != std::string::npos;
         full += line.find("\"lodDrawCalls\":0") != std::string::npos;
         selected_lod.push_back(line.find("\"lodDrawCalls\":1") != std::string::npos);

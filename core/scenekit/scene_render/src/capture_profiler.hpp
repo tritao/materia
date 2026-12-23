@@ -40,6 +40,7 @@ public:
         double geometry_ms = 0.0;
         double packing_ms = 0.0;
         double submit_ms = 0.0;
+        double readback_ms = 0.0;
         nkgpu_renderer_stats before{};
         std::uint64_t draw_calls = 0, triangles = 0, upload_bytes = 0;
         std::uint64_t lod_draw_calls = 0, lod_triangles_saved = 0;
@@ -49,7 +50,17 @@ public:
         bool gpu_failed = false;
     };
 
+#if NKSCENE_REPEAT_BENCHMARK
+    inline static thread_local std::string benchmark_path;
+#endif
     explicit CaptureProfiler(const char *path) : output_(path, std::ios::app), inventory_path_(std::string(path) + ".inventory.tsv") {
+#if NKSCENE_REPEAT_BENCHMARK
+        if (!benchmark_path.empty()) {
+            sample_interval_ = 1;
+            inventory_enabled_ = false;
+            return;
+        }
+#endif
         if (const auto *value = std::getenv("NK_SCENE_GPU_TIMING_INTERVAL"); value && *value) {
             char *end = nullptr;
             const auto parsed = std::strtoul(value, &end, 10);
@@ -63,7 +74,7 @@ public:
     // Camera motion leaves the inventory intact. Keep the latest resource-level
     // census beside the timeline, outside the measured submission interval.
     void inventory(const RenderPlan &plan, const SceneSnapshot &snapshot) {
-        if (inventory_revision_ == snapshot.revision()) return;
+        if (!inventory_enabled_ || inventory_revision_ == snapshot.revision()) return;
         inventory_revision_ = snapshot.revision();
         std::ofstream out(inventory_path_);
         out << "node\tgeometry\tmaterial\ttriangles\tstrokes\thidden\tculled\tname\n";
@@ -169,7 +180,7 @@ public:
         interval.ended=nkgpu_timestamp_end(sample.renderer,interval.query)==NKGPU_OK;
         if(!interval.ended){sample.gpu_failed=true;queries_supported_=false;}
     }
-    void finish(Sample &sample) {
+    void submitted(Sample &sample) {
         if(!sample.active)return;
         end(sample);current_=nullptr;
         sample.submit_ms=milliseconds(Clock::now()-sample.prepared);
@@ -177,6 +188,11 @@ public:
         nkgpu_renderer_get_stats(sample.renderer, &after);
         sample.draw_calls = after.draw_calls - sample.before.draw_calls;
         sample.upload_bytes = after.upload_bytes - sample.before.upload_bytes;
+    }
+    void finish(Sample &sample, bool readback) {
+        if (!sample.active) return;
+        // The CPU can wait for unfinished GPU work here. This overlaps GPU intervals.
+        if (readback) sample.readback_ms = milliseconds(Clock::now()-sample.prepared) - sample.submit_ms;
         if(!sample.intervals.empty())pending_.push_back(std::move(sample));
         else write(sample,false);
         sample.active=false;
@@ -195,6 +211,7 @@ private:
     Sample *current_=nullptr;
     std::ofstream output_;
     std::string inventory_path_;
+    bool inventory_enabled_ = true;
     std::uint64_t inventory_revision_ = ~std::uint64_t{0};
     std::vector<Sample> pending_;
     std::uint64_t frame_count_ = 0;
@@ -239,6 +256,7 @@ private:
              << ",\"lodDrawCalls\":" << sample.lod_draw_calls
              << ",\"lodTrianglesSaved\":" << sample.lod_triangles_saved
              << ",\"uploadBytes\":" << sample.upload_bytes
+             << ",\"readbackMilliseconds\":" << sample.readback_ms
              << ",\"submitMilliseconds\":" << sample.submit_ms << ",\"gpuMilliseconds\":";
         std::map<std::string,double> passes;double total=0;
         for(const auto &interval:sample.intervals){passes[interval.pass]+=interval.ms;total+=interval.ms;}

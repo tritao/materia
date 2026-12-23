@@ -68,3 +68,28 @@ The `cad_triangles_saved` column counts triangles avoided by simplified
 CAD indices in the opaque image pass, including instances. It excludes
 culled components and separate passes such as picking. Compare cold frame
 times as well as redraws because simplification runs on geometry revision.
+
+## GPU pass timings and camera motion
+
+Set `NKSCENE_REPEAT_PASSES=1` for one JSONL trace per site size, sampled
+every frame without rewriting the scene inventory. Start with empty output
+directories. Set `NKSCENE_REPEAT_REFERENCE=vertices` and the reference
+directory to compare the same CAD settings with surface vertex sharing
+disabled in the reference. Run the following in each case.
+
+```sh
+python3 scenekit/scene_render/bench/summarize_passes.py "$NKSCENE_REPEAT_DIR"
+```
+
+The one-house trace adds 12 orbit frames, 12 zoom frames, and six pairs
+of studio lighting frames with ambient occlusion off and on. These use
+the retained scene and executor. The last capture of each phase is saved
+as a PPM. The camera test exercises the renderer independently of UI input.
+Motion elapsed time includes plan refresh. The original 13 frames retain
+their existing timing boundaries and keep scene edit time separate.
+
+The visibility pass writes depth, face and part information. The surface
+pass includes ambient occlusion when enabled. Compare studio and AO surface
+timings to estimate its incremental cost. GPU columns are blank if any
+sample lacks the corresponding timestamp. Readback measures CPU elapsed
+time including waiting on the GPU, so it overlaps the GPU passes.
