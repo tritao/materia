@@ -2,6 +2,7 @@
 
 #include "nativekit_scene_render.hpp"
 #include "capture_profiler.hpp"
+#include "buffer_pages.hpp"
 #include "material_batches.hpp"
 #include "render_internal.hpp"
 #include "section_contours.hpp"
@@ -220,20 +221,33 @@ inline std::size_t pipeline_slot(std::uint32_t samples) {
 }
 
 struct GpuExecutorState {
+    BufferPages vertices{NKGPU_BUFFER_VERTEX, 256 * 1024, true};
+    BufferPages indices{NKGPU_BUFFER_INDEX, 128 * 1024, true};
+    BufferPages instances{NKGPU_BUFFER_VERTEX, 16 * 1024, false};
+    BufferPages picks{NKGPU_BUFFER_VERTEX, 256 * 1024, true};
+    BufferPages contour_pages{NKGPU_BUFFER_VERTEX, 64 * 1024, true};
+
+    nkgpu_result flush_pages(BufferPages &pages) {
+        const auto result = pages.flush(renderer);
+        // Keep the staging data for retry. Give the UI its slots back if the
+        // scene cannot fit, including pages uploaded earlier in this frame.
+        if (result == NKGPU_ERROR_OUT_OF_MEMORY)
+            for (auto *pool : {&vertices, &indices, &instances, &picks, &contour_pages})
+                pool->evict();
+        return result;
+    }
+
     struct GeometryGpu {
-        struct Lod { nkgpu_buffer buffer{}; std::uint32_t index_count = 0; float error = 0; };
+        struct Lod { BufferPages::Slice buffer{}; std::uint32_t index_count = 0; float error = 0; };
         std::vector<Lod> lods;
         unsigned lod_wait = 0; // Frames left before it is simplified again, while in settling_geometries.
         unsigned lod_rebuilds = 0; // How often that has happened.
-        nkgpu_buffer buffer{};
-        nkgpu_buffer index_buffer{};
-        std::shared_ptr<const GeometryPayload> index_payload;
-        nkgpu_buffer pick_buffer{};
-        nkgpu_buffer stroke_buffer{};
+        BufferPages::Slice buffer{};
+        BufferPages::Slice index_buffer{};
+        BufferPages::Slice pick_buffer{};
+        BufferPages::Slice stroke_buffer{};
         std::uint64_t revision = 0;
         std::uint64_t pick_revision = 0;
-        std::uint32_t byte_size = 0;
-        std::uint32_t index_byte_size = 0;
         std::uint32_t vertex_count = 0;
         std::uint32_t index_count = 0;
         std::uint32_t pick_vertex_count = 0;
@@ -256,7 +270,7 @@ struct GpuExecutorState {
 
     struct BatchGpu {
         BatchKey key;
-        nkgpu_buffer buffer{};
+        BufferPages::Slice buffer{};
         std::vector<NodeId> instances;
         std::vector<InstanceData> records;
         std::vector<std::uint64_t> transform_revisions;
@@ -304,8 +318,8 @@ struct GpuExecutorState {
     std::vector<CapDraw> caps;
     struct ContourGpu {
         render_internal::SectionContour section;
-        nkgpu_buffer buffer{};
-        std::uint32_t capacity=0,count=0;
+        BufferPages::Slice buffer{};
+        std::uint32_t count=0;
         bool uploaded=false;
     };
     std::map<std::pair<std::uint64_t,std::size_t>,ContourGpu> contours;
@@ -415,23 +429,8 @@ struct GpuExecutorState {
             for(auto pipeline:pick_caps)if(pipeline.id)(void)nkgpu_pipeline_destroy(renderer,pipeline);
         }
         cap_vertices={};cap_pick_vertices={};cap_instances={};pick_caps={};caps.clear();
-        for(auto &[key,entry]:contours)if(renderer.id&&entry.buffer.id)
-            (void)nkgpu_buffer_destroy(renderer,entry.buffer);
         contours.clear();
         if (capture_profiler) capture_profiler->release();
-        for (auto &[id, resource] : geometry_resources) {
-            (void)id;
-            if (renderer.id && resource.buffer.id)
-                (void)nkgpu_buffer_destroy(renderer, resource.buffer);
-            if (renderer.id && resource.index_buffer.id)
-                (void)nkgpu_buffer_destroy(renderer, resource.index_buffer);
-            if (renderer.id && resource.pick_buffer.id)
-                (void)nkgpu_buffer_destroy(renderer, resource.pick_buffer);
-            if (renderer.id && resource.stroke_buffer.id)
-                (void)nkgpu_buffer_destroy(renderer, resource.stroke_buffer);
-            if (renderer.id) for (const auto &lod : resource.lods)
-                (void)nkgpu_buffer_destroy(renderer, lod.buffer);
-        }
         for (auto &[id, resource] : material_resources) {
             (void)id;
             for (std::size_t slot = 0; slot < resource.images.size(); ++slot)
@@ -439,10 +438,6 @@ struct GpuExecutorState {
                     (void)nkgpu_image_destroy(renderer, resource.images[slot]);
             if (resource.owns_sampler && resource.sampler.id)
                 (void)nkgpu_sampler_destroy(renderer, resource.sampler);
-        }
-        for (auto &batch : batches) {
-            if (renderer.id && batch.buffer.id)
-                (void)nkgpu_buffer_destroy(renderer, batch.buffer);
         }
         if (renderer.id && capture_color.id)
             (void)nkgpu_image_destroy(renderer, capture_color);

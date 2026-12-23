@@ -440,9 +440,10 @@ struct GpuExecutionStats {
     std::size_t geometry_resources_updated = 0;
     std::size_t material_resources_created = 0;
     std::size_t material_resources_updated = 0;
+    /** Logical instance ranges created. Several can occupy one GPU page. */
     std::size_t instance_buffers_created = 0;
     std::size_t instance_records_updated = 0;
-    /** Upload calls for changed instance records, coalesced by batch. */
+    /** Logical instance range writes, coalesced by batch before page upload. */
     std::size_t instance_buffer_updates = 0;
     std::size_t commands = 0;
     std::size_t draw_calls = 0;

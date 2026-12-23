@@ -24,10 +24,6 @@
 namespace nkscene {
 
 void destroy_batch_buffers(GpuExecutorState &state) noexcept {
-    for (auto &batch : state.batches) {
-        if (state.renderer.id && batch.buffer.id)
-            (void)nkgpu_buffer_destroy(state.renderer, batch.buffer);
-    }
     state.batches.clear();
     state.batch_by_key.clear();
     state.free_batches.clear();
@@ -378,7 +374,7 @@ std::array<float,4> stroke_color_for(const RenderPlan &plan,const MaterialResour
 bool frame_has_strokes(const GpuExecutorState &state) {
     return std::any_of(state.batches.begin(), state.batches.end(), [&](const auto &batch) {
         const auto found = state.geometry_resources.find(batch.key.geometry);
-        return found != state.geometry_resources.end() && found->second.stroke_buffer.id &&
+        return found != state.geometry_resources.end() && found->second.stroke_buffer &&
                found->second.stroke_vertex_count != 0;
     });
 }
@@ -394,7 +390,7 @@ bool ensure_surface_pipelines(GpuExecutorState &state, const SceneSnapshot &snap
         const auto geometry = state.geometry_resources.find(batch.key.geometry);
         if (geometry == state.geometry_resources.end())
             continue;
-        if (geometry->second.buffer.id) {
+        if (geometry->second.buffer) {
             const auto element_count = geometry->second.indexed ? geometry->second.index_count
                                                                  : geometry->second.vertex_count;
             const auto *material = snapshot.find_material(batch.key.material);

@@ -559,6 +559,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
   /** The scene image the surface shows, by graphics-image id, and whether queued steps may replace it. */
   @:unobservable var shownImageId:Int = 0;
   @:unobservable var awaitingImage:Bool = false;
+  @:unobservable var gpuExhausted:Bool = false;
+  @:unobservable var budgetMessage:Null<haxeon.ui.TextLayout>;
   @:unobservable var renderedSampleCount:Int = 0;
   @:unobservable var runtimeRevision:Int = 0;
   var simulationPoses:Array<SimulationPoseVisual> = [];
@@ -698,7 +700,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
     final fonts = context.fonts;
     node.onPaint((canvas, bounds) -> {
       paint(canvas, bounds);
-      if (activeMatePick() == null && editingEnabled() && offsetOriginal == null && parameters != null)
+      if (!gpuExhausted && activeMatePick() == null && editingEnabled() && offsetOriginal == null
+        && parameters != null)
         parameters.paint(canvas, fonts, camera, bounds.width, bounds.height);
     });
     ViewportInputController.installNavigation(this, node);
@@ -718,7 +721,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     var displayRevision = editPoseRevision + ":" + scene.visualRevision + ":" + runtimeRevision + ":"
       + presentationRevision + ":" + previewKey();
     var activeRenderer = renderer;
-    if (activeRenderer != null && (surface == null || renderedRevision != displayRevision
+    if (activeRenderer != null && ((surface == null && !gpuExhausted) || renderedRevision != displayRevision
       || renderedCameraRevision != camera.revision || renderedLightingRevision != lightingRevision
       || renderedSliceRevision != sliceRevision
       || renderedSampleCount != sampleCountRequested || renderedHoverRevision != hoverRevision
@@ -766,6 +769,17 @@ class EditorPerspectiveViewport implements View implements Observable implements
       0.0,
       geometry.height,
       [new GradientStop(0.0, ViewportBackground.top()), new GradientStop(1.0, ViewportBackground.bottom())]);
+    if (gpuExhausted) {
+      var message = budgetMessage;
+      if (message == null) {
+        message = haxeon.ui.TextLayout.create(host.fonts,
+          "3D view exceeded GPU capacity. Hide some objects to retry.", 280.0, new haxeon.ui.TextStyle(14.0));
+        message.setColor(Color.rgba(0.45, 0.15, 0.08, 1));
+        budgetMessage = message;
+      }
+      canvas.drawText(message, 20, 64);
+      return;
+    }
     if (gridVisible && gridStep > 0.0) overlays.paintWorkplane(canvas, gridStep, geometry.width, geometry.height);
     if (surface != null) canvas.drawSurface(surface, new Rect(0, 0, geometry.width, geometry.height));
     paintSensors(canvas, geometry.width, geometry.height);
@@ -793,6 +807,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
     var activeRenderer = renderer;
     if (activeRenderer == null) return;
     var rendered = activeRenderer.renderedImage();
+    gpuExhausted = rendered.exhausted;
     sampleCountEffective = rendered.sampleCount;
     sampleCountMaximum = rendered.maxSampleCount;
     watchRenderedImage(rendered.pending);
@@ -824,8 +839,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
     awaitingImage = rendered.pending;
     if (awaitingImage) host.requestFrame();
     var image = rendered.image;
-    if (image == null) return false;
-    var arrived = image.nativeHandle().rawValue != shownImageId;
+    final statusChanged = rendered.exhausted != gpuExhausted;
+    if (image == null) return statusChanged;
+    var arrived = statusChanged || image.nativeHandle().rawValue != shownImageId;
     image.dispose();
     return arrived;
   }
@@ -1474,6 +1490,9 @@ class EditorPerspectiveViewport implements View implements Observable implements
     surface = null;
     shownImageId = 0;
     awaitingImage = false;
+    gpuExhausted = false;
+    if (budgetMessage != null) budgetMessage.dispose();
+    budgetMessage = null;
     if (renderer != null) renderer.dispose();
     renderer = null;
   }

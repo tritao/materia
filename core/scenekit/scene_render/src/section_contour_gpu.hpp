@@ -7,7 +7,6 @@ bool prepare_contours(StateT &state,const RenderPlan &plan,const SceneSnapshot &
     if(diagnostic && std::string(diagnostic)=="0")return true;
     for(auto it=state.contours.begin();it!=state.contours.end();) {
         if(!snapshot.find_node(NodeId{it->first.first})) {
-            if(it->second.buffer.id)(void)nkgpu_buffer_destroy(state.renderer,it->second.buffer);
             it=state.contours.erase(it);
         } else ++it;
     }
@@ -27,25 +26,11 @@ bool prepare_contours(StateT &state,const RenderPlan &plan,const SceneSnapshot &
         std::vector<StrokeVertex> vertices;vertices.reserve(segments.size()*stroke_corners.size());
         for(const auto &segment:segments)for(const auto &corner:stroke_corners)
             vertices.push_back({segment.start,segment.end,corner});
-        const auto bytes=static_cast<std::uint32_t>(vertices.size()*sizeof(StrokeVertex));
-        if(bytes>entry.capacity) {
-            if(entry.buffer.id)(void)nkgpu_buffer_destroy(state.renderer,entry.buffer);
-            entry.buffer={};entry.capacity=0;
-            std::uint32_t capacity=1024;
-            while(capacity<bytes && capacity<=std::numeric_limits<std::uint32_t>::max()/2)capacity*=2;
-            capacity=std::max(capacity,bytes);
-            nkgpu_buffer_desc descriptor{};descriptor.struct_size=sizeof(descriptor);
-            descriptor.size=capacity;descriptor.usage=NKGPU_BUFFER_VERTEX;descriptor.dynamic_update=1;
-            nkgpu_result result=nkgpu_buffer_create_desc(state.renderer,&descriptor,&entry.buffer);
-            if(result!=NKGPU_OK)return set_failure(state,stats,result);
-            entry.capacity=capacity;
-        }
-        if(bytes)if(auto result=nkgpu_buffer_update(state.renderer,entry.buffer,0,
-            reinterpret_cast<const std::uint8_t *>(vertices.data()),bytes);result!=NKGPU_OK)
-            return set_failure(state,stats,result);
+        entry.buffer = state.contour_pages.store(vertices);
         entry.count=static_cast<std::uint32_t>(vertices.size());entry.uploaded=true;
     }
-    return true;
+    const auto result = state.flush_pages(state.contour_pages);
+    return result == NKGPU_OK || set_failure(state, stats, result);
 }
 
 template<class StateT>
@@ -72,8 +57,8 @@ bool draw_contours(StateT &state,const RenderPlan &plan,const SceneSnapshot &sna
         if(result==NKGPU_OK)result=nkgpu_apply_uniform_data(state.renderer,2,reinterpret_cast<const std::uint8_t *>(&clips),sizeof(clips));
         // Contours lie on their own caps, which the visible-surface buffer holds.
         if(result==NKGPU_OK)result=apply_stroke_surfaces(state,plan);
-        if(result==NKGPU_OK)result=nkgpu_apply_vertex_buffer(state.renderer,0,entry.buffer,0);
-        if(result==NKGPU_OK)result=nkgpu_apply_vertex_buffer(state.renderer,1,batch.buffer,static_cast<unsigned>(cap.instance*instance_stride));
+        if(result==NKGPU_OK)result=nkgpu_apply_vertex_buffer(state.renderer,0,entry.buffer.handle(),entry.buffer.offset());
+        if(result==NKGPU_OK)result=nkgpu_apply_vertex_buffer(state.renderer,1,batch.buffer.handle(),batch.buffer.offset()+static_cast<unsigned>(cap.instance*instance_stride));
         if(result==NKGPU_OK)result=nkgpu_draw(state.renderer,0,entry.count,1);
         if(result!=NKGPU_OK)return set_failure(state,stats,result);
         if(state.capture_profiler)state.capture_profiler->triangles(entry.count);

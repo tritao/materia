@@ -166,7 +166,7 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
     bool globals_bound = false;
     for (const auto &batch : state.batches) {
         const auto geometry = state.geometry_resources.find(batch.key.geometry);
-        if (geometry == state.geometry_resources.end() || !geometry->second.stroke_buffer.id ||
+        if (geometry == state.geometry_resources.end() || !geometry->second.stroke_buffer ||
             !geometry->second.stroke_vertex_count)
             continue;
         // An object with no alpha shows nothing, edges included.
@@ -195,9 +195,9 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
                 reinterpret_cast<const std::uint8_t *>(color.data()), sizeof(color));
         if (result == NKGPU_OK)
             result = nkgpu_apply_vertex_buffer(state.renderer, 0,
-                                               geometry->second.stroke_buffer, 0);
+                                               geometry->second.stroke_buffer.handle(), geometry->second.stroke_buffer.offset());
         if (result == NKGPU_OK)
-            result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer, 0);
+            result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer.handle(), batch.buffer.offset());
         if (result == NKGPU_OK)
             result = nkgpu_draw(state.renderer, 0, geometry->second.stroke_vertex_count,
                                 static_cast<std::uint32_t>(batch.instances.size()));
@@ -239,7 +239,7 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
     const auto draw = [&](const auto &batch, std::size_t first_instance,
                           std::size_t instance_count, bool blended) -> nkgpu_result {
         const auto geometry = state.geometry_resources.find(batch.key.geometry);
-        if (geometry == state.geometry_resources.end() || !geometry->second.buffer.id)
+        if (geometry == state.geometry_resources.end() || !geometry->second.buffer)
             return NKGPU_OK;
         const auto original_count = geometry->second.indexed ? geometry->second.index_count : geometry->second.vertex_count;
         const auto *material = snapshot.find_material(batch.key.material);
@@ -307,14 +307,14 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
                 return result;
             active_pipeline = pipeline;
         }
-        if ((result = nkgpu_apply_vertex_buffer(state.renderer, 0, geometry->second.buffer, 0)) !=
+        if ((result = nkgpu_apply_vertex_buffer(state.renderer, 0, geometry->second.buffer.handle(), geometry->second.buffer.offset())) !=
                 NKGPU_OK ||
             (indexed &&
-             (result = nkgpu_apply_index_buffer(state.renderer, lod ? lod->buffer : geometry->second.index_buffer,
-                                                0)) != NKGPU_OK) ||
+             (result = nkgpu_apply_index_buffer(state.renderer, (lod ? lod->buffer : geometry->second.index_buffer).handle(),
+                                                (lod ? lod->buffer : geometry->second.index_buffer).offset())) != NKGPU_OK) ||
             (result = nkgpu_apply_vertex_buffer(
-                 state.renderer, 1, batch.buffer,
-                 static_cast<std::uint32_t>(first_instance * instance_stride))) != NKGPU_OK ||
+                 state.renderer, 1, batch.buffer.handle(),
+                 batch.buffer.offset() + static_cast<std::uint32_t>(first_instance * instance_stride))) != NKGPU_OK ||
             (result = nkgpu_apply_image(state.renderer, 0, material_gpu->second.images[0])) !=
                 NKGPU_OK ||
             (result = nkgpu_apply_image(state.renderer, 1, material_gpu->second.images[1])) !=
@@ -401,13 +401,15 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
         if (resource && state.geometry_resources.contains(resource->id) &&
             !ensure_pick_geometry(state, *resource, stats)) return state.last_result;
         const auto geometry = state.geometry_resources.find(batch.key.geometry);
-        if (geometry == state.geometry_resources.end() || !geometry->second.pick_buffer.id)
+        if (geometry == state.geometry_resources.end() || !geometry->second.pick_buffer)
             continue;
         const auto element_count = geometry->second.pick_vertex_count;
         if (element_count && !ensure_pick_pipeline(state, stats))
             return state.last_result;
     }
 
+    const auto uploaded = state.flush_pages(state.picks);
+    if (uploaded != NKGPU_OK) return state.last_result = uploaded;
     if(!prepare_caps_pass(state,plan,snapshot,width,height,1,true,stats))return state.last_result;
     auto result = nkgpu_frame_begin(state.renderer);
     if (result != NKGPU_OK) {
@@ -462,7 +464,7 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
             material && has_material_flag(material->state->flags, MaterialFlags::DoubleSided) ? 1.0f : 0.0f, 0, 0}, surface_axis};
         if (visible_surfaces && material && !material_in_surface_buffer(*material->state)) continue;
         const auto geometry = state.geometry_resources.find(batch.key.geometry);
-        if (geometry == state.geometry_resources.end() || !geometry->second.pick_buffer.id)
+        if (geometry == state.geometry_resources.end() || !geometry->second.pick_buffer)
             continue;
         const auto element_count = geometry->second.pick_vertex_count;
         if (!element_count)
@@ -478,9 +480,9 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
         }
         if ((result = nkgpu_apply_uniform_data(state.renderer, 0,
                  reinterpret_cast<const std::uint8_t *>(&pick_output), sizeof(pick_output))) != NKGPU_OK ||
-            (result = nkgpu_apply_vertex_buffer(state.renderer, 0, geometry->second.pick_buffer, 0)) !=
+            (result = nkgpu_apply_vertex_buffer(state.renderer, 0, geometry->second.pick_buffer.handle(), geometry->second.pick_buffer.offset())) !=
                 NKGPU_OK ||
-            (result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer, 0)) != NKGPU_OK ||
+            (result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer.handle(), batch.buffer.offset())) != NKGPU_OK ||
             (result = nkgpu_draw(state.renderer, 0, element_count,
                                  static_cast<std::uint32_t>(batch.instances.size()))) != NKGPU_OK)
             return fail_frame(result);

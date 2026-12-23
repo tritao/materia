@@ -233,16 +233,7 @@ bool create_instance_buffer(GpuExecutorState &state, const DesiredBatch &desired
     const auto byte_size = data.size() * sizeof(InstanceData);
     if (byte_size > std::numeric_limits<std::uint32_t>::max())
         return set_failure(state, stats, NKGPU_ERROR_INVALID_ARGUMENT);
-    nkgpu_buffer_desc descriptor{};
-    descriptor.struct_size = sizeof(descriptor);
-    descriptor.size = static_cast<std::uint32_t>(byte_size);
-    descriptor.usage = NKGPU_BUFFER_VERTEX;
-    descriptor.data = reinterpret_cast<const std::uint8_t *>(data.data());
-    descriptor.data_size = descriptor.size;
-    descriptor.dynamic_update = 1;
-    const auto result = nkgpu_buffer_create_desc(state.renderer, &descriptor, &target.buffer);
-    if (result != NKGPU_OK)
-        return set_failure(state, stats, result);
+    target.buffer = state.instances.store(data);
     target.records = std::move(data);
     target.key = desired.key;
     target.instances = desired.instances;
@@ -251,32 +242,22 @@ bool create_instance_buffer(GpuExecutorState &state, const DesiredBatch &desired
     ++stats.instance_buffers_created;
     return true;
 }
+
 namespace {
 
 // Adds the simplified index buffers of a geometry whose vertices are packed_vertices.
-bool build_geometry_lods(GpuExecutorState &state, const GeometryResource &resource,
-                         const std::vector<SceneVertex> &packed_vertices,
-                         typename GpuExecutorState::GeometryGpu &cached, GpuExecutionStats &stats) {
-    if (resource.payload->stroke_segments.empty() && !packed_vertices.empty() &&
-        std::all_of(packed_vertices.begin(), packed_vertices.end(), [&](const auto &v) {
+void build_geometry_lods(GpuExecutorState &state, const GeometryResource &resource,
+                         const std::vector<SceneVertex> &packed_vertices, GpuExecutorState::GeometryGpu &cached) {
+    if (!resource.payload->stroke_segments.empty() || packed_vertices.empty() ||
+        !std::all_of(packed_vertices.begin(), packed_vertices.end(), [&](const auto &v) {
             return v.color == packed_vertices.front().color;
-        })) {
-        const auto levels = render_internal::build_surface_lods(packed_vertices.front().position.data(),
-            packed_vertices.front().normal.data(), packed_vertices.size(), sizeof(SceneVertex), resource.payload->indices);
-        for (const auto &level : levels) {
-            nkgpu_buffer_desc descriptor{};
-            descriptor.struct_size = sizeof(descriptor);
-            descriptor.usage = NKGPU_BUFFER_INDEX;
-            descriptor.size = static_cast<std::uint32_t>(level.indices.size() * sizeof(std::uint32_t));
-            descriptor.data = reinterpret_cast<const std::uint8_t *>(level.indices.data());
-            descriptor.data_size = descriptor.size;
-            nkgpu_buffer buffer{};
-            const auto result = nkgpu_buffer_create_desc(state.renderer, &descriptor, &buffer);
-            if (result != NKGPU_OK) return set_failure(state, stats, result);
-            cached.lods.push_back({buffer, static_cast<std::uint32_t>(level.indices.size()), level.error});
-        }
-    }
-    return true;
+        }))
+        return;
+    const auto levels = render_internal::build_surface_lods(packed_vertices.front().position.data(),
+        packed_vertices.front().normal.data(), packed_vertices.size(), sizeof(SceneVertex), resource.payload->indices);
+    for (const auto &level : levels)
+        cached.lods.push_back({state.indices.store(level.indices), static_cast<std::uint32_t>(level.indices.size()),
+                               level.error});
 }
 
 } // namespace
@@ -298,8 +279,6 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
 
     auto [found, inserted] = state.geometry_resources.try_emplace(resource.id);
     auto &cached = found->second;
-    const auto byte_size = packed_vertices.size() * sizeof(SceneVertex);
-    const auto index_byte_size = index_count * sizeof(std::uint32_t);
     const auto pick_vertex_count = index_count ? index_count : vertex_count;
     if (pick_vertex_count > std::numeric_limits<std::uint32_t>::max() / sizeof(PickVertex) ||
         pick_vertex_count / 3 > 0x00ffffffu)
@@ -310,7 +289,6 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
     const bool revision_changed = inserted || cached.revision != resource.revision;
     if (!revision_changed)
         return true;
-    for (const auto &lod : cached.lods) (void)nkgpu_buffer_destroy(state.renderer, lod.buffer);
     cached.lods.clear();
     std::vector<StrokeVertex> stroke_vertices;
     stroke_vertices.reserve(resource.payload->stroke_segments.size() * stroke_corners.size());
@@ -319,98 +297,12 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
             stroke_vertices.push_back({segment.start, segment.end, corner, segment.step,
                                        {segment.faces[0] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[0]))),
                                         segment.faces[1] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[1])))}});
-    const auto stroke_byte_size = stroke_vertices.size() * sizeof(StrokeVertex);
 
-    if (cached.buffer.id) {
-        if (cached.byte_size == byte_size && byte_size != 0) {
-            const auto result =
-                nkgpu_buffer_update(state.renderer, cached.buffer, 0,
-                                    reinterpret_cast<const std::uint8_t *>(packed_vertices.data()),
-                                    static_cast<std::uint32_t>(byte_size));
-            if (result != NKGPU_OK)
-                return set_failure(state, stats, result);
-        } else {
-            (void)nkgpu_buffer_destroy(state.renderer, cached.buffer);
-            cached.buffer = {};
-            cached.byte_size = 0;
-            cached.vertex_count = 0;
-        }
-    }
-    if (byte_size != 0 && !cached.buffer.id) {
-        nkgpu_buffer_desc descriptor{};
-        descriptor.struct_size = sizeof(descriptor);
-        descriptor.size = static_cast<std::uint32_t>(byte_size);
-        descriptor.usage = NKGPU_BUFFER_VERTEX;
-        descriptor.data = reinterpret_cast<const std::uint8_t *>(packed_vertices.data());
-        descriptor.data_size = descriptor.size;
-        descriptor.dynamic_update = 1;
-        const auto result = nkgpu_buffer_create_desc(state.renderer, &descriptor, &cached.buffer);
-        if (result != NKGPU_OK)
-            return set_failure(state, stats, result);
-    }
-
-    // Retain immutable source data rather than copying a second index array.
-    const bool indices_changed = !cached.index_payload ||
-                                 cached.index_payload->indices != resource.payload->indices;
-    if (indices_changed && cached.index_buffer.id) {
-        if (cached.index_byte_size == index_byte_size && index_byte_size != 0) {
-            const auto result = nkgpu_buffer_update(
-                state.renderer, cached.index_buffer, 0,
-                reinterpret_cast<const std::uint8_t *>(resource.payload->indices.data()),
-                static_cast<std::uint32_t>(index_byte_size));
-            if (result != NKGPU_OK)
-                return set_failure(state, stats, result);
-        } else {
-            (void)nkgpu_buffer_destroy(state.renderer, cached.index_buffer);
-            cached.index_buffer = {};
-            cached.index_byte_size = 0;
-            cached.index_count = 0;
-        }
-    }
-    if (index_byte_size != 0 && !cached.index_buffer.id) {
-        nkgpu_buffer_desc descriptor{};
-        descriptor.struct_size = sizeof(descriptor);
-        descriptor.size = static_cast<std::uint32_t>(index_byte_size);
-        descriptor.usage = NKGPU_BUFFER_INDEX;
-        descriptor.data = reinterpret_cast<const std::uint8_t *>(resource.payload->indices.data());
-        descriptor.data_size = descriptor.size;
-        descriptor.dynamic_update = 1;
-        const auto result =
-            nkgpu_buffer_create_desc(state.renderer, &descriptor, &cached.index_buffer);
-        if (result != NKGPU_OK)
-            return set_failure(state, stats, result);
-    }
-    if (cached.stroke_buffer.id) {
-        if (cached.stroke_vertex_count * sizeof(StrokeVertex) == stroke_byte_size &&
-            stroke_byte_size != 0) {
-            const auto result = nkgpu_buffer_update(
-                state.renderer, cached.stroke_buffer, 0,
-                reinterpret_cast<const std::uint8_t *>(stroke_vertices.data()),
-                static_cast<std::uint32_t>(stroke_byte_size));
-            if (result != NKGPU_OK)
-                return set_failure(state, stats, result);
-        } else {
-            (void)nkgpu_buffer_destroy(state.renderer, cached.stroke_buffer);
-            cached.stroke_buffer = {};
-            cached.stroke_vertex_count = 0;
-        }
-    }
-    if (stroke_byte_size != 0 && !cached.stroke_buffer.id) {
-        nkgpu_buffer_desc descriptor{};
-        descriptor.struct_size = sizeof(descriptor);
-        descriptor.size = static_cast<std::uint32_t>(stroke_byte_size);
-        descriptor.usage = NKGPU_BUFFER_VERTEX;
-        descriptor.data = reinterpret_cast<const std::uint8_t *>(stroke_vertices.data());
-        descriptor.data_size = descriptor.size;
-        descriptor.dynamic_update = 1;
-        const auto result = nkgpu_buffer_create_desc(state.renderer, &descriptor,
-                                                     &cached.stroke_buffer);
-        if (result != NKGPU_OK)
-            return set_failure(state, stats, result);
-    }
+    cached.buffer = state.vertices.store(packed_vertices);
+    cached.index_buffer = state.indices.store(resource.payload->indices);
+    cached.stroke_buffer = state.vertices.store(stroke_vertices);
     if (inserted) {
-        if (!build_geometry_lods(state, resource, packed_vertices, cached, stats))
-            return false;
+        build_geometry_lods(state, resource, packed_vertices, cached);
     } else {
         cached.lod_wait = render_internal::surface_lod_settle_frames
                           << std::min(cached.lod_rebuilds, render_internal::surface_lod_settle_doublings);
@@ -418,10 +310,7 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
         if (std::find(settling.begin(), settling.end(), resource.id) == settling.end())
             settling.push_back(resource.id);
     }
-    cached.index_payload = resource.payload;
     cached.revision = resource.revision;
-    cached.byte_size = static_cast<std::uint32_t>(byte_size);
-    cached.index_byte_size = static_cast<std::uint32_t>(index_byte_size);
     cached.vertex_count = static_cast<std::uint32_t>(vertex_count);
     cached.index_count = static_cast<std::uint32_t>(index_count);
     cached.stroke_vertex_count = static_cast<std::uint32_t>(stroke_vertices.size());
@@ -450,8 +339,7 @@ bool simplify_settled_geometry(GpuExecutorState &state, const SceneSnapshot &sna
             auto &packed_vertices = state.geometry_vertices;
             if (!pack_geometry_vertices(*resource, packed_vertices))
                 return set_failure(state, stats, NKGPU_ERROR_INVALID_ARGUMENT);
-            if (!build_geometry_lods(state, *resource, packed_vertices, cached, stats))
-                return false;
+            build_geometry_lods(state, *resource, packed_vertices, cached);
             ++cached.lod_rebuilds;
             built = true;
         }
@@ -485,35 +373,7 @@ bool ensure_pick_geometry(GpuExecutorState &state, const GeometryResource &resou
                                  static_cast<float>(index / 3 + 1),
                                  index / 3 < triangle_subelements.size() ? triangle_subelements[index / 3] : 0.0f});
     }
-    const auto pick_byte_size = pick_vertices.size() * sizeof(PickVertex);
-    if (cached.pick_buffer.id) {
-        if (cached.pick_vertex_count * sizeof(PickVertex) == pick_byte_size &&
-            pick_byte_size != 0) {
-            const auto result = nkgpu_buffer_update(
-                state.renderer, cached.pick_buffer, 0,
-                reinterpret_cast<const std::uint8_t *>(pick_vertices.data()),
-                static_cast<std::uint32_t>(pick_byte_size));
-            if (result != NKGPU_OK)
-                return set_failure(state, stats, result);
-        } else {
-            (void)nkgpu_buffer_destroy(state.renderer, cached.pick_buffer);
-            cached.pick_buffer = {};
-            cached.pick_vertex_count = 0;
-        }
-    }
-    if (pick_byte_size != 0 && !cached.pick_buffer.id) {
-        nkgpu_buffer_desc descriptor{};
-        descriptor.struct_size = sizeof(descriptor);
-        descriptor.size = static_cast<std::uint32_t>(pick_byte_size);
-        descriptor.usage = NKGPU_BUFFER_VERTEX;
-        descriptor.data = reinterpret_cast<const std::uint8_t *>(pick_vertices.data());
-        descriptor.data_size = descriptor.size;
-        descriptor.dynamic_update = 1;
-        const auto result = nkgpu_buffer_create_desc(state.renderer, &descriptor,
-                                                     &cached.pick_buffer);
-        if (result != NKGPU_OK)
-            return set_failure(state, stats, result);
-    }
+    cached.pick_buffer = state.picks.store(pick_vertices);
     cached.pick_vertex_count = static_cast<std::uint32_t>(pick_vertex_count);
     cached.pick_revision = resource.revision;
     return true;
@@ -732,8 +592,6 @@ void remove_batch(GpuExecutorState &state, std::size_t batch_index) noexcept {
         if (found != state.batch_instances.end() && found->second.batch == batch_index)
             state.batch_instances.erase(found);
     }
-    if (state.renderer.id && batch.buffer.id)
-        (void)nkgpu_buffer_destroy(state.renderer, batch.buffer);
     state.batch_by_key.erase(batch.key);
     batch = {};
     state.free_batches.push_back(batch_index);
@@ -778,8 +636,8 @@ bool update_batch(GpuExecutorState &state, const DesiredBatch &desired, std::siz
         ++changed;
     }
     if (changed) {
-        const auto result = nkgpu_buffer_update(
-            state.renderer, have.buffer, static_cast<std::uint32_t>(first * instance_stride),
+        const auto result = state.instances.patch(
+            have.buffer, static_cast<std::uint32_t>(first * instance_stride),
             reinterpret_cast<const std::uint8_t *>(have.records.data() + first),
             static_cast<std::uint32_t>((last - first + 1) * instance_stride));
         if (result != NKGPU_OK)
@@ -896,16 +754,6 @@ void remove_geometry_resource(GpuExecutorState &state, GeometryId id) noexcept {
     const auto found = state.geometry_resources.find(id);
     if (found == state.geometry_resources.end())
         return;
-    if (state.renderer.id && found->second.buffer.id)
-        (void)nkgpu_buffer_destroy(state.renderer, found->second.buffer);
-    if (state.renderer.id && found->second.index_buffer.id)
-        (void)nkgpu_buffer_destroy(state.renderer, found->second.index_buffer);
-    if (state.renderer.id && found->second.pick_buffer.id)
-        (void)nkgpu_buffer_destroy(state.renderer, found->second.pick_buffer);
-    if (state.renderer.id && found->second.stroke_buffer.id)
-        (void)nkgpu_buffer_destroy(state.renderer, found->second.stroke_buffer);
-    if (state.renderer.id) for (const auto &lod : found->second.lods)
-        (void)nkgpu_buffer_destroy(state.renderer, lod.buffer);
     state.geometry_resources.erase(found);
 }
 bool prepare_changed_resources(GpuExecutorState &state, const SceneSnapshot &snapshot,
@@ -996,8 +844,8 @@ bool patch_instance_records(GpuExecutorState &state, const RenderPlan &plan,
         const auto last = updates[end - 1].instance;
         // Include unchanged records between dirty instances: NativeKit updates a persistent
         // buffer once per frame, so separate partial writes would recreate the GPU buffer.
-        const auto result = nkgpu_buffer_update(
-            state.renderer, batch.buffer, static_cast<std::uint32_t>(first * instance_stride),
+        const auto result = state.instances.patch(
+            batch.buffer, static_cast<std::uint32_t>(first * instance_stride),
             reinterpret_cast<const std::uint8_t *>(batch.records.data() + first),
             static_cast<std::uint32_t>((last - first + 1) * instance_stride));
         if (result != NKGPU_OK)
@@ -1034,16 +882,6 @@ bool prepare_resources(GpuExecutorState &state, const RenderPlan &plan, const Sc
             ++found;
             continue;
         }
-        if (state.renderer.id && found->second.buffer.id)
-            (void)nkgpu_buffer_destroy(state.renderer, found->second.buffer);
-        if (state.renderer.id && found->second.index_buffer.id)
-            (void)nkgpu_buffer_destroy(state.renderer, found->second.index_buffer);
-        if (state.renderer.id && found->second.pick_buffer.id)
-            (void)nkgpu_buffer_destroy(state.renderer, found->second.pick_buffer);
-        if (state.renderer.id && found->second.stroke_buffer.id)
-            (void)nkgpu_buffer_destroy(state.renderer, found->second.stroke_buffer);
-        if (state.renderer.id) for (const auto &lod : found->second.lods)
-            (void)nkgpu_buffer_destroy(state.renderer, lod.buffer);
         found = state.geometry_resources.erase(found);
     }
     for (auto found = state.material_revisions.begin(); found != state.material_revisions.end();) {

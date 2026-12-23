@@ -187,8 +187,7 @@ class SceneRenderer implements std.Disposable {
 
   /**
    * What the image steps last rendered: the image, an owned reference to dispose of, or null before the first; the
-   * sample count it rendered with and the most the GPU supports; and whether steps are still queued, whose image will replace it. Throws when the
-   * latest step's render failed.
+   * sample count it rendered with and the most the GPU supports; and whether steps are still queued, whose image will replace it. A resource shortage is recoverable. Other GPU failures throw.
    */
   public function renderedImage():RenderedSceneImage {
     ensureLive();
@@ -202,9 +201,10 @@ class SceneRenderer implements std.Disposable {
       image = GraphicsImageRef.fromBorrowedId(id, value.get_width(), value.get_height());
       NativeKit.nk_graphics_image_release_checked(new GraphicsImage(id));
     }
-    checkGpu(value.get_result(), "sceneRenderer.renderedImage");
+    final exhausted = value.get_result() == GpuStatus.ErrorOutOfMemory;
+    if (!exhausted) checkGpu(value.get_result(), "sceneRenderer.renderedImage");
     return new RenderedSceneImage(image, value.get_sample_count(), value.get_max_sample_count(),
-      value.get_pending() > 0);
+      value.get_pending() > 0, exhausted);
   }
 
   function prepare(snapshot:SceneSnapshot, view:SceneView, changes:Null<ChangeSet>):Ownednkscene_render_plan {
@@ -365,7 +365,12 @@ class RenderedSceneImage {
   /** Whether steps are still queued: their image will replace this one. */
   public final pending:Bool;
 
-  public function new(image:Null<GraphicsImageRef>, sampleCount:Int, maxSampleCount:Int, pending:Bool) {
+  /** The latest frame exceeded the GPU budget. Any retained image is stale. */
+  public final exhausted:Bool;
+
+  public function new(image:Null<GraphicsImageRef>, sampleCount:Int, maxSampleCount:Int, pending:Bool,
+      exhausted:Bool = false) {
+    this.exhausted = exhausted;
     this.image = image;
     this.sampleCount = sampleCount;
     this.maxSampleCount = maxSampleCount;

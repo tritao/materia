@@ -222,6 +222,10 @@ bool NativeKitGpuExecutor::synchronize(const RenderPlan &plan, const SceneSnapsh
     if (state_->renderer.id && !simplify_settled_geometry(*state_, snapshot, stats))
         return false;
 
+    for (auto *pages : {&state_->vertices, &state_->indices, &state_->instances}) {
+        const auto result = state_->flush_pages(*pages);
+        if (result != NKGPU_OK) return set_failure(*state_, stats, result);
+    }
     state_->plan_identity = plan.gpu_identity_;
     state_->plan_revision = plan.gpu_revision_;
     state_->plan_initialized = true;

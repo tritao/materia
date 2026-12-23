@@ -5,6 +5,7 @@
 #include "render_thread.h"
 
 #include "scene_internal.hpp"
+#include "buffer_pages.hpp"
 #include "surface_lod.hpp"
 
 #include <array>
@@ -1277,6 +1278,100 @@ void stroke_outline_regression(nkgpu_renderer renderer) {
     std::puts("stroke outline passed");
 }
 
+static void buffer_page_regression(nkgpu_renderer renderer) {
+    using nkscene::BufferPages;
+    BufferPages geometry(NKGPU_BUFFER_VERTEX, 64, true);
+    std::vector<std::uint32_t> data(4, 1);
+    auto a = geometry.store(data);
+    auto alias = geometry.store(data);
+    auto b = geometry.store(std::vector<std::uint32_t>(4, 2));
+    auto c = geometry.store(std::vector<std::uint32_t>(4, 3));
+    assert(geometry.flush(renderer) == NKGPU_OK && geometry.peak == 1);
+    assert(a.handle().id == alias.handle().id && a.offset() == alias.offset() && geometry.hits == 1);
+    assert(geometry.patch(a, 0, data.data(), 16) == NKGPU_ERROR_INVALID_ARGUMENT);
+    a = {};
+    b = {};
+    auto other = geometry.store(std::vector<std::uint32_t>(4, 4));
+    assert(other.offset() != alias.offset());
+    other = {};
+    alias = {};
+    auto merged = geometry.store(std::vector<std::uint32_t>(8, 5));
+    assert(merged.offset() == 0 && merged.handle().id == c.handle().id);
+    auto large = geometry.store(std::vector<std::uint32_t>(32, 6));
+    assert(geometry.flush(renderer) == NKGPU_OK && geometry.peak == 2);
+    assert(large.handle().id != c.handle().id);
+    geometry.evict();
+    assert(!large.handle().id && !c.handle().id);
+    assert(geometry.flush(renderer) == NKGPU_OK && large.handle().id && c.handle().id);
+
+    BufferPages transforms(NKGPU_BUFFER_VERTEX, 64, false);
+    auto first = transforms.store(data);
+    auto second = transforms.store(data);
+    assert(first.offset() != second.offset());
+    assert(transforms.flush(renderer) == NKGPU_OK);
+    assert(transforms.patch(first, 4, data.data(), 16) == NKGPU_ERROR_INVALID_ARGUMENT);
+    for (unsigned i = 0; i < 100; ++i) {
+        data.front() = i;
+        assert(transforms.patch(first, 0, data.data(), 16) == NKGPU_OK);
+        assert(transforms.patch(second, 0, data.data(), 16) == NKGPU_OK);
+    }
+    assert(transforms.flush(renderer) == NKGPU_OK);
+    assert(transforms.flush(renderer) == NKGPU_OK && transforms.uploads == 2);
+}
+
+// Distinct ids must remain pickable even when their packed mesh is identical.
+// Four handles per mesh would exhaust a default NativeKit pool on this scene.
+static void paged_geometry_regression(nkgpu_renderer renderer) {
+    const auto live = [&] {
+        nkgpu_renderer_stats stats{};
+        stats.struct_size = sizeof(stats);
+        assert(nkgpu_renderer_get_stats(renderer, &stats) == NKGPU_OK);
+        return stats.buffers_live;
+    };
+    const auto baseline = live();
+    {
+        auto scene = std::make_shared<Scene>();
+        const auto material = scene->reserve_material_id();
+        scene->material_store().create(material).edit_state().base_color = {1, 0, 0, 1};
+        Transaction create(scene);
+        std::vector<nkscene::NodeId> nodes;
+        for (int i = 0; i < 2048; ++i) {
+            const auto geometry = scene->reserve_geometry_id();
+            auto &mesh = scene->geometry_store().create(geometry);
+            mesh.bounds = {{-.012f, -.024f, 0}, {.012f, .024f, 0}, true};
+            auto &payload = mesh.edit_payload();
+            payload.vertices = {{{{-.012f,-.024f,0}}}, {{{.012f,-.024f,0}}}, {{{0,.024f,0}}}};
+            payload.indices = {0, 1, 2};
+            auto node = scene->reserve_node_id();
+            nodes.push_back(node);
+            create.add_create(node);
+            create.add_geometry(node, geometry);
+            create.add_material(node, material);
+            nkscene::LocalTransform transform;
+            transform.matrix[12] = (i % 64 + .5f) / 32 - 1;
+            transform.matrix[13] = 1 - (i / 64 + .5f) / 16;
+            create.add_transform(node, transform);
+        }
+        ChangeSet changes;
+        assert(scene->commit(create, changes) == NKS_OK);
+        create.close();
+        nkscene::SceneView view;
+        auto plan = nkscene::compile(scene->snapshot(), view);
+        nkscene::NativeKitGpuExecutor executor(renderer);
+        std::vector<std::uint8_t> pixels;
+        assert(executor.capture_rgba8(plan, scene->snapshot(), 512, 256, {0,0,0,0}, pixels) == NKGPU_OK);
+        for (int i : {0, 2047}) {
+            nkscene::PickResult pick;
+            assert(executor.pick_pixel(plan, scene->snapshot(), 512, 256,
+                                       i % 64 * 8 + 4, i / 64 * 8 + 4, &pick) == NKGPU_OK);
+            assert(pick.node == nodes[i]);
+        }
+        assert(live() - baseline < 32);
+        std::printf("2048 separate mesh ids used %u GPU buffers\n", unsigned(live() - baseline));
+    }
+    assert(live() == baseline);
+}
+
 int main() {
     nk_init_options init{};
     init.struct_size = sizeof(init);
@@ -1312,6 +1407,8 @@ int main() {
         goto cleanup;
     }
 
+    buffer_page_regression(renderer);
+    paged_geometry_regression(renderer);
     highlight_alpha_regression(renderer);
     surface_lod_regression(renderer);
     mixed_surface_pass_regression(renderer);
