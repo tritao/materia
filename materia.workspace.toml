@@ -206,6 +206,8 @@ shadowed-local = [
   "foam-cutter/**",
   "manufacturing/machinekit/examples/reference-arms/CellRegistration.hx",
 ]
+# The workspace types these through the humanoid tests, which leave out the machinekit-motion the mixed scene needs.
+discarded-result = ["tools/humanoid/src/humanoid/Main.hx", "tools/humanoid/src/humanoid/MixedScene.hx"]
 
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"
