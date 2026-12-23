@@ -41,7 +41,7 @@ final part = opened.byId("c1");
 
 `ProjectReader.parse` is pure. It validates the manifest and resolves the root link without reading files. Use `ProjectReader.fromDocument` to validate an edited HXD syntax tree before accepting an edit. The [shared schema](project.schema.hxd) and reader require literal metadata.
 
-`ProjectFiles.open` also reads each linked file, parses its HXD syntax and checks the declared kind. A bad link fails the entire open and identifies the document in the diagnostic. Domain kits remain responsible for engineering validation and geometry. Desktop project browsing and editing are separate work.
+`ProjectFiles.open` also reads each linked file, parses its HXD syntax and checks the declared kind. A bad link fails the entire open and identifies the document in the diagnostic. Domain kits remain responsible for engineering validation and geometry. The [desktop browser](../../app/README.md#browsing-a-design-project) opens the root and lets you select the other designs in separate tabs.
 
 ## Generator projects
 

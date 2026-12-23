@@ -1,6 +1,6 @@
 # ADR 002 · Project manifests and CAD feature authoring
 
-**Status** — Proposed. The [manifest reader](../projectkit/authoring/README.md) validates data only. [DocumentHxd](../cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx) projects the shared part schema into CadKit. Desktop routing for linked documents, cross-document references and multi-file publication remain open. [ADR 001](ADR-001-component-authoring.md) governs component configuration.
+**Status** — Proposed. The [manifest reader](../projectkit/authoring/README.md) validates data only. [DocumentHxd](../cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx) projects the shared part schema into CadKit. [Desktop navigation](../app/README.md#browsing-a-design-project) opens linked designs in tabs. Cross-document references and multi-file publication remain open. [ADR 001](ADR-001-component-authoring.md) governs component configuration.
 
 ## Ownership
 

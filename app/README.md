@@ -140,6 +140,18 @@ running project code. Only approve projects whose code and dependencies you
 trust. A changed scene or manifest requires a fresh review. Launching with
 `--project` is an explicit request to run the selected project. See [ProjectKit](../projectkit/authoring/README.md) for the manifest format and migration instructions.
 
+## Browsing a design project
+
+Choose **Open** and select [examples.project.hxd](../examples.project.hxd), or launch the built editor from the repository root.
+
+```sh
+./app/run-built.sh --project="$PWD/examples.project.hxd"
+```
+
+The example opens Riverside. The **Documents** dock lists the linked buildings, assemblies and parts. Select **Motor mount** or **Pivot lug** to open each in its own tab. Selecting Riverside again returns to the same building, with its draft and undo history intact. To reopen a closed Documents dock, reopen the manifest.
+
+Opening a document project checks every link and runs no generator. Each design keeps its own file and save operation. Assemblies currently open read-only. Reopen the manifest after changing its document list.
+
 ## Editing a part in HXD
 
 Use **Open** to choose a `.part.hxd` file. To try the [pivot lug](../cadkit/examples/lug.part.hxd)

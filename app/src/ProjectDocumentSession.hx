@@ -281,6 +281,33 @@ class ProjectDocumentSession implements Observable {
     }
   }
 
+  public var designProject(default, null):Null<DesignProject>;
+
+  /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
+  public function openLinked(selection:DesignProject.DesignSelection):Void {
+    final item = selection.item;
+    final absolute = selection.project.location(item.link);
+    switch item.link.kind {
+      case Part: openPart(absolute, item.document.source);
+      case Assembly, Building: openDesign(absolute, item.document.source);
+    }
+    designProject = selection.project;
+  }
+
+  internal function attachProject(project:DesignProject):Void {
+    designProject = project.links.exists(link -> project.location(link) == path) ? project : null;
+  }
+
+  public function tryOpenDesign(file:String):Bool {
+    if (!file.endsWith(".hxd")) return false;
+    if (file.endsWith(".project.hxd")) {
+      final selection = DesignProject.inspect(file);
+      if (selection == null) return false;
+      openLinked(selection);
+    } else open(file);
+    return true;
+  }
+
   public function open(file:String):Void {
     var absolute = checkedPath(file);
     if (absolute.endsWith(".part.hxd")) {
@@ -1682,6 +1709,7 @@ class ProjectDocumentSession implements Observable {
       throw failure;
     }
     final previousMechanical = mechanical;
+    designProject = null;
     mechanical = null;
     architecture = null;
     var previous = scene;

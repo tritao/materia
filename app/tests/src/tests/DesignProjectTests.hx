@@ -1,0 +1,74 @@
+package tests;
+
+import app.Main.ReferenceEditorApp;
+import haxeon.ui.FontCollection;
+import haxeon.ui.LayoutFrame;
+import std.fs.Files;
+import std.fs.TempDir;
+
+class DesignProjectTests {
+  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+
+  public static function run():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final directory = Files.canonical(temp.path).unwrap().toString();
+    final manifest = directory + "/sample.project.hxd";
+    final source = Embed.text("../../../../examples.project.hxd")
+      .replace("archkit/examples/house.hxd", "house.hxd")
+      .replace("machinekit/tests/authoring/motor-mount.hxd", "motor.hxd")
+      .replace("cadkit/examples/lug.part.hxd", "lug.part.hxd");
+    Files.writeText(manifest, source).unwrap();
+    Files.writeText(directory + "/house.hxd", Embed.text("../../../../archkit/examples/house.hxd")).unwrap();
+    Files.writeText(directory + "/motor.hxd",
+      Embed.text("../../../../machinekit/tests/authoring/motor-mount.hxd")).unwrap();
+    final lug = Embed.text("../../../../cadkit/examples/lug.part.hxd");
+    final partPath = directory + "/lug.part.hxd";
+    Files.writeText(partPath, lug).unwrap();
+    final fonts = FontCollection.create();
+    defer fonts.dispose();
+    fonts.add(cast TestPaths.font());
+    final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    defer editor.dispose();
+    final frame = new LayoutFrame(1320, 900);
+    editor.documents.requestOpenPath(manifest);
+    check(!editor.documents.blocked(), "Document project requested generator approval or failed to open");
+    final building = editor.session;
+    final project = building.designProject ?? throw new Exception("Missing project");
+    final editing = building.architecture ?? throw new Exception("Wrong root");
+    check(building.path == directory + "/house.hxd" && editor.workspace.isOpen("design-documents"), "Missing browser");
+    editor.submit(frame);
+    editing.input("Building {");
+    editor.openProjectLink(project, project.links[1]);
+    editor.submit(frame);
+    check(editor.session.mechanical != null && editor.openTabs.length == 2, "Assembly was not opened");
+    final assembly = editor.session;
+    Files.writeText(partPath, 'part "Broken" {}').unwrap();
+    editor.openProjectLink(project, project.links[2]);
+    check(editor.documents.error != null && editor.session == assembly && editor.openTabs.length == 2,
+      "A broken part replaced a working tab");
+    editor.documents.dismissError();
+    Files.writeText(partPath, lug).unwrap();
+    editor.openProjectLink(project, project.links[2]);
+    editor.submit(frame);
+    check(editor.session.scene.part != null && editor.session.path == partPath, "Part was not opened");
+    editor.openProjectLink(project, project.links[0]);
+    editor.submit(frame);
+    check(editor.session == building && editing.draft == "Building {" && building.isDirty(), "Draft was replaced");
+    editor.openPathInNewTab(manifest);
+    check(editor.session == building && editor.openTabs.length == 3, "Duplicate project root tab");
+    editor.closeTab(2);
+    Files.writeText(manifest, source.replace("Pivot lug", "New label")).unwrap();
+    editor.openProjectLink(project, project.links[2]);
+    check(editor.documents.error?.contains("manifest changed") == true && editor.openTabs.length == 2,
+      "Changed project was silently used");
+    editor.documents.dismissError();
+    editor.openPathInNewTab(manifest);
+    check(editor.session.designProject?.links[2].label == "New label" && editing.draft == "Building {",
+      "Refresh discarded the active document");
+    check(assembly.designProject == editor.session.designProject, "Inactive tab kept stale links");
+    editor.openNewTab();
+    check(!editor.workspace.isOpen("design-documents"), "Unrelated tab inherited the project");
+    editor.switchTab(0);
+    check(editor.workspace.isOpen("design-documents"), "Tab did not restore the browser");
+  }
+}
