@@ -54,13 +54,13 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
   /** The view modes, in the order they are offered. */
   static final VIEWS = ["Architecture", "Steel", "Combined", "Isolate"];
 
-  public var mode(default, null) = "Combined";
-  public var isolated(default, null) = "";
+  public private(set) var mode = "Combined";
+  public private(set) var isolated = "";
   public var profile = "C90S41";
   public var spacing = 400;
   public var systemId = "";
   public var systemName = "";
-  public var batch(default, null):Array<String> = [];
+  public private(set) var batch:Array<String> = [];
   var enabled = false;
   var previousSelection = "";
   var saved:Array<app.editor.SceneVisibility.VisibilityState> = [];
@@ -78,9 +78,9 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
   public var replaceFloors = false;
   public var roofPattern = "";
   public var cassetteSpacing = 600;
-  public var previewRevision(default, null) = 0;
+  public private(set) var previewRevision = 0;
   var proposal:Null<SteelLayout>;
-  public var highlight(default, null):Null<ConnectionFocus>;
+  public private(set) var highlight:Null<ConnectionFocus>;
   var originalLayout:Null<SteelLayout>;
   var originalFocus:Null<ConnectionFocus>;
   var repairLabel = "";

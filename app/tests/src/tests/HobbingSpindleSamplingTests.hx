@@ -23,23 +23,18 @@ class HobbingSpindleSamplingTests {
       feed: 5, cuttingSpeed: 300, axes: ["X", "Y", "Z", "A", "B", "C"], stock: "stock", controllerHz: 4000
     };
     var stock = new HobbingStock(config, [0.0, 0, 0]);
-    try {
-      stock.follow(0, new HobbingAxes(100, 0, 100, 0, 0, 0), false);
-      stock.follow(1, new HobbingAxes(100, 0, 100, 0, -0.01, 0), false);
-      check(stock.stream.peakFrames == 0, "Pre-spin belt settling does not start cutting phase windows");
-      stock.follow(2, new HobbingAxes(100, 0, 100, 0, -0.02, 0), true);
-      check(stock.stream.peakFrames == 1, "Readiness starts measured sampling at any initial spindle phase");
-      stock.follow(3, new HobbingAxes(35, 0, 100, 0, 0.1, 0), true);
-      stock.follow(4, new HobbingAxes(35, 0, 100, 0, 0.2, 0), false);
-      check(stock.stream.lastTime == 4, "Sampling stays active when measured speed leaves the ready band");
-      var reversed = false;
-      try stock.follow(5, new HobbingAxes(35, 0, 100, 0, 0.15, 0), false) catch (_:Exception) reversed = true;
-      check(reversed, "Actual reversal after spindle readiness still rejects the cut");
-    } catch (error:Exception) {
-      stock.dispose();
-      throw error;
-    }
-    stock.dispose();
+    defer stock.dispose();
+    stock.follow(0, new HobbingAxes(100, 0, 100, 0, 0, 0), false);
+    stock.follow(1, new HobbingAxes(100, 0, 100, 0, -0.01, 0), false);
+    check(stock.stream.peakFrames == 0, "Pre-spin belt settling does not start cutting phase windows");
+    stock.follow(2, new HobbingAxes(100, 0, 100, 0, -0.02, 0), true);
+    check(stock.stream.peakFrames == 1, "Readiness starts measured sampling at any initial spindle phase");
+    stock.follow(3, new HobbingAxes(35, 0, 100, 0, 0.1, 0), true);
+    stock.follow(4, new HobbingAxes(35, 0, 100, 0, 0.2, 0), false);
+    check(stock.stream.lastTime == 4, "Sampling stays active when measured speed leaves the ready band");
+    var reversed = false;
+    try stock.follow(5, new HobbingAxes(35, 0, 100, 0, 0.15, 0), false) catch (_:Exception) reversed = true;
+    check(reversed, "Actual reversal after spindle readiness still rejects the cut");
     println('Hobbing spindle sampling: $checks checks passed');
   }
 }

@@ -62,7 +62,7 @@ class SceneCollision implements std.Disposable {
   public static inline var SIMULATION_CONTACT:Float = 5e-3;
 
   /** How many times the world was built; a pose-only change must not add one. */
-  public var builds(default, null):Int = 0;
+  public private(set) var builds:Int = 0;
 
   final makeWorld:Void->CollisionWorld;
   var world:Null<CollisionWorld> = null;

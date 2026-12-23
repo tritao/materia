@@ -35,6 +35,26 @@ class FileAccess {
       case Err(error): throw new Exception('Could not create directory $path: ${error.describe()}');
     }
 
+  /** Replaces `path` with `content` in one step, so that a reader never sees part of it. */
+  public static function writeAtomic(path:Path, content:Bytes):Void
+    switch Files.writeAtomic(path, content) {
+      case Ok(_):
+      case Err(error): throw new Exception('Could not write $path: ${error.describe()}');
+    }
+
+  /** Deletes the file or the empty directory `path`. */
+  public static function delete(path:Path):Void
+    switch Files.delete(path) {
+      case Ok(_):
+      case Err(error): throw new Exception('Could not delete $path: ${error.describe()}');
+    }
+
+  public static function rename(from:Path, to:Path):Void
+    switch Files.rename(from, to) {
+      case Ok(_):
+      case Err(error): throw new Exception('Could not rename $from to $to: ${error.describe()}');
+    }
+
   /** The entries of the directory `path`. */
   public static function list(path:Path):Array<Entry> return switch Files.list(path) {
     case Ok(entries): entries;

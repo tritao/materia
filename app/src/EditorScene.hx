@@ -158,24 +158,28 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public final viewOnly:Bool;
   var pendingChoice:Null<PendingReferenceChoice> = null;
   final presentation:ScenePresentation;
-  @:allow(tests.SceneAtomicityTests) var bridge(get, set):SceneBridge;
-  function get_bridge():SceneBridge return presentation.bridge;
-  function set_bridge(value:SceneBridge):SceneBridge return presentation.bridge = value;
-  var scene(get, never):Scene;
+  @:allow(tests.SceneAtomicityTests) var bridge:SceneBridge {
+    get return presentation.bridge;
+    set(value) return presentation.bridge = value;
+  }
+  var scene:Scene {
+    get return bridge.scene;
+  }
   final model:SceneModel;
   final workerVisuals:Map<String, WorkerVisual> = new Map();
   final failedWorkerVisualAssets:Map<String, String> = new Map();
-  var objects(get, set):Array<EditorSceneObject>;
-  function get_objects():Array<EditorSceneObject> return model.objects;
+  var objects:Array<EditorSceneObject> {
+    get return model.objects;
+    set(value) {
+      objectIndex.clear();
+      for (item in value) objectIndex.set(item.id, item);
+      objectMembershipRevision++;
+      return model.objects = value;
+    }
+  }
   // Membership is tracked separately from per-object fields, so lookup does not subscribe to every object's ID.
   final objectIndex:Map<String, EditorSceneObject> = new Map();
   var objectMembershipRevision:Int = 0;
-  function set_objects(value:Array<EditorSceneObject>):Array<EditorSceneObject> {
-    objectIndex.clear();
-    for (item in value) objectIndex.set(item.id, item);
-    objectMembershipRevision++;
-    return model.objects = value;
-  }
   function appendObject(item:EditorSceneObject):Void {
     model.objects.push(item);
     objectIndex.set(item.id, item);
@@ -190,14 +194,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   final runtimeOriginalGeometry:Map<String, Geometry> = new Map();
   /** Child nodes showing parts of objects' runtime geometry, by object then part. */
   final runtimeParts:Map<String, RuntimeGeometryParts> = new Map();
-  @:allow(app.HxdPartProject) public var part(default, null):Null<HxdPartProject>;
+  @:allow(app.HxdPartProject) public private(set) var part:Null<HxdPartProject>;
   /** Independently transformed runtime visuals, indexed on the UI for picking/highlights. */
   final runtimeSources:Map<String, {node:NodeId, source:String}> = new Map();
   final generatedGeometry:Map<String, GeometryData>;
   /** Printed-pattern textures by geometry key, and the scene textures made from them. */
   final generatedTextures:Map<String, PrintedPatternTextures.PatternTexture>;
   final sceneTextures:Map<String, nativekit.scene.Texture> = new Map();
-  public var cadEdgeMode(default, null):CadEdgeMode = Feature;
+  public private(set) var cadEdgeMode:CadEdgeMode = Feature;
   @:allow(tests.DepthCapture) final cadDisplayGeometry:Map<String, {geometry:Geometry, data:CadGeometryData}> = [];
 
   function setGeometryData(geometry:Geometry, data:GeometryData):Void {
@@ -258,80 +262,103 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   var assemblyDragProvider:Null<(String, Array<Float>) -> Null<SceneAssemblyDrag>> = null;
   /** Optional editor-owned semantic action sink. */
   public var onSemanticAction:Null<String->Any->Void> = null;
-  var nextObjectId(get, set):Int;
-  function get_nextObjectId():Int return model.nextObjectId;
-  function set_nextObjectId(value:Int):Int return model.nextObjectId = value;
-  var snapshot(get, set):SceneSnapshot;
-  function get_snapshot():SceneSnapshot return presentation.snapshot;
-  function set_snapshot(value:SceneSnapshot):SceneSnapshot return presentation.snapshot = value;
-  var spatial(get, set):SpatialIndex;
-  function get_spatial():SpatialIndex return presentation.spatial;
-  function set_spatial(value:SpatialIndex):SpatialIndex return presentation.spatial = value;
-  var presentationStale(get, set):Bool;
-  function get_presentationStale():Bool return presentation.presentationStale;
-  function set_presentationStale(value:Bool):Bool return presentation.presentationStale = value;
-  var fullReconciliationCount(get, set):Int;
-  function get_fullReconciliationCount():Int return presentation.fullReconciliationCount;
-  function set_fullReconciliationCount(value:Int):Int return presentation.fullReconciliationCount = value;
-  var spatialFullRebuildCount(get, set):Int;
-  function get_spatialFullRebuildCount():Int return presentation.spatialFullRebuildCount;
-  function set_spatialFullRebuildCount(value:Int):Int return presentation.spatialFullRebuildCount = value;
-  var pendingRenderChanges(get, set):Null<ChangeSet>;
-  function get_pendingRenderChanges():Null<ChangeSet> return presentation.pendingRenderChanges;
-  function set_pendingRenderChanges(value:Null<ChangeSet>):Null<ChangeSet> return presentation.pendingRenderChanges =
-    value;
-  var renderNeedsRefresh(get, set):Bool;
-  function get_renderNeedsRefresh():Bool return presentation.renderNeedsRefresh;
-  function set_renderNeedsRefresh(value:Bool):Bool return presentation.renderNeedsRefresh = value;
+  var nextObjectId:Int {
+    get return model.nextObjectId;
+    set(value) return model.nextObjectId = value;
+  }
+  var snapshot:SceneSnapshot {
+    get return presentation.snapshot;
+    set(value) return presentation.snapshot = value;
+  }
+  var spatial:SpatialIndex {
+    get return presentation.spatial;
+    set(value) return presentation.spatial = value;
+  }
+  var presentationStale:Bool {
+    get return presentation.presentationStale;
+    set(value) return presentation.presentationStale = value;
+  }
+  var fullReconciliationCount:Int {
+    get return presentation.fullReconciliationCount;
+    set(value) return presentation.fullReconciliationCount = value;
+  }
+  var spatialFullRebuildCount:Int {
+    get return presentation.spatialFullRebuildCount;
+    set(value) return presentation.spatialFullRebuildCount = value;
+  }
+  var pendingRenderChanges:Null<ChangeSet> {
+    get return presentation.pendingRenderChanges;
+    set(value) return presentation.pendingRenderChanges =
+      value;
+  }
+  var renderNeedsRefresh:Bool {
+    get return presentation.renderNeedsRefresh;
+    set(value) return presentation.renderNeedsRefresh = value;
+  }
   public function presentationHighlightMaterial():Material return selectionMaterial;
-  var selectionMaterial(get, set):Material;
-  function get_selectionMaterial():Material return presentation.selectionMaterial;
-  function set_selectionMaterial(value:Material):Material return presentation.selectionMaterial = value;
-  var hoverMaterial(get, set):Material;
-  function get_hoverMaterial():Material return presentation.hoverMaterial;
-  function set_hoverMaterial(value:Material):Material return presentation.hoverMaterial = value;
-  var faceHoverNodes(get, never):Map<String, NodeId>;
-  function get_faceHoverNodes():Map<String, NodeId> return presentation.faceHoverNodes;
-  var faceHoverGeometries(get, never):Map<String, Geometry>;
-  function get_faceHoverGeometries():Map<String, Geometry> return presentation.faceHoverGeometries;
-  var faceHoverIndexes(get, never):Map<String, Int>;
-  function get_faceHoverIndexes():Map<String, Int> return presentation.faceHoverIndexes;
+  var selectionMaterial:Material {
+    get return presentation.selectionMaterial;
+    set(value) return presentation.selectionMaterial = value;
+  }
+  var hoverMaterial:Material {
+    get return presentation.hoverMaterial;
+    set(value) return presentation.hoverMaterial = value;
+  }
+  var faceHoverNodes:Map<String, NodeId> {
+    get return presentation.faceHoverNodes;
+  }
+  var faceHoverGeometries:Map<String, Geometry> {
+    get return presentation.faceHoverGeometries;
+  }
+  var faceHoverIndexes:Map<String, Int> {
+    get return presentation.faceHoverIndexes;
+  }
   final selection = new SelectionModel();
-  public var selectedId(get, never):String;
-  function get_selectedId():String return selection.selectedId;
-  public var selectedCadFaceIndex(get, never):Int;
-  function get_selectedCadFaceIndex():Int return selection.selectedCadFaceIndex;
-  public var partEdgeIndices(default, null):Array<Int> = [];
-  public var partEdgeSegments(default, null):Null<Array<Array<Float>>>;
-  public var selectedCadEdgeIndex(get, never):Int;
-  function get_selectedCadEdgeIndex():Int return selection.selectedCadEdgeIndex;
-  public var selectedCadFaceX(get, never):Float;
-  function get_selectedCadFaceX():Float return selection.selectedCadFaceX;
-  public var selectedCadFaceY(get, never):Float;
-  function get_selectedCadFaceY():Float return selection.selectedCadFaceY;
-  var selectedCadFaceFingerprint(get, never):Null<TopologyFingerprint>;
-  function get_selectedCadFaceFingerprint():Null<TopologyFingerprint> return selection.selectedCadFaceFingerprint;
-  @:borrowed var selectedCadFace(get, never):Null<Shape>;
-  function get_selectedCadFace():Null<Shape> return selection.selectedCadFace;
-  @:allow(app.editor.InspectorPanel) var selectedFeatureKey(get, never):Null<String>;
-  function get_selectedFeatureKey():Null<String> return selection.selectedFeatureKey;
+  public var selectedId:String {
+    get return selection.selectedId;
+  }
+  public var selectedCadFaceIndex:Int {
+    get return selection.selectedCadFaceIndex;
+  }
+  public private(set) var partEdgeIndices:Array<Int> = [];
+  public private(set) var partEdgeSegments:Null<Array<Array<Float>>>;
+  public var selectedCadEdgeIndex:Int {
+    get return selection.selectedCadEdgeIndex;
+  }
+  public var selectedCadFaceX:Float {
+    get return selection.selectedCadFaceX;
+  }
+  public var selectedCadFaceY:Float {
+    get return selection.selectedCadFaceY;
+  }
+  var selectedCadFaceFingerprint:Null<TopologyFingerprint> {
+    get return selection.selectedCadFaceFingerprint;
+  }
+  @:borrowed var selectedCadFace:Null<Shape> {
+    get return selection.selectedCadFace;
+  }
+  @:allow(app.editor.InspectorPanel) var selectedFeatureKey:Null<String> {
+    get return selection.selectedFeatureKey;
+  }
   @:allow(app.HxdPartProject) final sketchController:SketchEditController;
   var activeSketchEdit:Null<CadSketchEditSession>;
   var activeSketchObjectId:Null<String>;
   var sketchPointDrag:Null<String>;
   var savedSketchDraftRevision:Int = 0;
   var savedSketchDraftPresent:Bool = false;
-  var sketchDraftRevision(get, never):Int;
-  function get_sketchDraftRevision():Int return sketchController.sketchDraftRevision;
+  var sketchDraftRevision:Int {
+    get return sketchController.sketchDraftRevision;
+  }
 
   /** Changes to hierarchy, geometry or appearance; pose-only previews keep this stable. */
-  public var contentRevision(default, null):Int = 0;
-  public var revision(default, null):Int;
-  public var visualRevision(default, null):Int = 0;
+  public private(set) var contentRevision:Int = 0;
+  public private(set) var revision:Int;
+  public private(set) var visualRevision:Int = 0;
   /** Changes only when simulation-consumed scene content changes, not selection. */
-  public var environmentRevision(default, null):Int;
-  public var selectionRevision(get, never):Int;
-  function get_selectionRevision():Int return selection.revision;
+  public private(set) var environmentRevision:Int;
+  public var selectionRevision:Int {
+    get return selection.revision;
+  }
   public var onSelectionChanged:Null<Void->Void> = null;
   /** Told why a part refused to apply its sketch draft. */
   public var onSketchRefused:Null<String->Void> = null;
@@ -343,7 +370,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public var selectionObjects:Null<Void->Array<String>> = null;
 
   /** Temporary viewport emphasis without changing the editable selection. */
-  public var highlightedObjects(default, null):Null<Array<String>>;
+  public private(set) var highlightedObjects:Null<Array<String>>;
   public function highlightObjects(ids:Null<Array<String>>):Void {
     highlightedObjects = ids;
     markVisualChanged();
@@ -684,14 +711,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   var extrusionPlacementValue:Null<app.editor.ExtrusionPlacement> = null;
-  public var extrusionPlacement(get, never):app.editor.ExtrusionPlacement;
-  function get_extrusionPlacement():app.editor.ExtrusionPlacement {
-    var current = extrusionPlacementValue;
-    if (current == null) {
-      current = new app.editor.ExtrusionPlacement(this);
-      extrusionPlacementValue = current;
+  public var extrusionPlacement:app.editor.ExtrusionPlacement {
+    get {
+      var current = extrusionPlacementValue;
+      if (current == null) {
+        current = new app.editor.ExtrusionPlacement(this);
+        extrusionPlacementValue = current;
+      }
+      return current;
     }
-    return current;
   }
   public var extrusionTargetProvider:Null<String->Null<app.editor.ExtrusionPlacement.ExtrusionTarget>> = null;
 
@@ -1476,15 +1504,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var count = 0;
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Edge)) {
       var edge = shape.subshape(CadKit.ShapeKind.Edge, index);
-      try {
-        if (edge.curveKind() == CadKit.CurveKind.Line) {
-          var direction = Vector.fromNative(edge.tangentAt()).normalized();
-          if (1.0 - Math.abs(direction.dot(Vector.Z())) <= 0.000001) count++;
-        }
-        edge.close();
-      } catch (error:Exception) {
-        edge.close();
-        throw error;
+      defer edge.close();
+      if (edge.curveKind() == CadKit.CurveKind.Line) {
+        var direction = Vector.fromNative(edge.tangentAt()).normalized();
+        if (1.0 - Math.abs(direction.dot(Vector.Z())) <= 0.000001) count++;
       }
     }
     return count;
@@ -1556,15 +1579,12 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var model = CadImportedModel.create(path);
     var graph:String;
     var dimensions:CadModelDimensions;
-    try {
+    {
+      defer model.close();
       if (supplier != null) model.setSupplierProduct(supplier);
       graph = model.encode();
       dimensions = model.sceneDimensions();
-    } catch (error:Exception) {
-      model.close();
-      throw error;
     }
-    model.close();
     var data = records();
     var id = allocateId("step");
     var fileName = std.fs.Path.of(path).name();
@@ -1606,15 +1626,12 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var model = CadExtrusionModel.create(partId, length);
     var graph:String;
     var dimensions:CadModelDimensions;
-    try {
+    {
+      defer model.close();
       if (slotMate != null) model.setSlotMate(slotMate);
       graph = model.encode();
       dimensions = model.sceneDimensions();
-    } catch (error:Exception) {
-      model.close();
-      throw error;
     }
-    model.close();
     var data = records(), id = allocateId("extrusion");
     data.push({
       id: id,
@@ -1643,14 +1660,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (!canCreate()) return false;
     var imported = CadExtrusionModel.createSupplierHardware(path, productId);
     var graph:String, dimensions:CadModelDimensions;
-    try {
+    {
+      defer imported.close();
       graph = imported.encode();
       dimensions = imported.sceneDimensions();
-    } catch (failure:Exception) {
-      imported.close();
-      throw failure;
     }
-    imported.close();
     var data = records(), id = allocateId("supplier-hardware");
     data.push({
       id: id,
@@ -2926,8 +2940,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   static function samePickedFace(a:Null<PickedFace>, b:Null<PickedFace>):Bool return a == null ? b == null : a.same(b);
 
   /** The face recorded by the last click on the selected part, or null. */
-  public var pickedFace(get, never):Null<PickedFace>;
-  function get_pickedFace():Null<PickedFace> return selection.pickedFace;
+  public var pickedFace:Null<PickedFace> {
+    get return selection.pickedFace;
+  }
 
   function idForHit(hit:PickResult):String {
     var id = bridge.idForNode(hit.node());
@@ -4183,8 +4198,6 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     snapshot.dispose();
     bridge.dispose();
   }
-
-  function get_scene():Scene return bridge.scene;
 
   function createCadSession(graph:Null<String>,
       width:Float, height:Float, depth:Float, kind:String = "cad-plate"):CadDocumentSession {

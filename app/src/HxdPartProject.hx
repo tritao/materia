@@ -34,23 +34,25 @@ private class PartFailure {
 /** Source snapshots belong to the desktop undo stack. A projection owns only the live CAD resources. */
 class HxdPartProject implements std.Observable {
   public final scene:EditorScene;
-  public var current(default, null):HxdDocumentSession;
-  public var revision(default, null):Int = 0;
-  public var timeline(default, null):Array<HxdTimelineStep>;
-  public var shownIndex(default, null):Int;
-  public var focusedStep(default, null):Null<HxdTimelineStep>;
-  public var rolledBack(get, never):Bool;
-  function get_rolledBack():Bool return shownIndex < timeline.length - 1;
+  public private(set) var current:HxdDocumentSession;
+  public private(set) var revision:Int = 0;
+  public private(set) var timeline:Array<HxdTimelineStep>;
+  public private(set) var shownIndex:Int;
+  public private(set) var focusedStep:Null<HxdTimelineStep>;
+  public var rolledBack:Bool {
+    get return shownIndex < timeline.length - 1;
+  }
 
   public final objectId:String;
   var faces:HxdFaceIndex;
-  public var highlightedFaces(get, never):Array<Int>;
-  function get_highlightedFaces():Array<Int> {
-    final pick = scene.pickedFace;
-    if (pickingReference && pick != null) return [pick.index];
-    final step = focusedStep;
-    if (editingFeature || step == null || !step.active) return [];
-    return faces.byStep.get(step.id) ?? [];
+  public var highlightedFaces:Array<Int> {
+    get {
+      final pick = scene.pickedFace;
+      if (pickingReference && pick != null) return [pick.index];
+      final step = focusedStep;
+      if (editingFeature || step == null || !step.active) return [];
+      return faces.byStep.get(step.id) ?? [];
+    }
   }
 
   public function faceName(index:Int):Null<String> return editingFeature ? null : faces.names.get(index);
@@ -110,27 +112,31 @@ class HxdPartProject implements std.Observable {
 
   var selectedSketch:Null<PartSketch>;
   var historyPath:Null<PartSketch>;
-  public var overlaySketch(get, never):Null<PartSketch>;
-  function get_overlaySketch():Null<PartSketch>
-    return rolledBack ? historyPath : scene.partEdgeSegments == null
+  public var overlaySketch:Null<PartSketch> {
+    get return rolledBack ? historyPath : scene.partEdgeSegments == null
       && (focusedStep == null || focusedStep?.id == activeSketch?.id) ? activeSketch : null;
-  public var activeSketch(get, never):Null<PartSketch>;
-  function get_activeSketch():Null<PartSketch> return rolledBack
-    || featureDraft != null ? null : (binding?.view ?? selectedSketch);
-  public var creatingSketch(get, never):Bool;
-  function get_creatingSketch():Bool return binding?.newBlock != null;
+  }
+  public var activeSketch:Null<PartSketch> {
+    get return rolledBack
+      || featureDraft != null ? null : (binding?.view ?? selectedSketch);
+  }
+  public var creatingSketch:Bool {
+    get return binding?.newBlock != null;
+  }
   final edits:ProjectEditCoordinator;
   var binding:Null<HxdSketchDraft>;
-  public var editingSketch(get, never):Bool;
-  function get_editingSketch():Bool return binding != null;
+  public var editingSketch:Bool {
+    get return binding != null;
+  }
   /** The depth a new pad or pocket starts with. */
   static inline var EXTRUSION_DEPTH:String = "5 mm";
   var feedback:String = "";
   var feedbackRevision:Int = -1;
-  public var sketchMessage(get, never):String;
-  function get_sketchMessage():String {
-    final latest = feedbackRevision == scene.sketchRevision() ? feedback : "";
-    return latest == "" ? failureReason : latest;
+  public var sketchMessage:String {
+    get {
+      final latest = feedbackRevision == scene.sketchRevision() ? feedback : "";
+      return latest == "" ? failureReason : latest;
+    }
   }
 
   public function report(message:String):Void {
@@ -198,9 +204,10 @@ class HxdPartProject implements std.Observable {
 
   // A recoverable file has an authored history but no valid output. Only its support is evaluated.
   var recovery:Array<HxdPickTarget> = [];
-  public var recovering(get, never):Bool;
-  function get_recovering():Bool return recovery.length > 0;
-  public var brokenPicks(default, null):Array<HxdPickTarget> = [];
+  public var recovering:Bool {
+    get return recovery.length > 0;
+  }
+  public private(set) var brokenPicks:Array<HxdPickTarget> = [];
 
   function enterRecovery(issues:Array<HxdPickTarget>):Void {
     recovery = issues;
@@ -315,22 +322,25 @@ class HxdPartProject implements std.Observable {
     return {item: item, meshes: meshes, activeSketch: activeSketch};
   }
 
-  public var historyStep(default, null):Null<HxdTimelineStep>;
-  public var featureDraft(default, null):Null<PartFeatureDraft>;
-  public var lengthDraft(get, never):Null<PartLengthDraft>;
-  function get_lengthDraft():Null<PartLengthDraft> return featureDraft?.length;
-  public var editingFeature(get, never):Bool;
-  function get_editingFeature():Bool return recovering || editingSketch || featureDraft != null;
-  public var failedStep(default, null):Null<String>;
-  public var affected(default, null):Array<String> = [];
+  public private(set) var historyStep:Null<HxdTimelineStep>;
+  public private(set) var featureDraft:Null<PartFeatureDraft>;
+  public var lengthDraft:Null<PartLengthDraft> {
+    get return featureDraft?.length;
+  }
+  public var editingFeature:Bool {
+    get return recovering || editingSketch || featureDraft != null;
+  }
+  public private(set) var failedStep:Null<String>;
+  public private(set) var affected:Array<String> = [];
   var previewSerial:Int = 0;
   var failedSource:Null<String>;
   /** Why the committed part refused its last edit. Shown whenever there is no newer message. */
   var failureReason:String = "";
   /** The failure set aside while a draft is open. Cancelling the draft brings it back. */
   var heldFailure:Null<PartFailure>;
-  public var pickingReference(get, never):Bool;
-  function get_pickingReference():Bool return featureDraft?.replacement?.picking == true;
+  public var pickingReference:Bool {
+    get return featureDraft?.replacement?.picking == true;
+  }
 
   public function referenceTargets():Array<HxdPickTarget> {
     if (rolledBack || editingSketch || featureDraft?.pending == true || pickingReference) return [];
@@ -628,15 +638,16 @@ class HxdPartProject implements std.Observable {
   }
 
   /** Whether the open draft holds work that closing it would lose. */
-  public var hasDraftChanges(get, never):Bool;
-  function get_hasDraftChanges():Bool {
-    final feature = featureDraft;
-    if (feature != null) return feature.pending || feature.validSource != current.source;
-    if (!editingSketch) return false;
-    // The sketch editor changes in place. Subscribe views to its revision.
-    final _ = scene.sketchRevision();
-    return scene.sketchEditor()?.canUndo() == true
-      || (scene.sketchEditingDimension() != null && scene.sketchDimensionText() != typedFrom);
+  public var hasDraftChanges:Bool {
+    get {
+      final feature = featureDraft;
+      if (feature != null) return feature.pending || feature.validSource != current.source;
+      if (!editingSketch) return false;
+      // The sketch editor changes in place. Subscribe views to its revision.
+      final _ = scene.sketchRevision();
+      return scene.sketchEditor()?.canUndo() == true
+        || (scene.sketchEditingDimension() != null && scene.sketchDimensionText() != typedFrom);
+    }
   }
 
   /** What the open draft edits, for prompts. Null when no draft is open. */
@@ -743,9 +754,9 @@ class HxdPartProject implements std.Observable {
   @:unobservable var typedFrom:String = "";
   /** The draft was opened only to type over one dimension, so finishing the number finishes the draft. */
   var dimensionOnly:Bool = false;
-  public var editingOnlyDimension(get, never):Bool;
-  function get_editingOnlyDimension():Bool
-    return editingSketch && dimensionOnly && scene.sketchEditingDimension() != null;
+  public var editingOnlyDimension:Bool {
+    get return editingSketch && dimensionOnly && scene.sketchEditingDimension() != null;
+  }
 
   public function beginDimension(id:String):Bool {
     final view = activeSketch;
@@ -843,33 +854,35 @@ class HxdPartProject implements std.Observable {
   }
 
   /** Whether the part shows a solid, rather than nothing or only sketches. */
-  public var hasSolid(get, never):Bool;
-  function get_hasSolid():Bool {
-    final doc = current.partDocument;
-    return doc != null && doc.document.outputFeatureOrNull()?.currentShape()?.hasSolidBoundary() == true;
+  public var hasSolid:Bool {
+    get {
+      final doc = current.partDocument;
+      return doc != null && doc.document.outputFeatureOrNull()?.currentShape()?.hasSolidBoundary() == true;
+    }
   }
 
   @:unobservable var checkedFace:Int = -1;
   @:unobservable var checkedRevision:Int = -1;
   @:unobservable var checkedFlat:Bool = false;
   /** Whether the picked face of the finished solid can carry a sketch, hole, shell or draft: only a flat one can. */
-  public var flatFacePicked(get, never):Bool;
-  function get_flatFacePicked():Bool {
-    final index = scene.pickedFace?.index ?? -1;
-    final doc = current.partDocument;
-    if (index < 0 || doc == null || editingFeature || rolledBack || !hasSolid) return false;
-    if (checkedFace != index || checkedRevision != revision) {
-      final shape = doc.result();
-      checkedFlat = false;
-      if (index < shape.subshapeCount(CadKit.ShapeKind.Face)) {
-        final face = shape.subshape(CadKit.ShapeKind.Face, index);
-        defer face.close();
-        checkedFlat = face.surfaceKind() == CadKit.SurfaceKind.Plane;
+  public var flatFacePicked:Bool {
+    get {
+      final index = scene.pickedFace?.index ?? -1;
+      final doc = current.partDocument;
+      if (index < 0 || doc == null || editingFeature || rolledBack || !hasSolid) return false;
+      if (checkedFace != index || checkedRevision != revision) {
+        final shape = doc.result();
+        checkedFlat = false;
+        if (index < shape.subshapeCount(CadKit.ShapeKind.Face)) {
+          final face = shape.subshape(CadKit.ShapeKind.Face, index);
+          defer face.close();
+          checkedFlat = face.surfaceKind() == CadKit.SurfaceKind.Plane;
+        }
+        checkedFace = index;
+        checkedRevision = revision;
       }
-      checkedFace = index;
-      checkedRevision = revision;
+      return checkedFlat;
     }
-    return checkedFlat;
   }
 
   /**
@@ -1066,7 +1079,7 @@ class HxdPartProject implements std.Observable {
     }
   }
 
-  public var pickingEdges(default, null):Bool = false;
+  public private(set) var pickingEdges:Bool = false;
 
   public function editEdges():Bool {
     final draft = featureDraft;
@@ -1152,9 +1165,9 @@ class HxdPartProject implements std.Observable {
   var renameStep:Null<HxdTimelineStep>;
   @:unobservable public var renameText:String = "";
   @:unobservable var renameFocus:Bool = false;
-  public var renaming(get, never):Bool;
-  function get_renaming():Bool
-    return renameStep != null && renameStep == focusedStep && !editingFeature && !rolledBack;
+  public var renaming:Bool {
+    get return renameStep != null && renameStep == focusedStep && !editingFeature && !rolledBack;
+  }
 
   /** Starts typing a new name for the selected feature. */
   public function beginRename():Void {

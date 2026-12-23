@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import hobber.*;
 import cadkit.MeshFeatureEdges;
 import cadkit.modeling.Location;
@@ -222,8 +223,8 @@ class MachinedPackageExport {
   public static function run(args:Array<String>):Void {
     if (args.length != 1) throw "usage: hl main.hl <output dir>";
     var dir = args[0];
-    std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.createDirectory(dir + "/step").unwrap();
+    FileAccess.createDirectory(dir);
+    FileAccess.createDirectory(dir + "/step");
     var parts:Array<Any> = [];
     // The parts of the built machine: the holes its bolted joints derive (BOM_PLAN F1) are cut into them.
     var machine = new FlexsplineHobber();
@@ -298,7 +299,7 @@ class MachinedPackageExport {
       limits: {maxSetups: ManufacturingRoute.MAX_SETUPS, maxExtent: ManufacturingRoute.MAX_EXTENT},
       parts: parts
     };
-    std.fs.Files.writeText('$dir/machined-package.json', materia.project.CanonicalJson.write(data)).unwrap();
+    FileAccess.writeText('$dir/machined-package.json', materia.project.CanonicalJson.write(data));
     println('wrote $dir/machined-package.json with ${parts.length} parts');
   }
 }

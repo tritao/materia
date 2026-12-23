@@ -45,55 +45,49 @@ import materia.project.CanonicalJson;
       checks++;
       if (!ok) throw path + ": " + message;
     }
-    try {
-      for (view in record.views) for (amount in [0.0, 1.0]) {
-        viewport.selectPresentationView(view.id);
-        viewport.setPresentationExplode(amount);
-        frame();
-        check(engineering() == before, "View and explode leave engineering data unchanged");
-      }
-      for (procedure in record.procedures) for (step in 0...procedure.steps.length + 1) {
-        viewport.selectPresentationProcedure(procedure.id);
-        for (_ in 0...step) controller.next(false);
-        var expected = frame();
-        check(engineering() == before, "Procedure leaves engineering data unchanged at step " + step);
-        controller.restart();
-        for (_ in 0...step) controller.next(false);
-        check(frame() == expected, "Restart reproduces step " + step);
-        var ahead = Math.min(2, procedure.steps.length - step).toInt();
-        var previousStep = controller.cursor.step;
-        for (_ in 0...ahead) controller.next(false);
-        var advanced = controller.cursor.step - previousStep;
-        for (_ in 0...advanced) controller.previous();
-        check(frame() == expected, "Previous reproduces step " + step);
-      }
-      for (procedure in record.procedures) for (index in 0...procedure.steps.length) for (member in materia.presentation
-        .StepMotions.members(procedure.steps[index].action)) switch member.motion.evidence {
-        case Checked(_, Failed, _, _):
-          viewport.selectPresentationProcedure(procedure.id);
-          for (_ in 0...index) controller.next(false);
-          var blocked = frame(), blockedStep = controller.cursor.step;
-          check(evidence() == "Failed", "Negative control displays Failed");
-          controller.next();
-          controller.advance(1);
-          check(controller.cursor.step == blockedStep && frame() == blocked,
-            "Failed withdrawal cannot animate or advance");
-          var fingerprint = viewport.presentationGeometryFingerprint;
-          viewport.presentationGeometryFingerprint = "changed-geometry";
-          check(evidence() == "Stale", "Changed geometry displays cached failure as Stale");
-          viewport.presentationGeometryFingerprint = fingerprint;
-        case _:
-      }
-      viewport.resetPresentation();
-      check(frame() == fresh, "Reset returns to the fresh-open frame");
-      check(session.document.history.undoCount == 0, "Presentation transport creates no document edits");
-      println('Artifact presentation: $checks checks passed: $path');
-    } catch (error:Exception) {
+    defer {
       viewport.dispose();
       session.dispose();
-      throw error;
     }
-    viewport.dispose();
-    session.dispose();
+    for (view in record.views) for (amount in [0.0, 1.0]) {
+      viewport.selectPresentationView(view.id);
+      viewport.setPresentationExplode(amount);
+      frame();
+      check(engineering() == before, "View and explode leave engineering data unchanged");
+    }
+    for (procedure in record.procedures) for (step in 0...procedure.steps.length + 1) {
+      viewport.selectPresentationProcedure(procedure.id);
+      for (_ in 0...step) controller.next(false);
+      var expected = frame();
+      check(engineering() == before, "Procedure leaves engineering data unchanged at step " + step);
+      controller.restart();
+      for (_ in 0...step) controller.next(false);
+      check(frame() == expected, "Restart reproduces step " + step);
+      var ahead = Math.min(2, procedure.steps.length - step).toInt();
+      var previousStep = controller.cursor.step;
+      for (_ in 0...ahead) controller.next(false);
+      var advanced = controller.cursor.step - previousStep;
+      for (_ in 0...advanced) controller.previous();
+      check(frame() == expected, "Previous reproduces step " + step);
+    }
+    for (procedure in record.procedures) for (index in 0...procedure.steps.length) for (member in materia.presentation
+      .StepMotions.members(procedure.steps[index].action)) if (member.motion.evidence is Checked(_, Failed, _, _)) {
+      viewport.selectPresentationProcedure(procedure.id);
+      for (_ in 0...index) controller.next(false);
+      var blocked = frame(), blockedStep = controller.cursor.step;
+      check(evidence() == "Failed", "Negative control displays Failed");
+      controller.next();
+      controller.advance(1);
+      check(controller.cursor.step == blockedStep && frame() == blocked,
+        "Failed withdrawal cannot animate or advance");
+      var fingerprint = viewport.presentationGeometryFingerprint;
+      viewport.presentationGeometryFingerprint = "changed-geometry";
+      check(evidence() == "Stale", "Changed geometry displays cached failure as Stale");
+      viewport.presentationGeometryFingerprint = fingerprint;
+    }
+    viewport.resetPresentation();
+    check(frame() == fresh, "Reset returns to the fresh-open frame");
+    check(session.document.history.undoCount == 0, "Presentation transport creates no document edits");
+    println('Artifact presentation: $checks checks passed: $path');
   }
 }

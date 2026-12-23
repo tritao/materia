@@ -6,6 +6,7 @@ import haxeon.ui.Color;
 import haxeon.ui.Image;
 import haxeon.ui.Image.ImageFilter;
 import materia.image.Png;
+import materia.project.FileAccess;
 import std.Observable;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -59,11 +60,14 @@ class DocumentThumbnails implements Observable {
     if (root == null || path.length == 0) return null;
     var known = files.get(path);
     if (known != null) return known;
-    var canonical = Files.canonical(path);
-    var named = canonical.isOk() ? canonical.unwrap().toString() : path;
+    var canonical = switch Files.canonical(path) {
+      case Ok(resolved): resolved.toString();
+      case Err(_): null;
+    };
+    var named = canonical ?? path;
     var file = Path.of(root).join(Sha256.digest(Bytes.ofString(named)).toHex() + ".png").toString();
     // A document that does not exist yet can resolve to another path once it does.
-    if (canonical.isOk()) files.set(path, file);
+    if (canonical != null) files.set(path, file);
     return file;
   }
 
@@ -77,8 +81,8 @@ class DocumentThumbnails implements Observable {
     var frame = viewport.captureFrame(WIDTH * OVERSAMPLING, HEIGHT * OVERSAMPLING);
     var pixels = flatten(frame, WIDTH, HEIGHT, OVERSAMPLING, ViewportBackground.top(), ViewportBackground.bottom());
     if (pixels == null) return false;
-    Files.createDirectory(root).unwrap();
-    Files.writeAtomic(file, Png.rgba(WIDTH, HEIGHT, pixels)).unwrap();
+    FileAccess.createDirectory(root);
+    FileAccess.writeAtomic(file, Png.rgba(WIDTH, HEIGHT, pixels));
     var old = images.get(file);
     if (old != null) replaced.set(file, old);
     images.remove(file);

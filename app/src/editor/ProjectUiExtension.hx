@@ -86,9 +86,8 @@ class ProjectUiExtension implements std.Disposable {
     temporaryDirectory =
       Environment.temporaryDirectory().join("materia-project-ui-" + Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000));
-    switch Files.createDirectory(temporaryDirectory) {
-      case Ok(_):
-      case Err(error): throw 'Could not create $temporaryDirectory: $error';
+    if (Files.createDirectory(temporaryDirectory) is Err(error)) {
+      throw 'Could not create $temporaryDirectory: $error';
     }
   }
   #end
@@ -171,9 +170,8 @@ class ProjectUiExtension implements std.Disposable {
 
   public function dispose():Void {
     #if !wasm
-    switch Files.removeTree(temporaryDirectory) {
-      case Ok(_):
-      case Err(error): throw 'Could not remove $temporaryDirectory: $error';
+    if (Files.removeTree(temporaryDirectory) is Err(error)) {
+      throw 'Could not remove $temporaryDirectory: $error';
     }
     #end
   }
@@ -183,14 +181,12 @@ class ProjectUiExtension implements std.Disposable {
     throw "Project UI extensions run as a child process, which the browser build cannot start";
     #else
     var input = temporaryDirectory.join("request.json"), output = temporaryDirectory.join("response.json");
-    switch Files.writeText(input,
-      Json.print(DocumentCodec.toJsonValue({protocol: "materia.project-ui.v1", actions: actions}))) {
-      case Ok(_):
-      case Err(error): throw 'Could not write $input: $error';
+    if (Files.writeText(input,
+      Json.print(DocumentCodec.toJsonValue({protocol: "materia.project-ui.v1", actions: actions}))) is Err(error)) {
+      throw 'Could not write $input: $error';
     }
-    switch Files.remove(output) {
-      case Ok(_):
-      case Err(error): throw 'Could not remove $output: $error';
+    if (Files.remove(output) is Err(error)) {
+      throw 'Could not remove $output: $error';
     }
     program.run([command, input.toString(), output.toString()], "Could not run project UI extension");
     var value = switch Files.readText(output) {

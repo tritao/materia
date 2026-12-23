@@ -152,29 +152,24 @@ class WireCutConfigurationTests {
     data.wireCutting = job;
     var generated = new ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(data));
     var document = new ProjectDocumentSession(null, false);
-    try {
-      document.openGeneratedProject(generated, null);
-      var resolved = document.wireJob;
-      if (resolved == null) throw "Document lost its resolved wire job";
-      check(resolved.stockSources.length == 1 && resolved.stockSources[0].occurrence == "foam",
-        "wire stock occurrence survives document installation");
-      var stock = resolved.stockSources[0];
-      check(stock.mesh.positions.length > 0 && stock.mesh.indices.length > 0,
-        "wire stock retains its original indexed mesh");
-      near(stock.minimum[0], -0.05, "retained wire stock bounds stay in their occurrence frame");
-      near(stock.maximum[0], 0.05, "retained wire stock geometry uses metres");
-      var target = resolved.target;
-      check(target != null && target.positions.length > 0 && target.indices.length > 0,
-        "wire reference retains its original indexed mesh");
-      check(document.scene.object("project:wire-target") == null,
-        "wire reference is excluded from physical occurrences");
-      var physical = document.projectPhysical;
-      check(physical != null && [for (part in physical.parts) if (part.id == "wire-target") part].length == 0,
-        "wire reference is excluded from prepared physical parts");
-    } catch (error:Exception) {
-      document.dispose();
-      throw error;
-    }
-    document.dispose();
+    defer document.dispose();
+    document.openGeneratedProject(generated, null);
+    var resolved = document.wireJob;
+    if (resolved == null) throw "Document lost its resolved wire job";
+    check(resolved.stockSources.length == 1 && resolved.stockSources[0].occurrence == "foam",
+      "wire stock occurrence survives document installation");
+    var stock = resolved.stockSources[0];
+    check(stock.mesh.positions.length > 0 && stock.mesh.indices.length > 0,
+      "wire stock retains its original indexed mesh");
+    near(stock.minimum[0], -0.05, "retained wire stock bounds stay in their occurrence frame");
+    near(stock.maximum[0], 0.05, "retained wire stock geometry uses metres");
+    var target = resolved.target;
+    check(target != null && target.positions.length > 0 && target.indices.length > 0,
+      "wire reference retains its original indexed mesh");
+    check(document.scene.object("project:wire-target") == null,
+      "wire reference is excluded from physical occurrences");
+    var physical = document.projectPhysical;
+    check(physical != null && [for (part in physical.parts) if (part.id == "wire-target") part].length == 0,
+      "wire reference is excluded from prepared physical parts");
   }
 }

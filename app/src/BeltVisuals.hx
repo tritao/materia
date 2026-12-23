@@ -56,7 +56,7 @@ class BeltVisuals {
   final scale:Float;
   // Display-only tolerance in millimetres, well below a pixel; physics retains its full precision.
   static inline var DISPLAY_TOLERANCE:Float = 0.01;
-  public var updates(default, null):Int = 0;
+  public private(set) var updates:Int = 0;
 
   public function new(project:ProjectDocumentSession,
       robot:AssemblyRobot,

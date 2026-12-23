@@ -24,6 +24,11 @@ class CheckedOperationTests {
       _ = FileAccess.read(missing);
     }, [missing, "not found"], "reading a missing file");
     failsWith(() -> FileAccess.writeText(missing, "x"), [missing, "not found"], "writing below a missing directory");
+    failsWith(() -> FileAccess.writeAtomic(missing, std.bytes.Bytes.ofString("x")), [missing, "not found"],
+      "replacing a file below a missing directory");
+    failsWith(() -> FileAccess.delete(missing), [missing, "not found"], "deleting a missing file");
+    failsWith(() -> FileAccess.rename(missing, missing + ".moved"), [missing, missing + ".moved", "not found"],
+      "renaming a missing file");
     failsWith(() -> {
       _ = JsonText.parse("{", "route points");
     }, ["route points"], "parsing truncated JSON");

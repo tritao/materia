@@ -29,80 +29,73 @@ import nativekit.scene.SceneRenderer;
     scene.setDimensions(id, 1, 1, 1);
     var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new app.EditorPerspectiveViewport("clip-bounds-test", scene, host);
-    try {
-      viewport.updateViewportSize(800, 600);
-      viewport.camera.setAngle(0.3, 0);
-      viewport.camera.frame(0, 0, 0, 4, 3, 2, 4.0 / 3.0);
-      viewport.fitCameraClipRange();
-      var originalNear = viewport.camera.clipNear, originalFar = viewport.camera.clipFar;
-      var back = viewport.camera.viewDirection();
-      scene.setPositionXY(id, back[0], back[1]);
-      viewport.fitCameraClipRange();
-      var movedNear = viewport.camera.clipNear;
-      check(movedNear < originalNear - 0.5, "scene edits update displayed clip bounds");
-      scene.setVisible(id, false);
-      viewport.fitCameraClipRange();
-      check(viewport.camera.clipFar > originalFar * 10, "hidden geometry leaves the clip range");
-      scene.setVisible(id, true);
-      viewport.fitCameraClipRange();
-      check(Math.abs(viewport.camera.clipNear - movedNear) < 1e-6, "showing geometry restores its clip bounds");
-      viewport.setSimulationState(true, [{id: id, position: [0, 0, 0], rotation: [0, 0, 0, 1]}], 1);
-      viewport.fitCameraClipRange();
-      check(Math.abs(viewport.camera.clipNear - originalNear) < 1e-6, "runtime poses replace authored clip bounds");
-      viewport.setSimulationState(true, [{id: id, position: [for (value in back) value * 2], rotation: [0, 0, 0, 1]}],
-        2);
-      viewport.fitCameraClipRange();
-      check(viewport.camera.clipNear < movedNear - 0.5, "new runtime revisions update clip bounds");
-      viewport.setSimulationState(false, [], 3);
-      viewport.camera.orbit(30, 20);
-      viewport.camera.pan(20, -10, 600);
-      viewport.fitCameraClipRange();
-      var focus = viewport.centreFocusDepth();
-      check(focus > 0.0 && focus < viewport.camera.distance, "the centre ray's surface sets the focus depth");
-      var world = scene.info(id).bounds(), expected = new PerspectiveCamera();
-      expected.setAngle(viewport.camera.yaw, viewport.camera.pitch);
-      expected.setTarget(viewport.camera.targetX, viewport.camera.targetY, viewport.camera.targetZ,
-        viewport.camera.distance);
-      expected.fitClipRange([[world.minX, world.minY, world.minZ, world.maxX, world.maxY, world.maxZ]],
-        precision(600, focus), 4.0 / 3.0);
-      check(Math.abs(viewport.camera.clipNear - expected.clipNear) < 1e-6
-        && Math.abs(viewport.camera.clipFar - expected.clipFar) < 1e-6,
-        "camera motion refits clipping against the current world bounds");
-      // A copied view state replays the same camera and lens in another viewport.
-      viewport.setPresentationZoom(1.5);
-      var copied = app.editor.ViewportState.ViewportStates
-        .decode(app.editor.ViewportState.ViewportStates.encode(viewport.viewState()));
-      check(copied.width == 800 && copied.height == 600 && copied.presentation == null,
-        "view state records size, no presentation");
-      var replay = new app.EditorPerspectiveViewport("clip-bounds-replay", scene, host);
-      try {
-        replay.updateViewportSize(copied.width, copied.height);
-        replay.applyViewState(copied);
-        check(!replay.viewStatePending(), "without a presentation the camera applies at once");
-        check(Math.abs(replay.camera.yaw - viewport.camera.yaw) < 1e-12
-          && Math.abs(replay.camera.pitch - viewport.camera.pitch) < 1e-12
-          && Math.abs(replay.camera.distance - viewport.camera.distance) < 1e-12
-          && Math.abs(replay.camera.targetX - viewport.camera.targetX) < 1e-12
-          && replay.presentationZoom() == 1.5, "replayed camera and lens match");
-        replay.fitCameraClipRange();
-        viewport.fitCameraClipRange();
-        check(Math.abs(replay.camera.clipNear - viewport.camera.clipNear) < 1e-12,
-          "replayed view fits the same near plane");
-      } catch (error:Exception) {
-        replay.dispose();
-        throw error;
-      }
-      replay.dispose();
-      var rejected = false;
-      try app.editor.ViewportState.ViewportStates.decode('{"format":"other"}') catch (_:Exception) rejected = true;
-      check(rejected, "other formats are rejected");
-    } catch (error:Exception) {
+    defer {
       viewport.dispose();
       scene.dispose();
-      throw error;
     }
-    viewport.dispose();
-    scene.dispose();
+    viewport.updateViewportSize(800, 600);
+    viewport.camera.setAngle(0.3, 0);
+    viewport.camera.frame(0, 0, 0, 4, 3, 2, 4.0 / 3.0);
+    viewport.fitCameraClipRange();
+    var originalNear = viewport.camera.clipNear, originalFar = viewport.camera.clipFar;
+    var back = viewport.camera.viewDirection();
+    scene.setPositionXY(id, back[0], back[1]);
+    viewport.fitCameraClipRange();
+    var movedNear = viewport.camera.clipNear;
+    check(movedNear < originalNear - 0.5, "scene edits update displayed clip bounds");
+    scene.setVisible(id, false);
+    viewport.fitCameraClipRange();
+    check(viewport.camera.clipFar > originalFar * 10, "hidden geometry leaves the clip range");
+    scene.setVisible(id, true);
+    viewport.fitCameraClipRange();
+    check(Math.abs(viewport.camera.clipNear - movedNear) < 1e-6, "showing geometry restores its clip bounds");
+    viewport.setSimulationState(true, [{id: id, position: [0, 0, 0], rotation: [0, 0, 0, 1]}], 1);
+    viewport.fitCameraClipRange();
+    check(Math.abs(viewport.camera.clipNear - originalNear) < 1e-6, "runtime poses replace authored clip bounds");
+    viewport.setSimulationState(true, [{id: id, position: [for (value in back) value * 2], rotation: [0, 0, 0, 1]}],
+      2);
+    viewport.fitCameraClipRange();
+    check(viewport.camera.clipNear < movedNear - 0.5, "new runtime revisions update clip bounds");
+    viewport.setSimulationState(false, [], 3);
+    viewport.camera.orbit(30, 20);
+    viewport.camera.pan(20, -10, 600);
+    viewport.fitCameraClipRange();
+    var focus = viewport.centreFocusDepth();
+    check(focus > 0.0 && focus < viewport.camera.distance, "the centre ray's surface sets the focus depth");
+    var world = scene.info(id).bounds(), expected = new PerspectiveCamera();
+    expected.setAngle(viewport.camera.yaw, viewport.camera.pitch);
+    expected.setTarget(viewport.camera.targetX, viewport.camera.targetY, viewport.camera.targetZ,
+      viewport.camera.distance);
+    expected.fitClipRange([[world.minX, world.minY, world.minZ, world.maxX, world.maxY, world.maxZ]],
+      precision(600, focus), 4.0 / 3.0);
+    check(Math.abs(viewport.camera.clipNear - expected.clipNear) < 1e-6
+      && Math.abs(viewport.camera.clipFar - expected.clipFar) < 1e-6,
+      "camera motion refits clipping against the current world bounds");
+    // A copied view state replays the same camera and lens in another viewport.
+    viewport.setPresentationZoom(1.5);
+    var copied = app.editor.ViewportState.ViewportStates
+      .decode(app.editor.ViewportState.ViewportStates.encode(viewport.viewState()));
+    check(copied.width == 800 && copied.height == 600 && copied.presentation == null,
+      "view state records size, no presentation");
+    var replay = new app.EditorPerspectiveViewport("clip-bounds-replay", scene, host);
+    {
+      defer replay.dispose();
+      replay.updateViewportSize(copied.width, copied.height);
+      replay.applyViewState(copied);
+      check(!replay.viewStatePending(), "without a presentation the camera applies at once");
+      check(Math.abs(replay.camera.yaw - viewport.camera.yaw) < 1e-12
+        && Math.abs(replay.camera.pitch - viewport.camera.pitch) < 1e-12
+        && Math.abs(replay.camera.distance - viewport.camera.distance) < 1e-12
+        && Math.abs(replay.camera.targetX - viewport.camera.targetX) < 1e-12
+        && replay.presentationZoom() == 1.5, "replayed camera and lens match");
+      replay.fitCameraClipRange();
+      viewport.fitCameraClipRange();
+      check(Math.abs(replay.camera.clipNear - viewport.camera.clipNear) < 1e-12,
+        "replayed view fits the same near plane");
+    }
+    var rejected = false;
+    try app.editor.ViewportState.ViewportStates.decode('{"format":"other"}') catch (_:Exception) rejected = true;
+    check(rejected, "other formats are rejected");
   }
 
   /** Depth images invert the GL projection and measure steps in pixel footprints. */

@@ -92,85 +92,80 @@ class MachiningProjectTests {
         1.0,
         brake.applicationDelay);
       var physical = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
-      try {
-        var runtime = physical.simulation.addRobot(blueprint);
-        runtime.submitTargets([
-          robotkit.core.JointTarget.position(zIndex, requestedZ),
-          robotkit.core.JointTarget.position(motorIndex, motorTarget)
-        ],
-          1);
-        for (_ in 0...4) physical.step();
-        var waiting = runtime.snapshot();
-        var contacts = [for (sensor in waiting.sensors.toArray()) if (sensor.sensorId == brake.releasedSensor) sensor];
-        check(contacts.length == 1 && contacts[0].values.get(0) == 0 && Math.abs(waiting.q.get(zIndex)) < 0.0001,
-          "actual mill waits for physical released contact before moving its Z load");
+      defer physical.dispose();
+      var runtime = physical.simulation.addRobot(blueprint);
+      runtime.submitTargets([
+        robotkit.core.JointTarget.position(zIndex, requestedZ),
+        robotkit.core.JointTarget.position(motorIndex, motorTarget)
+      ],
+        1);
+      for (_ in 0...4) physical.step();
+      var waiting = runtime.snapshot();
+      var contacts = [for (sensor in waiting.sensors.toArray()) if (sensor.sensorId == brake.releasedSensor) sensor];
+      check(contacts.length == 1 && contacts[0].values.get(0) == 0 && Math.abs(waiting.q.get(zIndex)) < 0.0001,
+        "actual mill waits for physical released contact before moving its Z load");
+      check((switch (runtime.channelValue(brake.releaseChannel)) {
+        case ProcessEventValue.Digital(true): true;
+        default: false;
+      }),
+        "actual mill energizes release while waiting for physical contact");
+      for (_ in 0...100) physical.step();
+      var moving = runtime.snapshot();
+      if (jammed) {
+        check(moving.faultCode == RobotKitRuntime.RobotKitRuntimeConstants.RK_FAULT_BRAKE_RELEASE_TIMEOUT,
+          "actual mill faults when the brake cannot release within the controller timeout");
+        check(Math.abs(moving.q.get(zIndex)) < 0.0001 && Math.abs(moving.effort.get(motorIndex)) < 1e-6,
+          'release fault removes motor effort while the applied brake holds the actual Z load: q=${moving.q.get(zIndex)}, effort=${moving.effort.get(motorIndex)}, motor=${moving.q.get(motorIndex)}');
+        check((switch (runtime.channelValue(brake.releaseChannel)) {
+          case ProcessEventValue.Digital(false): true;
+          default: false;
+        }),
+          "release fault de-energizes the device coil");
+      } else {
+        check(moving.q.get(zIndex) < -0.02,
+          'actual Z load moves after release: q=${moving.q.get(zIndex)}, motor=${moving.q.get(motorIndex)}, '
+          + 'setpoint=${moving.setpoint.get(zIndex)}, safety=${moving.safety}, fault=${moving.faultCode}, '
+          + 'coil=${runtime.channelValue(brake.releaseChannel)}, jammed=$jammed, '
+          + 'delay=${blueprint.brakePhysics[0].releaseDelay}, sourceNs=${moving.sourceTimestampNs}');
+        runtime.submitStop(2, false);
+        for (_ in 0...30) physical.step();
+        var stopped = runtime.snapshot();
         check((switch (runtime.channelValue(brake.releaseChannel)) {
           case ProcessEventValue.Digital(true): true;
           default: false;
-        }),
-          "actual mill energizes release while waiting for physical contact");
-        for (_ in 0...100) physical.step();
-        var moving = runtime.snapshot();
-        if (jammed) {
-          check(moving.faultCode == RobotKitRuntime.RobotKitRuntimeConstants.RK_FAULT_BRAKE_RELEASE_TIMEOUT,
-            "actual mill faults when the brake cannot release within the controller timeout");
-          check(Math.abs(moving.q.get(zIndex)) < 0.0001 && Math.abs(moving.effort.get(motorIndex)) < 1e-6,
-            'release fault removes motor effort while the applied brake holds the actual Z load: q=${moving.q.get(zIndex)}, effort=${moving.effort.get(motorIndex)}, motor=${moving.q.get(motorIndex)}');
-          check((switch (runtime.channelValue(brake.releaseChannel)) {
-            case ProcessEventValue.Digital(false): true;
-            default: false;
-          }),
-            "release fault de-energizes the device coil");
-        } else {
-          check(moving.q.get(zIndex) < -0.02,
-            'actual Z load moves after release: q=${moving.q.get(zIndex)}, motor=${moving.q.get(motorIndex)}, '
-            + 'setpoint=${moving.setpoint.get(zIndex)}, safety=${moving.safety}, fault=${moving.faultCode}, '
-            + 'coil=${runtime.channelValue(brake.releaseChannel)}, jammed=$jammed, '
-            + 'delay=${blueprint.brakePhysics[0].releaseDelay}, sourceNs=${moving.sourceTimestampNs}');
-          runtime.submitStop(2, false);
-          for (_ in 0...30) physical.step();
-          var stopped = runtime.snapshot();
-          check((switch (runtime.channelValue(brake.releaseChannel)) {
+        })
+          && Math.abs(stopped.q.get(zIndex) - moving.q.get(zIndex)) < 0.0001,
+          "ordinary stop retains released brake and powered Z hold");
+        runtime.submitStop(3, true);
+        for (_ in 0...50) physical.step();
+        var applied = runtime.snapshot();
+        check((switch (runtime.channelValue(brake.releaseChannel)) {
+          case ProcessEventValue.Digital(false): true;
+          default: false;
+        })
+          && Math.abs(applied.effort.get(motorIndex)) < 1e-6 && Math.abs(applied.effort.get(zIndex)) < 1e-6,
+          "emergency stop de-energizes the brake and disables motor and follower effort");
+        var appliedContacts = [for (sensor in applied.sensors.toArray()) if (sensor.sensorId
+          == brake.releasedSensor) sensor];
+        check(appliedContacts.length == 1 && appliedContacts[0].values.get(0) == 0,
+          "actual mill reports applied physical brake contact after emergency stop");
+        for (_ in 0...50) physical.step();
+        var held = runtime.snapshot();
+        var drift = held.q.get(zIndex) - applied.q.get(zIndex);
+        var sag = applied.q.get(zIndex) - stopped.q.get(zIndex);
+        check(Math.abs(drift) < 0.00001 && Math.abs(sag) < 0.0002,
+          'installed brake holds the actual mill Z load: sag=$sag m, settled drift=$drift m');
+        runtime.resetSafety(4);
+        for (_ in 0...50) physical.step();
+        var reset = runtime.snapshot();
+        check(reset.faultCode == 0 && Math.abs(reset.q.get(zIndex) - held.q.get(zIndex)) < 0.0001
+          && (switch (runtime.channelValue(brake.releaseChannel)) {
             case ProcessEventValue.Digital(true): true;
             default: false;
-          })
-            && Math.abs(stopped.q.get(zIndex) - moving.q.get(zIndex)) < 0.0001,
-            "ordinary stop retains released brake and powered Z hold");
-          runtime.submitStop(3, true);
-          for (_ in 0...50) physical.step();
-          var applied = runtime.snapshot();
-          check((switch (runtime.channelValue(brake.releaseChannel)) {
-            case ProcessEventValue.Digital(false): true;
-            default: false;
-          })
-            && Math.abs(applied.effort.get(motorIndex)) < 1e-6 && Math.abs(applied.effort.get(zIndex)) < 1e-6,
-            "emergency stop de-energizes the brake and disables motor and follower effort");
-          var appliedContacts = [for (sensor in applied.sensors.toArray()) if (sensor.sensorId
-            == brake.releasedSensor) sensor];
-          check(appliedContacts.length == 1 && appliedContacts[0].values.get(0) == 0,
-            "actual mill reports applied physical brake contact after emergency stop");
-          for (_ in 0...50) physical.step();
-          var held = runtime.snapshot();
-          var drift = held.q.get(zIndex) - applied.q.get(zIndex);
-          var sag = applied.q.get(zIndex) - stopped.q.get(zIndex);
-          check(Math.abs(drift) < 0.00001 && Math.abs(sag) < 0.0002,
-            'installed brake holds the actual mill Z load: sag=$sag m, settled drift=$drift m');
-          runtime.resetSafety(4);
-          for (_ in 0...50) physical.step();
-          var reset = runtime.snapshot();
-          check(reset.faultCode == 0 && Math.abs(reset.q.get(zIndex) - held.q.get(zIndex)) < 0.0001
-            && (switch (runtime.channelValue(brake.releaseChannel)) {
-              case ProcessEventValue.Digital(true): true;
-              default: false;
-            }),
-              "mill reset releases afresh while holding the actual stopped Z pose");
-          println('actual mill Z brake: ${brake.holdingEffort} N m; e-stop sag ${sag * 1000} mm, '
-            + 'settled drift ${drift * 1000} mm over 0.5 s');
-        }
-        physical.dispose();
-      } catch (error:Exception) {
-        physical.dispose();
-        throw error;
+          }),
+            "mill reset releases afresh while holding the actual stopped Z pose");
+        println('actual mill Z brake: ${brake.holdingEffort} N m; e-stop sag ${sag * 1000} mm, '
+          + 'settled drift ${drift * 1000} mm over 0.5 s');
       }
     }
   }
@@ -184,122 +179,118 @@ class MachiningProjectTests {
     fonts.add(tests.TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, "/tmp/hobber-interactive-" + std.process.Environment.id() + ".json");
     editor.simulation.backgroundPacing = true;
-    try {
-      editor.session.open(scene);
-      editor.documentChanged();
-      var openDeadline = std.time.Clock.unixTime() + 180;
-      while (editor.openingProject() && std.time.Clock.unixTime() < openDeadline) {
-        editor.tick();
-        std.time.Clock.sleep(0.005);
-      }
-      check(!editor.openingProject(), "Loading scene finishes project generation");
-      function cupBounds():nativekit.scene.Bounds {
-        var nodes = editor.scene.runtimePartNodes("project:machine/blank");
-        return nodes.length == 0 ? editor.scene.info("project:machine/blank").bounds()
-          : Present.of(editor.scene.renderSnapshot().findNode(nodes[0])).bounds();
-      }
-      app.HobbingScenarioControl.select(editor.simulation, editor.session, loading ? "loading" : "cutting");
-      var original = cupBounds();
-      editor.commands.execute("sim.play");
-      var deadline = std.time.Clock.unixTime() + 60;
-      while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
-        editor.tick();
-        std.time.Clock.sleep(0.005);
-      }
-      var player = hobber.session.HobbingSessionProvider.player(editor.simulation);
-      if (player == null) throw "Saved cutting scene did not install hobbing player: "
-        + editor.simulation.error + "; " + editor.logLines.join(" | ");
-      deadline = std.time.Clock.unixTime() + (loading ? 180 : 120);
-      while (!player.completed && player.failure == null && std.time.Clock.unixTime() < deadline) {
-        editor.tick();
-        std.time.Clock.sleep(0.005);
-      }
-      player.stock.preview.wait();
-      player.present();
-      var visible = cupBounds();
-      println("HOBBER_PLAYBACK_STATE " + materia.project.CanonicalJson.write({
-        completed: player.completed,
-        failure: player.failure,
-        phase: player.handling == null ? "cut-only" : player.handling.phase,
-        elapsed: player.elapsed,
-        windows: player.stock.stream.passes
-      }));
-      check(player.failure == null, "Desktop hobbing failure: " + player.failure);
-      check(original.valid && visible.valid, "Stock display has valid bounds");
-      var lift = loading ? 0.035 : 0;
-      check(Math.abs(original.minZ + lift - visible.minZ) < 1e-5
-        && Math.abs(original.maxZ + lift - visible.maxZ) < 1e-5,
-        'Runtime stock stays at fixture height: original ${original.minZ}..${original.maxZ}, visible ${visible.minZ}..${visible.maxZ}');
-      check(editor.simulation.timestep == 1.0 / 4000, "Prepared playback retains the hobbing controller timestep");
-      println("HOBBER_INTERACTIVE " + materia.project.CanonicalJson.write({
-        completed: player.completed,
-        failure: player.failure,
-        elapsed: player.elapsed,
-        windows: player.stock.stream.passes,
-        report: player.stock.report,
-        logs: editor.logLines
-      }));
-      check(player.failure == null, "Desktop hobbing failure: " + player.failure);
-      check(player.completed, "Desktop playback completes the cutting job");
-      check(player.sleeveMeshUploads == 1, "Sleeve animation uses one cached mesh");
-      check(player.stock.forces.maxTangential > 0, "Desktop playback removes material");
-      if (loading) {
-        var handling = player.handling;
-        if (handling == null) throw "Handling timeline missing";
-        check(player.cutCompleted && player.headRetracted, "Cut finishes and head retracts before unload");
-        // Scene bounds use the authored CAD transform; viewport applies the live snapshot separately.
-        var item = editor.scene.object("project:machine/blank");
-        if (item == null || item.rotation == null) throw "Cup display frame absent";
-        var q = item.rotation;
-        var local = processkit.session.AssemblyRobot.rotate([-q[0], -q[1], -q[2], q[3]],
-          [
-            (visible.minX + visible.maxX) / 2 - item.x,
-            (visible.minY + visible.maxY) / 2 - item.y,
-            (visible.minZ + visible.maxZ) / 2 - item.z
-          ]);
-        var live = [for (p in editor.simulation.capturePresentationSnapshot().environment) if (p.id
-          == "project:machine/blank") p][0];
-        check(live != null, "Live cup presentation exists");
-        var displacement = processkit.session.AssemblyRobot.rotate(live.rotation, local);
-        check(Math.abs(live.position[0] + displacement[0]) < 0.0001
-          && Math.abs(live.position[1] + displacement[1] + 0.250) < 0.0001,
-          "Front transfer stays on machine -Y after C rotates");
-        editor.simulation.stop();
-        editor.tick();
-        player.present();
-        var paused = cupBounds();
-        check(Math.abs((paused.minY + paused.maxY - original.minY - original.maxY) / 2 + 0.250) < 0.0001,
-          "Paused cup retains the fixed front approach");
-        check(handling.clamp == 0 && handling.liftMm == 35 && handling.frontMm == 250,
-          "Finished cup lifted after release");
-        var intervals = player.stock.stock.intervalCount();
-        var uploads = player.stock.displayMeshUpdates;
-        for (t in 0...120) {
-          handling.unload(1.5 + t / 48);
-          player.present();
-        }
-        check(player.stock.displayMeshUpdates == uploads, "Unloading transforms do not rebuild/upload stock geometry");
-        handling.unload(4);
-        player.inspectCup("clamped");
-        var clamped = cupBounds();
-        check(Math.abs(clamped.minZ - original.minZ) < 1e-5 && Math.abs(clamped.maxZ - original.maxZ) < 1e-5,
-          "Clamped inspection shows complete cup at fixture");
-        player.inspectCup("blank");
-        player.inspectCup("finished");
-        check(player.stock.stock.intervalCount() == intervals, "Inspection preserves actual cut stock");
-        check(editor.simulation.reset(), "Loading demo resets");
-        check(!player.completed
-          && !player.cutStarted && handling.clamp == 0 && handling.liftMm == 35 && handling.frontMm == 250,
-          "Reset restores handling timeline");
-      }
-      editor.simulation.stop();
-    } catch (e:Exception) {
+    defer {
       editor.dispose();
       fonts.dispose();
-      throw e;
     }
-    editor.dispose();
-    fonts.dispose();
+    editor.session.open(scene);
+    editor.documentChanged();
+    var openDeadline = std.time.Clock.unixTime() + 180;
+    while (editor.openingProject() && std.time.Clock.unixTime() < openDeadline) {
+      editor.tick();
+      std.time.Clock.sleep(0.005);
+    }
+    check(!editor.openingProject(), "Loading scene finishes project generation");
+    function cupBounds():nativekit.scene.Bounds {
+      var nodes = editor.scene.runtimePartNodes("project:machine/blank");
+      return nodes.length == 0 ? editor.scene.info("project:machine/blank").bounds()
+        : Present.of(editor.scene.renderSnapshot().findNode(nodes[0])).bounds();
+    }
+    app.HobbingScenarioControl.select(editor.simulation, editor.session, loading ? "loading" : "cutting");
+    var original = cupBounds();
+    editor.commands.execute("sim.play");
+    var deadline = std.time.Clock.unixTime() + 60;
+    while (editor.simulationBuild != null && std.time.Clock.unixTime() < deadline) {
+      editor.tick();
+      std.time.Clock.sleep(0.005);
+    }
+    var player = hobber.session.HobbingSessionProvider.player(editor.simulation);
+    if (player == null) throw "Saved cutting scene did not install hobbing player: "
+      + editor.simulation.error + "; " + editor.logLines.join(" | ");
+    deadline = std.time.Clock.unixTime() + (loading ? 180 : 120);
+    while (!player.completed && player.failure == null && std.time.Clock.unixTime() < deadline) {
+      editor.tick();
+      std.time.Clock.sleep(0.005);
+    }
+    player.stock.preview.wait();
+    player.present();
+    var visible = cupBounds();
+    println("HOBBER_PLAYBACK_STATE " + materia.project.CanonicalJson.write({
+      completed: player.completed,
+      failure: player.failure,
+      phase: player.handling == null ? "cut-only" : player.handling.phase,
+      elapsed: player.elapsed,
+      windows: player.stock.stream.passes
+    }));
+    check(player.failure == null, "Desktop hobbing failure: " + player.failure);
+    check(original.valid && visible.valid, "Stock display has valid bounds");
+    var lift = loading ? 0.035 : 0;
+    check(Math.abs(original.minZ + lift - visible.minZ) < 1e-5
+      && Math.abs(original.maxZ + lift - visible.maxZ) < 1e-5,
+      'Runtime stock stays at fixture height: original ${original.minZ}..${original.maxZ}, visible ${visible.minZ}..${visible.maxZ}');
+    check(editor.simulation.timestep == 1.0 / 4000, "Prepared playback retains the hobbing controller timestep");
+    println("HOBBER_INTERACTIVE " + materia.project.CanonicalJson.write({
+      completed: player.completed,
+      failure: player.failure,
+      elapsed: player.elapsed,
+      windows: player.stock.stream.passes,
+      report: player.stock.report,
+      logs: editor.logLines
+    }));
+    check(player.failure == null, "Desktop hobbing failure: " + player.failure);
+    check(player.completed, "Desktop playback completes the cutting job");
+    check(player.sleeveMeshUploads == 1, "Sleeve animation uses one cached mesh");
+    check(player.stock.forces.maxTangential > 0, "Desktop playback removes material");
+    if (loading) {
+      var handling = player.handling;
+      if (handling == null) throw "Handling timeline missing";
+      check(player.cutCompleted && player.headRetracted, "Cut finishes and head retracts before unload");
+      // Scene bounds use the authored CAD transform; viewport applies the live snapshot separately.
+      var item = editor.scene.object("project:machine/blank");
+      if (item == null || item.rotation == null) throw "Cup display frame absent";
+      var q = item.rotation;
+      var local = processkit.session.AssemblyRobot.rotate([-q[0], -q[1], -q[2], q[3]],
+        [
+          (visible.minX + visible.maxX) / 2 - item.x,
+          (visible.minY + visible.maxY) / 2 - item.y,
+          (visible.minZ + visible.maxZ) / 2 - item.z
+        ]);
+      var live = [for (p in editor.simulation.capturePresentationSnapshot().environment) if (p.id
+        == "project:machine/blank") p][0];
+      check(live != null, "Live cup presentation exists");
+      var displacement = processkit.session.AssemblyRobot.rotate(live.rotation, local);
+      check(Math.abs(live.position[0] + displacement[0]) < 0.0001
+        && Math.abs(live.position[1] + displacement[1] + 0.250) < 0.0001,
+        "Front transfer stays on machine -Y after C rotates");
+      editor.simulation.stop();
+      editor.tick();
+      player.present();
+      var paused = cupBounds();
+      check(Math.abs((paused.minY + paused.maxY - original.minY - original.maxY) / 2 + 0.250) < 0.0001,
+        "Paused cup retains the fixed front approach");
+      check(handling.clamp == 0 && handling.liftMm == 35 && handling.frontMm == 250,
+        "Finished cup lifted after release");
+      var intervals = player.stock.stock.intervalCount();
+      var uploads = player.stock.displayMeshUpdates;
+      for (t in 0...120) {
+        handling.unload(1.5 + t / 48);
+        player.present();
+      }
+      check(player.stock.displayMeshUpdates == uploads, "Unloading transforms do not rebuild/upload stock geometry");
+      handling.unload(4);
+      player.inspectCup("clamped");
+      var clamped = cupBounds();
+      check(Math.abs(clamped.minZ - original.minZ) < 1e-5 && Math.abs(clamped.maxZ - original.maxZ) < 1e-5,
+        "Clamped inspection shows complete cup at fixture");
+      player.inspectCup("blank");
+      player.inspectCup("finished");
+      check(player.stock.stock.intervalCount() == intervals, "Inspection preserves actual cut stock");
+      check(editor.simulation.reset(), "Loading demo resets");
+      check(!player.completed
+        && !player.cutStarted && handling.clamp == 0 && handling.liftMm == 35 && handling.frontMm == 250,
+        "Reset restores handling timeline");
+    }
+    editor.simulation.stop();
   }
 
   /** HB6 acceptance: generation, derived drives and a short zero-command MuJoCo hold. */
@@ -347,54 +338,50 @@ class MachiningProjectTests {
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    try {
-      check(simulation.rebuild(session.sensors, session.scene, session), "hobber MuJoCo build: " + simulation.error);
-      var player = hobber.session.HobbingSessionProvider.player(simulation);
-      if (player == null) throw "hobber cutting job was not installed";
-      var guard = 0;
-      while (!player.completed && player.failure == null && guard++ < 240000) simulation.step();
-      println("HOBBER_DIAGNOSTIC " + materia.project.CanonicalJson.write({
-        completed: player.completed,
-        failure: player.failure,
-        cycleSeconds: player.elapsed,
-        syncArcsec: player.syncError * 648000 / Math.PI,
-        windows: player.stock.stream.passes,
-        inspectionFailure: player.stock.measurementFailure
-      }));
-      check(player.failure == null, "hobber cut failed: " + player.failure);
-      check(player.completed, "hobber cut did not complete in 60 simulated seconds");
-      check(player.stock.stream.passes > 0, "measured gash windows cut the stock");
-      check(player.stock.stock.intervalCount()
-        > player.stock.stock.grid.radialCount * player.stock.stock.grid.axialCount,
-        "actual teeth emerge from the annular stock");
-      check(player.stock.collisions == 0, "hob cutter clears mandrel and table fixture envelopes");
-      check(player.stock.maxBytes < 128 * 1024 * 1024 && player.stock.stream.peakFrames < 4096,
-        "hobber stock/window allocation budget");
-      check(player.stock.measurement != null, "HB4 inspection completed: " + player.stock.measurementFailure);
-      check(player.elapsed > player.job.cuttingSeconds && Math.isFinite(player.syncError),
-        "measured total cycle and synchronization are reported");
-      // Clock-alignment regression: two table encoder quanta, with no owner-tick allowance.
-      // The precision error budget has its own much tighter acceptance.
-      var syncBudget = 2 * 2 * Math.PI / 8388608;
-      check(player.syncError <= syncBudget, "cutting synchronization exceeds two table encoder quanta");
-      println("HOBBER_ACCEPTANCE " + materia.project.CanonicalJson.write({
-        cycleSeconds: player.elapsed,
-        cuttingSeconds: player.job.cuttingSeconds,
-        syncArcsec: player.syncError * 648000 / Math.PI,
-        grade: player.stock.measurement == null ? null : player.stock.measurement.overallGrade,
-        isoClass: player.stock.measurement == null ? null : player.stock.measurement.isoClass,
-        collisions: player.stock.collisions,
-        stockBytes: player.stock.maxBytes,
-        bufferedSamples: player.stock.stream.peakFrames,
-        gashWindows: player.stock.stream.passes
-      }));
-    } catch (e:Exception) {
+    defer {
       simulation.dispose();
       session.dispose();
-      throw e;
     }
-    simulation.dispose();
-    session.dispose();
+    check(simulation.rebuild(session.sensors, session.scene, session), "hobber MuJoCo build: " + simulation.error);
+    var player = hobber.session.HobbingSessionProvider.player(simulation);
+    if (player == null) throw "hobber cutting job was not installed";
+    var guard = 0;
+    while (!player.completed && player.failure == null && guard++ < 240000) simulation.step();
+    println("HOBBER_DIAGNOSTIC " + materia.project.CanonicalJson.write({
+      completed: player.completed,
+      failure: player.failure,
+      cycleSeconds: player.elapsed,
+      syncArcsec: player.syncError * 648000 / Math.PI,
+      windows: player.stock.stream.passes,
+      inspectionFailure: player.stock.measurementFailure
+    }));
+    check(player.failure == null, "hobber cut failed: " + player.failure);
+    check(player.completed, "hobber cut did not complete in 60 simulated seconds");
+    check(player.stock.stream.passes > 0, "measured gash windows cut the stock");
+    check(player.stock.stock.intervalCount()
+      > player.stock.stock.grid.radialCount * player.stock.stock.grid.axialCount,
+      "actual teeth emerge from the annular stock");
+    check(player.stock.collisions == 0, "hob cutter clears mandrel and table fixture envelopes");
+    check(player.stock.maxBytes < 128 * 1024 * 1024 && player.stock.stream.peakFrames < 4096,
+      "hobber stock/window allocation budget");
+    check(player.stock.measurement != null, "HB4 inspection completed: " + player.stock.measurementFailure);
+    check(player.elapsed > player.job.cuttingSeconds && Math.isFinite(player.syncError),
+      "measured total cycle and synchronization are reported");
+    // Clock-alignment regression: two table encoder quanta, with no owner-tick allowance.
+    // The precision error budget has its own much tighter acceptance.
+    var syncBudget = 2 * 2 * Math.PI / 8388608;
+    check(player.syncError <= syncBudget, "cutting synchronization exceeds two table encoder quanta");
+    println("HOBBER_ACCEPTANCE " + materia.project.CanonicalJson.write({
+      cycleSeconds: player.elapsed,
+      cuttingSeconds: player.job.cuttingSeconds,
+      syncArcsec: player.syncError * 648000 / Math.PI,
+      grade: player.stock.measurement == null ? null : player.stock.measurement.overallGrade,
+      isoClass: player.stock.measurement == null ? null : player.stock.measurement.isoClass,
+      collisions: player.stock.collisions,
+      stockBytes: player.stock.maxBytes,
+      bufferedSamples: player.stock.stream.peakFrames,
+      gashWindows: player.stock.stream.passes
+    }));
   }
 
   /** The moving-table mill machines its single-tool bearing block in the shared backend. */
@@ -596,45 +583,41 @@ class MachiningProjectTests {
       generated.signals);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.setTimestep(dt);
-    try {
-      check(simulation.rebuild(session.sensors, session.scene, session), "drill-tap mill builds: " + simulation.error);
-      var player = CncSessionProvider.player(simulation);
-      if (player == null) throw "Drill-tap mill has no CNC player";
-      var ticks = 0, started = std.time.Clock.unixTime();
-      // A backstop against a hang only: a stalled axis faults after its in-position timeout.
-      while (player.passes == 0 && Present.of(simulation.activeSession()).simulationTime() < 3600
-        && ticks++ < 10000000) {
-        simulation.step();
-        var failure = CncSessionProvider.failure(simulation);
-        if (failure != null)
-          throw 'Drill-tap CNC fault at ${Present.of(simulation.activeSession()).simulationTime()} s: $failure';
-      }
-      check(player.passes == 1,
-        'drill-tap Op 1 completes, at ${Present.of(simulation.activeSession()).simulationTime()} s: line ${player.currentLine}, '
-        + 'started ${player.hasStarted()}, held ${player.held()}, session ${@:privateAccess player.motion.sessionState()}, '
-        + 'failure ${player.failure}${player.statusDetail()}');
-      var stock = CncSessionProvider.stock(simulation);
-      if (stock == null) throw "Drill-tap mill has no stock";
-      var deviation = stock.deviation();
-      var checks = player.planChecks();
-      println('drill-tap Op 1: ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s on the drives, '
-        + '${Math.round(stock.removed * 1e7) / 10} cm³ removed, leftover ${Math.round(deviation.leftover * 1e7) / 10} cm³, '
-        + 'gouge ${Math.round(deviation.gouge * 1e10) / 10} mm³, rapid ${stock.rapidContacts}, holders ${stock.collisions}; '
-        + '${checks.plans} plans, ${checks.flagged} flagged; ${Math.round(std.time.Clock.unixTime() - started)} s wall');
-      check(stock.rapidContacts == 0 && stock.collisions == 0,
-        'drill-tap rapids and holders clear the stock: ${stock.rapidContacts}, ${stock.collisions}');
-      // As for the other mills: the machined surface swept through the stated tolerance bounds the missing volume.
-      var gougeBudget = stock.targetArea * MachiningStock.TOLERANCE;
-      check(deviation.gouge < gougeBudget,
-        'drill-tap stays within its machining tolerance: gouge ${deviation.gouge * 1e9} mm³, '
-        + 'budget ${gougeBudget * 1e9} mm³ over ${Math.round(stock.targetArea * 1e6)} mm²');
+    defer {
       simulation.dispose();
       session.dispose();
-    } catch (error:Exception) {
-      simulation.dispose();
-      session.dispose();
-      throw error;
     }
+    check(simulation.rebuild(session.sensors, session.scene, session), "drill-tap mill builds: " + simulation.error);
+    var player = CncSessionProvider.player(simulation);
+    if (player == null) throw "Drill-tap mill has no CNC player";
+    var ticks = 0, started = std.time.Clock.unixTime();
+    // A backstop against a hang only: a stalled axis faults after its in-position timeout.
+    while (player.passes == 0 && Present.of(simulation.activeSession()).simulationTime() < 3600
+      && ticks++ < 10000000) {
+      simulation.step();
+      var failure = CncSessionProvider.failure(simulation);
+      if (failure != null)
+        throw 'Drill-tap CNC fault at ${Present.of(simulation.activeSession()).simulationTime()} s: $failure';
+    }
+    check(player.passes == 1,
+      'drill-tap Op 1 completes, at ${Present.of(simulation.activeSession()).simulationTime()} s: line ${player.currentLine}, '
+      + 'started ${player.hasStarted()}, held ${player.held()}, session ${@:privateAccess player.motion.sessionState()}, '
+      + 'failure ${player.failure}${player.statusDetail()}');
+    var stock = CncSessionProvider.stock(simulation);
+    if (stock == null) throw "Drill-tap mill has no stock";
+    var deviation = stock.deviation();
+    var checks = player.planChecks();
+    println('drill-tap Op 1: ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s on the drives, '
+      + '${Math.round(stock.removed * 1e7) / 10} cm³ removed, leftover ${Math.round(deviation.leftover * 1e7) / 10} cm³, '
+      + 'gouge ${Math.round(deviation.gouge * 1e10) / 10} mm³, rapid ${stock.rapidContacts}, holders ${stock.collisions}; '
+      + '${checks.plans} plans, ${checks.flagged} flagged; ${Math.round(std.time.Clock.unixTime() - started)} s wall');
+    check(stock.rapidContacts == 0 && stock.collisions == 0,
+      'drill-tap rapids and holders clear the stock: ${stock.rapidContacts}, ${stock.collisions}');
+    // As for the other mills: the machined surface swept through the stated tolerance bounds the missing volume.
+    var gougeBudget = stock.targetArea * MachiningStock.TOLERANCE;
+    check(deviation.gouge < gougeBudget,
+      'drill-tap stays within its machining tolerance: gouge ${deviation.gouge * 1e9} mm³, '
+      + 'budget ${gougeBudget * 1e9} mm³ over ${Math.round(stock.targetArea * 1e6)} mm²');
   }
 
   public static function checkVisePoses(root:String):Void {
@@ -648,36 +631,32 @@ class MachiningProjectTests {
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    try {
-      check(simulation.rebuild(session.sensors, session.scene, session),
-        "vise pose fixture builds: " + simulation.error);
-      checkJawOccurrencePoses(session, simulation, definition, state, "mill/vise");
-      var fixedVisual =
-        [for (part in simulation.assemblyParts) if (part.id == ProjectSceneId.of("mill/vise/fixedJaw")) part][0];
-      var movingVisual =
-        [for (part in simulation.assemblyParts) if (part.id == ProjectSceneId.of("mill/vise/movingJaw")) part][0];
-      var peak = 0.0;
-      for (_ in 0...1000) {
-        simulation.step();
-        var fixed = AssemblyRobot.compose(Present.of(simulation.simulation).linkPose(fixedVisual.robotIndex,
-          fixedVisual.linkIndex),
-          fixedVisual.offset);
-        var moving = AssemblyRobot.compose(Present.of(simulation.simulation).linkPose(movingVisual.robotIndex,
-          movingVisual.linkIndex),
-          movingVisual.offset);
-        peak = Math.max(peak,
-          Math.max(Math.abs(moving.position[0] - fixed.position[0]),
-          Math.abs(moving.position[2] - fixed.position[2])));
-      }
-      println('vise jaws: peak transverse separation ${peak * 1000} mm over 1000 ticks');
-      check(peak < 0.0001, "both jaw occurrences follow the mill slides within 0.1 mm");
-    } catch (error:Exception) {
+    defer {
       simulation.dispose();
       session.dispose();
-      throw error;
     }
-    simulation.dispose();
-    session.dispose();
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      "vise pose fixture builds: " + simulation.error);
+    checkJawOccurrencePoses(session, simulation, definition, state, "mill/vise");
+    var fixedVisual =
+      [for (part in simulation.assemblyParts) if (part.id == ProjectSceneId.of("mill/vise/fixedJaw")) part][0];
+    var movingVisual =
+      [for (part in simulation.assemblyParts) if (part.id == ProjectSceneId.of("mill/vise/movingJaw")) part][0];
+    var peak = 0.0;
+    for (_ in 0...1000) {
+      simulation.step();
+      var fixed = AssemblyRobot.compose(Present.of(simulation.simulation).linkPose(fixedVisual.robotIndex,
+        fixedVisual.linkIndex),
+        fixedVisual.offset);
+      var moving = AssemblyRobot.compose(Present.of(simulation.simulation).linkPose(movingVisual.robotIndex,
+        movingVisual.linkIndex),
+        movingVisual.offset);
+      peak = Math.max(peak,
+        Math.max(Math.abs(moving.position[0] - fixed.position[0]),
+        Math.abs(moving.position[2] - fixed.position[2])));
+    }
+    println('vise jaws: peak transverse separation ${peak * 1000} mm over 1000 ticks');
+    check(peak < 0.0001, "both jaw occurrences follow the mill slides within 0.1 mm");
   }
 
   /** The enclosure's pressure-clamped vise holds the bearing-block job. */
@@ -738,7 +717,11 @@ class MachiningProjectTests {
       generated.controllers,
       generated.signals);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    try {
+    {
+      defer {
+        simulation.dispose();
+        session.dispose();
+      }
       check(simulation.rebuild(session.sensors, session.scene, session), "enclosed mill builds: " + simulation.error);
       var player = CncSessionProvider.player(simulation);
       if (player == null) throw "Enclosed mill lost its CNC player";
@@ -757,13 +740,7 @@ class MachiningProjectTests {
       check(Math.abs(stock.removed - removal) < removal * 0.02 && stock.rapidContacts == 0 && stock.collisions == 0,
         "enclosed mill cuts the bearing block without rapid or holder contact");
       println('enclosed mill bearing block: ${Present.of(simulation.activeSession()).simulationTime()} s, ${stock.removed * 1e9} mm³ removed');
-    } catch (error:Exception) {
-      simulation.dispose();
-      session.dispose();
-      throw error;
     }
-    simulation.dispose();
-    session.dispose();
     println('enclosed mill project: ${generated.objects.length} objects, five mechanical slides');
     checkSingleCabinetMotion(generated, manifest);
   }
@@ -798,28 +775,24 @@ class MachiningProjectTests {
     trackedSession.openGeneratedProject(generated, manifest);
     var tracked = new ApplicationSimulation(new RobotWorld());
     tracked.setBackend(ApplicationSimulation.MUJOCO);
-    try {
-      check(tracked.rebuild(trackedSession.sensors, trackedSession.scene, trackedSession),
-        "single-cabinet saved motion retains its robot id: " + tracked.error);
-      check(tracked.simulatedRobotIds().join(",") == identity,
-        "adding one cabinet preserves the assembly robot identity");
-      var robot = tracked.world.robot(identity);
-      if (robot == null) throw "Tracked single-cabinet robot is missing";
-      var motor = robot.description().joints.indexOf("mill/screwX-turn");
-      var axis = robot.description().joints.indexOf("mill/x");
-      if (motor < 0 || axis < 0) throw "Tracked mill has no X motor and slide";
-      var start = robot.snapshot().positions.get(axis);
-      for (_ in 0...100) tracked.step();
-      check(Math.abs(robot.snapshot().positions.get(motor) - 10.0) < 0.01
-        && Math.abs(robot.snapshot().positions.get(axis) - start) > 0.001,
-        "a motion track with the original assembly robot id drives its motor and coupled slide");
-    } catch (error:Exception) {
+    defer {
       tracked.dispose();
       trackedSession.dispose();
-      throw error;
     }
-    tracked.dispose();
-    trackedSession.dispose();
+    check(tracked.rebuild(trackedSession.sensors, trackedSession.scene, trackedSession),
+      "single-cabinet saved motion retains its robot id: " + tracked.error);
+    check(tracked.simulatedRobotIds().join(",") == identity,
+      "adding one cabinet preserves the assembly robot identity");
+    var robot = tracked.world.robot(identity);
+    if (robot == null) throw "Tracked single-cabinet robot is missing";
+    var motor = robot.description().joints.indexOf("mill/screwX-turn");
+    var axis = robot.description().joints.indexOf("mill/x");
+    if (motor < 0 || axis < 0) throw "Tracked mill has no X motor and slide";
+    var start = robot.snapshot().positions.get(axis);
+    for (_ in 0...100) tracked.step();
+    check(Math.abs(robot.snapshot().positions.get(motor) - 10.0) < 0.01
+      && Math.abs(robot.snapshot().positions.get(axis) - start) > 0.001,
+      "a motion track with the original assembly robot id drives its motor and coupled slide");
   }
 
   /** Run the assembled cylinders' real pressure and flow limits in MuJoCo. */
@@ -899,105 +872,100 @@ class MachiningProjectTests {
     // Start with one 10 ms fixture step. addRobot derives the cylinder cushion's stability
     // interval from its pressure, mass and overtravel; this check has no servo-loop dependency.
     var physical = new SimulationHarness(0.01, 1, SimulationSpace.MUJOCO);
-    try {
-      var runtime = physical.simulation.addRobot(blueprint);
-      var stroke = new TrajectorySegment(Int64.ofInt(0),
-        Int64.fromFloat(finalTick * 10000000.0),
-        [[0.0, 0.0], [0.0, 0.0]]);
-      var events = [
-        new ProcessTimedEvent(Int64.ofInt(10000000), doorDrive.channelA, ProcessEventValue.Digital(true)),
-        new ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0),
-          doorDrive.channelA,
-          ProcessEventValue.Digital(false)),
-        new ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0), doorChannelB, ProcessEventValue.Digital(true))
-      ];
-      runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(1202),
-        Int64.ofInt(blueprint.revision),
-        Int64.ofInt(blueprint.calibrationRevision),
-        RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
-        [0.0, 0.0],
-        [0.0, 0.0],
-        [0.0, 0.0],
-        [stroke],
-        null,
-        null,
-        null,
-        null,
-        null,
-        true,
-        events),
-        1);
-      var doorOpenStart = -1, doorOpenReached = -1;
-      var doorCloseStart = -1, doorCloseReached = -1;
-      var viseClampEffort = 0.0;
-      // MT14 C3: the controller energizes the vise coil before the first tick, so the valve is open over that
-      // whole physics interval: the clamp is timed from t = 0 to the interpolated 98% crossing. A coil read back
-      // after its tick, or an event's owner time stamp, lags the interval the physics moved the jaw in.
-      var viseCrossing = -1.0, lastVisePosition = 0.0;
-      var lastDoorPosition = 0.0;
-      var peakDoorPosition = 0.0, peakDoorEffort = 0.0;
-      for (tick in 1...finalTick + 1) {
-        if (tick == 1) runtime.writeDigitalOutput(viseDrive.channelA, true);
-        physical.step(Int64.fromFloat(tick * 10000000.0));
-        var snapshot = runtime.snapshot();
-        if (snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY
-          && snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_STOPPING)
-          throw 'Pneumatic runtime fault at tick $tick: safety=${snapshot.safety}, fault=${snapshot.faultCode}, q=${snapshot.q.get(0)},${snapshot.q.get(1)}, effort=${snapshot.effort.get(0)},${snapshot.effort.get(1)}';
-        var doorPosition = snapshot.q.get(0) * doorDrive.extendSign;
-        var visePosition = snapshot.q.get(1) * viseDrive.extendSign;
-        var threshold = gripTravel * 0.98;
-        if (viseCrossing < 0 && visePosition >= threshold && lastVisePosition < threshold) {
-          viseCrossing = (tick - 1 + (threshold - lastVisePosition) / (visePosition - lastVisePosition)) * 0.01;
-          viseClampEffort = Math.abs(snapshot.effort.get(1));
-        }
-        lastVisePosition = visePosition;
-        lastDoorPosition = doorPosition;
-        peakDoorPosition = Math.max(peakDoorPosition, doorPosition);
-        peakDoorEffort = Math.max(peakDoorEffort, Math.abs(snapshot.effort.get(0)));
-        var doorA = switch runtime.channelValue(doorDrive.channelA) {
-          case Digital(value):
-            value;
-          case _:
-            false;
-        };
-        var doorB = switch runtime.channelValue(doorChannelB) {
-          case Digital(value):
-            value;
-          case _:
-            false;
-        };
-        if (doorOpenStart < 0 && doorA) doorOpenStart = tick;
-        if (doorOpenStart >= 0
-          && doorOpenReached < 0 && doorPosition >= doorDrive.stroke * 0.98) doorOpenReached = tick;
-        if (doorCloseStart < 0 && doorB) doorCloseStart = tick;
-        if (doorCloseStart >= 0
-          && doorCloseReached < 0 && doorPosition <= doorDrive.stroke * 0.02) doorCloseReached = tick;
+    defer physical.dispose();
+    var runtime = physical.simulation.addRobot(blueprint);
+    var stroke = new TrajectorySegment(Int64.ofInt(0),
+      Int64.fromFloat(finalTick * 10000000.0),
+      [[0.0, 0.0], [0.0, 0.0]]);
+    var events = [
+      new ProcessTimedEvent(Int64.ofInt(10000000), doorDrive.channelA, ProcessEventValue.Digital(true)),
+      new ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0),
+        doorDrive.channelA,
+        ProcessEventValue.Digital(false)),
+      new ProcessTimedEvent(Int64.fromFloat(reverseTick * 10000000.0), doorChannelB, ProcessEventValue.Digital(true))
+    ];
+    runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(1202),
+      Int64.ofInt(blueprint.revision),
+      Int64.ofInt(blueprint.calibrationRevision),
+      RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
+      [0.0, 0.0],
+      [0.0, 0.0],
+      [0.0, 0.0],
+      [stroke],
+      null,
+      null,
+      null,
+      null,
+      null,
+      true,
+      events),
+      1);
+    var doorOpenStart = -1, doorOpenReached = -1;
+    var doorCloseStart = -1, doorCloseReached = -1;
+    var viseClampEffort = 0.0;
+    // MT14 C3: the controller energizes the vise coil before the first tick, so the valve is open over that
+    // whole physics interval: the clamp is timed from t = 0 to the interpolated 98% crossing. A coil read back
+    // after its tick, or an event's owner time stamp, lags the interval the physics moved the jaw in.
+    var viseCrossing = -1.0, lastVisePosition = 0.0;
+    var lastDoorPosition = 0.0;
+    var peakDoorPosition = 0.0, peakDoorEffort = 0.0;
+    for (tick in 1...finalTick + 1) {
+      if (tick == 1) runtime.writeDigitalOutput(viseDrive.channelA, true);
+      physical.step(Int64.fromFloat(tick * 10000000.0));
+      var snapshot = runtime.snapshot();
+      if (snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_READY
+        && snapshot.safety != RobotKitRuntimeConstants.RK_SAFETY_STOPPING)
+        throw 'Pneumatic runtime fault at tick $tick: safety=${snapshot.safety}, fault=${snapshot.faultCode}, q=${snapshot.q.get(0)},${snapshot.q.get(1)}, effort=${snapshot.effort.get(0)},${snapshot.effort.get(1)}';
+      var doorPosition = snapshot.q.get(0) * doorDrive.extendSign;
+      var visePosition = snapshot.q.get(1) * viseDrive.extendSign;
+      var threshold = gripTravel * 0.98;
+      if (viseCrossing < 0 && visePosition >= threshold && lastVisePosition < threshold) {
+        viseCrossing = (tick - 1 + (threshold - lastVisePosition) / (visePosition - lastVisePosition)) * 0.01;
+        viseClampEffort = Math.abs(snapshot.effort.get(1));
       }
-      var doorOpenSeconds = (doorOpenReached - doorOpenStart) * 0.01;
-      var doorCloseSeconds = (doorCloseReached - doorCloseStart) * 0.01;
-      var viseClampSeconds = viseCrossing;
-      var expectedViseSeconds = gripTravel * 0.98 / viseDrive.ratedSpeed;
-      check(doorOpenStart > 0
-        && doorOpenReached > doorOpenStart && Math.abs(doorOpenSeconds / expectedDoorSeconds - 1.0) <= 0.1,
-        'MuJoCo door extension takes stroke / rated speed within 10%, measured $doorOpenSeconds s; start=$doorOpenStart reached=$doorOpenReached position=$lastDoorPosition peak=$peakDoorPosition effort=$peakDoorEffort stroke=${doorDrive.stroke} speed=${doorDrive.ratedSpeed} sign=${doorDrive.extendSign} drives=${blueprint.cylinderDrives.length}, trajectory=${runtime.snapshot().trajectoryTimeNs}, active=${runtime.snapshot().trajectoryActive}, safety=${runtime.snapshot().safety}');
-      check(doorCloseStart > 0
-        && doorCloseReached > doorCloseStart && Math.abs(doorCloseSeconds / expectedDoorCloseSeconds - 1.0) <= 0.1,
-        'MuJoCo door retraction takes stroke / rated speed within 10%, measured $doorCloseSeconds s');
-      check(viseCrossing > 0 && Math.abs(viseClampSeconds / expectedViseSeconds - 1.0) <= 0.05,
-        'MuJoCo seated-blank clamp takes grip travel / rated speed within 5%, measured $viseClampSeconds s against $expectedViseSeconds s');
-      check(Math.abs(viseClampEffort - viseDrive.extensionForce()) <= viseDrive.extensionForce() * 0.05,
-        'MuJoCo vise joint reports clamp force within 5% of p·A, measured $viseClampEffort N');
-      var clampFrames = [for (frame in runtime.snapshot().sensors.toArray()) if (frame.sensorId
-        == clampSwitch[0].id) frame];
-      check(clampFrames.length == 1 && clampFrames[0].values.get(0) == 1.0,
-        "clamped switch closes against the seated-blank stop");
-      println('pneumatic mill: door open $doorOpenSeconds s, close $doorCloseSeconds s, '
-        + 'vise clamp against seated blank $viseClampSeconds s at $viseClampEffort N');
-    } catch (error:Exception) {
-      physical.dispose();
-      throw error;
+      lastVisePosition = visePosition;
+      lastDoorPosition = doorPosition;
+      peakDoorPosition = Math.max(peakDoorPosition, doorPosition);
+      peakDoorEffort = Math.max(peakDoorEffort, Math.abs(snapshot.effort.get(0)));
+      var doorA = switch runtime.channelValue(doorDrive.channelA) {
+        case Digital(value):
+          value;
+        case _:
+          false;
+      };
+      var doorB = switch runtime.channelValue(doorChannelB) {
+        case Digital(value):
+          value;
+        case _:
+          false;
+      };
+      if (doorOpenStart < 0 && doorA) doorOpenStart = tick;
+      if (doorOpenStart >= 0
+        && doorOpenReached < 0 && doorPosition >= doorDrive.stroke * 0.98) doorOpenReached = tick;
+      if (doorCloseStart < 0 && doorB) doorCloseStart = tick;
+      if (doorCloseStart >= 0
+        && doorCloseReached < 0 && doorPosition <= doorDrive.stroke * 0.02) doorCloseReached = tick;
     }
-    physical.dispose();
+    var doorOpenSeconds = (doorOpenReached - doorOpenStart) * 0.01;
+    var doorCloseSeconds = (doorCloseReached - doorCloseStart) * 0.01;
+    var viseClampSeconds = viseCrossing;
+    var expectedViseSeconds = gripTravel * 0.98 / viseDrive.ratedSpeed;
+    check(doorOpenStart > 0
+      && doorOpenReached > doorOpenStart && Math.abs(doorOpenSeconds / expectedDoorSeconds - 1.0) <= 0.1,
+      'MuJoCo door extension takes stroke / rated speed within 10%, measured $doorOpenSeconds s; start=$doorOpenStart reached=$doorOpenReached position=$lastDoorPosition peak=$peakDoorPosition effort=$peakDoorEffort stroke=${doorDrive.stroke} speed=${doorDrive.ratedSpeed} sign=${doorDrive.extendSign} drives=${blueprint.cylinderDrives.length}, trajectory=${runtime.snapshot().trajectoryTimeNs}, active=${runtime.snapshot().trajectoryActive}, safety=${runtime.snapshot().safety}');
+    check(doorCloseStart > 0
+      && doorCloseReached > doorCloseStart && Math.abs(doorCloseSeconds / expectedDoorCloseSeconds - 1.0) <= 0.1,
+      'MuJoCo door retraction takes stroke / rated speed within 10%, measured $doorCloseSeconds s');
+    check(viseCrossing > 0 && Math.abs(viseClampSeconds / expectedViseSeconds - 1.0) <= 0.05,
+      'MuJoCo seated-blank clamp takes grip travel / rated speed within 5%, measured $viseClampSeconds s against $expectedViseSeconds s');
+    check(Math.abs(viseClampEffort - viseDrive.extensionForce()) <= viseDrive.extensionForce() * 0.05,
+      'MuJoCo vise joint reports clamp force within 5% of p·A, measured $viseClampEffort N');
+    var clampFrames = [for (frame in runtime.snapshot().sensors.toArray()) if (frame.sensorId
+      == clampSwitch[0].id) frame];
+    check(clampFrames.length == 1 && clampFrames[0].values.get(0) == 1.0,
+      "clamped switch closes against the seated-blank stop");
+    println('pneumatic mill: door open $doorOpenSeconds s, close $doorCloseSeconds s, '
+      + 'vise clamp against seated blank $viseClampSeconds s at $viseClampEffort N');
   }
 
   /** Test deployment wiring is explicit; no physical bench pins are inferred here. */
@@ -1045,35 +1013,30 @@ class MachiningProjectTests {
     options.actuators = binding.virtualActuators();
     options.inputs = binding.virtualInputs();
     var harness = new SimulationHarness(0.01);
-    try {
-      var runtime = harness.simulation.addRobot(blueprint.runtime, null, options);
-      for (_ in 0...30) harness.step();
-      var robot = new robotkit.simulation.SimulatedRobot("virtual-router",
-        runtime,
-        binding.model.name,
-        [for (link in binding.model.links) link.name],
-        [for (joint in binding.model.joints) joint.name]);
-      var sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime, binding, 0.01);
-      var motion = new motionkit.robot.MotionSystem(robot, blueprint);
-      motion.configureRuntimeHoming(runtime, () -> {}, sides);
-      motion.home();
-      var ticks = 0;
-      while (motion.homingStatus() != "Complete" && ticks++ < 60000) {
-        harness.step();
-        motion.update(0.01);
-      }
-      check(motion.homingStatus() == "Complete", "Router homes through virtual RKD6: " + motion.homingStatus());
-      var snapshot = runtime.snapshot();
-      for (index in 0...binding.model.joints.length) if (binding.model.joints[index].type == JointType.Prismatic) {
-        check(runtime.isReferenced(index), "Device-homed router axis is referenced");
-        check(Math.abs(snapshot.q.get(index) - (binding.model.joints[index].id
-          == "z" ? binding.model.joints[index].limits.upper : binding.model.joints[index].limits.lower)) < 0.00005,
-          "Device-homed router returns to its reference within 50 micrometres");
-      }
-      harness.dispose();
-    } catch (error:Exception) {
-      harness.dispose();
-      throw error;
+    defer harness.dispose();
+    var runtime = harness.simulation.addRobot(blueprint.runtime, null, options);
+    for (_ in 0...30) harness.step();
+    var robot = new robotkit.simulation.SimulatedRobot("virtual-router",
+      runtime,
+      binding.model.name,
+      [for (link in binding.model.links) link.name],
+      [for (joint in binding.model.joints) joint.name]);
+    var sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime, binding, 0.01);
+    var motion = new motionkit.robot.MotionSystem(robot, blueprint);
+    motion.configureRuntimeHoming(runtime, () -> {}, sides);
+    motion.home();
+    var ticks = 0;
+    while (motion.homingStatus() != "Complete" && ticks++ < 60000) {
+      harness.step();
+      motion.update(0.01);
+    }
+    check(motion.homingStatus() == "Complete", "Router homes through virtual RKD6: " + motion.homingStatus());
+    var snapshot = runtime.snapshot();
+    for (index in 0...binding.model.joints.length) if (binding.model.joints[index].type == JointType.Prismatic) {
+      check(runtime.isReferenced(index), "Device-homed router axis is referenced");
+      check(Math.abs(snapshot.q.get(index) - (binding.model.joints[index].id
+        == "z" ? binding.model.joints[index].limits.upper : binding.model.joints[index].limits.lower)) < 0.00005,
+        "Device-homed router returns to its reference within 50 micrometres");
     }
   }
 
@@ -1102,57 +1065,52 @@ class MachiningProjectTests {
     // Assumed commissioning policy: square the loaded Y at 0.05 mm/s on its final pass.
     blueprint.homingCaptureSpeedLimits.set("y", 0.00005);
     var harness = new SimulationHarness(0.01, 1, robotkit.simulation.SimulationSpace.MUJOCO);
-    try {
-      var runtime = harness.simulation.addRobot(blueprint.runtime);
-      var robot = new robotkit.simulation.SimulatedRobot("sheet-router",
-        runtime,
-        model.name,
-        [for (link in model.links) link.name],
-        [for (joint in model.joints) joint.name]);
-      var motion = new motionkit.robot.MotionSystem(robot, blueprint);
-      motion.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
-      var before = runtime.snapshot();
-      for (tick in 0...100) {
-        harness.step();
-        var sample = runtime.snapshot();
-        check(sample.faultCode == 0,
-          "Sheet router hold fault " + sample.faultCode + " at tick " + tick + ", joints "
-          + [for (index in 0...model.joints.length) model.joints[index].id + ":" + sample.q.get(index)].join(","));
-        motion.update(0.01);
-      }
-      var held = runtime.snapshot();
-      for (index in 0...model.joints.length) {
-        var terms = [for (term in model.couplings) if (term.follower == model.joints[index].id) term];
-        if (terms.length == 0) continue;
-        var expected = 0.0;
-        for (term in terms) for (leader in 0...model.joints.length) if (model.joints[leader].id
-          == term.leader) expected += term.ratio * held.setpoint.get(leader) + term.offset;
-        check(Math.abs(held.setpoint.get(index) - expected) < 1e-6, "Brake startup retains coupled command anchors");
-      }
-      for (index in 0...model.joints.length) if (["x", "y", "z"].indexOf(model.joints[index].id) >= 0)
-        check(Math.abs(held.q.get(index) - before.q.get(index)) < 0.0002,
-        "Sheet router MuJoCo holds " + model.joints[index].id);
-      motion.home();
-      var ticks = 0;
-      while (motion.homingStatus() != "Complete" && ticks++ < 60000) {
-        harness.step();
-        motion.update(0.01);
-        if (ticks % 10000 == 0) {
-          var sample = runtime.snapshot();
-          println("Sheet router homing " + ticks
-            + " " + motion.homingStatus() + " " + [for (index in 0...model.joints.length) model.joints[index].id + ":q="
-            + sample.q.get(index) + ",v=" + sample.dq.get(index) + ",held=" + sample.setpoint.get(index)].join("; "));
-        }
-      }
-      check(motion.homingStatus() == "Complete", "Sheet router homes: " + motion.homingStatus());
-      for (index in 0...model.joints.length) if (["x", "y", "z"].indexOf(model.joints[index].id) >= 0)
-        check(runtime.isReferenced(index),
-        "Sheet router homes " + model.joints[index].id);
-      harness.dispose();
-    } catch (error:Exception) {
-      harness.dispose();
-      throw error;
+    defer harness.dispose();
+    var runtime = harness.simulation.addRobot(blueprint.runtime);
+    var robot = new robotkit.simulation.SimulatedRobot("sheet-router",
+      runtime,
+      model.name,
+      [for (link in model.links) link.name],
+      [for (joint in model.joints) joint.name]);
+    var motion = new motionkit.robot.MotionSystem(robot, blueprint);
+    motion.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
+    var before = runtime.snapshot();
+    for (tick in 0...100) {
+      harness.step();
+      var sample = runtime.snapshot();
+      check(sample.faultCode == 0,
+        "Sheet router hold fault " + sample.faultCode + " at tick " + tick + ", joints "
+        + [for (index in 0...model.joints.length) model.joints[index].id + ":" + sample.q.get(index)].join(","));
+      motion.update(0.01);
     }
+    var held = runtime.snapshot();
+    for (index in 0...model.joints.length) {
+      var terms = [for (term in model.couplings) if (term.follower == model.joints[index].id) term];
+      if (terms.length == 0) continue;
+      var expected = 0.0;
+      for (term in terms) for (leader in 0...model.joints.length) if (model.joints[leader].id
+        == term.leader) expected += term.ratio * held.setpoint.get(leader) + term.offset;
+      check(Math.abs(held.setpoint.get(index) - expected) < 1e-6, "Brake startup retains coupled command anchors");
+    }
+    for (index in 0...model.joints.length) if (["x", "y", "z"].indexOf(model.joints[index].id) >= 0)
+      check(Math.abs(held.q.get(index) - before.q.get(index)) < 0.0002,
+      "Sheet router MuJoCo holds " + model.joints[index].id);
+    motion.home();
+    var ticks = 0;
+    while (motion.homingStatus() != "Complete" && ticks++ < 60000) {
+      harness.step();
+      motion.update(0.01);
+      if (ticks % 10000 == 0) {
+        var sample = runtime.snapshot();
+        println("Sheet router homing " + ticks
+          + " " + motion.homingStatus() + " " + [for (index in 0...model.joints.length) model.joints[index].id + ":q="
+          + sample.q.get(index) + ",v=" + sample.dq.get(index) + ",held=" + sample.setpoint.get(index)].join("; "));
+      }
+    }
+    check(motion.homingStatus() == "Complete", "Sheet router homes: " + motion.homingStatus());
+    for (index in 0...model.joints.length) if (["x", "y", "z"].indexOf(model.joints[index].id) >= 0)
+      check(runtime.isReferenced(index),
+      "Sheet router homes " + model.joints[index].id);
     println("Sheet router source load, MuJoCo hold and homing passed");
   }
 

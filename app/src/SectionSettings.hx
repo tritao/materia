@@ -8,15 +8,15 @@ import std.Observable;
 /** Working plane and camera. Only an explicit save writes a named view. */
 class SectionSettings implements Observable {
   public final camera = new DrawingCamera();
-  public var alongX(default, null) = true;
+  public private(set) var alongX = true;
   public var picking = true;
-  public var offset(default, null):Int = 0;
+  public private(set) var offset:Int = 0;
   public var input = "0";
-  public var error(default, null) = "";
+  public private(set) var error = "";
 
   public function new() camera.grid = false;
 
-  public var active(default, null):Null<String>;
+  public private(set) var active:Null<String>;
   public var name = "";
 
   public function open(cut:NamedSection):Void {

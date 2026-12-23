@@ -48,7 +48,9 @@ private typedef WireStockInitial = {
  */
 class WireStockSplit implements std.Disposable {
   public final source:WireStock;
-  public var parts(get, never):Array<WireStock>;
+  public var parts:Array<WireStock> {
+    get return ownedParts.copy();
+  }
   final ownedParts:Array<WireStock>;
   final partHistories:Array<Int>;
   final partRevisions:Array<String>;
@@ -56,7 +58,7 @@ class WireStockSplit implements std.Disposable {
   final partPoses:Array<String>;
   final history:Int;
   final revisions:String;
-  public var committed(default, null):Bool = false;
+  public private(set) var committed:Bool = false;
   var disposed = false;
 
   @:allow(app.WireCuttingStock)
@@ -75,8 +77,6 @@ class WireStockSplit implements std.Disposable {
     var pose = part.poseRecord();
     return pose.position.concat(pose.rotation).join(",");
   }
-
-  function get_parts():Array<WireStock> return ownedParts.copy();
 
   @:allow(app.WireCuttingStock)
   private function validate():Void {
@@ -111,19 +111,26 @@ class WireStock implements std.Disposable {
   public final sourceIndex:Int;
   public final density:Float;
   /** Owner-side reads flush buffered cuts before exposing native material. */
-  @:borrowed public var stock(get, never):Stock;
+  @:borrowed public var stock:Stock {
+    get {
+      flush();
+      return material;
+    }
+  }
   final material:Stock;
   final batchTravel:Float;
   var pending:Array<CutMove> = [];
   var travel:Float = 0;
-  public var pendingSlabs(get, never):Int;
-  public var removed(default, null):Float = 0;
-  public var rapidContacts(default, null):Int = 0;
-  public var slabCount(default, null):Int = 0;
-  public var nativeCutBatches(default, null):Int = 0;
+  public var pendingSlabs:Int {
+    get return pending.length;
+  }
+  public private(set) var removed:Float = 0;
+  public private(set) var rapidContacts:Int = 0;
+  public private(set) var slabCount:Int = 0;
+  public private(set) var nativeCutBatches:Int = 0;
   /** Completed cut flushes forced by the pending-contact work limit. */
-  public var exposureBudgetFlushes(default, null):Int = 0;
-  public var materialRevision(default, null):Int = 0;
+  public private(set) var exposureBudgetFlushes:Int = 0;
+  public private(set) var materialRevision:Int = 0;
   public final target:Null<Stock>;
   final pose:WireStockPose;
   var observedPose:WireStockPose;
@@ -225,13 +232,6 @@ class WireStock implements std.Disposable {
     return bound;
   }
 
-  function get_stock():Stock {
-    flush();
-    return material;
-  }
-
-  function get_pendingSlabs():Int return pending.length;
-
   /**
    * Every measured slab is retained, including turns and changing kerf radii.
    * Travel controls dispatch only; it introduces no geometric approximation.
@@ -329,18 +329,56 @@ class WireCuttingStock implements std.Disposable {
   public static inline final SPACING = 0.00025;
   public final stocks:Array<WireStock> = [];
   /** Final metrics and native stock access flush all outstanding slabs. Owner only. */
-  public var removed(get, never):Float;
-  public var rapidContacts(get, never):Int;
-  public var slabCount(get, never):Int;
-  public var pendingSlabs(get, never):Int;
-  public var nativeCutBatches(get, never):Int;
-  public var exposureBudgetFlushes(get, never):Int;
+  public var removed:Float {
+    get {
+      flush();
+      var total = retiredRemoved;
+      for (stock in stocks) total += stock.removed;
+      return total;
+    }
+  }
+  public var rapidContacts:Int {
+    get {
+      flush();
+      var total = retiredRapidContacts;
+      for (stock in stocks) total += stock.rapidContacts;
+      return total;
+    }
+  }
+  public var slabCount:Int {
+    get {
+      var total = retiredSlabs;
+      for (stock in stocks) total += stock.slabCount;
+      return total;
+    }
+  }
+  public var pendingSlabs:Int {
+    get {
+      var total = 0;
+      for (stock in stocks) total += stock.pendingSlabs;
+      return total;
+    }
+  }
+  public var nativeCutBatches:Int {
+    get {
+      var total = retiredBatches;
+      for (stock in stocks) total += stock.nativeCutBatches;
+      return total;
+    }
+  }
+  public var exposureBudgetFlushes:Int {
+    get {
+      var total = retiredExposureBudgetFlushes;
+      for (stock in stocks) total += stock.exposureBudgetFlushes;
+      return total;
+    }
+  }
   /**
    * Axial coverage of remaining columns within the wire/kerf influence radius,
    * including Euclidean end contact; uncertainty also includes exposureMargin.
    */
-  public var contactLengths(default, null):Array<Float> = [];
-  public var exposureMargin(default, null):Float = 0;
+  public private(set) var contactLengths:Array<Float> = [];
+  public private(set) var exposureMargin:Float = 0;
   final job:materia.project.SceneWireCutting;
   @:allow(app.WireOffcutPhysics) var lastMaterialBounds:Null<Array<Float>> = null;
   final configuration:WireCutConfiguration;
@@ -692,44 +730,6 @@ class WireCuttingStock implements std.Disposable {
 
   public function flush():Void {
     for (stock in stocks) stock.flush();
-  }
-
-  function get_removed():Float {
-    flush();
-    var total = retiredRemoved;
-    for (stock in stocks) total += stock.removed;
-    return total;
-  }
-
-  function get_rapidContacts():Int {
-    flush();
-    var total = retiredRapidContacts;
-    for (stock in stocks) total += stock.rapidContacts;
-    return total;
-  }
-
-  function get_slabCount():Int {
-    var total = retiredSlabs;
-    for (stock in stocks) total += stock.slabCount;
-    return total;
-  }
-
-  function get_pendingSlabs():Int {
-    var total = 0;
-    for (stock in stocks) total += stock.pendingSlabs;
-    return total;
-  }
-
-  function get_nativeCutBatches():Int {
-    var total = retiredBatches;
-    for (stock in stocks) total += stock.nativeCutBatches;
-    return total;
-  }
-
-  function get_exposureBudgetFlushes():Int {
-    var total = retiredExposureBudgetFlushes;
-    for (stock in stocks) total += stock.exposureBudgetFlushes;
-    return total;
   }
 
   public function reset():Void {

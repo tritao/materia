@@ -17,30 +17,30 @@ import std.document.Block;
   public final live:LiveModel;
   public var frameSelection:Null<Void->Void>;
   public var frameRegion:Null<(Float, Float, Float, Float) -> Void>;
-  public var plan(default, null):Plan;
+  public private(set) var plan:Plan;
   final session:ProjectDocumentSession;
 
   public function revision():Int return session.document.revision;
 
-  public var draft(default, null):String;
-  public var accepted(default, null):String;
+  public private(set) var draft:String;
+  public private(set) var accepted:String;
 
   /** Why the unapplied Code text cannot be used. Only a change of that text clears it. */
-  public var draftError(default, null):String = "";
+  public private(set) var draftError:String = "";
 
   /** Whether Undo or Redo brought back Code text that is valid and only waits for Apply. */
-  public var restoredDraft(get, never):Bool;
-
-  function get_restoredDraft():Bool return restored && !pending && draftError == "" && draft != accepted;
+  public var restoredDraft:Bool {
+    get return restored && !pending && draftError == "" && draft != accepted;
+  }
 
   /** The last report of a tool, a panel or a refused edit. */
-  public var status(default, null):String = "";
+  public private(set) var status:String = "";
 
   /** What Code shows and a refused save reports: the draft's own problem before any tool status. */
-  public var message(get, never):String;
-
-  function get_message():String return draftError == "" ? status
-    : 'Not applied: $draftError  ·  Fix it in Code, or choose Revert there (Redo brings the text back)';
+  public var message:String {
+    get return draftError == "" ? status
+      : 'Not applied: $draftError  ·  Fix it in Code, or choose Revert there (Redo brings the text back)';
+  }
 
   public final code = new HxdCodePanel.HxdCodeState();
   public final section = new SectionSettings();
@@ -49,9 +49,9 @@ import std.document.Block;
   public final sheets = new SheetSettings();
   public final sheetCamera = new app.drawing.DrawingCamera();
   public final camera = new app.drawing.DrawingCamera();
-  public var floorIndex(default, null):Int = 0;
+  public private(set) var floorIndex:Int = 0;
   public var bearingMode:String = "no";
-  public var tool(default, null):String = "Select";
+  public private(set) var tool:String = "Select";
   public var controlData:Null<archkit.SurveyImport>;
   public var controlIndex = -1;
 
@@ -76,7 +76,7 @@ import std.document.Block;
   public var surveyReview:Null<archkit.SurveyImport>;
   public var surveyPoint = "";
   public var compareTerrain = false;
-  public var drainageIssue(default, null) = -1;
+  public private(set) var drainageIssue = -1;
 
   public function showChannelSection():Void {
     if (drainageIssue < 0 || drainageIssue >= plan.building.drainageIssues.length) return;
@@ -167,7 +167,7 @@ import std.document.Block;
     if (shape != null && index < shape.rings.length) ringDraft = shape.rings[index].copy();
   }
 
-  public var drainEdit(default, null):Null<archkit.DrainageEdit>;
+  public private(set) var drainEdit:Null<archkit.DrainageEdit>;
 
   public function beginDrainage(index:Int):Void {
     if (draft != accepted) {
@@ -261,8 +261,9 @@ import std.document.Block;
   public final guides = new ConstructionGuides();
   public final wallTools = new WallTools();
   public final wallLengthInput = new SizeInput("");
-  public var wallLength(get, never):String;
-  function get_wallLength():String return wallLengthInput.digits();
+  public var wallLength:String {
+    get return wallLengthInput.digits();
+  }
   public var wallAssembly:String = "";
   public var groupEdit = new TransformSelection();
   public var planClipboard:Null<{level:String, ids:Array<String>}>;
@@ -275,7 +276,7 @@ import std.document.Block;
     }
   }
 
-  public var wallStart(default, null):Null<{x:Int, y:Int}>;
+  public private(set) var wallStart:Null<{x:Int, y:Int}>;
   public var roomName:String = "";
   public var stairInset:Bool = true;
   public var stairSides:String = "both";
@@ -285,31 +286,39 @@ import std.document.Block;
   public var stairStyle:String = "solid";
   public var stairLayout:String = "straight";
   public final stairWidthInput = new SizeInput("1000");
-  public var stairWidth(get, never):String;
-  function get_stairWidth():String return stairWidthInput.digits();
+  public var stairWidth:String {
+    get return stairWidthInput.digits();
+  }
   public var stairRisers:String = "";
   public final stairHeadroomInput = new SizeInput("2000");
-  public var stairHeadroom(get, never):String;
-  function get_stairHeadroom():String return stairHeadroomInput.digits();
+  public var stairHeadroom:String {
+    get return stairHeadroomInput.digits();
+  }
   public final roomWidthInput = new SizeInput("");
-  public var roomWidth(get, never):String;
-  function get_roomWidth():String return roomWidthInput.digits();
+  public var roomWidth:String {
+    get return roomWidthInput.digits();
+  }
   public final roomDepthInput = new SizeInput("");
-  public var roomDepth(get, never):String;
-  function get_roomDepth():String return roomDepthInput.digits();
+  public var roomDepth:String {
+    get return roomDepthInput.digits();
+  }
   public final beamWidthInput = new SizeInput("250");
-  public var beamWidth(get, never):String;
-  function get_beamWidth():String return beamWidthInput.digits();
+  public var beamWidth:String {
+    get return beamWidthInput.digits();
+  }
   public final beamDepthInput = new SizeInput("450");
-  public var beamDepth(get, never):String;
-  function get_beamDepth():String return beamDepthInput.digits();
-  public var beamStart(default, null):Null<String>;
+  public var beamDepth:String {
+    get return beamDepthInput.digits();
+  }
+  public private(set) var beamStart:Null<String>;
   public final columnWidthInput = new SizeInput("300");
-  public var columnWidth(get, never):String;
-  function get_columnWidth():String return columnWidthInput.digits();
+  public var columnWidth:String {
+    get return columnWidthInput.digits();
+  }
   public final columnDepthInput = new SizeInput("300");
-  public var columnDepth(get, never):String;
-  function get_columnDepth():String return columnDepthInput.digits();
+  public var columnDepth:String {
+    get return columnDepthInput.digits();
+  }
   public var columnTop:String = "";
 
   public function reportSheetStatus(text:String):Void {
@@ -341,7 +350,7 @@ import std.document.Block;
     final active = plan.levels[floorIndex];
     return plan.levels.exists(l -> l.id == columnTop && l.elevation >= active.elevation) ? columnTop : active.id;
   }
-  public var basis(default, null):Null<bimkit.core.Storey>;
+  public private(set) var basis:Null<bimkit.core.Storey>;
 
   public function setTool(name:String):Void {
     drainEdit = null;
@@ -484,7 +493,7 @@ import std.document.Block;
   var lastSelection:String = "";
 
   // Session-only. Resolve the ID against each accepted plan, including undo/redo.
-  public var referenceId(default, null):String = "";
+  public private(set) var referenceId:String = "";
 
   public function referenceFloor():Null<bimkit.core.Storey>
     return referenceId == "" ? null : plan.levels.find(l -> l.id == referenceId && l.id != plan.levels[floorIndex].id);
@@ -567,8 +576,8 @@ import std.document.Block;
   }
 
   public final openingLibrary = new OpeningLibrary();
-  public var doorType(default, null) = "";
-  public var windowType(default, null) = "";
+  public private(set) var doorType = "";
+  public private(set) var windowType = "";
 
   public var openingQuantity = "1";
 
@@ -592,7 +601,7 @@ import std.document.Block;
     return archkit.OpeningSpec.resolve(plan, door, door ? doorType : windowType);
   }
   public final assemblies = new AssemblyPanel();
-  public var pending(default, null):Bool = false;
+  public private(set) var pending:Bool = false;
   var deadline:Float = 0;
   static inline final CODE_EDIT = "architecture-code";
   /** The history state in which the current draft was typed. */
@@ -621,7 +630,7 @@ import std.document.Block;
     return true;
   }
 
-  public var detailedFramingWall(default, null):Null<String>;
+  public private(set) var detailedFramingWall:Null<String>;
 
   public function showFramingDetail(wallId:Null<String>):Void {
     final previous = geometry.detailedWall;
@@ -882,11 +891,9 @@ import std.document.Block;
 
   public function write(id:String, name:String, scalar:std.expression.Value):Void {
     final kind = plan.binding.document.byId(id)?.kind;
-    if (kind == "corner" || kind == "polygonRoom") switch scalar {
-      case Number(mm, "length"):
-        create(plan.setLength(id, name, mm));
-        return;
-      default:
+    if (kind == "corner" || kind == "polygonRoom") if (scalar is Number(mm, "length")) {
+      create(plan.setLength(id, name, mm));
+      return;
     }
     applyFields(plan, [{id: id, name: name, scalar: scalar}]);
   }

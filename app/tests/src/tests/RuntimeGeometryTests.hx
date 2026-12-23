@@ -76,44 +76,39 @@ class RuntimeGeometryTests {
       blue: 0.5,
       visible: true
     }]);
-    try {
-      var changed:Map<Int, GeometryData> = [0 => poseTriangle(0.3)];
-      scene.setRuntimeGeometryParts("stock", 2, changed);
-      var half = Math.PI / 4;
-      var pose:app.ApplicationSimulation.SimulationPoseVisual = {
-        id: "stock",
-        position: [1, 2, 0],
-        rotation: [0, 0, Math.sin(half), Math.cos(half)]
-      };
-      var projection = Transform.identity().set(0, 0.1).set(5, 0.1).set(10, 0.1);
-      var rest = scene.configureRenderView(new SceneView(), projection, null, null, -1, null, false);
-      check(hit(scene, rest, 0.3, 0) == "stock", "chunk geometry is pickable at its authored position");
-      var view = scene.configureRenderView(new SceneView(), projection, [pose], null, -1, null, false);
-      check(hit(scene, view, 1, 2.3) == "stock",
-        "stock chunks follow owner translation and rotation: hit=" + hit(scene,
-        view, 1, 2.3) + ", overrides=" + view.poseOverrideCount());
-      check(hit(scene, view, 0.3, 0) == "scene", "stock chunks leave the saved position");
-      scene.setRuntimeGeometryParts("stock", 2, [0 => poseTriangle(0.5), 1 => poseTriangle(-0.3)]);
-      view = scene.configureRenderView(new SceneView(), projection, [pose], null, -1, null, false);
-      check(hit(scene, view, 1, 2.5) == "stock" && hit(scene, view, 1, 1.7) == "stock",
-        "replaced and newly created chunks share the live stock frame");
-      check(hit(scene, view, 1, 2.3) == "scene", "replaced chunks remove their prior surface");
-      pose.position = [-2, 1, 0];
-      pose.rotation = [0, 0, 0, 1];
-      view = scene.configureRenderView(new SceneView(), projection, [pose], null, -1, null, false);
-      check(hit(scene, view, -1.5, 1) == "stock" && hit(scene, view, -2.3, 1) == "stock",
-        "all chunks follow subsequent live poses");
-      var authored = scene.configureRenderView(new SceneView(), projection, null, null, -1, null, false);
-      check(hit(scene, authored, 0.5, 0) == "stock", "unposed view retains authored coordinates");
-      scene.clearRuntimeGeometry("stock");
-      view = scene.configureRenderView(new SceneView(), projection, [pose], null, -1, null, false);
-      check(view.poseOverrideCount() == 1 && hit(scene, view, -2, 1) == "stock",
-        "clearing chunks restores the posed original solid");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    defer scene.dispose();
+    var changed:Map<Int, GeometryData> = [0 => poseTriangle(0.3)];
+    scene.setRuntimeGeometryParts("stock", 2, changed);
+    var half = Math.PI / 4;
+    var pose:app.ApplicationSimulation.SimulationPoseVisual = {
+      id: "stock",
+      position: [1, 2, 0],
+      rotation: [0, 0, Math.sin(half), Math.cos(half)]
+    };
+    var projection = Transform.identity().set(0, 0.1).set(5, 0.1).set(10, 0.1);
+    var rest = scene.configureRenderView(new SceneView(), projection, null, null, -1, null, false);
+    check(hit(scene, rest, 0.3, 0) == "stock", "chunk geometry is pickable at its authored position");
+    var view = scene.configureRenderView(new SceneView(), projection, [pose], null, -1, null, false);
+    check(hit(scene, view, 1, 2.3) == "stock",
+      "stock chunks follow owner translation and rotation: hit=" + hit(scene,
+      view, 1, 2.3) + ", overrides=" + view.poseOverrideCount());
+    check(hit(scene, view, 0.3, 0) == "scene", "stock chunks leave the saved position");
+    scene.setRuntimeGeometryParts("stock", 2, [0 => poseTriangle(0.5), 1 => poseTriangle(-0.3)]);
+    view = scene.configureRenderView(new SceneView(), projection, [pose], null, -1, null, false);
+    check(hit(scene, view, 1, 2.5) == "stock" && hit(scene, view, 1, 1.7) == "stock",
+      "replaced and newly created chunks share the live stock frame");
+    check(hit(scene, view, 1, 2.3) == "scene", "replaced chunks remove their prior surface");
+    pose.position = [-2, 1, 0];
+    pose.rotation = [0, 0, 0, 1];
+    view = scene.configureRenderView(new SceneView(), projection, [pose], null, -1, null, false);
+    check(hit(scene, view, -1.5, 1) == "stock" && hit(scene, view, -2.3, 1) == "stock",
+      "all chunks follow subsequent live poses");
+    var authored = scene.configureRenderView(new SceneView(), projection, null, null, -1, null, false);
+    check(hit(scene, authored, 0.5, 0) == "stock", "unposed view retains authored coordinates");
+    scene.clearRuntimeGeometry("stock");
+    view = scene.configureRenderView(new SceneView(), projection, [pose], null, -1, null, false);
+    check(view.poseOverrideCount() == 1 && hit(scene, view, -2, 1) == "stock",
+      "clearing chunks restores the posed original solid");
   }
 
   public static function main():Int {

@@ -17,7 +17,7 @@ class ExtrusionBrowser implements Observable {
   public var selectedId:String = "profile:I5-1x1";
   public var lengthText:String = "100";
   public var error:Null<String>;
-  public var last(default, null):Null<{id:String, length:Float, mate:Null<ExtrusionSlotMate>}>;
+  public private(set) var last:Null<{id:String, length:Float, mate:Null<ExtrusionSlotMate>}>;
   public var motedisEnabled:Bool = false;
   public var motedisQuery:String = "";
   public var motedisCategory:String = "";
@@ -415,14 +415,8 @@ class ExtrusionBrowser implements Observable {
         + parent.member.section.spec.designation + ":" + parent.member.length;
       return built(key, () -> {
         var shape = ExtrusionMount.preview(parent.member, part, spec);
-        try {
-          var mesh = shape.shape.tessellate(0.3, 0.5);
-          shape.close();
-          return mesh;
-        } catch (failure:Exception) {
-          shape.close();
-          throw failure;
-        }
+        defer shape.close();
+        return shape.shape.tessellate(0.3, 0.5);
       });
     }
     var selected = selection();
@@ -431,14 +425,8 @@ class ExtrusionBrowser implements Observable {
     try cutLength = selected.kind == "profile" ? length() : 100 catch (_:Exception) return null;
     return built(id + ":" + cutLength, () -> {
       var part = ExtrusionLibrary.component(id, cutLength).geometry();
-      try {
-        var mesh = part.shape.tessellate(0.5, 0.75);
-        part.close();
-        return mesh;
-      } catch (failure:Exception) {
-        part.close();
-        throw failure;
-      }
+      defer part.close();
+      return part.shape.tessellate(0.5, 0.75);
     });
   }
 }

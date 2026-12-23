@@ -70,8 +70,8 @@ class WireOffcutPhysics {
   final session:SimSession;
   final roots:Array<WireOriginalBody> = [];
   var entries:Array<WireMaterialBody> = [];
-  public var splitCount(default, null):Int = 0;
-  public var reconfigurationCount(default, null):Int = 0;
+  public private(set) var splitCount:Int = 0;
+  public private(set) var reconfigurationCount:Int = 0;
 
   public function new(cutting:WireCuttingStock, session:SimSession, objects:Array<GripObject>) {
     this.cutting = cutting;
@@ -1537,12 +1537,9 @@ class WireOffcutPhysics {
       }
       var frame = session.capture();
       var state:BodyState;
-      try {
+      {
+        defer frame.dispose();
         state = frame.bodyState(session.objectBody(entry.body));
-        frame.dispose();
-      } catch (error:Exception) {
-        frame.dispose();
-        throw error;
       }
       // Replace the root body with its narrower retained component BEFORE
       // creating sibling offcut bodies, so no sibling is momentarily submerged

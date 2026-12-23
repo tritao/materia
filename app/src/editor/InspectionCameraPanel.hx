@@ -33,7 +33,7 @@ import haxeon.ui.widgets.text.Text;
   static inline final ZOOM_STEP = 1.4;
   /** The docked picture is at least this high; a dock without the room scrolls. */
   static inline final PICTURE_MINIMUM = 160.0;
-  public var overlay(default, null) = false;
+  public private(set) var overlay = false;
   var viewport:Null<EditorPerspectiveViewport>;
   var generation = -1;
   var zoom = 1.0;

@@ -103,18 +103,17 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     = null;
   /** The host provides a live GPU renderer; each simulation epoch owns its scene executor. */
   public var laserRendererFactory:Null<Void->nativekit.scene.SceneRenderer> = null;
-  public var appliedRevision(default, null):Int = 0;
-  public var appliedDocumentRevision(default, null):Int = -1;
-  public var appliedEnvironmentRevision(default, null):Int = -1;
-  public var backend(default, null):Int;
-  public var appliedBackend(default, null):Int = -1;
-  public var fidelity(default, null):nativekit.sim.SimulationFidelity = nativekit.sim.SimulationFidelity.Physical;
-  public var appliedFidelity(default,
-    null):nativekit.sim.SimulationFidelity = nativekit.sim.SimulationFidelity.Physical;
-  public var timestep(default, null):Float = 0.01;
-  public var appliedTimestep(default, null):Float = -1.0;
-  public var error(default, null):Null<String> = null;
-  public var collisionWarnings(default, null):Array<String> = [];
+  public private(set) var appliedRevision:Int = 0;
+  public private(set) var appliedDocumentRevision:Int = -1;
+  public private(set) var appliedEnvironmentRevision:Int = -1;
+  public private(set) var backend:Int;
+  public private(set) var appliedBackend:Int = -1;
+  public private(set) var fidelity:nativekit.sim.SimulationFidelity = nativekit.sim.SimulationFidelity.Physical;
+  public private(set) var appliedFidelity:nativekit.sim.SimulationFidelity = nativekit.sim.SimulationFidelity.Physical;
+  public private(set) var timestep:Float = 0.01;
+  public private(set) var appliedTimestep:Float = -1.0;
+  public private(set) var error:Null<String> = null;
+  public private(set) var collisionWarnings:Array<String> = [];
   var space:Null<SimulationSpace> = null;
   var simulation:Null<Simulation> = null;
   var simulatedIds:Array<String> = [];
@@ -1482,7 +1481,8 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
     var result:Array<SimulationPoseVisual> = [];
     if (active == null || robotsInSession == null) return result;
     var frame = active.session.capture();
-    try {
+    {
+      defer frame.dispose();
       for (object in simulatedObjects) {
         var pose = frame.objectPose(object.object);
         result.push({
@@ -1491,11 +1491,7 @@ class ApplicationSimulation implements Observable implements SessionMembers impl
           rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
         });
       }
-    } catch (error:Exception) {
-      frame.dispose();
-      throw error;
     }
-    frame.dispose();
     // A sensor sees the physics whether or not a presentation is showing it.
     for (part in assemblyParts) {
       var link = robotsInSession.linkPose(part.robotIndex, part.linkIndex);

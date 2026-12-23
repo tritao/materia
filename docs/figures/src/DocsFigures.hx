@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonValue;
@@ -18,10 +19,10 @@ class DocsFigures {
       var path = '$DATA/${figure.name}.json';
       var text = Json.print(figure.data) + "\n";
       if (write) {
-        if (!std.fs.Files.metadata(DATA).isOk()) std.fs.Files.createDirectory(DATA).unwrap();
-        std.fs.Files.writeText(path, text).unwrap();
+        if (!std.fs.Files.metadata(DATA).isOk()) FileAccess.createDirectory(DATA);
+        FileAccess.writeText(path, text);
         println('wrote $path');
-      } else if (!std.fs.Files.metadata(path).isOk() || std.fs.Files.readText(path).unwrap() != text) {
+      } else if (!std.fs.Files.metadata(path).isOk() || FileAccess.readText(path) != text) {
         println('$path is stale: rerun with DOCS_FIGURES_WRITE=1 and review the change');
         stale++;
       }

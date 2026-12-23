@@ -41,13 +41,11 @@ class ServoGravityFeedforward implements SessionMember {
     if (identity == null || model.floatingBase) return null;
     var driven:Array<Int> = [];
     for (actuator in model.actuators) if (actuator.drive != null
-      && actuator.drive.servo() != null) switch actuator.transmission {
-      case SimpleTransmission(id, _, _):
-        var index = identity.jointIndex(id);
-        if (index >= 0 && blueprint.joints[index].servoStiffness > 0
-          && !(blueprint.joints[index].servoGravityCompensation > 0)
-          && driven.indexOf(index) < 0) driven.push(index);
-      case _:
+      && actuator.drive.servo() != null) if (actuator.transmission is SimpleTransmission(id, _, _)) {
+      var index = identity.jointIndex(id);
+      if (index >= 0 && blueprint.joints[index].servoStiffness > 0
+        && !(blueprint.joints[index].servoGravityCompensation > 0)
+        && driven.indexOf(index) < 0) driven.push(index);
     }
     return driven.length == 0 ? null : new ServoGravityFeedforward(simulation, robotIndex, runtime, model, blueprint,
       identity, driven);

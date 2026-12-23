@@ -19,32 +19,28 @@ class PinPlatePreview {
     var placed = tool.translate(Geometry.vec3(30, 20, -1));
     var plate = block.cut(placed), pin = Shape.cylinder(5, 30);
     for (shape in [block, tool, placed]) shape.close();
-    try {
-      var parts = [part("plate", "Plate", plate), part("pin", "Pin", pin)];
-      var result = SceneArtifact.encode({
-        lengthUnit: "mm",
-        metresPerUnit: LengthUnit.metresPerUnit("mm"),
-        parts: parts,
-        assemblyDefinition: {
-          schemaVersion: AssemblyDefinitionCodec.VERSION,
-          id: "pin-plate",
-          lengthUnit: "mm",
-          definitions: [{id: "plate", connectors: []}, {id: "pin", connectors: []}],
-          occurrences: [
-            {id: "plate", definition: "plate", initialPose: AssemblyFrames.identity(), grounded: true},
-            {id: "pin", definition: "pin", initialPose: AssemblyFrames.translation(120, -40, 75)}
-          ],
-          joints: []
-        }
-      });
+    defer {
       plate.close();
       pin.close();
-      return result;
-    } catch (error:Exception) {
-      plate.close();
-      pin.close();
-      throw error;
     }
+    var parts = [part("plate", "Plate", plate), part("pin", "Pin", pin)];
+    var result = SceneArtifact.encode({
+      lengthUnit: "mm",
+      metresPerUnit: LengthUnit.metresPerUnit("mm"),
+      parts: parts,
+      assemblyDefinition: {
+        schemaVersion: AssemblyDefinitionCodec.VERSION,
+        id: "pin-plate",
+        lengthUnit: "mm",
+        definitions: [{id: "plate", connectors: []}, {id: "pin", connectors: []}],
+        occurrences: [
+          {id: "plate", definition: "plate", initialPose: AssemblyFrames.identity(), grounded: true},
+          {id: "pin", definition: "pin", initialPose: AssemblyFrames.translation(120, -40, 75)}
+        ],
+        joints: []
+      }
+    });
+    return result;
   }
 
   static function part(id:String, name:String, shape:Shape):SceneArtifactPart {

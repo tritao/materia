@@ -51,21 +51,21 @@ class SceneCardModel {
   public static inline var MARGIN:Float = 10.0;
   public static inline var STATE_KEY:String = "sceneCard";
 
-  public var corner(default, null):String = BOTTOM_LEFT;
+  public private(set) var corner:String = BOTTOM_LEFT;
   /** What the user chose; Play overrides it temporarily without changing it. */
-  public var userCollapsed(default, null):Bool = false;
+  public private(set) var userCollapsed:Bool = false;
   /** Corners that hold other controls; the view-angle button sits in the top-left. */
   public var blocked:Array<String> = [TOP_LEFT];
-  public var playing(default, null):Bool = false;
+  public private(set) var playing:Bool = false;
   // While Play is on, null follows the user's choice; otherwise the card's state during Play.
   var playCollapsed:Null<Bool> = null;
   public var onPersist:Null<Void->Void> = null;
   // Drag state, in viewport coordinates of the card's top-left corner.
-  public var dragging(default, null):Bool = false;
-  public var dragX(default, null):Float = 0.0;
-  public var dragY(default, null):Float = 0.0;
+  public private(set) var dragging:Bool = false;
+  public private(set) var dragX:Float = 0.0;
+  public private(set) var dragY:Float = 0.0;
   /** Corner the card will snap to if released now. */
-  public var snapCorner(default, null):String = BOTTOM_LEFT;
+  public private(set) var snapCorner:String = BOTTOM_LEFT;
 
   public function new() {}
 

@@ -25,8 +25,8 @@ class PresentationController implements Observable {
   final sourceRecord:AssemblyPresentation;
   public final definition:AssemblyDefinition;
   public final record:AssemblyPresentation;
-  public var cursor(default, null):PresentationCursor;
-  public var animating(default, null):Bool = false;
+  public private(set) var cursor:PresentationCursor;
+  public private(set) var animating:Bool = false;
   /** The cut in place of the view's own sections, or null to show the view as authored. */
   var inspection:Null<InspectionSection> = null;
   static inline var MOTION_SECONDS:Float = 0.6;

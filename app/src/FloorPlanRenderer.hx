@@ -1192,16 +1192,14 @@ class FloorPlanRenderer {
         case Aperture(_, _, finish): finish == null ? "Move opening" : "Resize opening";
       }
       caption = action + "  ·  " + distance + " mm  ·  Enter to apply";
-      switch drag.feature {
-        case PolygonCorner(point):
-          polygonPick = drag.polygonTarget;
-          for (p in corners) if (p.id == point.id) {
-            // A junction or dimension lock may project the requested target elsewhere.
-            if (drag.problem == "" && (p.x != drag.target || p.y != drag.targetY))
-              polygonPick = new archkit.PolygonSnap(Math.round(p.x), Math.round(p.y), "Constrained");
-            caption = point.label + "  ·  X " + p.x + " mm  ·  Y " + p.y + " mm  ·  Esc cancels";
-          }
-        default:
+      if (drag.feature is PolygonCorner(point)) {
+        polygonPick = drag.polygonTarget;
+        for (p in corners) if (p.id == point.id) {
+          // A junction or dimension lock may project the requested target elsewhere.
+          if (drag.problem == "" && (p.x != drag.target || p.y != drag.targetY))
+            polygonPick = new archkit.PolygonSnap(Math.round(p.x), Math.round(p.y), "Constrained");
+          caption = point.label + "  ·  X " + p.x + " mm  ·  Y " + p.y + " mm  ·  Esc cancels";
+        }
       }
       if (mark != null) {
         ink = drag.problem == "" ? t.success : t.danger;
@@ -1456,27 +1454,25 @@ class FloorPlanRenderer {
         horizontal ? stroke.x : stroke.y, horizontal ? stroke.startY : stroke.startX, true, true,
         stroke.input, stroke.wallDistance() < 0);
     }
-    if (drag != null) switch drag.feature {
-      case WallBaseline(wall, finish):
-        final editing = drag.measureIndex;
-        for (i in 0...drag.measures.length) {
-          if (editing >= 0 && editing != i) continue;
-          final measure = drag.measures[i];
-          temporaryDimension(drag.horizontal, measure.reference, drag.target, measure.across, finish != null,
-            editing == i, editing == i ? drag.input : "", drag.problem != "");
-        }
-        if (finish == null && drag.measures.length == 0 && drag.target != drag.origin) {
-          final middle = (wall.vertical ? wall.y : wall.x) + wall.length / 2;
-          temporaryDimension(drag.horizontal, drag.origin, drag.target, middle, false, true,
-            (drag.target - drag.origin) + " mm", drag.problem != "");
-        }
-        if (drag.problem == "" && drag.measures.length > 0) {
-          final kind = finish == null ? "Centre spacing" : "Total length";
-          final prefix = drag.snap == null ? "" : drag.snap.label() + "  ·  ";
-          caption = editing >= 0 ? kind + "  ·  Type mm or m  ·  Tab cycles  ·  Enter applies"
-            : prefix + "Move " + (drag.target - drag.origin) + " mm  ·  Tab edits " + kind.toLowerCase();
-        }
-      default:
+    if (drag != null) if (drag.feature is WallBaseline(wall, finish)) {
+      final editing = drag.measureIndex;
+      for (i in 0...drag.measures.length) {
+        if (editing >= 0 && editing != i) continue;
+        final measure = drag.measures[i];
+        temporaryDimension(drag.horizontal, measure.reference, drag.target, measure.across, finish != null,
+          editing == i, editing == i ? drag.input : "", drag.problem != "");
+      }
+      if (finish == null && drag.measures.length == 0 && drag.target != drag.origin) {
+        final middle = (wall.vertical ? wall.y : wall.x) + wall.length / 2;
+        temporaryDimension(drag.horizontal, drag.origin, drag.target, middle, false, true,
+          (drag.target - drag.origin) + " mm", drag.problem != "");
+      }
+      if (drag.problem == "" && drag.measures.length > 0) {
+        final kind = finish == null ? "Centre spacing" : "Total length";
+        final prefix = drag.snap == null ? "" : drag.snap.label() + "  ·  ";
+        caption = editing >= 0 ? kind + "  ·  Type mm or m  ·  Tab cycles  ·  Enter applies"
+          : prefix + "Move " + (drag.target - drag.origin) + " mm  ·  Tab edits " + kind.toLowerCase();
+      }
     }
     final target = view.creation?.objectTarget ?? view.objectTarget;
     if (target != null) {

@@ -16,18 +16,18 @@ import std.bytes.Bytes;
 @:access(processkit.session.MissionPlayer)
 @:access(processkit.session.MissionPerception)
 class CameraEvidence implements SimulationStepObserver {
-  public var calibrations(default, null) = 0;
+  public private(set) var calibrations = 0;
   /** The solved mount's distance and turn from the CAD mount, metres and radians. */
-  public var extrinsicOffset(default, null) = Math.NaN;
-  public var extrinsicTurn(default, null) = Math.NaN;
-  public var registrations(default, null) = 0;
+  public private(set) var extrinsicOffset = Math.NaN;
+  public private(set) var extrinsicTurn = Math.NaN;
+  public private(set) var registrations = 0;
   /** The largest error of a registered target's position and of its turn, metres and radians. */
-  public var worstTargetPosition(default, null) = 0.0;
-  public var worstTargetTurn(default, null) = 0.0;
-  public var measurements(default, null) = 0;
+  public private(set) var worstTargetPosition = 0.0;
+  public private(set) var worstTargetTurn = 0.0;
+  public private(set) var measurements = 0;
   /** The largest error of a measured part's position and of its turn, metres and radians. */
-  public var worstPosition(default, null) = 0.0;
-  public var worstTurn(default, null) = 0.0;
+  public private(set) var worstPosition = 0.0;
+  public private(set) var worstTurn = 0.0;
   public final log:Array<String> = [];
 
   final mission:MissionPlayer;

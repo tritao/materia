@@ -32,11 +32,11 @@ class ArchitectureGeometry {
   var cache = new Map<String, CachedMesh>();
   public var detailedWall:Null<String>;
   final workbenches:WorkbenchRegistry;
-  public var framing(default, null):Null<framingkit.ResolvedFraming>;
+  public private(set) var framing:Null<framingkit.ResolvedFraming>;
   var sectionCache = new Map<String, GeometryData>();
   var previous:Null<GeometryIndex>;
   var revision = 0;
-  public var tessellations(default, null):Int = 0;
+  public private(set) var tessellations:Int = 0;
 
   public function new(workbenches:WorkbenchRegistry) this.workbenches = workbenches;
 

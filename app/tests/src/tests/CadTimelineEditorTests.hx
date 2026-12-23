@@ -43,7 +43,8 @@ class CadTimelineEditorTests {
       visible: true,
       cadGraph: graph
     }]);
-    try {
+    {
+      defer scene.dispose();
       var session = scene.cadSession("plate"), document = session.document, count = document.featureCount();
       check(scene.cadFeatureCount("plate") == count && count > 100, "The plate's recorded history is its feature rows");
       var base = -1, bosses = -1;
@@ -73,25 +74,17 @@ class CadTimelineEditorTests {
       check(scene.document.history.undoCount == undoCount, "Rolling back adds no undo step");
 
       var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      try {
+      {
+        defer reopened.dispose();
         check(reopened.cadSession("plate").document.rollbackIndex == -1
           && reopened.cadFeatureCount("plate") == count,
           "The marker is view state: a saved scene keeps the whole history");
-      } catch (error:Exception) {
-        reopened.dispose();
-        throw error;
       }
-      reopened.dispose();
-
       check(scene.rollForward(), "Rolling forward succeeds");
       check(document.rollbackIndex == -1 && !scene.canRollForward(), "The marker is cleared");
       check(depth(scene) > 0.005, "The full plate with bosses and tongue is shown again: " + depth(scene));
       check(scene.cadFeatureNameAt("plate", bosses).indexOf("Rolled back") < 0, "No row is marked rolled back");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
     }
-    scene.dispose();
     println("CAD timeline editor: " + checks + " checks passed");
   }
 }

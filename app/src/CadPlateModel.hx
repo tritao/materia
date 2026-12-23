@@ -288,13 +288,8 @@ class CadPlateModel implements CadSessionModel {
       -values.width * 500.0,
       -values.height * 500.0,
       -values.thickness * 500.0));
-    try {
-      centred.exportStep(path);
-      centred.close();
-    } catch (error:Exception) {
-      centred.close();
-      throw error;
-    }
+    defer centred.close();
+    centred.exportStep(path);
   }
 
   public function close():Void document.close();

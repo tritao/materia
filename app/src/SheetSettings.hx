@@ -19,7 +19,7 @@ class SheetSettings implements Observable {
   public var exported = "";
 
   /** Counts refused sheet changes, so a list of sheets can go back to the active one. */
-  public var refusals(default, null) = 0;
+  public private(set) var refusals = 0;
 
   public function new() {}
 

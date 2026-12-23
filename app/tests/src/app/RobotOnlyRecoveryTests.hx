@@ -20,38 +20,34 @@ class RobotOnlyRecoveryTests {
       }];
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
-      try {
-        session.openGeneratedProject(generated, manifest);
-        if (!simulation.rebuild(session.sensors,
-          session.scene, session)) throw 'Robot recovery rebuild: ${simulation.error}';
-        var mission = processkit.session.MissionSessionProvider.player(simulation);
-        if (mission == null) throw "Robot recovery needs its controller program";
-        simulation.step();
-        if (!simulation.emergencyStopRobot(mission.robotId())) throw "Robot-only controller rejected targeted stop";
-        for (_ in 0...10) {
-          simulation.step();
-          if (mission.failure != null) break;
-        }
-        if (mission.failure == null || mission.alarmCode != RobotCellAlarm.EmergencyStop)
-          throw 'Robot-only stop must fail with the emergency alarm: ${mission.failure}, alarm ${mission.alarmCode}';
-        var completed = mission.completed, step = mission.stepIndex;
-        if (!simulation.retryFailedStep()) throw "Robot-only mission must accept local retry";
-        for (_ in 0...20) {
-          simulation.step();
-          if (mission.failure == null) break;
-        }
-        if (mission.failure != null || mission.completed != completed || mission.stepIndex
-          != step) throw 'Robot-only retry must preserve progress without a machine reset: ${mission.failure}';
-        for (_ in 0...10) simulation.step();
-        if (mission.failure != null) throw 'Robot-only retry must remain ready: ${mission.failure}';
-        println('Robot-only local recovery passed backend $backend');
+      defer {
         simulation.dispose();
         session.dispose();
-      } catch (error:Exception) {
-        simulation.dispose();
-        session.dispose();
-        throw error;
       }
+      session.openGeneratedProject(generated, manifest);
+      if (!simulation.rebuild(session.sensors,
+        session.scene, session)) throw 'Robot recovery rebuild: ${simulation.error}';
+      var mission = processkit.session.MissionSessionProvider.player(simulation);
+      if (mission == null) throw "Robot recovery needs its controller program";
+      simulation.step();
+      if (!simulation.emergencyStopRobot(mission.robotId())) throw "Robot-only controller rejected targeted stop";
+      for (_ in 0...10) {
+        simulation.step();
+        if (mission.failure != null) break;
+      }
+      if (mission.failure == null || mission.alarmCode != RobotCellAlarm.EmergencyStop)
+        throw 'Robot-only stop must fail with the emergency alarm: ${mission.failure}, alarm ${mission.alarmCode}';
+      var completed = mission.completed, step = mission.stepIndex;
+      if (!simulation.retryFailedStep()) throw "Robot-only mission must accept local retry";
+      for (_ in 0...20) {
+        simulation.step();
+        if (mission.failure == null) break;
+      }
+      if (mission.failure != null || mission.completed != completed || mission.stepIndex
+        != step) throw 'Robot-only retry must preserve progress without a machine reset: ${mission.failure}';
+      for (_ in 0...10) simulation.step();
+      if (mission.failure != null) throw 'Robot-only retry must remain ready: ${mission.failure}';
+      println('Robot-only local recovery passed backend $backend');
     }
   }
 }

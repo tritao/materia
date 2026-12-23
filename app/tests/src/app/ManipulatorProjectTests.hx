@@ -1010,7 +1010,11 @@ class ManipulatorProjectTests {
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    try {
+    {
+      defer {
+        simulation.clear();
+        session.dispose();
+      }
       check(simulation.rebuild(session.sensors, session.scene, session), "track arm builds: " + simulation.error);
       var mission = processkit.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Track arm has no mission";
@@ -1040,13 +1044,7 @@ class ManipulatorProjectTests {
       var runner = make();
       check(Math.abs(runner.home[0] - 3.0) < 0.001, "handling retains its current external station");
       checkTrackArmPath(simulation, mission, runner.motion);
-    } catch (error:Exception) {
-      simulation.clear();
-      session.dispose();
-      throw error;
     }
-    simulation.clear();
-    session.dispose();
     checkWholeWeldment(root, ApplicationSimulation.MUJOCO, "track MuJoCo", "track-arm");
   }
 

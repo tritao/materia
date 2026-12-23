@@ -307,28 +307,23 @@ class WireVisualsTests {
       }
       return counts;
     }
-    try {
-      var before = colours(piece.geometry());
-      check(before[0] > 0 && before[1] > 0 && before[2] == 0,
-        "target stock starts with on-target and excess-material surfaces");
-      var sweep = new WireSweep(new Vec3(-0.08, -0.004, 0), new Vec3(-0.08, 0.004, 0),
-        new Vec3(0.02, -0.004, 0), new Vec3(0.02, 0.004, 0), 0.0006, 0.000001);
-      piece.enqueue([new CutMove(new Tool(0, 0, 0.0001), Wire(sweep), Cut, 0, new Provenance(0, 0, 0))], 1);
-      var after = colours(piece.geometry()), reference = piece.target;
-      check(after[0] > 0 && after[1] > 0 && after[2] > 0,
-        'cut stock delivers native on-target, leftover and gouge colours after worker refresh (counts=$after)');
-      if (reference == null) throw "Deviation view lost its CAD reference";
-      var comparison = piece.stock.compare(reference, StockAxis.Z);
-      check(comparison.leftoverVolume() > 0 && comparison.gougeVolume() > 0,
-        "display colours accompany independent native target comparison");
-      var map = @:privateAccess WireCamPlayerTests.deviationMap(comparison);
-      check(map.strideU > 1 && map.countU <= 128 && map.countV <= 128,
-        "acceptance map exercises spatial pooling on native error samples without losing worst errors");
-      piece.dispose();
-    } catch (error:Exception) {
-      piece.dispose();
-      throw error;
-    }
+    defer piece.dispose();
+    var before = colours(piece.geometry());
+    check(before[0] > 0 && before[1] > 0 && before[2] == 0,
+      "target stock starts with on-target and excess-material surfaces");
+    var sweep = new WireSweep(new Vec3(-0.08, -0.004, 0), new Vec3(-0.08, 0.004, 0),
+      new Vec3(0.02, -0.004, 0), new Vec3(0.02, 0.004, 0), 0.0006, 0.000001);
+    piece.enqueue([new CutMove(new Tool(0, 0, 0.0001), Wire(sweep), Cut, 0, new Provenance(0, 0, 0))], 1);
+    var after = colours(piece.geometry()), reference = piece.target;
+    check(after[0] > 0 && after[1] > 0 && after[2] > 0,
+      'cut stock delivers native on-target, leftover and gouge colours after worker refresh (counts=$after)');
+    if (reference == null) throw "Deviation view lost its CAD reference";
+    var comparison = piece.stock.compare(reference, StockAxis.Z);
+    check(comparison.leftoverVolume() > 0 && comparison.gougeVolume() > 0,
+      "display colours accompany independent native target comparison");
+    var map = @:privateAccess WireCamPlayerTests.deviationMap(comparison);
+    check(map.strideU > 1 && map.countU <= 128 && map.countV <= 128,
+      "acceptance map exercises spatial pooling on native error samples without losing worst errors");
   }
 
   static function tube():Void {

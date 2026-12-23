@@ -105,15 +105,9 @@ class AssemblyRobotBuilder {
     }
     for (i in 0...model.links.length) model.links[i].collisionShapes = saved[i];
     var world = new collisionkit.native.NativeCollisionWorld();
-    try {
-      var build = description.build(world);
-      var excludes = robotkit.collision.RobotCollision.simulationExcludes(description, build, robot);
-      world.dispose();
-      return excludes;
-    } catch (error:Exception) {
-      world.dispose();
-      throw error;
-    }
+    defer world.dispose();
+    var build = description.build(world);
+    return robotkit.collision.RobotCollision.simulationExcludes(description, build, robot);
   }
 
   /** Canonical connector-to-link frame construction, shared by simulation and
@@ -243,12 +237,11 @@ class AssemblyRobotBuilder {
     // A wheeled base rolls by its drive plant, which stands for its wheels' contact with the floor: their
     // hulls would only chatter against the floor and kick the wheel joints the odometry reads.
     var rolling = new Map<Int, Bool>();
-    if (converted.profile.mobileBase != null) switch (converted.profile.mobileBase.drive) {
-      case Differential(left, right, _, _):
-        for (joint in converted.model.joints) if (joint.id == left
-          || joint.id == right) rolling.set(converted.model.links.indexOf(joint.child),
-          true);
-      case _:
+    if (converted.profile.mobileBase != null) if (converted.profile.mobileBase.drive is Differential(left, right, _, _))
+      {
+      for (joint in converted.model.joints) if (joint.id == left
+        || joint.id == right) rolling.set(converted.model.links.indexOf(joint.child),
+        true);
     }
     var contacts = new Map<String, materia.project.SceneContactSurface>();
     var motion = session.machineMotion;

@@ -13,7 +13,7 @@ import machinekit.document.MachineKitDocuments;
 /** Opt-in host for one HXD recipe project. History retains only authoring snapshots. */
 class RecipeProject {
   public final document:EditorDocument;
-  public var current(default, null):RecipeProjection;
+  public private(set) var current:RecipeProjection;
   final edits:ProjectEditCoordinator;
   final validate:Null<RecipeProjection->Result<Void, String>>;
   var installing = false;
@@ -92,9 +92,8 @@ class RecipeProjection {
     };
     try {
       final view = new RecipeProjection(source, cad);
-      if (validate != null) switch validate(view) {
-        case Err(reason): throw new Exception(reason);
-        case Ok():
+      if (validate != null) if (validate(view) is Err(reason)) {
+        throw new Exception(reason);
       }
       return view;
     } catch (error:Exception) {

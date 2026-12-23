@@ -16,14 +16,14 @@ import std.Observable;
   /** The save that prompted, when the prompt is about an unfinished part edit rather than leaving the document. */
   var pendingSaveAs:Null<Bool> = null;
   /** While prompting: why the building's Code text cannot be saved, so that only its last valid version can. */
-  public var codeProblem(default, null):Null<String> = null;
+  public private(set) var codeProblem:Null<String> = null;
   /** A null result falls back to the in-app prompt when native dialogs are unavailable. */
   public var confirmUnsaved:Null<String-> (Null<String> -> Void) -> Void> = null;
   /** Opens the file under review once its code is trusted, and reports it as installed unless it loads in the background. */
   var trustedOpen:Null<Void->Void> = null;
-  public var trustReference(default, null):Null<String> = null;
-  public var choosing(default, null):Bool = false;
-  public var error(default, null):Null<String> = null;
+  public private(set) var trustReference:Null<String> = null;
+  public private(set) var choosing:Bool = false;
+  public private(set) var error:Null<String> = null;
   /** Set by the host while something outside the controller, such as a background project load, owns the document. */
   public var busy:Null<Void->Bool> = null;
   /**

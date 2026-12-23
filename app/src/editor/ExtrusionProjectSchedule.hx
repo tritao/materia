@@ -9,7 +9,7 @@ import machinekit.extrusion.ExtrusionSchedule;
  */
 class ExtrusionProjectSchedule {
   public final schedule:ExtrusionSchedule = new ExtrusionSchedule();
-  public var unitemized(default, null):Int = 0;
+  public private(set) var unitemized:Int = 0;
 
   public function new(session:ProjectDocumentSession) {
     var scene = session.scene, included:Map<String, Bool> = [];

@@ -33,36 +33,32 @@ import nativekit.scene.SceneView;
     });
     var scene = new EditorScene(records);
     var renderer = SceneRenderer.createHeadless();
-    try {
-      var view = new SceneView();
-      renderer.render(scene.renderSnapshot(), view);
-      var reconciliations = scene.fullReconciliationCount;
-      var spatialRebuilds = scene.spatialFullRebuildCount;
-      var environment = scene.environmentRevision;
-      scene.setColour("object-500", 0.8, 0.3, 0.1);
-      check(scene.fullReconciliationCount == reconciliations, "colour edit does not reconcile all scene objects");
-      check(scene.spatialFullRebuildCount == spatialRebuilds, "colour edit does not rebuild the spatial index");
-      check(scene.environmentRevision == environment, "colour edit does not change the physics environment");
-      var changes = scene.takeRenderChanges();
-      check(changes != null, "colour edit emits a SceneKit change set");
-      renderer.render(scene.renderSnapshot(), view, changes);
-      var update = renderer.lastUpdate();
-      check(update != null
-        && update.get_plan_rebuilt() == 0 && std.Int64.toInt(update.get_updated_material_resources()) <= 1,
-        "renderer applies one incremental material update");
-      changes.dispose();
-      var content = scene.revision;
-      check(scene.select("object-500"), "selection changes");
-      check(scene.revision == content && scene.fullReconciliationCount == reconciliations
-        && scene.spatialFullRebuildCount == spatialRebuilds && scene.takeRenderChanges() == null,
-        "selection does not rebuild scene content or renderer resources");
-    } catch (error:Exception) {
+    defer {
       renderer.dispose();
       scene.dispose();
-      throw error;
     }
-    renderer.dispose();
-    scene.dispose();
+    var view = new SceneView();
+    renderer.render(scene.renderSnapshot(), view);
+    var reconciliations = scene.fullReconciliationCount;
+    var spatialRebuilds = scene.spatialFullRebuildCount;
+    var environment = scene.environmentRevision;
+    scene.setColour("object-500", 0.8, 0.3, 0.1);
+    check(scene.fullReconciliationCount == reconciliations, "colour edit does not reconcile all scene objects");
+    check(scene.spatialFullRebuildCount == spatialRebuilds, "colour edit does not rebuild the spatial index");
+    check(scene.environmentRevision == environment, "colour edit does not change the physics environment");
+    var changes = scene.takeRenderChanges();
+    check(changes != null, "colour edit emits a SceneKit change set");
+    renderer.render(scene.renderSnapshot(), view, changes);
+    var update = renderer.lastUpdate();
+    check(update != null
+      && update.get_plan_rebuilt() == 0 && std.Int64.toInt(update.get_updated_material_resources()) <= 1,
+      "renderer applies one incremental material update");
+    changes.dispose();
+    var content = scene.revision;
+    check(scene.select("object-500"), "selection changes");
+    check(scene.revision == content && scene.fullReconciliationCount == reconciliations
+      && scene.spatialFullRebuildCount == spatialRebuilds && scene.takeRenderChanges() == null,
+      "selection does not rebuild scene content or renderer resources");
     println("Editor edit performance counters passed");
     return 0;
   }

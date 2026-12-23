@@ -15,53 +15,49 @@ import std.bytes.Bytes;
 class TendingVisionFrameTests {
   public static function run(root:String):Void {
     var cell = MachineTendingProjectTests.openTendingCell(root, "offset-trays");
-    try {
-      var mission = processkit.session.MissionSessionProvider.player(cell.simulation);
-      if (mission == null) throw "Vision frame fixture lost its mission";
-      MachineTendingProjectTests.checkTendingHandlingOrientations(mission);
-      var handling = mission.handling, perception = handling.perception;
-      if (perception == null) throw "Vision frame fixture lost its perception";
-      var places = [
-        for (step in mission.mission.steps)
-          if (step.kind == "place" && step.at != null && step.at.occurrence.startsWith("outfeedTray/"))
-          step
-      ];
-      if (places.length != 4) throw "Vision frame fixture needs four deliveries";
-      var step = places[0], at = step.at, channel = step.tool;
-      if (at == null || channel == null) throw "Vision frame fixture lost its selected place/tool";
-      var truth = handling.designFrame(at.occurrence);
-      var delta = new AssemblyFrame(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(0.1), Math.cos(0.1));
-      var estimated = AssemblyFrames.compose(delta, truth);
-      var connector = handling.connectorFrame(at);
-      perception.registeredPlaces.set(MissionPerception.key(at), AssemblyFrames.compose(estimated, connector));
-      handling.heldToolRotations.set(channel, Quat.identity());
-      handling.heldToolYaws.remove(channel);
-      // A null roll leaves just the registered carrier and the retained grasp rotation.
-      var place:materia.project.SceneArtifact.SceneArtifactMissionStep = {kind: "place", at: at, tool: channel};
-      var orientation = handling.orientation(place, channel);
-      if (orientation == null) throw "Gripper placement lost its orientation callback";
-      var actual = orientation(), expected = new Quat(estimated.qx, estimated.qy, estimated.qz, estimated.qw);
-      ProjectSourceTestSupport.check(actual.angularDistance(expected) < 1e-7,
-        "Placement follows registered heading instead of physical truth");
-      var physical = new Quat(truth.qx, truth.qy, truth.qz, truth.qw);
-      ProjectSourceTestSupport.check(actual.angularDistance(physical) > 0.19,
-        "The orientation fixture distinguishes registration from truth");
-      perception.registeredPlaces.remove(MissionPerception.key(at));
-      ProjectSourceTestSupport.check(orientation().angularDistance(physical) < 1e-7,
-        "Unregistered placements retain their ordinary carrier heading");
-      // Advance the camera clock without running or triggering the mission.
-      Present.of(cell.simulation.activeSession()).step();
-      var looks = [for (planned in mission.mission.steps) if (planned.kind == "look"
-        && planned.look != null) planned.look];
-      if (looks.length == 0) throw "Vision frame fixture needs a look";
-      checkFrames(perception, looks[0]);
-    } catch (error:Exception) {
+    defer {
       cell.simulation.dispose();
       cell.session.dispose();
-      throw error;
     }
-    cell.simulation.dispose();
-    cell.session.dispose();
+    var mission = processkit.session.MissionSessionProvider.player(cell.simulation);
+    if (mission == null) throw "Vision frame fixture lost its mission";
+    MachineTendingProjectTests.checkTendingHandlingOrientations(mission);
+    var handling = mission.handling, perception = handling.perception;
+    if (perception == null) throw "Vision frame fixture lost its perception";
+    var places = [
+      for (step in mission.mission.steps)
+        if (step.kind == "place" && step.at != null && step.at.occurrence.startsWith("outfeedTray/"))
+        step
+    ];
+    if (places.length != 4) throw "Vision frame fixture needs four deliveries";
+    var step = places[0], at = step.at, channel = step.tool;
+    if (at == null || channel == null) throw "Vision frame fixture lost its selected place/tool";
+    var truth = handling.designFrame(at.occurrence);
+    var delta = new AssemblyFrame(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(0.1), Math.cos(0.1));
+    var estimated = AssemblyFrames.compose(delta, truth);
+    var connector = handling.connectorFrame(at);
+    perception.registeredPlaces.set(MissionPerception.key(at), AssemblyFrames.compose(estimated, connector));
+    handling.heldToolRotations.set(channel, Quat.identity());
+    handling.heldToolYaws.remove(channel);
+    // A null roll leaves just the registered carrier and the retained grasp rotation.
+    var place:materia.project.SceneArtifact.SceneArtifactMissionStep = {kind: "place", at: at, tool: channel};
+    var orientation = handling.orientation(place, channel);
+    if (orientation == null) throw "Gripper placement lost its orientation callback";
+    var actual = orientation(), expected = new Quat(estimated.qx, estimated.qy, estimated.qz, estimated.qw);
+    ProjectSourceTestSupport.check(actual.angularDistance(expected) < 1e-7,
+      "Placement follows registered heading instead of physical truth");
+    var physical = new Quat(truth.qx, truth.qy, truth.qz, truth.qw);
+    ProjectSourceTestSupport.check(actual.angularDistance(physical) > 0.19,
+      "The orientation fixture distinguishes registration from truth");
+    perception.registeredPlaces.remove(MissionPerception.key(at));
+    ProjectSourceTestSupport.check(orientation().angularDistance(physical) < 1e-7,
+      "Unregistered placements retain their ordinary carrier heading");
+    // Advance the camera clock without running or triggering the mission.
+    Present.of(cell.simulation.activeSession()).step();
+    var looks = [for (planned in mission.mission.steps) if (planned.kind == "look"
+      && planned.look != null) planned.look];
+    if (looks.length == 0) throw "Vision frame fixture needs a look";
+    checkFrames(perception, looks[0]);
   }
 
   static function checkFrames(perception:MissionPerception, view:materia.project.SceneArtifact.SceneArtifactLook):Void {

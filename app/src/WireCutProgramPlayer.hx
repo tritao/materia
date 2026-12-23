@@ -52,13 +52,13 @@ import toolpathkit.setup.Setup;
  */
 class WireCutProgramPlayer extends ToolpathPlayer {
   public final configuration:WireCutConfiguration;
-  public var plant(default, null):WireSupplyPlant;
-  public var certifiedPlanCount(default, null):Int = 0;
-  public var plannedMotionSeconds(default, null):Float = 0;
+  public private(set) var plant:WireSupplyPlant;
+  public private(set) var certifiedPlanCount:Int = 0;
+  public private(set) var plannedMotionSeconds:Float = 0;
   /** Fixed planned time: motion and explicit dwells. Input waits are external. */
-  public var plannedDwellSeconds(default, null):Float = 0;
-  public var plannedInputWaits(default, null):Int = 0;
-  public var wireGuides(default, null):Array<WireGuideSample> = [];
+  public private(set) var plannedDwellSeconds:Float = 0;
+  public private(set) var plannedInputWaits:Int = 0;
+  public private(set) var wireGuides:Array<WireGuideSample> = [];
   public final cutting:WireCuttingStock;
   public final wireVisuals:WireVisuals;
   public final stockVisuals:WireStockVisuals;

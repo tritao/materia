@@ -76,81 +76,76 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       }, treeController: controller, selectedPath: model.selectionPath());
       return tree;
     }
-    try {
-      scene.select("filler-0");
-      var tree = make("selection-tree"), root = ui.submit(tree, frame);
-      check(selected(root, "Filler 0"), "initial controlled selection");
-      // The top-level items are the tree's roots: the scene itself has no row.
-      check(find(root, "Scene") == null, "a scene with objects has no row of its own");
-      check(Present.of(shown).setExpanded(model.assemblyKey(), false), "the root assembly starts open and collapses");
-      ui.submit(tree, frame);
-      scene.select("project:tool");
-      tree = make("selection-tree");
-      root = ui.submit(tree, frame);
-      check(Present.of(shown).isExpanded(model.assemblyKey())
-        && Present.of(shown).isExpanded(model.assemblyKey("machine/slide"))
-        && Present.of(shown).isExpanded(model.assemblyKey("machine/slide/tooling")),
-        "3D selection opens all collapsed ancestors");
-      check(selected(root, "tool") && Present.of(shown).selectedKey == "project:tool",
-        "viewport selection overrides retained tree selection");
-      check(model.scrollController.offsetY > 1000, "selected offscreen row is scrolled into the viewport");
-      check(callbacks == 0, "programmatic synchronization never fires a user selection callback");
-      check(ui.focus.focusedId == null, "reveal does not steal keyboard focus from the viewport");
-      var offset = model.scrollController.offsetY;
-      tree = make("selection-tree");
-      ui.submit(tree, frame);
-      check(model.scrollController.offsetY == offset, "unchanged selection leaves scroll alone");
-      Present.of(shown).setExpanded(model.assemblyKey("machine/slide/tooling"), false);
-      tree = make("selection-tree");
-      ui.submit(tree, frame);
-      check(!Present.of(shown).isExpanded(model.assemblyKey("machine/slide/tooling")),
-        "explicit collapse remains closed until a new selection");
-      scene.select("project:cover");
-      tree = make("selection-tree");
-      root = ui.submit(tree, frame);
-      check(selected(root, "cover") && Present.of(shown).isExpanded(model.assemblyKey("machine")),
-        "select another part in a different assembly");
-      scene.select("project:bracket");
-      tree = make("selection-tree");
-      root = ui.submit(tree, frame);
-      check(selected(root, "bracket"), "selection within one assembly also refreshes the row");
-      model.setFilter("cover");
-      tree = make("selection-filtered");
-      ui.submit(tree, frame);
-      scene.select("project:tool");
-      tree = make("selection-filtered");
-      root = ui.submit(tree, frame);
-      check(selected(root, "tool"), "viewport-picked row remains reachable through the active filter");
-      check(model.childCount(model.assemblyKey("machine")) == 2,
-        "selection reveal preserves the search filter for other rows");
-      model.setFilter("");
-      tree = make("selection-tree");
-      root = ui.submit(tree, frame);
-      check(selected(root, "tool"),
-        "clearing search restores the current selection rather than stale retained state");
-      scene.select("scene");
-      tree = make("selection-tree");
-      root = ui.submit(tree, frame);
-      check(Present.of(shown).selectedKey == null && !anySelected(root),
-        "clearing 3D selection leaves no row selected");
-      model.selectKey(model.assemblyKey("machine"));
-      tree = make("selection-tree");
-      root = ui.submit(tree, frame);
-      check(selected(root, model.itemName(model.assemblyKey("machine"))), "tree-only group selection is retained");
-      scene.select("project:cover");
-      tree = make("selection-tree");
-      root = ui.submit(tree, frame);
-      check(selected(root, "cover"), "viewport selection replaces a selected group");
-      check(!scene.document.isDirty, "selection and expansion never dirty the document");
-    } catch (error:Exception) {
+    defer {
       ui.dispose();
       scene.dispose();
       fonts.dispose();
-      throw error;
     }
-    ui.dispose();
-    scene.dispose();
-    fonts.dispose();
+    scene.select("filler-0");
+    var tree = make("selection-tree"), root = ui.submit(tree, frame);
+    check(selected(root, "Filler 0"), "initial controlled selection");
+    // The top-level items are the tree's roots: the scene itself has no row.
+    check(find(root, "Scene") == null, "a scene with objects has no row of its own");
+    check(Present.of(shown).setExpanded(model.assemblyKey(), false), "the root assembly starts open and collapses");
+    ui.submit(tree, frame);
+    scene.select("project:tool");
+    tree = make("selection-tree");
+    root = ui.submit(tree, frame);
+    check(Present.of(shown).isExpanded(model.assemblyKey())
+      && Present.of(shown).isExpanded(model.assemblyKey("machine/slide"))
+      && Present.of(shown).isExpanded(model.assemblyKey("machine/slide/tooling")),
+      "3D selection opens all collapsed ancestors");
+    check(selected(root, "tool") && Present.of(shown).selectedKey == "project:tool",
+      "viewport selection overrides retained tree selection");
+    check(model.scrollController.offsetY > 1000, "selected offscreen row is scrolled into the viewport");
+    check(callbacks == 0, "programmatic synchronization never fires a user selection callback");
+    check(ui.focus.focusedId == null, "reveal does not steal keyboard focus from the viewport");
+    var offset = model.scrollController.offsetY;
+    tree = make("selection-tree");
+    ui.submit(tree, frame);
+    check(model.scrollController.offsetY == offset, "unchanged selection leaves scroll alone");
+    Present.of(shown).setExpanded(model.assemblyKey("machine/slide/tooling"), false);
+    tree = make("selection-tree");
+    ui.submit(tree, frame);
+    check(!Present.of(shown).isExpanded(model.assemblyKey("machine/slide/tooling")),
+      "explicit collapse remains closed until a new selection");
+    scene.select("project:cover");
+    tree = make("selection-tree");
+    root = ui.submit(tree, frame);
+    check(selected(root, "cover") && Present.of(shown).isExpanded(model.assemblyKey("machine")),
+      "select another part in a different assembly");
+    scene.select("project:bracket");
+    tree = make("selection-tree");
+    root = ui.submit(tree, frame);
+    check(selected(root, "bracket"), "selection within one assembly also refreshes the row");
+    model.setFilter("cover");
+    tree = make("selection-filtered");
+    ui.submit(tree, frame);
+    scene.select("project:tool");
+    tree = make("selection-filtered");
+    root = ui.submit(tree, frame);
+    check(selected(root, "tool"), "viewport-picked row remains reachable through the active filter");
+    check(model.childCount(model.assemblyKey("machine")) == 2,
+      "selection reveal preserves the search filter for other rows");
+    model.setFilter("");
+    tree = make("selection-tree");
+    root = ui.submit(tree, frame);
+    check(selected(root, "tool"),
+      "clearing search restores the current selection rather than stale retained state");
+    scene.select("scene");
+    tree = make("selection-tree");
+    root = ui.submit(tree, frame);
+    check(Present.of(shown).selectedKey == null && !anySelected(root),
+      "clearing 3D selection leaves no row selected");
+    model.selectKey(model.assemblyKey("machine"));
+    tree = make("selection-tree");
+    root = ui.submit(tree, frame);
+    check(selected(root, model.itemName(model.assemblyKey("machine"))), "tree-only group selection is retained");
+    scene.select("project:cover");
+    tree = make("selection-tree");
+    root = ui.submit(tree, frame);
+    check(selected(root, "cover"), "viewport selection replaces a selected group");
+    check(!scene.document.isDirty, "selection and expansion never dirty the document");
     println('Scene tree selection: $assertions assertions passed');
   }
 }

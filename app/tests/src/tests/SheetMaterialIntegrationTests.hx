@@ -69,35 +69,30 @@ class SheetMaterialIntegrationTests {
     custom.id = "custom-sheet-lot";
     custom.name = "Custom sheet lot";
     var scene = new EditorScene([]);
+    defer scene.dispose();
+    var encoded = SceneCodec.encode(scene, null, null, null, null, null, [custom]);
+    var restored = SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(encoded));
+    check(restored.length == 1, "scene preserves custom material identity");
+    form.materialId = custom.id;
+    form.kFactor = "";
+    form.thickness = "1.5";
+    var restoredStock = form.stock(restored);
+    var restoredMechanical = restoredStock.mechanical;
+    if (restoredMechanical == null) throw "missing persisted properties";
+    near(restoredMechanical.youngs, 205000, "scene preserves mechanical data");
+    near(restoredStock.defaultRadius(Math.PI / 2), 1.5, "scene preserves sheet defaults");
+    near(BendDimensions.allowance(restoredStock, 1.5, 1), 2.07, "scene preserves K rows");
+    custom.sheet = null;
+    form.kFactor = "0.35";
+    var explicitStock = form.stock([custom]);
+    var explicitMechanical = explicitStock.mechanical;
+    if (explicitMechanical == null) throw "missing explicit stock properties";
+    near(explicitMechanical.uts, 400, "explicit K stock retains known library strengths without sheet defaults");
+    var rejected = false;
     try {
-      var encoded = SceneCodec.encode(scene, null, null, null, null, null, [custom]);
-      var restored = SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(encoded));
-      check(restored.length == 1, "scene preserves custom material identity");
-      form.materialId = custom.id;
-      form.kFactor = "";
-      form.thickness = "1.5";
-      var restoredStock = form.stock(restored);
-      var restoredMechanical = restoredStock.mechanical;
-      if (restoredMechanical == null) throw "missing persisted properties";
-      near(restoredMechanical.youngs, 205000, "scene preserves mechanical data");
-      near(restoredStock.defaultRadius(Math.PI / 2), 1.5, "scene preserves sheet defaults");
-      near(BendDimensions.allowance(restoredStock, 1.5, 1), 2.07, "scene preserves K rows");
-      custom.sheet = null;
-      form.kFactor = "0.35";
-      var explicitStock = form.stock([custom]);
-      var explicitMechanical = explicitStock.mechanical;
-      if (explicitMechanical == null) throw "missing explicit stock properties";
-      near(explicitMechanical.uts, 400, "explicit K stock retains known library strengths without sheet defaults");
-      var rejected = false;
-      try {
-        SceneCodec.parse('{"format":"materia.scene","version":1,"objects":[]}');
-      } catch (_:Exception) rejected = true;
-      check(rejected, "old scene format is rejected");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+      SceneCodec.parse('{"format":"materia.scene","version":1,"objects":[]}');
+    } catch (_:Exception) rejected = true;
+    check(rejected, "old scene format is rejected");
   }
   static function main():Void {
     run();

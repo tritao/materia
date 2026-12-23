@@ -52,9 +52,8 @@ class HaxeonLaunchPlan {
         case Ok(text): parse(text);
         case Err(error): throw '$description: haxeon wrote no launch plan ($error)';
       };
-      switch Files.remove(file) {
-        case Ok(_):
-        case Err(error): throw 'Could not remove $file: $error';
+      if (Files.remove(file) is Err(error)) {
+        throw 'Could not remove $file: $error';
       }
       return plan;
     } catch (error:Exception) {

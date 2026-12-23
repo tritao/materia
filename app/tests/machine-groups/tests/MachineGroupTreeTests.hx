@@ -26,15 +26,10 @@ class MachineGroupTreeTests {
   static function isolatedRoundTrip(scene:EditorScene, definition:materia.assembly.AssemblyDefinition,
       members:Array<String>, label:String):Void {
     var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-    try {
-      new EditorSceneTree(saved, definition);
-      for (item in saved.items()) expect(saved.isVisible(item.id) == (members.indexOf(item.id) >= 0),
-        label + " persists " + item.id);
-    } catch (error:Exception) {
-      saved.dispose();
-      throw error;
-    }
-    saved.dispose();
+    defer saved.dispose();
+    new EditorSceneTree(saved, definition);
+    for (item in saved.items()) expect(saved.isVisible(item.id) == (members.indexOf(item.id) >= 0),
+      label + " persists " + item.id);
   }
   static function verify(machine:MachineAssembly, name:String, group:String, fixed:String, moving:String):Void {
     expect(machine.checkGroups().items.length == 0, name + " every member has functional ownership");
@@ -43,61 +38,53 @@ class MachineGroupTreeTests {
     var definition = model.definition(name.toLowerCase().split(" ").join("-"));
     machinekit.assembly.AssemblyPreview.preserveOwnership(definition, machine.definition());
     var scene = new EditorScene(records(machine)), tree = new EditorSceneTree(scene, definition);
-    try {
-      var key = tree.assemblyKey(group), members = tree.visibilityMembers(key);
-      expect(members.indexOf("project:" + fixed) >= 0 && members.indexOf("project:" + moving) >= 0,
-        name + " group contains fixed and moving parts");
-      tree.toggleVisibility(key);
-      expect(!scene.isVisible("project:" + fixed) && !scene.info("project:" + moving).visible(),
-        name + " group hide reaches viewport visibility");
-      var restored = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      try {
-        var restoredTree = new EditorSceneTree(restored, definition);
-        expect(!restored.isVisible("project:" + moving) && !restoredTree.visibilityState(key).own,
-          name + " hidden group persists");
-        restoredTree.toggleVisibility(key);
-        expect(restored.isVisible("project:" + fixed) && restored.isVisible("project:" + moving),
-          name + " group is independently showable after load");
-      } catch (error:Exception) {
-        restored.dispose();
-        throw error;
-      }
-      restored.dispose();
-      tree.showAll();
-      tree.toggleVisibility(tree.assemblyKey());
-      tree.selectKey(key);
-      tree.isolateSelected();
-      for (item in scene.items()) expect(scene.isVisible(item.id) == (members.indexOf(item.id) >= 0),
-        name + " isolate " + item.id);
-      isolatedRoundTrip(scene, definition, members, name + " group isolate through hidden root");
-      evidence.push(name + " functional tree");
-      function list(parent:String, depth:Int):Void {
-        for (index in 0...tree.childCount(parent)) {
-          var child = tree.childKeyAt(parent, index);
-          if (!tree.isGroup(child)) continue;
-          evidence.push("".padStart(depth * 2,
-            " ") + tree.visibilityLabel(child) + " (" + tree.visibilityMembers(child).length + ")");
-          list(child, depth + 1);
-        }
-      }
-      list("scene", 0);
-      for (selection in machine.sets()) {
-        var set = tree.setKey(selection.id);
-        expect(tree.visibilityMembers(set).length == selection.members.length,
-          name + " editor preserves derived membership " + selection.id);
-        evidence.push("  " + selection.label + ": " + selection.members.join(", "));
-      }
-      var selection = machine.sets().filter(s -> s.id == "kind:Purchased")[0], set = tree.setKey(selection.id);
-      tree.showAll();
-      tree.toggleVisibility(tree.setKey("all"));
-      tree.selectKey(set);
-      tree.isolateSelected();
-      isolatedRoundTrip(scene, definition, tree.visibilityMembers(set), name + " set isolate through hidden root");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
+    defer scene.dispose();
+    var key = tree.assemblyKey(group), members = tree.visibilityMembers(key);
+    expect(members.indexOf("project:" + fixed) >= 0 && members.indexOf("project:" + moving) >= 0,
+      name + " group contains fixed and moving parts");
+    tree.toggleVisibility(key);
+    expect(!scene.isVisible("project:" + fixed) && !scene.info("project:" + moving).visible(),
+      name + " group hide reaches viewport visibility");
+    var restored = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
+    {
+      defer restored.dispose();
+      var restoredTree = new EditorSceneTree(restored, definition);
+      expect(!restored.isVisible("project:" + moving) && !restoredTree.visibilityState(key).own,
+        name + " hidden group persists");
+      restoredTree.toggleVisibility(key);
+      expect(restored.isVisible("project:" + fixed) && restored.isVisible("project:" + moving),
+        name + " group is independently showable after load");
     }
-    scene.dispose();
+    tree.showAll();
+    tree.toggleVisibility(tree.assemblyKey());
+    tree.selectKey(key);
+    tree.isolateSelected();
+    for (item in scene.items()) expect(scene.isVisible(item.id) == (members.indexOf(item.id) >= 0),
+      name + " isolate " + item.id);
+    isolatedRoundTrip(scene, definition, members, name + " group isolate through hidden root");
+    evidence.push(name + " functional tree");
+    function list(parent:String, depth:Int):Void {
+      for (index in 0...tree.childCount(parent)) {
+        var child = tree.childKeyAt(parent, index);
+        if (!tree.isGroup(child)) continue;
+        evidence.push("".padStart(depth * 2,
+          " ") + tree.visibilityLabel(child) + " (" + tree.visibilityMembers(child).length + ")");
+        list(child, depth + 1);
+      }
+    }
+    list("scene", 0);
+    for (selection in machine.sets()) {
+      var set = tree.setKey(selection.id);
+      expect(tree.visibilityMembers(set).length == selection.members.length,
+        name + " editor preserves derived membership " + selection.id);
+      evidence.push("  " + selection.label + ": " + selection.members.join(", "));
+    }
+    var selection = machine.sets().filter(s -> s.id == "kind:Purchased")[0], set = tree.setKey(selection.id);
+    tree.showAll();
+    tree.toggleVisibility(tree.setKey("all"));
+    tree.selectKey(set);
+    tree.isolateSelected();
+    isolatedRoundTrip(scene, definition, tree.visibilityMembers(set), name + " set isolate through hidden root");
   }
   public static function run(?reportPath:String):Void {
     checks = 0;

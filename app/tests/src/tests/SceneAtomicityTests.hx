@@ -16,26 +16,16 @@ class SceneAtomicityTests {
 
   static function runtimeNodeCount(scene:EditorScene):Int {
     var snapshot = scene.bridge.scene.snapshot();
-    try {
-      var result = snapshot.nodeCount();
-      snapshot.dispose();
-      return result;
-    } catch (error:Exception) {
-      snapshot.dispose();
-      throw error;
-    }
+    defer snapshot.dispose();
+    var result = snapshot.nodeCount();
+    return result;
   }
 
   static function runtimeRevision(scene:EditorScene):Int64 {
     var snapshot = scene.bridge.scene.snapshot();
-    try {
-      var result = snapshot.revision();
-      snapshot.dispose();
-      return result;
-    } catch (error:Exception) {
-      snapshot.dispose();
-      throw error;
-    }
+    defer snapshot.dispose();
+    var result = snapshot.revision();
+    return result;
   }
 
   static function creationFailure(point:String):Void {

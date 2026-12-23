@@ -45,26 +45,32 @@ class WorkbenchContext {
  * viewport change while the commands stay registered.
  */
 interface WorkbenchHost {
-  public var session(default, never):ProjectDocumentSession;
-  public var scene(get, never):EditorScene;
-  public var documents(default, never):SceneDocumentController;
-  public var workspace(default, never):DockWorkspaceModel;
-  public var preferences(default, never):AppPreferences;
+  public private(set) var session:ProjectDocumentSession;
+  public var scene:EditorScene {
+    get;
+  }
+  public private(set) var documents:SceneDocumentController;
+  public final workspace:DockWorkspaceModel;
+  public private(set) var preferences:AppPreferences;
   /** Null without a window. */
-  public var files(default, never):Null<SceneFileDialogs>;
+  public final files:Null<SceneFileDialogs>;
   /** Null without a window. */
-  public var perspectiveViewport(default, never):Null<EditorPerspectiveViewport>;
-  public var extrusionBrowser(default, never):ExtrusionBrowser;
-  public var simulation(default, never):ApplicationSimulation;
-  public var previewFidelity(get, never):SimulationFidelity;
-  public var kinematicPreview(default, never):Null<ProjectKinematicPreview>;
+  public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport>;
+  public final extrusionBrowser:ExtrusionBrowser;
+  public final simulation:ApplicationSimulation;
+  public var previewFidelity:SimulationFidelity {
+    get;
+  }
+  public private(set) var kinematicPreview:Null<ProjectKinematicPreview>;
   /** Play, pause and scrubbing of the open geometry preview; null exactly when `kinematicPreview` is. */
-  public var previewTransport(default, never):Null<GeometryPreviewTransport>;
+  public private(set) var previewTransport:Null<GeometryPreviewTransport>;
   /** The open Editor Settings dialog. */
-  public var settingsPanel(default, never):Null<SettingsPanelController>;
-  public var printerLink(default, never):PrinterLink;
+  public private(set) var settingsPanel:Null<SettingsPanelController>;
+  public final printerLink:PrinterLink;
   /** Whether a printer model follows the machine `printerLink` is connected to. */
-  public var mirrorPrinter(get, never):Bool;
+  public var mirrorPrinter:Bool {
+    get;
+  }
 
   /** Why the open document cannot show the machine now, or null when it can. */
   public function printerMirrorBlocked():Null<String>;

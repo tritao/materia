@@ -179,7 +179,8 @@ class PrinterProjectTests {
     }];
     var blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(planning, axes);
     var harness = new SimulationHarness(0.01, 1, SimulationSpace.DETERMINISTIC);
-    try {
+    {
+      defer harness.dispose();
       var runtime = harness.simulation.addRobot(blueprint.runtime);
       var robot = new robotkit.simulation.SimulatedRobot("printer",
         runtime,
@@ -209,10 +210,6 @@ class PrinterProjectTests {
           + 'at ${snapshot.q.get(index)} against ${home}');
       }
       println('printer: homed in ${ticks * 0.01} s');
-      harness.dispose();
-    } catch (error:Exception) {
-      harness.dispose();
-      throw error;
     }
     printSmallTab(session, simulation, world, model);
     simulation.dispose();

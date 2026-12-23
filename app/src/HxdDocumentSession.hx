@@ -120,151 +120,151 @@ class HxdDocumentSession implements std.Disposable {
     this.backend = backend;
   }
 
-  public var path(get, never):Null<String>;
-
-  function get_path():Null<String> {
-    return switch backend {
-      case Part(s, _): s.path;
-      case Assembly(s, _): s.path;
-      case Facility(s, _): s.path;
-    };
+  public var path:Null<String> {
+    get {
+      return switch backend {
+        case Part(s, _): s.path;
+        case Assembly(s, _): s.path;
+        case Facility(s, _): s.path;
+      };
+    }
   }
 
-  public var revision(get, never):Int;
-
-  function get_revision():Int {
-    return switch backend {
-      case Part(s, _): s.revision;
-      case Assembly(s, _): s.revision;
-      case Facility(s, _): s.revision;
-    };
+  public var revision:Int {
+    get {
+      return switch backend {
+        case Part(s, _): s.revision;
+        case Assembly(s, _): s.revision;
+        case Facility(s, _): s.revision;
+      };
+    }
   }
 
-  public var isDisposed(get, never):Bool;
-
-  function get_isDisposed():Bool {
-    return switch backend {
-      case Part(s, _): s.isDisposed;
-      case Assembly(s, _): s.isDisposed;
-      case Facility(s, _): s.isDisposed;
-    };
+  public var isDisposed:Bool {
+    get {
+      return switch backend {
+        case Part(s, _): s.isDisposed;
+        case Assembly(s, _): s.isDisposed;
+        case Facility(s, _): s.isDisposed;
+      };
+    }
   }
 
   /** Committed lossless HXD source text (remains unchanged during an uncommitted drag preview). */
-  public var source(get, never):String;
-
-  function get_source():String {
-    return switch backend {
-      case Part(s, _): s.source;
-      case Assembly(s, _): s.source;
-      case Facility(s, _): s.source;
-    };
+  public var source:String {
+    get {
+      return switch backend {
+        case Part(s, _): s.source;
+        case Assembly(s, _): s.source;
+        case Facility(s, _): s.source;
+      };
+    }
   }
 
   /** Live HXD source text, reflecting an active drag preview if one is in progress. */
-  public var previewSource(get, never):String;
-
-  function get_previewSource():String {
-    return switch backend {
-      case Part(s, _): s.previewSource;
-      case Assembly(s, _): s.previewSource;
-      case Facility(s, _): s.previewSource;
-    };
+  public var previewSource:String {
+    get {
+      return switch backend {
+        case Part(s, _): s.previewSource;
+        case Assembly(s, _): s.previewSource;
+        case Facility(s, _): s.previewSource;
+      };
+    }
   }
 
   /** Whether the committed HXD source differs from the last opened or saved snapshot. */
-  public var dirty(get, never):Bool;
-
-  function get_dirty():Bool {
-    return switch backend {
-      case Part(s, _): s.dirty;
-      case Assembly(s, _): s.dirty;
-      case Facility(s, _): s.dirty;
-    };
+  public var dirty:Bool {
+    get {
+      return switch backend {
+        case Part(s, _): s.dirty;
+        case Assembly(s, _): s.dirty;
+        case Facility(s, _): s.dirty;
+      };
+    }
   }
 
   /** Whether an interactive 60 Hz drag preview is currently active. */
-  public var isDragging(get, never):Bool;
-
-  function get_isDragging():Bool {
-    return switch backend {
-      case Part(s, _): s.isDragging;
-      case Assembly(s, _): s.isDragging;
-      case Facility(s, _): s.isDragging;
-    };
+  public var isDragging:Bool {
+    get {
+      return switch backend {
+        case Part(s, _): s.isDragging;
+        case Assembly(s, _): s.isDragging;
+        case Facility(s, _): s.isDragging;
+      };
+    }
   }
 
-  public var canUndo(get, never):Bool;
-
-  function get_canUndo():Bool {
-    return switch backend {
-      case Part(s, _): s.canUndo;
-      case Assembly(s, _): s.canUndo;
-      case Facility(s, _): s.canUndo;
-    };
+  public var canUndo:Bool {
+    get {
+      return switch backend {
+        case Part(s, _): s.canUndo;
+        case Assembly(s, _): s.canUndo;
+        case Facility(s, _): s.canUndo;
+      };
+    }
   }
 
-  public var canRedo(get, never):Bool;
-
-  function get_canRedo():Bool {
-    return switch backend {
-      case Part(s, _): s.canRedo;
-      case Assembly(s, _): s.canRedo;
-      case Facility(s, _): s.canRedo;
-    };
+  public var canRedo:Bool {
+    get {
+      return switch backend {
+        case Part(s, _): s.canRedo;
+        case Assembly(s, _): s.canRedo;
+        case Facility(s, _): s.canRedo;
+      };
+    }
   }
 
-  public var undoCount(get, never):Int;
-
-  function get_undoCount():Int {
-    return switch backend {
-      case Part(s, _): s.undoCount;
-      case Assembly(s, _): s.undoCount;
-      case Facility(s, _): s.undoCount;
-    };
+  public var undoCount:Int {
+    get {
+      return switch backend {
+        case Part(s, _): s.undoCount;
+        case Assembly(s, _): s.undoCount;
+        case Facility(s, _): s.undoCount;
+      };
+    }
   }
 
-  public var redoCount(get, never):Int;
-
-  function get_redoCount():Int {
-    return switch backend {
-      case Part(s, _): s.redoCount;
-      case Assembly(s, _): s.redoCount;
-      case Facility(s, _): s.redoCount;
-    };
+  public var redoCount:Int {
+    get {
+      return switch backend {
+        case Part(s, _): s.redoCount;
+        case Assembly(s, _): s.redoCount;
+        case Facility(s, _): s.redoCount;
+      };
+    }
   }
 
   /** Live `.part.hxd` backend (preview during drag, committed otherwise), or `null` for non-part sessions. */
-  @:borrowed public var partDocument(get, never):Null<DocumentHxd>;
-
-  function get_partDocument():Null<DocumentHxd> {
-    if (isDisposed) return null;
-    return switch backend {
-      case Part(_, state): state.live;
-      default: null;
-    };
+  @:borrowed public var partDocument:Null<DocumentHxd> {
+    get {
+      if (isDisposed) return null;
+      return switch backend {
+        case Part(_, state): state.live;
+        default: null;
+      };
+    }
   }
 
   /** Live `.assembly.hxd` backend (preview during drag, committed otherwise), or `null` for non-assembly sessions. */
-  public var assemblyDocument(get, never):Null<AssemblyHxd>;
-
-  function get_assemblyDocument():Null<AssemblyHxd> {
-    if (isDisposed) return null;
-    return switch backend {
-      case Assembly(_, state): state.live;
-      default: null;
-    };
+  public var assemblyDocument:Null<AssemblyHxd> {
+    get {
+      if (isDisposed) return null;
+      return switch backend {
+        case Assembly(_, state): state.live;
+        default: null;
+      };
+    }
   }
 
   /** Live BIM facility `.hxd` backend (preview during drag, committed otherwise), or `null` for non-facility sessions. */
-  public var facilityDocument(get, never):Null<BimHxdDocument>;
-
-  function get_facilityDocument():Null<BimHxdDocument> {
-    if (isDisposed) return null;
-    return switch backend {
-      case Facility(_, state): state.live;
-      default: null;
-    };
+  public var facilityDocument:Null<BimHxdDocument> {
+    get {
+      if (isDisposed) return null;
+      return switch backend {
+        case Facility(_, state): state.live;
+        default: null;
+      };
+    }
   }
 
   /** Open a `.part.hxd` parametric CAD document from source text. */
@@ -306,9 +306,8 @@ class HxdDocumentSession implements std.Disposable {
         return;
       }
       state.clearStaged();
-      switch DocumentHxd.fromHxdDocument(next) {
-        case Ok(compiled): state.adopt(compiled);
-        case Err(_):
+      if (DocumentHxd.fromHxdDocument(next) is Ok(compiled)) {
+        state.adopt(compiled);
       }
     },
       onDispose: (_: HxdDocument<HxdPart>) -> state.dispose()};
@@ -337,9 +336,8 @@ class HxdDocumentSession implements std.Disposable {
         return;
       }
       state.staged = null;
-      switch AssemblyHxd.fromDocument(next) {
-        case Ok(compiled): state.live = compiled;
-        case Err(_):
+      if (AssemblyHxd.fromDocument(next) is Ok(compiled)) {
+        state.live = compiled;
       }
     }
     };
@@ -369,9 +367,8 @@ class HxdDocumentSession implements std.Disposable {
         return;
       }
       state.clearStaged();
-      switch BimHxdDocument.fromHxdDocument(next) {
-        case Ok(compiled): state.adopt(compiled);
-        case Err(_):
+      if (BimHxdDocument.fromHxdDocument(next) is Ok(compiled)) {
+        state.adopt(compiled);
       }
     },
       onDispose: (_: HxdDocument<HxdFacility>) -> state.dispose()};

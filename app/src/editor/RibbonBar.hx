@@ -43,8 +43,8 @@ typedef RibbonTab = {
 class RibbonModel implements Observable {
   public static inline var STATE_KEY:String = "ribbon";
 
-  public var activeTabId(default, null):String = "";
-  public var collapsed(default, null):Bool = false;
+  public private(set) var activeTabId:String = "";
+  public private(set) var collapsed:Bool = false;
   @:unobservable public var onPersist:Null<Void->Void> = null;
 
   public function new() {}

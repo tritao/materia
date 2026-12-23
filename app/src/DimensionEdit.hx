@@ -32,9 +32,9 @@ struct DimensionLayout {
 
 /** Local, cancellable absolute measurement entry. Every preview uses the same snapshot. */
 class DimensionEdit implements Observable {
-  public var dimension(default, null):PlanDimension;
-  public var centre(default, null) = false;
-  public var midpoint(default, null) = false;
+  public private(set) var dimension:PlanDimension;
+  public private(set) var centre = false;
+  public private(set) var midpoint = false;
   final previous:String;
   final scale:Float;
 
@@ -43,25 +43,25 @@ class DimensionEdit implements Observable {
     return p == null ? dimension.length : midpoint ? p.length / 2 : p.distance(dimension.kind == "end", centre);
   }
 
-  public var locked(default, null):Bool;
-  public var side(default, null):Face;
+  public private(set) var locked:Bool;
+  public private(set) var side:Face;
   /** The value as typed, with an optional "m" or "mm" suffix. */
   var typed:String = "";
 
   /** The typed value in the dimension's own unit, which the plan draws after it. */
-  public var input(get, never):String;
-
-  function get_input():String {
-    if (typed.endsWith("mm")) return typed.substr(0, typed.length - 2);
-    if (!typed.endsWith("m")) return typed;
-    // Tenths of a millimetre hide the rounding error of the conversion.
-    return '${Math.fround(Float.parse(typed.substr(0, typed.length - 1)).unwrapOr(Math.NaN) * 10000) / 10}';
+  public var input:String {
+    get {
+      if (typed.endsWith("mm")) return typed.substr(0, typed.length - 2);
+      if (!typed.endsWith("m")) return typed;
+      // Tenths of a millimetre hide the rounding error of the conversion.
+      return '${Math.fround(Float.parse(typed.substr(0, typed.length - 1)).unwrapOr(Math.NaN) * 10000) / 10}';
+    }
   }
 
   final owner:Null<ArchitectureSession>;
   var room:String = "";
-  public var problem(default, null):String = "";
-  public var preview(default, null):Plan;
+  public private(set) var problem:String = "";
+  public private(set) var preview:Plan;
 
   public function new(dimension:PlanDimension, scale:Float = 1.0, ?owner:ArchitectureSession) {
     this.owner = owner;
