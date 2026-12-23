@@ -49,7 +49,7 @@ import materia.project.CanonicalJson;
       "robot-welder-weave",
       "robot-welder-multipass"
     ]) {
-      var entry:app.editor.ExampleCatalog.ExampleEntry = cast ExampleCatalog.find(id);
+      var entry:app.editor.ExampleCatalog.ExampleEntry = Present.of(ExampleCatalog.find(id));
       check(entry != null && entry.variantId != null, "Start preset identifies a job");
       var source = switch entry.kind {
         case Project(path):

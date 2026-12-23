@@ -26,7 +26,7 @@ class DesignProjectTests {
     Files.writeText(partPath, lug).unwrap();
     final fonts = FontCollection.create();
     defer fonts.dispose();
-    fonts.add(cast TestPaths.font());
+    fonts.add(TestPaths.font());
     final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     final frame = new LayoutFrame(1320, 900);

@@ -22,9 +22,9 @@ class ProjectLoadingTests {
   }
 
   static function hasPhase(control:ProjectLoadControl, name:String):Bool {
-    var recorded:Null<Array<Dynamic>> = control.profile().phases;
-    var phases = Present.of(recorded);
-    for (phase in phases) if (phase.phase == name) return true;
+    var profile = Present.of(CanonicalJson.toJsonValue(control.profile()).asObject());
+    for (phase in Present.of(profile.array("phases"))) if (Present.of(phase.asObject()).string("phase") == name)
+      return true;
     return false;
   }
 

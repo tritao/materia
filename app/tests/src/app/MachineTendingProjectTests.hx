@@ -1606,13 +1606,14 @@ class MachineTendingProjectTests {
       var cutStart = now();
       runUntil("mid-cut", () -> now() > cutStart + 20, 30);
       var completedBefore = cnc.completedStocks.length;
-      var cutPhases:Array<Dynamic> = [];
+      var cutPhases:Array<std.json.JsonValue> = [];
       var restartedDepth = Math.POSITIVE_INFINITY;
       function cutEvidence(label:String, saveTrace:Bool = false):Void {
         var cut = Present.of(cnc).stock;
         if (cut == null || cut.target == null) throw "Cut evidence lost the active stock or target";
         var captured = cut.stock.snapshot();
-        var grids:Array<Dynamic> = [];
+        var grids:Array<{axis:String, volume:Float, deepestRayGap:Float, source:Int, from:Array<Float>,
+          to:Array<Float>}> = [];
         for (comparison in cut.stock.compareAll(cut.target)) {
           var deepest = 0, size = comparison.largestGouge.length;
           for (i in 1...size) if (comparison.largestGouge[i] > comparison.largestGouge[deepest]) deepest = i;
@@ -1641,13 +1642,13 @@ class MachineTendingProjectTests {
         var relative = AssemblyFrames.compose(AssemblyFrames.inverse(seat),
           new AssemblyFrame(actual.position[0], actual.position[1], actual.position[2], actual.rotation[0],
           actual.rotation[1], actual.rotation[2], actual.rotation[3]));
-        var depth:Dynamic = null;
+        var depth:Null<GougeDepthEvidence.GougeMeasurement> = null;
         if (label == "finished-restarted-cut") {
           GougeDepthEvidence.controls();
           depth = StockCutEvidence.physicalDepth(Present.of(cnc), cut);
           restartedDepth = depth.maximumDepth;
         }
-        var evidence = {
+        var evidence = materia.project.CanonicalJson.toJsonValue({
           phase: label,
           time: now(),
           line: Present.of(cnc).currentLine,
@@ -1656,9 +1657,9 @@ class MachineTendingProjectTests {
           stockAtSeat: relative,
           grids: grids,
           physicalGouge: depth
-        };
+        });
         cutPhases.push(evidence);
-        println("tending cut evidence: " + materia.project.CanonicalJson.write(evidence));
+        println("tending cut evidence: " + materia.project.CanonicalJson.writeJson(evidence));
         var folder = std.process.Environment.variable("MATERIA_TEST_STOCK_TRACE");
         if (saveTrace && folder != null)
           StockCutEvidence.write(Present.of(cnc), cut,
@@ -1714,8 +1715,8 @@ class MachineTendingProjectTests {
       // Supply pressure is genuinely zero; the declared pilot checks must retain real jaw force.
       var airHeldStock = cnc.stock;
       if (airHeldStock == null) throw "Air-loss clamp proof lost its actual stock";
-      var airHeldPart:processkit.session.SimulationAssemblyParts.SimulationAssemblyPart =
-        cast @:privateAccess airHeldStock.stockPart;
+      var airHeldPart =
+        cast(@:privateAccess airHeldStock.stockPart, processkit.session.SimulationAssemblyParts.SimulationAssemblyPart);
       var airHeldHandle = airHeldPart.freeBody().handle.rawValue;
       var airJawLink = cncState.model.links.indexOf(cncState.model.joints[jawJoint].child);
       var retainedJawForce = 0.0;
@@ -1818,7 +1819,7 @@ class MachineTendingProjectTests {
         + editor.logLines.join(" | ") + "; simulation error=" + editor.simulation.error);
       check(frames > 0, "The editor renders while simulation preparation is pending");
       var simulation = editor.simulation;
-      var installedCameras:SimulatedCameras = cast simulation.cameras;
+      var installedCameras:SimulatedCameras = Present.of(simulation.cameras);
       check(installedCameras != null, "Background installation transfers the live cameras");
       check(@:privateAccess installedCameras.application == simulation,
         "Installed cameras read live poses from the receiving application");

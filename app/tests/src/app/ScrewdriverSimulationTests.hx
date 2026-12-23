@@ -475,7 +475,7 @@ class ScrewdriverSimulationTests {
         "Final preload retains the named clamped member; a snug-only pass leaves it free");
       if (retighten) {
         if (continuation == null) throw "Retightening probe lost its qualification";
-        var qualified:ScrewdriverSetup = cast continuation;
+        var qualified:ScrewdriverSetup = continuation;
         var identity = qualified.connection;
         if (identity == null) throw "Retightening probe lost its named connection";
         identity.face = "another-bore";

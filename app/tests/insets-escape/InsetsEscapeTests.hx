@@ -1,7 +1,7 @@
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutStyle;
 class InsetsEscapeTests {
-  static var escaped:Array<Dynamic> = [];
+  static var escaped:Array<Insets> = [];
   static function retain():Void {
     for (i in 0...1000) {
       var style = new LayoutStyle();
@@ -19,7 +19,7 @@ class InsetsEscapeTests {
       }
       std.memory.Collector.collectFully();
       for (i in 0...escaped.length) {
-        var value:Insets = cast escaped[i];
+        var value = escaped[i];
         if (value.left != i + 1
           || value.bottom != i + 4) throw 'escaped padding corrupted at ' + i + ': ' + value.left + ', ' + value.bottom;
       }

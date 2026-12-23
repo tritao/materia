@@ -3,6 +3,7 @@ package tests;
 import app.BimInspectorDescriptors;
 import app.CadPlateModel;
 import app.EditorScene;
+import app.Present;
 import app.ProjectDocumentSession;
 import app.SceneCodec;
 import haxeon.ui.core.Command.CommandContext;
@@ -51,9 +52,9 @@ class ProjectDocumentTests {
     var createdProject:Null<cadkit.parametric.Element> = null;
     session.applyBimEdit("Add BIM project", () -> {
       if (createdProject == null) createdProject = session.bim.createProject("Project");
-      else session.bim.cad.restoreElementInsertion(cast createdProject, 0);
+      else session.bim.cad.restoreElementInsertion(Present.of(createdProject), 0);
     }, () -> {
-      var project:cadkit.parametric.Element = cast createdProject;
+      var project:cadkit.parametric.Element = Present.of(createdProject);
       session.bim.cad.removeElement(project.id);
     });
     var bimProject = session.bim.cad.allElements()[0];

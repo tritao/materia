@@ -514,7 +514,12 @@ class MachiningProjectTests {
           stock,
           job.stocks[0],
           captured.history,
-          [{phase: "finished", moves: captured.history.length, deviation: deviation, physicalGouge: physicalGouge}],
+          [materia.project.CanonicalJson.toJsonValue({
+            phase: "finished",
+            moves: captured.history.length,
+            deviation: deviation,
+            physicalGouge: physicalGouge
+          })],
           trace + "/bench-mill.json");
         captured.dispose();
       }
@@ -1014,7 +1019,7 @@ class MachiningProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/cnc-router/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var definition:AssemblyDefinition = cast generated.assemblyDefinition;
+    var definition:AssemblyDefinition = Present.of(generated.assemblyDefinition);
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     var homes = [for (contact in model.switches) if (contact.role == "home") contact];
     check(homes.length == 4, "Physical router declares X, Z and two independent Y home switches");
@@ -1486,7 +1491,7 @@ class MachiningProjectTests {
     var list = tests.UiQuery.first(submit(), node -> node.semantics != null
       && node.semantics.role == AccessibilityRole.Collection);
     check(list != null, "the panel lists the program");
-    var rows = tests.UiQuery.all(cast list, node -> node.semantics != null
+    var rows = tests.UiQuery.all(Present.of(list), node -> node.semantics != null
       && node.semantics.role == AccessibilityRole.CollectionItem && tests.UiQuery.visible(node));
     check(rows.length > 4, 'the listing shows its lines, ${rows.length}');
     press(rows[rows.length - 2], "a line of the program");

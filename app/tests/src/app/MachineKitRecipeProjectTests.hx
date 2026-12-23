@@ -17,7 +17,7 @@ class MachineKitRecipeProjectTests {
   static function occurrence(document:cadkit.parametric.Document, id:String):Null<InstanceElement> {
     for (element in document.allElements()) if (element.kind == "instance") {
       var property = element.property("machinekit.occurrence");
-      if (property != null && property.value == id) return cast element;
+      if (property != null && property.value == id) return cast(element, InstanceElement);
     }
     return null;
   }
@@ -142,8 +142,8 @@ class MachineKitRecipeProjectTests {
     loaded.close();
 
     var savedDocument = DocumentCodec.decode(sourceText);
-    var firstScrew:InstanceElement = cast occurrence(savedDocument, "screw1");
-    var secondScrew:InstanceElement = cast occurrence(savedDocument, "screw2");
+    var firstScrew:InstanceElement = Present.of(occurrence(savedDocument, "screw1"));
+    var secondScrew:InstanceElement = Present.of(occurrence(savedDocument, "screw2"));
     var secondLength = secondScrew.resolved("length");
     var newLength = firstScrew.resolved("length") + 2;
     firstScrew.makeUnique("screw1 saved length");
@@ -153,8 +153,8 @@ class MachineKitRecipeProjectTests {
     diagnostics = [];
     result = MachineKitRecipes.reconcile(sourceText, uniqueSavedText, diagnostics);
     loaded = DocumentCodec.decode(result.text);
-    firstScrew = cast occurrence(loaded, "screw1");
-    secondScrew = cast occurrence(loaded, "screw2");
+    firstScrew = Present.of(occurrence(loaded, "screw1"));
+    secondScrew = Present.of(occurrence(loaded, "screw2"));
     check(firstScrew.resolved("length") == newLength && secondScrew.resolved("length") == secondLength
       && firstScrew.definitionId.value != secondScrew.definitionId.value,
       "a makeUnique length edit remains isolated to screw1 after reload");
@@ -229,7 +229,7 @@ class MachineKitRecipeProjectTests {
     var manifest = tests.TestPaths.of("manufacturing/machinekit/examples/materia.project.hxd");
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.recipeDocument != null, "generated preview carries a recipe document");
-    reconciliationRegressions(cast generated.recipeDocument);
+    reconciliationRegressions(Present.of(generated.recipeDocument));
     var session = new ProjectDocumentSession();
     var destination = "/tmp/materia-machinekit-recipe-" + std.process.Environment.id() + ".materia.json";
     var tracePath = destination + ".reconcile-trace";
@@ -246,15 +246,15 @@ class MachineKitRecipeProjectTests {
       final recipe = session.recipeDocument ?? throw new Exception("Missing generated recipe");
       var bearing = occurrence(recipe, "bearingB");
       check(bearing != null, "bearing instance is editable");
-      var target:InstanceElement = cast bearing;
+      var target:InstanceElement = Present.of(bearing);
       var beforeObject = session.scene.object("project:bearingB");
       check(beforeObject != null, "bearing appears in the generated scene");
-      var beforeObjectValue:EditorSceneObject = cast beforeObject;
+      var beforeObjectValue:EditorSceneObject = Present.of(beforeObject);
       var before = beforeObjectValue.meshSnapshot;
       session.applyRecipeEdit("Change bearing", () -> target.setTypedOverride("designation", "6000"));
       check(target.resolvedToken("designation") == "6000", "app edits the bearing designation");
       var afterObject = session.scene.object("project:bearingB");
-      var afterObjectValue:EditorSceneObject = cast afterObject;
+      var afterObjectValue:EditorSceneObject = Present.of(afterObject);
       check(afterObjectValue.meshSnapshot != before, "app refreshes geometry after a recipe edit");
       session.save(destination);
       check(std.fs.Files.readText(destination).unwrap().indexOf("recipeDocument") >= 0,
@@ -286,7 +286,7 @@ class MachineKitRecipeProjectTests {
         kept.push(JsonValue.Object(record));
       }
       check(bearingA != null, "test bearing source exists");
-      var orphanBase:JsonObject = cast bearingA;
+      var orphanBase:JsonObject = Present.of(bearingA);
       var orphanProps:Array<JsonValue> = [];
       for (propEntry in (orphanBase.array("properties") ?? [])) {
         var prop = propEntry.asObject();

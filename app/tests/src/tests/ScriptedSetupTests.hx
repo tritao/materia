@@ -91,7 +91,7 @@ class ScriptedSetupTests {
       "script override refresh retains the scene and editor generation");
     overriddenLidar = Present.of(overridden.sensors.selected());
     var obstacle = overridden.scene.records()[0];
-    var overriddenFrame:robotkit.model.Frame = cast overriddenLidar.frame;
+    var overriddenFrame:robotkit.model.Frame = Present.of(overriddenLidar.frame);
     check(overriddenLidar.noiseStddev == 0.125
       && overriddenLidar.rayCount == 17 && overriddenLidar.maxRange == 8.5 && overriddenLidar.startAngleRadians == -1.2
       && overriddenLidar.fieldOfViewRadians == 2.4 && overriddenFrame != null && overriddenFrame.position[0] == 0.6,
@@ -158,7 +158,7 @@ class ScriptedSetupTests {
     var legacy = '{"format":"materia.scene","version":2,"objects":[],"sensors":null,"script":{'
       + '"reference":"${TwoRobotSetupScript.REFERENCE}","version":1,"overridesEnabled":true,'
       + '"overrides":[{"targetId":"$sensorTarget","property":"updateRate","value":44.0}]}}';
-    var migrated:app.ScriptOwnershipRecord = cast SceneCodec.decodeScript(legacy);
+    var migrated:app.ScriptOwnershipRecord = Present.of(SceneCodec.decodeScript(legacy));
     check(migrated.overrideVersion == ScriptOwnership.OVERRIDE_VERSION && migrated.overrides[0].kind == "number",
       "legacy numeric overrides migrate to the versioned typed contract");
 
@@ -271,14 +271,14 @@ class ScriptedSetupTests {
     var fontPath = TestPaths.font();
     check(std.fs.Files.metadata(fontPath).isOk(), "scripted inspector test font is available");
     var fonts = FontCollection.create();
-    fonts.add(cast fontPath);
+    fonts.add(fontPath);
     var editor = new ReferenceEditorApp(fonts, workspacePath, null, null, null, TwoRobotSetupScript.REFERENCE);
     editor.workspace.activate("sensors");
     var frame = new LayoutFrame(1320.0, 900.0);
     var root = editor.submit(frame);
-    var sensorPanel:RenderNode = cast sensorPane(root);
+    var sensorPanel:RenderNode = Present.of(sensorPane(root));
     check(sensorPanel != null && sensorPanel.resolved != null, "Sensors pane is laid out");
-    var sensorBounds:ResolvedLayoutItem = cast sensorPanel.resolved;
+    var sensorBounds:ResolvedLayoutItem = Present.of(sensorPanel.resolved);
     var sensorRight = sensorBounds.x + sensorBounds.width;
     check(checkTextFieldsFit(root, sensorRight, frame.width) >= 3,
       "scripted scene property fields are present and fit the inspector");
@@ -301,10 +301,10 @@ class ScriptedSetupTests {
         "scripted inspector actions fit the default Sensors pane: " + key);
     }
     click(editor, frame, "Enable overrides");
-    var ownership:ScriptOwnership = cast editor.session.scriptOwnership;
+    var ownership:ScriptOwnership = Present.of(editor.session.scriptOwnership);
     check(ownership.overridesEnabled, "inspector enables stable-ID overrides");
     click(editor, frame, "Rate +1 Hz");
-    var selected:Sensor = cast editor.sensors.selected();
+    var selected:Sensor = Present.of(editor.sensors.selected());
     check(selected.updateRate == 21.0 && ownership.sensorRateOrigin("materia/robot", selected.id) == "override",
       "inspector changes one scripted sensor rate");
     click(editor, frame, "Apply");
@@ -334,15 +334,15 @@ class ScriptedSetupTests {
   }
 
   static function click(editor:ReferenceEditorApp, frame:LayoutFrame, key:String):Void {
-    var button:RenderNode = cast sensorAction(editor.submit(frame), key);
+    var button:RenderNode = Present.of(sensorAction(editor.submit(frame), key));
     check(button != null && button.resolved != null, "inspector action exists: " + key);
     var bounds = Present.of(button.resolved).clippedViewportBounds();
     for (_ in 0...8) {
       if (bounds.width > 0 && bounds.height > 0) break;
-      var location:ResolvedLayoutItem = cast button.resolved;
+      var location:ResolvedLayoutItem = Present.of(button.resolved);
       // Scroll over the button's own pane: starting the simulation moves the Sensors panel to another dock.
       editor.ui.scroll(location.x + location.width / 2.0, 500.0, 0.0, location.y >= frame.height ? 250.0 : -250.0);
-      button = cast sensorAction(editor.submit(frame), key);
+      button = Present.of(sensorAction(editor.submit(frame), key));
       bounds = Present.of(button.resolved).clippedViewportBounds();
     }
     check(bounds.width > 0 && bounds.height > 0, "inspector action is visible: " + key);

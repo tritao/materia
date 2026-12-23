@@ -1,5 +1,8 @@
 package app;
 
+import app.GougeDepthEvidence.GougeMeasurement;
+import materia.project.CanonicalJson;
+import std.json.JsonValue;
 import toolpathkit.motion.CncProgramPlayer;
 import toolpathkit.motion.MachiningStock;
 
@@ -7,7 +10,7 @@ import toolpathkit.motion.MachiningStock;
 @:access(toolpathkit.motion.CncProgramPlayer)
 @:access(toolpathkit.motion.CncStockController)
 class StockCutEvidence {
-  public static function physicalDepth(cnc:CncProgramPlayer, cut:MachiningStock):Dynamic {
+  public static function physicalDepth(cnc:CncProgramPlayer, cut:MachiningStock):GougeMeasurement {
     var target = cnc.job.target;
     if (target == null || cut.target == null) throw "Gouge depth needs the CAD target";
     var centre = @:privateAccess cut.center;
@@ -17,7 +20,7 @@ class StockCutEvidence {
       target.indices);
   }
 
-  public static function finishedDepth(cnc:CncProgramPlayer, index:Int):Dynamic {
+  public static function finishedDepth(cnc:CncProgramPlayer, index:Int):GougeMeasurement {
     if (index < 0 || index >= cnc.completedStocks.length || index >= cnc.stocks.allStocks.length)
       throw "Finished-cut depth lost its matching machining stock";
     return physicalDepth(cnc, cnc.stocks.allStocks[index]);
@@ -34,7 +37,7 @@ class StockCutEvidence {
         cut,
         cnc.completedStocks[index].occurrence,
         captured.history,
-        [{phase: "finished", moves: captured.history.length, deviation: cut.deviation()}],
+        [CanonicalJson.toJsonValue({phase: "finished", moves: captured.history.length, deviation: cut.deviation()})],
         folder + '/finished-cut-${index + 1}.json');
     } catch (error:Exception) {
       captured.dispose();
@@ -47,13 +50,13 @@ class StockCutEvidence {
       cut:MachiningStock,
       occurrence:String,
       history:Array<stockkit.CutMove>,
-      phases:Array<Dynamic>,
+      phases:Array<JsonValue>,
       path:String):Void {
     var job = cnc.job;
     var sources = [for (source in job.stockSources) if (source.occurrence == occurrence) source];
     if (sources.length != 1 || job.target == null) throw "Cut evidence needs its own raw stock and CAD target";
     var raw = sources[0], centre = raw.center, target = job.target;
-    var moves:Array<Dynamic> = [];
+    var moves:Array<{tool:Int, kind:String, op:Int, from:Array<Float>, to:Array<Float>}> = [];
     for (move in history) {
       var from:Array<Float>, to:Array<Float>;
       switch move.motion {

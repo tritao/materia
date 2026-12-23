@@ -59,27 +59,27 @@ class SketchSceneTests {
   static function orthographic():Void {
     var camera = new PerspectiveCamera();
     camera.setAngle(-Math.PI / 2, 1.5);
-    var perspective:PerspectiveScreenPoint = cast camera.project(1.0, 2.0, 0.0, 800, 600);
+    var perspective:PerspectiveScreenPoint = Present.of(camera.project(1.0, 2.0, 0.0, 800, 600));
     camera.setOrthographic(true);
-    var flat:PerspectiveScreenPoint = cast camera.project(1.0, 2.0, 0.0, 800, 600);
+    var flat:PerspectiveScreenPoint = Present.of(camera.project(1.0, 2.0, 0.0, 800, 600));
     check(Math.abs(perspective.x - flat.x) < 6.0 && Math.abs(perspective.y - flat.y) < 6.0,
       "at the focus plane the framing is the same in both projections");
     var back = camera.viewDirection();
-    var nearPt:PerspectiveScreenPoint = cast camera.project(1.0 + back[0], 2.0 + back[1], back[2], 800, 600);
-    var farPt:PerspectiveScreenPoint = cast camera.project(1.0 - back[0], 2.0 - back[1], -back[2], 800, 600);
+    var nearPt:PerspectiveScreenPoint = Present.of(camera.project(1.0 + back[0], 2.0 + back[1], back[2], 800, 600));
+    var farPt:PerspectiveScreenPoint = Present.of(camera.project(1.0 - back[0], 2.0 - back[1], -back[2], 800, 600));
     check(Math.abs(nearPt.x - farPt.x) < 1e-6 && Math.abs(nearPt.y - farPt.y) < 1e-6,
       "moving along the view direction does not change the screen position");
     var ray = camera.screenRay(flat.x, flat.y, 800, 600);
     var other = camera.screenRay(100, 100, 800, 600);
     check(Math.abs(ray.directionX - other.directionX) < 1e-9 && Math.abs(ray.directionZ - other.directionZ) < 1e-9,
       "the rays are parallel");
-    var hit:PerspectivePlanePoint = cast camera.intersectPlaneZ(flat.x, flat.y, 800, 600, 0.0);
+    var hit:PerspectivePlanePoint = Present.of(camera.intersectPlaneZ(flat.x, flat.y, 800, 600, 0.0));
     check(Math.abs(hit.x - 1.0) < 1e-3 && Math.abs(hit.y - 2.0) < 1e-3, "a pixel picks the point that projects to it");
   }
 
   /** Constraints are laid out for display: glyphs for geometric ones, measure lines and a value for dimensions. */
   static function annotations(scene:EditorScene):Void {
-    var editor:SketchEditor = cast scene.sketchEditor();
+    var editor:SketchEditor = Present.of(scene.sketchEditor());
     var circle:Null<String> = null, line:Null<String> = null;
     for (entity in Present.of(scene.sketchDraftSnapshot()).entities()) {
       if (entity.kind == "circle") circle = entity.id;
@@ -89,8 +89,8 @@ class SketchSceneTests {
     var before = scene.sketchAnnotations(0.1).length;
     var radiusId = "test-radius", lengthId = "test-horizontal";
     check(editor.apply("test dimensions", sketch -> {
-      sketch.addConstraint(SketchConstraint.radius(radiusId, cast circle, 5.0));
-      sketch.addConstraint(SketchConstraint.horizontal(lengthId, cast line));
+      sketch.addConstraint(SketchConstraint.radius(radiusId, Present.of(circle), 5.0));
+      sketch.addConstraint(SketchConstraint.horizontal(lengthId, Present.of(line)));
     }).ok, "constraints can be added");
     var found = scene.sketchAnnotations(0.1);
     check(found.length == before + 2, "each constraint is annotated: " + before + " -> " + found.length);
@@ -169,8 +169,8 @@ class SketchSceneTests {
   static function space(scene:EditorScene):Void {
     var found = scene.sketchSpace();
     check(found != null, "an active sketch has a space");
-    var space:SketchSpace = cast found;
-    var part:EditorSceneObject = cast scene.object(scene.selectedId);
+    var space:SketchSpace = Present.of(found);
+    var part:EditorSceneObject = Present.of(scene.object(scene.selectedId));
     var origin = space.toWorld(0, 0);
     near(origin.x, part.x, "the sketch origin is the part's position (x)");
     near(origin.y, part.y, "the sketch origin is the part's position (y)");
@@ -181,16 +181,16 @@ class SketchSceneTests {
     var camera = new PerspectiveCamera();
     var picked = SketchViewportInput.toSketch(space, camera, 400, 300, 800, 600);
     check(picked != null && picked.pixel > 0, "the view ray meets the sketch plane, with a pixel size");
-    var at:SketchViewportPoint = cast picked;
+    var at:SketchViewportPoint = Present.of(picked);
     var world = space.toWorld(at.x, at.y);
     var projected = camera.project(world.x, world.y, world.z, 800, 600);
     check(projected != null, "the sketch point projects");
-    var back:PerspectiveScreenPoint = cast projected;
+    var back:PerspectiveScreenPoint = Present.of(projected);
     near(back.x, 400, "the sketch point lands where it was picked (x)", 1e-3);
     near(back.y, 300, "the sketch point lands where it was picked (y)", 1e-3);
     var neighbour = SketchViewportInput.toSketch(space, camera, 401, 300, 800, 600);
     check(neighbour != null, "a neighbouring pixel meets the plane too");
-    var one:SketchViewportPoint = cast neighbour;
+    var one:SketchViewportPoint = Present.of(neighbour);
     var across = Math.sqrt((one.x - at.x) * (one.x - at.x) + (one.y - at.y) * (one.y - at.y));
     check(at.pixel >= across - 1e-9 && across > 0,
       "pixel size covers the distance one pixel does along the plane: " + across + " vs " + at.pixel);
@@ -205,7 +205,9 @@ class SketchSceneTests {
     var right = SketchViewportInput.toSketch(space, camera, 410, 300, 800, 600);
     var down = SketchViewportInput.toSketch(space, camera, 400, 310, 800, 600);
     check(middle != null && right != null && down != null, "the plane is in view");
-    var m:SketchViewportPoint = cast middle, r:SketchViewportPoint = cast right, d:SketchViewportPoint = cast down;
+    var m:SketchViewportPoint = Present.of(middle),
+      r:SketchViewportPoint = Present.of(right),
+      d:SketchViewportPoint = Present.of(down);
     var faceOn = Math.sqrt((r.x - m.x) * (r.x - m.x) + (r.y - m.y) * (r.y - m.y));
     var below = Math.sqrt((d.x - m.x) * (d.x - m.x) + (d.y - m.y) * (d.y - m.y));
     near(faceOn, below, "face on, a pixel is as big across as down", 1e-3 * faceOn);
@@ -231,7 +233,7 @@ class SketchSceneTests {
     scene.sketchPointer(1, 5, 7, 0.05);
     check([for (curve in scene.sketchOverlay(0.01)) if (curve.hovered) curve].length == 0,
       "and nothing is highlighted away from it");
-    var editor:SketchEditor = cast scene.sketchEditor();
+    var editor:SketchEditor = Present.of(scene.sketchEditor());
     scene.sketchSetGrid(true, 0.1);
     check(editor.gridStep == 100, "a 0.1 m grid is 100 mm in a millimetre sketch: " + editor.gridStep);
     scene.sketchSetGrid(false, 0.1);
@@ -271,7 +273,7 @@ class SketchSceneTests {
     scene.sketchKey("s");
     check(scene.sketchToolName() == "select", "S picks the select tool");
     var first = Present.of(scene.sketchDraftSnapshot()).entities()[0];
-    var editor:SketchEditor = cast scene.sketchEditor();
+    var editor:SketchEditor = Present.of(scene.sketchEditor());
     editor.selection.selectEntity(first.id);
     scene.sketchPointer(1, 0, 0, 0.05);
     check(scene.sketchOverlay(0.01) != curves, "a change rebuilds it");
@@ -395,8 +397,8 @@ class SketchSceneTests {
     check(scene.applySelectedSketchEdit(), "apply placed draft");
     final loaded = new EditorScene(app.SceneCodec.decode(app.SceneCodec.encode(scene)));
     defer loaded.dispose();
-    final feature:cadkit.parametric.features.ConstrainedSketchFeature =
-      cast loaded.cadSession(id).document.featureAt(0);
+    final feature =
+      cast(loaded.cadSession(id).document.featureAt(0), cadkit.parametric.features.ConstrainedSketchFeature);
     final saved = feature.solvedSketch() ?? throw "missing CAD solution";
     near(saved.x("p1"), -27, "reopened CAD local x");
     near(saved.y("p1"), 4, "reopened CAD local y");

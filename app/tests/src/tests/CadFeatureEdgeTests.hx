@@ -57,7 +57,7 @@ import std.bytes.Bytes;
     check(classify(sample(false, true))[0], "Open boundary stays visible");
     var cylinder = Part.cylinder(10, 30);
     var mesh = cylinder.shape.tessellate();
-    var data:CadGeometryData = cast CadSceneGeometry.fromMesh(mesh, cylinder.shape);
+    var data = cast(CadSceneGeometry.fromMesh(mesh, cylinder.shape), CadGeometryData);
     var features = data.strokeSegments.length;
     check(features > 0, "Cylinder keeps real end rims");
     var featureIds = [for (stroke in data.strokeSegments) stroke.get_subelement()];
@@ -98,7 +98,7 @@ import std.bytes.Bytes;
     loaded.setCadEdgeMode(Feature);
     check(data.strokeSegments.length == features, "Feature restores batch-loaded assembly edges");
     loaded.setCadEdgeMode(Shaded);
-    var later:CadGeometryData = cast app.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001);
+    var later = cast(app.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001), CadGeometryData);
     generated.set("later", later);
     var first = members[0];
     var next:app.SceneObjectData = {
@@ -132,7 +132,8 @@ import std.bytes.Bytes;
     loaded.setCadEdgeMode(All);
     check(later.strokeSegments.length == 1, "Later batch geometry participates in subsequent mode changes");
     loaded.setCadEdgeMode(Shaded);
-    var detached:CadGeometryData = cast app.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001);
+    var detached = cast(app.CadPreviewGeometry.fromArtifact(sample(true), [0, -1, 0], [1, 1, 0], 0.001),
+      CadGeometryData);
     loaded.setRuntimeGeometry("post0", detached);
     check(detached.strokeSegments.length == 0, "Runtime CAD replacements inherit Shaded mode");
     loaded.setRuntimeGeometry("post0", new nativekit.scene.GeometryData());

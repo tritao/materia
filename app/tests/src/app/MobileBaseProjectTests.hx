@@ -44,7 +44,7 @@ class MobileBaseProjectTests {
     limitSession.dispose();
     var drive = generated.mobileBase;
     if (drive == null) throw "the mobile base project should declare its drive";
-    var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast drive;
+    var section:materia.project.SceneArtifact.SceneArtifactMobileBase = drive;
     var wheelRadius:Float = section.wheelRadius;
     // Driven by hand here: without its mission the robot waits for commands.
     check(generated.missions != null, "the mobile base cell ships a mission");
@@ -142,12 +142,12 @@ class MobileBaseProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
-    var work:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
+    var section:materia.project.SceneArtifact.SceneArtifactMobileBase = Present.of(generated.mobileBase);
+    var work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     var steps = work.steps;
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
-    var halfLength:Float = cast section.footprintLength, halfWidth:Float = cast section.footprintWidth;
+    var halfLength:Float = Present.of(section.footprintLength), halfWidth:Float = Present.of(section.footprintWidth);
     halfLength /= 2;
     halfWidth /= 2;
     function yaw(rotation:Array<Float>):Float return Math.atan2(2
@@ -215,7 +215,7 @@ class MobileBaseProjectTests {
         var now = Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10;
         switch step.kind {
           case "goTo":
-            var goal:materia.project.SceneArtifact.SceneArtifactFloorPose = cast step.pose;
+            var goal:materia.project.SceneArtifact.SceneArtifactFloorPose = Present.of(step.pose);
             var error = Math.sqrt(Math.pow(plate.position[0] - goal.x, 2) + Math.pow(plate.position[1] - goal.y, 2));
             var turn = Math.abs(Math.atan2(Math.sin(heading - goal.yaw), Math.cos(heading - goal.yaw)));
             check(error < 0.08 && turn < 0.08, '$label: step $lastDone (goTo) ends ${error} m and ${turn} rad off');
@@ -227,7 +227,7 @@ class MobileBaseProjectTests {
               '$label: step $lastDone lets the workpiece go');
             // Let it settle, then it should rest centred on the seat.
             for (_ in 0...50) simulation.step();
-            var at:materia.project.SceneArtifact.SceneArtifactPlace = cast step.at;
+            var at:materia.project.SceneArtifact.SceneArtifactPlace = Present.of(step.at);
             var seat = placement.worldConnector(at.occurrence, at.connector);
             var metres = generated.metresPerUnit;
             var piece = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id
@@ -262,9 +262,9 @@ class MobileBaseProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
-    var work:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
-    var halfLength:Float = cast section.footprintLength, halfWidth:Float = cast section.footprintWidth;
+    var section:materia.project.SceneArtifact.SceneArtifactMobileBase = Present.of(generated.mobileBase);
+    var work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
+    var halfLength:Float = Present.of(section.footprintLength), halfWidth:Float = Present.of(section.footprintWidth);
     halfLength /= 2;
     halfWidth /= 2;
     var session = new ProjectDocumentSession(null, false);
@@ -400,10 +400,10 @@ class MobileBaseProjectTests {
     if (ghost == null
       || ghost.odometry == null || ghost.outline.length < 3) throw "the overlay carries the odometry ghost";
     // Odometry from the wheel joints follows the base's drive to within a few centimetres over the round.
-    var believed:spatialkit.Pose2 = cast ghost.odometry, truth = chassis();
+    var believed:spatialkit.Pose2 = ghost.odometry, truth = chassis();
     check(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) < 0.05,
       'the odometry ghost follows the base (${Math.round(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) * 1000)} mm off)');
-    var rest = boxFloorPose(), settled:Array<Float> = cast landed;
+    var rest = boxFloorPose(), settled:Array<Float> = Present.of(landed);
     check(Math.abs(rest[0] - settled[0]) < 0.03 && Math.abs(rest[1] - settled[1]) < 0.03,
       'the base never pushes the box (${Math.round(Math.sqrt(Math.pow(rest[0] - settled[0], 2) + Math.pow(rest[1] - settled[1], 2)) * 1000)} mm)');
     println('mobile obstacle: cruise ${Math.round(cruise * 100) / 100} m/s, slowest ${Math.round(slowest * 1000) / 1000} m/s, '
