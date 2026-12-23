@@ -124,8 +124,8 @@ class DesignProject implements Observable {
   }
 
   /** Reopen closed designs from bounded reads. Never replace a live tab with this disk copy. */
-  public function read(id:String):DesignSelection {
-    return {project: this, item: ProjectFiles.reopen(Path.of(path), source, id).unwrap()};
+  public function read(id:String, ?revision:std.document.Document):DesignSelection {
+    return {project: this, item: ProjectFiles.reopen(Path.of(path), source, id, revision).unwrap()};
   }
 }
 

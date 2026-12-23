@@ -92,8 +92,12 @@ class ProjectFiles {
     return Ok(true);
   }
 
-  /** Refresh a closed design and its direct part dependencies only. */
-  public static function reopen(path:Path, expectedSource:String, id:String):Result<LinkedDocument, String> {
+  /**
+   * Refresh a closed design and its direct part dependencies only. With `revision`, the returned document is still
+   * the saved one but the snapshots are those that the proposed revision of that assembly needs.
+   */
+  public static function reopen(path:Path, expectedSource:String, id:String,
+      ?revision:Document):Result<LinkedDocument, String> {
     final directory = path.parent();
     if (directory == null) return Err("Expected a project file");
     scoped var root = try Root.open(directory).mapErr(e -> path.toString() + ": " + e.describe());
@@ -105,7 +109,10 @@ class ProjectFiles {
         final link = links.find(candidate -> candidate.id == id);
         if (link == null) return Err("Unknown project document #" + id);
         final item = try readLink(root, link);
-        resolveParts(root, item, links);
+        if (revision == null) return resolveParts(root, item, links);
+        if (link.kind != Assembly) return Err("Expected an assembly document #" + id);
+        _ = try resolveLinks(root, item, revision, [id], links);
+        Ok(item);
       case Generator(_): Err("Expected a document project");
     };
   }

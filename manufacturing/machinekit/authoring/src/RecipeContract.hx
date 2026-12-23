@@ -71,6 +71,15 @@ class RecipeContract {
     return Ok(result);
   }
 
+  /** A registry contract over a new set of linked documents; this contract is unchanged. */
+  internal function withParts(parts:Map<String, String>):Result<RecipeContract, String> {
+    if (!mixed || !extensible) return Err("This recipe contract cannot change its linked documents");
+    final result = try compileAssembly(recipes, validation, parts);
+    result.extensible = true;
+    result.extended = this;
+    return Ok(result);
+  }
+
   /** Whether an edit under this contract may replace a snapshot under `base`, or the reverse through history. */
   public function derivesFrom(base:RecipeContract):Bool
     return this == base || (extended != null && extended.derivesFrom(base));

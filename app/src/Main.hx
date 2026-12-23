@@ -758,6 +758,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.DesignHostTests)
 @:allow(tests.DesignProjectTests)
 @:allow(tests.NestedAssemblyTests)
+@:allow(tests.SubassemblyEditorTests)
 @:allow(tests.DocumentPathTests)
 @:allow(tests.EditorSettingsDialogTests)
 @:allow(tests.ExtrusionLibraryTests)
