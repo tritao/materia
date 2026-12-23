@@ -76,13 +76,13 @@ set(SK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/manufacturing/stockkit/native" stockkit)
 
 # CollisionKit: the collision world on coal and convex decomposition (V-HACD, single-threaded here), which
-# process planning's clearance checks use (collisionkit/plans/COLLISION.md CL-D2, CL8).
+# process planning's clearance checks use (core/collisionkit/plans/COLLISION.md CL-D2, CL8).
 set(CK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/core/collisionkit/native" collisionkit)
 
 # SensorKit's simulated cameras, which see the simulation's bodies.
-add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_core" sensor_core)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_sim" sensor_sim)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/sensorkit/sensor_core" sensor_core)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/sensorkit/sensor_sim" sensor_sim)
 
 # CadKit, when given an Emscripten install of the pinned OCCT source (static, built with -fwasm-exceptions like
 # everything here). Without one CadKit stays unavailable and the guest's calls throw runtime.wasm.HostError.
