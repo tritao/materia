@@ -286,7 +286,7 @@ class PresentationTests {
     nestedComposition(value);
     rigidGroups(definition);
     var engineering = AssemblyDefinitionCodec.encode(definition);
-    var baseScene = @:privateAccess ProjectKitTests.sceneData();
+    var baseScene = ProjectKitTestSupport.sceneData();
     var candidate = materia.project.MeshClosure.declare(baseScene.parts[0]);
     check(candidate.closed == true, "A checked closed mesh can explicitly declare caps");
     rejects(() -> materia.project.MeshClosure.validate(withPart(candidate, candidate.indexCount - 3)));
