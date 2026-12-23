@@ -1171,6 +1171,14 @@ void geometry_replacement_regression(nkgpu_renderer renderer) {
     view.camera_view_pose_enabled=1;view.camera_world_position[2]=2;view.camera_view_direction[2]=1;
     view.studio_lighting_enabled=1;view.studio_light_directions[2]=1;view.studio_light_directions[3]=1;
     view.studio_light_colors[0]=view.studio_light_colors[1]=view.studio_light_colors[2]=1;
+    const auto live_resources=[&]{
+        nkgpu_renderer_stats stats{};
+        stats.struct_size=sizeof(stats);
+        assert(nkgpu_renderer_get_stats(renderer,&stats)==NKGPU_OK);
+        return std::array<std::uint64_t,5>{stats.buffers_live,stats.images_live,stats.samplers_live,
+            stats.shaders_live,stats.pipelines_live};
+    };
+    const auto live_before=live_resources();
     nkscene_render_executor executor=0;
     assert(nkscene_render_executor_create(renderer,&executor)==NKS_OK);
     auto capture=[&]{
@@ -1186,7 +1194,11 @@ void geometry_replacement_regression(nkgpu_renderer renderer) {
     assert(created[(8*16+8)*4]>100&&"the lit quad is bright");
     assert(nkscene_geometry_set_data(scene,geometry,&data)==NKS_OK);
     assert(capture()==created&&"replaced data renders as created");
+    assert(live_resources()!=live_before);
+    // This thread owns the renderer, so its context has to free them: another thread's would leave this one with a
+    // deleted shader program bound.
     nkscene_render_executor_destroy(executor);
+    assert(live_resources()==live_before&&"destroying an executor frees its GPU resources on its owner's thread");
     nkscene_scene_destroy(scene);
     std::puts("geometry replacement passed");
 }
