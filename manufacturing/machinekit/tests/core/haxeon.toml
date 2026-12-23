@@ -1,6 +1,47 @@
 version = 1
 entry = "MachineKitCoreTests"
-sourceRoots = ["src", "../src", "../belt-mesh", "../casting/src", "../enclosure/src", "../extrusion/src", "../feet/src", "../linear-module/src", "../mounting/src", "../power/src", "../tooling/src", "../welding-recipe/src", "../../examples/bench-mill", "../../examples/box-mold", "../../examples/cnc-router", "../../examples/corexy", "../../examples/enclosure-kit", "../../examples/extrusion-frame", "../../examples/linear-stage", "../../examples/mobile-base", "../../examples/robot-arm", "../../examples/xyz-stage", "../../../../machines/casting-shop", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/studies", "../../../manufacturingkit/tests/tooling/src"]
+sources = [
+  "src/MachineKitCoreTests.hx",
+  "../src/AssemblyIntegrityTests.hx",
+  "../src/AxisBuilderChecks.hx",
+  "../src/BeltPoseTests.hx",
+  "../src/BoardEnvelopeTests.hx",
+  "../src/BomDocumentTests.hx",
+  "../src/ComponentRecipeFixtures.hx",
+  "../src/DesignInterfaceTests.hx",
+  "../src/ErobActuatorTests.hx",
+  "../src/GantryChecks.hx",
+  "../src/GantryClearanceChecks.hx",
+  "../src/HmiPartsTests.hx",
+  "../src/JointFastenerTests.hx",
+  "../src/LeadshineServoTests.hx",
+  "../src/LinearTrackCheck.hx",
+  "../src/ManufacturingRouteTests.hx",
+  "../src/MemoTests.hx",
+  "../src/NutBlockTests.hx",
+  "../src/OperatorProfileTests.hx",
+  "../src/PanelLayoutTests.hx",
+  "../src/PartNumberKeyTests.hx",
+  "../src/PendantAttachTests.hx",
+  "../src/PendantCompilerTests.hx",
+  "../src/PendantDocumentTests.hx",
+  "../src/PendantJogDriverTests.hx",
+  "../src/PendantRecipeTests.hx",
+  "../src/PendantTests.hx",
+  "../src/PowerSupplyTests.hx",
+  "../src/ProcurementTests.hx",
+  "../src/RecipeContractTests.hx",
+  "../src/RepositoryRootTests.hx",
+  "../src/SceneGroupTests.hx",
+  "../src/SealedScaleStepTests.hx",
+  "../src/SealedScaleTests.hx",
+  "../src/SheetRouterPartsTests.hx",
+  "../src/SupplierCadAvailability.hx",
+  "../src/SupplierEnvelopeTests.hx",
+  "../src/TestSlab.hx",
+  "../src/WayCoverTests.hx",
+]
+sourceRoots = ["src", "../belt-mesh", "../casting/src", "../enclosure/src", "../extrusion/src", "../feet/src", "../linear-module/src", "../mounting/src", "../power/src", "../tooling/src", "../welding-recipe/src", "../../examples/bench-mill", "../../examples/box-mold", "../../examples/cnc-router", "../../examples/corexy", "../../examples/enclosure-kit", "../../examples/extrusion-frame", "../../examples/linear-stage", "../../examples/mobile-base", "../../examples/robot-arm", "../../examples/xyz-stage", "../../../../machines/casting-shop", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/studies", "../../../manufacturingkit/tests/tooling/src"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"

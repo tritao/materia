@@ -60,6 +60,7 @@ class ArchKitPanel {
     {id: "Terrain", label: "Site · Terrain"},
     {id: "Transform", label: "Modify · Transform"},
     {id: "Walls", label: "Modify · Walls"},
+    {id: "Guides", label: "Modify · Guides"},
     {id: "Extend", label: "Modify · Extend"},
     {id: "Split", label: "Modify · Split"},
     {id: "Join", label: "Modify · Join"},
@@ -251,6 +252,7 @@ class ArchKitPanel {
             items: [
               item("Transform", "Transform", IconName.Copy, "Select, move, copy or mirror rooms and standalone walls"),
               item("Walls", "Walls", IconName.Sliders, "Edit wall baselines"),
+              item("Guides", "Guides", IconName.Grid, "Place construction guides on this floor"),
               item("Extend", "Extend", IconName.ArrowRight, "Extend a room or wall"),
               item("Split", "Split", IconName.Sliders, "Split a wall"),
               item("Join", "Join", IconName.Magnet, "Join walls"),
@@ -740,7 +742,27 @@ class ArchKitPanel {
 
     // Contextual second strip — only rendered when the active tool or selection has specific controls.
     final contextControls:Array<Keyed> = [];
-    if (state.tool == "Walls") {
+    if (state.tool == "Guides") {
+      final guides = state.guides;
+      contextControls.push(new Keyed("guideMode", new Select<String>([
+        for (mode in ["Vertical", "Horizontal", "Remove"]) new SelectOption<String>(mode, mode, mode)
+      ], guides.mode, mode -> {
+        guides.mode = mode;
+        state.reportPreviewError("");
+      }, selectStyle(120), accessibilityLabel: "Guide orientation or removal")));
+      if (guides.mode != "Remove") {
+        contextControls.push(new Keyed("guideLabel", new Text("Offset (mm)")));
+        contextControls.push(new Keyed("guideOffset", new TextField(guides.offset, v -> {
+          guides.offset = v;
+          state.reportPreviewError("");
+        }, selectStyle(88), "Signed guide offset in mm or metres")));
+      }
+      contextControls.push(new Keyed("guideClear", new Button("Clear floor", null, () -> {
+        guides.clear(level.id);
+        state.reportPreviewError("");
+      })));
+      contextControls.push(new Keyed("guideDone", new Button("Done", null, () -> state.setTool("Select"))));
+    } else if (state.tool == "Walls") {
       final walls = state.wallTools;
       contextControls.push(new Keyed("wallOperation", new Select<String>([
         for (mode in WallTools.modes) new SelectOption<String>(mode, mode, mode)

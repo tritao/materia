@@ -19,6 +19,7 @@ class PlanCreation implements Observable {
   final snap:Bool;
   public var guideX(default, null):Null<SnapTarget>;
   public var guideY(default, null):Null<SnapTarget>;
+  public var objectTarget(default, null):Null<archkit.ObjectSnap>;
   final xs:DrawingSnap;
   final ys:DrawingSnap;
   public final startX:Int;
@@ -88,16 +89,18 @@ class PlanCreation implements Observable {
     risers = dimension(editor.stairRisers);
     headroom = dimension(editor.stairHeadroom);
     depth = dimension(editor.roomDepth);
-    xs = PlanSnaps.creation(frame.level, true, frame.reference);
-    ys = PlanSnaps.creation(frame.level, false, frame.reference);
+    xs = PlanSnaps.creation(frame.level, true, frame.reference, frame.guides);
+    ys = PlanSnaps.creation(frame.level, false, frame.reference, frame.guides);
     length = dimension(editor.wallLength);
     assembly = editor.wallAssembly;
     final anchor = editor.wallStart;
     final wx = frame.view.worldX(px), wy = frame.view.worldY(py);
     guideX = snap ? xs.pick(wx, wy, frame.view.scale, 0, 6) : null;
     guideY = snap ? ys.pick(wy, wx, frame.view.scale, 0, 6) : null;
-    startX = anchor == null ? coordinate(wx, guideX, snap) : anchor.x;
-    startY = anchor == null ? coordinate(wy, guideY, snap) : anchor.y;
+    final first = snap && anchor == null && (tool == "Wall" || tool == "Room")
+      ? archkit.ObjectSnap.pick(frame.level, wx, wy, frame.view.scale) : null;
+    startX = anchor == null ? (first?.x ?? coordinate(wx, guideX, snap)) : anchor.x;
+    startY = anchor == null ? (first?.y ?? coordinate(wy, guideY, snap)) : anchor.y;
     room = tool == "Partition" ? frame.hit(frame.level, px, py) : null;
     outline = new Rect(px, py, 0, 0);
     move(px, py);
@@ -127,6 +130,16 @@ class PlanCreation implements Observable {
     }
     x = coordinate(wx, tool == "Partition" ? null : guideX, snap);
     y = coordinate(wy, tool == "Partition" ? null : guideY, snap);
+    final target = snap && (tool == "Wall" || tool == "Room")
+      ? archkit.ObjectSnap.pick(frame.level, wx, wy, frame.view.scale,
+      tool == "Wall" ? {x: startX, y: startY} : null) : null;
+    objectTarget = null;
+    if (target != null) {
+      x = target.x;
+      y = target.y;
+      guideX = null;
+      guideY = null;
+    }
     if (tool == "Stair") {
       stair = null;
       outline = new Rect(px, py, 0, 0);
@@ -215,6 +228,7 @@ class PlanCreation implements Observable {
         w * frame.view.scale, d * frame.view.scale);
       caption = w + " × " + d + " mm";
     }
+    if (target != null && target.x == x && target.y == y) objectTarget = target;
   }
 
   public function result():Result<Plan, String> {
@@ -267,10 +281,13 @@ class PlanCreation implements Observable {
       final width = dimension(editor.columnWidth), depth = dimension(editor.columnDepth);
       if (width <= 0 || depth <= 0) return Err("Enter a positive column width and depth in mm");
       final snap = editor.camera.snap;
-      final cx = coordinate(x,
-        snap ? PlanSnaps.creation(level, true, frame.reference).pick(x, y, frame.view.scale, 0, 6) : null, snap);
-      final cy = coordinate(y,
-        snap ? PlanSnaps.creation(level, false, frame.reference).pick(y, x, frame.view.scale, 0, 6) : null, snap);
+      final target = snap ? archkit.ObjectSnap.pick(level, x, y, frame.view.scale) : null;
+      final cx = target?.x ?? coordinate(x,
+        snap ? PlanSnaps.creation(level, true, frame.reference, frame.guides).pick(x, y, frame.view.scale, 0, 6) : null,
+        snap);
+      final cy = target?.y ?? coordinate(y,
+        snap ? PlanSnaps.creation(level, false, frame.reference, frame.guides).pick(y, x, frame.view.scale, 0,
+        6) : null, snap);
       return Authoring.column(editor.plan, level.id, editor.topStorey(), cx, cy, width, depth);
     }
     if (editor.tool == "Door" || editor.tool == "Window") {

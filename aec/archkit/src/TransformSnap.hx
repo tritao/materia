@@ -3,7 +3,7 @@ package archkit;
 import archkit.PlanTransform.PlanPoint;
 import bimkit.core.Storey;
 
-private typedef Anchor = {x:Float, y:Float, middle:Bool}
+private typedef Anchor = {x:Float, y:Float, middle:Bool, ?junction:Bool}
 private typedef Slope = {a:PlanPoint, dx:Float, dy:Float, steps:Float}
 
 struct TransformOffset {
@@ -46,10 +46,16 @@ class TransformSnap {
     }
     for (i in 0...group.paths.length) collect([for (p in group.paths[i]) group.pathPoint(i, p)], moving, false);
     // When copying, the originals remain valid alignment references.
+    final walls = level.walls.filter(w -> w.independent() && (copy || !ids.contains(w.id)));
+    for (h in walls) if (!h.vertical) for (v in walls) if (v.vertical) {
+      final cross = ObjectSnap.junction(h, v);
+      if (cross != null) fixed.push({x: cross.x * 1.0, y: cross.y * 1.0, middle: false, junction: true});
+    }
     PlanTransform.outlines(level, id -> copy || !ids.contains(id), (_, path) -> collect(path, fixed, true));
   }
 
-  public function pick(dx:Float, dy:Float, scale:Float, snap:Bool, axis:String = ""):TransformOffset {
+  public function pick(dx:Float, dy:Float, scale:Float, snap:Bool, axis:String = "",
+      ?guides:Array<PlanGuide>):TransformOffset {
     if (axis != "") {
       final horizontal = axis == "X";
       final raw = horizontal ? dx : dy;
@@ -63,6 +69,14 @@ class TransformSnap {
         best = distance;
         delta = Math.round(offset);
         guide = q;
+      }
+      if (snap && guides != null) for (p in moving) {
+        final line = PlanGuide.nearest(guides, p.x + dx, p.y + dy, best, horizontal);
+        if (line == null) continue;
+        final amount = line.at - (horizontal ? p.x : p.y);
+        best = Math.abs(amount - raw);
+        delta = Math.round(amount);
+        guide = {x: p.x + (horizontal ? delta : 0), y: p.y + (horizontal ? 0 : delta)};
       }
       return new TransformOffset(horizontal ? delta : 0, horizontal ? 0 : delta,
         horizontal ? guide : null, horizontal ? null : guide, axis + " locked");
@@ -96,11 +110,26 @@ class TransformSnap {
         if (d <= distance && (point == null || d < distance)) {
           distance = d;
           point = new TransformOffset(Math.round(q.x - p.x), Math.round(q.y - p.y), q, q,
-            p.middle || q.middle ? "Midpoint" : "Endpoint");
+            q.junction == true ? "Intersection" : p.middle || q.middle ? "Midpoint" : "Endpoint");
         }
       }
     }
     if (point != null) return point;
+    if (guides != null) for (p in moving) {
+      final x = p.x + dx, y = p.y + dy;
+      final a = PlanGuide.nearest(guides, x, y, bestX, true);
+      final b = PlanGuide.nearest(guides, x, y, bestY, false);
+      if (a != null) {
+        bestX = Math.abs(x - a.at);
+        u = Math.round(a.at - p.x);
+        gx = {x: a.at * 1.0, y: y, middle: false};
+      }
+      if (b != null) {
+        bestY = Math.abs(y - b.at);
+        v = Math.round(b.at - p.y);
+        gy = {x: x, y: b.at * 1.0, middle: false};
+      }
+    }
     // A diagonal must capture both axes at once to remain exactly on its line.
     for (p in moving) for (edge in slopes) {
       final x = p.x + dx, y = p.y + dy;

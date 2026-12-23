@@ -232,6 +232,7 @@ class ArchitectureSession implements Observable {
   public var displayMenuOpen:Bool = false;
   public final ribbon = new app.editor.RibbonBar.RibbonModel();
   public var fitScene:Bool = false;
+  public final guides = new ConstructionGuides();
   public final wallTools = new WallTools();
   public var wallLength:String = "";
   public var wallAssembly:String = "";

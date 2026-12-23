@@ -146,7 +146,7 @@ class MillMachiningSetup {
         }
       }
       geometry.close();
-      fixtures.push(new Fixture(id,
+      fixtures.push(new Fixture(rowId,
         low[0] / 1000,
         high[0] / 1000,
         low[1] / 1000,

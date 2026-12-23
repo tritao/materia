@@ -3124,7 +3124,7 @@ class KinematicsTests extends MotionKitTestSupport {
       check(analytic.jointCount() == count, "Cartesian family keeps model DOF count");
       var marked = new robotkit.manipulation.KinematicGroup(model,
         base.id,
-        flange.id,
+        cartesianFlange.id,
         null,
         tool,
         null,

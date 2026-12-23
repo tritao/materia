@@ -72,7 +72,7 @@ struct PlanOpening {
     };
     final start = host.vertical ? host.y : host.x;
     final raw = (host.vertical ? y : x) - width / 2;
-    final mark = snap ? PlanSnaps.opening(level, host, width, null, frame.reference)
+    final mark = snap ? PlanSnaps.opening(level, host, width, null, frame.reference, null, frame.guides)
       .pick(raw, host.vertical ? x : y, frame.view.scale, 0, PlanSnaps.openingRadius(frame.view.scale)) : null;
     final step = snap ? 100 : 1;
     final along = mark == null ? Math.round((raw - start) / step) * step : Math.round(mark.at - start);

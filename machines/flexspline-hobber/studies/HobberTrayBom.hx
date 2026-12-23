@@ -35,21 +35,28 @@ class HobberTrayBom {
     assembly.group("Floor tray");
     var materials:Map<String, Null<String>> = [];
     for (raw in items) {
-      var item:BomItem = {
+      var baseItem:BomItem = {
         partNumber: raw.partNumber,
         description: raw.description,
         quantity: raw.quantity,
         material: raw.material
       };
-      if (ids.exists(item.partNumber) || item.quantity <= 0) throw "Tray BOM needs unique positive requirements";
-      ids.set(item.partNumber, true);
-      materials.set(item.partNumber, item.material);
-      item.fingerprint = machinekit.component.BomRevision.fingerprint(materia.project.CanonicalJson.write(item), 1);
-      item.procurement = item.partNumber == "HOBBER-TRAY-SHEET-RECT-V2" ? Make("routing") : Buy(null, null, null);
-      item.maturity = "Assumed";
-      item.requirements = [machinekit.component.Procurement.ProcurementCodec.choice("proposalDescription",
-        item.description)];
-      if (item.partNumber == "HOBBER-TRAY-GASKET-TAPE-CANDIDATE") item.measure = {value: 1, unit: "m"};
+      if (ids.exists(baseItem.partNumber)
+        || baseItem.quantity <= 0) throw "Tray BOM needs unique positive requirements";
+      ids.set(baseItem.partNumber, true);
+      materials.set(baseItem.partNumber, baseItem.material);
+      var item:BomItem = {
+        partNumber: baseItem.partNumber,
+        description: baseItem.description,
+        quantity: baseItem.quantity,
+        material: baseItem.material,
+        fingerprint: machinekit.component.BomRevision.fingerprint(materia.project.CanonicalJson.write(baseItem), 1),
+        procurement: baseItem.partNumber == "HOBBER-TRAY-SHEET-RECT-V2" ? Make("routing") : Buy(null, null, null),
+        maturity: "Assumed",
+        requirements: [machinekit.component.Procurement.ProcurementCodec.choice("proposalDescription",
+          baseItem.description)],
+        measure: baseItem.partNumber == "HOBBER-TRAY-GASKET-TAPE-CANDIDATE" ? {value: 1, unit: "m"} : null
+      };
       bom.add(item);
       assembly.addBomItem(item);
       if (!materia.casting.CastingRecordCodec.has(data.lineNotes, item.partNumber))

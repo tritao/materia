@@ -487,7 +487,7 @@ internal class Construction {
           final bay = target.bay(key, bays[bi], target.frameCuts.concat([cut]));
           final problem = framingkit.FloorFraming.problem(bay);
           if (problem != null) return Err(problem);
-          slabs.insert(at + i, bay);
+          slabs.insert(at + bi, bay);
         }
       }
       if (sourceLevel != null) for (support in sourceLevel.floorSupport) {

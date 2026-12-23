@@ -249,7 +249,7 @@ class CastingShopExport {
           }
           programs.push({
             panelId: panel.id,
-            file: name,
+            file: programName,
             operationIds: setup.operationIds,
             side: setup.side,
             sourceSetupId: setup.sourceSetupId,
