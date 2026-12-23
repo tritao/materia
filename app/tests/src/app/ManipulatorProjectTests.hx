@@ -99,23 +99,24 @@ class ManipulatorProjectTests {
     var drag = session.beginAssemblyDrag("project:tool/cup", start);
     check(drag != null, "pressing the suction cup starts an IK drag");
     for (step in 1...16) {
-      drag.update(start[0] + 0.002 * step, start[1], start[2]);
-      check(drag.following(), 'the cup follows each small pull (${drag.message()})');
+      Present.of(drag).update(start[0] + 0.002 * step, start[1], start[2]);
+      check(Present.of(drag).following(), 'the cup follows each small pull (${Present.of(drag).message()})');
     }
-    var held = drag.grabbedPoint();
+    var held = Present.of(drag).grabbedPoint();
     check(Math.abs(held[0] - (start[0] + 0.03)) < 1e-5
       && Math.abs(held[1] - start[1]) < 1e-5 && Math.abs(held[2] - start[2]) < 1e-5,
       'the cup ends 3 cm along x ($held)');
-    check(drag.commit(), "releasing records the dragged pose");
+    check(Present.of(drag).commit(), "releasing records the dragged pose");
     var moved = new AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
     check(Math.abs(moved.x * metresPerUnit - (start[0] + 0.03)) < 1e-5, "the committed state holds the dragged pose");
     session.document.undo();
     var restored = new AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
     check(Math.abs(restored.x - cup.x) < 1e-9 && Math.abs(restored.z - cup.z) < 1e-9, "undo puts the cup back");
 
-    var far = session.beginAssemblyDrag("project:tool/cup", start);
-    far.update(start[0] + 5.0, start[1], start[2]);
-    check(!far.following() && far.message().indexOf("reach") >= 0, 'a target 5 m away is reported (${far.message()})');
+    var far = Present.of(session.beginAssemblyDrag("project:tool/cup", start));
+    Present.of(far).update(start[0] + 5.0, start[1], start[2]);
+    check(!Present.of(far).following() && Present.of(far).message().indexOf("reach") >= 0,
+      'a target 5 m away is reported (${Present.of(far).message()})');
     far.cancel();
     var untouched = new AssemblyState(definition, session.projectAssemblyState).worldPose("tool/cup");
     check(Math.abs(untouched.x - cup.x) < 1e-9, "cancelling leaves the state as it was");
@@ -158,7 +159,7 @@ class ManipulatorProjectTests {
       var session = new ProjectDocumentSession(null, false);
       session.openGeneratedProject(generated, manifest);
       var joints = ["j1", "j2", "j3", "j4", "j5", "j6"];
-      var limits = checkLimitsFromDrives(session, joints, "the cobot");
+      checkLimitsFromDrives(session, joints, "the cobot");
       var world = new RobotWorld();
       var simulation = new ApplicationSimulation(world);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
@@ -174,7 +175,7 @@ class ManipulatorProjectTests {
       }
       var worst = 0.0, ticks = 0;
       var peak = [0.0, 0, 0, 0, 0, 0];
-      while (mission.completed < 3 && simulation.activeSession().simulationTime() < 90) {
+      while (mission.completed < 3 && Present.of(simulation.activeSession()).simulationTime() < 90) {
         simulation.step();
         ticks++;
         if (mission.failure != null) throw 'Cobot $size mission: ${mission.failure}';
@@ -194,7 +195,7 @@ class ManipulatorProjectTests {
       check(mission.completed >= 3, 'cobot $size completes its motion: ${mission.completed} steps');
       println('cobot $size peaks rad: $peak');
       check(worst < 0.001, 'cobot $size joint tracking below 1 mrad, got $worst rad');
-      println('cobot $size: ${simulation.activeSession().simulationTime()} s, peak joint tracking ${worst * 1000} mrad, $ticks ticks');
+      println('cobot $size: ${Present.of(simulation.activeSession()).simulationTime()} s, peak joint tracking ${worst * 1000} mrad, $ticks ticks');
       simulation.dispose();
       session.dispose();
     }
@@ -291,7 +292,7 @@ class ManipulatorProjectTests {
       if (paced) simulation.start();
       var lastReport = std.time.Clock.unixTime();
       var homingPhases = new Map<String, Float>();
-      var lastDone = 0, placed = 0, ticks = 0;
+      var lastDone = 0, placed = 0;
       var bytes = 0.0, measuredTicks = 0;
       var previousPlan:Null<motionkit.trajectory.ExecutionPlan> = null;
       var planned = 0;
@@ -309,7 +310,7 @@ class ManipulatorProjectTests {
           });
         }
       }
-      while (!mission.finished && simulation.activeSession().simulationTime() < 600) {
+      while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < 600) {
         var homeView = @:privateAccess mission.homing;
         if (homeView != null && homeView.homingStatus() != "Complete") {
           var key = homeView.homingAxis() + ":" + homeView.homingStatus();
@@ -322,24 +323,23 @@ class ManipulatorProjectTests {
           std.time.Clock.sleep(simulation.timestep);
           if (std.time.Clock.unixTime() - lastReport >= 5) {
             lastReport = std.time.Clock.unixTime();
-            println('picker realtime: t=${simulation.activeSession().simulationTime()} completed=${mission.completed} homing=${mission.homingSeconds} status=${mission.statusLabel(true)} failure=${mission.failure}');
+            println('picker realtime: t=${Present.of(simulation.activeSession()).simulationTime()} completed=${mission.completed} homing=${mission.homingSeconds} status=${mission.statusLabel(true)} failure=${mission.failure}');
           }
         } else simulation.step();
         var currentHandling = handlingRunner(mission, handlingChannel);
         motion = currentHandling.motion;
         var allocated = std.memory.Collector.allocatedBytes().toFloat() - before;
-        ticks++;
         if (mission.failure != null) {
           var failed = mission.robot.runtime.snapshot();
           if (startup == "unreferenced") {
-            check(mission.failure.indexOf("search reached its travel boundary without a switch") >= 0,
+            check(Present.of(mission.failure).indexOf("search reached its travel boundary without a switch") >= 0,
               "Unknown-origin startup outside the coordinate search window faults safely: " + mission.failure);
             simulation.clear();
             session.dispose();
             println("picker unreferenced startup: bounded search refusal passed");
             return;
           }
-          throw 'gantry picker mission: ${mission.failure}; time=${simulation.activeSession().simulationTime()} names=${mission.robot.robot.description().joints} offsets=${[for (joint in 0...failed.q.length) mission.robot.runtime.referenceOffset(joint)]} q=${failed.q.toArray()} setpoint=${mission.robot.robot.snapshot().setpointPositions.toArray()}';
+          throw 'gantry picker mission: ${mission.failure}; time=${Present.of(simulation.activeSession()).simulationTime()} names=${mission.robot.robot.description().joints} offsets=${[for (joint in 0...failed.q.length) mission.robot.runtime.referenceOffset(joint)]} q=${failed.q.toArray()} setpoint=${mission.robot.robot.snapshot().setpointPositions.toArray()}';
         }
         var plan = motion.executor.plan;
         // Planning happens on a worker. Measure ordinary execution ticks separately from plan admission.
@@ -407,7 +407,7 @@ class ManipulatorProjectTests {
             + contact.linkIndex + " (" + model.links[contact.linkIndex].id + "), otherKind="
             + contact.otherKind + ", otherLink=" + contact.otherLink + ", object=" + contact.otherObject + ", distance="
             + contact.distance + ", point=" + contact.position.x + "," + contact.position.y + "," + contact.position.z
-            + "; time=" + simulation.activeSession().simulationTime() + "; completed=" + mission.completed);
+            + "; time=" + Present.of(simulation.activeSession()).simulationTime() + "; completed=" + mission.completed);
         }
         var held = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation);
         check(held.length <= 1, "picker holds at most one carton");
@@ -448,7 +448,8 @@ class ManipulatorProjectTests {
       }
       check(mission.finished && mission.completed == 12 && placed == 6,
         "picker places all six cartons: completed=" + mission.completed + ", placed=" + placed + ", plans="
-        + planned + ", homing=" + mission.homingSeconds + ", time=" + simulation.activeSession().simulationTime()
+        + planned + ", homing=" + mission.homingSeconds + ", time="
+        + Present.of(simulation.activeSession()).simulationTime()
         + ", motion=" + motion.sessionState() + ", q=" + mission.robot.runtime.snapshot().q.toArray().join(","));
       check(mission.statusLabel() == "Mission complete", "picker reports mission completion");
       check(mission.homingSeconds > 0 && mission.homingSeconds < (startup == "far" ? 100 : 15),
@@ -461,7 +462,7 @@ class ManipulatorProjectTests {
       std.Comparison.sort(phaseNames);
       for (key in phaseNames) println("picker homing " + key + ": " + homingPhases.get(key) + " s");
       println((yaw ? "gantry C-head yaw picker mission: " : "gantry picker mission: ")
-        + simulation.activeSession().simulationTime() + " s, six cartons; homing " + mission.homingSeconds
+        + Present.of(simulation.activeSession()).simulationTime() + " s, six cartons; homing " + mission.homingSeconds
         + " s; " + Math.round(bytes / measuredTicks) + " bytes per execution tick; " + planned + " plans, no stalls");
       simulation.clear();
       session.dispose();
@@ -580,7 +581,7 @@ class ManipulatorProjectTests {
       var generated = MateriaProjectRunner.loadProject(manifest);
       // Analytic FK/IK is model evidence. Use the same canonical assembly
       // conversion and authored flange directly, without a runtime/device world.
-      var converted = AssemblySimulationBridge.toRobotModel(generated.assemblyDefinition,
+      var converted = AssemblySimulationBridge.toRobotModel(Present.of(generated.assemblyDefinition),
         generated.physical,
         generated.assemblyState);
       var model = converted.model;
@@ -736,7 +737,7 @@ class ManipulatorProjectTests {
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var initial = new AssemblyState(definition, generated.assemblyState);
     var ending = new AssemblyState(definition, generated.assemblyState);
-    var task = generated.missions[0];
+    var task = Present.of(generated.missions)[0];
     if (task == null) throw "Held-clearance fixture needs its joint mission";
     var targets = task.steps[0].joints;
     if (targets == null) throw "Held-clearance fixture needs joint targets";
@@ -815,7 +816,7 @@ class ManipulatorProjectTests {
         check(leaf.length > 0, "The retained child keeps its own clearance geometry");
         for (hull in leaf) check(switch hull.owner {
           case Held(owner, body):
-            owner == mission.robotId() && body == mission.robot.model.links[link].id;
+            owner == Present.of(mission).robotId() && body == Present.of(mission).robot.model.links[link].id;
           case _:
             false;
         }, "Retained child collision ownership reaches the plate's actual or planned robot link");
@@ -869,14 +870,14 @@ class ManipulatorProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-arm/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var definition:AssemblyDefinition = cast(generated.assemblyDefinition, AssemblyDefinition);
+    var definition:AssemblyDefinition = cast(Present.of(generated.assemblyDefinition), AssemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
     check(generated.robotMotions == null || generated.robotMotions.length == 0,
       "the arm project ships no joint tracks");
     var tools = generated.robotTools;
     check(tools != null && tools.length == 1 && tools[0].sensor != null,
       "the arm's suction tool reports on a vacuum sensor");
-    var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
+    var work:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
     check(work != null && work.loop == true
       && [for (step in work.steps) step.kind].join(",") == "pick,place,pick,place",
       "the arm project carries the workpiece to the other pad and back, on repeat");
@@ -911,7 +912,7 @@ class ManipulatorProjectTests {
     var startWork = pose("project:workpiece").position.copy();
     var lift = 0.0, lastDone = 0, log:Array<String> = [];
     var previousPlanningSeconds = 0.0, previousIkSolves = 0;
-    while (mission.completed < steps.length && simulation.activeSession().simulationTime() < 120) {
+    while (mission.completed < steps.length && Present.of(simulation.activeSession()).simulationTime() < 120) {
       simulation.step();
       var failure = mission.failure;
       if (failure != null) throw 'the arm mission failed after ${mission.completed} steps: $failure';
@@ -948,7 +949,7 @@ class ManipulatorProjectTests {
         check(piece[2] > seat.z * metres && piece[2] < seat.z * metres + 0.05,
           'step $lastDone leaves the workpiece standing on ${at.occurrence} (centre at ${piece[2]} m)');
       }
-      log.push('${step.kind} ${Math.round(simulation.activeSession().simulationTime() * 10) / 10}');
+      log.push('${step.kind} ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10}');
       lastDone = mission.completed;
     }
     check(mission.completed >= steps.length,
@@ -959,7 +960,7 @@ class ManipulatorProjectTests {
         example: "handling",
         backend: ApplicationSimulation.MUJOCO,
         completed: mission.completed,
-        cycleSeconds: simulation.activeSession().simulationTime(),
+        cycleSeconds: Present.of(simulation.activeSession()).simulationTime(),
         liftMetres: lift
       }));
     // A reset puts the workpiece back and starts the mission over.
@@ -970,8 +971,8 @@ class ManipulatorProjectTests {
     check(Math.abs(restored[0] - startWork[0]) < 0.002 && Math.abs(restored[2] - startWork[2]) < 0.002,
       "a reset puts the workpiece back on its pad");
     var again = false;
-    var until = simulation.activeSession().simulationTime() + 30;
-    while (!again && simulation.activeSession().simulationTime() < until) {
+    var until = Present.of(simulation.activeSession()).simulationTime() + 30;
+    while (!again && Present.of(simulation.activeSession()).simulationTime() < until) {
       simulation.step();
       again = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0;
     }
@@ -984,8 +985,8 @@ class ManipulatorProjectTests {
     check(mission.failure == null && mission.stepIndex == 0 && mission.completed == 0,
       'a reset mid-step starts the mission over without a failure (${mission.failure})');
     var thrice = false;
-    until = simulation.activeSession().simulationTime() + 30;
-    while (!thrice && simulation.activeSession().simulationTime() < until) {
+    until = Present.of(simulation.activeSession()).simulationTime() + 30;
+    while (!thrice && Present.of(simulation.activeSession()).simulationTime() < until) {
       simulation.step();
       thrice = processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length > 0;
     }
@@ -1018,13 +1019,13 @@ class ManipulatorProjectTests {
       check(indices.length == 7 && mission.robot.model.joints[indices[0]].name == "track",
         "track leads six logical arm joints");
       var travel = 0.0, lastDone = 0;
-      while (!mission.finished && simulation.activeSession().simulationTime() < 180) {
+      while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < 180) {
         simulation.step();
         check(mission.failure == null, "track positioning mission: " + mission.failure);
         var positions = mission.robot.robot.snapshot().positions;
         travel = Math.max(travel, positions.get(indices[0]));
         if (mission.completed > lastDone) {
-          println('track arm positioning step ${mission.completed}: ${simulation.activeSession().simulationTime()} s, track ${positions.get(indices[0])} m');
+          println('track arm positioning step ${mission.completed}: ${Present.of(simulation.activeSession()).simulationTime()} s, track ${positions.get(indices[0])} m');
           lastDone = mission.completed;
         }
       }
@@ -1059,8 +1060,9 @@ class ManipulatorProjectTests {
       .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointTarget(entry),
       new motionkit.MotionOptions(),
       motionkit.program.Blend.ExactStop)]));
-    var limit = simulation.activeSession().simulationTime() + 60;
-    while (!motion.completed && motion.failure == null && simulation.activeSession().simulationTime() < limit) {
+    var limit = Present.of(simulation.activeSession()).simulationTime() + 60;
+    while (!motion.completed && motion.failure == null
+      && Present.of(simulation.activeSession()).simulationTime() < limit) {
       motion.update(simulation.timestep);
       simulation.step();
     }
@@ -1110,8 +1112,9 @@ class ManipulatorProjectTests {
       0.08,
       [])]));
     var worst = 0.0, margin = Math.POSITIVE_INFINITY, jump = 0.0, previous = entry.copy(), last = entry.copy();
-    limit = simulation.activeSession().simulationTime() + 120;
-    while (!motion.completed && motion.failure == null && simulation.activeSession().simulationTime() < limit) {
+    limit = Present.of(simulation.activeSession()).simulationTime() + 120;
+    while (!motion.completed && motion.failure == null
+      && Present.of(simulation.activeSession()).simulationTime() < limit) {
       motion.update(simulation.timestep);
       simulation.step();
       var feedback = mission.robot.robot.snapshot().positions;

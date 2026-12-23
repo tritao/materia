@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
@@ -55,7 +56,7 @@ class PresentationExportInvariantTests {
     var oldEpoch = std.process.Environment.variable("SOURCE_DATE_EPOCH");
     std.process.Environment.setVariable("SOURCE_DATE_EPOCH", "0");
     function restore():Void if (oldEpoch == null) std.process.Environment.removeVariable("SOURCE_DATE_EPOCH")
-      else std.process.Environment.setVariable("SOURCE_DATE_EPOCH", oldEpoch);
+      else std.process.Environment.setVariable("SOURCE_DATE_EPOCH", Present.of(oldEpoch));
     try {
       viewport.resetPresentation();
       var baseline = exportStep(), bom = exportBom();

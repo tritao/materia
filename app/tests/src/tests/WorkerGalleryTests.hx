@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import app.Main.ReferenceEditorApp;
 import app.WorkforceSessionProvider;
 
@@ -66,7 +67,7 @@ class WorkerGalleryTests {
       }
       if (all) break;
     }
-    for (id in ids) if (!WorkforceSessionProvider.worker(editor.simulation, id).currentJobDone())
+    for (id in ids) if (!Present.of(WorkforceSessionProvider.worker(editor.simulation, id)).currentJobDone())
       throw '$id had not finished after $LIMIT ticks';
     var state = editor.simulation.environmentVisualState();
     var find = function(wanted:String):Array<Float> {

@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import app.ApplicationSimulation;
 import app.GeneratedAssemblyScene;
 import app.ProjectDocumentSession;
@@ -227,7 +228,7 @@ class ToolProcessRuntimeTests {
     var document = new ProjectDocumentSession(null, false);
     var application = new ApplicationSimulation(new RobotWorld(), backend);
     try {
-      document.openGeneratedProject(scene(mounted), null);
+      document.openGeneratedProject(scene(mounted), Present.of(null));
       check(application.rebuild(document.sensors, document.scene, document),
         'Mounted $mounted startup on backend $backend: ${application.error}');
       var physical = application.simulation,

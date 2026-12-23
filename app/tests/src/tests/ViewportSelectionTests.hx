@@ -83,7 +83,7 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       ui.pointerCancel(0, x, y);
       check(tree.selectionKey() == original, "cancelled click does not select");
       var history = scene.document.history.undoCount;
-      for (attempt in 0...3) {
+      for (_ in 0...3) {
         ui.pointerDown(x, y, 0);
         ui.pointerUp(x, y, 0);
         check(tree.selectionKey() == "project:tool", "each completed click selects the hit part directly");

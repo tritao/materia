@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import app.Main.ReferenceEditorApp;
 import app.WorkforceSessionProvider;
 import humankit.sim.HumanWorkerSignals;
@@ -51,7 +52,7 @@ class WorkerDemoTests {
     var partObject = editor.simulation.environmentObject("worker-demo-part");
     if (partObject == null) throw "Part has no simulation body";
     if (partObject.motion != nativekit.sim.MotionType.Dynamic) throw "Placed part is not dynamic";
-    var noCarrier = editor.simulation.activeSession().objectCarrier(partObject);
+    var noCarrier = Present.of(editor.simulation.activeSession()).objectCarrier(partObject);
     worker.onTick = (_, signals:HumanWorkerSignals) -> {
       if (signals.zones.indexOf("worker-demo-rack") >= 0) sawRack = true;
       if (sawRack && signals.zones.indexOf("worker-demo-rack") < 0) leftRack = true;
@@ -65,7 +66,7 @@ class WorkerDemoTests {
     };
     for (tick in 0...1800) {
       editor.simulation.step();
-      var carrier = editor.simulation.activeSession().objectCarrier(partObject);
+      var carrier = Present.of(editor.simulation.activeSession()).objectCarrier(partObject);
       if (carrier != noCarrier) sawHeld = true;
       if (sawHeld && carrier == noCarrier && !sawRelease) {
         sawRelease = true;
@@ -138,7 +139,7 @@ class WorkerDemoTests {
     for (_ in 0...2) {
       if (!editor.simulation.rebuild(editor.sensors,
         editor.scene, editor.session)) throw "Malformed job prevented a recoverable simulation rebuild";
-      if (WorkforceSessionProvider.worker(editor.simulation, "worker-demo").currentJobFailure()
+      if (Present.of(WorkforceSessionProvider.worker(editor.simulation, "worker-demo")).currentJobFailure()
         == null) throw "Malformed job has no failure signal";
       snapshot = scene.snapshot();
       var after = snapshot.nodeCount();
@@ -305,8 +306,9 @@ class WorkerDemoTests {
     }
     var table = [for (item in editor.scene.records()) if (item.id == "worker-demo-table") item][0];
     var record = [for (item in editor.scene.records()) if (item.id == "worker-demo-part") item][0];
-    var horizontal = Math.sqrt(Math.pow(settled[0] - (table.x + 0.1), 2) + Math.pow(settled[1] - (table.y - 0.05), 2));
-    var vertical = Math.abs(settled[2] - (table.z + table.depth / 2 + record.depth / 2));
+    var horizontal = Math.sqrt(Math.pow(Present.of(settled)[0] - (table.x + 0.1),
+      2) + Math.pow(Present.of(settled)[1] - (table.y - 0.05), 2));
+    var vertical = Math.abs(Present.of(settled)[2] - (table.z + table.depth / 2 + record.depth / 2));
     if (!worker.currentJobDone() || worker.currentJobFailure() != null || horizontal > 0.02 || vertical
       > 0.01)
       throw 'The job after a reset missed the table: failure=${worker.currentJobFailure()} horizontal=$horizontal vertical=$vertical';

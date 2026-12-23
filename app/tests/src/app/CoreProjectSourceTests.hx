@@ -232,14 +232,14 @@ class CoreProjectSourceTests {
       throw "Unrated acceleration must use the explicit requested motion policy";
     var zeroRejected = false;
     try {
-      var invalid = policy.rates(JointType.Revolute, new JointLimits(-1.0, 1.0, 0.7, 10.0, 0.0));
+      policy.rates(JointType.Revolute, new JointLimits(-1.0, 1.0, 0.7, 10.0, 0.0));
     } catch (_:Exception) {
       zeroRejected = true;
     }
     if (!zeroRejected) throw "A zero hardware acceleration cap must forbid motion";
     var missingRejected = false;
     try {
-      var invalid = policy.rates(JointType.Revolute, new JointLimits(-1.0, 1.0));
+      policy.rates(JointType.Revolute, new JointLimits(-1.0, 1.0));
     } catch (_:Exception) {
       missingRejected = true;
     }
@@ -329,8 +329,9 @@ class CoreProjectSourceTests {
     for (part in machineScene.physical.parts) check(part.collisionErrorRatio != null
       && part.collisionErrorRatio <= 0.02,
       'part ${part.id} hull support error exceeds 2% of its diagonal: ${part.collisionErrorRatio}');
-    checkMachinePartHullCollision(machineScene.physical.parts[0].collisionHull, machineScene.physical.metresPerUnit);
-    var machineDefinition:AssemblyDefinition = cast(machineScene.assemblyDefinition, AssemblyDefinition);
+    checkMachinePartHullCollision(Present.of(machineScene.physical.parts[0].collisionHull),
+      machineScene.physical.metresPerUnit);
+    var machineDefinition:AssemblyDefinition = cast(Present.of(machineScene.assemblyDefinition), AssemblyDefinition);
     if (machineDefinition != null) {
       var translated = AssemblySimulationBridge.toRobotModel(machineDefinition, machineScene.physical);
       // Parts share their rigid body's link, so the links carry every part's material-derived mass,
@@ -426,7 +427,7 @@ class CoreProjectSourceTests {
     machineSimulation.step();
     var restBefore = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
       == machineScene.objects[0].id) pose][0];
-    for (index in 0...100) machineSimulation.step();
+    for (_ in 0...100) machineSimulation.step();
     var restFrame = machineSimulation.capturePresentationSnapshot();
     var restAfter = [for (pose in restFrame.environment) if (pose.id == machineScene.objects[0].id) pose][0];
     var restShift = 0.0;
@@ -474,19 +475,19 @@ class CoreProjectSourceTests {
     check(probe != null, "falling box was added to the generated scene");
     machineSession.scene.setDimensions(probeId, 0.05, 0.05, 0.05);
     machineSession.scene.setPositionXY(probeId, dropX, dropY);
-    probe.z = dropTop + 0.5;
-    probe.dynamicBody = true;
+    Present.of(probe).z = dropTop + 0.5;
+    Present.of(probe).dynamicBody = true;
     check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
       "MachineKit assembly rebuilds with a falling box: " + machineSimulation.error);
-    for (index in 0...200) machineSimulation.step();
+    for (_ in 0...200) machineSimulation.step();
     var onPose = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
       == probeId) pose][0];
     var targetObject = machineSession.scene.object(target.id);
     check(targetObject != null, "target MachineKit part remains in the scene");
-    targetObject.collisionEnabled = false;
+    Present.of(targetObject).collisionEnabled = false;
     check(machineSimulation.rebuild(machineSession.sensors, machineSession.scene, machineSession),
       "MachineKit assembly rebuilds with one part collision disabled: " + machineSimulation.error);
-    for (index in 0...200) machineSimulation.step();
+    for (_ in 0...200) machineSimulation.step();
     var offPose = [for (pose in machineSimulation.capturePresentationSnapshot().environment) if (pose.id
       == probeId) pose][0];
     check(onPose.position[2] > offPose.position[2] + 0.001,
@@ -502,8 +503,8 @@ class CoreProjectSourceTests {
     var generated = generatedScene.objects;
     check(generated.length == 13, "project generates all excavator parts");
     var base = generated[0];
-    check(generatedScene.geometryBySnapshot.exists(base.meshSnapshot)
-      && base.meshSnapshot.startsWith("materia.artifact-part/1:"),
+    check(generatedScene.geometryBySnapshot.exists(Present.of(base.meshSnapshot))
+      && Present.of(base.meshSnapshot).startsWith("materia.artifact-part/1:"),
       "generated parts carry direct runtime geometry and a compact source identity");
     var session = new ProjectDocumentSession();
     var output = "/tmp/materia-project-source-" + std.process.Environment.id() + ".materia.json";
@@ -526,7 +527,7 @@ class CoreProjectSourceTests {
       stage = "transfer unsaved scene";
       var live = session.liveState();
       stage = "restore unsaved scene";
-      check(live.indexOf(base.meshSnapshot) < 0,
+      check(live.indexOf(Present.of(base.meshSnapshot)) < 0,
         "live state retains the project reference instead of embedding generated geometry");
       var restored = new ProjectDocumentSession();
       try {
@@ -562,7 +563,7 @@ class CoreProjectSourceTests {
       var document = std.json.Json.parse(saved).unwrap().asObject();
       var project = document == null ? null : document.object("project");
       check(project != null && project.string("reference") != null, "saved scene keeps its project reference");
-      check(saved.indexOf(base.meshSnapshot) < 0, "saved project excludes generated mesh buffers");
+      check(saved.indexOf(Present.of(base.meshSnapshot)) < 0, "saved project excludes generated mesh buffers");
       var savedEdits = project == null ? null : project.array("overrides");
       check(project != null && project.int("version") == 2 && savedEdits != null && savedEdits.length > 0,
         "project saves typed sparse edits");

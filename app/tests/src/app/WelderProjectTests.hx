@@ -46,8 +46,8 @@ class WelderProjectTests {
     var mission = cell.mission, welder = cell.welder, simulation = cell.simulation;
     var bead = cell.beads.beadOf(0).beads[0];
     var strikes = 0, previousArc = false, tick = 0;
-    var limit = simulation.activeSession().simulationTime() + 300;
-    while (!mission.finished && simulation.activeSession().simulationTime() < limit) {
+    var limit = Present.of(simulation.activeSession()).simulationTime() + 300;
+    while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < limit) {
       simulation.step();
       if (mission.failure != null) throw '$legMm mm weld: ${mission.failure}';
       var arc = welder.reading().arc;
@@ -82,7 +82,7 @@ class WelderProjectTests {
     check(bead.gaps() == 0 && Math.abs(bead.extent() - bead.length) <= 0.002, "all passes cover the CAD seam");
     check(!welder.reading().arc, "quality weld finishes with arc off");
     println('robot welder ($label): $legMm mm target, ${strikes} strikes, leg ${achieved * 1000} mm, '
-      + '${simulation.activeSession().simulationTime()} s, ' + mission.planReport());
+      + '${Present.of(simulation.activeSession()).simulationTime()} s, ' + mission.planReport());
     simulation.clear();
     cell.session.dispose();
   }
@@ -97,7 +97,7 @@ class WelderProjectTests {
   /** The plate fillet on the side away from the arm: its nearest endpoint can have no reachable approach. */
   public static function checkFarPlateWeld(root:String):Void {
     var cell = openWelder(root, "materia.project.hxd", generated -> {
-      var mission = cast(generated.missions[0], materia.project.SceneArtifact.SceneArtifactMission);
+      var mission = cast(Present.of(generated.missions)[0], materia.project.SceneArtifact.SceneArtifactMission);
       var singles:Array<{step:materia.project.SceneArtifact.SceneArtifactMissionStep, y:Float}> = [];
       for (step in mission.steps) {
         var weld = step.weld;
@@ -111,7 +111,7 @@ class WelderProjectTests {
       mission.steps = [singles[0].step];
     }, ApplicationSimulation.MUJOCO);
     var simulation = cell.simulation, mission = cell.mission;
-    while (!mission.finished && simulation.activeSession().simulationTime() < 120) {
+    while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < 120) {
       simulation.step();
       if (mission.failure != null) throw 'far plate seam: ${mission.failure}';
     }
@@ -122,7 +122,7 @@ class WelderProjectTests {
     check(Math.abs(leg - 0.005) <= 0.0005, 'the far plate seam leg is within 0.5 mm of 5 mm: ${leg * 1000} mm');
     check(Math.abs(bead.beads[0].extent() - bead.beads[0].length) <= 0.002,
       "the far plate bead covers its CAD seam within 2 mm");
-    println('robot welder: far plate seam, ${simulation.activeSession().simulationTime()} s, leg ${leg * 1000} mm, '
+    println('robot welder: far plate seam, ${Present.of(simulation.activeSession()).simulationTime()} s, leg ${leg * 1000} mm, '
       + mission.planReport());
     simulation.clear();
     cell.session.dispose();
@@ -139,8 +139,8 @@ class WelderProjectTests {
     var onlyStep = example == "gantry-welder" ? std.process.Environment.variable("GANTRY_WELD_ONLY_STEP") : null;
     var cell = openWelder(root, example == "track-arm" ? "materia.welder.project.hxd" : "materia.project.hxd",
       onlyStep == null ? null : generated -> {
-        var mission:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
-        var index = (switch Int.parse(onlyStep.trim()) {
+        var mission:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
+        var index = (switch Int.parse(Present.of(onlyStep).trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
         });
@@ -152,8 +152,9 @@ class WelderProjectTests {
     var expectedRuns = onlyStep == null && example != "track-arm" ? 4 : 1;
     check(steps.length == expectedRuns, 'the weld mission has $expectedRuns runs, got ${steps.length}');
     var seams = 0;
-    for (step in steps) seams += cast(step.weld, materia.project.SceneArtifact.SceneArtifactWeld).path.length;
-    check(seams == (onlyStep == null && example != "track-arm" ? 10 : cast(steps[0].weld,
+    for (step in steps) seams += cast(Present.of(step.weld),
+      materia.project.SceneArtifact.SceneArtifactWeld).path.length;
+    check(seams == (onlyStep == null && example != "track-arm" ? 10 : cast(Present.of(steps[0].weld),
       materia.project.SceneArtifact.SceneArtifactWeld).path.length),
       'the runs hold the requested CAD seams, got $seams');
     var strayed = 0.0, nearest = 1e9, wireError = 0.0;
@@ -163,13 +164,13 @@ class WelderProjectTests {
     var previousArm:Null<Array<Float>> = null;
     var restarts = 0, done = 0, tick = 0;
     var finished:Array<Float> = [];
-    var limit = simulation.activeSession().simulationTime() + 600;
-    while (!mission.finished && simulation.activeSession().simulationTime() < limit) {
+    var limit = Present.of(simulation.activeSession()).simulationTime() + 600;
+    while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < limit) {
       simulation.step();
       tick++;
       if (mission.failure
         != null)
-        throw '$label: the weldment weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}; reading=${materia.project.CanonicalJson.write(welder.reading())}, tip=${welder.tip()}, max seam error=$strayed, wire angle=$wireError';
+        throw '$label: the weldment weld failed after ${Present.of(simulation.activeSession()).simulationTime()} s: ${mission.failure}; reading=${materia.project.CanonicalJson.write(welder.reading())}, tip=${welder.tip()}, max seam error=$strayed, wire angle=$wireError';
       if (mission.completed > done) {
         // The runner's restarts still belong to the weld that just finished.
         restarts += mission.weldRestarts();
@@ -187,7 +188,7 @@ class WelderProjectTests {
             numericIkSolves: planning.planningIkSolves
           }));
         }
-        finished.push(Math.round(simulation.activeSession().simulationTime() * 10) / 10);
+        finished.push(Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10);
       }
       var step = mission.weldingStep();
       if (step >= 0) {
@@ -238,11 +239,11 @@ class WelderProjectTests {
         if (tick % 5 == 0 && violation == null) {
           var found = mission.clearanceViolation(best <= processkit.WeldPathPlanner.CONTACT_ZONE);
           if (found != null) violation =
-            '${found.a} is ${Math.round(found.distance * 10000) / 10} mm from ${found.b} (needs ${Math.round(found.required * 10000) / 10}) at ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s';
+            '${found.a} is ${Math.round(found.distance * 10000) / 10} mm from ${found.b} (needs ${Math.round(found.required * 10000) / 10}) at ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s';
         }
       }
     }
-    var time = Math.round(simulation.activeSession().simulationTime() * 10) / 10;
+    var time = Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10;
     check(mission.finished && mission.failure == null,
       '$label: the whole weldment is welded within $time s: ${mission.failure}');
     check(done == expectedRuns, '$label: $expectedRuns welds finished, got $done');
@@ -357,11 +358,12 @@ class WelderProjectTests {
     var path = cell.beads.beadOf(0);
     var bead = path.beads[0];
     var dropped = false;
-    var limit = simulation.activeSession().simulationTime() + 90;
-    while (mission.completed < 1 && simulation.activeSession().simulationTime() < limit) {
+    var limit = Present.of(simulation.activeSession()).simulationTime() + 90;
+    while (mission.completed < 1 && Present.of(simulation.activeSession()).simulationTime() < limit) {
       simulation.step();
       if (mission.failure
-        != null) throw 'the weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}';
+        != null)
+        throw 'the weld failed after ${Present.of(simulation.activeSession()).simulationTime()} s: ${mission.failure}';
       // Once the torch is filling the crater the supply drops out for a moment.
       var welding:processkit.WeldingPlanRunner = cast(cast mission.welding:MissionWelding).runner;
       var reached = welding.progress();
@@ -384,7 +386,7 @@ class WelderProjectTests {
       "and the bead is the seam's length, whole");
     for (_ in 0...15) simulation.step();
     check(!welder.reading().arc && welder.reading().fault == 0, "the arc is out and the welder clear afterwards");
-    println('robot welder: a dropout in the crater: finished in ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, no restart');
+    println('robot welder: a dropout in the crater: finished in ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s, no restart');
     simulation.clear();
     cell.session.dispose();
   }
@@ -414,7 +416,7 @@ class WelderProjectTests {
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString());
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(Present.of(generated.missions)[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
     var live = beads.referenceOf(0);
     // Where the plate stood as designed: the seam's start in the world is the start in the plate's frame placed by the plate's pose.
@@ -432,11 +434,12 @@ class WelderProjectTests {
     var length = Math.sqrt(along[0] * along[0] + along[1] * along[1] + along[2] * along[2]);
     var unit = [for (axis in 0...3) along[axis] / length];
     var strayed = 0.0;
-    var limit = simulation.activeSession().simulationTime() + 90;
-    while (mission.completed < 1 && simulation.activeSession().simulationTime() < limit) {
+    var limit = Present.of(simulation.activeSession()).simulationTime() + 90;
+    while (mission.completed < 1 && Present.of(simulation.activeSession()).simulationTime() < limit) {
       simulation.step();
       if (mission.failure
-        != null) throw 'the weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}';
+        != null)
+        throw 'the weld failed after ${Present.of(simulation.activeSession()).simulationTime()} s: ${mission.failure}';
       if (welder.reading().arc) {
         var tip = welder.tip();
         var relative = [for (axis in 0...3) tip[axis] - from[axis]];
@@ -470,18 +473,18 @@ class WelderProjectTests {
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-welder/materia.post.project.hxd").unwrap().toString());
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(Present.of(generated.missions)[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
     check(weld.path.length == 4, "the post's step is a path of four sides");
     var path = beads.beadOf(0);
     var strayed = 0.0;
     var restarts = 0;
-    var limit = simulation.activeSession().simulationTime() + 120;
-    while (mission.completed < 1 && simulation.activeSession().simulationTime() < limit) {
+    var limit = Present.of(simulation.activeSession()).simulationTime() + 120;
+    while (mission.completed < 1 && Present.of(simulation.activeSession()).simulationTime() < limit) {
       simulation.step();
       if (mission.failure
         != null)
-        throw 'the post weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}';
+        throw 'the post weld failed after ${Present.of(simulation.activeSession()).simulationTime()} s: ${mission.failure}';
       if (welder.reading().arc) {
         // The tip is over some side (the bead decides which); how far from its line is the smallest distance to any side.
         var tip = beads.toFrame(0, welder.tip());
@@ -499,7 +502,8 @@ class WelderProjectTests {
         strayed = Math.max(strayed, best);
       }
     }
-    check(mission.completed >= 1, 'the post weld finishes within ${simulation.activeSession().simulationTime()} s');
+    check(mission.completed >= 1,
+      'the post weld finishes within ${Present.of(simulation.activeSession()).simulationTime()} s');
     restarts = mission.weldRestarts();
     check(restarts == 0, 'the post is welded without losing the arc ($restarts restarts)');
     check(strayed < 0.0015, 'the wire tip stayed within ${strayed * 1000} mm of the post\'s seams');
@@ -514,7 +518,7 @@ class WelderProjectTests {
     }
     check(path.gaps() == 0 && path.stray < 0.1 * path.deposited,
       "the post's bead has no gap and little missed the seams");
-    println('robot welder: post of four sides in one step: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, tip within ${Math.round(strayed * 10000) / 10} mm, legs ${legs.join("/")} mm');
+    println('robot welder: post of four sides in one step: ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s, tip within ${Math.round(strayed * 10000) / 10} mm, legs ${legs.join("/")} mm');
     simulation.clear();
     cell.session.dispose();
   }
@@ -528,7 +532,7 @@ class WelderProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
+    var work:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
     var seam:materia.project.SceneArtifact.SceneArtifactWeld = cast work.steps[0].weld;
     // Move the seam off the work, 30 mm out of the corner on its open side: the torch follows it 30 mm above the plate and
     // 30 mm from the upright.
@@ -547,8 +551,8 @@ class WelderProjectTests {
     if (mission == null
       || welder == null || beads == null) throw "the welding cell has no mission, welder or weld metal";
     var faults = 0, previous = 0;
-    var limit = simulation.activeSession().simulationTime() + 120;
-    while (mission.failure == null && simulation.activeSession().simulationTime() < limit) {
+    var limit = Present.of(simulation.activeSession()).simulationTime() + 120;
+    while (mission.failure == null && Present.of(simulation.activeSession()).simulationTime() < limit) {
       simulation.step();
       var fault = welder.reading().fault;
       if (fault != 0 && previous == 0) faults++;
@@ -559,7 +563,7 @@ class WelderProjectTests {
       "a weld in the air gives up after its restarts: " + failure);
     check(faults >= 3, "the supply faulted for want of an arc each time ($faults)");
     check(!welder.reading().arc && beads.beadOf(0).deposited == 0.0, "no arc burned and no metal was laid");
-    println('robot welder: a seam in the air: ${failure} after ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, $faults no-arc faults');
+    println('robot welder: a seam in the air: ${failure} after ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s, $faults no-arc faults');
     simulation.clear();
     session.dispose();
   }
@@ -572,7 +576,7 @@ class WelderProjectTests {
     var tools = generated.robotTools;
     check(tools != null && tools.length == 1 && tools[0].kind == "torch" && tools[0].torch != null,
       "the cell carries a torch tool");
-    var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
+    var work:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
     check(work != null && work.steps.length == 1 && work.steps[0].kind == "weld", "the cell's mission welds one seam");
     var seam:materia.project.SceneArtifact.SceneArtifactWeld = cast work.steps[0].weld;
     var session = new ProjectDocumentSession(null, false);
@@ -611,12 +615,13 @@ class WelderProjectTests {
         ignited = 0.0,
         strayed = 0.0;
       var startDwellTicks = 0, craterDwellTicks = 0;
-      var limit = simulation.activeSession().simulationTime() + 90;
-      while (mission.completed < 1 && simulation.activeSession().simulationTime() < limit) {
+      var limit = Present.of(simulation.activeSession()).simulationTime() + 90;
+      while (mission.completed < 1 && Present.of(simulation.activeSession()).simulationTime() < limit) {
         simulation.step();
         var failure = mission.failure;
         if (failure
-          != null) throw 'run $run: the weld failed after ${simulation.activeSession().simulationTime()} s: $failure';
+          != null)
+          throw 'run $run: the weld failed after ${Present.of(simulation.activeSession()).simulationTime()} s: $failure';
         var reading = welder.reading();
         // Observe the actual host barriers, after their native plans finish, rather than inferring dwell from cycle time.
         var torch = mission.welding;
@@ -642,7 +647,7 @@ class WelderProjectTests {
           current = reading.currentA;
           peak = Math.max(peak, current);
           lowest = Math.min(lowest, current);
-          if (!previousArc && ignited == 0.0) ignited = simulation.activeSession().simulationTime();
+          if (!previousArc && ignited == 0.0) ignited = Present.of(simulation.activeSession()).simulationTime();
         }
         previousArc = reading.arc;
         // The second run loses the arc once, half way along the seam: the supply drops out for a moment.
@@ -654,7 +659,7 @@ class WelderProjectTests {
         }
       }
       check(mission.completed >= 1,
-        'run $run: the weld finishes within 90 s (${mission.stepIndex}, ${simulation.activeSession().simulationTime()} s)');
+        'run $run: the weld finishes within 90 s (${mission.stepIndex}, ${Present.of(simulation.activeSession()).simulationTime()} s)');
       // The bead is shown on the weld metal part, one mesh chunk per 20 mm of seam, once the last growth is meshed.
       for (_ in 0...15) simulation.step();
       var shown = session.scene.runtimePartNodes("project:" + seam.metal).length;
@@ -687,7 +692,7 @@ class WelderProjectTests {
       }
       if (run == 0) check(startDwellTicks >= 14 && craterDwellTicks >= 14,
         'both 0.15 s dwells execute: start $startDwellTicks ticks, crater $craterDwellTicks ticks');
-      log.push('run $run: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s, leg ${Math.round(achieved * 10000) / 10} mm '
+      log.push('run $run: ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s, leg ${Math.round(achieved * 10000) / 10} mm '
         + '(${Math.round(range.min * 10000) / 10}..${Math.round(range.max * 10000) / 10}), bead ${Math.round(bead.extent() * 1000)} mm, '
         + '${established} ticks of arc up to ${Math.round(peak)} A, tip within ${Math.round(strayed * 10000) / 10} mm of the seam, ${overlap} mm overlap, ${mission.weldRestarts()} restarts, stray '
         + '${Math.round(100 * path.stray / path.deposited)}%, dwells $startDwellTicks/$craterDwellTicks ticks');

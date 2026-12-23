@@ -1,6 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import std.fs.Files;
@@ -63,7 +64,7 @@ class DesignProjectTests {
       "Changed project was silently used");
     editor.documents.dismissError();
     editor.openPathInNewTab(manifest);
-    check(editor.session.designProject?.links[2].label == "New label" && editing.draft == "Building {",
+    check(Present.of(editor.session.designProject?.links)[2].label == "New label" && editing.draft == "Building {",
       "Refresh discarded the active document");
     check(assembly.designProject == editor.session.designProject, "Inactive tab kept stale links");
     editor.openNewTab();

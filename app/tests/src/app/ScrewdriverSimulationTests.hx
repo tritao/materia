@@ -207,13 +207,19 @@ class ScrewdriverSimulationTests {
     check(absent.failure() != null && missing != null && missing.outcome == ScrewdriverContract.NO_SCREW
       && !device.running,
       "An empty presenter reports no screw before the spindle starts");
+    refusesMissingCollaborators();
+  }
+  /** Passes the nulls a caller without null safety could pass, to check that the constructors refuse them themselves. */
+  @:nullSafety(Off)
+  static function refusesMissingCollaborators():Void {
     refuses(() -> {
-      var invalid = new ScrewdrivingArmMotion(null);
+      new ScrewdrivingArmMotion(null);
     });
     refuses(() -> {
-      var invalid = new processkit.skill.DriveScrew(null, null, null, "");
+      new processkit.skill.DriveScrew(null, null, null, "");
     });
   }
+
   /** A distant lead-in cannot pull a screw out of the presenter or compress its feed. */
   static function runTransport(backend:Int,
       retighten:Bool = false,
@@ -428,7 +434,7 @@ class ScrewdriverSimulationTests {
         };
         continuation = qualified;
         refuses(() -> {
-          var contact = observer.configure(2, qualified);
+          observer.configure(2, qualified);
         });
       }
       outputs.start(false);
@@ -455,7 +461,7 @@ class ScrewdriverSimulationTests {
         if (identity == null) throw "Retightening probe lost its named connection";
         identity.face = "another-bore";
         refuses(() -> {
-          var contact = observer.configure(2, qualified);
+          observer.configure(2, qualified);
         });
         identity.face = "bore";
         var other = harness.spawnBox([0.01, 0, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
@@ -470,7 +476,7 @@ class ScrewdriverSimulationTests {
           work: qualified.work
         };
         refuses(() -> {
-          var contact = observer.configure(2, wrong);
+          observer.configure(2, wrong);
         });
         var wrongFixture = new SimulationAssemblyPart("different-fixture",
           [0.0, 0.0, 0.0],
@@ -486,7 +492,7 @@ class ScrewdriverSimulationTests {
           work: qualified.work
         };
         refuses(() -> {
-          var contact = observer.configure(2, misplaced);
+          observer.configure(2, misplaced);
         });
         // CAD members can share a native rigid parent. That parent alone does
         // not identify the member on which this particular joint was released.
@@ -514,7 +520,7 @@ class ScrewdriverSimulationTests {
         };
         if (!alias.carries(screw)) throw "Alias probe must share the actual native parent";
         refuses(() -> {
-          var contact = observer.configure(2, aliased);
+          observer.configure(2, aliased);
         });
         var contact = observer.configure(2, qualified);
         check(contact != null
@@ -574,16 +580,16 @@ class ScrewdriverSimulationTests {
           fixture.releaseRigid(screw);
           check(!fixture.carries(screw), "Native detachment removes the joint even when its body pose is unchanged");
           refuses(() -> {
-            var contact = observer.configure(3, higher);
+            observer.configure(3, higher);
           });
           fixture.retain(screw, actual);
           refuses(() -> {
-            var contact = observer.configure(3, higher);
+            observer.configure(3, higher);
           });
         } else {
           observer.reset();
           refuses(() -> {
-            var contact = observer.configure(3, higher);
+            observer.configure(3, higher);
           });
           // Keep the remaining fixture-motion/freshness checks on an idle slot.
           outputs.selectProgram(1);
@@ -642,7 +648,7 @@ class ScrewdriverSimulationTests {
         [for (joint in model.joints) '${joint.id}']);
       var state = adapter.snapshot();
       var localization = new robotkit.simulation.SimulationTruthLocalization(harness.simulation, 0);
-      var located = localization.update(state);
+      localization.update(state);
       var checked = new ScrewdrivingRunner(new DriverMotionFixture(), new DriverDeviceFixture(), () -> true);
       var samplePlan = new ScrewPlan("sensor-freshness",
         1,
@@ -653,8 +659,8 @@ class ScrewdriverSimulationTests {
         2);
       var skill = new processkit.skill.DriveScrew(checked, localization, () -> samplePlan, "driver");
       skill.start();
-      var firstStatus = skill.update(state, 0.01);
-      var staleStatus = skill.update(state, 2.01);
+      skill.update(state, 0.01);
+      skill.update(state, 2.01);
       var staleResult = skill.result();
       check(staleResult != null && staleResult.message.indexOf("fresh frame") >= 0 && !checked.running(),
         "Repeated cached sensor frames time out and stop the screwdriver skill");

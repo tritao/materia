@@ -70,8 +70,10 @@ class MatesAndPressBrakeProjectTests {
       generated.robotMotions,
       descriptors);
     check(session.assemblyMateStatus() == null, "a project without mates shows no mate status");
-    var top = describedFace(descriptors, "plate", "plane", 1), bore = describedFace(descriptors, "plate", "axis", 0);
-    var base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
+    var top = describedFace(Present.of(descriptors), "plate", "plane", 1),
+      bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
+    var base = describedFace(Present.of(descriptors), "pin", "plane", -1),
+      side = describedFace(Present.of(descriptors), "pin", "axis", 0);
 
     var seat = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
     var seated = session.assemblyMateResult;
@@ -120,7 +122,7 @@ class MatesAndPressBrakeProjectTests {
    * survive a save and reopen; undo brings the mates back.
    */
   static function checkMateJoint(manifest:String, generated:app.GeneratedAssemblyScene):Void {
-    var descriptors = generated.faceDescriptorsByDefinition;
+    var descriptors = Present.of(generated.faceDescriptorsByDefinition);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedScene(generated.objects,
       manifest,
@@ -133,7 +135,8 @@ class MatesAndPressBrakeProjectTests {
       generated.recipeDocument,
       generated.robotMotions,
       descriptors);
-    var top = describedFace(descriptors, "plate", "plane", 1), bore = describedFace(descriptors, "plate", "axis", 0);
+    var top = describedFace(Present.of(descriptors), "plate", "plane", 1),
+      bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
     var base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
     session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
     var single = session.assemblyMateJoint("project:pin");
@@ -183,7 +186,7 @@ class MatesAndPressBrakeProjectTests {
    * shows on the part's inspector, and clearing it removes the mate (undoably).
    */
   static function checkMatePick(manifest:String, generated:app.GeneratedAssemblyScene):Void {
-    var descriptors = generated.faceDescriptorsByDefinition;
+    var descriptors = Present.of(generated.faceDescriptorsByDefinition);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedScene(generated.objects,
       manifest,
@@ -197,8 +200,9 @@ class MatesAndPressBrakeProjectTests {
       generated.robotMotions,
       descriptors);
     check(session.canMateFaces(), "a project with described faces can be mated");
-    var top = describedFace(descriptors, "plate", "plane", 1), side = describedFace(descriptors, "pin", "axis", 0);
-    var base = describedFace(descriptors,
+    var top = describedFace(Present.of(descriptors), "plate", "plane", 1),
+      side = describedFace(Present.of(descriptors), "pin", "axis", 0);
+    var base = describedFace(Present.of(descriptors),
       "pin", "plane", -1),
       bottom = describedFace(descriptors, "plate", "plane", -1);
     var tool = new MatePickTool(session, AssemblyMateKind.Planar);
@@ -232,7 +236,7 @@ class MatesAndPressBrakeProjectTests {
   static function checkMateDrag(session:ProjectDocumentSession, metresPerUnit:Float):Void {
     var definition = session.projectAssemblyDefinition, record = session.projectAssemblyState;
     check(definition != null && record != null, "the mated assembly has a state");
-    var pose = new AssemblyState(definition, record).worldPose("pin");
+    var pose = new AssemblyState(Present.of(definition), record).worldPose("pin");
     var grab = materia.assembly.AssemblyFrames.transformPoint(pose, 5, 0, 15);
     var drag = session.beginAssemblyDrag("project:pin",
       [grab.x * metresPerUnit, grab.y * metresPerUnit, grab.z * metresPerUnit]);
@@ -246,19 +250,19 @@ class MatesAndPressBrakeProjectTests {
     var steps = 4;
     for (step in 1...steps + 1) {
       var angle = turn * step / steps;
-      drag.update((30 + dx * Math.cos(angle) - dy * Math.sin(angle)) * metresPerUnit,
+      Present.of(drag).update((30 + dx * Math.cos(angle) - dy * Math.sin(angle)) * metresPerUnit,
         (20 + dx * Math.sin(angle) + dy * Math.cos(angle)) * metresPerUnit,
         grab.z * metresPerUnit);
     }
-    check(drag.following(), 'pulled around the bore, the pin follows: ${drag.message()}');
-    check(drag.commit(), "the drag commits");
+    check(Present.of(drag).following(), 'pulled around the bore, the pin follows: ${Present.of(drag).message()}');
+    check(Present.of(drag).commit(), "the drag commits");
     expectPin(session, 30, 20, 10, "the dragged pin stays in the bore");
-    var turned = new AssemblyState(definition, session.projectAssemblyState).worldPose("pin");
+    var turned = new AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
     var moved = materia.assembly.AssemblyFrames.transformPoint(turned, 5, 0, 15);
     check(Math.abs(moved.x - target[0]) < 0.5 && Math.abs(moved.y - target[1]) < 0.5,
       'the grabbed point went round to the cursor: ${moved.x}, ${moved.y} for ${target[0]}, ${target[1]}');
     check(session.document.undo(), "the drag undoes");
-    var back = new AssemblyState(definition, session.projectAssemblyState).worldPose("pin");
+    var back = new AssemblyState(Present.of(definition), session.projectAssemblyState).worldPose("pin");
     check(Math.abs(back.qz - pose.qz) < 1e-9 && Math.abs(back.qw - pose.qw) < 1e-9, "undo turns the pin back");
     check(session.document.redo(), "and redoes");
     check(session.beginAssemblyDrag("project:plate", [0.03, 0.02, 0.01]) == null, "the grounded plate is not dragged");
@@ -266,7 +270,7 @@ class MatesAndPressBrakeProjectTests {
 
   /** The index of the described face of `feature` on `component`, for planes the one whose normal's z has `normalZ`'s sign. */
   static function describedFace(descriptors:Map<String, String>, component:String, feature:String, normalZ:Int):Int {
-    var rawRecords = std.json.Json.parse(descriptors.get(component)).unwrap().asList();
+    var rawRecords = std.json.Json.parse(Present.of(descriptors.get(component))).unwrap().asList();
     if (rawRecords != null) for (entry in rawRecords) {
       var record = entry.asObject();
       if (record == null) continue;
@@ -283,7 +287,7 @@ class MatesAndPressBrakeProjectTests {
   static function expectPin(session:ProjectDocumentSession, x:Float, y:Float, z:Float, label:String):Void {
     var definition = session.projectAssemblyDefinition, record = session.projectAssemblyState;
     check(definition != null && record != null, label + ": the assembly has a state");
-    var pose = new AssemblyState(definition, record).worldPose("pin");
+    var pose = new AssemblyState(Present.of(definition), record).worldPose("pin");
     check(Math.abs(pose.x - x) < 1e-3 && Math.abs(pose.y - y) < 1e-3 && Math.abs(pose.z - z) < 1e-3,
       '$label: pin at ${pose.x}, ${pose.y}, ${pose.z}');
   }
@@ -398,7 +402,7 @@ class MatesAndPressBrakeProjectTests {
         events: [{timeSec: 0, channel: "absent", value: false}]
       };
       rejectDigital(() -> {
-        var invalid = new MachineDigitalProgramPlayer(unknown, robot);
+        new MachineDigitalProgramPlayer(unknown, robot);
       }, "unknown output channel");
       var unsafe:materia.project.SceneArtifact.SceneArtifactDigitalProgram = {
         durationSec: 1,
@@ -406,7 +410,7 @@ class MatesAndPressBrakeProjectTests {
         events: [{timeSec: 0, channel: "ramValve/coilA", value: true}]
       };
       rejectDigital(() -> {
-        var invalid = new MachineDigitalProgramPlayer(unsafe, robot);
+        new MachineDigitalProgramPlayer(unsafe, robot);
       }, "unsafe terminal coil output");
       robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-analog",
         ProcessEventValue.Analog(0)));
@@ -416,7 +420,7 @@ class MatesAndPressBrakeProjectTests {
         events: [{timeSec: 0, channel: "test-analog", value: false}]
       };
       rejectDigital(() -> {
-        var invalid = new MachineDigitalProgramPlayer(analog, robot);
+        new MachineDigitalProgramPlayer(analog, robot);
       }, "non-digital output channel");
       robot.blueprint.channels.pop();
       robot.blueprint.channels.push(new robotkit.execution.ProcessChannelDeclaration("test-held",
@@ -428,7 +432,7 @@ class MatesAndPressBrakeProjectTests {
         events: [{timeSec: 0, channel: "test-held", value: false}]
       };
       rejectDigital(() -> {
-        var invalid = new MachineDigitalProgramPlayer(held, robot);
+        new MachineDigitalProgramPlayer(held, robot);
       }, "output retained on stop");
       robot.blueprint.channels.pop();
       var stock = simulation.environmentObject("contact-sheet");

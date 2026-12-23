@@ -15,7 +15,7 @@ private typedef DistanceNode = {
 private class GougeSurfaceIndex {
   final triangles:Array<Array<Float>> = [];
   final nodes:Array<DistanceNode> = [];
-  var best:Float;
+  var best:Float = 0.0;
 
   public function new(positions:Array<Float>, indices:Array<Int>) {
     for (i in 0...(indices.length / 3).toInt()) {

@@ -20,10 +20,11 @@ class TendingZonePlanningTests {
         cnc = CncSessionProvider.player(cell.simulation);
       if (mission == null || cnc == null) throw "Zone planning fixture lost its controllers";
       function state(open:Bool, closed:Bool, cutting:Bool):{zones:Int, other:Int} {
-        cnc.robot.runtime.writeOutput(RobotInterfaceChannels.DOOR_OPEN, ProcessEventValue.Digital(open));
-        cnc.robot.runtime.writeOutput(RobotInterfaceChannels.DOOR_CLOSED, ProcessEventValue.Digital(closed));
-        cnc.robot.runtime.writeOutput(RobotInterfaceChannels.IN_CYCLE, ProcessEventValue.Digital(cutting));
-        var snapshot = ProjectSourceTestSupport.heldSnapshot(mission.cellCollisionSnapshot([]));
+        Present.of(cnc).robot.runtime.writeOutput(RobotInterfaceChannels.DOOR_OPEN, ProcessEventValue.Digital(open));
+        Present.of(cnc).robot.runtime.writeOutput(RobotInterfaceChannels.DOOR_CLOSED,
+          ProcessEventValue.Digital(closed));
+        Present.of(cnc).robot.runtime.writeOutput(RobotInterfaceChannels.IN_CYCLE, ProcessEventValue.Digital(cutting));
+        var snapshot = ProjectSourceTestSupport.heldSnapshot(Present.of(mission).cellCollisionSnapshot([]));
         var zones = [for (hull in snapshot.hulls) if (hull.id.startsWith("robot-zone/")) hull].length;
         return {zones: zones, other: snapshot.hulls.length - zones};
       }
@@ -62,20 +63,25 @@ class TendingZonePlanningTests {
         "The scripted door test freezes the production mission");
       var runtime = cnc.robot.runtime;
       var door = cnc.robot.robot.description().joints.indexOf("mill/door");
-      if (door < 0 || cnc.interfaceSensorIds == null) throw "Door reversal fixture lost its door or scanner";
-      function position():Float return cnc.robot.robot.snapshot().positions.get(door);
+      var bridge = @:privateAccess cnc.interfaceBridge;
+      if (door < 0 || bridge == null) throw "Door reversal fixture lost its door or scanner";
+      function position():Float return Present.of(cnc).robot.robot.snapshot().positions.get(door);
       function request(channel:String, value:Bool):Void
-        mission.robot.runtime.writeOutput(channel, ProcessEventValue.Digital(value));
+        Present.of(mission).robot.runtime.writeOutput(channel, ProcessEventValue.Digital(value));
       function wait(label:String, condition:Void->Bool, seconds:Float):Void {
-        var deadline = active.simulationTime() + seconds;
-        while (!condition() && active.simulationTime() < deadline) app.step();
+        var deadline = Present.of(active).simulationTime() + seconds;
+        while (!condition() && Present.of(active).simulationTime() < deadline) app.step();
         ProjectSourceTestSupport.check(condition(),
-          '$label within $seconds s (door ${position() * 1000} mm, alarm ${cnc.interfaceAlarm})');
+          '$label within $seconds s (door ${position() * 1000} mm, alarm ${Present.of(cnc).interfaceAlarm})');
+      }
+      function doorReportsOpen():Bool {
+        var outputs = @:privateAccess Present.of(bridge).lastOutputs;
+        return outputs != null && outputs.doorOpen;
       }
       for (_ in 0...20) app.step();
       request(RobotInterfaceChannels.REQUEST_DOOR_OPEN, true);
       wait("The physical door opens before the intrusion test",
-        () -> cnc.lastInterfaceOutputs != null && cnc.lastInterfaceOutputs.doorOpen,
+        () -> doorReportsOpen(),
         5);
       request(RobotInterfaceChannels.REQUEST_DOOR_OPEN, false);
       for (_ in 0...3) app.step();
@@ -85,10 +91,10 @@ class TendingZonePlanningTests {
       wait("The physical door starts closing", () -> position() < opened - 0.03, 2);
       // Replace only this scanner's simulation adapter with an occupied field-device image.
       // Other field feedback and the valve/cylinder/contact simulation stay live.
-      var physical:Simulation = @:privateAccess app.simulation;
+      var physical:Simulation = Present.of(@:privateAccess app.simulation);
       for (observer in physical.stepObservers.copy())
         if ((observer.observer is SimulatedRobotZoneAdapter)) physical.removeStepObserver(observer.id);
-      var scanner = cnc.interfaceSensorIds.robotZone;
+      var scanner = (@:privateAccess bridge.sensorIds).robotZone;
       var sequence = Int64.ofInt(1);
       for (frame in runtime.snapshot().sensors.toArray()) if (frame.sensorId == scanner)
         sequence = Int64.add(frame.sequence, Int64.ofInt(1));
@@ -104,7 +110,7 @@ class TendingZonePlanningTests {
       ProjectSourceTestSupport.check(velocity > 0.0 && position() > least,
         'The latched pneumatic door reverses within 0.1 s of intrusion (velocity $velocity m/s)');
       wait("The physical door reopens while the zone remains occupied",
-        () -> cnc.lastInterfaceOutputs != null && cnc.lastInterfaceOutputs.doorOpen,
+        () -> doorReportsOpen(),
         5);
       ProjectSourceTestSupport.check(cnc.interfaceAlarm == cnckit.controller.RobotInterfaceAlarm.RobotInZone,
         "Reopening does not clear the intrusion alarm or restart closing");

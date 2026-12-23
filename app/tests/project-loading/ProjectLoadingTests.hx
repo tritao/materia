@@ -1,3 +1,4 @@
+import app.Present;
 import app.CadPreviewGeometry;
 import app.MateriaProjectRunner;
 import app.PreparedProjectCache;
@@ -20,7 +21,8 @@ class ProjectLoadingTests {
   }
 
   static function hasPhase(control:ProjectLoadControl, name:String):Bool {
-    var phases:Array<Dynamic> = control.profile().phases;
+    var recorded:Null<Array<Dynamic>> = control.profile().phases;
+    var phases = Present.of(recorded);
     for (phase in phases) if (phase.phase == name) return true;
     return false;
   }
@@ -129,7 +131,7 @@ class ProjectLoadingTests {
       var plan = app.HaxeonLaunchPlan.build(std.fs.Path.of(root + "/fixture"), "Could not build the kernel fixture");
       var planned = plan.environment.get("LD_LIBRARY_PATH");
       check(planned != null, "the launch plan names a library path");
-      var libraryPath:String = planned;
+      var libraryPath:String = Present.of(planned);
       var cadkit:Null<String> = null, occt:Null<String> = null;
       for (directory in libraryPath.split(":")) {
         if (directory == "" || !std.fs.Files.metadata(directory).isOk() || !(switch std.fs.Files.metadata(directory) {
@@ -157,7 +159,7 @@ class ProjectLoadingTests {
       // The same bytes in two places.
       std.fs.Files.createDirectory(root + "/one").unwrap();
       std.fs.Files.createDirectory(root + "/two").unwrap();
-      var cadkitLibrary:String = cadkit;
+      var cadkitLibrary:String = Present.of(cadkit);
       copyFile(cadkitLibrary, root + "/one/libcadkit-core.so");
       copyFile(cadkitLibrary, root + "/two/libcadkit-core.so");
       var identity = identityWith(root + "/one", "a");
@@ -171,7 +173,7 @@ class ProjectLoadingTests {
       check(identityWith(root + "/three", "c") != identity,
         "a CadKit library with other content changes the native identity");
       // Another OCCT stamp, and none, on a copy of the install (the shared one is in use by other processes).
-      var occtLibraries:String = occt, prefix = ({var _p = std.fs.Path.of(occtLibraries).parent();
+      var occtLibraries:String = Present.of(occt), prefix = ({var _p = std.fs.Path.of(occtLibraries).parent();
       _p == null ? "" : _p.toString();
       });
       check(std.fs.Files.metadata(prefix + "/occt.identity").isOk(),
@@ -289,7 +291,7 @@ class ProjectLoadingTests {
         .unwrap();
       var store = root + "/cache/materia/memo";
       DiskStore.useProcess(new DiskStore(store, 1e9));
-      function open():String return MateriaProjectRunner.loadProject(manifest).recipeDocument;
+      function open():String return Present.of(MateriaProjectRunner.loadProject(manifest).recipeDocument);
       function runs():Int return std.fs.Files.readText(counter).unwrap().length;
       check(open() == "onea.txt" && runs() == 1, "first open generates");
       check(open() == "onea.txt" && runs() == 1,
@@ -403,7 +405,7 @@ class ProjectLoadingTests {
         var cold = std.time.Clock.unixTime() - started;
         var session = new app.ProjectDocumentSession(null, false);
         session.openGeneratedProject(first, manifest);
-        var installed:cadkit.modeling.AssemblyState = @:privateAccess session.assemblyRuntime;
+        var installed:cadkit.modeling.AssemblyState = Present.of(@:privateAccess session.assemblyRuntime);
         check(first.assemblyModel != null && installed != null && installed.model == first.assemblyModel,
           "scene installation reuses the loader's compiled assembly model");
         started = std.time.Clock.unixTime();
@@ -415,7 +417,7 @@ class ProjectLoadingTests {
         check(first.objects.length > 0 && second.objects.length == first.objects.length, "cached Gantry components");
         check(CanonicalJson.write(first.assemblyDefinition) == CanonicalJson.write(second.assemblyDefinition),
           "cached Gantry assembly");
-        check(CanonicalJson.write(first.missions[0]) == CanonicalJson.write(second.missions[0]),
+        check(CanonicalJson.write(Present.of(first.missions)[0]) == CanonicalJson.write(Present.of(second.missions)[0]),
           "cached Gantry mission");
         println(relative + ": first=" + cold + " s, repeat=" + warm + " s, components=" + first.objects.length);
       }
@@ -519,7 +521,7 @@ class ProjectLoadingTests {
         app.PreparedSceneCaches.current()).read(artifact.parts);
       check(portable != null && portable.length == artifact.parts.length, "portable prepared data decodes");
       for (i in 0...artifact.parts.length) {
-        var item = portable[i];
+        var item = Present.of(portable)[i];
         var expected = CadPreviewGeometry.prepare(artifact.parts[i],
           item.geometry.minimum,
           item.geometry.maximum,
@@ -550,7 +552,7 @@ class ProjectLoadingTests {
         "unavailable cache remains optional");
       var workerStore = new MemoryPreparedStore();
       var workerLoader = new app.ProjectArtifactLoader({store: workerStore, buildIdentity: "worker-fixture"});
-      var packed = app.PreparedSceneCodec.encode(portable);
+      var packed = app.PreparedSceneCodec.encode(Present.of(portable));
       var workerControl = new ProjectLoadControl();
       var workerScene = workerLoader.load(artifactBytes, workerControl, packed, true);
       check(workerStore.writes == 1 && !hasPhase(workerControl,

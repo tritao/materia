@@ -282,8 +282,8 @@ import robotkit.world.RobotWorld;
     var manifest = std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-screwdriver/materia.pick-place.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var programs = generated.missions;
-    var handler = [for (program in programs) if (program.controllerId == "handlingController") program][0];
+    var programs = Present.of(generated.missions);
+    var handler = [for (program in Present.of(programs)) if (program.controllerId == "handlingController") program][0];
     var fastener = [for (program in programs) if (program.controllerId == "fasteningController") program][0];
     var jobs =
       [for (step in fastener.steps) if (step.screw != null) materia.project.SceneScrewInvocation.job(step.screw,

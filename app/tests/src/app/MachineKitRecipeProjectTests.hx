@@ -128,7 +128,7 @@ class MachineKitRecipeProjectTests {
     var diagnostics:Array<String> = [];
     var result = MachineKitRecipes.reconcile(changedSource, sourceText, diagnostics);
     var loaded = DocumentCodec.decode(result.text);
-    check(occurrence(loaded, "bearingB")?.resolvedToken("designation") == "6000",
+    check(Present.of(occurrence(loaded, "bearingB")).resolvedToken("designation") == "6000",
       "source default changes replace an untouched saved default");
     loaded.close();
 
@@ -137,7 +137,7 @@ class MachineKitRecipeProjectTests {
     diagnostics = [];
     result = MachineKitRecipes.reconcile(changedAgain, userEdit, diagnostics);
     loaded = DocumentCodec.decode(result.text);
-    check(occurrence(loaded, "bearingB")?.resolvedToken("designation") == "6000",
+    check(Present.of(occurrence(loaded, "bearingB")).resolvedToken("designation") == "6000",
       "an explicitly edited default wins over a later source change");
     loaded.close();
 
@@ -304,7 +304,8 @@ class MachineKitRecipeProjectTests {
       final reconciled = session.recipeDocument ?? throw new Exception("Missing reconciled recipe");
       check(occurrence(reconciled, "bearingB")?.resolvedToken("designation") == "6000",
         "duplicate names preserve edits through occurrence IDs");
-      check(occurrence(reconciled, "ring") != null, "new source part stays editable after loading older saved recipes");
+      check(occurrence(Present.of(reconciled), "ring") != null,
+        "new source part stays editable after loading older saved recipes");
       check(occurrence(reconciled, "removed-from-source") == null && session.staleEdits().length > 0,
         "removed source part produces a diagnostic");
       check(hasDiagnostic(session.staleEdits(), "no longer exists in source"),

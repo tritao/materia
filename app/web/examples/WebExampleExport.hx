@@ -12,7 +12,7 @@ import std.json.JsonValue;
 
 /** Publish the desktop catalog as immutable, independently downloadable example resources. */
 class WebExampleExport {
-  static var destination:String;
+  static var destination:String = "";
   static function asset(bytes:Bytes, path:String,
       extension:String):{url:String, sha256:String, bytes:Int, path:String} {
     if (bytes.length == 0 || bytes.length > 150000000) throw "Example resource exceeds its size limit";

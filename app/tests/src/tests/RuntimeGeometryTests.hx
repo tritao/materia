@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import NativeKitScene;
 
 import app.EditorScene;
@@ -178,12 +179,12 @@ class RuntimeGeometryTests {
       scene.setRuntimeGeometryParts(id, 2, [1 => triangle(0.03)]);
       check(scene.runtimePartNodes(id).join(",") == parts.join(","), "an update replaces a part's geometry in place");
 
-      var cached:app.EditorScene.RuntimeGeometryParts = scene.runtimeParts.get(id);
+      var cached:app.EditorScene.RuntimeGeometryParts = Present.of(scene.runtimeParts.get(id));
       var retained = cached.geometries.get(0);
       var transform = nativekit.scene.Transform.identity().translated(0.15, 0, 0.04);
       var beforeTransform = scene.visualRevision;
       scene.setRuntimeGeometryPartTransform(id, 0, transform);
-      var moved = scene.renderSnapshot().findNode(parts[0]).bounds();
+      var moved = Present.of(scene.renderSnapshot().findNode(parts[0])).bounds();
       check(moved.valid && Math.abs(moved.minX - 0.15) < 1e-6 && Math.abs(moved.minZ - 0.04) < 1e-6,
         "runtime part transform moves cached geometry and updates bounds");
       check(cached.geometries.get(0) == retained && scene.visualRevision == beforeTransform + 1,
@@ -191,7 +192,7 @@ class RuntimeGeometryTests {
       scene.setRuntimeGeometryPartTransform(id, 0, transform);
       check(scene.visualRevision == beforeTransform + 1, "unchanged transform does not republish");
       scene.setRuntimeGeometryParts(id, 2, [0 => triangle(0.01)]);
-      check(Math.abs(scene.renderSnapshot().findNode(parts[0]).bounds().minX - 0.16) < 1e-6,
+      check(Math.abs(Present.of(scene.renderSnapshot().findNode(parts[0])).bounds().minX - 0.16) < 1e-6,
         "material update retains runtime part transform");
 
       // Keep the unrelated rectangle from occluding the small posed triangle.

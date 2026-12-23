@@ -1,3 +1,4 @@
+import app.Present;
 import app.editor.SelectionReference;
 import app.editor.SelectionReference.PickedFace;
 
@@ -42,10 +43,11 @@ class SelectionReferenceTests {
     var turned = [0.0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 1, 2, 3, 1];
     var local = SelectionReference.localPointMm(turned, 1.0, 2.5, 3.25);
     check(local != null, "a rigid matrix inverts");
-    near(local[0], 500.0, "x: the part's x axis points along world +y");
-    near(local[1], 0.0, "y");
-    near(local[2], 250.0, "z");
-    var moved = SelectionReference.localPointMm([1.0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.5, 0, 0, 1], 0.5, 0.001, 0.0);
+    near(Present.of(local)[0], 500.0, "x: the part's x axis points along world +y");
+    near(Present.of(local)[1], 0.0, "y");
+    near(Present.of(local)[2], 250.0, "z");
+    var moved = Present.of(SelectionReference.localPointMm([1.0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.5, 0, 0, 1], 0.5,
+      0.001, 0.0));
     near(moved[1], 1.0, "a translated node: 1 mm in y");
     check(SelectionReference.localPointMm([1.0, 0], 0, 0, 0) == null, "a short matrix gives no point");
     println("selection reference tests: " + checks + " checks passed");

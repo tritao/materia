@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import haxeon.ui.ResolvedLayoutItem;
 
 import app.ApplicationSimulation;
@@ -48,10 +49,10 @@ class ScriptedSetupTests {
     var session = new ProjectDocumentSession();
     var setup = session.openScript(TwoRobotSetupScript.REFERENCE);
     check(setup.sensors.configuredRobotIds().length == 2, "script creates two stable robots");
-    var lidar:Sensor = setup.sensors.selected();
+    var lidar:Sensor = Present.of(setup.sensors.selected());
     check(lidar != null && lidar.frame != null && lidar.frame.link.id == "arm",
       "script attaches LiDAR to its articulated link");
-    var ownership:ScriptOwnership = session.scriptOwnership;
+    var ownership:ScriptOwnership = Present.of(session.scriptOwnership);
     check(ownership != null && ownership.document == session.document
       && setup.scene.document == session.document && setup.sensors.document == session.document,
       "script overrides, scene and sensors share the project history instance");
@@ -61,12 +62,12 @@ class ScriptedSetupTests {
     ownership.setSensorRate(setup.sensors.robotId, lidar.id, 33.0);
     check(session.document.undo(), "project undo reaches the script sensor override");
     var undoneOverride = session.refreshScriptOverrides();
-    var restoredSensor:Sensor = undoneOverride.sensors.selected();
+    var restoredSensor:Sensor = Present.of(undoneOverride.sensors.selected());
     check(restoredSensor != null && restoredSensor.updateRate != 33.0,
       "undo rematerializes the script baseline without its last override");
     check(session.document.redo(), "project redo restores the script sensor override");
     var overridden = session.refreshScriptOverrides();
-    var overriddenLidar:Sensor = overridden.sensors.selected();
+    var overriddenLidar:Sensor = Present.of(overridden.sensors.selected());
     check(overriddenLidar.updateRate == 33.0 && ownership.sensorRateOrigin(overridden.sensors.robotId,
       overriddenLidar.id) == "override",
       "stable-ID sensor rate override materializes independently of script data");
@@ -88,7 +89,7 @@ class ScriptedSetupTests {
     overridden = session.refreshScriptOverrides();
     check(session.scene == retainedScene && session.generation == retainedGeneration,
       "script override refresh retains the scene and editor generation");
-    overriddenLidar = overridden.sensors.selected();
+    overriddenLidar = Present.of(overridden.sensors.selected());
     var obstacle = overridden.scene.records()[0];
     var overriddenFrame:robotkit.model.Frame = cast overriddenLidar.frame;
     check(overriddenLidar.noiseStddev == 0.125
@@ -129,7 +130,7 @@ class ScriptedSetupTests {
       "script document saves a reference and overrides without an editable configuration copy");
     var reopened = new ProjectDocumentSession();
     reopened.open(path);
-    var reopenedLidar:Sensor = reopened.sensors.selected();
+    var reopenedLidar:Sensor = Present.of(reopened.sensors.selected());
     check(reopened.scriptOwnership != null && reopenedLidar.updateRate == 33.0
       && reopenedLidar.noiseStddev == 0.125 && reopened.scene.records()[0].width == 1.0,
       "typed script overrides survive reopen");
@@ -149,7 +150,7 @@ class ScriptedSetupTests {
     std.fs.Files.writeText(incompatiblePath,
       std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(rootFields)))).unwrap();
     reopened.open(incompatiblePath);
-    var mismatchLidar:Sensor = reopened.sensors.selected();
+    var mismatchLidar:Sensor = Present.of(reopened.sensors.selected());
     check(reopened.scriptOwnership != null
       && reopened.scriptOwnership.identityMismatch != null && mismatchLidar.updateRate == 33.0,
       "script identity mismatch stays open with a diagnostic and valid overrides");
@@ -193,15 +194,15 @@ class ScriptedSetupTests {
       "headless instantiation reproduces the script simulation settings");
     var recordingPath = directory + "/scripted.mcap";
     var writer = new McapRobotRecording(recordingPath, 1024 * 1024, false);
-    for (index in 0...9) simulation.step();
+    for (_ in 0...9) simulation.step();
     var observed = simulation.snapshot();
     for (robotId in ["materia/robot", "materia/robot-b"]) {
       var robot = observed.robot(robotId);
-      check(robot != null && world.robot(robotId).streams().latestFrames().length == 3,
+      check(robot != null && Present.of(world.robot(robotId)).streams().latestFrames().length == 3,
         "scripted robots publish all configured sensors");
       if (robot != null) {
         writer.recordSnapshot(robot);
-        for (frame in world.robot(robotId).streams().latestFrames()) writer.recordSensor(robotId, frame);
+        for (frame in Present.of(world.robot(robotId)).streams().latestFrames()) writer.recordSensor(robotId, frame);
       }
     }
     writer.close();
@@ -211,7 +212,7 @@ class ScriptedSetupTests {
       var replay = new ReplayRobot(robotId, loaded);
       check(original != null && replay.snapshot().id == robotId, "MCAP replay selects the scripted robot by stable ID");
       if (original != null) {
-        var expected = world.robot(robotId).streams().latestFrames();
+        var expected = Present.of(world.robot(robotId)).streams().latestFrames();
         var actual = replay.streams().latestFrames();
         check(actual.length == expected.length, "MCAP replay preserves the scripted sensor count");
         for (index in 0...expected.length) check(actual[index].sensorId == expected[index].sensorId
@@ -335,14 +336,14 @@ class ScriptedSetupTests {
   static function click(editor:ReferenceEditorApp, frame:LayoutFrame, key:String):Void {
     var button:RenderNode = cast sensorAction(editor.submit(frame), key);
     check(button != null && button.resolved != null, "inspector action exists: " + key);
-    var bounds = button.resolved.clippedViewportBounds();
-    for (attempt in 0...8) {
+    var bounds = Present.of(button.resolved).clippedViewportBounds();
+    for (_ in 0...8) {
       if (bounds.width > 0 && bounds.height > 0) break;
       var location:ResolvedLayoutItem = cast button.resolved;
       // Scroll over the button's own pane: starting the simulation moves the Sensors panel to another dock.
       editor.ui.scroll(location.x + location.width / 2.0, 500.0, 0.0, location.y >= frame.height ? 250.0 : -250.0);
       button = cast sensorAction(editor.submit(frame), key);
-      bounds = button.resolved.clippedViewportBounds();
+      bounds = Present.of(button.resolved).clippedViewportBounds();
     }
     check(bounds.width > 0 && bounds.height > 0, "inspector action is visible: " + key);
     var x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;

@@ -12,7 +12,7 @@ class InsetsEscapeTests {
   public static function main():Void {
     retain();
 
-    for (round in 0...8) {
+    for (_ in 0...8) {
       for (i in 0...100000) {
         var trash = [i, i + 1, i + 2];
         if (trash.length != 3) throw 'bad';

@@ -12,7 +12,7 @@ class RequiredFasteningTests {
     var manifest = std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxd").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
-      var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
+      var generated = MateriaProjectRunner.loadProject(manifest), definition = Present.of(generated.missions)[0];
       var first = SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);
       var recovery = first == null ? null : first.recovery;
       if (first == null || recovery == null) throw "Required-fastening check needs two distinct qualified supplies";

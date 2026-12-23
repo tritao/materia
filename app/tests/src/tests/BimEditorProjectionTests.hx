@@ -51,7 +51,7 @@ class BimEditorProjectionTests {
       building.id,
       new ElementReference(model.cad.id, base.id),
       new ElementReference(model.cad.id, top.id));
-    var space = model.createSpace("Lobby", storey.id);
+    model.createSpace("Lobby", storey.id);
     var wall = model.createWall("Wall", 5000, 200, 3000);
     model.addToStorey(storey.id, wall.id);
     wall.setProperty(TypedProperty.boolean("bim.loadBearing", true));

@@ -3,8 +3,7 @@ entry = "app.ProjectSourceTests"
 sourceRoots = ["src", "tests/src", "../manufacturing/machinekit/examples/bench-mill", "../machines/casting-shop", "../manufacturing/machinekit/examples/cnc-router", "../manufacturing/machinekit/examples/machine-tending", "../manufacturing/machinekit/examples/robot-arm", "../robotics/processkit/tests/modbus", "../manufacturing/machinekit/examples/press-brake", "../robotics/processkit/tests/moonraker"]
 unscopedSourceRoots = ["../manufacturing/machinekit/examples/bench-mill", "../machines/casting-shop", "../manufacturing/machinekit/examples/cnc-router", "../manufacturing/machinekit/examples/machine-tending", "../manufacturing/machinekit/examples/robot-arm", "../robotics/processkit/tests/modbus", "../manufacturing/machinekit/examples/press-brake", "../robotics/processkit/tests/moonraker"]
 target = "host"
-nullSafety = "warn"
-warningsAsErrors = false
+nullSafety = "strict"
 outputDir = "build"
 
 [package]

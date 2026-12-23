@@ -1,3 +1,4 @@
+import app.Present;
 import app.Main.ReferenceEditorApp;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
@@ -115,7 +116,7 @@ class SceneAddMenuDiagnostics {
       var root = editor.submit(frame);
       var trigger = findAdd(root);
       if (trigger == null || trigger.resolved == null) throw "Missing Add trigger";
-      var bounds = trigger.resolved.clippedViewportBounds();
+      var bounds = Present.of(trigger.resolved).clippedViewportBounds();
       var x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
       // Repeated clicks on the same Add button with and without a frame between press/release.
       for (mode in ["repeat", "split-press", "escape-reopen", "burst"]) {
@@ -165,7 +166,7 @@ class SceneAddMenuDiagnostics {
               root.walk(node -> {
                 if (node.semantics != null
                   && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.MenuItem)
-                  labels.push(node.semantics.label);
+                  labels.push(Present.of(node.semantics.label));
               });
               var expected = [
                 "Rectangle",

@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import app.ApplicationSimulation;
 import app.AssemblyRobotBuilder;
 import app.GeneratedAssemblyScene;
@@ -187,7 +188,7 @@ class ToolRuntimeTests {
     var document = new ProjectDocumentSession(null, false);
     var harness = new SimulationHarness(0.001, 4, backend);
     try {
-      document.openGeneratedProject(generated, null);
+      document.openGeneratedProject(generated, Present.of(null));
       automaticStartup(document, backend);
       var legacyHarness = new SimulationHarness(0.001, 4, backend);
       try {

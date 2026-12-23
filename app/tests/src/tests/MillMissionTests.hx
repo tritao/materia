@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import app.ApplicationSimulation;
 import app.CncSessionProvider;
 import app.MissionController;
@@ -54,8 +55,8 @@ class MillMissionTests {
       editor.ui.pointerUp(x, y, 0);
       var refreshed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
         frame);
-      check(Math.abs(player.speedOverride - scale) < 1e-9,
-        id + " slider reaches " + scale + ", observed " + player.speedOverride);
+      check(Math.abs(Present.of(player).speedOverride - scale) < 1e-9,
+        id + " slider reaches " + scale + ", observed " + Present.of(player).speedOverride);
       var updated = UiQuery.find(refreshed, "Speed override", AccessibilityRole.Slider);
       check(updated != null && updated.semantics != null && Math.abs(updated.semantics.numericValue - scale) < 1e-9,
         "slider thumb agrees with player");
@@ -69,7 +70,7 @@ class MillMissionTests {
         "failure is explained with diagnostics initially hidden");
       var detailButton = UiQuery.find(failed, "Technical details", AccessibilityRole.Button);
       if (detailButton == null || detailButton.resolved == null) throw "Missing error details action";
-      var detailBounds = detailButton.resolved.clippedViewportBounds();
+      var detailBounds = Present.of(detailButton.resolved).clippedViewportBounds();
       editor.ui.pointerDown(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
       editor.ui.pointerUp(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
       var expanded = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
@@ -85,7 +86,7 @@ class MillMissionTests {
       for (scale in [0.5, 1.0, 2.0]) {
         check(simulation.reset(), "speed benchmark resets the real machine");
         select(1.0);
-        for (i in 0...600) simulation.step();
+        for (_ in 0...600) simulation.step();
         if (scale <= 1) select(scale);
         else {
           player.setSpeedOverride(scale);
@@ -191,21 +192,21 @@ class MillMissionTests {
       if (player == null) throw "Missing CNC player";
       var conditions = job.setupJoints;
       check(conditions != null && conditions.length == 1, id + " retains vise setup condition");
-      var expected = conditions[0].position;
-      conditions[0].position = expected + 0.01;
+      var expected = Present.of(conditions)[0].position;
+      Present.of(conditions)[0].position = expected + 0.01;
       simulation.step();
       check(player.failure != null && player.failure.indexOf("Workholding setup changed") >= 0,
         id + " rejects an unclamped setup");
-      conditions[0].position = expected;
+      Present.of(conditions)[0].position = expected;
       check(simulation.reset(), id + " recovers after restoring workholding");
-      for (i in 0...20) simulation.step();
-      conditions[0].position = expected + 0.01;
+      for (_ in 0...20) simulation.step();
+      Present.of(conditions)[0].position = expected + 0.01;
       simulation.step();
       check(player.failure != null && player.failure.indexOf("Workholding setup changed") >= 0,
         id + " detects setup changes during execution");
-      conditions[0].position = expected;
+      Present.of(conditions)[0].position = expected;
       check(simulation.reset(), id + " resets after setup change during execution");
-      for (i in 0...20) simulation.step();
+      for (_ in 0...20) simulation.step();
       player.hold();
       var heldSteps = 0;
       while (!player.held() && player.failure == null && heldSteps < 2000) {
@@ -231,7 +232,7 @@ class MillMissionTests {
       var cut = player.stock;
       check(cut != null && cut.removed > 0, id + " mission actually cuts stock");
       check(controller.snapshot().machiningStatus == "Completed", id + " mission reports actual completion");
-      for (i in 0...10) simulation.step();
+      for (_ in 0...10) simulation.step();
       check(player.passes == 1, id + " completed mission does not restart automatically");
       check(simulation.reset() && controller.snapshot().machiningStatus == "Ready · Play to start",
         id + " reset makes mission ready again");

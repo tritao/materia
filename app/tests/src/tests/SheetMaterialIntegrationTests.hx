@@ -31,10 +31,10 @@ class SheetMaterialIntegrationTests {
     var definition = MaterialLibrary.require("mild-steel");
     var stock = SheetMaterial.fromDefinition(definition, 1.5, Math.PI / 3);
     diagnosis("sheet.no-grain-direction", () -> {
-      var invalid = SheetMaterial.fromDefinition(definition, 1.5);
+      SheetMaterial.fromDefinition(definition, 1.5);
     });
     diagnosis("sheet.not-sheet-material", () -> {
-      var invalid = SheetMaterial.fromDefinition(MaterialLibrary.require("painted"), 1.5);
+      SheetMaterial.fromDefinition(MaterialLibrary.require("painted"), 1.5);
     });
     near(stock.defaultRadius(Math.PI / 2), 1.5, "library radius scales with stock thickness");
     near(BendDimensions.allowance(stock, 1.5, Math.PI / 2), Math.PI / 2 * 2.07, "library K table drives development");
@@ -90,7 +90,7 @@ class SheetMaterialIntegrationTests {
       near(explicitMechanical.uts, 400, "explicit K stock retains known library strengths without sheet defaults");
       var rejected = false;
       try {
-        var old = SceneCodec.parse('{"format":"materia.scene","version":1,"objects":[]}');
+        SceneCodec.parse('{"format":"materia.scene","version":1,"objects":[]}');
       } catch (_:Exception) rejected = true;
       check(rejected, "old scene format is rejected");
     } catch (error:Exception) {

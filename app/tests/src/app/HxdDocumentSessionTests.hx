@@ -648,13 +648,14 @@ part "Mini Block" #c001 {
     defer Files.delete(path).unwrap();
     check(!session.isDirty() && Files.readText(path).unwrap() == edited, "save exact HXD");
     session.open(path);
-    check(part.current.isDisposed && session.scene.part?.current?.source == edited, "release and reopen");
+    check(part.current.isDisposed && Present.of(session.scene.part?.current).source == edited, "release and reopen");
     near(session.scene.records()[0].width, 0.095, "reopened geometry", 0.00001);
     final reopened = session.scene;
     Files.writeText(path, "part {").unwrap();
     controller.requestOpenPath(path);
     check(controller.error != null && !controller.needsTrustConfirmation()
-      && session.scene == reopened && reopened.part?.current?.source == edited, "bad part keeps live document");
+      && session.scene == reopened && Present.of(reopened.part?.current).source == edited,
+      "bad part keeps live document");
     session.newDocument();
     check(session.scene.part == null, "normal scene restored");
   }
@@ -1178,7 +1179,7 @@ part "Mini Block" #c001 {
     final part = open();
     check(part.timeline.length == 3 && part.canAddSolid("sweep") && !part.canAddSolid("loft"),
       "guide only available as a path");
-    check(part.showStep(1) && part.overlaySketch?.profileLines(0.01)?.length == 3 && part.showStep(2),
+    check(part.showStep(1) && Present.of(part.overlaySketch?.profileLines(0.01)).length == 3 && part.showStep(2),
       "wire history overlay");
     check(part.beginFeature(1) && part.activeSketch?.openPath == true, "edit path in shared sketcher");
     part.cancelFeature();
@@ -2034,7 +2035,7 @@ part "Mini Block" #c001 {
     final pitchGhost = current.sketchPreview()?.pattern ?? throw new Exception("Missing pitch preview");
     near(pitchGhost.copies[0].x(-48, 8), -41, "preview step edit");
     current.previewPattern(linear.id, "pattern-count", linear.id, "3");
-    check(current.sketchPreview()?.pattern?.removed?.exists(linear.members[3]) == true, "mark removed copy");
+    check(Present.of(current.sketchPreview()?.pattern?.removed).exists(linear.members[3]) == true, "mark removed copy");
     current.previewPattern(circular.id, "pattern-angle", circular.id, "90");
     final angleGhost = current.sketchPreview()?.pattern ?? throw new Exception("Missing angle preview");
     near(angleGhost.copies[0].y(13, 0), 13, "preview angle");

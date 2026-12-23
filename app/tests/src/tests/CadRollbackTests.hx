@@ -34,7 +34,7 @@ class CadRollbackTests {
       check(Math.abs(volume(session) - drilled) < 1e-3, "Rolling forward restores the drilled plate");
       check(session.document.rollbackIndex == -1, "The marker is cleared");
       var before = session.revision, failed = false;
-      try session.rollTo(99) catch (error:Exception) failed = true;
+      try session.rollTo(99) catch (_:Exception) failed = true;
       check(failed, "An out-of-range marker is rejected");
       check(session.document.rollbackIndex == -1 && session.revision == before, "A rejected move changes nothing");
       check(Math.abs(volume(session) - drilled) < 1e-3, "A rejected move keeps the published shape");

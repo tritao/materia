@@ -83,7 +83,7 @@ class PrinterProjectTests {
   public static function checkPrinterStiffness(root:String):Void {
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap().toString());
-    var model = AssemblySimulationBridge.toRobotModel(generated.assemblyDefinition,
+    var model = AssemblySimulationBridge.toRobotModel(Present.of(generated.assemblyDefinition),
       generated.physical,
       generated.assemblyState).model;
     var laws = [for (coupling in model.couplings) if (coupling.stiffnessLaw != null) coupling];
@@ -292,7 +292,7 @@ class PrinterProjectTests {
         2.0
       ])) {
         simulation.step();
-        while (simulation.activeSession().simulationTime() < seconds) simulation.step();
+        while (Present.of(simulation.activeSession()).simulationTime() < seconds) simulation.step();
         var shown = new Map<String, Dynamic>();
         var rendered = new Map<String, {position:Array<Float>, rotation:Array<Float>}>();
         for (visual in simulation.capturePresentationSnapshot().environment) {
@@ -301,7 +301,8 @@ class PrinterProjectTests {
         }
         var worst = 0.0, worstTurn = 0.0, worstId = "";
         for (item in members) {
-          var visual:{id:String, position:Array<Float>, rotation:Array<Float>} = shown.get("project:" + item.id);
+          var visual:{id:String, position:Array<Float>,
+            rotation:Array<Float>} = Present.of(shown.get("project:" + item.id));
           if (visual == null) throw 'the frame member "${item.id}" is not rendered';
           var pose = placement.worldPose(item.id);
           var center = session.assemblyPreviewCenter(item.definition);
@@ -950,7 +951,7 @@ class PrinterProjectTests {
       // The carriage as physics has it, along the way it settles from where it was when the setpoint arrived.
       var last = pathPoints[pathPoints.length - 1];
       check(origin != null, 'the carriage is seen at X ${start*1000} mm');
-      var direction = [for (axis in 0...3) last[axis] - origin[axis]];
+      var direction = [for (axis in 0...3) last[axis] - Present.of(origin)[axis]];
       var length = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
       var along = [for (point in pathPoints)(direction[0]
         * (point[0] - last[0]) + direction[1] * (point[1] - last[1]) + direction[2] * (point[2] - last[2]))
@@ -1050,7 +1051,7 @@ class PrinterProjectTests {
     function modelAt(id:String):Float {
       var record = session.projectAssemblyState;
       if (record == null) throw "no assembly state";
-      return new AssemblyState(definition, record).joint(id);
+      return new AssemblyState(Present.of(definition), record).joint(id);
     }
     var worstOff = 0.0, worstExtruder = 0.0, ahead = 0.0;
     for (step in 0...40) {

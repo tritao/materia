@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.project.CanonicalJson;
 
@@ -33,11 +34,11 @@ import materia.project.CanonicalJson;
       if (result == null) throw "Missing evidence frame";
       return result.evidence;
     }
-    function engineering():String return AssemblyDefinitionCodec.encode(definition)
-      + "|" + AssemblyDefinitionCodec.encodeState(definition,
-      state) + "|" + CanonicalJson.write(session.scene.records()) + "|"
-      + CanonicalJson.write(session.assemblyMates.solve(definition,
-      state).result) + "|" + app.SceneCollision.keyOf(session.scene,
+    function engineering():String return AssemblyDefinitionCodec.encode(Present.of(definition))
+      + "|" + AssemblyDefinitionCodec.encodeState(Present.of(definition),
+      Present.of(state)) + "|" + CanonicalJson.write(session.scene.records()) + "|"
+      + CanonicalJson.write(session.assemblyMates.solve(Present.of(definition),
+      Present.of(state)).result) + "|" + app.SceneCollision.keyOf(session.scene,
       session);
     var before = engineering(), fresh = frame(), checks = 0;
     function check(ok:Bool, message:String):Void {

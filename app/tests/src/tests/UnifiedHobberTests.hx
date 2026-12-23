@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import app.ApplicationSimulation;
 import app.ProjectArtifactLoader;
 import app.ProjectDocumentSession;
@@ -85,60 +86,63 @@ class UnifiedHobberTests {
       var stages:Map<String, Bool> = [];
       function complete(label:String):Void {
         var ticks = 0;
-        while (!player.completed && player.failure == null && !guard.status().fault && ticks++ < 500000) {
+        while (!Present.of(player).completed && Present.of(player).failure == null && !Present.of(guard).status().fault
+          && ticks++ < 500000) {
           simulation.step();
-          stages.set(player.scenarioStage, true);
+          stages.set(Present.of(player).scenarioStage, true);
           if (std.process.Environment.variable("HOBBER_TRACE") == "1" && ticks % 10000 == 0) {
-            var observation = robot.robot.snapshot(), status = guard.status();
+            var observation = robot.robot.snapshot(), status = Present.of(guard).status();
             println("HOBBER_SCENARIO " + materia.project.CanonicalJson.write({
-              ticks: ticks, stage: player.scenarioStage, initialized: status.initialized,
+              ticks: ticks, stage: Present.of(player).scenarioStage, initialized: status.initialized,
               phase: status.phase, axesStill: status.axesStandstill, spindleStill: status.spindleStandstill,
-              positions: [for (i in (@: privateAccess player.indices)) observation.positions.get(i)],
-              velocities: [for (i in (@: privateAccess player.indices)) observation.velocities.get(i)],
+              positions: [for (i in (@: privateAccess Present.of(player).indices)) observation.positions.get(i)],
+              velocities: [for (i in (@: privateAccess Present.of(player).indices)) observation.velocities.get(i)],
               motorPosition: observation.positions.get(spindle.drive.joint),
               motorVelocity: observation.velocities.get(spindle.drive.joint),
               motorEffort: observation.efforts.get(spindle.drive.joint)
             }));
             _ = std.io.Stdio.stdout().flush();
           }
-          var s = guard.status();
-          if (player.cutStarted && !player.cutCompleted) check(s.closed && s.locked,
+          var s = Present.of(guard).status();
+          if (Present.of(player).cutStarted && !Present.of(player).cutCompleted) check(s.closed && s.locked,
             "Cutting always requires measured closed/locked feedback");
-          if (player.scenarioStage == "loading" || player.scenarioStage == "unloading") check(s.open && !s.locked
+          if (Present.of(player).scenarioStage == "loading"
+            || Present.of(player).scenarioStage == "unloading") check(s.open && !s.locked
             && s.axesStandstill && s.spindleStandstill,
             "Transfer requires measured open/unlocked and standstill");
         }
         println(label + " " + materia.project.CanonicalJson.write({
-          stage: player.scenarioStage,
-          completed: player.completed,
-          failure: player.failure,
-          guard: guard.status().message,
+          stage: Present.of(player).scenarioStage,
+          completed: Present.of(player).completed,
+          failure: Present.of(player).failure,
+          guard: Present.of(guard).status().message,
           ticks: ticks,
-          windows: player.stock.stream.passes,
-          seconds: player.elapsed,
-          syncArcsec: player.syncError * 648000 / Math.PI,
-          tangentialForce: player.stock.forces.maxTangential,
+          windows: Present.of(player).stock.stream.passes,
+          seconds: Present.of(player).elapsed,
+          syncArcsec: Present.of(player).syncError * 648000 / Math.PI,
+          tangentialForce: Present.of(player).stock.forces.maxTangential,
           linearAxesMm: [for (axis in 0...3)
-            (robot.robot.snapshot().positions.get((@: privateAccess player.indices)[axis])
-            + (@: privateAccess player.offsets)[axis]) * 1000],
+            (robot.robot.snapshot().positions.get((@: privateAccess Present.of(player).indices)[axis])
+            + (@: privateAccess Present.of(player).offsets)[axis]) * 1000],
           spindlePosition: robot.robot.snapshot().positions.get(hobJoint),
           spindleVelocity: robot.robot.snapshot().velocities.get(hobJoint)
         }));
         _ = std.io.Stdio.stdout().flush();
-        check(player.failure == null && !guard.status().fault, label + " must not fault");
-        check(player.completed, label + " completes within 125 simulated seconds");
-        check(player.stock.forces.maxTangential > 0, label + " removes real stock");
-        var tableJoint = robot.model.joints[(@:privateAccess player.indices)[5]].id;
+        check(Present.of(player).failure == null && !Present.of(guard).status().fault, label + " must not fault");
+        check(Present.of(player).completed, label + " completes within 125 simulated seconds");
+        check(Present.of(player).stock.forces.maxTangential > 0, label + " removes real stock");
+        var tableJoint = robot.model.joints[(@:privateAccess Present.of(player).indices)[5]].id;
         var tableEncoders = [for (encoder in robot.model.encoders) if (encoder.joint == tableJoint) encoder];
-        check(tableEncoders.length > 0 && Math.isFinite(player.syncError)
-          && player.syncError <= 2 * tableEncoders[0].resolution(), label + " stays within two table encoder quanta");
+        check(tableEncoders.length > 0 && Math.isFinite(Present.of(player).syncError)
+          && Present.of(player).syncError <= 2 * tableEncoders[0].resolution(),
+          label + " stays within two table encoder quanta");
       }
       complete("Cutting from initially open doors");
       check(stages.exists("securing") && stages.exists("cutting"),
         "Automatic cut closes the initial open door before cutting");
       if (!cuttingOnly) {
         app.HobbingScenarioControl.select(simulation, project, "idle");
-        for (i in 0...3000) simulation.step();
+        for (_ in 0...3000) simulation.step();
         check(!player.cutStarted && player.stock.stream.passes == 0, "Idle never executes the cutting program");
         check(!guard.status().canStart, "Idle disables manual cutting");
         app.HobbingScenarioControl.select(simulation, project, "loading");
@@ -151,7 +155,7 @@ class UnifiedHobberTests {
         check(player.sleeveMeshUploads == 1, "Both scenarios share one cached sleeve mesh");
         app.HobbingScenarioControl.select(simulation, project, "cutting");
         guard.setBoundaryClear(false);
-        for (i in 0...2000) simulation.step();
+        for (_ in 0...2000) simulation.step();
         check(guard.status().fault && !player.cutStarted, "Scenario cannot bypass a guard boundary fault");
       }
       simulation.dispose();

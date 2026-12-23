@@ -121,7 +121,8 @@ class ProjectSourceTestSupport {
       var visuals = [for (part in simulation.assemblyParts) if (part.id == ProjectSceneId.of(id)) part];
       check(visuals.length == 1, "each jaw has one live visual: " + id);
       var part = visuals[0];
-      var actual = AssemblyRobot.compose(simulation.simulation.linkPose(part.robotIndex, part.linkIndex), part.offset);
+      var actual = AssemblyRobot.compose(Present.of(simulation.simulation).linkPose(part.robotIndex, part.linkIndex),
+        part.offset);
       var error = Math.sqrt(Math.pow(actual.position[0] - expected.x / 1000,
         2) + Math.pow(actual.position[1] - expected.y / 1000, 2) + Math.pow(actual.position[2] - expected.z / 1000, 2));
       println('vise pose $id: CAD ${[expected.x, expected.y, expected.z]} mm; physics ${actual.position} m');

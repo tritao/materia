@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import app.EditorScene;
 import app.PerspectiveCamera;
 import app.PerspectiveSceneDrag;
@@ -252,15 +253,15 @@ class SceneDocumentTests {
       var cancelCount = 0;
       var boundaryController = new SceneDocumentController(session, (_, _, done) -> done(null, null),
         () -> {}, () -> {
-          if (drag != null && drag.commit()) commitCount++;
+          if (drag != null && Present.of(drag).commit()) commitCount++;
           drag = null;
         }, () -> {
-        if (drag != null && drag.cancel()) cancelCount++;
+        if (drag != null && Present.of(drag).cancel()) cancelCount++;
         drag = null;
       });
       drag = PerspectiveSceneDrag.begin(session.scene, camera, "box", 400, 300, 800, 600, false, 0.2);
       check(drag != null, "document-boundary perspective drag begins");
-      check(drag.update(camera, 500, 300, 800, 600), "document-boundary drag previews movement");
+      check(Present.of(drag).update(camera, 500, 300, 800, 600), "document-boundary drag previews movement");
       var movedX = session.scene.info("box").localTransform().element(12);
       check(!session.scene.document.isDirty, "active drag preview remains outside saved history");
       boundaryController.save();
@@ -282,7 +283,8 @@ class SceneDocumentTests {
       camera.frame(-2.5, 0.0, 0.0, 1.6, 1.2, 0.05, 4.0 / 3.0);
       function beginDirtyDrag():Void {
         drag = PerspectiveSceneDrag.begin(session.scene, camera, "box", 400, 300, 800, 600, false, 0.2);
-        check(drag != null && drag.update(camera, 500, 300, 800, 600), "dirty perspective drag previews movement");
+        check(drag != null && Present.of(drag).update(camera, 500, 300, 800, 600),
+          "dirty perspective drag previews movement");
       }
       beginDirtyDrag();
       boundaryController.requestNew();
