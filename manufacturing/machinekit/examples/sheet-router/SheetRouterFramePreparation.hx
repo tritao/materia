@@ -62,7 +62,7 @@ class SheetRouterFramePreparation {
   public final joints:Array<SheetFrameJoint> = [];
   public final seams:Array<SheetFrameSeam> = [];
   public final failures:Array<String> = [];
-  public var removedVolumeMm3(default, null):Float = 0;
+  public private(set) var removedVolumeMm3:Float = 0;
   static function point(v:Vector):Array<Float> return [v.x, v.y, v.z];
   static function rank(id:String):Int {
     if (id == "frameLeft" || id == "frameRight") return 0;

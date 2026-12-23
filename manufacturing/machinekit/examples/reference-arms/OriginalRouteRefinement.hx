@@ -13,9 +13,9 @@ class OriginalRouteRefinement {
   /** Whether each reviewed edge, and each pose at an edge's end, is clear in every world. */
   final cache:Map<String, Bool> = [];
   final nodes:Map<String, Bool> = [];
-  public var nodeChecks(default, null):Int = 0;
-  public var edgeChecks(default, null):Int = 0;
-  public var cacheHits(default, null):Int = 0;
+  public private(set) var nodeChecks:Int = 0;
+  public private(set) var edgeChecks:Int = 0;
+  public private(set) var cacheHits:Int = 0;
   public var maxEdgeChecks:Int = 640;
   public function new() {}
   static function key(q:Array<Float>):String return [for (v in q) '$v'].join(",");

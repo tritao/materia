@@ -186,19 +186,10 @@ single-arm-switch = [
   "app/**",
   "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
-  "manufacturing/machinekit/examples/sheet-router/SheetRouterAtcChecks.hx",
 ]
 legacy-property = [
   "app/**",
   "robotics/processkit/haxe/processkit/foam/**",
-  "machines/flexspline-hobber/session/haxe/hobber/session/HobbingHandling.hx",
-  "machines/flexspline-hobber/session/haxe/hobber/session/HobbingProgramPlayer.hx",
-  "machines/flexspline-hobber/session/haxe/hobber/session/HobbingStock.hx",
-  "manufacturing/machinekit/examples/reference-arms/OriginalRouteRefinement.hx",
-  "manufacturing/machinekit/examples/sheet-router/SheetRouterAtc.hx",
-  "manufacturing/machinekit/examples/sheet-router/SheetRouterAtcSimulation.hx",
-  "manufacturing/machinekit/examples/sheet-router/SheetRouterFramePreparation.hx",
-  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
   "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
 ]
 

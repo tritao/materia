@@ -9,13 +9,13 @@ class HobbingHandling implements Observable {
   public static inline final LIFT_MM = 120.0;
   public static inline final LOAD_SECONDS = 4.0;
   public static inline final UNLOAD_SECONDS = 4.0;
-  public var phase(default, null) = "Blank";
-  public var liftMm(default, null):Float = LIFT_MM;
-  public var clamp(default, null) = 0.0;
-  public var frontMm(default, null) = 0.0;
+  public private(set) var phase = "Blank";
+  public private(set) var liftMm:Float = LIFT_MM;
+  public private(set) var clamp = 0.0;
+  public private(set) var frontMm = 0.0;
   public final frontApproachMm:Float;
   public final loadingLiftMm:Float;
-  public var inspection(default, null) = "sequence";
+  public private(set) var inspection = "sequence";
   public function new(frontApproachMm:Float = 0, loadingLiftMm:Float = LIFT_MM) {
     if (!Math.isFinite(frontApproachMm)
       || frontApproachMm < 0 || !Math.isFinite(loadingLiftMm) || loadingLiftMm <= 0) throw "Invalid loading envelope";
