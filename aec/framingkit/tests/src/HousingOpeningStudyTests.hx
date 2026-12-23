@@ -18,7 +18,7 @@ import std.test.Expect;
     final m = HousingMeasures.read(plan).unwrap();
     final cost = new HousingCost(m, prices);
     Expect.equal(cost.get("opening_package"), 9333.0);
-    Expect.equal(cost.get("self_house"), 125555.43);
+    Expect.equal(cost.get("self_house"), 125544.59);
     Expect.equal(m.get("wall_members"), 213.0);
     Expect.equal(m.get("shades"), 3.0);
     Expect.that(Math.abs(m.get("shade_m2") - 2.34) < 1e-6);

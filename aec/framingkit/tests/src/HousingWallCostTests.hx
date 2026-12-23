@@ -25,7 +25,7 @@ import std.test.Expect;
     Expect.equal(m.get(i == 3 ? "eps_140_m2" : "eps_80_m2"), m.get("eps_m2"));
     Expect.that(Math.abs(m.get("standard_fill_m2") + m.get("exterior_fill_80_m2") - m.get("cavity_m2")) < 1e-6);
     final cost = new HousingCost(m, prices);
-    Expect.equal(cost.get("self_house"), [126721.15, 125555.43, 125813.06, 126103.19][i]);
+    Expect.equal(cost.get("self_house"), [126710.31, 125544.59, 125802.22, 125926.43][i]);
     final offer = HousingPrices.parse(HousingPrices.defaults().replace("86.43", "96.43")).unwrap();
     final revised = new HousingCost(m, offer);
     Expect.equal(cost.get("roof_package"), revised.get("roof_package"));

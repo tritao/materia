@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Materia | House assembly review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e7efef;color:#183541;font:14px system-ui}
+nav,header,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{position:sticky;top:0;z-index:1;background:#113440;color:white;padding:14px}
+button,input,select{padding:9px;border:none;border-radius:4px;max-width:38vw}button,[data-go],[data-tag],[data-j]{cursor:pointer}
+button{background:#ffcb83}#detail{flex-basis:100%;font-size:13px}
+article{background:white;margin:10px auto;padding:24px;max-width:1490px;overflow:auto}
+article:not(.active){display:none}header,footer{justify-content:space-between}
+header{color:#116358;letter-spacing:1px;font-weight:bold;border-bottom:2px solid #116358;padding-bottom:7px}
+h1{font-size:24px;margin:9px 0 3px}p{margin:5px 0 10px}
+footer{font-size:12px;border-top:1px solid #88a6aa;margin-top:8px;padding-top:6px}
+aside{padding:8px 12px;background:#fff0d9;border-left:4px solid #c76529;margin:7px 0}
+table{width:100%;border-collapse:collapse;font:13px system-ui;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #d5e0df}th{background:#17424c;color:white}
+tr:nth-child(even){background:#f0f6f5}tr:hover,tr.hot{background:#ffdfaa}td:first-child{font-weight:bold}
+svg{display:block;width:100%;background:#f7faf9;margin:6px 0}svg text{text-anchor:middle;fill:#173944;font-size:12px}
+svg polygon.hot,svg polyline.hot,svg polygon:hover,svg polyline:hover{stroke:#d7520c;stroke-width:6}svg circle.hot{stroke:#bc410d;fill:#ffcb83;stroke-width:4}
+@page{size:A3 landscape;margin:10mm}
+@media print{
+*{print-color-adjust:exact}body{background:white;font-size:10pt}nav{display:none}
+article,article:not(.active){display:block;break-before:page;padding:0;margin:0;overflow:visible;max-width:none}
+article:first-child{break-before:auto}body.single article:not(.active){display:none}
+table{font-size:8pt}td,th{padding:.95mm}h1{font-size:16pt}svg{height:83mm}tr{break-inside:avoid}svg~table td:nth-child(10){width:29%}svg~table td:not(:nth-child(10)){white-space:nowrap}
+}
+</style>
+<nav><strong>MATERIA / LGS</strong><button id="back">←</button><select aria-label="Sheet"></select><button id="next">→</button>
+<input placeholder="Kit tag or J number" aria-label="Find tag or joint"><button id="find">Locate</button>
+<button id="page">Print sheet</button><button id="all">Print manual</button><div id="detail"></div></nav>
+<main></main>
+<script type="application/json" id="model">HOUSE_MANUAL_DATA</script>
+<script>
+const data=JSON.parse(document.querySelector('#model').textContent),{walls,roofs,pins}=data;
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const n=v=>+v.toFixed(2), pages=[],byTag=new Map(),byId=new Map(),members=new Map(),locationOf=new Map();
+const first=new Map(),groups=new Map(),register=new Map();
+const chunks=(list,size)=>Array.from({length:Math.ceil(list.length/size)},(_,i)=>list.slice(i*size,(i+1)*size));
+const row=(values,attr='')=>'<tr '+attr+'>'+values.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+const check=s=>'<aside>□ '+esc(s)+' &nbsp; · &nbsp; Checked by __________________ &nbsp; Date __________</aside>';
+const sheet=(title,note,body)=>pages.push({title,note,body});
+const hosts=[...walls.map(w=>({...w,id:w.wall})),...roofs];
+for(const h of hosts)for(const p of h.parts)members.set(p.tag,{...p,host:h.id});
+pins.forEach((j,i)=>{
+  j.ref='J'+(i+1);byId.set(j.id,j);
+  for(const t of j.tags){if(!byTag.has(t))byTag.set(t,[]);byTag.get(t).push(j)}
+  const key=j.hosts.join(' + ');
+  if(j.hosts.length>1){if(!groups.has(key))groups.set(key,[]);groups.get(key).push(j)}
+});
+const links=t=>byTag.get(t)||[];
+const hold=data.errors||data.reviews||data.unlinked||pins.some(j=>j.code==='Review');
+const status=hold?'HOLD · '+data.errors+' errors · '+data.reviews+' reviews · '+data.unlinked+' unlinked operations · check hardware':'REVIEW ONLY';
+sheet('Assembly index',data.project,'');
+const junctionStart=pages.length;
+for(const list of chunks([...groups],32)){
+  sheet('Junction index','Match both assemblies before sign-off. Open the first J number for all mating tags and world coordinates.',
+    table(['Assemblies','Connection','Fixings','First','Last','Check'],list.map(([key,g])=>{
+      const roofCount=roofs.filter(r=>g[0].hosts.includes(r.id)).length;
+      return row([key,['Wall junction','Eave bearing and uplift','Ridge seam'][roofCount],g.length,g[0].ref,g.at(-1).ref,'□'],'data-j="'+g[0].ref+'"');
+    }))+check('Verify both kit issues, connection details, orientation and temporary support requirements.'));
+}
+function drawing(lines,dots,labels,stretch,list){
+  const active=new Set(list.map(p=>p.tag));
+  const pts=lines.flatMap(l=>l.xy).concat(dots.map(d=>d.xy));
+  const bounds=i=>[Math.min(...pts.map(p=>p[i])),Math.max(...pts.map(p=>p[i]))];
+  const [x0,x1]=bounds(0),[z0,z1]=bounds(1);
+  const sx=1120/Math.max(1,x1-x0),sz=210/Math.max(1,z1-z0),scale=Math.min(sx,sz);
+  const X=x=>600+(x-(x0+x1)/2)*(stretch?sx:scale),Z=z=>135-(z-(z0+z1)/2)*(stretch?sz:scale);
+  let svg='<svg viewBox="0 0 1200 270" aria-label="Assembly members and fixing centres">';
+  for(const l of lines){
+    const points=l.xy.map(([x,z])=>X(x)+','+Z(z)).join(' ');
+    const type=l.xy.length===2?'polyline':'polygon';
+    svg+='<'+type+' points="'+points+'" stroke="'+l.color+'" stroke-width="'+(type==='polygon'?1:3)+'" fill="'+(type==='polygon'?l.color:'none')+'" data-tag="'+l.tag+'"><title>'+l.tag+'</title></'+type+'>';
+  }
+  for(const d of dots)svg+='<circle data-j="'+d.j.ref+'" cx="'+X(d.xy[0])+'" cy="'+Z(d.xy[1])+'" r="3" stroke="white" stroke-width=".6" fill="'+(d.j.hosts.length>1?'#165fc3':'#df6810')+'"><title>'+d.j.ref+'</title></circle>';
+  for(const l of labels)svg+='<text x="'+X(l.x)+'" y="'+Z(l.z)+'">'+esc(l.text)+'</text>';
+  // Keep the callouts in spatial order even for tight clusters of jambs or seat pairs.
+  const callouts=lines.filter(l=>active.has(l.tag)).map(l=>({
+    tag:l.tag,x:X(l.xy.reduce((s,p)=>s+p[0],0)/l.xy.length),
+    y:Z(l.xy.reduce((s,p)=>s+p[1],0)/l.xy.length)
+  })).sort((a,b)=>a.x-b.x||a.y-b.y);
+  for(const top of [true,false]){
+    const lane=callouts.filter((c,i)=>(Math.abs(c.y-135)<10?i%2===0:c.y<135)===top);
+    let last=-28;
+    lane.forEach((c,i)=>{
+      const x=Math.min(1168-60*(lane.length-1-i),Math.max(last+60,c.x)),y=top?14:256;
+      last=x;
+      svg+='<path d="M'+c.x+' '+c.y+' L'+x+' '+y+'" stroke="#597779" stroke-width=".85"/>'+
+        '<g data-tag="'+c.tag+'"><rect x="'+(x-28)+'" y="'+(y-10)+'" width="56" height="20" rx="3" fill="#17424c"/>'+
+        '<text x="'+x+'" y="'+(y+4)+'" style="fill:white">'+c.tag+'</text></g>';
+    });
+  }
+  return svg+'</svg>';
+}
+function roster(list,wall){
+  return table(['Tag',wall?'Step':'Role','Mark','Component','Profile','Hand',wall?'Cut':'Stock / blank',wall?'Left · Z':'U · V · W centre','Handling','J references','Check'],
+    list.map(p=>row([p.tag,wall?p.step:p.role,p.mark,p.id,p.profile,p.hand,n(p.length)+(p.blank?' × '+n(p.blank):''),
+      wall?[n(p.x),n(p.z)].join(' · '):p.centre.map(n).join(' · '),p.handling,links(p.tag).map(j=>j.ref).join(' '),'□'],'data-tag="'+p.tag+'"')));
+}
+function memberSheet(h,list,title,note,graphic,review,wall){
+  for(const p of list)locationOf.set(p.tag,pages.length);
+  sheet(h.id+'  /  '+title,note,graphic+check(review)+roster(list,wall));
+}
+for(const h of hosts){
+  first.set(h.id,pages.length);
+  if(h.wall){
+    const lines=h.parts.map(p=>({tag:p.tag,xy:p.path,color:['','#144857','#13796d','#8c5889','#8c7739'][p.step]}));
+    const dots=h.pins.map(p=>({xy:[p.x,p.z],j:byId.get(p.id)}));
+    const labels=h.openings.map(o=>({x:o.x+o.w/2,z:o.z+o.h/2,text:o.w+' × '+o.h}));
+    const view=list=>drawing(lines,dots,labels,false,list);
+    for(const list of chunks(h.parts,14))memberSheet(h,list,h.name+'  /  '+list[0].tag+' … '+list.at(-1).tag,
+      '1 Tracks · 2 Full studs · 3 Headers and sills · 4 Infill and details · 5 Interfaces. Right = +'+h.axis+' from '+h.datum+' mm. Z from '+h.levelZ+' mm.',
+      view(list),'Verify rail marks, stud hand, opening dimensions, base anchors and adjoining tags against the approved drawings.',true);
+    continue;
+  }
+  const local=point=>h.basis.map(axis=>axis.reduce((sum,c,i)=>sum+c*(point[i]-h.origin[i]),0));
+  for(const p of h.parts){
+    p.ends=p.axis.map(local);p.centre=p.ends[0].map((v,i)=>(v+p.ends[1][i])/2);
+  }
+  const panels=[...new Set(h.parts.map(p=>p.panel))];
+  const index=k=>Math.min(...h.parts.filter(p=>p.panel===k).map(p=>p.centre[1]));
+  panels.sort((a,b)=>index(a)-index(b));
+  for(const panel of panels){
+    const items=h.parts.filter(p=>p.panel===panel).sort((a,b)=>a.centre[0]-b.centre[0]);
+    const lattice=panel.startsWith('lattice/'),side=lattice||panel==='ridge',eave=panel==='eave';
+    const project=p=>[p[0],p[side?2:1]];
+    const selected=new Set(items.map(p=>p.tag));
+    const lines=h.parts.filter(p=>selected.has(p.tag)||(!side&&!eave&&p.role==='bottom-track')).map(p=>({
+      tag:p.tag,xy:p.ends.map(project),color:!selected.has(p.tag)?'#c2d4d7':p.role==='diagonal-brace'?'#906d36':'#12776b'
+    }));
+    const dots=pins.filter(j=>j.tags.some(t=>selected.has(t))).map(j=>({j,xy:project(local(j.point))}));
+    const view=list=>drawing(lines,dots,[],side||eave,list);
+    const review=lattice?'Match both tracks, stud stations and alternating brace marks. Check the end bays and all paired dimples.':
+      panel==='eave'?'Pair each seat and uplift tie with the indicated wall. Verify bearing and orientation.':
+      panel==='ridge'?'Match closure and track tags on both slopes. Reconcile all four tags at each seam fixing.':
+      'Check strap ends, clearances and each crossing against the cassette detail.';
+    for(const list of chunks(items,15))memberSheet(h,list,panel+'  /  '+list[0].tag+' … '+list.at(-1).tag,
+      (side?'U–W side view · axes scaled independently':eave?'U–V eave detail · axes scaled independently':'U–V slope plan · grey tracks for context')+' · U along eave ('+h.basis[0].map(n).join(', ')+'), V uphill, W outward. Origin '+h.origin.map(n).join(' / ')+' mm.',
+      view(list),review,false);
+  }
+}
+const regStart=pages.length;
+for(const list of chunks(pins,34)){
+  for(const j of list)register.set(j.ref,pages.length);
+  sheet('Fixings  /  '+list[0].ref+' – '+list.at(-1).ref,'One row per fastener. World XYZ in mm at the first audited bore. Select a row to inspect the mating parts.',
+    table(['Ref','Assemblies','Fastener ID','Hardware','Matching tags','X','Y','Z','Check'],list.map(j=>
+      row([j.ref,j.hosts.join(' + '),j.id,j.code,j.tags.join(' / '),...j.point.map(n),'□'],'data-j="'+j.ref+'"'))));
+}
+function kitRange(h){
+  const nums=h.parts.map(p=>Number(p.tag.split('-')[0].slice(1)));
+  return ['K'+Math.min(...nums),'K'+Math.max(...nums)];
+}
+pages[0].body='<p>'+members.size+' members · '+pins.length+' fasteners · '+groups.size+' shared junctions · Junction index p. '+(junctionStart+1)+' · Fixing register p. '+(regStart+1)+'</p>'+
+ table(['Sheet','Assembly','Description','Members','First kit','Last kit','Check'],hosts.map(h=>
+ row([first.get(h.id)+1,h.id,h.name||'Roof cassette',h.parts.length,...kitRange(h),'□'],'data-go="'+first.get(h.id)+'"')))+
+ '<p>Review wall elevations first, then cassette panels and shared joints. Orange dots mark local fixings and anchors. Blue dots connect assemblies. Overlapping dots share a projection. Use the register for depth and all mating tags.</p>'+
+ '<p>All dimensions in mm. Sheet parts show station length × developed blank. Use the kit register for dispatch holds. Search a tag or J reference to locate it. Select a member for its fixings or a fixing for its tags.</p>'+
+ check('Confirm revision, supplier profiles, installation details, temporary stability and handling approvals before release.');
+const main=document.querySelector('main'),nav=document.querySelector('select'),detail=document.querySelector('#detail'),input=document.querySelector('input');
+let current=0;
+pages.forEach((p,i)=>{
+  nav.add(new Option((i+1)+' · '+p.title,i));
+  const el=document.createElement('article');
+  el.innerHTML='<header><span>MATERIA &nbsp; / &nbsp; LGS &nbsp; / &nbsp; '+esc(data.revision)+'</span><span>'+esc(status)+'</span></header><h1>'+esc(p.title)+'</h1><p>'+esc(p.note)+'</p>'+p.body+
+    '<footer><span>Review sequence only · Do not scale or drill from these views · Approved fabrication and erection details required</span><b>'+esc(data.revision)+' &nbsp; / &nbsp; '+(i+1)+' of '+pages.length+'</b></footer>';
+  main.append(el);
+});
+function show(i){
+  document.querySelectorAll('.hot').forEach(e=>e.classList.remove('hot'));
+  main.children[current].classList.remove('active');current=i;nav.selectedIndex=i;
+  main.children[i].classList.add('active');detail.textContent='Select a member or joint. Search by kit tag or J reference.';window.scrollTo(0,0);
+}
+function locate(key){
+  const part=members.get(key),page=locationOf.get(key)??register.get(key);
+  if(page===undefined){detail.textContent='No match for '+key;return}
+  show(page);
+  const el=main.children[page];
+  el.querySelectorAll(part?'[data-tag="'+key+'"]':'[data-j="'+key+'"]').forEach(node=>node.classList.add('hot'));
+  if(part){
+    detail.textContent=key+' · '+part.id+' · '+links(key).map(j=>j.ref).join(' ');
+    for(const j of links(key))el.querySelectorAll('[data-j="'+j.ref+'"]').forEach(node=>node.classList.add('hot'));
+  }else{
+    const j=pins[Number(key.slice(1))-1];
+    detail.textContent=key+' · '+j.id+' · ';
+    for(const tag of j.tags){
+      const b=document.createElement('button');b.textContent=members.get(tag).host+' / '+tag;b.onclick=()=>locate(tag);detail.append(b);
+    }
+  }
+  el.querySelector('tr.hot')?.scrollIntoView({block:'center'});
+}
+main.onclick=e=>{
+  const d=e.target.closest('[data-tag],[data-j],[data-go]')?.dataset;
+  if(d)d.go!==undefined?show(+d.go):locate(d.tag||d.j);
+};
+nav.onchange=()=>show(nav.selectedIndex);
+document.querySelector('#back').onclick=()=>show(Math.max(0,current-1));
+document.querySelector('#next').onclick=()=>show(Math.min(pages.length-1,current+1));
+document.querySelector('#find').onclick=()=>locate(input.value.trim().toUpperCase());
+input.onkeydown=e=>{if(e.key==='Enter')document.querySelector('#find').click()};
+for(const id of ['page','all'])document.querySelector('#'+id).onclick=()=>{
+  show(current);document.body.classList.toggle('single',id==='page');print();
+};
+window.onafterprint=()=>document.body.classList.remove('single');
+show(0);
+</script></html>

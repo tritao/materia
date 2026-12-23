@@ -18,13 +18,19 @@ class WallInfill {
       edges.push(Math.min(wall.span(), right));
       cuts.push({left: left, right: right, low: low, high: high});
     }
+    if (!wall.independent()) for (p in out) if (p.face == "wrap-face") {
+      final c = p.component;
+      if (c.along + c.width <= wall.assembly.exteriorFinish) block(0, c.along + c.width, 0, height);
+      else block(c.along, wall.span(), 0, height);
+    }
     for (m in members) {
       final c = m.component;
       if (m.role == "top-track" && head != null) continue;
       block(c.along, c.along + c.width, c.base, c.base + c.height);
     }
     final liner = wall.assembly.openingLiner?.thickness ?? 0;
-    for (o in wall.openings) {
+    for (opening in wall.openings) {
+      final o = opening.framingCut();
       final start = o.along - wall.startTrim;
       block(start - liner, start + o.width + liner, o.cutBase() - liner, o.sill + o.height + liner);
     }

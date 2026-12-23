@@ -64,7 +64,7 @@ class ResolvedFraming {
     if (source != building) throw new Exception("Resolved framing belongs to a different building snapshot");
   }
 
-  public function new(building:Building) {
+  public function new(building:Building, preferCentredFeet:Bool = false) {
     this.building = building;
     foundationSupport = FoundationSupport.from(building);
     dowels = ConcreteJoint.layout(building);
@@ -88,7 +88,7 @@ class ResolvedFraming {
       final other = unit.neighbor == 0
         ? null : cassettes.find(u -> u.roof.spec.id == unit.roof.spec.id && u.index == unit.neighbor)
         ?? throw new Exception("Missing opposite cassette");
-      ConnectionPattern.apply(unit, other, walls);
+      ConnectionPattern.apply(unit, other, walls, preferCentredFeet);
       LatticeConnections.braces(unit.id, unit.schedule, unit.rivets);
       LatticeConnections.straps(unit);
       FlangeConnections.apply(unit.id, unit.schedule, unit.rivets);

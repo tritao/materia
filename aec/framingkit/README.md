@@ -1,6 +1,15 @@
 # Residential steel framing
 
 Start with the [housing pilot brief](HOUSING-PILOT.md) and [LGS roadmap](ROADMAP.md).
+Review the [M2 buildability findings](HOUSING-BUILDABILITY.md) before requesting a kit or issuing site work.
+Compare the [M3 wet core and service reservations](HOUSING-M3.md) with M2.
+Review [M3 foundation, sleeves, drainage and waterproofing](HOUSING-M3-FOUNDATION.md).
+Review [M3 external insulation, openings, terrace and roof junctions](HOUSING-M3-ENVELOPE.md).
+Review [M3-C01 window and door installation](HOUSING-M3-INSTALLATION.md).
+Review [M3-D01 exterior floors, thresholds and passive drainage](HOUSING-M3-OUTDOORS.md).
+Review [M2 manufacturing families and standardisation options](HOUSING-MANUFACTURING.md).
+Compare [steel purchasing, cut batches and delivery limits](HOUSING-PRODUCTION.md).
+Open the [assembly study](HOUSING-ASSEMBLY.md) and [generate](HOUSING-ASSEMBLY.md#regenerate) the kit labels, whole-house manual and illustrated south wall review.
 Compare accepted designs using the [Pataias quantity and price workflow](HOUSING-COSTS.md).
 Review the [roof alternatives](HOUSING-ROOFS.md) and [test a panel quote](examples/housing-roofs.html).
 Compare [wall framing](HOUSING-WALLS.md) and [test steel and insulation offers](examples/housing-walls.html).

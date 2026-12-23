@@ -662,6 +662,9 @@ struct DeckInput {
   public final width:Quantity;
   public final depth:Quantity;
   public final thickness:Quantity;
+  public final jointWidth:Quantity;
+  public final outwardFall:Quantity;
+  public final wallGap:Quantity;
   public final drop:Quantity;
   public final surface:String;
   public final guard:String;
@@ -785,6 +788,8 @@ struct DoorInput {
   public final setback:Quantity;
   public final lintelHeight:Quantity;
   public final lintelBearing:Quantity;
+  public final bracketPitch:Quantity;
+  public final installationGap:Quantity;
   public final steelReinforced:Bool;
   public final frameFinish:String;
   public final handle:String;
@@ -815,6 +820,8 @@ struct WindowInput {
   public final setback:Quantity;
   public final lintelHeight:Quantity;
   public final lintelBearing:Quantity;
+  public final bracketPitch:Quantity;
+  public final installationGap:Quantity;
   public final steelReinforced:Bool;
   public final sillThickness:Quantity;
   public final sillProjection:Quantity;

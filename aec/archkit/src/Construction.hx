@@ -60,6 +60,12 @@ internal class Construction {
   }
 
   static function validateSteel(wall:Wall, linked:Bool):Result<Void, String> {
+    for (o in wall.openings) if (o.installationGap != 0) {
+      final gap = o.installationGap;
+      if (wall.assembly.wallContribution != framingkit.SteelFraming.ID || o.lintelHeight > 0 || gap < 0 || gap > o.along
+        || gap > wall.length - o.along - o.width)
+        return Err('Invalid steel installation gap on #${o.id}');
+    }
     if (wall.openings.exists(o -> o.steelReinforced) && wall.assembly.wallContribution != framingkit.SteelFraming.ID)
       return Err('Wall #${wall.id} needs steel framing for reinforced openings');
     if ((wall.fastening != null || wall.bracing != null)
@@ -168,7 +174,9 @@ internal class Construction {
         try Plan.mm(d.lintelHeight, id), try Plan.mm(d.lintelBearing, id), trim:, steelReinforced: d.steelReinforced,
         materials: MaterialLibrary.openingMaterials(links, d.frameMaterial, d.panelMaterial, d.trimMaterial,
         d.casingMaterial, d.thresholdMaterial),
-        shadeProjection: try Plan.mm(d.shadeProjection, id), panelThickness: try Plan.mm(d.panelThickness, id)));
+        shadeProjection: try Plan.mm(d.shadeProjection, id), panelThickness: try Plan.mm(d.panelThickness, id),
+        installationGap: try Plan.mm(d.installationGap, id),
+        bracketPitch: try Plan.mm(d.bracketPitch, id)));
     }
     for (w in windows) {
       final id = try Plan.identity(w.header);
@@ -183,7 +191,9 @@ internal class Construction {
         try Plan.mm(w.lintelHeight, id), try Plan.mm(w.lintelBearing, id), try Plan.mm(w.sillThickness, id),
         try Plan.mm(w.sillProjection, id), steelReinforced: w.steelReinforced,
         materials: MaterialLibrary.openingMaterials(links, w.frameMaterial, w.panelMaterial, w.trimMaterial),
-        shadeProjection: try Plan.mm(w.shadeProjection, id), panelThickness: try Plan.mm(w.panelThickness, id)));
+        shadeProjection: try Plan.mm(w.shadeProjection, id), panelThickness: try Plan.mm(w.panelThickness, id),
+        installationGap: try Plan.mm(w.installationGap, id),
+        bracketPitch: try Plan.mm(w.bracketPitch, id)));
     }
     return Ok(result);
   }
@@ -463,6 +473,13 @@ internal class Construction {
       if (level.id != deferRooms) try Enclosure.resolve(storey, level.rooms);
       if (sourceLevel != null) {
         _ = try FloorFinishes.placeDoors(storey, sourceLevel, assemblies);
+        for (wall in storey.walls) for (o in wall.openings) if (o.installationGap > 0
+          && (o.installationGap > o.cutBase() || o.installationGap > clear - o.sill - o.height))
+          return Err('Installation gap exceeds wall height on #${o.id}');
+        for (wall in storey.walls) for (o in wall.openings) if (o.bracketPitch != 0) {
+          final issue = framingkit.OpeningInstallation.problem(wall, o);
+          if (issue != null) return Err('Installation #${o.id}: $issue');
+        }
         _ = try DeckLayout.add(storey, input, sourceLevel, assemblies);
       }
       if (level.slab > 0) for (space in storey.spaces) for (p in space.parts) {

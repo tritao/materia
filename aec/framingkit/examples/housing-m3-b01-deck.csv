@@ -1,0 +1,3 @@
+deck,part,wall,west_mm,south_mm,east_mm,north_mm,bottom_mm,top_mm,overlap_m3,status
+f2,f2,b1,6600,-2650.5,10200,-250.5,-120,60,0,CLEAR
+f2,f2:derived:surface,b1,6600,-2650.5,10200,-250.5,60,110,0,CLEAR

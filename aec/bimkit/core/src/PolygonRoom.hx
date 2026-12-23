@@ -36,6 +36,13 @@ struct PolygonPart {
   public final openings:Array<Opening> = [];
   public final assembly:Null<Assembly> = null;
 
+  /** Vertical rise per horizontal mm, referenced to the first path vertex. */
+  public final slopeX:Float = 0;
+  public final slopeY:Float = 0;
+  public final role:String = "";
+  public function rise(x:Float, y:Float):Float return slopeX * (x - path[0].x) + slopeY * (y - path[0].y);
+  public function sloping():Bool return slopeX != 0 || slopeY != 0;
+
   // Shared walls trim the slab outline after room creation.
   public function layers():Array<PanelLayer>
     return PanelLayer.resolve(assembly, Math.abs(PolygonRoom.area(path)));
@@ -83,7 +90,7 @@ struct PolygonPart {
     }
     return Ok();
   }
-  public function key():String return 'polygon:$floor:$bottom:$height:${start.x}:${start.y}:${end.x}:${end.y}:'
+  public function key():String return 'polygon:$floor:$bottom:$height:$slopeX:$slopeY:$role:${start.x}:${start.y}:${end.x}:${end.y}:'
     + [for (p in path) p.x + "," + p.y].join("|")
     + (assembly == null ? "" : [for (layer in assembly.layers) ':h:${layer.id}:${layer.thickness}'].join(""))
     + [for (o in openings)

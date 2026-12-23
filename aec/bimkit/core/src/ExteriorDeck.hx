@@ -15,10 +15,14 @@ struct ExteriorDeck {
   public final top:Float;
   public final guardLength:Float;
   public final parts:Array<PolygonPart>;
+  public final outwardFall:Int = 0;
+  public final jointWidth:Int = 0;
+  public final wallGap:Int = 0;
 
   public function framed():Bool return parts.exists(p -> p.id.contains(":derived:guard-rail-"));
 
   public function planParts():Array<PolygonPart> {
+    if (jointWidth > 0) return parts.filter(p -> p.role != "edge-web" && p.role != "edge-seat");
     if (!framed()) return parts;
     return parts.filter(p -> !p.id.contains(":derived:guard-") || p.id.contains(":derived:guard-rail-"));
   }

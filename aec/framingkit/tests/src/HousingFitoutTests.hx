@@ -18,7 +18,7 @@ import std.test.Expect;
     final m = HousingMeasures.read(plan).unwrap();
     final c = new HousingCost(m, prices);
     Expect.equal(c.get("kitchen_bath_package"), 13040.0);
-    Expect.equal(c.get("self_house"), [125555.43, 125184.7, 125179.95][i]);
+    Expect.equal(c.get("self_house"), [125544.59, 125173.86, 125169.11][i]);
     Expect.equal(m.get("members"), 817.0);
     Expect.equal(m.get("storage_bases_600"), i == 2 ? 4.0 : 2.0);
     Expect.equal(m.get("sink_bay_mm"), i == 2 ? 600.0 : 800.0);

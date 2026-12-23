@@ -529,6 +529,9 @@ schema "Building" {
     field "width" { type = "quantity:length" }
     field "depth" { type = "quantity:length" }
     field "thickness" { type = "quantity:length" default = 180mm }
+    field "jointWidth" { type = "quantity:length" default = 0mm }
+    field "outwardFall" { type = "quantity:length" default = 0mm }
+    field "wallGap" { type = "quantity:length" default = 0mm }
     field "drop" { type = "quantity:length" default = 0mm }
     field "surface" { type = "String" default = "" }
     field "guard" { type = "String" default = "auto" }
@@ -664,6 +667,8 @@ schema "Building" {
     field "setback" { type = "quantity:length" default = 0mm }
     field "lintelHeight" { type = "quantity:length" default = 0mm }
     field "lintelBearing" { type = "quantity:length" default = 0mm }
+    field "bracketPitch" { type = "quantity:length" default = 0mm }
+    field "installationGap" { type = "quantity:length" default = 0mm }
     field "steelReinforced" { type = "Bool" default = false }
     field "frameFinish" { type = "String" default = "timber" }
     field "handle" { type = "String" default = "auto" }
@@ -716,6 +721,8 @@ schema "Building" {
     field "setback" { type = "quantity:length" default = 0mm }
     field "lintelHeight" { type = "quantity:length" default = 0mm }
     field "lintelBearing" { type = "quantity:length" default = 0mm }
+    field "bracketPitch" { type = "quantity:length" default = 0mm }
+    field "installationGap" { type = "quantity:length" default = 0mm }
     field "steelReinforced" { type = "Bool" default = false }
     field "sillThickness" { type = "quantity:length" default = 0mm }
     field "sillProjection" { type = "quantity:length" default = 0mm }

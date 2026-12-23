@@ -87,7 +87,8 @@ class ConnectionPattern {
     entry.operations.push(new MachiningOperation(ConnectionHole, station, diameter: hole, bore:));
   }
 
-  public static function apply(unit:RoofCassette, other:Null<RoofCassette>, walls:Array<ResolvedWallFraming>):Void {
+  public static function apply(unit:RoofCassette, other:Null<RoofCassette>, walls:Array<ResolvedWallFraming>,
+      preferCentredFeet:Bool = false):Void {
     final joint = unit.joint, t = joint.gauge;
     final depth = unit.roof.spec.thickness;
     final c = unit.normal.z, s = unit.y.z;
@@ -199,12 +200,15 @@ class ConnectionPattern {
           final holeAt = footAt(candidate);
           if (holeAt == null) continue;
           final tie = ties.find(f -> Math.abs(f.x - candidate) >= separation - 0.000001);
-          if (chosen == null || tie != null) {
+          // During a standardisation trial, retain the first feasible pair as
+          // fallback. Only a centred foot with its tie can displace that pair.
+          final centred = holeAt.x == candidate;
+          if (chosen == null || (tie != null && (matched == null || centred))) {
             center = candidate;
             chosen = holeAt;
             matched = tie;
           }
-          if (tie != null) break;
+          if (tie != null && (!preferCentredFeet || centred)) break;
         }
         final foot = chosen ?? throw new Exception('No clear top-track hole for $seatName');
         if (matched != null) {

@@ -33,6 +33,17 @@ struct Opening {
   public final floorStep:Int = 0;
   public final shadeProjection:Int = 0;
   public final panelThickness:Int = 0;
+  public final installationGap:Int = 0;
+  public final bracketPitch:Int = 0;
+
+  /** Lined aperture used for steel, sheathing and insulation only. Keep the product dimensions nominal. */
+  public function framingCut():Opening {
+    final g = installationGap;
+    if (g == 0) return this;
+    return this.with(along: along - g, width: width + 2 * g, height: height + 2 * g, sill: sill - g, installationGap: 0,
+      bracketPitch: 0);
+  }
+
   public function shadeHeight():Int return shadeProjection > 0 ? 40 : 0;
   public function cutBase():Float return sill - cutBelow();
 
@@ -43,7 +54,7 @@ struct Opening {
     return new Opening(id, label, kind, offset, width, height, base, frameWidth, mullions, transoms,
       operation, openPercent, frameFinish, hinge, openingMode, inside, handle, frameDepth, framePosition,
       setback, lintelHeight, lintelBearing, sillThickness, sillProjection, trim, steelReinforced, materials, step,
-      shadeProjection, panelThickness);
+      shadeProjection, panelThickness, installationGap, bracketPitch);
 
   // The portion of the threshold above the slab cuts the wall. Only the
   // remainder reaches the structural slab below the storey datum.
@@ -69,8 +80,9 @@ struct Opening {
   public function frameCentre(wall:Float):Float return frameStart(wall) + (depthIn(wall) - wall) / 2;
   public function bearing():Int return lintelHeight == 0 ? 0 : lintelBearing;
   public function cutArea():Float
-    return width * (height * 1.0 + cutBelow()) + (width + 2.0 * bearing()) * lintelHeight;
-  public function cutKey():String return '${cutBelow()}:$lintelHeight:${bearing()}';
+    return (width + 2.0 * installationGap) * (height + 2.0 * installationGap + cutBelow()) + (width + 2.0 * bearing())
+      * lintelHeight;
+  public function cutKey():String return '${cutBelow()}:$lintelHeight:${bearing()}:$installationGap';
 
   /** Checks shared by unused specifications and placed openings. */
   public function frameProblem():Null<String> {

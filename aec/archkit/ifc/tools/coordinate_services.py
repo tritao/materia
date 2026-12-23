@@ -13,6 +13,7 @@ import ifcopenshell.util.unit
 import numpy as np
 
 from penetration_review import Review
+from service_zones import add_zones, read_zones
 from service_geometry import hits, separation
 
 
@@ -40,6 +41,8 @@ def bounds(model, parts=None):
                     else:
                         shape = ifc.geom.create_shape(settings, part)
                         xyz = ifc.util.shape.get_vertices(shape.geometry)
+                    if not len(xyz):
+                        raise ValueError(f"Empty geometry on {tag}")
                     if parts is not None:
                         parts.append((kind, part.GlobalId, part.Tag or tag))
                     boxes.append((tag, review, xyz.min(axis=0)*1000, xyz.max(axis=0)*1000))
@@ -206,6 +209,7 @@ def main():
     parser.add_argument("schedule", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--electrical", type=Path)
+    parser.add_argument("--zones", type=Path, help="Optional service space reservations in world mm")
     parser.add_argument("--supplier-rules", type=Path, help="Location-specific supplier CSV for this revision")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -241,6 +245,10 @@ def main():
     if clashes:
         raise SystemExit("Resolve potential clashes before exporting")
     add_services(model, runs, devices)
+    if args.zones:
+        zones = read_zones(args.zones, runs, boxes)
+        add_zones(model, zones)
+        print(f"{len(zones)} service space reservations")
     model.write(str(target))
 
 

@@ -21,7 +21,7 @@ import std.test.Expect;
     Expect.equal(m.get("roof_members"), [776.0, 604.0, 604.0, 555.0][i]);
     Expect.equal(m.get("roof_operations"), [5800.0, 4472.0, 4472.0, 3974.0][i]);
     Expect.equal(m.get("downpipes"), i == 3 ? 1.0 : 2.0);
-    Expect.equal(costs[i].get("self_house"), [129370.22, 127756.82, 126721.15, 127370.96][i]);
+    Expect.equal(costs[i].get("self_house"), [129359.38, 127745.98, 126710.31, 127358.72][i]);
     Expect.equal(m.get("usable_m2"), roofs[0].get("usable_m2"));
     if (i < 2) {
       Expect.that(m.panels == null);

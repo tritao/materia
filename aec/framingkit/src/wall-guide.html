@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wall assembly review</title>
+<style>
+*{box-sizing:border-box}body{background:#edf1ef;color:#17333d;font:14px system-ui;margin:0 auto;max-width:1360px}
+header{background:#12333d;color:white;padding:22px 28px}h1,h2,p{margin:0 0 8px}h1{font-size:27px}h2{font-size:22px}
+header small{color:#99d9cd;letter-spacing:1.6px;font-weight:bold}nav,.bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+nav{margin-top:16px}button{background:#fff;color:#12333d;cursor:pointer;border:none;padding:10px 14px;border-radius:4px;font-weight:650}
+button.active,button:hover{background:#ffc56e}section{margin:10px 0;background:white;padding:20px 28px}
+.bar{justify-content:space-between}small{font-size:12px}aside{background:#fdf1db;padding:10px 13px;border-left:4px solid #bc6018;margin:12px 0}
+svg{display:block;width:100%;background:#fafbf8;margin:8px 0}svg text{font:13px system-ui;fill:#3d575e;text-anchor:middle}
+svg .tag{font-weight:bold;fill:white;font-size:12px}svg g[data-tag],svg circle{cursor:pointer}
+svg g[data-tag]:hover polygon,svg g[data-tag]:focus polygon,svg .chosen polygon{fill:#e99832;stroke:#9c4d12;stroke-width:2}
+svg .chosen rect{fill:#9c4d12}svg .selected circle{stroke:#132a32;stroke-width:2;fill:#ffb120}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px;border-bottom:1px solid #d6e0e0}
+th{background:#19424d;color:white;white-space:nowrap}td:first-child{font-weight:bold}tr:nth-child(even){background:#f2f6f5}
+tr[data-tag],tr[data-pin]{cursor:pointer}tr:hover,tr.focus{background:#ffedc9}td{overflow-wrap:anywhere}
+.panel{overflow:auto}footer{margin-top:12px;color:#496467;font-size:12px}.summary{color:#146859;font-weight:650}
+#detail{background:#d9eeeb;padding:11px 16px;position:sticky;top:0;z-index:2;overflow-wrap:anywhere}
+#detail button{padding:5px 9px;margin-right:10px}section:not(.active){display:none}
+@page{size:A3 landscape;margin:10mm}
+.chunk .bar{padding:6px 0}
+@media print{
+.chunk+.chunk{break-before:page}
+body{background:white;max-width:none;font-size:10pt}header,#detail{display:none}section,section:not(.active){display:block;break-before:page;margin:0;padding:0}
+section:first-child{break-before:auto}section.only{break-before:auto}body.single section:not(.active){display:none}
+svg{height:113mm}table{font-size:8pt}td,th{padding:1mm}tr{break-inside:avoid}thead{display:table-header-group}
+.panel{overflow:visible}*{print-color-adjust:exact}aside{padding:2mm;margin:2mm 0}footer{font-size:8pt}h2{font-size:15pt}
+}
+</style></head>
+<body><header><small> MATERIA &nbsp; / &nbsp; LGS &nbsp; / &nbsp; ASSEMBLY REVIEW </small>
+<h1></h1><p id="stats"></p><nav></nav></header>
+<div id="detail"><button id="clear">Clear selection</button><span></span></div>
+<main></main>
+<script type="application/json" id="model">WALL_GUIDE_DATA</script>
+<script>
+const data=JSON.parse(document.getElementById('model').textContent);
+const {parts,pins,openings}=data;
+const headings=['Tracks','Full-height studs','Headers and sills','Infill and details','Interfaces','Fixing register'];
+const actions=[
+  'Lay out the marked rails against the drawing datum. Compare the top and bottom marks, cut lengths and handedness before pairing them with studs.',
+  'Match the end studs, jambs and intermediate studs to their rail stations. Trace both ends of each stud to its matching kit tag.',
+  'Match each header and sill to the jambs for its opening. Check each opening width, height and sill level.',
+  'Match the short studs above and below the openings. Check flipped ends, remaining details and opening clearances against the shop drawings.',
+  'Reconcile the base and adjoining assemblies. Select a point to identify its mate. Hold site connections for the approved installation sequence.',
+  'Use each unique fastener ID once. Compare both tags and the signed local coordinates with the packing register and current fabrication issue.'
+];
+const checks=['Rail marks and datums','Jamb orientation and stud spacing','Opening sizes and levels','Infill, interfaces and frame geometry','Supports, adjacent kits and release records','Fastener identity and outstanding issues'];
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const n=v=>Number(v.toFixed(3));
+const title=data.wall+' · '+data.name+' · '+data.revision;
+document.title=title+' | Assembly review';
+document.querySelector('h1').textContent=title;
+document.querySelector('#stats').textContent=data.project+' · '+parts.length+' members · '+data.kits+' kits · '+n(data.kg)+' kg net · '+pins.length+' fixing locations';
+const colors={Frame:'#d56521',Base:'#724ca3',Interface:'#1467a5'};
+const all=parts.flatMap(p=>p.path);
+const xmin=Math.min(0,...all.map(p=>p[0])),xmax=Math.max(...all.map(p=>p[0])),zmin=Math.min(0,...all.map(p=>p[1])),zmax=Math.max(...all.map(p=>p[1]));
+const scale=Math.min(1130/(xmax-xmin),314/(zmax-zmin));
+const X=v=>600+(v-(xmin+xmax)/2)*scale,Z=v=>218-(v-(zmin+zmax)/2)*scale;
+pins.forEach((p,i)=>p.ref='P'+(i+1));
+function marker(p){
+  const x=X(p.x),z=Z(p.z),color=colors[p.group];
+  const seat=p.id.includes('/eave-seat/'),tie=p.id.includes('/uplift-tie/');
+  const base=p.group==='Base',corner=p.id.includes('/corner/');
+  const y=seat?17:tie?43:base?410:z+4;
+  const u=corner?x+(x<600?28:-28):x+(seat?13:tie?-13:0);
+  const label=seat||tie||base||corner?
+    '<path d="M'+x+' '+z+' L'+u+' '+(corner?z:base?y-14:y+5)+'" stroke="'+color+'" fill="none"/>'+
+    '<text x="'+u+'" y="'+y+'" style="font-size:11px;fill:'+color+'">'+p.ref+'</text>':'';
+  return '<g data-pin="'+p.ref+'" style="cursor:pointer"><title>'+esc(p.ref+' · '+p.id+' · '+p.tags.join(' / '))+'</title>'+label+
+    '<circle cx="'+x+'" cy="'+z+'" r="3.6" fill="'+color+'" stroke="white" stroke-width=".8"/></g>';
+}
+function elevation(step){
+  const layers=[],leaders=[],occupied=[];
+  for(const o of openings){
+    const x=X(o.x+o.w/2),z=Z(o.z+o.h/2);
+    layers.push('<rect x="'+X(o.x)+'" y="'+Z(o.z+o.h)+'" width="'+o.w*scale+'" height="'+o.h*scale+'" fill="#fff" stroke="#adbfba" stroke-dasharray="4 3"/>');
+    if(o.w*scale>75)layers.push('<text x="'+x+'" y="'+z+'">'+esc(o.name)+'</text><text x="'+x+'" y="'+(z+17)+'">'+o.w+' × '+o.h+'</text>');
+  }
+  for(const p of parts){
+    const active=p.step===step,fill=active?'#12786a':p.step<step?'#9db4bb':'#e0e7e5';
+    const pts=p.path.map(([x,z])=>X(x)+','+Z(z)).join(' ');
+    const attr='data-tag="'+p.tag+'" tabindex="0" role="button" aria-label="'+esc(p.tag+' '+p.mark)+'"';
+    layers.push('<g '+attr+'><title>'+esc(p.tag+' · '+p.id)+'</title><polygon points="'+pts+'" fill="'+fill+'" stroke="'+(active?'#08463d':'#899da3')+'" stroke-width=".7"/></g>');
+    if(!active)continue;
+    const px=p.path.reduce((sum,q)=>sum+X(q[0])/4,0),py=p.path.reduce((sum,q)=>sum+Z(q[1])/4,0);
+    const top=py<215||(step===2&&occupied.length%2===0);
+    let u=Math.max(32,Math.min(1168,px)),v=top?25:409;
+    for(let i=0;i<80;i++){
+      const offset=Math.ceil(i/2)*(i%2?1:-1)*60;
+      const a=Math.max(32,Math.min(1168,px+offset));
+      if(!occupied.some(q=>q.v===v&&Math.abs(q.u-a)<59)){u=a;break}
+    }
+    occupied.push({u,v});
+    leaders.push('<g '+attr+'><path d="M'+px+' '+py+' V'+(top?53:382)+' L'+u+' '+v+'" stroke="#126d60" fill="none"/><rect x="'+(u-28)+'" y="'+(v-11)+'" width="56" height="22" rx="4" fill="#125b53"/><text class="tag" x="'+u+'" y="'+(v+4)+'">'+p.tag+'</text></g>');
+  }
+  return '<svg viewBox="0 0 1200 435" aria-label="Wall elevation in millimetres">'+layers.join('')+leaders.join('')+pins.filter(p=>p.step===step).map(marker).join('')+'</svg>';
+}
+function table(headers,rows){
+  return '<div class="panel"><table><thead><tr>'+headers.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+}
+const cells=values=>values.map(v=>'<td>'+esc(v)+'</td>').join('');
+const pinTable=list=>table(['Ref','Group','Fastener ID','Hardware','Kit tags','Along','Across','Z','Bore','Check'],list.map(p=>'<tr data-pin="'+p.ref+'">'+cells([p.ref,p.group,p.id,p.hardware,p.tags.join(' / '),n(p.x),n(p.y),n(p.z),p.hole,'□'])+'</tr>'));
+function sheet(step){
+  const members=parts.filter(p=>p.step===step),here=pins.filter(p=>p.step===step);
+  let body='<div class="bar"><h2>0'+step+' &nbsp; '+headings[step-1]+'</h2><b>'+esc(title)+'</b></div><p>'+esc(actions[step-1])+'</p>';
+  const warning='Review only · Do not scale or drill from these views. Confirm the approved connection details, temporary support and erection plan before work.';
+  body+='<small>Local mm · right = +'+data.axis+' · along 0 at world '+data.axis+' '+data.datum+' · Z 0 at world Z '+data.levelZ+' · positive across = '+(data.axis==='X'?'+Y':'−X')+'</small>';
+  if(data.errors||data.reviews||data.unlinked)body+='<aside>HOLD · '+data.errors+' frame errors · '+data.reviews+' frame reviews · '+data.unlinked+' unlinked wall operations</aside>';
+  if(step<=5){
+    body+=elevation(step);
+    body+='<div class="bar"><span class="summary">'+(step===5?'Purple = base · Blue = adjoining assemblies · Dots mark centres':'Teal = current · Grey = earlier · Pale = later · Orange = matched fixing')+'</span><b>'+members.length+' new members · '+here.length+' fixing locations</b></div>';
+  }
+  body+='<aside>□ '+esc(checks[step-1])+' &nbsp; / &nbsp; Checked by __________________ &nbsp; Date __________ &nbsp; · &nbsp; '+warning+'</aside>';
+  if(step<5){
+    body+=table(['Kit tag','Shop mark','Component','Profile','Hand','Cut mm','Left','Base Z','Fixings this step','Handling'],members.map(p=>
+      '<tr data-tag="'+p.tag+'">'+cells([p.tag,p.mark,p.id,p.profile,p.hand,n(p.length),n(p.x),n(p.z),here.filter(f=>f.tags.includes(p.tag)).map(f=>f.ref).join(' '),p.handling])+'</tr>'));
+  }else if(step===5){
+    const groups=new Map();
+    for(const p of here){
+      const ids=p.id.split('/'),group=p.group==='Base'?'Base':ids.slice(0,ids.indexOf('fastener')<0?1:ids.indexOf('fastener')).join('/');
+      const key=group+' · '+p.hardware;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(p);
+    }
+    body+=table(['Interface and hardware','Count','Reference IDs'],[...groups].map(([key,list])=>'<tr>'+cells([key,list.length,list.map(p=>p.ref).join(' ')])+'</tr>'));
+  }else{
+    for(let i=0;i<pins.length;i+=36){
+      const list=pins.slice(i,i+36);
+      body+='<div class="chunk"><div class="bar"><b>'+esc(title)+'</b><small>Fixing register · mm · '+list[0].ref+' – '+list[list.length-1].ref+' · Review only</small></div>'+pinTable(list)+'</div>';
+    }
+  }
+  return body+'<footer>'+esc(data.project)+' · '+esc(data.revision)+' · Review order only · '+esc(data.wall)+' / 0'+step+'</footer>';
+}
+const main=document.querySelector('main'),nav=document.querySelector('nav'),detail=document.querySelector('#detail span');
+for(let i=1;i<=6;i++){
+  const el=document.createElement('section');el.innerHTML=sheet(i);main.append(el);
+  const tab=document.createElement('button');tab.textContent=i+' · '+headings[i-1];tab.onclick=()=>show(i);nav.append(tab);
+}
+function clear(){
+  document.querySelectorAll('.chosen,.selected,.focus').forEach(el=>el.classList.remove('chosen','selected','focus'));
+  detail.textContent='Select a member or fixing for its kit and location. The register includes every stage.';
+}
+function show(step){
+  clear();[...main.children].forEach((el,i)=>el.classList.toggle('active',i+1===step));
+  [...nav.children].forEach((el,i)=>el.classList.toggle('active',i+1===step));window.scrollTo(0,0);
+}
+function select(el){
+  const tag=el.dataset.tag,ref=el.dataset.pin;
+  const pin=pins.find(p=>p.ref===ref),member=parts.find(p=>p.tag===tag);
+  if(!pin&&!member)return;
+  if(pin&&el.matches('tr'))show(pin.step);
+  clear();
+  const tags=pin?pin.tags:[tag];
+  const matches=pin?[pin]:pins.filter(p=>p.tags.includes(tag));
+  const view=main.querySelector('.active');
+  for(const t of tags)view.querySelectorAll('[data-tag="'+t+'"]').forEach(node=>node.classList.add(node.matches('tr')?'focus':'chosen'));
+  for(const p of matches)view.querySelectorAll('[data-pin="'+p.ref+'"]').forEach(node=>node.classList.add(node.matches('tr')?'focus':'selected'));
+  detail.textContent=pin?[pin.ref,pin.id,pin.tags.join(' / '),pin.hardware,'Along '+n(pin.x)+' · across '+n(pin.y)+' · Z '+n(pin.z)+' mm'].join(' · ')
+    :[member.tag,member.id,member.mark,member.profile,member.hand,n(member.length)+' mm',matches.length+' fixings across all steps'].join(' · ');
+}
+main.onclick=e=>{const el=e.target.closest('[data-tag],[data-pin]');if(el)select(el)};
+main.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('[data-tag]');if(el){e.preventDefault();select(el)}}};
+document.querySelector('#clear').onclick=clear;
+for(const single of [true,false]){
+  const button=document.createElement('button');button.textContent=single?'Print step':'Print all';
+  button.onclick=()=>{clear();document.body.classList.toggle('single',single);print()};nav.append(button);
+}
+window.onafterprint=()=>document.body.classList.remove('single');
+show(1);
+</script></body></html>
