@@ -916,6 +916,41 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     documents.requestOpenPath(path);
   }
 
+  function requestNewProject():Void {
+    final chooser = files;
+    if (chooser == null || documents.blocked() || simulation.isActive()) return;
+    final current = session;
+    final dialogs:SceneFileDialogs = chooser;
+    dialogs.chooseImport("Choose the startup HXD building, assembly or part", (design, error) -> {
+      if (current != session || documents.blocked() || simulation.isActive()) return;
+      if (error != null) {
+        documents.fail(error);
+        return;
+      }
+      if (design == null) return;
+      final file = std.fs.Path.of(design);
+      dialogs.chooseProjectDestination(file, (destination, failure) -> {
+        if (current != session || documents.blocked() || simulation.isActive()) return;
+        if (failure != null) {
+          documents.fail(failure);
+          return;
+        }
+        if (destination != null) createProject(destination, file);
+      });
+    });
+  }
+
+  function createProject(destination:std.fs.Path, design:std.fs.Path):Void {
+    try {
+      final selection = DesignProject.create(destination, design);
+      openProjectRoot(selection);
+      if (session.designProject == selection.project) workspace.close("start");
+    } catch (failure:Exception) {
+      documents.fail(failure);
+    }
+    invalidateView();
+  }
+
   function openProjectRoot(selection:DesignProject.DesignSelection):Void {
     final project = selection.project;
     openProjectLink(project, selection.item.link, selection);

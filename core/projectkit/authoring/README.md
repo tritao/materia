@@ -43,6 +43,8 @@ final part = opened.byId("c1");
 
 `ProjectFiles.open` also reads each linked file, parses its HXD syntax and checks the declared kind. A bad link fails the entire open and identifies the document in the diagnostic. Domain kits remain responsible for engineering validation and geometry. The [desktop browser](../../../app/README.md#browsing-a-design-project) opens the root and lets you select the other designs in separate tabs.
 
+Use `ProjectFiles.create(path, "Workshop", "Pivot lug", "parts/lug.part.hxd")` to create a manifest around an existing design. The path must end in `.project.hxd`. The reader checks the startup link before the exclusive file creation. The result contains the validated snapshot, ready for further edits.
+
 Use `ProjectFiles.setRoot(path, opened.source, "c1")` to change the startup document by ID. It validates the edited manifest and all linked files, checks the original source against disk, then replaces the manifest atomically. Keep the returned source for subsequent edits. The check and replacement are separate filesystem operations, so callers should coordinate concurrent writes.
 
 Pass a `ProjectEdit` to `ProjectFiles.edit` to get an updated, validated snapshot. Each operation writes only the manifest.

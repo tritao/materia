@@ -44,21 +44,16 @@ import haxeon.ui.widgets.text.Text;
       new Text(app.startFailure, null, tokens.danger, TextStyleOverride.text(Length.px(13.0)))));
 
     rows.push(new Keyed("new-heading", app.sectionHeading("NEW FILE")));
-    rows.push(new Keyed("new",
-      cardRow([
-        commandCard("empty",
-          "editor.new",
-          "Empty scene",
-          IconName.NewFile,
-          ["Start with a blank scene"],
-          app),
-        commandCard("open",
-          "editor.open",
-          "Open file...",
-          IconName.FolderOpen,
-          ["Open a saved scene or project"],
-          app)
-      ])));
+    final shortcuts = [
+      commandCard("empty", "editor.new", "Empty scene", IconName.NewFile, ["Start with a blank scene"], app),
+      commandCard("open", "editor.open", "Open file...", IconName.FolderOpen, ["Open a saved scene or project"], app)
+    ];
+    #if !wasm
+    shortcuts.push(new Keyed("new-project", card(app, "New project...", IconName.NewFile,
+      ["Start from an existing HXD design"], null, interactive && app.files != null && !app.simulation.isActive(),
+      app.requestNewProject)));
+    #end
+    rows.push(new Keyed("new", cardRow(shortcuts)));
 
     #if archkit_editor
     rows.push(new Keyed("building-heading", app.sectionHeading("NEW BUILDING")));

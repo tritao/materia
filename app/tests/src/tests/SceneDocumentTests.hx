@@ -307,6 +307,11 @@ class SceneDocumentTests {
         "Close cancels drag before starting the unsaved-change flow");
       boundaryController.resolve("cancel");
 
+      final local = std.fs.Files.workingDirectory().join("Studio #1/100% + café.hxd");
+      final uri = SceneFileDialogs.localUri(local) ?? throw new Exception("Missing dialog URI");
+      check(uri.contains("Studio%20%231/100%25") && SceneFileDialogs.localPath(uri) == local.toString(),
+        "Initial dialog path round trip");
+      check(SceneFileDialogs.localUri("relative.hxd") == null, "Relative dialog paths have no initial folder");
       check(SceneFileDialogs.localPath("file:///tmp/a%20b+c.json") == "/tmp/a b+c.json",
         "file URI decoding preserves plus");
       check(SceneFileDialogs.localPath("file://localhost/tmp/a.json") == "/tmp/a.json", "localhost URI accepted");

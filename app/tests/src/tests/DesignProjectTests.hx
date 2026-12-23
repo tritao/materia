@@ -101,5 +101,16 @@ class DesignProjectTests {
     check(!editor.workspace.isOpen("design-documents"), "Unrelated tab inherited the project");
     editor.switchTab(0);
     check(editor.workspace.isOpen("design-documents"), "Tab did not restore the browser");
+    final destination = directory + "/Workshop";
+    editor.showStartPage();
+    editor.createProject(destination, partPath);
+    final created = editor.session.designProject ?? throw new Exception("Missing created project");
+    check(created.name == "Workshop" && created.path == destination + ".project.hxd"
+      && created.links[0].label == "lug" && created.links[0].source == "lug.part.hxd"
+      && editor.session.path == partPath && !editor.workspace.isOpen("start"), "Wrong new project");
+    editor.createProject(created.path, directory + "/house.hxd");
+    check(editor.documents.error != null && editor.session.designProject == created, "Overwrote a project");
+    editor.documents.dismissError();
+    check(editing.draft == "Building {" && building.isDirty(), "New project discarded unsaved edits");
   }
 }

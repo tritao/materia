@@ -52,7 +52,7 @@ class ProjectLinkEditor implements Observable {
         return;
       }
       source = relative;
-      if (label == "") label = path.name().replace(".part.hxd", "").replace(".hxd", "");
+      if (label == "") label = DesignProject.designName(path);
     });
   }
 

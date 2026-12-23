@@ -28,7 +28,10 @@ class DesignProject implements Observable {
   /** A generator must continue through the caller's normal execution approval path. */
   public static function inspect(file:String):Null<DesignSelection> {
     final absolute = Files.canonical(file).unwrap();
-    final files = ProjectFiles.open(absolute).unwrap();
+    return selection(absolute, ProjectFiles.open(absolute).unwrap());
+  }
+
+  static function selection(absolute:Path, files:ProjectFiles):Null<DesignSelection> {
     return switch files.model.content {
       case Generator(_): null;
       case Documents(root, links):
@@ -42,7 +45,31 @@ class DesignProject implements Observable {
 
   public function location(link:ProjectLink):String return directory.join(link.source).toString();
 
-  public function relativeSource(file:Path):Null<String> {
+  public static function designName(file:Path):String {
+    final name = file.name();
+    final suffix = name.endsWith(".part.hxd") ? ".part.hxd" : ".hxd";
+    final end = name.findLast(suffix);
+    return end == null ? name : name.slice(name.startIndex(), end);
+  }
+
+  public static function create(destination:Path, design:Path):DesignSelection {
+    final parent = destination.parent() ?? throw new Exception("Choose a project folder");
+    final folder = Files.canonical(parent).unwrap();
+    final file = Files.canonical(design).unwrap();
+    final source = relativeTo(folder, file)
+      ?? throw new Exception("Save the project in the design folder or one of its parent folders.");
+    final name = destination.name();
+    final suffix = ".project.hxd";
+    final end = name.findLast(suffix);
+    final title = name.endsWith(suffix) && end != null ? name.slice(name.startIndex(), end) : name;
+    final path = folder.join(title + suffix);
+    final files = ProjectFiles.create(path, title, designName(file), source).unwrap();
+    return selection(path, files) ?? throw new Exception("Expected a design project");
+  }
+
+  public function relativeSource(file:Path):Null<String> return relativeTo(directory, file);
+
+  static function relativeTo(directory:Path, file:Path):Null<String> {
     final base = directory.toString();
     final prefix = base.endsWith("/") ? base : base + "/";
     final path = file.toString();

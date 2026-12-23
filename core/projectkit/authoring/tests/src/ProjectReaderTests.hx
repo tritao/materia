@@ -165,3 +165,21 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
     case Generator(_): throw new Exception("Expected documents");
   }
 }
+
+@:test function createProject():Void {
+  scoped var temp = TempDir.create().unwrap();
+  final path = temp.path.join("New.project.hxd");
+  final part = temp.path.join("lug.part.hxd");
+  Files.writeText(part, 'part "Lug" {}').unwrap();
+  rejects(ProjectFiles.create(path, "New", "Outside", "../lug.part.hxd"), "relative");
+  rejects(ProjectFiles.create(path, "New", "Missing", "missing.hxd"), "missing.hxd");
+  final created = ProjectFiles.create(path, 'Studio "A"', "Pivot", "lug.part.hxd").unwrap();
+  final opened = ProjectFiles.open(path).unwrap();
+  Expect.equal(opened.model.name, 'Studio "A"');
+  Expect.equal(opened.documents.length, 1);
+  Expect.that(opened.documents[0].link.kind.match(Part));
+  Expect.equal(opened.documents[0].link.id, created.documents[0].link.id);
+  Expect.that(ProjectFiles.create(path, "Other", "Part", "lug.part.hxd").isErr());
+  Expect.equal(Files.readText(path).unwrap(), created.source);
+  Expect.equal(Files.readText(part).unwrap(), 'part "Lug" {}');
+}

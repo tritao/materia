@@ -55,6 +55,12 @@ class SceneFileDialogs {
       save ? (part ? "Untitled.part.hxd" : "Untitled.materia.json") : null, current, complete);
   }
 
+  public function chooseProjectDestination(design:std.fs.Path, complete:Null<String>->Null<String>->Void):Void {
+    final folder = design.parent();
+    chooseResource(true, "Create project in the design folder or a parent folder",
+      DesignProject.designName(design) + ".project.hxd", folder == null ? null : folder.toString(), complete);
+  }
+
   public function chooseExport(title:String,
       suggestedName:String, complete:Null<String>->Null<String>->Void):Void chooseResource(true,
     title,
@@ -79,7 +85,7 @@ class SceneFileDialogs {
       options.flags = DialogFlags.ConfirmOverwrite;
       if (suggestedName != null) options.suggestedName = suggestedName;
     }
-    if (current != null) options.initialPath = current;
+    if (current != null) options.initialPath = localUri(current);
     var requests = host.events.requests;
     var future = save ? requests.saveResource(host.platformWindow, options) : requests.openResource(host.platformWindow,
       options);
@@ -168,6 +174,14 @@ class SceneFileDialogs {
     ticket++;
     stopPending = null;
     stop();
+  }
+
+  /** Native resource dialogs expect an absolute file URI, including for the initial folder. */
+  public static function localUri(file:std.fs.Path):Null<String> {
+    if (!file.isAbsolute()) return null;
+    final path = file.toString();
+    final encoded = [for (part in path.split("/")) std.encoding.Url.encodeComponent(part)].join("/");
+    return (path.startsWith("/") ? "file://" : "file:///") + encoded;
   }
 
   public static function localPath(uri:String):String {

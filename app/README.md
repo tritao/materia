@@ -140,6 +140,12 @@ running project code. Only approve projects whose code and dependencies you
 trust. A changed scene or manifest requires a fresh review. Launching with
 `--project` is an explicit request to run the selected project. See [ProjectKit](../core/projectkit/authoring/README.md) for the manifest format and migration instructions.
 
+## Creating a design project
+
+On the desktop Start page, choose **New project...** and select an existing HXD building, assembly or part. Save the project in the design's folder or a parent folder. For example, choose `parts/lug.part.hxd` and save `Workshop.project.hxd` beside the `parts` folder. Materia adds the `.project.hxd` suffix if needed and refuses to replace an existing file.
+
+The project opens with that design as its startup document. The original file stays in place. Use **Documents → Add document** to link other designs under the project folder. To start from a building template, save the building first.
+
 ## Browsing a design project
 
 Choose **Open** and select [examples.project.hxd](../examples.project.hxd), or launch the built editor from the repository root.

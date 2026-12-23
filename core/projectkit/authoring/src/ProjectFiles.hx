@@ -2,6 +2,7 @@ package projectkit.authoring;
 
 import projectkit.authoring.ProjectModel.DocumentKind;
 import projectkit.authoring.ProjectModel.ProjectLink;
+import std.bytes.Bytes;
 import std.document.Document;
 import std.fs.Path;
 import std.fs.Root;
@@ -95,26 +96,48 @@ class ProjectFiles {
     return Ok(files);
   }
 
+  /** Create a new project around one existing design. Never overwrite an existing file. */
+  public static function create(path:Path, name:String, label:String, source:String):Result<ProjectFiles, String> {
+    final directory = path.parent();
+    if (directory == null || !path.name().endsWith(".project.hxd")) return Err("Expected a .project.hxd file");
+    scoped var root = try Root.open(directory).mapErr(e -> path.toString() + ": " + e.describe());
+    final id = freshId(null);
+    final link = try declaration(root, id, label, source);
+    final text = 'project ${Json.print(Text(name))} {\n  version = 1\n  root = "$id"\n\n  '
+      + link.replace("\n", "\n  ") + "\n}\n";
+    final files = try stage(root, path, text);
+    _ = try root.create(path.name(), Bytes.ofString(text)).mapErr(e -> path.toString() + ": " + e.describe());
+    return Ok(files);
+  }
+
+  static function freshId(doc:Null<Document>):String {
+    final random = Random.fromEntropy();
+    function half():String return Format.hex(random.int(1 << 30), 8).toLowerCase();
+    var id:String;
+    do id = half() + half() while (doc != null && doc.byId(id) != null);
+    return id;
+  }
+
+  static function declaration(root:Root, id:String, label:String, source:String):Result<String, String> {
+    _ = try ProjectReader.checkSource(source).mapErr(e -> "Document " + e);
+    final text = try readFile(root, source).mapErr(e -> source + ": " + e);
+    final design = try Document.parse(text).mapErr(e -> e.describe(text));
+    if (design.roots.length != 1) return Err("Expected one design block");
+    final kind = switch design.roots[0].kind {
+      case "Building": "building";
+      case "assembly": "assembly";
+      case "part": "part";
+      default: return Err("Expected a building, assembly or part");
+    };
+    return Ok('document ${Json.print(Text(label))} #$id {\n  kind = "$kind"\n  source = ${Json.print(Text(source))}\n}');
+  }
+
   static function revise(root:Root, doc:Document, startup:String, change:ProjectEdit):Result<Document, String> {
     final project = doc.roots[0];
     final action:std.document.StructureEdit = switch change {
       case AddLink(label, source):
-        _ = try ProjectReader.checkSource(source).mapErr(e -> "Document " + e);
-        final text = try readFile(root, source).mapErr(e -> source + ": " + e);
-        final design = try Document.parse(text).mapErr(e -> e.describe(text));
-        if (design.roots.length != 1) return Err("Expected one design block");
-        final kind = switch design.roots[0].kind {
-          case "Building": "building";
-          case "assembly": "assembly";
-          case "part": "part";
-          default: return Err("Expected a building, assembly or part");
-        };
-        final random = Random.fromEntropy();
-        var id:String;
-        do id = (Format.hex(random.int(1 << 30), 8) + Format.hex(random.int(1 << 30),
-          8)).toLowerCase() while (doc.byId(id) != null);
-        Insert(project,
-          'document ${Json.print(Text(label))} #$id {\n  kind = "$kind"\n  source = ${Json.print(Text(source))}\n}');
+        final id = freshId(doc);
+        Insert(project, try declaration(root, id, label, source));
       case SetStartup(id):
         if (doc.byId(id) == null) return Err("Unknown project document #" + id);
         final field = project.field("root");
