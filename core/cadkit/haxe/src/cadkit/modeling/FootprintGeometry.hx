@@ -7,7 +7,7 @@ class FootprintGeometry {
     case Shifted(inner, dx, dy):
       var r = resolve(inner);
       {
-        shape:r.shape, dx:r.dx + dx, dy:r.dy + dy
+        shape: r.shape, dx: r.dx + dx, dy: r.dy + dy
       };
     case _:
       {shape: f, dx: 0.0, dy: 0.0};

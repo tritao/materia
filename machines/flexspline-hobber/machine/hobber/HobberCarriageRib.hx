@@ -73,7 +73,7 @@ class HobberCarriageRib extends MachineComponent {
       case "scale":
         var box = HobberScales.carrierBox(HobberScales.x(skeleton), HobberScales.HEAD_CARRIER_MARGIN);
         {
-          low:box[2], high:box[3], bottom:HobberScales.headFace(HobberScales.x(skeleton))[2]
+          low: box[2], high: box[3], bottom: HobberScales.headFace(HobberScales.x(skeleton))[2]
         };
       case _: throw "Unknown carriage rib";
     };

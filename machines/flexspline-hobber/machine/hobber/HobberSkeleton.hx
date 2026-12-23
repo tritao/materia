@@ -1312,12 +1312,12 @@ class HobberSkeleton {
       var start = F.transformPoint(face, 0, -alongSign * rail.length / 2, 0);
       var normal = F.transformVector(face, 0, 0, 1), along = F.transformVector(face, 0, alongSign, 0);
       {
-        memberId:(kind == "bed" ? "railX" : "railZ") + suffix, insertId:id, rail:rail,
-          pose:AxisBuilder.orient(start.x + normal.x * rail.spec.railHeight,
+        memberId: (kind == "bed" ? "railX" : "railZ") + suffix, insertId: id, rail: rail,
+        pose: AxisBuilder.orient(start.x + normal.x * rail.spec.railHeight,
           start.y + normal.y * rail.spec.railHeight,
           start.z + normal.z * rail.spec.railHeight,
           [normal.x, normal.y, normal.z],
-          [along.x, along.y, along.z]), contact:F.alongY(start.x,
+          [along.x, along.y, along.z]), contact: F.alongY(start.x,
           start.y,
           start.z,
           normal.x,

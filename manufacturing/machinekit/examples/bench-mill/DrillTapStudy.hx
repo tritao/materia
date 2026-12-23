@@ -97,8 +97,8 @@ class DrillTapStudy {
       if (winding == null) throw '${s.motor} has no published winding';
       var w:machinekit.motion.ServoElectricalRating = winding;
       {
-        id:s.id + "Amplifier", designation:DrillTapLayout.AMPLIFIER,
-          current:new machinekit.power.PhaseRmsCurrent(motor.rating.peakTorque / w.torqueConstant)
+        id: s.id + "Amplifier", designation: DrillTapLayout.AMPLIFIER,
+        current: new machinekit.power.PhaseRmsCurrent(motor.rating.peakTorque / w.torqueConstant)
       };
     }];
     var mains = new machinekit.power.AcMains(ThreePhase, new machinekit.power.AcRmsVoltage(230), 50);

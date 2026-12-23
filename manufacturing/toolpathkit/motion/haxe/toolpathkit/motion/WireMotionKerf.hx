@@ -57,7 +57,7 @@ class WireMotionKerf {
       var span = motion.range(Math.min(from, to), Math.max(from, to), material, powerPerLength[i],
         process.wireDiameter);
       {
-        springId:wire.springId, a:a, b:b, span:span, withinEnvelope:span.maxKerf <= process.maxKerf + 1e-12
+        springId: wire.springId, a: a, b: b, span: span, withinEnvelope: span.maxKerf <= process.maxKerf + 1e-12
       };
     }];
   }

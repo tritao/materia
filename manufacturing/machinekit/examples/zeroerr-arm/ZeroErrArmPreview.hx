@@ -455,10 +455,10 @@ class ZeroErrArmPreview {
           frame: AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0])
         });
         {
-          id:component.id,
-            connectors:connectors,
-            robotFlangeConnector:"flangeZ",
-            collisionHulls:component.collisionHulls
+          id: component.id,
+          connectors: connectors,
+          robotFlangeConnector: "flangeZ",
+          collisionHulls: component.collisionHulls
         };
       } else component;
     }];

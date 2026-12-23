@@ -37,7 +37,7 @@ class HobberDriveSupportChecks {
       gap.close();
       solid.close();
       {
-        label:p.label, missingMm3:v
+        label: p.label, missingMm3: v
       };
     }];
   }

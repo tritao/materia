@@ -257,7 +257,7 @@ class CamSurface {
         a = b;
       }
       {
-        points:run, above:LengthUnit.mmToMetres(stock / Math.max(a, 1 / STEEPEST_APPROACH))
+        points: run, above: LengthUnit.mmToMetres(stock / Math.max(a, 1 / STEEPEST_APPROACH))
       };
     }];
   }

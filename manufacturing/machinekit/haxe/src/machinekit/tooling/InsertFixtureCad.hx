@@ -157,7 +157,7 @@ class InsertFixtureCad {
       var direction = directions.get(id);
       if (direction == null) throw "Missing fixture withdrawal direction";
       {
-        id:id, x:direction.x, y:direction.y, z:direction.z
+        id: id, x: direction.x, y: direction.y, z: direction.z
       };
     }]};
   }

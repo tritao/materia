@@ -96,8 +96,8 @@ class CastingProfiles {
     return [for (seg in contour) {
       var center = seg.center;
       {
-        kind:seg.kind,
-          start:move(seg.start), end:move(seg.end), center:center == null ? null : move(center), sweep:seg.sweep
+        kind: seg.kind,
+        start: move(seg.start), end: move(seg.end), center: center == null ? null : move(center), sweep: seg.sweep
       };
     }];
   }

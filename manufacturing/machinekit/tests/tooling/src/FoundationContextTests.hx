@@ -73,13 +73,13 @@ class FoundationContextTests {
       var declared = materia.casting.InterfaceRequirement.InterfaceRequirements.copy(requirements);
       declared[0].relationshipIds.push(side < 0 ? "seat-axis-left" : "seat-axis-right");
       {
-        id:side < 0 ? "left" : "right", purpose:materia.casting.InsertSpec.InsertRole.GuideSeat,
-          part:new CastInsert(values.copy().setToken("interfaces",
+        id: side < 0 ? "left" : "right", purpose: materia.casting.InsertSpec.InsertRole.GuideSeat,
+        part: new CastInsert(values.copy().setToken("interfaces",
           materia.project.CanonicalJson
           .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(declared)))),
-          pose:F.translation(side * 25,
+        pose: F.translation(side * 25,
           0,
-          40), openings:[materia.casting.CastingPatterns.face("body.z-max")]
+          40), openings: [materia.casting.CastingPatterns.face("body.z-max")]
       };
     }];
     var foundation = new MineralFoundation(new ComponentValues().setNumber("width", 100).setNumber("depth",

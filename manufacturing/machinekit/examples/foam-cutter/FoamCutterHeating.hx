@@ -74,31 +74,31 @@ class FoamCutterHeating {
       wires: [for (i in 0...installed.wires.length) {
         var geometry = installed.wires[i], spec = thermal.wires[i];
         {
-          id:spec.name,
-            spring:geometry.springId,
-            left:{
-              plane:geometry.left.plane,
-              x0:geometry.left.x0,
-              z0:geometry.left.z0,
-              mount:{occurrence:"combLeft", connector:"slot" + cutter.wireSlots[i]}
-            },
-            right:{
-              plane:geometry.right.plane,
-              x0:geometry.right.x0,
-              z0:geometry.right.z0,
-              mount:{occurrence:"combRight", connector:"slot" + cutter.wireSlots[i]}
-            },
-            restLength:geometry.wireLength,
-            springStroke:geometry.springStroke,
-            diameter:cutter.wires[i].spec.diameter / 1000,
-            thermal:{
-              assumed:true,
-              resistance:spec.resistance,
-              coefficient:spec.coefficient,
-              capacity:spec.capacity,
-              loss:spec.loss,
-              referenceCelsius:spec.referenceCelsius
-            }
+          id: spec.name,
+          spring: geometry.springId,
+          left: {
+            plane: geometry.left.plane,
+            x0: geometry.left.x0,
+            z0: geometry.left.z0,
+            mount: {occurrence: "combLeft", connector: "slot" + cutter.wireSlots[i]}
+          },
+          right: {
+            plane: geometry.right.plane,
+            x0: geometry.right.x0,
+            z0: geometry.right.z0,
+            mount: {occurrence: "combRight", connector: "slot" + cutter.wireSlots[i]}
+          },
+          restLength: geometry.wireLength,
+          springStroke: geometry.springStroke,
+          diameter: cutter.wires[i].spec.diameter / 1000,
+          thermal: {
+            assumed: true,
+            resistance: spec.resistance,
+            coefficient: spec.coefficient,
+            capacity: spec.capacity,
+            loss: spec.loss,
+            referenceCelsius: spec.referenceCelsius
+          }
         };
       }],
         material: {

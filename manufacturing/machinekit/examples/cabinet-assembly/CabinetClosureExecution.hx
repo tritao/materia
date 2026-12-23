@@ -89,8 +89,8 @@ class CabinetClosureExecution {
       attachments: [for (member in assembly.layout.product.members) {
         var id = "work/" + member.id, pose = owner.worldPose(id);
         {
-          member:id, parent:owner.cell.parent(id), position:pose.translation().toArray(),
-            rotation:pose.rotation().toArray()
+          member: id, parent: owner.cell.parent(id), position: pose.translation().toArray(),
+          rotation: pose.rotation().toArray()
         };
       }]});
   }

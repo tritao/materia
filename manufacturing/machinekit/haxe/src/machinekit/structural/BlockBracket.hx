@@ -63,8 +63,8 @@ class BlockBracket extends MachineComponent {
       var high = item == null ? null : item.array("max");
       if (low == null || high == null) throw "Bracket block requires min and max arrays";
       {
-        min:[for (v in low) v.asNumber() ?? Float.NaN],
-          max:[for (v in high) v.asNumber() ?? Float.NaN]
+        min: [for (v in low) v.asNumber() ?? Float.NaN],
+        max: [for (v in high) v.asNumber() ?? Float.NaN]
       };
     }];
   }

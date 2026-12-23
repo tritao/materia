@@ -115,7 +115,7 @@ class EPSAccessNetworks {
       var exclusions = [for (hole in holes) {
         var b = G.bounds(hole.contour);
         {
-          x:b.x, y:b.y, z:receiver.z, width:b.width, depth:b.height, height:receiver.height
+          x: b.x, y: b.y, z: receiver.z, width: b.width, depth: b.height, height: receiver.height
         };
       }];
       candidates = candidates.concat(BoxAlgebra.coalesce(BoxAlgebra.subtract(cells, exclusions)));

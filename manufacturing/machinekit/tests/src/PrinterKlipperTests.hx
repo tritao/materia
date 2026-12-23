@@ -64,7 +64,7 @@ class PrinterKlipperTests {
       // The motors' full rate (the plan bounds a move by both motors' rows, `MotorSpaceConstraints`).
       var found = planning.coupledLimits(id, new SteadyLoads(), true);
       {
-        speed:found.requireVelocity(), acceleration:found.requireAcceleration()
+        speed: found.requireVelocity(), acceleration: found.requireAcceleration()
       };
     }];
     // Klipper has one speed for every direction: the motors' rows give it, at the 45 degree move that turns one motor flat out.

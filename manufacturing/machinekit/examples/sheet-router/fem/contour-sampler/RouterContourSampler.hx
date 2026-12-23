@@ -43,7 +43,7 @@ private class PublicationReserveAblation extends motionkit.robot.PublishedPathCl
       case "restart":
         var bounds = restartBounds();
         {
-          first:bounds.acceleration, second:bounds.jerk
+          first: bounds.acceleration, second: bounds.jerk
         };
       case _:
         super.planningDerivativeBounds();

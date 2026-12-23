@@ -54,7 +54,7 @@ class RuledSolid {
         cost += dx * dx + dy * dy;
       }
       {
-        index:i, cost:cost
+        index: i, cost: cost
       };
     }];
     candidates.sort((x, y) -> x.cost < y.cost ? -1 : (x.cost > y.cost ? 1 : x.index - y.index));

@@ -293,7 +293,7 @@ class WallSheathing {
       final quantities:Map<String, {count:Int, length:Float, area:Float, volume:Float}> = [];
       function tally(key:String, length:Float, area:Float, volume:Float):Void {
         final old = quantities.get(key) ?? {
-          count:0, length:0.0, area:0.0, volume:0.0
+          count: 0, length: 0.0, area: 0.0, volume: 0.0
         };
         quantities.set(key, {
           count: old.count + 1,

@@ -190,9 +190,9 @@ class WayCoverMount extends MachineComponent {
     return [for (item in rows) {
       var r = requireObject(item, "Cover mount bore must be an object");
       {
-        x:requireNumber(r, "x", "Invalid bore x"),
-          y:requireNumber(r, "y", "Invalid bore y"),
-          d:requireNumber(r, "d", "Invalid bore diameter")
+        x: requireNumber(r, "x", "Invalid bore x"),
+        y: requireNumber(r, "y", "Invalid bore y"),
+        d: requireNumber(r, "d", "Invalid bore diameter")
       };
     }];
   }
@@ -201,10 +201,10 @@ class WayCoverMount extends MachineComponent {
     return [for (item in rows) {
       var r = requireObject(item, "Cover mount cut must be an object");
       {
-        x0:requireNumber(r, "x0", "Invalid cut x0"),
-          x1:requireNumber(r, "x1", "Invalid cut x1"),
-          y0:requireNumber(r, "y0", "Invalid cut y0"),
-          y1:requireNumber(r, "y1", "Invalid cut y1")
+        x0: requireNumber(r, "x0", "Invalid cut x0"),
+        x1: requireNumber(r, "x1", "Invalid cut x1"),
+        y0: requireNumber(r, "y0", "Invalid cut y0"),
+        y1: requireNumber(r, "y1", "Invalid cut y1")
       };
     }];
   }
@@ -222,7 +222,7 @@ class WayCoverMount extends MachineComponent {
       case List(rows): [for (item in rows) {
           var r = requireObject(item, "A bolt hole must be an object");
           {
-            x:requireNumber(r, "x", "Invalid hole x"), y:requireNumber(r, "y", "Invalid hole y")
+            x: requireNumber(r, "x", "Invalid hole x"), y: requireNumber(r, "y", "Invalid hole y")
           };
         }];
       case _: throw "Bolt holes must be an array";
@@ -240,12 +240,12 @@ class WayCoverMount extends MachineComponent {
     var stock:Array<MountStock> = [for (item in rawStock) {
       var b = requireObject(item, "Mount stock must be an object");
       {
-        x0:requireNumber(b, "x0", "Invalid stock x0"),
-          x1:requireNumber(b, "x1", "Invalid stock x1"),
-          y0:requireNumber(b, "y0", "Invalid stock y0"),
-          y1:requireNumber(b, "y1", "Invalid stock y1"),
-          z0:requireNumber(b, "z0", "Invalid stock z0"),
-          z1:requireNumber(b, "z1", "Invalid stock z1")
+        x0: requireNumber(b, "x0", "Invalid stock x0"),
+        x1: requireNumber(b, "x1", "Invalid stock x1"),
+        y0: requireNumber(b, "y0", "Invalid stock y0"),
+        y1: requireNumber(b, "y1", "Invalid stock y1"),
+        z0: requireNumber(b, "z0", "Invalid stock z0"),
+        z1: requireNumber(b, "z1", "Invalid stock z1")
       };
     }];
     var bolts:Array<BoltedFace> = [for (item in rawBolts) {
@@ -308,9 +308,9 @@ class WayCoverMount extends MachineComponent {
         case _: throw "A mounting foot declares its clamped faces";
       };
       {
-        id:face.id, frame:frameKey(face.frame), role:role, footprint:dimensionsKey([face.width, face.height]),
-          holes:face.holes == null ? null : [for (h in face.holes) dimensionsKey([h.x, h.y])],
-          drawn:face.drawn, washer:face.washer, alternative:face.alternative
+        id: face.id, frame: frameKey(face.frame), role: role, footprint: dimensionsKey([face.width, face.height]),
+        holes: face.holes == null ? null : [for (h in face.holes) dimensionsKey([h.x, h.y])],
+        drawn: face.drawn, washer: face.washer, alternative: face.alternative
       };
     }];
     var pins = [for (pin in attachment.pinned) {

@@ -425,7 +425,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     return [for (id in members) {
       var hosts = [for (joint in derived.joints) if (joint.clampedMember == id) joint.receivingMember];
       {
-        member:id, fastened:[for (other in ground) if (hosts.indexOf(other) < 0) other]
+        member: id, fastened: [for (other in ground) if (hosts.indexOf(other) < 0) other]
       };
     }];
   }
@@ -618,7 +618,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       var offset = end == 0 ? BallScrew.INPUT_JOURNAL_LENGTH - near.length / 2 : casting.height - Z_SCREW_SHORTENING
         - BallScrew.JOURNAL_LENGTH / 2;
       {
-        y:y, z:top - offset, width:standWidth(unit), length:standLength(unit), back:Z_BOSS_BACK
+        y: y, z: top - offset, width: standWidth(unit), length: standLength(unit), back: Z_BOSS_BACK
       };
     }];
   }

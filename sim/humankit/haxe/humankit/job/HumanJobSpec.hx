@@ -131,7 +131,7 @@ class HumanJobSpec {
             anchor != null ? {object: targetObject, anchor: anchor} : {object: targetObject};
           } else {
             {
-              point:point3(target, "point", '$label.target')
+              point: point3(target, "point", '$label.target')
             };
           };
           ({action: action, target: resolved, hand: hand(step, label)});

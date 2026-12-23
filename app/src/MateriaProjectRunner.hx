@@ -125,11 +125,11 @@ class MateriaProjectRunner {
       var track = entry.asObject();
       var keysField = track == null ? null : track.field("keys");
       {
-        version:1,
-          robotId:"assembly:" + definition.id,
-          jointId:track == null ? null : track.string("joint"),
-          loop:track == null ? null : track.bool("loop"),
-          keys:keysField == null ? null : DocumentCodec.fromJson(keysField)
+        version: 1,
+        robotId: "assembly:" + definition.id,
+        jointId: track == null ? null : track.string("joint"),
+        loop: track == null ? null : track.bool("loop"),
+        keys: keysField == null ? null : DocumentCodec.fromJson(keysField)
       };
     }];
     return RobotMotionTrack.decode(raw);

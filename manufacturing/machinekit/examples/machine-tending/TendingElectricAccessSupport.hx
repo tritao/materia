@@ -189,26 +189,26 @@ class TendingElectricAccessSupport {
     add(tool, ts, "tool/", wrist);
     var definition:materia.assembly.AssemblyDefinition = {var raw = model.definition("electric-access-static-snapshot");
     {
-      schemaVersion:raw.schemaVersion,
-        id:raw.id,
-        lengthUnit:raw.lengthUnit,
-        definitions:[for (d in raw.definitions) {
-          id: d.id,
-          connectors: d.connectors,
-          robotFlangeConnector: d.robotFlangeConnector,
-          collisionHulls: []
-        }],
-        occurrences:raw.occurrences,
-        joints:raw.joints,
-        couplings:raw.couplings,
-        assemblies:raw.assemblies,
-        exposedConnectors:raw.exposedConnectors,
-        mates:raw.mates,
-        actuators:raw.actuators,
-        encoders:raw.encoders,
-        elasticNetworks:raw.elasticNetworks,
-        sensors:raw.sensors,
-        switches:raw.switches
+      schemaVersion: raw.schemaVersion,
+      id: raw.id,
+      lengthUnit: raw.lengthUnit,
+      definitions: [for (d in raw.definitions) {
+        id: d.id,
+        connectors: d.connectors,
+        robotFlangeConnector: d.robotFlangeConnector,
+        collisionHulls: []
+      }],
+      occurrences: raw.occurrences,
+      joints: raw.joints,
+      couplings: raw.couplings,
+      assemblies: raw.assemblies,
+      exposedConnectors: raw.exposedConnectors,
+      mates: raw.mates,
+      actuators: raw.actuators,
+      encoders: raw.encoders,
+      elasticNetworks: raw.elasticNetworks,
+      sensors: raw.sensors,
+      switches: raw.switches
     };
     };
     std.fs.Files.write(path,

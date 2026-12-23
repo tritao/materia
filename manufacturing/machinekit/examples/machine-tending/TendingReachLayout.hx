@@ -180,10 +180,10 @@ class TendingReachLayout {
           var slot = asObject(slotEntry, "slot");
           var row = integer(slot, "row"), column = integer(slot, "column");
           {
-            name:'slot-$row-$column',
-              row:row,
-              column:column,
-              frame:frameOf(field(slot, "frame"))
+            name: 'slot-$row-$column',
+            row: row,
+            column: column,
+            frame: frameOf(field(slot, "frame"))
           };
         }],
           pitchX: number(tray, "pitchX"),

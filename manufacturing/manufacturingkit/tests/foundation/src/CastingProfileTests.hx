@@ -49,7 +49,7 @@ class CastingProfileTests {
     var reversed = [for (index in 0...clockwise.length) {
       var segment = clockwise[clockwise.length - 1 - index];
       {
-        kind:segment.kind, start:segment.end, end:segment.start, center:segment.center, sweep:-segment.sweep
+        kind: segment.kind, start: segment.end, end: segment.start, center: segment.center, sweep: -segment.sweep
       };
     }];
     G.validate(reversed);

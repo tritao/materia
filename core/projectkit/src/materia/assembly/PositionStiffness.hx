@@ -172,7 +172,7 @@ class PositionStiffness {
       var constant = spring.compliance;
       for (coordinate in spring.coordinates) constant += coordinate.coefficient * origin(coordinate.joint);
       {
-        compliance:constant * complianceScale, coordinates:[for (coordinate in spring.coordinates) {
+        compliance: constant * complianceScale, coordinates: [for (coordinate in spring.coordinates) {
           joint: coordinate.joint,
           coefficient: coordinate.coefficient * complianceScale / coordinateScale(coordinate.joint)
         }]

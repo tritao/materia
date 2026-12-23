@@ -111,11 +111,11 @@ class LaserSourceTests {
         segments: [for (segment in problem.plan.segments) {
           var prior:processkit.WeldJointGeometry = cast segment.joint;
           {
-            name:segment.name,
-              start:vector(prior.start),
-              stop:vector(prior.stop),
-              faceA:vector(prior.faceA),
-              faceB:vector(prior.faceB)
+            name: segment.name,
+            start: vector(prior.start),
+            stop: vector(prior.stop),
+            faceA: vector(prior.faceA),
+            faceB: vector(prior.faceB)
           };
         }]};
       var path = root + "/app/build/p5-cad-laser-failure.json";

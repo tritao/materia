@@ -91,13 +91,14 @@ class RouterContourFixture {
       case Line:
         var a = piece.pointAt(0), b = piece.pointAt(piece.length());
         {
-          kind:"line", start:[a.x, a.y], end:[b.x, b.y]
+          kind: "line", start: [a.x, a.y], end: [b.x, b.y]
         };
       case Arc:
         var arc:ArcSegment = cast piece;
         {
-          kind:"arc",
-            center:[arc.center.x, arc.center.y], radius:arc.radius, startAngle:arc.startAngle, sweepAngle:arc.sweepAngle
+          kind: "arc",
+          center: [arc.center.x, arc.center.y], radius: arc.radius, startAngle: arc.startAngle,
+          sweepAngle: arc.sweepAngle
         };
       default:
         throw "Router authored export requires lines and XY arcs";

@@ -104,17 +104,17 @@ class MountingFace {
       depth -> [for (k => hole in local) {
         var spec = MountingHoles.tapped([{x: hole.x, y: hole.y}], hole.bolt.name, depth)[0];
         {
-          frame:spec.frame,
-            x:spec.x,
-            y:spec.y,
-            diameter:spec.diameter,
-            depth:spec.depth,
-            through:spec.through,
-            kind:spec.kind,
-            fit:spec.fit,
-            name:'bolt${k + 1}',
-            nominal:spec.nominal,
-            recess:spec.recess
+          frame: spec.frame,
+          x: spec.x,
+          y: spec.y,
+          diameter: spec.diameter,
+          depth: spec.depth,
+          through: spec.through,
+          kind: spec.kind,
+          fit: spec.fit,
+          name: 'bolt${k + 1}',
+          nominal: spec.nominal,
+          recess: spec.recess
         };
       }],
         AssemblyFrames.fromRotationMatrix(cx, planeY, cz, [1, 0, 0, 0, 0, -1, 0, 1, 0]));

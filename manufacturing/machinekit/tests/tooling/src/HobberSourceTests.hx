@@ -83,7 +83,7 @@ import materia.assembly.AssemblyFrames as F;
         var hole = insert.holes.filter(hole -> hole.id == point.holeId)[0];
         var position = F.transformPoint(F.compose(insert.pose, hole.frame), 0, 0, 0);
         {
-          id:point.id, x:position.x, y:position.y, z:position.z
+          id: point.id, x: position.x, y: position.y, z: position.z
         };
       }];
       check(points.length == 4 && lifting.length == (kind == Plinth ? 4 : 2),

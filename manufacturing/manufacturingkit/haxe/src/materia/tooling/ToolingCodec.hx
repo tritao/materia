@@ -191,7 +191,7 @@ class ToolingCodec {
       if (bond.insertId != insert.id || inserts.filter(other -> other.id
         == insert.id).length > 0) throw "Post-cure insert identity conflicts with the source: " + insert.id;
       {
-        insert:insert, bond:bond
+        insert: insert, bond: bond
       };
     }];
     unique(postCure, row -> row.insert.id, "post-cure inserts");
@@ -328,7 +328,7 @@ class ToolingCodec {
       var p = CastingRecordCodec.requireObject(rawPoint, "profile point");
       object(p, ["x", "y"], "profile point");
       {
-        x:number(p, "x"), y:number(p, "y")
+        x: number(p, "x"), y: number(p, "y")
       };
     }];
     if (profile.length < 3) throw "Prism needs at least three profile vertices";

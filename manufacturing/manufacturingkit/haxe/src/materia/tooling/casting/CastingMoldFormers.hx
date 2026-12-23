@@ -93,12 +93,12 @@ class CastingMoldFormers {
       var bedPadWidth = Math.min(body.width, post.width);
       var bedPadDepth = Math.min(body.depth, post.depth);
       {
-        x:Math.max(body.x, Math.min(post.x, body.x + body.width - bedPadWidth)),
-          y:Math.max(body.y, Math.min(post.y, body.y + body.depth - bedPadDepth)),
-          z:pad.z,
-          width:bedPadWidth,
-          depth:bedPadDepth,
-          height:pad.height
+        x: Math.max(body.x, Math.min(post.x, body.x + body.width - bedPadWidth)),
+        y: Math.max(body.y, Math.min(post.y, body.y + body.depth - bedPadDepth)),
+        z: pad.z,
+        width: bedPadWidth,
+        depth: bedPadDepth,
+        height: pad.height
       };
     } else BoxAlgebra.copy(pad);
     var bedPieces = [bedPad];

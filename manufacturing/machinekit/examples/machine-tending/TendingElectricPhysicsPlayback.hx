@@ -506,12 +506,12 @@ class TendingElectricPhysicsPlayback {
     var faultStockStates = [for (slot in cell.stock.keys()) {
       var state = faultFrame.bodyState(cell.harness.simulation.objectBody(cast cell.stock.get(slot)));
       {
-        slot:slot, pose:state.pose,
-          linearVelocity:[state.linearVelocityX, state.linearVelocityY, state.linearVelocityZ], angularVelocity:[
-            state.angularVelocityX,
-            state.angularVelocityY,
-            state.angularVelocityZ
-          ]
+        slot: slot, pose: state.pose,
+        linearVelocity: [state.linearVelocityX, state.linearVelocityY, state.linearVelocityZ], angularVelocity: [
+          state.angularVelocityX,
+          state.angularVelocityY,
+          state.angularVelocityZ
+        ]
       };
     }];
     faultFrame.dispose();

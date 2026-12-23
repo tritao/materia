@@ -50,7 +50,7 @@ class DiagnosisAgreementSmoke {
             value.push(jacobian[row * variables + column]);
           }
           {
-            index:index, value:value
+            index: index, value: value
           };
         }];
         var sparse = ConstraintDiagnosis.diagnoseSparse(sparseRows,

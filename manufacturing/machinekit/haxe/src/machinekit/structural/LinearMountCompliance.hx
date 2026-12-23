@@ -103,13 +103,13 @@ class LinearMountCompliance implements ComponentFacet {
       terms: [for (term in value.terms) {
         if (term == null || term.members == null) throw "Incomplete mount compliance term";
         {
-          name:term.name,
-            members:term.members.copy(),
-            xMPerN:term.xMPerN,
-            yMPerN:term.yMPerN,
-            zMPerN:term.zMPerN,
-            reference:term.reference,
-            assumed:term.assumed
+          name: term.name,
+          members: term.members.copy(),
+          xMPerN: term.xMPerN,
+          yMPerN: term.yMPerN,
+          zMPerN: term.zMPerN,
+          reference: term.reference,
+          assumed: term.assumed
         };
       }]};
   }

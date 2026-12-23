@@ -40,7 +40,7 @@ class DesignProject implements Observable {
         final project = new DesignProject(absolute, files, root.id, links);
         final item = files.byId(root.id) ?? throw new Exception("Missing project root");
         {
-          project:project, item:item
+          project: project, item: item
         };
     };
   }
@@ -117,7 +117,7 @@ class DesignProject implements Observable {
         final item = files.documents.find(candidate -> candidate.link.source == file)
           ?? throw new Exception("Missing created design");
         {
-          project:this, item:item
+          project: this, item: item
         };
       default: null;
     };

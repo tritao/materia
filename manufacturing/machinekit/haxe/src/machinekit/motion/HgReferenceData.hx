@@ -143,15 +143,15 @@ class HgReferenceData {
     var ratings:Array<LinearRailRating> = [for (raw in requireArray(obj.field("ratings"), "ratings")) {
       var r = requireObject(raw, "rating");
       {
-        source:requireString(r.field("source"), "source"),
-          reference:requireString(r.field("reference"), "reference"),
-          dynamicLoad:requireNumber(r.field("dynamicLoad"), "dynamicLoad"),
-          staticLoad:requireNumber(r.field("staticLoad"), "staticLoad"),
-          lifeBasisKm:requireNumber(r.field("lifeBasisKm"), "lifeBasisKm"),
-          rollMoment:requireNumber(r.field("rollMoment"), "rollMoment"),
-          pitchMoment:requireNumber(r.field("pitchMoment"), "pitchMoment"),
-          yawMoment:requireNumber(r.field("yawMoment"), "yawMoment"),
-          original:requireBool(r.field("original"), "original")
+        source: requireString(r.field("source"), "source"),
+        reference: requireString(r.field("reference"), "reference"),
+        dynamicLoad: requireNumber(r.field("dynamicLoad"), "dynamicLoad"),
+        staticLoad: requireNumber(r.field("staticLoad"), "staticLoad"),
+        lifeBasisKm: requireNumber(r.field("lifeBasisKm"), "lifeBasisKm"),
+        rollMoment: requireNumber(r.field("rollMoment"), "rollMoment"),
+        pitchMoment: requireNumber(r.field("pitchMoment"), "pitchMoment"),
+        yawMoment: requireNumber(r.field("yawMoment"), "yawMoment"),
+        original: requireBool(r.field("original"), "original")
       };
     }];
     var screw = {

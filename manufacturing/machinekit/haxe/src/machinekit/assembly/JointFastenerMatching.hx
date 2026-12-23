@@ -80,7 +80,7 @@ class JointFastenerMatching {
           var mapped:Array<BoltHole> = [for (hole in bHoles) {
             var at = AssemblyFrames.transformPoint(seat, hole.x, hole.y, 0);
             {
-              x:at.x, y:at.y
+              x: at.x, y: at.y
             };
           }];
           var paired = {member: a.member, face: a.face.paired(mapped), world: a.world};

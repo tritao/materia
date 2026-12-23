@@ -233,7 +233,7 @@ class SampledReferenceFixtures {
         while (sweep <= -Math.PI) sweep += 2 * Math.PI;
         var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
         {
-          r:cr + radius * Math.cos(start + t * sweep), z:cz + radius * Math.sin(start + t * sweep)
+          r: cr + radius * Math.cos(start + t * sweep), z: cz + radius * Math.sin(start + t * sweep)
         };
     };
   }

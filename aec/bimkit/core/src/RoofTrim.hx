@@ -78,7 +78,7 @@ struct RoofTrim {
         for (face in surface.faces) faces.push([for (index in face) {
           final p = surface.vertices[index];
           {
-            x:p.x, y:p.y, z:p.z + z
+            x: p.x, y: p.y, z: p.z + z
           };
         }]);
         final height = layer.thickness * factor;

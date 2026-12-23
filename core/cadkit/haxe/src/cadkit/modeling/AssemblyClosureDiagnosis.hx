@@ -103,7 +103,7 @@ class AssemblyClosureDiagnosis {
         }
       }
       {
-        index:index, value:value
+        index: index, value: value
       };
     }];
     return {rows: sparse, width: width, owners: owners, residual: residual};

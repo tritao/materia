@@ -386,17 +386,29 @@ private class Counters {
 
   public function snapshot():OpStats {
     lock.acquire();
-    var result:OpStats = {hits: hitCount, misses: missCount, verified: verifiedCount,
-      missSeconds: missTime, unkeyedCount: unkeyedCount, unkeyedSeconds: unkeyedTime, historyKeyed: historyKeyed,
-      historyUnkeyed: historyUnkeyed, historySeconds: historyTime, gaps: [for (k => v in gaps) k => {
-        count:v.count, seconds:v.seconds
-      }], sizes: [for (k => v in sizes) k => {
-        count:v.count, seconds:v.seconds
-      }], historyGaps: [for (k => v in historyGaps) k => {
-        count:v.count, seconds:v.seconds
-      }], queries: [for (k => v in queries) k => {
-        hits:v.hits, misses:v.misses, verified:v.verified, seconds:v.seconds
-      }]};
+    var result:OpStats = {
+      hits: hitCount,
+      misses: missCount,
+      verified: verifiedCount,
+      missSeconds: missTime,
+      unkeyedCount: unkeyedCount,
+      unkeyedSeconds: unkeyedTime,
+      historyKeyed: historyKeyed,
+      historyUnkeyed: historyUnkeyed,
+      historySeconds: historyTime,
+      gaps: [for (k => v in gaps) k => {
+        count: v.count, seconds: v.seconds
+      }],
+      sizes: [for (k => v in sizes) k => {
+        count: v.count, seconds: v.seconds
+      }],
+      historyGaps: [for (k => v in historyGaps) k => {
+        count: v.count, seconds: v.seconds
+      }],
+      queries: [for (k => v in queries) k => {
+        hits: v.hits, misses: v.misses, verified: v.verified, seconds: v.seconds
+      }]
+    };
     lock.release();
     return result;
   }

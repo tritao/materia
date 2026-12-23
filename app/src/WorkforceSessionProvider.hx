@@ -63,13 +63,13 @@ class WorkforceSessionProvider implements SessionProvider {
         var data = record.worker;
         if (data == null) throw 'Worker "${record.id}" has no worker data';
         {
-          id:record.id,
-            x:record.x,
-            y:record.y,
-            rotation:record.rotation,
-            assetPath:RepositoryFiles.resolve(data.asset),
-            job:data.job,
-            zones:data.zones
+          id: record.id,
+          x: record.x,
+          y: record.y,
+          rotation: record.rotation,
+          assetPath: RepositoryFiles.resolve(data.asset),
+          job: data.job,
+          zones: data.zones
         };
       }],
         new app.editor.WorkerSceneTargets(environmentRecords, scene),

@@ -206,8 +206,8 @@ private class ProfileCodec extends CoreCodec {
     var dimensions:Array<ProfileDimension> = [for (rawRow in context.array(data, "dimensions")) {
       var row = context.requireObject(rawRow, "dimensions");
       {
-        name:context.string(row, "name"),
-          value:context.number(row, "value")
+        name: context.string(row, "name"),
+        value: context.number(row, "value")
       };
     }];
     return new ProfileFeature(edges, new Plane(context.decodeVector(context.field(data, "origin")),

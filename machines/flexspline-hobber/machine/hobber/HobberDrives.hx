@@ -186,7 +186,7 @@ class HobberDrives {
     return [for (x in block.baseHoleXs()) {
       var p = F.transformPoint(pose, x, -block.centreHeight, block.thickness / 2);
       {
-        position:[p.x, p.y, p.z], direction:[out.x, out.y, out.z], diameter:6.6, depth:0.0
+        position: [p.x, p.y, p.z], direction: [out.x, out.y, out.z], diameter: 6.6, depth: 0.0
       };
     }];
   }
@@ -201,11 +201,11 @@ class HobberDrives {
         drill = machinekit.standard.SocketHeadCapScrew.catalog().get(thread).tapDrill;
       }
       {
-        position:[h.position.x, h.position.y, h.position.z], direction:[
+        position: [h.position.x, h.position.y, h.position.z], direction: [
           h.direction.x,
           h.direction.y,
           h.direction.z
-        ], diameter:drill, depth:h.depth
+        ], diameter: drill, depth: h.depth
       };
     }];
   }

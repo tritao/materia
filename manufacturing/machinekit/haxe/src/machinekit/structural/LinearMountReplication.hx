@@ -34,18 +34,18 @@ class LinearMountReplication extends MachineComponent {
     var holes:Array<materia.casting.InsertHole> = [for (i in 0...rawHoles.length) {
       var h = rawHoles[i];
       {
-        id:'$i',
-          frame:h.frame,
-          diameter:h.diameter,
-          depth:h.depth,
-          extent:h.extent,
-          thread:h.thread,
-          tapDrill:h.tapDrill,
-          threadDepth:h.threadDepth,
-          clearanceDiameter:h.clearanceDiameter,
-          counterbore:h.counterbore,
-          relief:h.relief,
-          limits:h.limits
+        id: '$i',
+        frame: h.frame,
+        diameter: h.diameter,
+        depth: h.depth,
+        extent: h.extent,
+        thread: h.thread,
+        tapDrill: h.tapDrill,
+        threadDepth: h.threadDepth,
+        clearanceDiameter: h.clearanceDiameter,
+        counterbore: h.counterbore,
+        relief: h.relief,
+        limits: h.limits
       };
     }];
     return [

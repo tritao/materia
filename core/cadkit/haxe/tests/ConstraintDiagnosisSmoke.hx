@@ -80,7 +80,7 @@ class ConstraintDiagnosisSmoke {
         value.push(jacobian[row * variables + column]);
       }
       {
-        index:index, value:value
+        index: index, value: value
       };
     }];
     // At the default tolerance the sparse path mostly defers to the QR; at 1e-6 it decides dependencies itself.
