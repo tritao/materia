@@ -406,6 +406,12 @@
        "doc": "Bounded rectangular enclosure of remaining Z-column material. Every\naxial gap retains at least half its width; transverse holes stay empty."
       },
       {
+       "name": "materialPrisms",
+       "kind": "method",
+       "signature": "(axialExpansion:Float = 0, maxPrisms:Int = 1024, maxWork:Int = 10000000):StockMaterialPrisms",
+       "doc": "Bounded 8-vertex vertical convex prism enclosure of remaining Z-column\nmaterial. Flat patches produce exact axis-aligned boxes; sloped surfaces\ncoalesce into tilted planar prisms while preserving all holes and gaps."
+      },
+      {
        "name": "massProperties",
        "kind": "method",
        "signature": "(density:Float):StockMassProperties",
@@ -1119,6 +1125,71 @@
       }
      ],
      "doc": "Rectangular enclosure of Z-represented material. Transverse columns retain\ntheir lattice footprint; only axial endpoints grow, by axialMargin at most.\nAdjacent faces may grow by at most a quarter of their original gap, so at\nleast half each gap stays open. Grid uncertainty is separate. This envelope\nsupplies geometry, never mass."
+    },
+    {
+     "name": "StockMaterialPrism",
+     "kind": "typedef",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockMaterialPrisms.hx",
+     "fields": [
+      {
+       "name": "hiZ",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "loZ",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "StockMaterialPrisms",
+     "kind": "typedef",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockMaterialPrisms.hx",
+     "fields": [
+      {
+       "name": "axialMargin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gridMargin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "prisms",
+       "kind": "var",
+       "signature": ":Array<StockMaterialPrism>"
+      },
+      {
+       "name": "work",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "8-vertex vertical convex prism enclosure of Z-represented material. Each\nprism covers [minX, maxX] x [minY, maxY] with planar bottom and top faces;\nflat patches have constant loZ/hiZ. Every column interval is enclosed at all\nfour corners, outward axial growth stays within axialMargin and at most a\nquarter of any adjacent axial gap, and transverse holes stay empty."
     },
     {
      "name": "StockMesh",

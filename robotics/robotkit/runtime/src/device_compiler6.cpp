@@ -634,9 +634,8 @@ CompiledDevicePlan6 compile_once(
                 const auto joint = layout.empty() ? actuator : layout[actuator].joint;
                 const auto ratio = layout.empty() ? 1.0 : layout[actuator].ratio;
                 const auto offset = layout.empty() ? 0.0 : layout[actuator].offset;
-                const auto device_tau = static_cast<float>(device_elapsed_seconds);
-                const auto actual = wire_position(wire.coefficients[actuator], wire.header.degree, device_tau,
-                    layout.empty() ? 1.0 : layout[actuator].steps_per_unit);
+                const auto actual = wire_position(wire.coefficients[actuator], wire.header.degree,
+                    device_elapsed_seconds, layout.empty() ? 1.0 : layout[actuator].steps_per_unit);
                 const auto exact = evaluate_f64(reference.coefficients[joint], reference.degree, reference_tau);
                 const auto error = std::abs(actual / ratio + offset - exact);
                 result.worst_position_error = std::max(result.worst_position_error, error);
@@ -800,12 +799,12 @@ DeviceMergeWindow6 device_merge_window6(const DeviceLink6 &link) {
     return {static_cast<std::uint64_t>(below), 2 * static_cast<std::uint64_t>(below)};
 }
 
-double wire_position(const device_wire6::Segment6Coefficients &c, std::uint8_t degree, float tau,
+double wire_position(const device_wire6::Segment6Coefficients &c, std::uint8_t degree, double tau,
                      double steps_per_unit) {
     const float coefficients[] = {c.c0, c.c1, c.c2, c.c3, c.c4, c.c5};
-    float q = coefficients[degree];
-    for (int k = degree - 1; k >= 0; --k) q = q * tau + coefficients[k];
-    return static_cast<double>(c.base_steps) / steps_per_unit + static_cast<double>(q);
+    double q = coefficients[degree];
+    for (int k = degree - 1; k >= 0; --k) q = q * tau + static_cast<double>(coefficients[k]);
+    return static_cast<double>(c.base_steps) / steps_per_unit + q;
 }
 
 } // namespace robotkit

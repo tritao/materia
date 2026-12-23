@@ -10,7 +10,8 @@ import std.fs.Files;
 class WireCuttingProjectTests {
   /** The machine opens and both selectable CAM jobs complete physical playback. */
   public static function checkFoamCutter(root:String):Void {
-    var manifest = Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").unwrap().toString();
+    var manifest =
+      Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);

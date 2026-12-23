@@ -118,7 +118,7 @@ class WireOffcutPhysicsTests {
       var before = world.snapshot(), count = before.bodyCount();
       before.dispose();
       var refused = false;
-      try physics.update() catch (_:Dynamic) refused = true;
+      try physics.update() catch (_:Exception) refused = true;
       var after = world.snapshot();
       check(refused && cutting.stocks.length == 2 && physics.bodies().length == 2 && after.bodyCount() == count,
         "held-body refusal abandons candidates without publishing material or leaking bodies");
@@ -145,7 +145,7 @@ class WireOffcutPhysicsTests {
       session.dispose();
       world.dispose();
       editor.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.stop();
       visuals.dispose();
       cutting.dispose();
@@ -212,7 +212,7 @@ class WireOffcutPhysicsTests {
       session.dispose();
       world.dispose();
       editor.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.stop();
       physics.restoreOriginals();
       cutting.dispose();

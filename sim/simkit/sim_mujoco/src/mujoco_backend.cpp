@@ -341,9 +341,51 @@ bool geometries_overlap_at_rest(const BodyRecord &a, const BodyRecord &b) {
     // the rest box, as they do for a hull inside a compound shape.
     if (a.desc.shape_parts.size() > 1 || b.desc.shape_parts.size() > 1 ||
         has_convex_part(a) || has_convex_part(b)) {
-        for (const auto &first : rest_piece_boxes(a))
-            for (const auto &second : rest_piece_boxes(b))
-                if (rest_boxes_overlap(first, second)) return true;
+        struct BoundedBox {
+            RestBox box;
+            double min_x, max_x, min_y, max_y, min_z, max_z;
+        };
+        auto build = [](const BodyRecord &body) {
+            auto raw = rest_piece_boxes(body);
+            std::vector<BoundedBox> out;
+            out.reserve(raw.size());
+            for (const auto &box : raw) {
+                const double ex = box.half[0] * std::abs(box.axis[0][0]) +
+                                  box.half[1] * std::abs(box.axis[1][0]) +
+                                  box.half[2] * std::abs(box.axis[2][0]);
+                const double ey = box.half[0] * std::abs(box.axis[0][1]) +
+                                  box.half[1] * std::abs(box.axis[1][1]) +
+                                  box.half[2] * std::abs(box.axis[2][1]);
+                const double ez = box.half[0] * std::abs(box.axis[0][2]) +
+                                  box.half[1] * std::abs(box.axis[1][2]) +
+                                  box.half[2] * std::abs(box.axis[2][2]);
+                out.push_back({box,
+                    box.center[0] - ex, box.center[0] + ex,
+                    box.center[1] - ey, box.center[1] + ey,
+                    box.center[2] - ez, box.center[2] + ez});
+            }
+            std::sort(out.begin(), out.end(), [](const BoundedBox &u, const BoundedBox &v) {
+                return u.min_x < v.min_x;
+            });
+            return out;
+        };
+        const auto boxes_a = build(a);
+        if (boxes_a.empty()) return false;
+        const auto boxes_b = build(b);
+        if (boxes_b.empty()) return false;
+        std::size_t start_b = 0;
+        for (const auto &first : boxes_a) {
+            while (start_b < boxes_b.size() && boxes_b[start_b].max_x < first.min_x)
+                ++start_b;
+            for (std::size_t j = start_b; j < boxes_b.size() && boxes_b[j].min_x <= first.max_x; ++j) {
+                const auto &second = boxes_b[j];
+                if (second.max_x < first.min_x ||
+                    first.max_y < second.min_y || second.max_y < first.min_y ||
+                    first.max_z < second.min_z || second.max_z < first.min_z)
+                    continue;
+                if (rest_boxes_overlap(first.box, second.box)) return true;
+            }
+        }
         return false;
     }
     if (a.desc.shape_type == NKSIM_SHAPE_BOX && b.desc.shape_type == NKSIM_SHAPE_BOX)
@@ -773,12 +815,15 @@ public:
         const auto found = bodies.find(body_id);
         if (found == bodies.end() || !model) return;
         const auto &record = found->second;
-        for (std::size_t part = 0; part < record.desc.shape_parts.size(); ++part) {
-            const auto name = record.name + "_part_" + std::to_string(part);
-            const auto geom_id = mj_name2id(model, mjOBJ_GEOM, name.c_str());
-            if (geom_id < 0) continue;
+        const int mj_body = model_body_id(body_id);
+        if (mj_body < 0) return;
+        const int adr = model->body_geomadr[mj_body];
+        const int num = model->body_geomnum[mj_body];
+        const double dynamic_flag = can_be_dynamic(record) ? 1.0 : 0.0;
+        for (int offset = 0; offset < num; ++offset) {
+            const int geom_id = adr + offset;
             model->geom_user[kGeomUser * geom_id] = kGeomMarker;
-            model->geom_user[kGeomUser * geom_id + 1] = can_be_dynamic(record) ? 1.0 : 0.0;
+            model->geom_user[kGeomUser * geom_id + 1] = dynamic_flag;
         }
     }
 
@@ -1764,6 +1809,7 @@ private:
             return NKSIM_ERROR_BACKEND;
 
         rebuild_bodies.clear();
+        rebuild_geoms.clear();
         std::unordered_set<std::uint64_t> added;
         for (const auto body_id : body_order) {
             if (parent_joint_id(body_id) == 0) {
@@ -1941,13 +1987,13 @@ private:
         restore_model_state();
         geom_owner.clear();
         for (const auto body_id : body_order) {
-            const auto &record = bodies.at(body_id);
-            for (std::size_t part = 0; part < record.desc.shape_parts.size(); ++part) {
-                const auto name = record.name + "_part_" + std::to_string(part);
-                const auto geom_id = mj_name2id(model, mjOBJ_GEOM, name.c_str());
-                if (geom_id >= 0) geom_owner.emplace(geom_id,
-                    std::make_pair(body_id, static_cast<std::int32_t>(part)));
-
+            const int mj_body = model_body_id(body_id);
+            if (mj_body < 0) continue;
+            const int adr = model->body_geomadr[mj_body];
+            const int num = model->body_geomnum[mj_body];
+            for (int offset = 0; offset < num; ++offset) {
+                geom_owner.emplace(adr + offset,
+                    std::make_pair(body_id, static_cast<std::int32_t>(offset)));
             }
         }
         for (const auto body_id : body_order) mark_geoms(body_id);
@@ -2520,15 +2566,28 @@ private:
     // Explicit pairs, and for each part that also meets the environment, one
     // pair with every layered part of every body outside its articulation.
     nksim_result add_contact_pairs() {
-        const auto geom_name = [&](std::uint64_t body, std::size_t part) {
-            return bodies.at(body).name + "_part_" + std::to_string(part);
+        const auto ensure_named = [&](std::uint64_t body, std::size_t part, std::string &out_name) -> nksim_result {
+            const auto found = rebuild_geoms.find(body);
+            if (found == rebuild_geoms.end() || part >= found->second.size())
+                return NKSIM_ERROR_INVALID_STATE;
+            auto *geom = found->second[part];
+            out_name = bodies.at(body).name + "_part_" + std::to_string(part);
+            const auto *existing = mjs_getName(geom->element);
+            if (!existing || existing->empty()) {
+                if (mjs_setName(geom->element, out_name.c_str()) != 0)
+                    return NKSIM_ERROR_BACKEND;
+            }
+            return NKSIM_OK;
         };
         const auto add_pair = [&](std::uint64_t body_a, std::size_t part_a, std::uint64_t body_b,
-                                  std::size_t part_b, const nksim::BackendShapePart &surface) {
+                                  std::size_t part_b, const nksim::BackendShapePart &surface) -> nksim_result {
+            std::string name_a, name_b;
+            if (const auto r = ensure_named(body_a, part_a, name_a); r != NKSIM_OK) return r;
+            if (const auto r = ensure_named(body_b, part_b, name_b); r != NKSIM_OK) return r;
             auto *pair = mjs_addPair(spec, nullptr);
             if (!pair) return NKSIM_ERROR_OUT_OF_MEMORY;
-            mjs_setString(pair->geomname1, geom_name(body_a, part_a).c_str());
-            mjs_setString(pair->geomname2, geom_name(body_b, part_b).c_str());
+            mjs_setString(pair->geomname1, name_a.c_str());
+            mjs_setString(pair->geomname2, name_b.c_str());
             // Zero surface fields keep MuJoCo's pair defaults.
             if (surface.friction_dimensions != 0)
                 pair->condim = static_cast<int>(surface.friction_dimensions);
@@ -2730,8 +2789,8 @@ private:
             (found->second.free_center != Vec3{} ||
              found->second.free_rotation != std::array<double, 4>{1, 0, 0, 0}))
             body->simple = 0;
-        const auto body_result = configure_body(*body, found->second.desc, incoming,
-                                                free_kinematic_root(id), found->second.name);
+        const auto body_result = configure_body(*body, id, found->second.desc, incoming,
+                                                free_kinematic_root(id));
         if (body_result != NKSIM_OK)
             return body_result;
 
@@ -2747,10 +2806,10 @@ private:
     }
 
     nksim_result configure_body(mjsBody &body,
+                                       std::uint64_t body_id,
                                        const nksim::BackendBodyDesc &desc,
                                        const JointRecord *incoming,
-                                       bool kinematic_root,
-                                       const std::string &body_name) {
+                                       bool kinematic_root) {
         // A KINEMATIC root (e.g. a walking actor's capsule, or a robot's own
         // base link) is externally scripted from its owning World's scene
         // node or an nksim_body_drive() every outer step
@@ -2873,15 +2932,83 @@ private:
 
         if (desc.shape_parts.empty())
             return NKSIM_OK;
+        auto &body_geoms = rebuild_geoms[body_id];
+        body_geoms.reserve(desc.shape_parts.size());
         for (std::size_t index = 0; index < desc.shape_parts.size(); ++index) {
             const auto &part = desc.shape_parts[index];
             auto *geom = mjs_addGeom(&body, nullptr);
             if (!geom) return NKSIM_ERROR_OUT_OF_MEMORY;
-            const auto geom_name = body_name + "_part_" + std::to_string(index);
-            if (mjs_setName(geom->element, geom_name.c_str()) != 0)
-                return NKSIM_ERROR_BACKEND;
+            body_geoms.push_back(geom);
+            // Defer mjs_setName to geoms referenced by explicit contact pairs:
+            // MuJoCo's mjs_setName runs an O(ngeom log ngeom) duplicate check per call.
             std::optional<ConvexBox> box;
-            if (part.type == NKSIM_SHAPE_CONVEX) box = exact_convex_box(part.vertices);
+            if (part.type == NKSIM_SHAPE_CONVEX) {
+                box = exact_convex_box(part.vertices);
+                if (!box && part.vertices.size() >= 12 && part.vertices.size() % 3 == 0) {
+                    // A valid double-precision thin or skewed hull can collapse
+                    // or lose positive inertia eigenvalues after float32 mesh
+                    // quantization in MuJoCo/Qhull. Enclose such hulls as a box.
+                    const std::size_t nvert = part.vertices.size() / 3;
+                    std::array<double, 3> lo{part.vertices[0], part.vertices[1], part.vertices[2]};
+                    std::array<double, 3> hi = lo;
+                    bool finite = true;
+                    for (std::size_t i = 0; i < part.vertices.size(); ++i) {
+                        const double v = part.vertices[i];
+                        if (!std::isfinite(v)) { finite = false; break; }
+                        lo[i % 3] = std::min(lo[i % 3], v);
+                        hi[i % 3] = std::max(hi[i % 3], v);
+                    }
+                    bool degenerate = false;
+                    if (finite) {
+                        if (hi[0] - lo[0] < 1e-5 || hi[1] - lo[1] < 1e-5 || hi[2] - lo[2] < 1e-5) {
+                            degenerate = true;
+                        } else {
+                            auto fv = [&](std::size_t idx) -> Vec3 {
+                                return Vec3{
+                                    static_cast<double>(static_cast<float>(part.vertices[3 * idx])),
+                                    static_cast<double>(static_cast<float>(part.vertices[3 * idx + 1])),
+                                    static_cast<double>(static_cast<float>(part.vertices[3 * idx + 2]))
+                                };
+                            };
+                            const Vec3 p0 = fv(0);
+                            std::size_t i1 = 0;
+                            double d1_sq = -1.0;
+                            for (std::size_t i = 1; i < nvert; ++i) {
+                                const Vec3 d = subtract(fv(i), p0);
+                                const double s = dot(d, d);
+                                if (s > d1_sq) { d1_sq = s; i1 = i; }
+                            }
+                            const double d1 = std::sqrt(std::max(0.0, d1_sq));
+                            const Vec3 e1 = subtract(fv(i1), p0);
+                            Vec3 best_cross{0.0, 0.0, 0.0};
+                            double area2_sq = -1.0;
+                            for (std::size_t i = 1; i < nvert; ++i) {
+                                const Vec3 c = cross(e1, subtract(fv(i), p0));
+                                const double s = dot(c, c);
+                                if (s > area2_sq) { area2_sq = s; best_cross = c; }
+                            }
+                            const double area2 = std::sqrt(std::max(0.0, area2_sq));
+                            double h3 = 0.0;
+                            if (d1 > 1e-6 && area2 > 1e-12) {
+                                const Vec3 n = {best_cross[0] / area2, best_cross[1] / area2, best_cross[2] / area2};
+                                for (std::size_t i = 1; i < nvert; ++i) {
+                                    h3 = std::max(h3, std::abs(dot(subtract(fv(i), p0), n)));
+                                }
+                            }
+                            const double tet_vol = area2 * h3 / 6.0;
+                            if (h3 < 5e-5 || tet_vol < 1e-12) degenerate = true;
+                        }
+                    }
+                    if (finite && degenerate) {
+                        ConvexBox fallback{};
+                        for (int axis = 0; axis < 3; ++axis) {
+                            fallback.center[axis] = (lo[axis] + hi[axis]) * 0.5;
+                            fallback.half[axis] = std::max((hi[axis] - lo[axis]) * 0.5, 5e-6);
+                        }
+                        box = fallback;
+                    }
+                }
+            }
             switch (part.type) {
             case NKSIM_SHAPE_BOX:
                 geom->type = mjGEOM_BOX;
@@ -3376,6 +3503,7 @@ private:
     double base_noslip_tolerance = holding_cost_tolerance;
     std::vector<nksim::BackendClosure> closures;
     std::unordered_map<std::uint64_t, mjsBody *> rebuild_bodies;
+    std::unordered_map<std::uint64_t, std::vector<mjsGeom *>> rebuild_geoms;
     std::unordered_map<std::uint64_t, BodyRecord> saved_bodies;
     std::vector<std::uint64_t> saved_body_order;
     std::unordered_map<std::uint64_t, JointRecord> saved_joints;

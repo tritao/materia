@@ -44,7 +44,8 @@ class WireCamPlayerTests {
 
   /** The canonical project gate uses the same selectable entries as the app. */
   public static function project(root:String):Void {
-    var manifest = Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").unwrap().toString();
+    var manifest =
+      Files.canonical(root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").unwrap().toString();
     for (name in ["star", "wing"]) play(name, MateriaProjectRunner.loadProject(manifest, null, null, name));
   }
 
@@ -202,7 +203,7 @@ class WireCamPlayerTests {
         "CAM reset removes all owned material pieces");
       simulation.dispose();
       document.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       document.dispose();
       throw error;

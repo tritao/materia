@@ -4110,7 +4110,7 @@
       {
        "name": "pieces",
        "kind": "method",
-       "signature": "(radiusTolerance:Float, maxCells:Int = 4096, maxDepth:Int = 24):Array<WireKerfPiece>",
+       "signature": "(radiusTolerance:Float, maxCells:Int = 4096, maxDepth:Int = 24, sMin:Float = 0, sMax:Float = 1):Array<WireKerfPiece>",
        "doc": "All cells are resolved before returning. Excessive work refuses without\ngiving a caller a partial set to cut. Radius overestimate is at most\nradiusTolerance; StockKit's slab approximation has its own tolerance."
       },
       {
@@ -10618,6 +10618,13 @@
        "doc": "Parts whose collision shape could not be made exact, each tagged with its part."
       },
       {
+       "name": "jointPlacements",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "final": true,
+       "doc": "Each joint's assembly coordinate at the model's zero, SI (`AssemblySimulationModel.jointPlacements`)."
+      },
+      {
        "name": "mobile",
        "kind": "var",
        "signature": ":Null<MobileBase>",
@@ -10668,7 +10675,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:SimulatedRobot, runtime:RobotRuntime, model:RobotModel, blueprint:RobotRuntimeBlueprint, parts:Array<AssemblyPart>, shapes:Array<RobotRuntimeLinkShape>, warnings:Array<String>, mobile:Null<MobileBase>, toolFrames:Map<String, Frame>, missionFrames:Map<String, Frame>, heaters:Null<VirtualHeaters>, ?sensorFrames:Map<String, Frame>)"
+       "signature": "(robot:SimulatedRobot, runtime:RobotRuntime, model:RobotModel, blueprint:RobotRuntimeBlueprint, parts:Array<AssemblyPart>, shapes:Array<RobotRuntimeLinkShape>, warnings:Array<String>, mobile:Null<MobileBase>, toolFrames:Map<String, Frame>, missionFrames:Map<String, Frame>, heaters:Null<VirtualHeaters>, ?sensorFrames:Map<String, Frame>, ?jointPlacements:Map<String, Float>)"
       },
       {
        "name": "part",
@@ -13340,6 +13347,11 @@
        "name": "Weld",
        "kind": "case",
        "signature": ""
+      },
+      {
+       "name": "WireCutting",
+       "kind": "case",
+       "signature": ""
       }
      ]
     },
@@ -13623,6 +13635,13 @@
       },
       {
        "name": "PRINT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WIRE_CUTTING",
        "kind": "var",
        "signature": ":Int",
        "static": true,

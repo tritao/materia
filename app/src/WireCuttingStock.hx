@@ -339,6 +339,7 @@ class WireCuttingStock {
   public var contactLengths(default, null):Array<Float> = [];
   public var exposureMargin(default, null):Float = 0;
   final job:materia.project.SceneWireCutting;
+  @:allow(app.WireOffcutPhysics) var lastMaterialBounds:Null<Array<Float>> = null;
   final configuration:WireCutConfiguration;
   final tool = new Tool(0, 0, 0.0001);
   final initial:Array<WireStockInitial> = [];
@@ -380,7 +381,7 @@ class WireCuttingStock {
         initial.push(state);
         if (stock.target != null) state.target = stock.target.snapshot();
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       dispose();
       throw error;
     }
@@ -423,9 +424,49 @@ class WireCuttingStock {
         observationTravel[s] = Math.max(observationTravel[s], travel);
         // Stationarity is relative to material, not to the machine frame.
         if (travel <= 1e-12) continue;
+        // Conservatively prune wire motion and axial spans strictly outside
+        // this stock's lattice plus the maximum possible kerf radius.
+        var lat = @:privateAccess stock.material.lattice;
+        var pad = Math.max(configuration.material.maxKerf, job.wires[w].diameter) / 2 + job.tolerance + lat.spacing;
+        var bMin = [lat.originX - pad, lat.originY - pad, lat.originZ - pad];
+        var bMax = [
+          lat.originX + (lat.countX - 1) * lat.spacing + pad,
+          lat.originY + (lat.countY - 1) * lat.spacing + pad,
+          lat.originZ + (lat.countZ - 1) * lat.spacing + pad
+        ];
+        var outsideStock = false;
+        for (axis in 0...3) {
+          var wMin = Math.min(Math.min(before[axis], before[axis + 3]), Math.min(after[axis], after[axis + 3]));
+          var wMax = Math.max(Math.max(before[axis], before[axis + 3]), Math.max(after[axis], after[axis + 3]));
+          if (wMax < bMin[axis] || wMin > bMax[axis]) {
+            outsideStock = true;
+            break;
+          }
+        }
+        if (outsideStock) continue;
+        var sMin = 0.0, sMax = 1.0;
+        var y0a = before[1], y0b = before[4], y1a = after[1], y1b = after[4];
+        var d0 = y0b - y0a, d1 = y1b - y1a;
+        if (d0 * d1 > 0 && Math.abs(d0) > 1e-9 && Math.abs(d1) > 1e-9) {
+          var lo0 = (bMin[1] - y0a) / d0, hi0 = (bMax[1] - y0a) / d0;
+          if (lo0 > hi0) {
+            var tmp = lo0;
+            lo0 = hi0;
+            hi0 = tmp;
+          }
+          var lo1 = (bMin[1] - y1a) / d1, hi1 = (bMax[1] - y1a) / d1;
+          if (lo1 > hi1) {
+            var tmp = lo1;
+            lo1 = hi1;
+            hi1 = tmp;
+          }
+          sMin = Math.max(0.0, Math.min(lo0, lo1));
+          sMax = Math.min(1.0, Math.max(hi0, hi1));
+          if (sMin >= sMax) continue;
+        }
         var sweep = new WireSweepKerf(before, after, dt, [0, 1, 0], configuration.material,
           plant.cuttingPowerPerLength(w), job.wires[w].diameter);
-        var pieces = sweep.pieces(job.tolerance / 4);
+        var pieces = sweep.pieces(job.tolerance / 4, 4096, 24, sMin, sMax);
         for (piece in pieces) {
           influence[s][w] = Math.max(influence[s][w], piece.radius);
           var points = [
@@ -496,7 +537,7 @@ class WireCuttingStock {
       }
       return new WireStock(input.source, pose, input.lattice.spacing, null, input.batchTravel,
         {material: material, target: reference}, index);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       material.dispose();
       if (reference != null) reference.dispose();
       throw error;
@@ -514,7 +555,9 @@ class WireCuttingStock {
   static function materialWork(material:Stock):Int {
     var l = material.lattice;
     var columns = l.countX * 1.0 * l.countY + l.countX * 1.0 * l.countZ + l.countY * 1.0 * l.countZ;
-    var limit = 3 * columns + 6 * material.intervalCount() + 10000000;
+    var cuts = material.history.length * 1.0;
+    var cutWork = cuts > 0 ? cuts * (Math.ceil(Math.log(cuts + 1) / Math.log(2)) * 4 + 8) : 0.0;
+    var limit = 3 * columns + 6 * material.intervalCount() + cutWork + 100000000;
     if (!Math.isFinite(limit) || limit > 2147483647)
       throw "Wire grouping input exceeds the supported bounded work range";
     return limit.toInt();
@@ -529,6 +572,21 @@ class WireCuttingStock {
       ?classify:Array<WireStock>->Array<Array<Int>>):Null<WireStockSplit> {
     if (disposed || stocks.indexOf(source) < 0) throw "Wire split needs a current owned piece";
     var material = source.stock, components = material.components();
+    var x0 = Math.POSITIVE_INFINITY, x1 = Math.NEGATIVE_INFINITY;
+    var y0 = Math.POSITIVE_INFINITY, y1 = Math.NEGATIVE_INFINITY;
+    var z0 = Math.POSITIVE_INFINITY, z1 = Math.NEGATIVE_INFINITY;
+    for (component in components) {
+      if (!(component.volume > 0)) continue;
+      if (component.min.x < x0) x0 = component.min.x;
+      if (component.max.x > x1) x1 = component.max.x;
+      if (component.min.y < y0) y0 = component.min.y;
+      if (component.max.y > y1) y1 = component.max.y;
+      if (component.min.z < z0) z0 = component.min.z;
+      if (component.max.z > z1) z1 = component.max.z;
+    }
+    var half = material.lattice.spacing * 0.5;
+    lastMaterialBounds = x1 >= x0 && y1 >= y0 && z1 > z0
+      ? [x0 - half, x1 + half, y0 - half, y1 + half, z0, z1] : null;
     if (components.length < 2) return null;
     var physical = [for (component in components) if (component.volume > 0) component];
     // A single mass-bearing component is still one physical body. Keep every
@@ -560,7 +618,7 @@ class WireCuttingStock {
           try {
             copy.restore(saved);
             copy.retainComponents(group);
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             copy.dispose();
             throw error;
           }
@@ -603,7 +661,7 @@ class WireCuttingStock {
         // snapshot, never from a bounding hull or a union of approximations.
         groups = merged;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       saved.dispose();
       for (part in parts) part.dispose();
       throw error;
@@ -673,13 +731,13 @@ class WireCuttingStock {
       for (i in 0...initial.length) {
         var material = Stock.empty(initial[i].lattice);
         try material.restore(initial[i].material)
-        catch (error:Dynamic) {
+        catch (error:Exception) {
           material.dispose();
           throw error;
         }
         fresh.push(piece(i, initial[i].pose, material));
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (stock in fresh) stock.dispose();
       throw error;
     }

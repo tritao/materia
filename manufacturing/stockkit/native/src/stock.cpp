@@ -1,4 +1,5 @@
 #include "stock.hpp"
+#include "components.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -42,6 +43,7 @@ DexelGrid::Tile &DexelGrid::mutable_tile(uint32_t index, bool dense) {
     std::shared_ptr<Tile> &slot = tiles_[index];
     if (slot.use_count() > 1) slot = std::make_shared<Tile>(*slot);
     ++revisions_[index];
+    generation_.fetch_add(1, std::memory_order_relaxed);
     if (dense) slot->materialise();
     return *slot;
 }
@@ -59,12 +61,15 @@ bool DexelGrid::restore(const Snapshot &snapshot, std::vector<uint8_t> *changed)
         g.spacing != grid_.spacing || g.count[0] != grid_.count[0] || g.count[1] != grid_.count[1] ||
         g.tile != grid_.tile)
         return false;
+    bool any_changed = false;
     for (size_t k = 0; k < tiles_.size(); ++k)
         if (tiles_[k] != snapshot.tiles[k]) {
             tiles_[k] = snapshot.tiles[k];
             ++revisions_[k];
+            any_changed = true;
             if (changed) (*changed)[k] = 1;
         }
+    if (any_changed) generation_.fetch_add(1, std::memory_order_relaxed);
     return true;
 }
 
@@ -653,11 +658,13 @@ Stock::Stock(const Lattice &lattice) : lattice_(lattice) {
 }
 
 void Stock::cut(const std::vector<MoveSweep> &moves, MoveResult *results, CutStats *summary) {
+    cached_components_.reset();
     record_cuts(moves);
     run(moves, results, summary, false);
 }
 
 void Stock::add(const std::vector<MoveSweep> &moves, MoveResult *results, CutStats *summary) {
+    cached_components_.reset();
     if (!moves.empty()) { material_source_.reset(); material_trace_.reset(); }
     run(moves, results, summary, true);
 }
@@ -771,6 +778,7 @@ std::unique_ptr<Stock::Snapshot> Stock::snapshot() const {
 
 bool Stock::restore(const Snapshot &snapshot) {
     if (!(snapshot.lattice == lattice_)) return false;
+    cached_components_.reset();
     // A failed partial restore must never grant the target's stronger source
     // certificate to grids that have not all reached that snapshot yet.
     material_source_.reset();
@@ -811,8 +819,22 @@ void Stock::touch_marked() {
 }
 
 void Stock::pack() {
+    cached_components_.reset();
     for (const auto &grid : grids_)
         if (grid) grid->pack();
+}
+
+std::shared_ptr<const Components> Stock::components() const {
+    std::array<uint64_t, 3> gen = {
+        grids_[0] ? grids_[0]->generation() : 0,
+        grids_[1] ? grids_[1]->generation() : 0,
+        grids_[2] ? grids_[2]->generation() : 0
+    };
+    if (!cached_components_ || cached_components_gen_ != gen) {
+        cached_components_ = std::make_shared<Components>(*this);
+        cached_components_gen_ = gen;
+    }
+    return cached_components_;
 }
 
 uint64_t Stock::bytes() const {

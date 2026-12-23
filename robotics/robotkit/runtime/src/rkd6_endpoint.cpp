@@ -651,27 +651,27 @@ rk_result Rkd6Endpoint::submit_prepared_device_plan(const std::shared_ptr<Device
             begin.expected_velocity[i] = static_cast<float>(mapping.ratio * plan.start_velocity[mapping.joint]);
         }
         // A continuation starts at the previous wire polynomial's endpoint.
-        // Re-evaluate that f32 polynomial exactly as the device does: converting
+        // Re-evaluate that wire polynomial exactly as the device does: converting
         // an independently rounded joint anchor can exceed its 1e-4 actuator
         // check even when both chunks meet the target-error bound.
         auto state_at = [&](const DeviceSegment6 &segment, std::uint64_t local_ticks) {
-                const auto tau = static_cast<float>(local_ticks) /
-                    static_cast<float>(ack_.device_tick_hz);
+                const auto tau = static_cast<double>(local_ticks) /
+                    static_cast<double>(ack_.device_tick_hz);
                 const auto degree = static_cast<std::size_t>(segment.header.degree);
                 for (std::size_t i = 0; i < ack_.actuator_count; ++i) {
                     const auto &row = segment.coefficients[i];
                     const float c[]{row.c0, row.c1, row.c2, row.c3, row.c4, row.c5};
                     const auto position = wire_position(row, segment.header.degree, tau,
                         layout_.empty() ? 1.0 : layout_[i].steps_per_unit);
-                    float velocity = 0.0f;
+                    double velocity = 0.0;
                     if (degree != 0) {
-                        velocity = static_cast<float>(degree) * c[degree];
+                        velocity = static_cast<double>(degree) * static_cast<double>(c[degree]);
                         for (std::size_t k = degree; k-- > 1;)
-                            velocity = velocity * tau + static_cast<float>(k) * c[k];
+                            velocity = velocity * tau + static_cast<double>(k) * static_cast<double>(c[k]);
                     }
                     begin.expected_position[i] = position;
                     begin.expected_velocity[i] = segment.header.ends_at_rest &&
-                        local_ticks == segment.header.duration_ticks ? 0.0f : velocity;
+                        local_ticks == segment.header.duration_ticks ? 0.0f : static_cast<float>(velocity);
                 }
         };
         auto anchor_from = [&](const auto &segments) {
@@ -972,8 +972,8 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                 if (retired != 0) {
                     const auto &last = sent_[retired - 1];
                     if (last.header.ends_at_rest) {
-                        const auto tau = static_cast<float>(last.header.duration_ticks) /
-                            static_cast<float>(ack_.device_tick_hz);
+                        const auto tau = static_cast<double>(last.header.duration_ticks) /
+                            static_cast<double>(ack_.device_tick_hz);
                         drained_position_.resize(last.coefficients.size());
                         for (std::size_t i = 0; i < last.coefficients.size(); ++i)
                             drained_position_[i] = wire_position(last.coefficients[i], last.header.degree, tau,

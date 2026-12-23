@@ -97,25 +97,26 @@ impl<const A: usize> ScheduledSegment<A> {
         self.t0_ticks + self.duration_ticks
     }
     /// Position (absolute, in actuator units: the integer base over `steps_per_unit` plus the polynomial's value,
-    /// in 64 bits so a position of millions of steps keeps its fraction) and velocity.
+    /// in 64 bits so a position of millions of steps keeps its fraction and long high-ratio moves do not lose
+    /// seam precision in binary32 Horner evaluation) and velocity.
     pub fn evaluate(&self, path_ticks: u64, tick_hz: u64, steps_per_unit: &[f64; A]) -> ([f64; A], [f32; A]) {
         let elapsed = path_ticks.saturating_sub(self.t0_ticks).min(self.duration_ticks);
-        let tau = elapsed as f32 / tick_hz as f32;
+        let tau = elapsed as f64 / tick_hz as f64;
         let mut position = [0.0f64; A];
         let mut velocity = [0.0; A];
         for a in 0..A {
             let c = &self.coefficients[a];
-            let mut q = c[self.degree as usize];
+            let mut q = c[self.degree as usize] as f64;
             for k in (0..self.degree as usize).rev() {
-                q = q * tau + c[k];
+                q = q * tau + c[k] as f64;
             }
-            position[a] = self.base_steps[a] as f64 / steps_per_unit[a] + q as f64;
+            position[a] = self.base_steps[a] as f64 / steps_per_unit[a] + q;
             if self.degree != 0 {
-                let mut v = self.degree as f32 * c[self.degree as usize];
+                let mut v = self.degree as f64 * c[self.degree as usize] as f64;
                 for k in (1..self.degree as usize).rev() {
-                    v = v * tau + k as f32 * c[k];
+                    v = v * tau + k as f64 * c[k] as f64;
                 }
-                velocity[a] = v;
+                velocity[a] = v as f32;
             }
         }
         (position, velocity)

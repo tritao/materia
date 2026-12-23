@@ -492,7 +492,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   /** Open everything a project's generator made, retaining its source manifest. */
-  public function openGeneratedProject(generated:GeneratedAssemblyScene, manifestPath:String):Void {
+  public function openGeneratedProject(generated:GeneratedAssemblyScene, manifestPath:Null<String>):Void {
     openGeneratedScene(generated.objects,
       manifestPath,
       generated.geometryBySnapshot,

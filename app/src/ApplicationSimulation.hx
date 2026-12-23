@@ -334,9 +334,15 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         var rate = (cast provider:SessionTimestep).timestep(buildContext);
         if (rate != null) timestep = rate;
       }
+      // Compound wire-cut surfaces can legitimately generate thousands of
+      // contacts on curved/twisted offcuts; the dual no-slip pass allocates an
+      // O(nefc^2) dense AR matrix, whereas primal Newton stays O(nefc) within
+      // WIRE_SOLVER_WORKSPACE_BYTES and hot-wire cutting applies no lateral
+      // mechanical cutting load.
       var cutsWire = session != null && session.wireJob != null;
       var solver:Null<nativekit.sim.SimWorldOptions> = backend != MUJOCO ? null : cutsWire
-        ? {fidelity: fidelity, arenaMemoryBytes: WIRE_SOLVER_WORKSPACE_BYTES} : {fidelity: fidelity};
+        ? {fidelity: fidelity, arenaMemoryBytes: WIRE_SOLVER_WORKSPACE_BYTES, noslipIterations: 0}
+        : {fidelity: fidelity};
       var createdSpace = SimulationSpace.create(backend, timestep, 1, solver);
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);

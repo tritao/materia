@@ -153,7 +153,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
       var radius = 0.0;
       for (wire in cloned.wires) radius = Math.max(radius, wire.diameter / 2);
       var checked = (trajectory:motionkit.trajectory.Trajectory) -> {
-        var physicalSolver:WireAxisKinematics = cast localBindingRef.value.solver;
+        var physicalSolver:WireAxisKinematics = cast(localBindingRef.value.solver, WireAxisKinematics);
         var process = cold.process;
         if (process == null) throw "Cold homing lost its certificate budgets";
         var cells = 0;
@@ -228,7 +228,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
       configuration, poses);
     var materialBodies:WireOffcutPhysics;
     try materialBodies = new WireOffcutPhysics(cutting, session, objects)
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       cutting.dispose();
       throw error;
     }
@@ -264,7 +264,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
         sourceMap:ToolpathSourceMap,
         kindByLine:Map<Int, MoveKind>
       } {
-    var physical:WireAxisKinematics = cast binding.solver;
+    var physical:WireAxisKinematics = cast(binding.solver, WireAxisKinematics);
     var controller = configuration.newController();
     var imported = CncCompiler.compileHotWire(source, controller, physical.logical(joints));
     var errors = [for (diagnostic in imported.diagnostics) if (diagnostic.severity == Error) diagnostic.toString()];
@@ -285,7 +285,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     }
     var lowered:ToolpathLoweringResult;
     try lowered = ToolpathMotion.lower(compiled, binding.machine, WireProcessChecks.inspect(compiled, binding.machine))
-    catch (error:Dynamic) throw '$error' + " (tower seed " + physical.logical(joints).join(",") + ")";
+    catch (error:Exception) throw '$error' + " (tower seed " + physical.logical(joints).join(",") + ")";
     if (lowered.program == null) throw "The wire program has no executable motion";
     return {authored: compiled, program: lowered.program, sourceMap: lowered.sourceMap, kindByLine: kinds};
   }
@@ -324,7 +324,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
       }
     }
     try motion.runCompiled(checked.compiled)
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       checked.compiled.dispose();
       throw error;
     }
@@ -339,7 +339,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
       cutting.follow(wireGuides, plant, commandedKind, commandedOp, commandedProvenance);
       feedProgram();
       offcuts.update();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       motion.abort();
       fail('$error');
     }
@@ -368,7 +368,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
         solver = binding.solver;
         if (speedOverride != 1.0) motion.setSpeedOverride(speedOverride);
         compileFromRobot();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         fail('Machine homing: $error');
         return;
       }
@@ -431,7 +431,7 @@ class WireCutProgramPlayer extends ToolpathPlayer {
         for (stock in cutting.stocks) stock.requestPreview();
         offcuts.update();
         previewAt = now;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         motion.abort();
         fail('$error');
         throw error;

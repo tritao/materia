@@ -176,14 +176,14 @@ class WireCuttingStockTests {
       if (candidate == null) throw "Split disappeared";
       follow(-0.008, 6);
       var stale = false;
-      try cut.commitSplit(candidate) catch (_:Dynamic) stale = true;
+      try cut.commitSplit(candidate) catch (_:Exception) stale = true;
       check(stale && cut.stocks.length == 1, "A source history change refuses stale offcut publication");
       candidate.dispose();
       candidate = cut.prepareSplit(originalPiece);
       if (candidate == null) throw "Split disappeared";
       candidate.parts[0].stock.cut([originalStock.history[0]]);
       stale = false;
-      try cut.commitSplit(candidate) catch (_:Dynamic) stale = true;
+      try cut.commitSplit(candidate) catch (_:Exception) stale = true;
       check(stale && cut.stocks.length == 1, "An edited candidate cannot replace live material");
       candidate.dispose();
       candidate = cut.prepareSplit(originalPiece);
@@ -192,7 +192,7 @@ class WireCuttingStockTests {
       movedBody[2] += 0.001;
       originalPiece.setBodyPose(movedBody, originalBodyPose.rotation);
       stale = false;
-      try cut.commitSplit(candidate) catch (_:Dynamic) stale = true;
+      try cut.commitSplit(candidate) catch (_:Exception) stale = true;
       check(stale && cut.stocks.length == 1, "A moved source refuses a stale split pose");
       candidate.dispose();
       originalPiece.setBodyPose(originalBodyPose.position, originalBodyPose.rotation);
@@ -205,7 +205,7 @@ class WireCuttingStockTests {
         && cut.nativeCutBatches == beforeBatches,
         "Publishing pieces preserves accumulated removal and dispatch counters");
       stale = false;
-      try originalStock.volume() catch (_:Dynamic) stale = true;
+      try originalStock.volume() catch (_:Exception) stale = true;
       check(stale, "Retired aggregate material cannot be read as stale live stock");
       for (part in cut.stocks) {
         check(part.target != null && part.deviation().gouge > 0,
@@ -310,7 +310,7 @@ class WireCuttingStockTests {
         entry.exposure(start, end, 0, budget);
         check(buffered.pendingSlabs == 0 && buffered.nativeCutBatches == batches + 1,
           "An exhausted pending-query budget flushes exact slabs and retries");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         immediate.dispose();
         buffered.dispose();
         throw error;
@@ -336,10 +336,10 @@ class WireCuttingStockTests {
         check(thin.stocks[0].stock.volume() == 0 && thin.stocks[0].stock.components().length > 1,
           "Thin source has transverse material without invented Z mass");
         var refused = false;
-        try thin.prepareSplit(thin.stocks[0]) catch (_:Dynamic) refused = true;
+        try thin.prepareSplit(thin.stocks[0]) catch (_:Exception) refused = true;
         check(refused && thin.stocks.length == 1,
           "Unresolved transverse fragments refuse physical splitting without removing material");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         thin.dispose();
         throw error;
       }
@@ -351,12 +351,12 @@ class WireCuttingStockTests {
         duplicate.follow(observe(0, 0), plant, Cut, 0, new Provenance(0, 0, 0));
         check(Math.abs(duplicate.contactLengths[0] - (0.02 + job.wires[0].diameter)) < 1e-9,
           "overlapping stock exposures are unioned before thermal loading");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         duplicate.dispose();
         throw error;
       }
       duplicate.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cut.dispose();
       throw error;
     }
@@ -415,10 +415,10 @@ class WireCuttingStockTests {
       var piece = cuts[1].stocks[0], current = piece.bodyPose(), removed = cuts[1].removed;
       piece.setBodyPose(current.position, [0, 0, 0, 1]);
       var refused = false;
-      try follow(1, -0.008, 2) catch (_:Dynamic) refused = true;
+      try follow(1, -0.008, 2) catch (_:Exception) refused = true;
       check(refused && cuts[1].removed == removed,
         "an under-resolved material rotation refuses before publishing a slab");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (cut in cuts) cut.dispose();
       throw error;
     }
@@ -455,14 +455,14 @@ class WireCuttingStockTests {
       check(held == null && cutting.stocks.length == 1 && original.stock.volume() == volume,
         "unproved separation keeps exact source material in its existing aggregate");
       var invalid = false;
-      try cutting.prepareSplit(original, parts -> [[0, 0], [1]]) catch (_:Dynamic) invalid = true;
+      try cutting.prepareSplit(original, parts -> [[0, 0], [1]]) catch (_:Exception) invalid = true;
       check(invalid && cutting.stocks.length == 1 && original.stock.volume() == volume,
         "invalid separation partitions refuse without publishing or dropping material");
       var mutated = false;
       try cutting.prepareSplit(original, parts -> {
         parts[0].setBodyPose([1, 2, 3], [0, 0, 0, 1]);
         return [[0], [1]];
-      }) catch (_:Dynamic) mutated = true;
+      }) catch (_:Exception) mutated = true;
       check(mutated && cutting.stocks.length == 1 && original.stock.volume() == volume,
         "separation classification cannot mutate a candidate before publication");
       var split = cutting.prepareSplit(original);
@@ -508,7 +508,7 @@ class WireCuttingStockTests {
       check(cutting.exposureBudgetFlushes == 1, "repeated split cannot duplicate the retired exposure count");
       cutting.reset();
       check(cutting.exposureBudgetFlushes == 0, "material reset clears exposure-budget diagnostics");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cutting.dispose();
       throw error;
     }
@@ -607,7 +607,7 @@ class WireCuttingStockTests {
       check(cutting.stocks.length == 2
         && Math.abs(cutting.stocks[0].stock.volume() + cutting.stocks[1].stock.volume() - volume) < 1e-16,
         "resolved split conserves represented mass without inventing transverse mass");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cutting.dispose();
       throw error;
     }
@@ -649,7 +649,7 @@ class WireCuttingStockTests {
         && piece.stock.components().length == count && piece.stock.history.length == history
         && piece.stock.volume() == volume,
         "one represented component retains every unresolved interval in its unsplit aggregate");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cutting.dispose();
       throw error;
     }

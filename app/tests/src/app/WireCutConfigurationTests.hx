@@ -27,7 +27,7 @@ class WireCutConfigurationTests {
     try {
       var bad = SimulationSpace.create(SimulationSpace.MUJOCO, 0.01, 1, {arenaMemoryBytes: -1});
       bad.dispose();
-    } catch (_:Dynamic) refusedNegative = true;
+    } catch (_:Exception) refusedNegative = true;
     check(refusedNegative, "space refuses a negative arena memory budget");
     var sized = SimulationSpace.create(SimulationSpace.MUJOCO, 0.01, 1, {arenaMemoryBytes: 16 * 1024 * 1024});
     sized.dispose();
@@ -122,7 +122,7 @@ class WireCutConfigurationTests {
     var allowed = Math.min(cold.maxVolts * cold.maxVolts / resistance,
       Math.pow(cold.ratedCurrent / cutter.wires.length, 2) * resistance);
     var refused = false;
-    try config.heater.command(Power(allowed * 1.01)) catch (_:Dynamic) refused = true;
+    try config.heater.command(Power(allowed * 1.01)) catch (_:Exception) refused = true;
     check(refused, "aggregate installed-wire current and voltage ratings are enforced");
     var first = config.newWireBinding(), second = config.newWireBinding();
     first.setTravel([0.0, 0.0, 0.0, 0.0], [1.0, 1.0, 1.0, 1.0]);
@@ -171,7 +171,7 @@ class WireCutConfigurationTests {
       var physical = document.projectPhysical;
       check(physical != null && [for (part in physical.parts) if (part.id == "wire-target") part].length == 0,
         "wire reference is excluded from prepared physical parts");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       document.dispose();
       throw error;
     }

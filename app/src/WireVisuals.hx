@@ -92,7 +92,7 @@ class WireVisuals {
       }
       var changes = transaction.commitWithChanges();
       editor.publishRuntimeNodes(nodes, changes);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       dispose();
       throw error;
@@ -123,7 +123,7 @@ class WireVisuals {
       transaction.commit();
       published = true;
       editor.publishRuntimeNodes(nodes);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       if (!published) nodes.truncate(0);
       dispose();

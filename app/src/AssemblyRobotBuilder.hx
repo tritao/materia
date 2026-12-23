@@ -272,14 +272,7 @@ class AssemblyRobotBuilder {
         var friction = SimulationContactSurfaces.materialFriction(record.materialId, session.customMaterials);
         if (surface != null) {
           simulationShape.surface = SimulationContactSurfaces.declared(surface, friction);
-          simulationShape.contact = switch surface.filter {
-            case Layers:
-              ShapeContact.Layers;
-            case PairsOnly:
-              ShapeContact.PairsOnly;
-            case PairsAndEnvironment:
-              ShapeContact.PairsAndEnvironment;
-          };
+          simulationShape.contact = surface.filter;
         } else {
           var padSurface = fingerPadSurfaces.get(hull.shape.name);
           simulationShape.surface = padSurface != null ? padSurface : SimulationContactSurfaces.robotPart(friction);

@@ -122,7 +122,7 @@ class WireStockVisuals {
           for (geometry in view.geometry) geometry.dispose();
         }
         editor.publishRuntimeNodes(nodes, changes);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         transaction.dispose();
         throw error;
       }
@@ -184,7 +184,7 @@ class WireStockVisuals {
       if (delivery != null) view.count = delivery.count;
       view.pose = pose;
       editor.publishRuntimeNodes(updated, changes);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       for (entry in created) entry.geometry.dispose();
       throw error;

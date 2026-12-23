@@ -41,7 +41,7 @@ class WireCutPlayerTests {
     var previewModel = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, data.assemblyState).model;
     var motors = new Map<String, machinekit.motion.NemaStepper>();
     for (row in cutter.components()) if ((row.component is machinekit.motion.NemaStepper))
-      motors.set(row.id, cast row.component);
+      motors.set(row.id, cast(row.component, machinekit.motion.NemaStepper));
     cadbridge.StepperJerkAssumptions.apply(definition, previewModel, motors, ["x", "y", "u", "v"],
       FoamCutter.SUPPLY_VOLTS, 0.1, physical.metresPerUnit,
       "foam-cutter commissioning; configuration-invariant tower inertia");
@@ -170,7 +170,7 @@ class WireCutPlayerTests {
           lowestCutTemperature = Math.min(lowestCutTemperature, player.plant.temperature(0));
           highestContact = Math.max(highestContact, player.cutting.contactLengths[0]);
         }
-        var physical:WireAxisKinematics = cast @:privateAccess player.solver;
+        var physical:WireAxisKinematics = cast(@:privateAccess player.solver, WireAxisKinematics);
         var logical = physical.logical(monitored.robot.snapshot().positions.toArray());
         for (wire in player.configuration.geometry.wires) {
           var problem = wire.springProblem(logical);
@@ -281,10 +281,10 @@ class WireCutPlayerTests {
       badGuide.wires[0].left.mount.occurrence = "combRight";
       var badRefused = false;
       try new WireGuideObserver(badGuide, player.configuration.geometry, monitored, engine, document)
-      catch (_:Dynamic) badRefused = true;
+      catch (_:Exception) badRefused = true;
       check(badRefused, "a physical guide bound to the wrong tower refuses before cutting");
       var clockRefused = false;
-      try observer.sample(0) catch (_:Dynamic) clockRefused = true;
+      try observer.sample(0) catch (_:Exception) clockRefused = true;
       check(clockRefused, "physical guide observations refuse a backwards source clock");
       if (skew) check(independentApproachSamples > 0,
         "unequal towers physically finish their switch approaches independently");
@@ -352,7 +352,7 @@ class WireCutPlayerTests {
       check(document.scene.runtimeNodesForSource("project:foam").length == displayedStock.length,
         "source selection and hover include its independently transformed material chunks");
       var refused = false;
-      try player.setSpeedOverride(0.5) catch (_:Dynamic) refused = true;
+      try player.setSpeedOverride(0.5) catch (_:Exception) refused = true;
       check(refused, "fixed-clock certification refuses unchecked speed overrides");
       var current = document.wireJob;
       if (current == null) throw "Document lost wire job";
@@ -388,7 +388,7 @@ class WireCutPlayerTests {
         && (@:privateAccess document.scene.bridge.idForNode(node)) == null,
         "reset removes retired native nodes and their source-picking mappings");
       resetGraph.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       document.dispose();
       throw error;

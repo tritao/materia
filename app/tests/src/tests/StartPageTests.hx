@@ -93,7 +93,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     check(foam.length == 1 && foam[0].examples[0].id == "foam-cutter",
       "foam cutter is directly accessible under Foam cutting");
     var foamEntry = ExampleCatalog.find("foam-cutter");
-    check(foamEntry != null && std.fs.Files.metadata("manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").isOk(),
+    check(foamEntry != null
+      && std.fs.Files.metadata("manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").isOk(),
       "foam cutter project exists");
     browser.selectCategory("CAD & design");
     var cad = browser.filtered(all);

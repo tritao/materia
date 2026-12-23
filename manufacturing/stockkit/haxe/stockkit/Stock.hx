@@ -170,6 +170,33 @@ class Stock implements std.Disposable {
   }
 
   /**
+    Bounded 8-vertex vertical convex prism enclosure of remaining Z-column
+    material. Flat patches produce exact axis-aligned boxes; sloped surfaces
+    coalesce into tilted planar prisms while preserving all holes and gaps.
+  **/
+  public function materialPrisms(axialExpansion:Float = 0,
+      maxPrisms:Int = 1024, maxWork:Int = 10000000):StockMaterialPrisms {
+    alive();
+    if (!Math.isFinite(axialExpansion) || axialExpansion < 0 || maxPrisms < 1 || maxWork < 1)
+      throw "Stock material prisms need finite nonnegative expansion and positive limits";
+    var read = StockKitNative.sk_stock_material_prisms(owner.borrow(), axialExpansion, maxPrisms, maxWork);
+    check(read.status, "stock.materialPrisms");
+    return {
+      prisms: [for (prism in read.out_prisms) {
+        minX: prism.get_min_x(),
+        maxX: prism.get_max_x(),
+        minY: prism.get_min_y(),
+        maxY: prism.get_max_y(),
+        loZ: [prism.get_lo_z(0), prism.get_lo_z(1), prism.get_lo_z(2), prism.get_lo_z(3)],
+        hiZ: [prism.get_hi_z(0), prism.get_hi_z(1), prism.get_hi_z(2), prism.get_hi_z(3)]
+      }],
+      axialMargin: read.out_axial_margin,
+      gridMargin: read.out_grid_margin,
+      work: read.out_work
+    };
+  }
+
+  /**
     Read-only inertial properties of actual represented material. Density is
     positive mass per cubic stock unit; enclosing hulls never supply mass.
   **/
@@ -294,22 +321,41 @@ class Stock implements std.Disposable {
     alive();
     target.alive();
     var along = gridAlong(axis);
-    var result = StockKitNative.sk_stock_compare(owner.borrow(),
-      target.owner.borrow(),
-      nativeAxis(along.axis),
-      0,
-      0,
-      along.countU,
-      along.countV,
-      along.rayCount());
-    check(result.status, "stock.compare");
-    var rays = result.out_comparisons;
-    return new StockComparison(along, [for (ray in rays) ray.get_leftover()], [for (ray in rays) ray.get_gouge()],
-      [for (ray in rays) ray.get_largest_leftover()], [for (ray in rays) ray.get_largest_gouge()], [for (ray in rays) {
-        var source = ray.get_gouge_source();
-        source == StockKitNativeConstants.SK_SOURCE_NONE
-          || source == StockKitNativeConstants.SK_SOURCE_STOCK ? -1 : source;
-      }]);
+    var leftover:Array<Float> = [];
+    var gouge:Array<Float> = [];
+    var largestLeftover:Array<Float> = [];
+    var largestGouge:Array<Float> = [];
+    var gougeSource:Array<Int> = [];
+    var native = nativeAxis(along.axis);
+    var rows = along.countU > 0 ? Math.floor(65536 / along.countU) : along.countV;
+    if (rows < 1) rows = 1;
+    var j0 = 0;
+    while (j0 < along.countV) {
+      var nj = along.countV - j0;
+      if (nj > rows) nj = rows;
+      var result = StockKitNative.sk_stock_compare_packed(owner.borrow(),
+        target.owner.borrow(),
+        native,
+        0,
+        j0,
+        along.countU,
+        nj);
+      check(result.status, "stock.compare");
+      var bytes = result.output;
+      var count = along.countU * nj;
+      for (index in 0...count) {
+        var offset = index * 36;
+        leftover.push(bytes.getDouble(offset));
+        gouge.push(bytes.getDouble(offset + 8));
+        largestLeftover.push(bytes.getDouble(offset + 16));
+        largestGouge.push(bytes.getDouble(offset + 24));
+        var source = bytes.getInt32(offset + 32);
+        gougeSource.push(source == StockKitNativeConstants.SK_SOURCE_NONE
+          || source == StockKitNativeConstants.SK_SOURCE_STOCK ? -1 : source);
+      }
+      j0 += nj;
+    }
+    return new StockComparison(along, leftover, gouge, largestLeftover, largestGouge, gougeSource);
   }
 
   /**

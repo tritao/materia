@@ -5,7 +5,6 @@ import FoamCutterJobs;
 import cnckit.CncCompiler;
 import spatialkit.Vec3;
 import std.fs.Files;
-import std.toml.Toml;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.WireProcessChecks;
 import toolpathkit.path.ToolpathProgram;
@@ -26,8 +25,8 @@ class WireCamJobTests {
   public static function run(root:String):Void {
     checks = 0;
     var manifestPath = root + "/manufacturing/machinekit/examples/foam-cutter/materia.project.hxd";
-    var manifest = Toml.parse(Files.readText(manifestPath).unwrap()).unwrap();
-    check([for (variant in ProjectVariants.decode(manifest)) variant.id].join(",") == "cutter,star,wing",
+    var manifest = ProjectVariants.parse(Files.readText(manifestPath).unwrap());
+    check([for (variant in manifest.variants) variant.id].join(",") == "cutter,star,wing",
       "machine, star and wing are selectable project variants");
     check(ProjectVariants.entrypoint(manifest, null) == "cutter",
       "opening the project defaults to machine inspection");
@@ -81,7 +80,7 @@ class WireCamJobTests {
           "generated CAM survives the app's real stock/fixture/process preflight");
         println('Wire CAM artifact ${fixture.name}: ${job.program.source.length} G-code characters, ${lowered.sourceMap.entries.length} mapped spans');
         document.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         document.dispose();
         throw error;
       }

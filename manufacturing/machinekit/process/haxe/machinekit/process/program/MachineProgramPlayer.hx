@@ -51,6 +51,7 @@ class MachineProgramPlayer implements SessionMember {
     synchronizationDelay = virtualDevice ? 0.15 : 0.0;
     readyAt = session.simulationTime() + synchronizationDelay;
     indices = [];
+    var origins:Array<Float> = [];
     var velocities:Array<Float> = [], accelerations:Array<Float> = [], jerks:Array<Float> = [];
     var sources:Array<String> = [];
     var limits = new ValidationLimits(authored.axes.length,
@@ -71,8 +72,14 @@ class MachineProgramPlayer implements SessionMember {
       limits.velocity(i, velocities[i]);
       limits.acceleration(i, accelerations[i]);
       limits.jerk(i, jerks[i]);
-      for (point in authored.waypoints) if (bound.lower < bound.upper
-        && (point[i] < bound.lower || point[i] > bound.upper)) throw "Machine program waypoint is outside axis travel";
+      var placed = robot.jointPlacements.get(joint.id);
+      if (placed == null) throw 'Machine program axis ${joint.id} has no assembly placement';
+      origins.push(placed);
+      for (w in 0...authored.waypoints.length) {
+        var at = authored.waypoints[w][i];
+        if (bound.lower < bound.upper && (at - placed < bound.lower || at - placed > bound.upper))
+          throw 'Machine program waypoint $w puts axis ${joint.id} at $at, outside its travel ${bound.lower + placed} to ${bound.upper + placed}';
+      }
     }
     compiler = new ProgramCompiler(new JointKinematics(indices.length),
       limits,
@@ -84,7 +91,9 @@ class MachineProgramPlayer implements SessionMember {
       StartTolerances.uniform(indices.length, tolerance, 0.02, 0.02));
     compiler.motorSpace = MotorSpaceConstraints.of(robot.model, authored.axes, 0.95);
     compiler.planCheck = new PlanCheck(robot.model, authored.axes);
-    program = new MotionProgram([for (point in authored.waypoints) MotionOp.MoveJ(MoveTarget.JointTarget(point.copy()),
+    // The program names axis coordinates as the machine does; the robot's joints count from where the assembly was placed.
+    program = new MotionProgram([for (point in authored.waypoints)
+      MotionOp.MoveJ(MoveTarget.JointTarget([for (i in 0...point.length) point[i] - origins[i]]),
       new MotionOptions(),
       Blend.ExactStop)]);
     motion = newMotion();

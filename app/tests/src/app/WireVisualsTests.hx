@@ -96,7 +96,7 @@ class WireVisualsTests {
       tube();
       materialPieces();
       deviationView();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       view.dispose();
       editor.dispose();
       throw error;
@@ -225,7 +225,7 @@ class WireVisualsTests {
       check(editor.revision == revision, "material rendering preserves document and physics revisions");
       view.dispose();
       view.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       view.dispose();
       if (!pieceDisposed) piece.dispose();
       other.dispose();
@@ -325,7 +325,7 @@ class WireVisualsTests {
       check(map.strideU > 1 && map.countU <= 128 && map.countV <= 128,
         "acceptance map exercises spatial pooling on native error samples without losing worst errors");
       piece.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       piece.dispose();
       throw error;
     }

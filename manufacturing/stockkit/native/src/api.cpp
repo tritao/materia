@@ -4,6 +4,7 @@
 #include "contact.hpp"
 #include "contour.hpp"
 #include "material_domain.hpp"
+#include "prisms.hpp"
 #include "sweep.hpp"
 
 #include <algorithm>
@@ -404,6 +405,40 @@ SK_API sk_result SK_CALL sk_stock_material_boxes(sk_stock_handle stock,
     });
 }
 
+SK_API sk_result SK_CALL sk_stock_material_prisms(sk_stock_handle stock,
+        double axial_expansion, uint32_t max_prisms, uint32_t max_work, uint32_t *out_work,
+        double *out_axial_margin, double *out_grid_margin, sk_material_prism *out_prisms, uint32_t *prism_count) {
+    return guarded([&]() -> sk_result {
+        if (!out_work || !out_axial_margin || !out_grid_margin || !prism_count) return SK_ERROR_INVALID_ARGUMENT;
+        const auto capacity = *prism_count;
+        *prism_count = 0;
+        *out_work = 0;
+        *out_axial_margin = 0;
+        *out_grid_margin = 0;
+        if (!std::isfinite(axial_expansion) || axial_expansion < 0 || max_prisms == 0 || max_work == 0)
+            return SK_ERROR_INVALID_ARGUMENT;
+        const auto *s = stocks().get(stock.id);
+        if (!s) return SK_ERROR_INVALID_HANDLE;
+        std::vector<MaterialPrism> prisms;
+        *out_grid_margin = s->lattice().spacing / std::sqrt(2.0);
+        if (!material_prisms(*s, axial_expansion, max_prisms, max_work, *out_work, *out_axial_margin, prisms))
+            return SK_ERROR_LIMIT;
+        *prism_count = uint32_t(prisms.size());
+        if (prisms.size() > capacity || (!prisms.empty() && !out_prisms)) return SK_ERROR_LIMIT;
+        for (size_t n = 0; n < prisms.size(); ++n) {
+            out_prisms[n] = sk_material_prism{};
+            out_prisms[n].struct_size = sizeof(sk_material_prism);
+            out_prisms[n].min_x = prisms[n].min_x;
+            out_prisms[n].max_x = prisms[n].max_x;
+            out_prisms[n].min_y = prisms[n].min_y;
+            out_prisms[n].max_y = prisms[n].max_y;
+            std::copy_n(prisms[n].lo_z, 4, out_prisms[n].lo_z);
+            std::copy_n(prisms[n].hi_z, 4, out_prisms[n].hi_z);
+        }
+        return SK_OK;
+    });
+}
+
 SK_API sk_result SK_CALL sk_stock_read_revisions(sk_stock_handle stock, uint32_t axis, uint64_t *out_revisions,
     uint32_t revision_capacity) {
     return guarded([&]() -> sk_result {
@@ -551,17 +586,17 @@ SK_API sk_result SK_CALL sk_stock_components(sk_stock_handle stock,
         if (!s) return SK_ERROR_INVALID_HANDLE;
         if (!count) return SK_ERROR_INVALID_ARGUMENT;
         if (s->lattice().axes != 7) return SK_ERROR_UNSUPPORTED;
-        Components graph(*s);
+        auto graph = s->components();
         uint32_t capacity = *count;
-        *count = uint32_t(graph.pieces.size());
+        *count = uint32_t(graph->pieces.size());
         if (capacity < *count || (*count && !out)) return SK_ERROR_LIMIT;
         for (uint32_t i = 0; i < *count; ++i) {
             out[i] = sk_component{};
             out[i].struct_size = sizeof(sk_component);
             out[i].id = i;
-            out[i].volume = graph.pieces[i].volume;
-            std::copy(graph.pieces[i].bounds.min, graph.pieces[i].bounds.min + 3, out[i].min);
-            std::copy(graph.pieces[i].bounds.max, graph.pieces[i].bounds.max + 3, out[i].max);
+            out[i].volume = graph->pieces[i].volume;
+            std::copy(graph->pieces[i].bounds.min, graph->pieces[i].bounds.min + 3, out[i].min);
+            std::copy(graph->pieces[i].bounds.max, graph->pieces[i].bounds.max + 3, out[i].max);
         }
         return SK_OK;
     });
@@ -577,12 +612,12 @@ SK_API sk_result SK_CALL sk_stock_component_groups(sk_stock_handle stock,
         Stock *s = stocks().get(stock.id);
         if (!s) return SK_ERROR_INVALID_HANDLE;
         if (s->lattice().axes != 7 || !s->material_source()) return SK_ERROR_UNSUPPORTED;
-        Components graph(*s);
-        uint32_t needed = uint32_t(graph.pieces.size());
+        auto graph = s->components();
+        uint32_t needed = uint32_t(graph->pieces.size());
         if (capacity < needed || (needed && !out_groups)) { *count = needed; return SK_ERROR_LIMIT; }
         WitnessBudget budget{max_work};
         std::vector<uint32_t> groups;
-        try { graph.groups(budget, groups); }
+        try { graph->groups(budget, groups); }
         catch (const WitnessLimit &) { *out_work = budget.used; return SK_ERROR_LIMIT; }
         *out_work = budget.used;
         *count = needed;
@@ -617,9 +652,9 @@ SK_API sk_result SK_CALL sk_stock_retain_component(sk_stock_handle stock,
         if (!s) return SK_ERROR_INVALID_HANDLE;
         if (!out_removed) return SK_ERROR_INVALID_ARGUMENT;
         if (s->lattice().axes != 7) return SK_ERROR_UNSUPPORTED;
-        Components graph(*s);
-        if (component >= graph.pieces.size()) return SK_ERROR_INVALID_ARGUMENT;
-        *out_removed = graph.retain(*s, component);
+        auto graph = s->components();
+        if (component >= graph->pieces.size()) return SK_ERROR_INVALID_ARGUMENT;
+        *out_removed = graph->retain(*s, component);
         return SK_OK;
     });
 }
@@ -631,13 +666,13 @@ SK_API sk_result SK_CALL sk_stock_retain_components(sk_stock_handle stock,
         if (!s) return SK_ERROR_INVALID_HANDLE;
         if (!out_removed || (component_count && !components)) return SK_ERROR_INVALID_ARGUMENT;
         if (s->lattice().axes != 7) return SK_ERROR_UNSUPPORTED;
-        Components graph(*s);
-        std::vector<uint8_t> selected(graph.pieces.size(), 0);
+        auto graph = s->components();
+        std::vector<uint8_t> selected(graph->pieces.size(), 0);
         for (uint32_t i = 0; i < component_count; ++i) {
             if (components[i] >= selected.size()) return SK_ERROR_INVALID_ARGUMENT;
             selected[components[i]] = 1;
         }
-        *out_removed = graph.retain_set(*s, selected);
+        *out_removed = graph->retain_set(*s, selected);
         return SK_OK;
     });
 }
@@ -650,10 +685,10 @@ SK_API sk_result SK_CALL sk_stock_retain_point(sk_stock_handle stock,
         double point[3] = {x, y, z};
         if (!out_removed || !finite(point, 3)) return SK_ERROR_INVALID_ARGUMENT;
         if (s->lattice().axes != 7) return SK_ERROR_UNSUPPORTED;
-        Components graph(*s);
+        auto graph = s->components();
         uint32_t component;
-        if (!graph.at(point, component)) return SK_ERROR_INVALID_ARGUMENT;
-        *out_removed = graph.retain(*s, component);
+        if (!graph->at(point, component)) return SK_ERROR_INVALID_ARGUMENT;
+        *out_removed = graph->retain(*s, component);
         return SK_OK;
     });
 }
@@ -771,6 +806,47 @@ SK_API sk_result SK_CALL sk_stock_compare(sk_stock_handle stock, sk_stock_handle
                 out.gouge = c.gouge;
                 out.largest_leftover = c.largest_leftover;
                 out.largest_gouge = c.largest_gouge;
+            }
+        return SK_OK;
+    });
+}
+
+SK_API sk_result SK_CALL sk_stock_compare_packed(sk_stock_handle stock, sk_stock_handle target, uint32_t axis,
+    uint32_t i0, uint32_t j0, uint32_t ni, uint32_t nj, uint8_t *output, uint32_t *byte_capacity) {
+    return guarded([&]() -> sk_result {
+        if (!byte_capacity) return SK_ERROR_INVALID_ARGUMENT;
+        Stock *s = stocks().get(stock.id);
+        Stock *t = stocks().get(target.id);
+        if (!t) return SK_ERROR_INVALID_HANDLE;
+        const DexelGrid *grid = nullptr;
+        sk_result result = block_grid(s, axis, i0, j0, ni, nj, grid);
+        if (result != SK_OK) return result;
+        const Lattice &a = s->lattice(), &b = t->lattice();
+        if (!t->grid(axis) || a.spacing != b.spacing || !std::equal(a.origin, a.origin + 3, b.origin) ||
+            !std::equal(a.count, a.count + 3, b.count))
+            return SK_ERROR_INVALID_ARGUMENT;
+        constexpr uint64_t stride = 36;
+        const uint64_t count = uint64_t(ni) * nj;
+        if (count > 0xFFFFFFFFu / stride) return SK_ERROR_LIMIT;
+        const uint32_t required = uint32_t(count * stride);
+        const uint32_t capacity = *byte_capacity;
+        *byte_capacity = required;
+        if (capacity < required || (required != 0 && !output)) return SK_ERROR_LIMIT;
+        if (required == 0) return SK_OK;
+        const DexelGrid &target_grid = *t->grid(axis);
+        std::vector<Interval> x, y;
+        uint8_t *dst = output;
+        for (uint32_t j = 0; j < nj; ++j)
+            for (uint32_t i = 0; i < ni; ++i) {
+                grid->read(i0 + i, j0 + j, x);
+                target_grid.read(i0 + i, j0 + j, y);
+                RayComparison c = compare_ray(x, y);
+                std::memcpy(dst, &c.leftover, 8);
+                std::memcpy(dst + 8, &c.gouge, 8);
+                std::memcpy(dst + 16, &c.largest_leftover, 8);
+                std::memcpy(dst + 24, &c.largest_gouge, 8);
+                std::memcpy(dst + 32, &c.gouge_source, 4);
+                dst += stride;
             }
         return SK_OK;
     });
