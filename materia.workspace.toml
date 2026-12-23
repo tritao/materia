@@ -208,6 +208,7 @@ shadowed-local = [
 ]
 # The workspace types these through the humanoid tests, which leave out the machinekit-motion the mixed scene needs.
 discarded-result = ["tools/humanoid/src/humanoid/Main.hx", "tools/humanoid/src/humanoid/MixedScene.hx"]
+unclosed-disposable = ["tools/humanoid/src/humanoid/Main.hx", "tools/humanoid/src/humanoid/MixedScene.hx"]
 
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"

@@ -57,11 +57,11 @@ jobs:
       - run: |
           git grep -lzF '.acquire()' -- '*.hx' ':!exosuit/*' ':!haxeon/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only mutex-defer-release --no-server --workspace materia.workspace.toml
-      # Guards against a native handle that is created and never disposed of, in the kits' library sources: dispose of it with
+      # Guards against a native handle that is created and never disposed of, in the kits', machines' and tools' sources: dispose of it with
       # `defer`, or mark the member or local function that returns a handle its caller does not own `@:borrowed`.
       - run: |
-          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' \
-              ':!*/tests/*' ':!*/examples/*' \
+          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
+              'tools/*.hx' ':!*/tests/*' ':!*/examples/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only unclosed-disposable --no-server --workspace materia.workspace.toml
       # Guards against a `Result` (or `Null<Result>`) that a statement or a Void lambda drops, in the same sources: handle it,
       # or drop it on purpose with `_ = call();`.

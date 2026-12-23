@@ -88,7 +88,7 @@ class Simulation implements std.Disposable {
   }
 
   /** Adds topology before the first start or step. */
-  public function addRobot(blueprint:RobotRuntimeBlueprint,
+  @:borrowed public function addRobot(blueprint:RobotRuntimeBlueprint,
       ?initialPose:Pose2,
       ?virtualDevice:VirtualDeviceOptions,
       ?tool:Array<CollisionShape>,
@@ -110,7 +110,7 @@ class Simulation implements std.Disposable {
   /** Adds a robot with a resettable 3D pose. Tool padding defaults to a proximity
    * gap; pass toolMargin to make it physical.
    */
-  public function addRobotAtPose(blueprint:RobotRuntimeBlueprint,
+  @:borrowed public function addRobotAtPose(blueprint:RobotRuntimeBlueprint,
       position:Array<Float>,
       rotation:Array<Float>,
       ?virtualDevice:VirtualDeviceOptions,
