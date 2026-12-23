@@ -1,0 +1,52 @@
+import archkit.HousingMeasures;
+import archkit.Plan;
+import bimkit.core.Section;
+import framingkit.RoomCourse;
+import std.test.Expect;
+
+@:test function raftEdgeCoursesWrapTheRaftUnderTheFacade():Void {
+  final building = Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap().building;
+  final raft = building.raft ?? throw new Exception("Expected a raft");
+  Expect.equal(building.raftEdge.length, 12);
+  var volume = 0.0;
+  for (part in building.raftEdge) {
+    Expect.equal(part.bottom, raft.bottom);
+    Expect.equal(part.bottom + part.height, raft.top);
+    volume += part.volume();
+  }
+  // Rings around the 10980 x 8580 raft, including the four corners.
+  final ring = (10980.0 + 136) * (8580.0 + 136) - 10980.0 * 8580;
+  Expect.that(Math.abs(volume - ring * raft.spec.thickness - ring * raft.spec.edgeDrop) < 1);
+  final cut = new Section(building, false, 5000);
+  Expect.equal(cut.pick(-89, -100) ?? "", raft.id);
+  Expect.that((cut.pick(-120, -100) ?? "").startsWith("10:derived:plinth-"));
+  // The render oversails the plinth.
+  Expect.that(cut.pick(-165, -10) == null);
+  Expect.that(cut.pick(-165, 10) != null);
+  final courses = RoomCourse.resolve(building).filter(c -> c.role == "plinth");
+  Expect.equal(courses.length, 12);
+  for (c in courses) Expect.that([2.0, 60.0, 6.0].contains(c.thickness()));
+}
+
+@:test function raftExposureLowersTheDownpipeFoot():Void {
+  final src = Embed.text("../../examples/housing-t2-m3.hxd");
+  function foot(text:String):Float {
+    for (part in Plan.load(text).unwrap().building.roofs[0].trim) for (run in part.runs) {
+      final end = run.discharge;
+      if (end != null) return end.foot.z;
+    }
+    throw new Exception("Missing downpipe");
+  }
+  Expect.equal(foot(src), -50.0);
+  Expect.equal(foot(src.replace("raftExposure = 150mm", "raftExposure = 0mm")), 100.0);
+  Expect.that(Plan.load(src.replace("raftExposure = 150mm", "raftExposure = 481mm")).isErr());
+  Expect.that(Plan.load(src.replace('raftEdgeAssembly = "dd1"', 'raftEdgeAssembly = "missing"')).isErr());
+  Expect.that(Plan.load(src.replace("raftThickness = 180mm", "raftThickness = 0mm")).isErr());
+}
+
+@:test function raftEdgeIsMeasuredOnceForPricing():Void {
+  final m = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap()).unwrap();
+  // Middle of the insulation, 32 mm outside the raft face.
+  final perimeter = 2 * (10.98 + 8.58) + 4 * 2 * 0.032;
+  Expect.that(Math.abs(m.get("raft_edge_insulation_m2") - perimeter * 0.48) < 0.0001);
+}

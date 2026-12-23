@@ -210,6 +210,8 @@ struct LevelInput {
   public final raftProjection:Quantity;
   public final raftEdgeWidth:Quantity;
   public final raftEdgeDrop:Quantity;
+  public final raftEdgeAssembly:String;
+  public final raftExposure:Quantity;
   public final padFootings:Bool;
   public final stripWidth:Quantity;
   public final stripDepth:Quantity;

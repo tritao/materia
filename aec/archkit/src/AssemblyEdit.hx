@@ -31,6 +31,7 @@ class AssemblyEdit {
     var count = 0;
     for (level in plan.binding.value.level) {
       if (level.slabAssembly == id) count++;
+      if (level.raftEdgeAssembly == id) count++;
       for (room in level.space) {
         if (room.floorFinish == id) count++;
         if (room.ceilingAssembly == id) count++;

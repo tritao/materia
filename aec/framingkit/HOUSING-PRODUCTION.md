@@ -37,6 +37,17 @@ For each BAR row, start_mm is the offset from the stock origin after initial tri
 
 The planner compares separate family runs with best-fit decreasing cuts pooled by stock. It tries each preferred starting size and reduces filled bars to the shortest offered fit. It selects the least purchased length, breaking ties by bar count. This is a heuristic. It assumes compatible grade and coating within each stock batch and does not model sequencing restrictions, tooling reach or residual inventory. Dispatch groups use longest first, placing each piece in the first group with sufficient remaining mass allowance. No structural splices are introduced.
 
+## Attachments for the steel request
+
+The [Portuguese request](PATAIAS-RFQ.md) uses the current M3 totals. Generate matching attachments from the Materia root on the day you send it.
+
+```sh
+house="$PWD/aec/framingkit/examples/housing-t2-m3.hxd"
+out=$(mktemp -d)
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --part-register "$house" > "$out/part-register.csv"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --machining "$house" > "$out/machining.csv"
+```
+
 ## Try a supplier offer
 
 Run from the Materia root. Dimensions are millimetres. Payload is the available allowance for steel in kg. Use the same options for the report and its schedule.

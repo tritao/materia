@@ -18,6 +18,7 @@ PT16	05	Sheathing, weather barrier and tapes	m²	board_m2	1	35.574723723	E2 W1 i
 PT17	05	80 mm EPS system with finish	m²	eps_80_m2	1	65.000000000	E2 W1 illustrative only
 PT64	05	140 mm EPS system with finish	m²	eps_140_m2	1	86.43	Study assumption +15 vs PT17
 PT18	05	Access, reveals, base seals and trims	lot	fixed	1	2300	Allowance
+PT69	05	Raft edge waterproofing, insulation and plinth coat	m²	raft_edge_insulation_m2	1	50	Allowance
 PT19	05	Roof deck and underlay	m²	built_up_m2	1	32	Allowance
 PT20	05	Metal covering	m²	built_up_m2	1	30.86	roof
 PT21	05	Fascia, soffit and miscellaneous closures	lot	fixed	1	1662.73	Provisional split

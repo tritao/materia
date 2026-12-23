@@ -20,7 +20,7 @@ import std.test.Expect;
   final m = HousingMeasures.read(after).unwrap();
   final cost = new HousingCost(m, HousingPrices.parse(HousingPrices.defaults()).unwrap());
   Expect.equal(cost.get("services_package"), 18061.05);
-  Expect.equal(cost.get("self_house"), 124588.37);
+  Expect.equal(cost.get("self_house"), 124860.41);
   final delta = m.get("steel_kg") - HousingMeasures.read(before).unwrap().get("steel_kg");
   Expect.that(Math.abs(delta - 0.134304) < 0.00001);
 }

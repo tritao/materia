@@ -67,6 +67,10 @@ class RaftDetail {
         case "exterior": f.layerIndex % 2 == 0 ? "#a5bbb9" : "#dfebe8";
         default: "#ffe6b6";
       });
+      if (f.id.startsWith(raft.spec.level + ":derived:plinth-")) draw(f, switch f.layer?.material {
+        case "XPS": "#c9dce8";
+        default: "#5d6467";
+      });
       if (f.id.startsWith(wall.owner + ":derived:skirting-")) draw(f, "#c68b56");
       if (f.id.startsWith(wall.owner + ":derived:finish-")) draw(f, colors[f.layerIndex % colors.length]);
     }
@@ -77,6 +81,18 @@ class RaftDetail {
     rect(axis - BaseAnchor.bit * scale / 2, 450, BaseAnchor.bit * scale, BaseAnchor.drillDepth * scale, "white");
     rect(axis - pin.diameter() * scale / 2, 450 - t, pin.diameter() * scale, (pin.lower + pin.upper) * scale, steel);
     svg.append('</g>');
+    final edge = frame.building.raftEdge;
+    if (raft.spec.exposure > 0) {
+      var reach = raft.spec.projection * 1.0;
+      final counted:Map<String, Bool> = [];
+      for (p in edge) for (c in p.layers()) if (!counted.exists(c.layer.id)) {
+        counted.set(c.layer.id, true);
+        reach += p.depth;
+      }
+      final level = 450 + raft.spec.exposure * scale, end = 286 - reach * scale;
+      svg.append('<path d="M36 $level H$end" stroke="#6b4f2c" stroke-width="3"/>');
+      label(46, level - 10, 'Ground   −${raft.spec.exposure}', 15);
+    }
     final finish = frame.building.floorFinishes.get(wall.owner) ?? throw new Exception("Missing floor");
     label(57, 171, "OUTSIDE", 15);
     label(606, 171, "ROOM", 15);
@@ -113,8 +129,19 @@ class RaftDetail {
     label(846, row + 269, "Raft profile", 23);
     label(846, row + 309, 'Slab ${raft.spec.thickness}    ·    Projection ${raft.spec.projection}');
     label(846, row + 345, 'Edge width ${raft.spec.edgeWidth}    ·    Drop ${raft.spec.edgeDrop}');
+    if (edge.length > 0) {
+      final names:Array<String> = [];
+      for (p in edge) {
+        final name = '${p.layers()[0].layer.material} ${p.depth}';
+        if (!names.contains(name)) names.push(name);
+      }
+      label(846, row + 415, "Raft edge   /   outwards", 23);
+      label(846, row + 451, names.join("    ·    "), 15);
+    }
     label(38, 905,
-      "Review only    /    Anchor shown schematically. Confirm perimeter insulation, damp proofing and fixings.", 17);
+      "Review only    /    Anchor shown schematically. "
+      + (edge.length == 0 ? "Confirm perimeter insulation, damp proofing and fixings."
+      : "Confirm laps under the track, products and anchor edge distance."), 17);
     svg.append('</svg>');
     return svg.toString();
   }

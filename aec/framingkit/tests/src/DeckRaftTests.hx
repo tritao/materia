@@ -7,7 +7,8 @@ import std.test.Expect;
   function check(text:String):String return DeckRaftReview.csv(Plan.load(text).unwrap().building);
   Expect.that(!check(src).contains("INTERSECTION"));
   Expect.that(Plan.load(src.replace("wallGap = 76mm", "wallGap = -1mm")).isErr());
-  final original = src.replace("wallGap = 76mm", "wallGap = 0mm")
+  final original = src.replace("raftProjection = 90mm", "raftProjection = 200mm").replace("wallGap = 76mm",
+    "wallGap = 0mm")
     .replace("drop = 6mm outwardFall = 48mm jointWidth = 6mm", "drop = 40mm")
     .replace("drop = 6mm outwardFall = 30mm jointWidth = 6mm", "drop = 40mm");
   final current = check(original);

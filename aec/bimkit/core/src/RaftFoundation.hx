@@ -10,6 +10,8 @@ struct RaftSpec {
   public final edgeWidth:Int = 600;
   public final edgeDrop:Int = 300;
   public final slab:Int = 0;
+  /** Raft face left showing above finished ground where no survey sets the level. */
+  public final exposure:Int = 0;
 }
 
 /** A continuous mat below the floor, with a downstand around exposed edges.
@@ -64,6 +66,7 @@ class RaftFoundation {
     final top = level.elevation - 1.0 * spec.slab;
     if (spec.level != level.id || spec.slab < 0 || spec.thickness <= 0 || spec.projection < 0
       || spec.edgeWidth < 0 || spec.edgeDrop < 0 || (spec.edgeDrop > 0 && spec.edgeWidth == 0)
+      || spec.exposure < 0 || spec.exposure > spec.thickness + spec.edgeDrop
       || top - spec.thickness - spec.edgeDrop < -2147483648.0) return Err("Invalid raft dimensions or level");
     final margin = spec.projection * 1.0;
     if (level.polygons.length > 0) {

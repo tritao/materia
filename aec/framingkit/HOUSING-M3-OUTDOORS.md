@@ -15,13 +15,13 @@ All dimensions are in mm relative to the raft top. The interior finish is +150. 
 
 Across the 76 mm separation, the trial detail uses a 6 mm flexible seal and a 70 mm cover supported by a web and ledge on the exterior slab. The high point is +145.52, leaving 4.48 mm to the interior finish. The 1 mm membrane laps 30 mm over the rebated threshold tray. IFC sections show 10.62 mm between cover and tray at the checked locations.
 
-The two exterior assemblies have 14 IFC solids. The raft screen groups the two finish layers together per floor. All 12 bounds checks are clear. The slab edges nearest the house are 50.5 mm beyond the raft. All seven opening assemblies remain under review, with 137 parts including 44 brackets.
+The two exterior assemblies have 14 IFC solids. The raft screen groups the two finish layers together per floor. All 12 bounds checks are clear. The slab edges nearest the house were 50.5 mm beyond the D01 raft. They now clear the finished raft edge by 92.5 mm. All seven opening assemblies remain under review, with 137 parts including 44 brackets.
 
 Before construction, use surveyed ground and approach levels to check edge transitions, subgrade, runoff destination and the secondary tray outlet. Confirm the insulation and waterproofing interfaces, movement, attachment, loads, slip resistance and accessibility with the designer and suppliers. The cover has no approved anchors or machining.
 
 ## Allowance
 
-The terrace and landing total 11.34 m² in plan and 2.0412 m³ of concrete. Applying PT44 at €215/m² to the extra 2.70 m² adds €580.50, bringing exterior paving, base and drainage to €2,438.10. The house subtotal stays at €124,588.37. The funding estimate including allowances rises by €667.57 to €169,310.44. The bespoke joint and site discharge still need quotes. The [roof drainage](HOUSING-M3-RAINWATER.md) study supersedes the funding figure.
+The terrace and landing total 11.34 m² in plan and 2.0412 m³ of concrete. Applying PT44 at €215/m² to the extra 2.70 m² adds €580.50, bringing exterior paving, base and drainage to €2,438.10. The house subtotal stays at €124,588.37. The funding estimate including allowances rises by €667.57 to €169,310.44. The bespoke joint and site discharge still need quotes. The [raft edge](HOUSING-M3-EDGE.md) study has the current totals.
 
 ## Reproduce
 

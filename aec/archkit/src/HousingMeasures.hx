@@ -176,6 +176,9 @@ class HousingMeasures {
       case "aa8":
         m.add("skirting_m", item.length() / 1000);
         m.add("skirting_m2", item.area() / 1e6);
+      case "dd3":
+        m.add("raft_edge_insulation_m2", item.area() / 1e6);
+        m.add("raft_edge_insulation_m", item.length() / 1000);
       case "da6": m.add("ceiling_m2", item.area() / 1e6);
       default:
     }

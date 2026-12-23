@@ -3605,6 +3605,18 @@
        "final": true
       },
       {
+       "name": "raftEdgeAssembly",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "raftExposure",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
        "name": "padFootings",
        "kind": "var",
        "signature": ":Bool",
@@ -3661,7 +3673,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameFixing:Array<FrameFixingInput>, floorSupport:Array<CeilingSupportInput>, floorVoid:Array<CeilingVoidInput>, joistAxis:String, ceiling:Array<CeilingInput>, polygonRoom:Array<PolygonRoomInput>, wallDistance:Array<WallDistanceInput>, openingAlign:Array<OpeningAlignmentInput>, openingArray:Array<OpeningArrayInput>, align:Array<AlignmentInput>, lock:Array<LockInput>, room:Array<RoomInput>, partition:Array<PartitionInput>, header:BlockHeader, elevation:Quantity, height:Quantity, slab:Quantity, slabAssembly:String, floorProfile:String, joistSpacing:Quantity, latticePattern:String, latticeDepth:Quantity, braceSpacing:Quantity, raftThickness:Quantity, raftProjection:Quantity, raftEdgeWidth:Quantity, raftEdgeDrop:Quantity, padFootings:Bool, stripWidth:Quantity, stripDepth:Quantity, stripStepAxis:String, stripStepRun:Quantity, stripStepRise:Quantity, stripEmbedment:Quantity, floorFoundation:Quantity, space:Array<SpaceInput>)"
+       "signature": "(frameFixing:Array<FrameFixingInput>, floorSupport:Array<CeilingSupportInput>, floorVoid:Array<CeilingVoidInput>, joistAxis:String, ceiling:Array<CeilingInput>, polygonRoom:Array<PolygonRoomInput>, wallDistance:Array<WallDistanceInput>, openingAlign:Array<OpeningAlignmentInput>, openingArray:Array<OpeningArrayInput>, align:Array<AlignmentInput>, lock:Array<LockInput>, room:Array<RoomInput>, partition:Array<PartitionInput>, header:BlockHeader, elevation:Quantity, height:Quantity, slab:Quantity, slabAssembly:String, floorProfile:String, joistSpacing:Quantity, latticePattern:String, latticeDepth:Quantity, braceSpacing:Quantity, raftThickness:Quantity, raftProjection:Quantity, raftEdgeWidth:Quantity, raftEdgeDrop:Quantity, raftEdgeAssembly:String, raftExposure:Quantity, padFootings:Bool, stripWidth:Quantity, stripDepth:Quantity, stripStepAxis:String, stripStepRun:Quantity, stripStepRise:Quantity, stripEmbedment:Quantity, floorFoundation:Quantity, space:Array<SpaceInput>)"
       }
      ]
     },
@@ -6210,9 +6222,16 @@
        "final": true
       },
       {
+       "name": "cover",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Trial soil depth over a buried drain with no vehicle traffic."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(intensity:Float = 104.93, fill:Float = 0.7, strickler:Float = 80, pipeWall:Float = 3.2)",
+       "signature": "(intensity:Float = 104.93, fill:Float = 0.7, strickler:Float = 80, pipeWall:Float = 3.2, cover:Float = 300)",
        "doc": "The storm a gutter and its drains are checked against."
       }
      ]

@@ -12,6 +12,8 @@ struct RainwaterBasis {
   /** Manning–Strickler coefficient for the buried drains. */
   public final strickler:Float = 80;
   public final pipeWall:Float = 3.2;
+  /** Trial soil depth over a buried drain with no vehicle traffic. */
+  public final cover:Float = 300;
 }
 
 /** Advisory sizes and clearances from the eaves to the last chamber. Gutters
@@ -19,7 +21,7 @@ struct RainwaterBasis {
     Wyly-Eaton limit at one third full. No outfall or soakaway is assessed. */
 class RainwaterReview {
   static final HEADER = "type,id,catchment_m2,flow_ls,capacity_ls,used_pct,length_mm,fall_mm_per_m,"
-    + "x_mm,y_mm,z_mm,raft_gap_mm,status\n";
+    + "x_mm,y_mm,z_mm,raft_gap_mm,cover_mm,trench_margin_mm,status\n";
   /** Coordinates sit on a whole-millimetre grid, so a drop can miss the pipe axis by half of one. */
   static inline final ALIGN = 1.0;
 
@@ -47,8 +49,8 @@ class RainwaterReview {
     return Math.sqrt(Math.pow(x - s.a.x - t * dx, 2) + Math.pow(y - s.a.y - t * dy, 2));
   }
 
-  /** Clear plan distance from a drain to the raft outline, or a negative number where they overlap. */
-  static function raftGap(plan:Plan, s:ServiceSegment):Null<Float> {
+  /** Clear plan distance from a drain to the raft and its edge courses, or a negative number where they overlap. */
+  static function raftGap(plan:Plan, s:ServiceSegment, edging:Float):Null<Float> {
     final raft = plan.building.raft;
     if (raft == null || raft.polygon != null) return null;
     var gap = Math.POSITIVE_INFINITY;
@@ -69,13 +71,38 @@ class RainwaterReview {
       }
       if (from <= to) return -s.diameter / 2;
       for (x in [box.west, box.east]) for (y in [box.south, box.north]) gap = Math.min(gap, toSegment(x, y, s));
-      for (p in [s.a, s.b]) {
-        final x = Math.max(0, Math.max(box.west - p.x, p.x - box.east));
-        final y = Math.max(0, Math.max(box.south - p.y, p.y - box.north));
-        gap = Math.min(gap, Math.sqrt(x * x + y * y));
-      }
+      for (p in [s.a, s.b]) gap = Math.min(gap, toBox(p.x, p.y, box));
     }
-    return gap - s.diameter / 2;
+    return gap - s.diameter / 2 - edging;
+  }
+
+  static function toBox(px:Float, py:Float, box:bimkit.core.PadFooting.ConcreteBox):Float {
+    final x = Math.max(0, Math.max(box.west - px, px - box.east));
+    final y = Math.max(0, Math.max(box.south - py, py - box.north));
+    return Math.sqrt(x * x + y * y);
+  }
+
+  /** Least distance to the raft beyond the depth of the pipe below its base.
+      A negative margin puts the trench inside a 45 degree line from the raft. */
+  static function trenchMargin(plan:Plan, s:ServiceSegment):Null<Float> {
+    final raft = plan.building.raft;
+    if (raft == null || raft.polygon != null) return null;
+    final steps = Math.ceil(s.length() / 50);
+    var margin = Math.POSITIVE_INFINITY;
+    for (i in 0...steps + 1) {
+      final t = i / steps, x = s.a.x + (s.b.x - s.a.x) * t, y = s.a.y + (s.b.y - s.a.y) * t;
+      final below = raft.bottom - (s.a.z + (s.b.z - s.a.z) * t) + s.diameter / 2;
+      for (box in raft.parts) margin = Math.min(margin, toBox(x, y, box) - s.diameter / 2 - Math.max(0, below));
+    }
+    return margin;
+  }
+
+  static function raftEdging(plan:Plan):Float {
+    final seen:Map<String, Float> = [];
+    for (p in plan.building.raftEdge) for (c in p.layers()) seen.set(c.layer.id, p.depth);
+    var total = 0.0;
+    for (depth in seen) total += depth;
+    return total;
   }
 
   static function show(n:Null<Float>):String return n == null ? "" : '${Math.fround(n * 1000) / 1000}';
@@ -85,8 +112,10 @@ class RainwaterReview {
     final out = new StringBuilder();
     out.append(HEADER);
     function row(type:String, id:String, area:Null<Float>, flow:Float, capacity:Float, length:Float,
-        fall:Null<Float>, x:Float, y:Float, z:Float, gap:Null<Float>, ok:Bool):Void {
-      final numbers = [area, flow, capacity, 100 * flow / capacity, length, fall, x, y, z, gap].map(show);
+        fall:Null<Float>, x:Float, y:Float, z:Float, gap:Null<Float>, cover:Null<Float>, margin:Null<Float>,
+        ok:Bool):Void {
+      final numbers = [area, flow, capacity, 100 * flow / capacity, length, fall, x, y, z, gap, cover,
+        margin].map(show);
       out.append('$type,$id,${numbers.join(",")},${ok ? "OK" : "REVIEW"}\n');
     }
     final segments = (try ServiceLayout.resolve(plan)).filter(s -> s.system == "rain");
@@ -124,14 +153,17 @@ class RainwaterReview {
         final length = Math.max(outlet - run.start, run.end - outlet);
         final carries = gutterCapacity(width, depth, length);
         row("gutter", id, area, flow, carries, length, 0, run.horizontal ? outlet : run.centre,
-          run.horizontal ? run.centre : outlet, foot.z, null, flow <= carries);
+          run.horizontal ? run.centre : outlet, foot.z, null, null, null, flow <= carries);
         final drop = segments.find(s -> s.vertical() && Math.abs(s.a.x - foot.x) <= ALIGN
           && Math.abs(s.a.y - foot.y) <= ALIGN && s.a.z <= foot.z);
         if (drop != null) arriving.set(drop.a.id, (arriving.get(drop.a.id) ?? 0) + flow);
         final limit = downpipeCapacity(bore);
-        row("downpipe", id, null, flow, limit, 0, null, foot.x, foot.y, foot.z, null, drop != null && flow <= limit);
+        row("downpipe", id, null, flow, limit, 0, null, foot.x, foot.y, foot.z, null, null, null,
+          drop != null && flow <= limit);
       }
     }
+    final raft = plan.building.raft;
+    final edging = raftEdging(plan);
     // Runs always descend, so every inflow is known before the segment leaving it.
     final order = segments.copy();
     order.sort((p, q) -> std.Comparison.compare(q.a.z, p.a.z));
@@ -140,14 +172,19 @@ class RainwaterReview {
       if (order.filter(o -> o.a.id == s.a.id).length > 1) return Err('Rain run #${s.id} splits at #${s.a.id}');
       final flow = arriving.get(s.a.id) ?? 0.0;
       arriving.set(s.b.id, (arriving.get(s.b.id) ?? 0) + flow);
-      final bore = s.diameter - 2 * rain.pipeWall, gap = raftGap(plan, s);
+      final bore = s.diameter - 2 * rain.pipeWall, gap = raftGap(plan, s, edging);
       final reach = Math.sqrt(Math.pow(s.b.x - s.a.x, 2) + Math.pow(s.b.y - s.a.y, 2));
       final fall = s.vertical() ? null : 1000 * (s.a.z - s.b.z) / reach;
+      // Without a survey the finished ground is level at the raft exposure.
+      final cover = fall == null || raft == null || plan.building.terrain != null ? null
+        : raft.top - raft.spec.exposure - Math.max(s.a.z, s.b.z) - s.diameter / 2;
+      final margin = trenchMargin(plan, s);
       final carries = fall == null ? downpipeCapacity(bore) : drainCapacity(bore, fall, rain.strickler);
       final ok = flow > 0 && flow <= carries && s.diameter >= 100 && (gap == null || gap > 0)
-        && (fall == null || fall >= 5 && fall <= 40);
+        && (fall == null || fall >= 5 && fall <= 40) && (cover == null || cover >= rain.cover)
+        && (margin == null || margin >= 0);
       row(s.vertical() ? "gully" : "drain", '${s.id}/${s.index}', null, flow, carries, s.length(), fall, s.b.x, s.b.y,
-        s.b.z, gap, ok);
+        s.b.z, gap, cover, margin, ok);
     }
     return Ok(out.toString());
   }

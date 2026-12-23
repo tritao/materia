@@ -406,6 +406,7 @@ class ArchitectureInspector {
           case "raftThickness": "Raft thickness";
           case "raftProjection": "Raft projection";
           case "raftEdgeWidth": "Raft edge width";
+          case "raftExposure": "Raft above ground";
           default: "Raft edge drop";
         }) : name == "padFootings" ? "Automatic pads" : pad ? (switch name {
           case "pad": "Footing";

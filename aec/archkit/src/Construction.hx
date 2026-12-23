@@ -670,7 +670,8 @@ internal class Construction {
         if (ground.floorFoundation != 0) return Err("A raft overlaps the steel floor concrete base");
         mat = new bimkit.core.RaftFoundation.RaftSpec(ground.id, thickness,
           try Plan.mm(source.raftProjection, "raftProjection"), try Plan.mm(source.raftEdgeWidth, "raftEdgeWidth"),
-          try Plan.mm(source.raftEdgeDrop, "raftEdgeDrop"), ground.slab);
+          try Plan.mm(source.raftEdgeDrop, "raftEdgeDrop"), ground.slab,
+          try Plan.mm(source.raftExposure, "raftExposure"));
       }
       final width = try Plan.mm(source.stripWidth, "stripWidth");
       final depth = try Plan.mm(source.stripDepth, "stripDepth", true);
@@ -712,6 +713,7 @@ internal class Construction {
       site.showRunoff) : null);
     _ = try FloorFinishes.resolve(building, input, assemblies);
     _ = try Skirting.resolve(building, input, assemblies);
+    _ = try RaftEdging.resolve(building, input, assemblies);
     if (framingkit.ResolvedFraming.requiresValidation(building)) {
       // Validate both halves of every connection before accepting the edit.
       try {

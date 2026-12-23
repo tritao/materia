@@ -26,6 +26,10 @@ def write(path, records):
         writer.writerows(records)
 
 
+# North raft face at 8490 plus its waterproofing, insulation and coating.
+EDGE_FACE = 8558
+
+
 def vertices(part):
     settings = ifc.geom.settings()
     settings.set(settings.USE_WORLD_COORDS, True)
@@ -103,8 +107,8 @@ def review(folder, coordinated, output, extra):
     foundation, = [p for p in model.by_type("IfcBuildingElementPart") if p.ObjectType == "foundation"]
     xyz = vertices(foundation)
     # Guard the issue-specific drawings against a changed slab or shifted building.
-    if not (np.array_equal(xyz.min(axis=0), [-200, -200, -480]) and
-            np.array_equal(xyz.max(axis=0), [11000, 8600, 0])):
+    if not (np.array_equal(xyz.min(axis=0), [-90, -90, -480]) and
+            np.array_equal(xyz.max(axis=0), [10890, 8490, 0])):
         raise ValueError("Review updated raft extents")
     corners = {(x, y) for x, y, z in xyz if z == -180}
     if corners != {(x, y) for x in (400, 10400) for y in (400, 8000)}:
@@ -156,7 +160,7 @@ def review(folder, coordinated, output, extra):
                                diameter_mm=dia, plan_mm=round(span, 2), from_z_mm=a[2], to_z_mm=b[2],
                                fall_pct=round(100*(a[2]-b[2])/span, 3)))
             if r["run"] == "ae15":
-                crossing = north_crossing(a, b, dia, 8000, 8600, -480)
+                crossing = north_crossing(a, b, dia, 8000, EDGE_FACE, -480)
     if sorted(r["mark"] for r in drops) != ["P08","P09","P10","P11","P12"] or len(slopes) != 6:
         raise ValueError("Expected M3 drainage layout")
     for i, d in enumerate(drops):
@@ -172,7 +176,7 @@ def review(folder, coordinated, output, extra):
     model.write(str(output/"m3-raft-review.ifc"))
     write(output/"sleeves.csv", drops)
     write(output/"falls.csv", slopes)
-    write(output/"north-edge.csv", [dict(inner_y_mm=8000, outer_y_mm=8600, underside_z_mm=-480,
+    write(output/"north-edge.csv", [dict(inner_y_mm=8000, outer_y_mm=EDGE_FACE, underside_z_mm=-480,
         inner_centre_z_mm=round(crossing[0], 3), outer_centre_z_mm=round(crossing[1], 3),
         crown_gap_mm=round(crossing[2], 3), status="HOLD")])
     print("North crossing, inner and outer Z and minimum gap (mm)", *[round(x, 3) for x in crossing])

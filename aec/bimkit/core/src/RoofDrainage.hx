@@ -174,7 +174,8 @@ struct RoofDrainage {
   }
 
   public function build(s:RoofSpec, surface:RoofSurface, low:Float, level:Storey, levels:Array<Storey>,
-      ends:Array<RoofEnd>, ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage):Result<Array<RoofTrim>, String> {
+      ends:Array<RoofEnd>, ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage,
+      exposure:Int = 0):Result<Array<RoofTrim>, String> {
     final t = gutter.thickness, gauge = pipe.thickness;
     if (t <= 0 || width <= 2 * t || (!round && depth <= t)) return Err("Gutter dimensions must leave an open channel");
     if (position != "none" && (gauge <= 0 || size <= 2 * gauge || size >= width - 2 * t || inset < 0 || wallGap < 0))
@@ -287,7 +288,7 @@ struct RoofDrainage {
       final across = centre - run.sign * shift;
       final x = run.horizontal ? at : across, y = run.horizontal ? across : at;
       final sample = ground?.sample(x, y);
-      final base = new Vertex(x, y, (sample == null ? grade : sample.point.z) + 100.0);
+      final base = new Vertex(x, y, (sample == null ? grade - exposure : sample.point.z) + 100.0);
       final route = sample == null || flow == null ? [] : flow.route(sample, blocked);
       final discharge = new DownpipeEnd(base, sample != null, route);
       marks.push(new GutterRun(run.horizontal, centre, run.first, run.last, at, edgeName, discharge));

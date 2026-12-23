@@ -1547,6 +1547,13 @@
        "final": true
       },
       {
+       "name": "raftEdge",
+       "kind": "var",
+       "signature": ":Array<PolygonPart>",
+       "final": true,
+       "doc": "Vertical courses on the outer face of the raft, innermost first."
+      },
+      {
        "name": "skirtings",
        "kind": "var",
        "signature": ":Map<String, Array<PolygonPart>>",
@@ -3674,6 +3681,18 @@
        "final": true
       },
       {
+       "name": "outline",
+       "kind": "method",
+       "signature": "(rooms:Array<PolygonRoom>):Result<Array<Array<Corner>>, String>",
+       "static": true
+      },
+      {
+       "name": "offset",
+       "kind": "method",
+       "signature": "(loops:Array<Array<Corner>>, distance:Float):Result<Array<Array<Corner>>, String>",
+       "static": true
+      },
+      {
        "name": "resolve",
        "kind": "method",
        "signature": "(rooms:Array<PolygonRoom>, margin:Float, width:Float):Result<PolygonMat, String>",
@@ -4324,9 +4343,16 @@
        "final": true
       },
       {
+       "name": "exposure",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Raft face left showing above finished ground where no survey sets the level."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(level:String, thickness:Int, projection:Int = 200, edgeWidth:Int = 600, edgeDrop:Int = 300, slab:Int = 0)"
+       "signature": "(level:String, thickness:Int, projection:Int = 200, edgeWidth:Int = 600, edgeDrop:Int = 300, slab:Int = 0, exposure:Int = 0)"
       }
      ]
     },
@@ -4657,7 +4683,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(s:RoofSpec, surface:RoofSurface, low:Float, level:Storey, levels:Array<Storey>, ends:Array<RoofEnd>, ?ground:Earthworks, ?flow:Drainage):Result<Array<RoofTrim>, String>"
+       "signature": "(s:RoofSpec, surface:RoofSurface, low:Float, level:Storey, levels:Array<Storey>, ends:Array<RoofEnd>, ?ground:Earthworks, ?flow:Drainage, exposure:Int = 0):Result<Array<RoofTrim>, String>"
       },
       {
        "name": "new",

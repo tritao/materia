@@ -771,6 +771,12 @@ edge band runs inwards from the projected perimeter, including courtyard
 edges. Shared partitions never create internal downstands. A zero drop
 gives a flat underside. Rafts replace strips and pads.
 
+`raftEdgeAssembly` names a layered assembly applied to the outer raft face,
+listed from the concrete outwards. Its courses run the full height of the edge
+and appear in sections, quantities and IFC. `raftExposure` sets how far the raft
+top stands above finished ground when no survey is present. Downpipes then end
+100 mm above that ground.
+
 The [excavation example](examples/polygon-excavation.hxd) sets `excavate = true`
 and `clearance = 300mm` on the terrain. Each side of the strip gains the
 specified clearance. In the terrain Inspector, enable `Excavate foundations`

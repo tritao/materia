@@ -265,7 +265,7 @@ class Authoring {
       "stripEmbedment"].contains(name);
 
   public static function isRaftOption(name:String):Bool
-    return ["raftThickness", "raftProjection", "raftEdgeWidth", "raftEdgeDrop"].contains(name);
+    return ["raftThickness", "raftProjection", "raftEdgeWidth", "raftEdgeDrop", "raftExposure"].contains(name);
 
   public static function isPadOption(name:String):Bool
     return ["pad", "padWidth", "padDepth", "padThickness", "pedestalHeight"].contains(name);

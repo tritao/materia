@@ -23,7 +23,7 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
   final gutters = rows.filter(r -> r[0] == "gutter");
   Expect.equal(gutters.length, 2);
   for (row in gutters) Expect.equal(row[2], "54.801");
-  for (row in rows) if (row[11] != "") Expect.that(Float.parse(row[11]).unwrap() >= 60);
+  for (row in rows) if (row[11] != "") Expect.that(Float.parse(row[11]).unwrap() >= 100);
 }
 
 @:test function capacitiesFollowTheReferenceFormulas():Void {
@@ -42,7 +42,12 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
   final close = review(source.replace("downpipeGap = 100mm", "downpipeGap = 25mm"));
   Expect.equal(status(close, "f9/1", "downpipe"), "REVIEW");
   Expect.equal(status(close, "af206/2", "drain"), "REVIEW");
-  final flat = review(source.replace("y = 9400mm z = -314mm", "y = 9400mm z = -401mm"));
+  // Shallow under a garden, then deep enough to undermine the raft edge.
+  final shallow = review(source.replace("y = 8715mm z = -505mm", "y = 8715mm z = -480mm"));
+  Expect.equal(status(shallow, "af207/2", "drain"), "REVIEW");
+  final deep = review(source.replace("y = -315mm z = -569mm", "y = -315mm z = -600mm"));
+  Expect.equal(status(deep, "af206/1", "gully"), "REVIEW");
+  final flat = review(source.replace("y = 9400mm z = -519mm", "y = 9400mm z = -600mm"));
   Expect.equal(status(flat, "af207/3", "drain"), "REVIEW");
   final under = review(source.replace("x = -1000mm y = 9400mm", "x = 1000mm y = 9400mm"));
   Expect.equal(status(under, "af207/3", "drain"), "REVIEW");
@@ -54,17 +59,17 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
 @:test function rainDrainsDescendAndGapsStayOutside():Void {
   final source = Embed.text("../../examples/housing-t2-m3.hxd");
   Expect.that(Plan.load(source.replace("downpipeGap = 100mm", "downpipeGap = -1mm")).isErr());
-  final uphill = Plan.load(source.replace("y = 9400mm z = -314mm", "y = 9400mm z = -300mm"));
+  final uphill = Plan.load(source.replace("y = 9400mm z = -519mm", "y = 9400mm z = -500mm"));
   Expect.that(uphill.isErr() || HousingMeasures.read(uphill.unwrap()).isErr());
 }
 
 @:test function rainwaterIsPricedOutsideTheHouseSubtotal():Void {
   final m = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m3.hxd")).unwrap()).unwrap();
-  Expect.that(Math.abs(m.get("rain_m") - 13.826576) < 0.00001);
+  Expect.that(Math.abs(m.get("rain_m") - 13.897575) < 0.00001);
   Expect.equal(m.get("rain_gullies"), 2.0);
   Expect.equal(m.get("rain_chambers"), 2.0);
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  Expect.equal(new HousingCost(m, rates).get("self_house"), 124588.37);
+  Expect.equal(new HousingCost(m, rates).get("self_house"), 124860.41);
   final before = HousingMeasures.read(Plan.load(Embed.text("../../examples/housing-t2-m2.hxd")).unwrap()).unwrap();
   Expect.equal(before.get("rain_gullies") + before.get("rain_chambers"), 0.0);
 }

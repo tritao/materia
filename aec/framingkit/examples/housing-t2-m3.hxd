@@ -48,6 +48,14 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   material "Floor insulation" #ac2 { color = "#BCD3D7" density = 32 }
   material "Screed" #ac3 { color = "#BEB9AE" density = 2000 }
   material "Tile adhesive" #ac4 { color = "#D9D4C9" density = 1500 }
+  material "Raft waterproofing" #dd5 { color = "#2F3437" density = 1100 }
+  material "XPS" #dd6 { color = "#C9DCE8" density = 33 }
+  material "Plinth coat" #dd7 { color = "#8C8A84" density = 1600 }
+  assembly "Raft edge" #dd1 {
+    layer "Waterproofing" #dd2 { thickness = 2mm material = "dd5" }
+    layer "Edge insulation" #dd3 { thickness = 60mm material = "dd6" }
+    layer "Plinth coat" #dd4 { thickness = 6mm material = "dd7" }
+  }
   assembly "Ground floor" #aa1 {
     layer "Damp proof membrane" #aa2 { thickness = 1mm material = "ac1" }
     layer "Floor insulation" #aa3 { thickness = 80mm material = "ac2" }
@@ -91,7 +99,8 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   level "Ground" #10 {
     elevation = 0mm height = 3000mm
-    raftThickness = 180mm raftProjection = 200mm raftEdgeWidth = 600mm raftEdgeDrop = 300mm
+    raftThickness = 180mm raftProjection = 90mm raftEdgeWidth = 490mm raftEdgeDrop = 300mm
+    raftEdgeAssembly = "dd1" raftExposure = 150mm
     space "Living + kitchen" #a1 { floorFinish = "aa1" skirtingAssembly = "aa7" skirtingHeight = 80mm ceilingAssembly = "da5" ceilingHeight = 2650mm use = "living" width = 10800mm depth = 4200mm
       furniture "Fridge" #f101 { x = 89mm y = 1091mm width = 650mm depth = 650mm }
       furniture "Prep" #f102 { x = 89mm y = 1741mm width = 600mm depth = 600mm }
@@ -514,12 +523,12 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     number = "E101"
     viewport "DB board    L light    S switch    P socket    A appliance    /    Numbers indicate circuit groups" #ef92 { view = "10" services = "electrical" scale = 50 x = 87mm y = 16mm }
   }
-  servicePoint "South gully" #af200 { level = "10" x = 176mm y = -315mm z = 0mm }
-  servicePoint "South gully outlet" #af201 { level = "10" x = 176mm y = -315mm z = -404mm }
-  servicePoint "Rainwater chamber SW" #af202 { level = "10" x = -1000mm y = -1000mm z = -418mm }
-  servicePoint "North gully" #af203 { level = "10" x = 176mm y = 8715mm z = 0mm }
-  servicePoint "North gully outlet" #af204 { level = "10" x = 176mm y = 8715mm z = -300mm }
-  servicePoint "Rainwater chamber NW" #af205 { level = "10" x = -1000mm y = 9400mm z = -314mm }
+  servicePoint "South gully" #af200 { level = "10" x = 176mm y = -315mm z = -150mm }
+  servicePoint "South gully outlet" #af201 { level = "10" x = 176mm y = -315mm z = -569mm }
+  servicePoint "Rainwater chamber SW" #af202 { level = "10" x = -1000mm y = -1000mm z = -623mm }
+  servicePoint "North gully" #af203 { level = "10" x = 176mm y = 8715mm z = -150mm }
+  servicePoint "North gully outlet" #af204 { level = "10" x = 176mm y = 8715mm z = -505mm }
+  servicePoint "Rainwater chamber NW" #af205 { level = "10" x = -1000mm y = 9400mm z = -519mm }
   serviceRun "South roof drain" #af206 { system = "rain" diameter = 110mm path = ["af200", "af201", "af202"] }
   serviceRun "North roof drain" #af207 { system = "rain" diameter = 110mm path = ["af203", "af204", "af205", "af202"] }
   sheet "Rainwater coordination study" #af208 {

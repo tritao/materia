@@ -1,11 +1,11 @@
 type,id,package,scope,unit,measure,baseline_qty,current_qty,delta_qty,gross_unit_eur,baseline_eur,current_eur,delta_eur,basis
 measure,grid_m2,,,,grid_m2,90.72,90.72,0,,,,,
 measure,usable_m2,,,,usable_m2,84.82328,84.82328,0,,,,,
-measure,raft_m3,,,,raft_m3,24.5088,24.5088,0,,,,,
-measure,raft_m2,,,,raft_m2,98.56,98.56,0,,,,,
-measure,raft_mat_m3,,,,raft_mat_m3,17.7408,17.7408,0,,,,,
-measure,raft_edge_m2,,,,raft_edge_m2,22.56,22.56,0,,,,,
-measure,raft_edge_m3,,,,raft_edge_m3,6.768,6.768,0,,,,,
+measure,raft_m3,,,,raft_m3,22.420032,22.420032,0,,,,,
+measure,raft_m2,,,,raft_m2,94.2084,94.2084,0,,,,,
+measure,raft_mat_m3,,,,raft_mat_m3,16.957512,16.957512,0,,,,,
+measure,raft_edge_m2,,,,raft_edge_m2,18.2084,18.2084,0,,,,,
+measure,raft_edge_m3,,,,raft_edge_m3,5.46252,5.46252,0,,,,,
 measure,channel_m,,,,channel_m,1037.718851,1037.718851,0,,,,,
 measure,wall_kg,,,,wall_kg,1527.173736,1527.173736,0,,,,,
 measure,steel_kg,,,,steel_kg,2674.032129,2674.032129,0,,,,,
@@ -54,6 +54,8 @@ measure,panel_order_kg,,,,panel_order_kg,1343.808,1343.808,0,,,,,
 measure,panel_lap_m2,,,,panel_lap_m2,0,0,0,,,,,
 measure,panel_trim_m2,,,,panel_trim_m2,4.229683,4.229683,0,,,,,
 measure,panel_seam_m,,,,panel_seam_m,102.632045,102.632045,0,,,,,
+measure,raft_edge_insulation_m2,,,,raft_edge_insulation_m2,18.90048,18.90048,0,,,,,
+measure,raft_edge_insulation_m,,,,raft_edge_insulation_m,39.136,39.136,0,,,,,
 measure,floor_m2,,,,floor_m2,84.82328,84.82328,0,,,,,
 measure,floor_insulation_m3,,,,floor_insulation_m3,6.785862,6.785862,0,,,,,
 measure,screed_m3,,,,screed_m3,4.66528,4.66528,0,,,,,
@@ -84,7 +86,7 @@ measure,hot_m,,,,hot_m,13.778349,13.778349,0,,,,,
 measure,waste_m,,,,waste_m,12.73067,12.73067,0,,,,,
 measure,extract_m,,,,extract_m,4.819,4.819,0,,,,,
 measure,electrical_m,,,,electrical_m,114.442356,114.442356,0,,,,,
-measure,rain_m,,,,rain_m,13.826576,13.826576,0,,,,,
+measure,rain_m,,,,rain_m,13.897575,13.897575,0,,,,,
 measure,rain_gullies,,,,rain_gullies,2,2,0,,,,,
 measure,rain_chambers,,,,rain_chambers,2,2,0,,,,,
 measure,shared_containment_m,,,,shared_containment_m,25.152356,25.152356,0,,,,,
@@ -109,11 +111,12 @@ cost,PT11,03,"Assembly and supervision",h,member_ratio,159.104187,159.104187,0,3
 cost,PT12,03,"Equipment, temporary works and call-backs",lot,fixed,1,1,0,1850,1850,1850,0,"Allowance"
 cost,PT13,04,"Site setup, welfare, excavation and disposal",lot,fixed,1,1,0,4300,4300,4300,0,"Allowance"
 cost,PT14,04,"Sub-base, drainage, blinding, formwork and sleeves",lot,fixed,1,1,0,4200,4200,4200,0,"Allowance"
-cost,PT15,04,"Reinforced raft",m³,raft_m3,24.5088,24.5088,0,322.19,7896.49,7896.49,0,"raft"
+cost,PT15,04,"Reinforced raft",m³,raft_m3,22.420032,22.420032,0,322.19,7223.51,7223.51,0,"raft"
 cost,PT16,05,"Sheathing, weather barrier and tapes",m²,board_m2,118.099767,118.099767,0,38,4487.79,4487.79,0,"Allowance"
 cost,PT17,05,"80 mm EPS system with finish",m²,eps_80_m2,113.610087,113.610087,0,71.43,8115.17,8115.17,0,"etics"
 cost,PT64,05,"140 mm EPS system with finish",m²,eps_140_m2,0,0,0,86.43,0,0,0,"Study assumption +15 vs PT17"
 cost,PT18,05,"Access, reveals, base seals and trims",lot,fixed,1,1,0,2300,2300,2300,0,"Allowance"
+cost,PT69,05,"Raft edge waterproofing, insulation and plinth coat",m²,raft_edge_insulation_m2,18.90048,18.90048,0,50,945.02,945.02,0,"Allowance"
 cost,PT19,05,"Roof deck and underlay",m²,built_up_m2,0,0,0,32,0,0,0,"Allowance"
 cost,PT20,05,"Metal covering",m²,built_up_m2,0,0,0,30.86,0,0,0,"roof"
 cost,PT21,05,"Fascia, soffit and miscellaneous closures",lot,fixed,1,1,0,1662.73,1662.73,1662.73,0,"Provisional split"
@@ -154,7 +157,7 @@ cost,PT41,08,"Fitted wardrobes",units,fixed,2,2,0,1100,2200,2200,0,"Allowance"
 cost,PT42,08,"Bathroom fixtures and laundry fittings",lot,fixed,1,1,0,3100,3100,3100,0,"Allowance"
 cost,PT43,08,"Final checks, clean and handover",lot,fixed,1,1,0,950,950,950,0,"Allowance"
 cost,PT44,09,"Terrace, base and drainage",m²,terrace_m2,11.34,11.34,0,215,2438.1,2438.1,0,"Allowance"
-cost,PT66,09,"Buried rainwater drains",m,rain_m,13.826576,13.826576,0,32,442.45,442.45,0,"Allowance"
+cost,PT66,09,"Buried rainwater drains",m,rain_m,13.897575,13.897575,0,32,444.72,444.72,0,"Allowance"
 cost,PT67,09,"Rainwater gullies",units,rain_gullies,2,2,0,95,190,190,0,"Allowance"
 cost,PT68,09,"Rainwater access chambers",units,rain_chambers,2,2,0,180,360,360,0,"Allowance"
 cost,PT45,10,"Survey and ground investigation",lot,fixed,1,1,0,1800,1800,1800,0,"Allowance"
@@ -165,22 +168,22 @@ cost,PT49,10,"Paths, external works and reinstatement",lot,fixed,1,1,0,3500,3500
 cost,PT50,10,"Plot-specific extra works",lot,fixed,1,1,0,0,0,0,0,"Allowance"
 total,roof_package,,,EUR,,,,,,13811.92,13811.92,0,
 total,wall_package,,,EUR,,,,,,30618.61,30618.61,0,
-total,foundation_package,,,EUR,,,,,,16396.49,16396.49,0,
+total,foundation_package,,,EUR,,,,,,15723.51,15723.51,0,
 total,floor_package,,,EUR,,,,,,8042.78,8042.78,0,
-total,ground_package,,,EUR,,,,,,24439.27,24439.27,0,
+total,ground_package,,,EUR,,,,,,23766.29,23766.29,0,
 total,opening_package,,,EUR,,,,,,9333,9333,0,
 total,kitchen_bath_package,,,EUR,,,,,,13040,13040,0,
 total,services_package,,,EUR,,,,,,18061.05,18061.05,0,
 total,kit,,,EUR,,,,,,15069.94,15069.94,0,
 total,self_frame,,,EUR,,,,,,18899.94,18899.94,0,
 total,hired_frame,,,EUR,,,,,,22011.27,22011.27,0,
-total,self_shell,,,EUR,,,,,,66610.16,66610.16,0,
-total,hired_shell,,,EUR,,,,,,69721.49,69721.49,0,
-total,self_house,,,EUR,,,,,,124588.37,124588.37,0,
-total,hired_house,,,EUR,,,,,,127699.7,127699.7,0,
-total,self_per_grid_m2,,,EUR,,,,,,1373.33,1373.33,0,
-total,hired_per_grid_m2,,,EUR,,,,,,1407.62,1407.62,0,
-total,self_funding,,,EUR,,,,,,170451.76,170451.76,0,
-total,hired_funding,,,EUR,,,,,,174029.79,174029.79,0,
+total,self_shell,,,EUR,,,,,,66882.2,66882.2,0,
+total,hired_shell,,,EUR,,,,,,69993.53,69993.53,0,
+total,self_house,,,EUR,,,,,,124860.41,124860.41,0,
+total,hired_house,,,EUR,,,,,,127971.74,127971.74,0,
+total,self_per_grid_m2,,,EUR,,,,,,1376.33,1376.33,0,
+total,hired_per_grid_m2,,,EUR,,,,,,1410.62,1410.62,0,
+total,self_funding,,,EUR,,,,,,170767.21,170767.21,0,
+total,hired_funding,,,EUR,,,,,,174345.24,174345.24,0,
 total,unpaid_time,,,EUR,,,,,,3818.5,3818.5,0,
 total,net_self_saving,,,EUR,,,,,,-707.17,-707.17,0,

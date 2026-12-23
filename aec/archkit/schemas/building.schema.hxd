@@ -376,6 +376,8 @@ schema "Building" {
     field "raftProjection" { type = "quantity:length" default = 200mm }
     field "raftEdgeWidth" { type = "quantity:length" default = 600mm }
     field "raftEdgeDrop" { type = "quantity:length" default = 300mm }
+    field "raftEdgeAssembly" { type = "String" default = "" }
+    field "raftExposure" { type = "quantity:length" default = 0mm }
     field "padFootings" { type = "Bool" default = false }
     field "stripWidth" { type = "quantity:length" default = 0mm }
     field "stripDepth" { type = "quantity:length" default = 300mm }

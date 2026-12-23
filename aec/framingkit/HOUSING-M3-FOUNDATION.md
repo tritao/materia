@@ -2,7 +2,9 @@
 
 [Four detail sheets](examples/housing-m3-foundation.html) · [Sleeve register](examples/housing-m3-sleeves.csv) · [Drainage falls](examples/housing-m3-falls.csv) · [North edge](examples/housing-m3-north-edge.csv)
 
-**Hold the pour and all openings for design review.** This is a coordination issue derived from [M3](HOUSING-M3.md). It preserves the steel, fixture locations and service paths. The five red IFC reservations are tagged P08–P12 and have type `PROVISIONFORVOID`. They represent review volumes inside the existing slab. The model contains no new boolean cuts or approved sleeve products.
+**Hold the pour and all openings for design review.** The [F01 raft edge](HOUSING-M3-EDGE.md) moves the outer face to 90 mm from the wall axis and adds edge insulation. The detail sheets show the earlier 200 mm projection. The registers match F01.
+
+This is a coordination issue derived from [M3](HOUSING-M3.md). It preserves the steel, fixture locations and service paths. The five red IFC reservations are tagged P08–P12 and have type `PROVISIONFORVOID`. They represent review volumes inside the existing slab. The model contains no new boolean cuts or approved sleeve products.
 
 ## Decisions for the next issue
 

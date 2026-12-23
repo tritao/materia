@@ -133,7 +133,7 @@ struct Roof {
   }
 
   internal static function resolve(s:RoofSpec, levels:Array<Storey>, columns:Array<Column>,
-      ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage):Result<Roof, String> {
+      ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage, exposure:Int = 0):Result<Roof, String> {
     final level = levels.find(l -> l.id == s.level);
     if (level == null) return Err('Roof #${s.id} needs an existing level');
     if (s.ridge != "x" && s.ridge != "y") return Err("Roof ridge must be x or y");
@@ -233,7 +233,7 @@ struct Roof {
     final trim = try RoofTrim.resolve(s, level, surface, low, west, south, east, north);
     final drainage = s.trim?.drainage;
     if (drainage != null) {
-      final pieces = try drainage.build(s, surface, low, level, levels, ends, ground, flow);
+      final pieces = try drainage.build(s, surface, low, level, levels, ends, ground, flow, exposure);
       for (piece in pieces) trim.push(piece);
     }
     final openings:Array<RoofOpening> = [];

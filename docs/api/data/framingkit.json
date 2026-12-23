@@ -3826,7 +3826,7 @@
      "name": "RoomCourse",
      "kind": "class",
      "file": "aec/framingkit/src/RoomCourse.hx",
-     "doc": "A room finish has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically.",
+     "doc": "A room finish or raft edge course has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically.",
      "fields": [
       {
        "name": "level",
@@ -3882,7 +3882,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(level:String, role:String, part:PolygonPart, course:PanelLayer)",
-       "doc": "A room finish has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically."
+       "doc": "A room finish or raft edge course has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically."
       }
      ]
     },
