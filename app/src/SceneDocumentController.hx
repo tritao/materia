@@ -53,8 +53,12 @@ class SceneDocumentController implements Observable {
   public function blocked():Bool return choosing
     || pending != null || trustedOpen != null || error != null || (busy != null && busy());
 
-  public function requestNew():Void interrupt(() -> {
-    try session.newDocument() catch (failure:Exception) {
+  public function requestNew():Void create(session.newDocument);
+
+  public function requestNewPart():Void create(session.newPart);
+
+  function create(build:Void->Void):Void interrupt(() -> {
+    try build() catch (failure:Exception) {
       fail(failure);
       return;
     }

@@ -16,8 +16,10 @@ import std.expression.Context;
 import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
+import std.json.Json;
 import std.schema.Binding;
 import std.schema.HxdDocument;
+import std.schema.HxdPath;
 import std.schema.Schema;
 
 /** An authored operation ends at its output, after any generated tools. */
@@ -164,6 +166,63 @@ class DocumentHxd implements std.Disposable {
           && uses(entry, other.outputFeature)) return Err("Restore " + other.label + " first");
     }
     return Ok((try hxd.setField(id, "active", feature.active ? "false" : "true")).source);
+  }
+
+  /**
+   * Stage the removal of an unused feature. Suppressed consumers count too, because their source still names it.
+   * An output that named the feature moves to the solid it modified.
+   */
+  public function deleteSource(id:String):Result<String, String> {
+    final entry = entriesByBlockId.get(id);
+    final block = blockById(id);
+    if (entry == null || block == null) return Err("Assign a persistent feature ID first");
+    final fields = relatedFields(block, true);
+    final consumers:Array<String> = [];
+    for (step in timeline()) {
+      final other = entriesByBlockId.get(step.id) ?? entriesByPath.get(step.id);
+      if (other == null || other.path == entry.path) continue;
+      final node = hxd.findBlock(step.id);
+      if (uses(other, entry.outputFeature) || (node != null && containsRelated(node, fields)))
+        consumers.push(step.label);
+    }
+    if (consumers.length > 0) return Err("Delete " + consumers.join(", ") + " first • "
+      + (consumers.length == 1 ? "it depends on " : "they depend on ") + entry.label);
+    var staged = try hxd.restructure([StructureEdit.Delete(block)]);
+    final root = binding.document.roots[0];
+    final body = root.children.find(child -> child.kind == "body" && child.children.contains(block));
+    if (body != null) staged = try releaseOutput(staged, body, entry);
+    staged = try releaseOutput(staged, root, entry);
+    return Ok(staged.source);
+  }
+
+  /** Keep the output of `owner` (the part or a body) on the solid that `removed` modified. */
+  function releaseOutput(staged:HxdDocument<HxdPart>, owner:Block,
+      removed:FeatureEntry):Result<HxdDocument<HxdPart>, String> {
+    final body = owner.kind == "body" ? part.body.find(item -> removed.bodyName
+      == DocumentHxdCompiler.labelOf(item.header)) : null;
+    final solids:Array<FeatureEntry> = [];
+    // An implicit output is the last solid: in source order for a body, in evaluation order for the part.
+    final paths = body != null ? owner.children.map(HxdPath.blockPath) : timeline().map(step -> step.id);
+    for (key in paths) {
+      final entry = entriesByPath.get(key) ?? entriesByBlockId.get(key);
+      if (entry != null && entry.solid) solids.push(entry);
+    }
+    final source = DocumentHxdCompiler.baseSolid(removed.outputFeature);
+    final base = source == null ? null : solids.find(entry -> entry.outputFeature == source);
+    final key = owner.id ?? hxd.blockPath(owner);
+    final declared = body != null ? body.output : part.output;
+    if (declared == null) {
+      final last = solids.length - 1;
+      if (base == null || last < 1 || solids[last].path != removed.path || solids[last - 1].path == base.path)
+        return Ok(staged);
+    } else {
+      if (declared != removed.blockId && declared != removed.path
+        && HxdPath.slug(declared) != HxdPath.slug(removed.label)) return Ok(staged);
+      if (owner.field("output")?.expression.match(Text(_)) != true)
+        return Err("Edit the output expression in HXD before deleting " + removed.label);
+      if (base == null) return staged.removeField(key, "output");
+    }
+    return staged.setField(key, "output", Json.print(Text(base.blockId ?? base.label)));
   }
 
   /** Follow the dragged feature's expression inputs or consumers once per gesture. */

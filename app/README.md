@@ -11,7 +11,7 @@ SceneKit. `src/Main.hx` composes:
 - one `CommandRegistry` shared by the toolbar, context menu, and command
   palette;
 - right-click viewport context actions plus keyboard shortcuts for save, frame,
-  palette, and workspace reset;
+  and palette;
 - a file-backed docking snapshot in the user's configuration directory,
   `~/.config/Materia/workspace.json` on Linux (override it with
   `REFERENCE_EDITOR_WORKSPACE`).
@@ -161,12 +161,14 @@ from the repository root with a built editor, run the following command.
 ./app/run-built.sh --project="$PWD/core/cadkit/examples/lug.part.hxd"
 ```
 
-Double-click **60** in the viewport, type **75** and press **Enter**.
-The shared sketch editor previews the new reach over the original solid. Double-click
-another dimension to include it in the same draft. **Escape** stops typing.
+Double-click **60** in the viewport, type **75** and press **Enter** to regenerate
+the part. **Escape** cancels the edit instead.
+To change several dimensions together, choose **Edit sketch** first. **Enter** then
+previews each new value over the original solid, and **Escape** only stops typing.
 Use **Apply** above the sketch to regenerate the part, or **Cancel** to discard
-the entire draft. Finish the draft before saving, switching sketches or editing
-the inspector. Viewport numbers use the part’s length unit. The inspector shows
+the entire draft. Saving with unapplied changes asks whether to apply or discard them.
+Finish the draft before switching sketches or editing the inspector. Viewport
+numbers use the part’s length unit. The inspector shows
 accepted lengths in millimetres, angles in degrees and marks formulas with **(fx)**. Change those
 formulas in the source.
 
@@ -811,11 +813,8 @@ acceleration); `workOffset` is G54 in machine coordinates, in the assembly's uni
 compiles the program with CncKit and streams it to the machine through MotionKit
 (`CncProgramPlayer`); a compile or travel error fails the simulation build.
 
-In the 3D viewport, a completed left click selects the outer group under the pointer.
-Repeated clicks at the same point descend one hierarchy level at a time, stopping at the part;
-clicking elsewhere or changing the view starts again at the outer group. A drag moves the part
-without drilling. The Scene tree expands ancestors and scrolls to the selected row. Space in the
-viewport or tree toggles the selection's visibility using the eye button's undoable operation;
+Space in the viewport or Scene tree toggles the selection's visibility using the eye button's
+undoable operation;
 a hidden part or group stays selected so a second press shows it again. Holding Space does not
 repeat the toggle, and typing in a text field does not change visibility.
 
@@ -853,8 +852,7 @@ and filtered deviations in µm. Opening details does not rerun stock removal or 
   continuing through the normal unsaved-change confirmation.
 - Viewport controls expose Frame, Grid, Snap, and 0.1, 0.2, and 0.5 m spacing.
   The perspective view also exposes Reset and lighting presets.
-- Hold Shift while dragging to lock movement to the first dominant axis. Arrow
-  keys nudge by 0.1 m; Shift+Arrow nudges by 1 m. Each nudge is independently undoable.
+- Arrow keys nudge by 0.1 m; Shift+Arrow nudges by 1 m. Each nudge is independently undoable.
 - Positive finite dimension edits rebuild geometry and picking bounds together;
   framing, duplication, undo/redo, and scene persistence use the edited size and colour.
 - The Perspective tab renders extruded SceneKit geometry through the GPU.
@@ -1087,14 +1085,14 @@ appear in the viewport after stepping or while running, and Stop or Reset
 returns to the editor pose. Joint editing in the Inspector is disabled while
 simulation is active. Joint couplings use MuJoCo equality constraints and
 deterministic enforcement. MuJoCo also compiles loop closures as equality
-constraints; the Test backend rejects them with a Simulation panel diagnostic.
+constraints; the Test backend rejects them, with the reason in the status bar and Console.
 
 Generated parts default to collision enabled. Assembly-owned parts attach one
 bounded convex hull to each link. MuJoCo uses the hull for contact; the Test
 backend uses an oriented box around the hull, including its offset from the
 link origin. A flat or degenerate part gets a box with at least 0.5 mm
-thickness and a warning in the Simulation panel. Loose generated parts still
-use scene boxes. A single hull fills bores and U-shaped openings; multiple
+thickness and a warning in the Sensors panel, under **Simulation**.
+Loose generated parts still use scene boxes. A single hull fills bores and U-shaped openings; multiple
 hulls per link, possibly generated with CoACD, are a separate future decision.
 Turning collision off on one part removes its link contact on Rebuild.
 Collision and mass overrides remain sparse project field edits; the saved
@@ -1277,8 +1275,8 @@ is empty), while Reset view restores the documented default camera.
 The editor has explicit design and simulation presentation modes. Apply/Rebuild
 enters simulation mode; both running and paused simulations render and pick the
 latest physics poses in perspective. Geometry editing is disabled until
-the Design action detaches the simulation. Reset restores the applied poses,
-while Save always writes the unchanged design poses.
+Stop discards the simulation; the Design action only switches the layout.
+Reset restores the applied poses, while Save always writes the unchanged design poses.
 
 To connect the editor to a running headless robot process, pass its TCP
 endpoint. The editor keeps its own NativeKit event loop and uses RobotKit's

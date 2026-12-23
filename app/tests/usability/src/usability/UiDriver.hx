@@ -2,6 +2,7 @@ package usability;
 
 import app.Main.ReferenceEditorApp;
 import haxeon.platform.app.PlatformClock;
+import haxeon.platform.event.EventPump;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
@@ -11,6 +12,7 @@ import haxeon.ui.core.UiContext;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
+import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityAction;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics.AccessibilityState;
@@ -25,23 +27,46 @@ class UiDriver {
   /** Clicks are spaced this far apart, so two of them in a journey are never read as a double click. */
   static inline var CLICK_SPACING = 1.0;
   static inline var MAX_SETTLE_FRAMES = 60;
+  /** How the timeline names a feature: its number, label and kind. */
+  static final STEP_NAME = std.regex.Regex.compile("^[0-9]+\\. .+ \\([A-Za-z]+\\)").unwrap();
 
   public final fonts:FontCollection;
   public final frame:LayoutFrame;
+  /** The file the editor was opened with, or null when it started empty. */
+  public final documentPath:Null<String>;
   final app:ReferenceEditorApp;
   final ui:UiContext;
   var clock:Float;
 
-  /** A new editor in a `width` by `height` window, with its workspace and preferences kept in `directory`. */
-  public function new(fonts:FontCollection, directory:String, width:Float, height:Float) {
+  /**
+   * A new editor in a `width` by `height` window, with its workspace and preferences kept in `directory`, and showing
+   * `document` when given. The 3D panel needs a `host`; without one it is a line of text.
+   */
+  public function new(fonts:FontCollection, directory:String, width:Float, height:Float, ?document:String,
+      ?host:UiHostContext) {
     this.fonts = fonts;
+    documentPath = document;
     frame = new LayoutFrame(width, height);
     frame.deltaSeconds = FRAME_SECONDS;
-    app = new ReferenceEditorApp(fonts, directory + "/workspace.json");
+    app = new ReferenceEditorApp(fonts, directory + "/workspace.json", hostContext: host, projectPath: document);
     ui = app.context();
     ui.buildContext.environment.reducedMotion = true;
     clock = PlatformClock.now();
     settle();
+  }
+
+  /**
+   * An editor showing a copy in `directory` of the part `example`, a path from the repository root, so that saving never
+   * touches the example. `change` edits the copy's source before it is opened. The host has no window or GPU: the 3D
+   * panel lays out its toolbar and the part's timeline and takes input, but draws no model.
+   */
+  public static function openPart(fonts:FontCollection, events:EventPump, directory:String, example:String,
+      width:Float, height:Float, ?change:String->String):UiDriver {
+    var source = std.fs.Files.readText(app.RepositoryFiles.resolve(example)).unwrap();
+    var folder = std.fs.Files.canonical(directory).unwrap().toString();
+    var copy = folder + "/" + std.fs.Path.of(example).name();
+    std.fs.Files.writeText(copy, change == null ? source : change(source)).unwrap();
+    return new UiDriver(fonts, directory, width, height, copy, UiHostContext.detached(fonts, events));
   }
 
   public function dispose():Void app.dispose();
@@ -180,6 +205,64 @@ class UiDriver {
     return found;
   }
 
+  // Part documents
+
+  /** The names of the tree rows on screen, from the top. */
+  public function hierarchyRows():Array<String> {
+    var result:Array<String> = [];
+    tree().walk(node -> {
+      var semantics = node.semantics;
+      if (semantics == null || semantics.role != AccessibilityRole.TreeItem || !onScreen(node)) return;
+      var label = semantics.label;
+      result.push(label == null ? "" : label);
+    });
+    return result;
+  }
+
+  /** The timeline's feature buttons in order, named like "2. Body (extrude)"; empty when no timeline is shown. */
+  public function timelineSteps():Array<String>
+    return [for (label in labels(AccessibilityRole.Button)) if (STEP_NAME.isMatch(label)) label];
+
+  /** The name of the timeline's feature `label`, whatever its number and state. */
+  public function timelineStep(label:String):String {
+    var found = [for (step in timelineSteps()) if (step.indexOf(". " + label + " (") > 0) step];
+    if (found.length != 1) throw 'The timeline shows "$label" ${found.length} times: ' + timelineSteps().join(" | ");
+    return found[0];
+  }
+
+  /** The Inspector's field `label` under the heading `section`; two sections may have fields of the same name. */
+  public function inspectorField(section:String, label:String):RenderNode {
+    var heading = require(section, AccessibilityRole.Button);
+    var parent = heading.parent;
+    if (parent != null) {
+      var body = parent.children[parent.children.indexOf(heading) + 1];
+      var field = body == null ? null : findIn(body, label, AccessibilityRole.TextField);
+      if (field != null) return field;
+    }
+    throw 'The Inspector has no "$label" under "$section"; the window shows: ' + labels().join(" | ");
+  }
+
+  public function inspectorValue(section:String, label:String):String {
+    var value = inspectorField(section, label).accessibleValue();
+    return value == null ? "" : value;
+  }
+
+  /** Types `text` over an Inspector field and presses Enter. */
+  public function editInspector(section:String, label:String, text:String):RenderNode {
+    replaceIn(revealed(() -> inspectorField(section, label)), text);
+    return pressKey(UiKey.Enter);
+  }
+
+  /** Whether the file bar marks the open document as having unsaved changes. */
+  public function showsUnsaved():Bool return visible(documentPath + " *");
+
+  /** The HXD source of the open part as last accepted, to compare in checks only. */
+  public function partSource():String {
+    var part = app.scene.part;
+    if (part == null) throw "The open document is not a part";
+    return part.current.source;
+  }
+
   // Pointer
 
   /** Clicks the visible control named `label`. */
@@ -221,8 +304,12 @@ class UiDriver {
   }
 
   /** Scrolls the panel holding `label` with the wheel until the control is on screen, and returns it. */
-  public function reveal(label:String, ?role:AccessibilityRole):RenderNode {
-    var node = require(label, role);
+  public function reveal(label:String, ?role:AccessibilityRole):RenderNode
+    return revealed(() -> require(label, role));
+
+  /** Scrolls to the control `locate` finds, which is looked up again after every turn of the wheel. */
+  function revealed(locate:Void->RenderNode):RenderNode {
+    var node = locate();
     for (_ in 0...40) {
       var clip = scrollViewport(node);
       if (clip == null) return node;
@@ -231,7 +318,7 @@ class UiDriver {
       if (!above && !below) return node;
       if (above && below && onScreen(node)) return node;
       scrollAt(clip.x + clip.width / 2, clip.y + clip.height / 2, above ? -60.0 : 60.0);
-      node = require(label, role);
+      node = locate();
     }
     throw "Scrolling does not bring " + describe(node) + " on screen";
   }
@@ -254,8 +341,11 @@ class UiDriver {
   }
 
   /** Clicks the field named `label` and types `text` over what it holds. */
-  public function replaceText(label:String, text:String):RenderNode {
-    clickNode(reveal(label, AccessibilityRole.TextField));
+  public function replaceText(label:String, text:String):RenderNode
+    return replaceIn(reveal(label, AccessibilityRole.TextField), text);
+
+  function replaceIn(field:RenderNode, text:String):RenderNode {
+    clickNode(field);
     pressKey(UiKey.A, UiModifier.Control);
     return typeText(text);
   }

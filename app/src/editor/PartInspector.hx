@@ -8,11 +8,19 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import std.expression.Units;
 
 class PartInspector {
+  /**
+   * The dimensions of the shown steps. A name that several sections use is led by its section, as in
+   * "Body: Amount", so that every field can be told apart by name; the step the view stands at keeps its plain names.
+   */
   public static function rows(project:HxdPartProject):Array<PropertyDescriptor> {
     final session = project.current;
     final revision = project.revision;
-    final properties:Array<PropertyDescriptor> = [];
+    final fields:Array<{id:String, label:String, current:Bool, value:Float, options:PropertyDescriptorOptions}> = [];
+    final uses = new Map<String, Int>();
     final focus = project.focusedStep;
+    final shown = project.shownIndex;
+    final currentId = focus != null ? focus.id
+      : shown >= 0 && shown < project.timeline.length ? project.timeline[shown].id : null;
     // Scene nodes are in preorder. Inherit visibility through nested sketch constraints.
     final included = new Map<String, Bool>();
     if (project.rolledBack)
@@ -56,15 +64,33 @@ class PartInspector {
               case "recess_diameter": "Recess Ø";
               case "recess_depth": "Recess depth";
               case "included_angle": "Angle";
+              case "length" if (node.kind == "radius"): "Radius";
+              case "length" if (node.kind == "diameter"): "Diameter";
               default: field.substr(0, 1).toUpperCase() + field.substr(1);
             };
             final label = title + (row.isFormula ? " (fx)" : "");
-            properties.push(new PropertyDescriptor("part." + node.id + "." + field, label, PropertyType.Float,
-              () -> PropertyValue.Float(displayed), (_, _) -> {}, options));
+            final name = nameKey(label, options);
+            uses.set(name, (uses.get(name) ?? 0) + 1);
+            fields.push({
+              id: "part." + node.id + "." + field,
+              label: label,
+              current: node.id == currentId,
+              value: displayed,
+              options: options
+            });
           default:
         }
       }
     }
-    return properties;
+    return [for (field in fields) {
+      final value = field.value;
+      final repeated = (uses.get(nameKey(field.label, field.options)) ?? 0) > 1;
+      new PropertyDescriptor(field.id, repeated && !field.current ? field.options.category + ": " + field.label
+        : field.label, PropertyType.Float, () -> PropertyValue.Float(value), (_, _) -> {}, field.options);
+    }];
   }
+
+  /** What the inspector shows as the field's name: its label and unit. */
+  static function nameKey(label:String, options:PropertyDescriptorOptions):String
+    return label + " (" + options.unit + ")";
 }

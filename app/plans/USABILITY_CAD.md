@@ -11,6 +11,12 @@ were run. Every finding was checked against the code it cites. Findings marked
 Of the cited files, `HierarchyPanel.hx`, `Main.hx` and `SceneDocumentController.hx`
 had uncommitted changes, so their line numbers may move.
 
+**Status updated 2026-12-23**, after the wave 6D fixes in `44179b120`. P0-1, P0-2, P0-3
+and P0-7 are **Done**: the fix was read in the code. Nothing was run, and the "Done
+when" checks and scenarios C1 to C6 were not gone through. The P1 items were not
+rechecked. Descriptions of a problem, their line numbers and the "Today" predictions in
+section 3 say how the code was at the audit.
+
 Paths are relative to `app/src/`. "Sketch core" means
 `core/cadkit/haxe/src/cadkit/sketch/edit/`.
 
@@ -27,32 +33,31 @@ CAD dimension typing is in sketch core `SketchEditor.hx:331-395`.
 
 ## Summary
 
-| ID | Problem |
-|---|---|
-| P0-1 | Clicking a failed step erases the error and the edit that caused it |
-| P0-2 | With a feature or sketch draft open, choosing Save in the unsaved-changes prompt always fails |
-| P0-3 | Enter on a dimension looks like it finishes the edit, but the solid needs a separate Apply |
-| P0-4 | Delete in a part sketch switches tool; a constraint cannot be deleted at all |
-| P0-5 | A feature cannot be deleted |
-| P0-6 | A part cannot be created in the editor |
-| P0-7 | A failed sketch Apply shows nothing where the user clicked |
-| P1-1 | "Edit sketch" and "Edit feature" open the same sketch in different modes |
-| P1-2 | Look at sketch does not work in parts |
-| P1-3 | Tool hints are computed but never drawn |
-| P1-4 | Sketch status and constraints are hard to read |
-| P1-5 | Dimension typing ignores the numeric keypad and cannot take units |
-| P1-6 | Enter and Escape do nothing in feature forms |
-| P1-7 | Pad and Pocket skip the preview every other feature has |
-| P1-8 | The timeline shows numbers, not names or reasons |
-| P1-9 | Refused double-clicks are silent |
-| P1-10 | Suppress and move offer actions that will be refused |
-| P1-11 | Face tools are at the bottom, and enabled for faces they reject |
-| P1-12 | Recovery does not say what was lost, and repeats identical picks |
-| P1-13 | The sketch toolbar lists every tool at once |
+| ID | Problem | Status |
+|---|---|---|
+| P0-1 | Clicking a failed step erases the error and the edit that caused it | Done |
+| P0-2 | With a feature or sketch draft open, choosing Save in the unsaved-changes prompt always fails | Done |
+| P0-3 | Enter on a dimension looks like it finishes the edit, but the solid needs a separate Apply | Done |
+| P0-4 | Delete in a part sketch switches tool; a constraint cannot be deleted at all | Open |
+| P0-5 | A feature cannot be deleted | Open |
+| P0-6 | A part cannot be created in the editor | Open |
+| P0-7 | A failed sketch Apply shows nothing where the user clicked | Done |
+| P1-1 | "Edit sketch" and "Edit feature" open the same sketch in different modes | Not rechecked |
+| P1-2 | Look at sketch does not work in parts | Not rechecked |
+| P1-3 | Tool hints are computed but never drawn | Not rechecked |
+| P1-4 | Sketch status and constraints are hard to read | Not rechecked |
+| P1-5 | Dimension typing ignores the numeric keypad and cannot take units | Not rechecked |
+| P1-6 | Enter and Escape do nothing in feature forms | Not rechecked |
+| P1-7 | Pad and Pocket skip the preview every other feature has | Not rechecked |
+| P1-8 | The timeline shows numbers, not names or reasons | Not rechecked |
+| P1-9 | Refused double-clicks are silent | Not rechecked |
+| P1-10 | Suppress and move offer actions that will be refused | Not rechecked |
+| P1-11 | Face tools are at the bottom, and enabled for faces they reject | Not rechecked |
+| P1-12 | Recovery does not say what was lost, and repeats identical picks | Not rechecked |
+| P1-13 | The sketch toolbar lists every tool at once | Not rechecked |
 
-Suggested order: P0-1, P0-7 and P0-2 (small, and they lose or hide work), then
-P0-3 with P1-1 and P1-6 (one consistent way in and out of an edit), then P0-4 and
-P0-5. P0-6 needs a decision on what an empty part contains.
+Suggested order: P0-4 and P0-5, then P1-1 and P1-6 (one consistent way in and out of
+an edit, following P0-3). P0-6 needs a decision on what an empty part contains.
 
 ## 1. P0: broken or confusing basics
 
@@ -79,6 +84,12 @@ Clicking a red step should select it and keep its reason and repairs in view.
 **Done when.** After a refused edit, clicking the red step, another step, a face
 and empty space all keep the marker, the message and the repair buttons.
 
+**Status: Done.** `focusStep`, `focusPickedFace` and `showStep` in `HxdPartProject.hx`
+no longer clear a failure, and its reason is kept in `failureReason`, apart from passing
+messages. Opening a draft sets the failure aside (`holdFailure`), and cancelling brings it
+back (`restoreFailure`). It ends with a successful edit, an undo, or **Discard failed
+edit** beside the repairs (`editor/HierarchyPanel.hx`).
+
 ### P0-2. Save cannot succeed while a draft is open
 
 An open feature or sketch draft counts as unsaved (`EditorScene.hx:4050-4051`), but
@@ -99,6 +110,13 @@ unsaved only if it changed something, and close an unchanged one on save.
 
 **Done when.** Save, Save As and close each finish or cancel in one dialog with a
 changed draft, and proceed without comment with an unchanged one.
+
+**Status: Done.** `SceneDocumentController.save` checks for an unfinished edit before
+any file dialog. The prompt names the feature and offers **Apply and save**, **Discard
+edit and save** and **Cancel**, plus **Don't save** when closing. Only a changed draft
+counts (`HxdPartProject.hasDraftChanges`); saving closes an unchanged one
+(`ProjectDocumentSession.save`). If applying fails, the reason is shown and the draft stays
+open.
 
 ### P0-3. Enter does not finish a dimension edit
 
@@ -124,6 +142,12 @@ was already sketching, keep today's behaviour. Correct the Console text either w
 
 **Done when.** From an idle part, double-click, type, Enter updates the solid as one
 undo step, and double-click, Escape leaves no draft.
+
+**Status: Done.** When the double-click opened the draft, `EditorScene.sketchInput` sends
+Enter and Escape to `HxdPartProject.finishDimension`, which applies or cancels the whole
+draft. A refused number or rebuild keeps it open. In a sketch that was already open, Enter
+and Escape work as before. The Console text is now true, and the Hierarchy says "Enter to
+apply · Esc to cancel" for this case.
 
 ### P0-4. Delete does not delete in a part sketch
 
@@ -203,6 +227,11 @@ conflicting constraints when they are known.
 
 **Done when.** Applying an open chain shows the reason next to the button that was
 pressed, and the draft survives.
+
+**Status: Done.** The reason shows beside Apply and Cancel (`SketchPanel.corner`) and in
+the status bar (`onSketchRefused` in `Main.hx`), and the draft stays open. `runSceneEdit` now
+clears the last failure before the action, not after. Remaining: Apply does not select
+the open ends or conflicting constraints.
 
 ## 2. P1: friction and discoverability
 

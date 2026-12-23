@@ -336,7 +336,11 @@ class SketchEditController implements Observable {
       if (action != null && (action == "copy" || action == "paste" || action == "construction")) return command(action);
       if (action == "undo") return undo();
       if (action == "redo") return redo();
-      if (action == "delete" && !current.hud.hasInput()) return setTool("tool:contour");
+      // While a gesture shows number fields, Backspace corrects the typed number instead.
+      if (action == "delete" && current.hud.fields().length == 0) {
+        command("delete");
+        return true;
+      }
       if (name != "Escape" && name != "Enter" && name != "Tab" && name != "Backspace"
         && !SketchEditor.isNumberKey(name)) return false;
     }
@@ -432,7 +436,7 @@ class SketchEditController implements Observable {
       case "pattern-count", "pattern-angle", "pattern-center", "pattern-inspect", "pattern-select", "pattern-delete",
         "pattern-dissolve": true;
       case "fully-define", "select-culprits", "resolve", "remove-redundant", "dimension", "construction", "copy",
-        "paste": true;
+        "paste", "delete": true;
       default: false;
     }
   }
@@ -490,9 +494,7 @@ class SketchEditController implements Observable {
         active.canRepair(current.diagnostic()?.report?.suggestedRemovals ?? [])
           ? SketchDiagnosisTools.removeRedundant(current)
           : SketchActionResult.failure("Automatic repair would remove existing constraints. Try Resolve or undo the edit.");
-      case "delete":
-        current.deleteSelected()
-          ? SketchActionResult.success() : SketchActionResult.failure("select something to delete");
+      case "delete": current.deleteSelection();
       case "copy", "paste":
         current.keyDown(name == "copy" ? "ctrl+c" : "ctrl+v") ? SketchActionResult.success()
           : SketchActionResult.failure(name == "copy" ? "Select geometry to copy" : "No geometry to paste");

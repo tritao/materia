@@ -134,7 +134,7 @@ import haxeon.ui.widgets.text.TextField;
       final enabled = !app.documents.blocked() && !app.simulation.isActive();
       final focus = part.focusedStep;
       if (!part.editingFeature && !part.rolledBack && app.scene.selectedId == part.objectId
-        && app.scene.selectedCadEdgeIndex >= 0) {
+        && app.scene.selectedCadEdgeIndex >= 0 && part.hasSolid) {
         final project:app.HxdPartProject = part;
         function dress(kind:String):Void {
           project.beginEdgeSet(kind, app.scene.partEdgeIndices);
@@ -155,10 +155,16 @@ import haxeon.ui.widgets.text.TextField;
         final owner = project.timeline.find(step -> step.id == target.owner);
         final title = part.failedStep == null
           ? "Replace " + target.label : (owner?.label ?? target.owner) + " • " + target.label;
-        rows.push(new Keyed("replace-" + target.id, new Button(title, null, () -> {
+        final repairStyle = new LayoutStyle();
+        repairStyle.width = LayoutAxis.grow();
+        // A narrow panel shortens the title; the tooltip then gives it whole.
+        final repair = new Button(title, repairStyle, () -> {
           project.beginReferenceRepair(target.id);
           app.invalidateView();
-        }, enabled)));
+        }, enabled, ellipsizeLabel: true);
+        rows.push(new Keyed("replace-" + target.id,
+          new Tooltip(repair, new Text(title), placement: TooltipPlacement.Below, fillAnchor: true,
+          onlyWhenTruncated: true)));
       }
       if (part.failedStep != null && !part.editingFeature) {
         final project:app.HxdPartProject = part;
@@ -337,6 +343,9 @@ import haxeon.ui.widgets.text.TextField;
           }, enabled)));
         rows.push(new Keyed("activation", new Button(step.active ? "Suppress" : "Restore", null,
           () -> perform(part.toggleStep(step.id, revision)), enabled)));
+        rows.push(new Keyed("delete-feature", new Button("Delete", null,
+          () -> perform(part.deleteStep(step.id, revision)), enabled, leadingIcon: IconName.Trash,
+          accessibilityLabel: "Delete feature")));
         rows.push(new Keyed("order", new Row([
           new Keyed("earlier",
             new Button("Earlier", null, () -> perform(part.moveStep(step.id, -1, revision)), enabled && index > 0)),
@@ -352,7 +361,8 @@ import haxeon.ui.widgets.text.TextField;
         }, enabled)));
       } else if (part.creatingSketch) {
         rows.push(new Keyed("new-face-sketch", new Text(selectedSketch?.openPath == true
-          ? "Draw one open chain of lines and arcs" : "Draw a closed profile on the face")));
+          ? "Draw one open chain of lines and arcs" : selectedSketch?.onOutput == true
+          ? "Draw a closed profile on the face" : "Draw a closed profile, then Apply and Pad")));
       } else if (selectedSketch != null) {
         final sketch:app.PartSketch = selectedSketch;
         final options = [for (node in part.sketches()) new SelectOption<String>(node.id, node.label, node.id)];
@@ -371,7 +381,7 @@ import haxeon.ui.widgets.text.TextField;
           ? "Enter to apply · Esc to cancel" : app.scene.sketchEditingDimension() != null
           ? "Enter to preview · Esc to stop typing" : "Apply to update the solid")));
       }
-      if (!part.editingSketch && selectedSketch != null && selectedSketch.onOutput) {
+      if (part.canPad) {
         final project:app.HxdPartProject = part;
         final doc = project.current.partDocument;
         final label = "Depth (" + (doc == null ? "mm" : doc.part.length_unit) + ")";
@@ -384,7 +394,8 @@ import haxeon.ui.widgets.text.TextField;
         }
         rows.push(new Keyed("extrude-actions", new Row([
           new Keyed("pad", new Button("Pad", null, () -> extrude("pad"), enabled, ButtonVariant.Primary)),
-          new Keyed("pocket", new Button("Pocket", null, () -> extrude("pocket"), enabled))
+          new Keyed("pocket", new Button("Pocket", null, () -> extrude("pocket"),
+            enabled && selectedSketch?.onOutput == true))
         ], ReferenceEditorApp.actionRowStyle())));
       }
       if (!part.editingFeature && !part.rolledBack) {
@@ -404,6 +415,13 @@ import haxeon.ui.widgets.text.TextField;
         actions("profile-actions", ["sweep", "loft"]);
         actions("patterns", ["linearPattern", "circularPattern"]);
         actions("face-actions", ["shell", "draft"]);
+        final profiles:Array<Keyed> = [];
+        for (plane in ["XY", "XZ", "YZ"])
+          profiles.push(new Keyed(plane, new Button("Sketch " + plane, null, () -> {
+            project.beginProfile(plane);
+            app.invalidateView();
+          }, enabled)));
+        rows.push(new Keyed("sketch-planes", new Row(profiles, ReferenceEditorApp.actionRowStyle())));
         final planes:Array<Keyed> = [];
         for (plane in ["XY", "XZ", "YZ"])
           planes.push(new Keyed(plane, new Button("Path " + plane, null, () -> {

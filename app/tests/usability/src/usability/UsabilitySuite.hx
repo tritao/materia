@@ -2,6 +2,7 @@ package usability;
 
 import haxeon.platform.app.PlatformClock;
 import haxeon.platform.app.Runtime;
+import haxeon.platform.event.EventPump;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;
@@ -49,13 +50,21 @@ class UsabilitySuite {
     {name: "errorStatusBar", run: suite -> suite.errorStatusBar()},
     {name: "sketchPreservation", run: suite -> suite.sketchPreservation()},
     {name: "keyboardAndEscape", run: suite -> suite.keyboardAndEscape()},
-    {name: "minimalWidth600", run: suite -> suite.minimalWidth600()}
+    {name: "minimalWidth600", run: suite -> suite.minimalWidth600()},
+    {name: "cadPartInspectAndEdit", run: suite -> suite.cadPartInspectAndEdit()},
+    {name: "cadPartHistoryAndRecovery", run: suite -> suite.cadPartHistoryAndRecovery()},
+    {name: "cadPartBrokenReference", run: suite -> suite.cadPartBrokenReference()}
   ];
 
   /** The accessible name of the open command palette. */
   static inline var PALETTE = "Command palette";
+  /** Where the example parts are, from the repository root. */
+  static inline var PARTS = "core/cadkit/examples/";
+  /** The window sizes the part screens are audited at. */
+  static final PART_WINDOWS = [[1600.0, 1000.0], [900.0, 720.0]];
 
   final fonts:FontCollection;
+  final events:EventPump;
   final directory:String;
   final findings:Map<String, SeenFinding> = new Map();
   final findingOrder:Array<String> = [];
@@ -65,8 +74,9 @@ class UsabilitySuite {
   var workspaces = 0;
   var open:Null<UiDriver> = null;
 
-  function new(fonts:FontCollection, directory:String) {
+  function new(fonts:FontCollection, events:EventPump, directory:String) {
     this.fonts = fonts;
+    this.events = events;
     this.directory = directory;
   }
 
@@ -86,7 +96,7 @@ class UsabilitySuite {
     fonts.addDefaultFonts();
     var directory = "/tmp/materia-usability-" + std.process.Environment.id();
     std.fs.Files.createDirectory(directory).unwrap();
-    var suite = new UsabilitySuite(fonts, directory);
+    var suite = new UsabilitySuite(fonts, runtime.events, directory);
     var failures = suite.run(wanted);
     suite.report();
     fonts.dispose();
@@ -527,6 +537,112 @@ class UsabilitySuite {
     step("back to design" + at);
   }
 
+  /** Finds a part's dimensions, changes them in a large and a small window, undoes, redoes and saves the copy. */
+  function cadPartInspectAndEdit():Void {
+    var example = PARTS + "lug.part.hxd";
+    var untouched = readRepository(example);
+    var editor = launchPart(example);
+    var original = editor.partSource();
+    check(!editor.showsUnsaved() && !editor.enabled("Undo", AccessibilityRole.Button), "an opened part is unchanged");
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      checkPartLeads(editor, "Pivot lug", at);
+      check(editor.inspectorValue("Reach", "Length (mm)") == "60", "the Inspector shows the authored length" + at);
+      step("part" + at);
+
+      editor.editInspector("Reach", "Length (mm)", "75");
+      check(editor.inspectorValue("Reach", "Length (mm)") == "75", "Enter commits the length" + at);
+      check(editor.partSource() == original.replace("length = 60mm", "length = 75mm"),
+        "only the edited length changes in the source" + at);
+      check(editor.showsUnsaved(), "the file bar marks the edited part" + at);
+      step("length edited" + at);
+
+      editor.click("Undo", AccessibilityRole.Button);
+      check(editor.partSource() == original && editor.inspectorValue("Reach", "Length (mm)") == "60",
+        "one Undo restores the part" + at);
+      check(!editor.showsUnsaved() && !editor.enabled("Undo", AccessibilityRole.Button),
+        "the restored part is unchanged" + at);
+      editor.click("Redo", AccessibilityRole.Button);
+      check(editor.inspectorValue("Reach", "Length (mm)") == "75", "Redo applies the length again" + at);
+      editor.click("Undo", AccessibilityRole.Button);
+    }
+
+    editor.editInspector("Body", "Amount (mm)", "15");
+    editor.pressKey(UiKey.S, UiModifier.Control);
+    check(!editor.showsUnsaved(), "Ctrl+S saves the part");
+    check(readFile(editor) == original.replace("amount = 12mm", "amount = 15mm"), "the file has the new thickness");
+    check(readRepository(example) == untouched, "the example itself is never written");
+    step("saved");
+  }
+
+  /** Steps through a part's history without changing it, then has a feature refused, suppressed and restored. */
+  function cadPartHistoryAndRecovery():Void {
+    var editor = launchPart(PARTS + "two-sketch-lug.part.hxd");
+    var original = editor.partSource();
+    var features = [
+      "1. Outline (constrained)",
+      "2. Body (extrude)",
+      "3. Drill pattern (constrained)",
+      "4. Drill (extrude)",
+      "5. Drilled lug (boolean)"
+    ];
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      checkPartLeads(editor, "Two-sketch lug", at);
+      check(editor.timelineSteps().join("|") == features.join("|"),
+        "the timeline names every feature in order" + at + ", got " + editor.timelineSteps().join(" | "));
+      step("timeline" + at);
+
+      editor.click("Previous feature", AccessibilityRole.Button);
+      check(editor.visible("4 / 5") && editor.visible("History preview • read only"), "stepping back says so" + at);
+      check(!editor.enabled(features[4], AccessibilityRole.Button), "a later feature cannot be selected" + at);
+      check(!UiDriver.isEnabled(editor.inspectorField("Drill", "Amount (mm)")),
+        "an earlier state's dimensions are read only" + at);
+      check(!editor.showsUnsaved() && editor.partSource() == original, "looking at history changes nothing" + at);
+      step("rolled back" + at);
+      editor.clickNode(editor.reveal("Return to end", AccessibilityRole.Button));
+      check(editor.visible("5 / 5") && !editor.visible("History preview • read only"), "the part is whole again" + at);
+
+      editor.click(editor.timelineStep("Body"), AccessibilityRole.Button);
+      check(editor.isOn(features[1], AccessibilityRole.Button), "the clicked feature is selected" + at);
+      editor.clickNode(editor.reveal("Suppress", AccessibilityRole.Button));
+      check(editor.shows("Drilled lug depends on Body"), "a refused Suppress names what needs the feature" + at);
+      check(!editor.showsUnsaved() && editor.partSource() == original, "a refused Suppress changes nothing" + at);
+      step("suppress refused" + at);
+
+      editor.click(editor.timelineStep("Drilled lug"), AccessibilityRole.Button);
+      editor.clickNode(editor.reveal("Suppress", AccessibilityRole.Button));
+      check(editor.timelineStep("Drilled lug").endsWith("Suppressed"), "the timeline marks the feature" + at);
+      check(editor.showsUnsaved(), "suppressing a feature is an edit" + at);
+      step("suppressed" + at);
+      editor.clickNode(editor.reveal("Restore", AccessibilityRole.Button));
+      check(editor.timelineSteps().join("|") == features.join("|"), "Restore brings the feature back" + at);
+      editor.click("Undo", AccessibilityRole.Button);
+      check(editor.timelineStep("Drilled lug").endsWith("Suppressed"), "Undo takes back only the Restore" + at);
+      editor.click("Undo", AccessibilityRole.Button);
+      check(editor.partSource() == original && !editor.showsUnsaved(), "a second Undo restores the part" + at);
+    }
+  }
+
+  /** Opens a part whose bends lost the edge they follow: it says what to repair, and is never saved half broken. */
+  function cadPartBrokenReference():Void {
+    var editor = launchPart(PARTS + "tube-elbow.part.hxd", source -> source.replace("hxd-b1:side", "hxd-dead:side"));
+    var broken = editor.partSource();
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      check(editor.shows("RECOVERY") && editor.visible("Unresolved picks • 2"), "the part opens for recovery" + at);
+      for (repair in ["Outer bend • path edge", "Inner bend • path edge"])
+        check(isEnabledAfterReveal(editor, repair), '"$repair" can be repaired' + at);
+      step("recovery" + at);
+    }
+    editor.pressKey(UiKey.S, UiModifier.Control);
+    check(editor.shows("Repair the unresolved references"), "Ctrl+S says why the part cannot be saved");
+    check(readFile(editor) == broken, "the refused save leaves the file as it was");
+    step("save refused");
+    editor.click("Close", AccessibilityRole.Button);
+    check(editor.visible("Unresolved picks • 2"), "the repairs are still offered after the refused save");
+  }
+
   // Checks of the audit itself
 
   /** Each rule reports the mistake it is for, and a correct screen reports nothing. */
@@ -578,6 +694,43 @@ class UsabilitySuite {
     open = editor;
     step("launch");
     return editor;
+  }
+
+  /** An editor showing a copy of the part `example`, with a workspace of its own. */
+  function launchPart(example:String, ?change:String->String):UiDriver {
+    var workspace = directory + "/" + workspaces++;
+    std.fs.Files.createDirectory(workspace).unwrap();
+    var editor = UiDriver.openPart(fonts, events, workspace, example, 1600.0, 1000.0, change);
+    open = editor;
+    return editor;
+  }
+
+  /** Resizes the window, and returns how messages and steps name the size. */
+  static function resizePart(editor:UiDriver, size:Array<Float>):String {
+    editor.resize(size[0], size[1]);
+    return " at " + size[0] + "x" + size[1];
+  }
+
+  /** The part is the first row of the Hierarchy, in sight above its tools. */
+  static function checkPartLeads(editor:UiDriver, part:String, at:String):Void {
+    var rows = editor.hierarchyRows();
+    check(rows.length > 0 && rows[0] == part, 'the Hierarchy leads with "$part"' + at + ", got " + rows.join(" | "));
+    var row = editor.requireRow(part).viewportBounds();
+    var tools = editor.require("PART TOOLS", AccessibilityRole.Text).viewportBounds();
+    check(row.y + row.height <= tools.y, '"$part" is above PART TOOLS' + at);
+  }
+
+  static function isEnabledAfterReveal(editor:UiDriver, button:String):Bool
+    return UiDriver.isEnabled(editor.reveal(button, AccessibilityRole.Button));
+
+  static function readRepository(path:String):String
+    return std.fs.Files.readText(app.RepositoryFiles.resolve(path)).unwrap();
+
+  /** What the opened file holds on disk. */
+  static function readFile(editor:UiDriver):String {
+    var path = editor.documentPath;
+    if (path == null) throw "The editor was not opened with a file";
+    return std.fs.Files.readText(path).unwrap();
   }
 
   function addObject(editor:UiDriver, kind:String):Void {

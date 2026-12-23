@@ -171,8 +171,8 @@ import haxeon.ui.widgets.text.TextField;
     repairs.push(button("sketch-construction", "sketch.construction", "Construction"));
     repairs.push(button("sketch-copy", "sketch.copy", "Copy"));
     repairs.push(button("sketch-paste", "sketch.paste", "Paste"));
+    repairs.push(button("sketch-delete", "sketch.delete", "Delete"));
     if (scene.part == null) {
-      repairs.push(button("sketch-delete", "sketch.delete", "Delete"));
       repairs.push(button("sketch-look-at", "sketch.look-at", "Look at"));
       repairs.push(button("sketch-slice", "sketch.slice", "Slice"));
     }

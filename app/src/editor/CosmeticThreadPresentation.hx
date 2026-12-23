@@ -31,6 +31,11 @@ private typedef ThreadTextures = {
   var normalImage:SceneImage;
   var references:Int;
 }
+/** One face's overlay mesh, shared by every object that shows the same base mesh. */
+private typedef SharedOverlay = {
+  var geometry:Geometry;
+  var references:Int;
+}
 /** A display's picture: its source, and the image the source rewrites. */
 private typedef LiveDisplay = {
   var source:LiveDisplaySource;
@@ -40,6 +45,8 @@ private typedef LiveDisplay = {
 private typedef ThreadNode = {
   var node:NodeId;
   var geometry:Geometry;
+  /** The key of `geometry` among its base mesh's shared overlays, or null when this node owns it (a display). */
+  var overlayKey:Null<String>;
   var material:Material;
   /** The shared texture pair, or null for a display (which owns its picture). */
   var textureKey:Null<String>;
@@ -60,6 +67,11 @@ private typedef ThreadGroup = {
 @:access(app.EditorScene) class CosmeticThreadPresentation {
   final groups:Map<String, ThreadGroup> = [];
   final textures:Map<String, ThreadTextures> = [];
+  /**
+   * Overlay geometry by base mesh, then by the thread or detail on it. Occurrences of a part share its base mesh, and an
+   * overlay is in that mesh's coordinates, so one geometry serves them all and the renderer draws them as instances.
+   */
+  final overlays:Map<GeometryData, Map<String, SharedOverlay>> = new Map();
   var sampler:Null<Sampler>;
   var ensuredContentRevision:Int = -1;
 
@@ -68,6 +80,9 @@ private typedef ThreadGroup = {
   public function dispose(owner:EditorScene):Void {
     var ids = [for (id in groups.keys()) id];
     for (id in ids) remove(owner, id);
+    // Only an overlay whose node could not be created is still here.
+    for (shared in overlays) for (overlay in shared) overlay.geometry.dispose();
+    overlays.clear();
     if (sampler != null) {
       sampler.dispose();
       sampler = null;
@@ -103,9 +118,10 @@ private typedef ThreadGroup = {
       if (old != null) remove(owner, item.id);
       var nodes:Array<ThreadNode> = [];
       try {
-        for (thread in cad.threads) {
-          var data = CosmeticThreadMesh.build(cad, thread);
-          if (data.triangleCount() == 0) continue;
+        for (index => thread in cad.threads) {
+          var overlayKey = 'thread:$index';
+          var geometry = acquireOverlay(owner, cad, overlayKey, () -> CosmeticThreadMesh.build(cad, thread));
+          if (geometry == null) continue;
           var key =
             '${thread.source.spec.profile}|${thread.source.spec.majorDiameter}|${thread.source.spec.pitch}|${thread.source.spec.starts}';
           var spec = thread.source.spec;
@@ -113,8 +129,6 @@ private typedef ThreadGroup = {
             key,
             () -> CosmeticThreadTexture.image(spec, false),
             () -> CosmeticThreadTexture.image(spec, true));
-          var geometry = owner.scene.createGeometry();
-          owner.scene.setGeometryData(geometry, data);
           var material = owner.scene.createMaterial();
           owner.scene.setMaterialData(material,
             ScenePresentation.materialFor(item.red,
@@ -133,6 +147,7 @@ private typedef ThreadGroup = {
           nodes.push({
             node: node,
             geometry: geometry,
+            overlayKey: overlayKey,
             material: material,
             textureKey: key,
             faceIndex: thread.source.faceIndex,
@@ -140,21 +155,20 @@ private typedef ThreadGroup = {
           });
         }
         // Knurling and scales: the same overlay, with texture coordinates made from the face's own axis.
-        for (detail in cad.details) {
+        for (index => detail in cad.details) {
           if (detail.source.kind == SurfaceDetailKinds.DISPLAY) {
             var display = displayNode(owner, item.id, item.kind, parent, detail);
             if (display != null) nodes.push(display);
             continue;
           }
-          var data = CosmeticDetailMesh.build(cad, detail);
-          if (data.triangleCount() == 0) continue;
+          var overlayKey = 'detail:$index';
+          var geometry = acquireOverlay(owner, cad, overlayKey, () -> CosmeticDetailMesh.build(cad, detail));
+          if (geometry == null) continue;
           var key = CosmeticDetailTexture.key(detail);
           var pair = acquire(owner,
             key,
             () -> CosmeticDetailTexture.image(detail, false),
             () -> CosmeticDetailTexture.image(detail, true));
-          var geometry = owner.scene.createGeometry();
-          owner.scene.setGeometryData(geometry, data);
           var material = owner.scene.createMaterial();
           owner.scene.setMaterialData(material,
             ScenePresentation.materialFor(item.red,
@@ -173,6 +187,7 @@ private typedef ThreadGroup = {
           nodes.push({
             node: node,
             geometry: geometry,
+            overlayKey: overlayKey,
             material: material,
             textureKey: key,
             faceIndex: detail.source.faceIndex,
@@ -234,6 +249,7 @@ private typedef ThreadGroup = {
     return {
       node: node,
       geometry: geometry,
+      overlayKey: null,
       material: material,
       textureKey: null,
       faceIndex: detail.source.faceIndex,
@@ -318,6 +334,41 @@ private typedef ThreadGroup = {
     }
   }
 
+  /** The shared geometry of one overlay of `source`, built for its first user; null when the overlay has no triangles. */
+  function acquireOverlay(owner:EditorScene, source:GeometryData, key:String, build:() -> GeometryData):Null<Geometry> {
+    var shared = overlays.get(source);
+    var overlay = shared == null ? null : shared.get(key);
+    if (overlay == null) {
+      var data = build();
+      if (data.triangleCount() == 0) return null;
+      var geometry = owner.scene.createGeometry();
+      try owner.scene.setGeometryData(geometry, data) catch (error:Exception) {
+        geometry.dispose();
+        throw error;
+      }
+      overlay = {geometry: geometry, references: 0};
+      if (shared == null) {
+        shared = new Map();
+        overlays.set(source, shared);
+      }
+      shared.set(key, overlay);
+    }
+    overlay.references++;
+    return overlay.geometry;
+  }
+
+  /** Gives back one use of a shared overlay; the last user, whose node is already gone, disposes its geometry. */
+  function releaseOverlay(source:GeometryData, key:String):Void {
+    var shared = overlays.get(source);
+    var overlay = shared == null ? null : shared.get(key);
+    if (shared == null || overlay == null) return;
+    overlay.references--;
+    if (overlay.references > 0) return;
+    overlay.geometry.dispose();
+    shared.remove(key);
+    if (!shared.keys().hasNext()) overlays.remove(source);
+  }
+
   function acquire(owner:EditorScene, key:String, color:() -> ImageData, normal:() -> ImageData):ThreadTextures {
     var pair = textures.get(key);
     if (pair == null) {
@@ -351,7 +402,9 @@ private typedef ThreadGroup = {
     snapshot.dispose();
     transaction.commit();
     for (entry in group.nodes) {
-      entry.geometry.dispose();
+      var overlayKey = entry.overlayKey;
+      if (overlayKey == null) entry.geometry.dispose();
+      else releaseOverlay(group.source, overlayKey);
       entry.material.dispose();
       var live = entry.live;
       if (live != null) {

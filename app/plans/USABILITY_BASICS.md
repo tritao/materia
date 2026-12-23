@@ -13,8 +13,8 @@ means `haxeon/packages/ui/src/`.
 `git show e461e12cb:app/src/Main.hx`). Descriptions of a problem say how the code
 was at that commit.
 
-**Status updated 2026-12-23**, after improvement waves 1 to 4. Waves 1 to 3 are in
-`241cc5e44`; wave 4 was read in the working tree on top of it, not yet committed.
+**Status updated 2026-12-23**, after improvement waves 1 to 4 and the Start page
+pictures. Waves 1 to 3 are in `241cc5e44`; wave 4 and the pictures are in `44179b120`.
 **Done** means the fix was read in the code. The "Done when" checks were not all
 gone through; see [Not verified](#not-verified).
 
@@ -54,8 +54,11 @@ panel stopped repeating the toolbar's Undo, Redo and transport buttons, except f
 scripted setups. Its Apply or Rebuild button is filled only while an active
 simulation has pending changes.
 
+The follow-up F-1 (example card pictures) and the documentation contradictions are
+also done.
+
 Suggested order: run the scenarios in section 4 against the finished items, then
-the leftovers in P1-10, P1-9 and F-4, then F-1.
+the leftovers in P1-10, P1-9 and F-4.
 
 ## 1. P0: broken or contradictory basics
 
@@ -319,17 +322,22 @@ both use `.materia`.
 
 ### Documentation that contradicts the code
 
-The `docs/manual/` rows were fixed on 2026-12-23. The `app/README.md` rows are
-open; fix them on their own.
+**Status: Done.** The `docs/manual/` and `app/README.md` contradictions were fixed on
+2026-12-23. The table records what `app/README.md` said at `e461e12cb`, with that
+commit's line numbers.
 
-| Document | Says | Code |
-|---|---|---|
-| `app/README.md:796-799` | A click selects the outer group, then descends | A click selects the hit part (`EditorScene.hx:2788-2797`); README lines 20-22 agree with the code |
-| `app/README.md:838` | Shift locks a drag to one axis | `PerspectiveSceneDrag.hx` has no axis lock |
-| `app/README.md:14` | Workspace reset has a shortcut | None is registered (UI library `docking/DockWorkspaceModel.hx:415-418`) |
-| `app/README.md:1072`, `1078` | Diagnostics appear in a Simulation panel | No such panel is registered (`Main.hx:2627-2646`) |
+| Document | Said | Code | Status |
+|---|---|---|---|
+| `app/README.md:796-799` | A click selects the outer group, then descends | A click selects the hit part (`EditorScene.hx:2788-2797`); README lines 20-22 agree with the code | Done: paragraph removed |
+| `app/README.md:838` | Shift locks a drag to one axis | `PerspectiveSceneDrag.hx` has no axis lock | Done: claim removed |
+| `app/README.md:14` | Workspace reset has a shortcut | None is registered (UI library `docking/DockWorkspaceModel.hx:415-418`) | Done: claim removed |
+| `app/README.md:1072`, `1078` | Diagnostics appear in a Simulation panel | No such panel is registered (`Main.hx:2627-2646`) | Done: names the status bar and Console, and the Sensors panel |
 
-Fixed: the manual now says that Open accepts a project manifest, drops the
+Example links in `app/README.md` use `../core/cadkit/examples/`, and all of them resolve.
+The README also now matches P0-3 (Stop, not Design, ends a simulation) and the part
+editor's current Enter, Escape and Save behaviour.
+
+In `docs/manual/`, the manual now says that Open accepts a project manifest, drops the
 settled question about `preferences.json`, and lists the tab commands,
 `sim.preview` and `scene.toggle-orthographic`.
 
@@ -346,7 +354,21 @@ so only the title tells them apart. *Fix:* give each example its own picture,
 such as a small image rendered ahead of time, and keep the line sketch as the
 fallback. The page must still not compile or load models. *Done when:* no two
 cards visible together at 1600 px have the same picture, unless they are variants
-of one machine.
+of one machine. **Status: Done.**
+
+- 20 of the 28 example families ship a 3D screenshot of the model in
+  `app/assets/previews/`, taken by `app/tools/capture-example-previews.py`.
+- All 28 families have their own line drawing in `StartExamplePreview.hx`, used when
+  there is no screenshot. Eight rely on it today: reference arms, arm comparison,
+  tending controllers, machine tending, robot screwdriving, flexspline hobber, mill
+  and two robots.
+- `editor/DocumentThumbnails.hx` captures the 3D view on every successful save. **Recent
+  files** cards show that picture, as does the card of an example project the user has
+  saved. Pictures are kept in the user's cache directory, not beside the document. A
+  file that has not been saved with the 3D view drawn keeps a plain card.
+
+Variants of one family share its picture. The 1600 px check was not made in the running
+editor.
 
 **F-2. In a part document, modelling tools crowd out the Hierarchy.** The left
 panel starts with the active sketch, Edit sketch and up to nine modelling
@@ -530,5 +552,8 @@ Covers P0-6, P1-1.
   and Copy, middle-clicking a tab, or the viewport context menu.
 - The `minimalWidth600` journey covers the toolbar, Add, undo and Play at 600 px.
   The other scenarios were not checked at that width.
-- The storyboard captures are from before wave 4 and need to be taken again.
+- The storyboard captures are from before wave 4 and the Start page pictures, and need
+  to be taken again.
+- Capturing a picture on save, and its card under Recent files, have no test and were not
+  tried in the editor.
 - Screen reader behaviour and the browser build were not checked.

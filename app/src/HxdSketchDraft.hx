@@ -130,7 +130,7 @@ class HxdSketchDraft {
     final candidate = draft.sketch.snapshot();
     if (newBlock != null && candidate.viewEntities().find(e -> !e.construction) == null)
       return Err(view.openPath
-        ? "Draw a connected path before applying" : "Draw a closed profile on the face before applying");
+        ? "Draw a connected path before applying" : "Draw a closed profile before applying");
     return HxdSketchPatch.build(doc, view.id, view.sketch, candidate, solved, projections, newBlock);
   }
 }

@@ -106,7 +106,7 @@ class ScrewdrivingAssemblyPreview {
     cell.configureSupplies();
     var initial = cell.work.fastenings().require();
     for (fastening in initial) {
-      var qualification = cell.work.declareFastening(fastening.screw.member,
+      cell.work.declareFastening(fastening.screw.member,
         null,
         {minimum: 0.2, maximum: 1.0},
         {torqueNm: 9.9, source: "simulation-reference:robot-screwdriver/M6"});

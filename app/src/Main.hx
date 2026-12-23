@@ -893,6 +893,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     else openNewTab();
   }
 
+  /** New part: like New, it never replaces a document. */
+  @:allow(app.editor.EditorDocumentCommands) function requestNewPartInTab():Void {
+    if (documents.blocked()) return;
+    if (!isEmptyUntitledTab()) addTab();
+    documents.requestNewPart();
+  }
+
   /** Runs an action that installs a document, in the tab New would use. */
   @:allow(app.editor.StartPanel) function requestRunInTab(action:Void->Void):Void {
     if (documents.blocked()) return;
@@ -1635,6 +1642,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       LayoutAxis.grow())];
     if (toolbarMenuVisible && documentDialog == null) {
       var items = [for (id in [
+        "editor.new-part",
         "editor.save-as",
         "scene.export-step",
         "editor.undo",
@@ -3149,6 +3157,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var controls:Array<Keyed> = [];
     for (tool in navigation) {
       if (tiny && tool.key == "reset") continue;
+      if (tool.key == "reset" && !compact) {
+        // Its accessible name tells it from the simulation's Reset, which is on screen at the same time.
+        controls.push(new Keyed(tool.key, new Button(tool.label, toolStyle, () -> _ = commands.execute(tool.command),
+          (context.commandFlags(commands, tool.command) & 1) != 0, ButtonVariant.Navigation, null,
+          [EditorStyles.ToolbarButton], tool.icon, accessibilityLabel: "Reset perspective view")));
+        continue;
+      }
       controls.push(new Keyed(tool.key,
         viewportToolbarAction(tool.command, tool.label, tool.icon, compact, toolStyle)));
     }

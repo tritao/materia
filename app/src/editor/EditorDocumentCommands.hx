@@ -48,6 +48,8 @@ import haxeon.ui.core.UiKey;
       () -> app.requestNewInTab(),
       new Shortcut(UiKey.N, UiModifier.Control),
       () -> !app.documents.blocked()));
+    app.commands.register(new Command("editor.new-part", "New part", () -> app.requestNewPartInTab(), null,
+      () -> !app.documents.blocked()));
     app.commands.register(new Command("editor.open",
       "Open",
       () -> app.requestOpenInTab(),

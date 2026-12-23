@@ -208,6 +208,12 @@ class ProjectDocumentSession implements Observable {
       nextDocument);
   }
 
+  /** An untitled part, with its first sketch open for drawing. */
+  public function newPart():Void {
+    openPart(null, HxdPartProject.EMPTY_SOURCE);
+    scene.part?.beginProfile("XY");
+  }
+
   public var architecture(default, null):Null<ArchitectureSession>;
 
   public function newBuilding(name:String):Void {

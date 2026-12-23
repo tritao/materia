@@ -147,6 +147,12 @@ class HxdPartProject implements std.Observable {
     scene.part = this;
   }
 
+  /** A part with no features. Its first sketch and pad are drawn in the editor. */
+  public static inline var EMPTY_SOURCE:String = 'part "Part" #a0 {\n}\n';
+
+  /** The side of the square a view frames while a part has no geometry, in metres. */
+  static inline var EMPTY_VIEW_SIZE:Float = 0.1;
+
   static function loadPart(source:String, ?onFailure:String->Void):HxdDocumentSession {
     return switch HxdDocumentSession.openPart(source, onFailure:) {
       case Ok(session): session;
@@ -258,6 +264,14 @@ class HxdPartProject implements std.Observable {
     final root = session.sceneTree()[0];
     final id = "part:" + root.id;
     final key = id + ":" + revision + ":" + part.document.rollbackIndex + ":" + serial;
+    if (part.document.featureCount() == 0) {
+      final empty:SceneObjectData = {
+        id: id, label: root.label, type: "cad-preview", meshSnapshot: key, x: 0.0, y: 0.0, z: 0.0,
+        width: EMPTY_VIEW_SIZE, height: EMPTY_VIEW_SIZE, depth: CadSceneGeometry.MIN_SCENE_SIZE,
+        red: 0.54, green: 0.62, blue: 0.71, visible: false, mass: 0.0, dynamicBody: false, collisionEnabled: false
+      };
+      return {item: empty, meshes: [key => new GeometryData()], activeSketch: null};
+    }
     var feature = historyId == null ? part.document.displayedFeature() : part.featureByBlockId(historyId);
     var visible = true;
     if (historyId != null && feature is ConstrainedSketchFeature) {
@@ -617,7 +631,12 @@ class HxdPartProject implements std.Observable {
     if (recovering) resetRecovery();
   }
 
-  public function beginPath(plane:String):Bool {
+  public function beginPath(plane:String):Bool return beginPlaneSketch(plane, true);
+
+  /** Draw a closed profile on a principal plane. It needs no solid, so it can start a part. */
+  public function beginProfile(plane:String):Bool return beginPlaneSketch(plane, false);
+
+  function beginPlaneSketch(plane:String, openPath:Bool):Bool {
     final doc = current.partDocument;
     if (doc == null || editingFeature || rolledBack) return false;
     final frame = switch plane {
@@ -626,13 +645,15 @@ class HxdPartProject implements std.Observable {
       case "YZ": cadkit.modeling.Plane.YZ();
       default: return false;
     };
+    final label = openPath ? "Path" : "Sketch";
     var number = 1;
-    while (doc.blockById("f" + number) != null || current.sceneTree().find(n -> n.label == "Path " + number) != null)
-      number++;
+    while (doc.blockById("f" + number) != null
+      || current.sceneTree().find(n -> n.label == label + " " + number) != null) number++;
     final id = "f" + number;
-    final block = 'constrained "Path $number" #$id {\n  open_path = true\n  plane = "$plane"\n}';
+    final path = openPath ? "  open_path = true\n" : "";
+    final block = 'constrained "$label $number" #$id {\n$path  plane = "$plane"\n}';
     final view = new PartSketch(id, new cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision, false,
-      openPath: true);
+      openPath:);
     return openDraft(new HxdSketchDraft(this, view, block));
   }
 
@@ -743,7 +764,8 @@ class HxdPartProject implements std.Observable {
     clearFailure();
     final result = switch pending.patch(this) {
       case Ok(patch): publish(creatingSketch
-        ? (pending.view.openPath ? "Sketch path" : "Sketch on face") : "Edit sketch", patch.source, patch);
+        ? (pending.view.openPath ? "Sketch path" : pending.view.onOutput ? "Sketch on face" : "Sketch profile")
+        : "Edit sketch", patch.source, patch);
       case Err(reason): Err(reason);
     };
     switch result {
@@ -778,6 +800,20 @@ class HxdPartProject implements std.Observable {
     return publish("Edit part " + field, after);
   }
 
+  /** Whether the part shows a solid, rather than nothing or only sketches. */
+  public var hasSolid(get, never):Bool;
+  function get_hasSolid():Bool {
+    final doc = current.partDocument;
+    return doc != null && doc.document.outputFeatureOrNull()?.currentShape()?.hasSolidBoundary() == true;
+  }
+
+  /** A profile on the current solid can be padded or pocketed. Without a solid, a pad makes the first one. */
+  public var canPad(get, never):Bool;
+  function get_canPad():Bool {
+    final view = selectedSketch;
+    return view != null && !rolledBack && !editingFeature && !view.openPath && (view.onOutput || !hasSolid);
+  }
+
   /** A pad or pocket consumes a saved profile on the current solid. Keep explicit output selection in sync. */
   public function extrudeSketch(operation:String, text:String):Result<Bool, String> {
     final result = addExtrusion(operation, text);
@@ -793,8 +829,9 @@ class HxdPartProject implements std.Observable {
     if (editingFeature) return Err("Finish the current edit before extruding");
     final view = selectedSketch;
     final doc = current.partDocument;
-    if (doc == null || view == null || !view.onOutput || view.revision != revision)
+    if (doc == null || view == null || !canPad || view.revision != revision)
       return Err("Choose a sketch on the current solid");
+    if (operation == "pocket" && !view.onOutput) return Err("A pocket needs a solid to cut");
     final label = switch operation {
       case "pad": "Pad";
       case "pocket": "Pocket";
@@ -808,8 +845,11 @@ class HxdPartProject implements std.Observable {
     var number = 1;
     while (doc.blockById("b" + number) != null || nodes.find(n -> n.label == label + " " + number) != null) number++;
     final id = "b" + number;
-    final block =
-      'extrude "$label $number" #$id { source = "${view.id}" operation = "$operation" amount = ${depth.canonical}mm }';
+    // A profile on a face extrudes along that face. A first solid states its plane's normal, without negative zeros.
+    final normal = view.sketch.plane.normal;
+    final mode = view.onOutput ? 'operation = "$operation"'
+      : 'direction = [${normal.x + 0.0}, ${normal.y + 0.0}, ${normal.z + 0.0}]';
+    final block = 'extrude "$label $number" #$id { source = "${view.id}" $mode amount = ${depth.canonical}mm }';
     final source = try appendOutput(doc, id, block);
     return publish(label + " sketch", source);
   }
@@ -987,6 +1027,17 @@ class HxdPartProject implements std.Observable {
     if (step == null) return Err("Unknown feature");
     final source = try doc.toggleSource(id);
     return publish((step.active ? "Suppress " : "Restore ") + step.label, source, null, id);
+  }
+
+  /** Removes a step nothing else uses, as one undoable edit. Otherwise says which steps still need it. */
+  public function deleteStep(id:String, expected:Int):Result<Bool, String> {
+    final doc = current.partDocument;
+    if (doc == null || revision != expected || editingFeature
+      || rolledBack) return Err("Part history is read only or stale");
+    final step = timeline.find(item -> item.id == id);
+    if (step == null) return Err("Unknown feature");
+    final source = try doc.deleteSource(id);
+    return publish("Delete " + step.label, source, null, id);
   }
 
   public function moveStep(id:String, direction:Int, expected:Int):Result<Bool, String> {

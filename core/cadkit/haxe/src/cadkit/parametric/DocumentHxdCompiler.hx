@@ -54,20 +54,24 @@ typedef CompileOutput = {
 @:allow(cadkit.parametric.DocumentHxd)
 @:allow(cadkit.parametric.DocumentHxdProjection)
 class DocumentHxdCompiler {
+  /** The solid an operation modifies, or null for one that starts a new solid. */
+  static function baseSolid(feature:Feature):Null<Feature> {
+    if (feature is BooleanFeature) return cast(feature, BooleanFeature).first;
+    if (feature is PocketFeature) return cast(feature, PocketFeature).target;
+    if (feature is FilletFeature) return cast(feature, FilletFeature).source;
+    if (feature is LinearPatternFeature) return cast(feature, LinearPatternFeature).source;
+    if (feature is PolarPatternFeature) return cast(feature, PolarPatternFeature).source;
+    if (feature is ShellFeature) return cast(feature, ShellFeature).source;
+    if (feature is DraftFeature) return cast(feature, DraftFeature).source;
+    if (feature is MirrorFeature) return cast(feature, MirrorFeature).source;
+    if (feature is ChamferFeature) return cast(feature, ChamferFeature).source;
+    return null;
+  }
+
   static function visibleOutput(feature:Feature):Feature {
     var current = feature;
-    while (!current.active) {
-      if (current is BooleanFeature) current = cast(current, BooleanFeature).first;
-      else if (current is PocketFeature) current = cast(current, PocketFeature).target;
-      else if (current is FilletFeature) current = cast(current, FilletFeature).source;
-      else if (current is LinearPatternFeature) current = cast(current, LinearPatternFeature).source;
-      else if (current is PolarPatternFeature) current = cast(current, PolarPatternFeature).source;
-      else if (current is ShellFeature) current = cast(current, ShellFeature).source;
-      else if (current is DraftFeature) current = cast(current, DraftFeature).source;
-      else if (current is MirrorFeature) current = cast(current, MirrorFeature).source;
-      else if (current is ChamferFeature) current = cast(current, ChamferFeature).source;
-      else throw new ParametricError("Cannot suppress the output without a base solid");
-    }
+    while (!current.active) current = baseSolid(current)
+      ?? throw new ParametricError("Cannot suppress the output without a base solid");
     return current;
   }
 
