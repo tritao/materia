@@ -17,7 +17,10 @@ class PackedHaxeTests(unittest.TestCase):
         files = packed_haxe.files(schema, norm, root=Path("out"), package="x.wire", label="p.wire.idl")
         self.assertEqual(norm, before)
         source = files[Path("out/P.hx")]
+        self.assertIn("import std.bytes.Bytes;\n/** Generated from p.wire.idl.", source)
+        self.assertNotIn("haxe.io.Bytes", source)
         self.assertIn("public static inline final SIZE:Int = 10;", source)
+        self.assertIn("public function new() {}", source)
         self.assertIn("if (a < 1 || a > 9) throw", source)
         self.assertIn("out.set(offset + 0, (a >> 8) & 0xFF);", source)  # big endian: high byte first
 

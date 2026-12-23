@@ -76,7 +76,7 @@ def files(schema: Schema, norm: dict[str, Any], *, root: Path, package: str, lab
                 raise ValidationError(f"{packed.name}.{field['name']} uses {field['type']}, which the Haxe packed backend cannot hold")
         constrained = [f for f in fields if set(f) - {"name", "type", "length", "array"}]
         little = item["endian"] == "little"
-        lines = [f"package {package};", "", "import haxe.io.Bytes;", "",
+        lines = [f"package {package};", "", "import std.bytes.Bytes;",
                  f"/** Generated from {label}. Do not edit by hand. */", f"class {packed.name} {{",
                  f"  public static inline final SIZE:Int = {item['size']};"]
         for field in fields:
@@ -84,7 +84,7 @@ def files(schema: Schema, norm: dict[str, Any], *, root: Path, package: str, lab
                 lines.append(f"  public var {field['name']}:Array<Int> = [{', '.join(['0'] * field['length'])}];")
             else:
                 lines.append(f"  public var {field['name']}:Int = 0;")
-        lines.extend(["  public function new() {", "  }", ""])
+        lines.extend(["  public function new() {}", ""])
         lines.append("  /** Constraints declared in the schema; checked on encode and decode. */")
         lines.append("  public function check():Void {")
         for field in fields:
