@@ -49,8 +49,8 @@ class CastingRegionBounds {
         pose);
     case Union(regions):
       var result:Null<Box3> = null;
-      for (region in regions) {
-        var next = box(region);
+      for (member in regions) {
+        var next = box(member);
         if (next == null) continue;
         if (result == null) result = next;
         else {

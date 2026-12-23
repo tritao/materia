@@ -527,7 +527,7 @@ class MoldOptions {
           "attachmentIds",
           "verificationReference"
         ]);
-      var method:LiftingMethod = switch text(item, "method") {
+      var liftingMethod:LiftingMethod = switch text(item, "method") {
         case "cast-in-points":
           CastInPoints;
         case "external-cradle":
@@ -543,7 +543,7 @@ class MoldOptions {
           "positionToleranceMm");
       if (capacity <= 0 || mass <= 0 || tolerance < 0) throw "Invalid lifting qualification capacity/mass/tolerance";
       lifting.push({
-        method: method,
+        method: liftingMethod,
         equipmentReference: text(item, "equipmentReference"),
         capacityKg: capacity,
         verifiedMassKg: mass,

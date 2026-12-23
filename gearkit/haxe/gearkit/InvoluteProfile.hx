@@ -58,20 +58,20 @@ class InvoluteProfile implements ToothProfile {
         var n = flankNormal(spec, half, relief, r), q = involutePoint(spec, half, relief, r);
         var g = Math.sqrt(Math.pow(q.x - radius * n.x, 2) + Math.pow(q.y - radius * n.y, 2)) - rc;
         if (!Math.isNaN(prev) && prev * g <= 0) {
-          var a = prevR, b = r, ga = prev;
+          var loR = prevR, hiR = r, ga = prev;
           for (_ in 0...80) {
-            var mid = (a + b) / 2,
+            var mid = (loR + hiR) / 2,
               nm = flankNormal(spec, half, relief, mid),
               qm = involutePoint(spec, half, relief,
                 mid);
             var gm = Math.sqrt(Math.pow(qm.x - radius * nm.x, 2) + Math.pow(qm.y - radius * nm.y, 2)) - rc;
-            if (ga * gm <= 0) b = mid;
+            if (ga * gm <= 0) hiR = mid;
             else {
-              a = mid;
+              loR = mid;
               ga = gm;
             }
           }
-          rJoin = (a + b) / 2;
+          rJoin = (loR + hiR) / 2;
           found = true;
           break;
         }

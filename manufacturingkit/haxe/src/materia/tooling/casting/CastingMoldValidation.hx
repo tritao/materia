@@ -218,16 +218,19 @@ class CastingMoldValidation {
         for (pad in plan.supportPanels) if (pad.panel.id.endsWith("-pad")) {
           var a =
             materia.casting.CastingProfileGeometry.bounds(materia.tooling.panel.PanelContours.outside(carrier.panel));
-          var b = materia.casting.CastingProfileGeometry.bounds(materia.tooling.panel.PanelContours.outside(pad.panel));
-          if (Math.min(carrier.pose.x + a.x + a.width, pad.pose.x + b.x + b.width) > Math.max(carrier.pose.x + a.x,
-            pad.pose.x + b.x) + 1e-7 && Math.min(carrier.pose.y + a.y + a.height,
-            pad.pose.y + b.y + b.height) > Math.max(carrier.pose.y + a.y,
-            pad.pose.y + b.y) + 1e-7) throw "Core carrier overlaps bridge pad: " + carrier.panel.id + "/"
+          var padBounds =
+            materia.casting.CastingProfileGeometry.bounds(materia.tooling.panel.PanelContours.outside(pad.panel));
+          if (Math.min(carrier.pose.x + a.x + a.width, pad.pose.x + padBounds.x + padBounds.width)
+            > Math.max(carrier.pose.x + a.x,
+            pad.pose.x + padBounds.x) + 1e-7 && Math.min(carrier.pose.y + a.y + a.height,
+            pad.pose.y + padBounds.y + padBounds.height) > Math.max(carrier.pose.y + a.y,
+            pad.pose.y + padBounds.y) + 1e-7) throw "Core carrier overlaps bridge pad: " + carrier.panel.id + "/"
             + pad.panel.id;
-          if (Math.min(plan.cavity.x + plan.cavity.width, pad.pose.x + b.x + b.width) > Math.max(plan.cavity.x,
-            pad.pose.x + b.x) + 1e-7 && Math.min(plan.cavity.y + plan.cavity.depth,
-            pad.pose.y + b.y + b.height) > Math.max(plan.cavity.y,
-            pad.pose.y + b.y) + 1e-7) throw "Bridge pad covers cavity fill opening: " + pad.panel.id;
+          if (Math.min(plan.cavity.x + plan.cavity.width, pad.pose.x + padBounds.x + padBounds.width)
+            > Math.max(plan.cavity.x,
+            pad.pose.x + padBounds.x) + 1e-7 && Math.min(plan.cavity.y + plan.cavity.depth,
+            pad.pose.y + padBounds.y + padBounds.height) > Math.max(plan.cavity.y,
+            pad.pose.y + padBounds.y) + 1e-7) throw "Bridge pad covers cavity fill opening: " + pad.panel.id;
         }
       }
       if (support.kind != CoreSupportKind.Bridge

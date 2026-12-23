@@ -96,12 +96,12 @@ class RobotScene {
       };
       return [group];
     }
-    return [for (suction in controls.suctions) {
+    return [for (cup in controls.suctions) {
       var entry:SceneArtifactRobotTool = controls.vacuumSensor != null ? {
         kind: "suction",
         members: members.copy(),
         suctionContacts: cupContacts,
-        contact: {occurrence: prefix + "/" + suction.member, connector: suction.connector},
+        contact: {occurrence: prefix + "/" + cup.member, connector: cup.connector},
         channel: channel,
         sensor: controls.vacuumSensor,
         suction: model
@@ -109,7 +109,7 @@ class RobotScene {
         kind: "suction",
         members: members.copy(),
         suctionContacts: cupContacts,
-        contact: {occurrence: prefix + "/" + suction.member, connector: suction.connector},
+        contact: {occurrence: prefix + "/" + cup.member, connector: cup.connector},
         channel: channel,
         suction: model
       };

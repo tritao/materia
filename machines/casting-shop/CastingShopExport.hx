@@ -205,7 +205,7 @@ class CastingShopExport {
         }
         var pending = [for (setup in setups) for (reason in setup.readinessPending) reason];
         for (setup in setups) {
-          var name = setup.id + ".ngc",
+          var programName = setup.id + ".ngc",
             code = CncWriter.write(setup.program,
               new CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
               settings.travelSpace == MachineCoordinates ? settings.travel : null);
@@ -213,10 +213,10 @@ class CastingShopExport {
             if (code.indexOf("touch off Z with this tool; no length offset") < 0 || code.indexOf("G43")
               >= 0) throw "Shipped G49 program must declare per-tool touch-off without length offsets";
           }
-          switch std.fs.Files.writeText(dir + "/" + name,
+          switch std.fs.Files.writeText(dir + "/" + programName,
             "(REVIEW ONLY - unqualified study cutting data and workholding)\n" + code) {
             case Ok(_):
-            case Err(e): throw 'Cannot write panel program "$name": $e';
+            case Err(e): throw 'Cannot write panel program "$programName": $e';
           }
           programs.push({
             panelId: panel.id,

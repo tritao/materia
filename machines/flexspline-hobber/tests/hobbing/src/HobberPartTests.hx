@@ -304,7 +304,7 @@ class HobberPartTests {
     near(spindle.arbor.parameterNumber("supportLength"), 29, 0,
       "outboard journal carries pair, inner spacer and M15 nut");
     var arb = spindle.arbor.geometry(),
-      rotor = spindle.components().filter(c -> c.id == "shaft")[0].component.geometry();
+      rotor = spindle.components().filter(member -> member.id == "shaft")[0].component.geometry();
     check(arb.solidCount() == 1, "BT30 arbor face key is rooted in one connected solid");
     // Cross-section probes prove the male taper has material immediately inside
     // its surface and none outside, independently of the generator's profile.
@@ -365,9 +365,9 @@ class HobberPartTests {
       RotaryEncoderRing.catalog()
     ]) {
       var designation = catalog.designations()[0],
-        row = catalog.get(designation),
+        entry = catalog.get(designation),
         metadata = catalog.metadata(designation);
-      check(row.token("ratingsBasis") == "Assumed" && row.token("errorsBasis") == "Assumed",
+      check(entry.token("ratingsBasis") == "Assumed" && entry.token("errorsBasis") == "Assumed",
         "reference catalogue row explicitly assumed");
       var fields = metadata.verifiedFields;
       check(fields != null && fields.length == 0, "no unverified fields called catalogue facts");
@@ -436,8 +436,9 @@ class HobberPartTests {
       poses.set("railLeft",
         materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.translation(0, 0, 0.03), pose));
       check(FoundationIntegrity.check(foundation, poses).hasErrors(), "insert out of position tolerance rejected");
-      var rebuilt = MachineAssembly.decode(foundation.encode(), registry);
-      check(rebuilt.components().length == foundation.components().length, "foundation child parts saved separately");
+      var decodedFoundation = MachineAssembly.decode(foundation.encode(), registry);
+      check(decodedFoundation.components().length == foundation.components().length,
+        "foundation child parts saved separately");
     }
     var physical = materia.project.MaterialLibrary.require("mineral-cast").physical;
     check(physical.youngsModulusPa == 35e9 && physical.thermalExpansionPerK == 14e-6

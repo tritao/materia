@@ -176,8 +176,8 @@ class RackMountTravelChecks {
                   state.setJoint(joint.id, angle);
                   state.forwardKinematics();
                   var moved = PosedParts.moved(cache.local(m.component), state.worldPose(m.id));
-                  var outside = moved.subtract(envelope), volume = outside.volume();
-                  outside.close();
+                  var escaped = moved.subtract(envelope), volume = escaped.volume();
+                  escaped.close();
                   moved.close();
                   if (!Math.isFinite(volume)
                     || volume > 1e-6) throw "Native pinion escapes its analytic pivot envelope";

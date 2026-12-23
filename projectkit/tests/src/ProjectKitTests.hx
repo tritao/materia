@@ -689,16 +689,16 @@ class ProjectKitTests {
       old.schemaVersion = version;
       rejects(() -> AssemblyDefinitionCodec.encode(old), "old assembly definition rejected");
     }
-    rejectHydraulic(h -> h.bore = 100, "hydraulic rod consumes its bore");
-    rejectHydraulic(h -> h.control = Hydraulic(80, 0, 70, 68.5), "zero hydraulic working speed");
-    rejectHydraulic(h -> h.control = Hydraulic(80, 8, 70, 101), "hydraulic change point past stroke");
-    rejectHydraulic(h -> h.control = Hydraulic(80, 8, 70, -1), "negative hydraulic change point");
-    rejectHydraulic(h -> h.pressurePa = -1, "negative hydraulic pressure");
-    rejectHydraulic(h -> h.control = Hydraulic(80, 8, Math.NaN, 68.5), "nonfinite hydraulic return speed");
-    rejectHydraulic(h -> h.channelB = null, "a hydraulic valve needs both coils");
-    rejectHydraulic(h -> h.channelB = h.channelA, "hydraulic coils share a channel");
-    rejectHydraulic(h -> h.extendSign = 0, "invalid hydraulic direction");
-    rejectHydraulic(h -> h.supply = "", "missing cylinder supply");
+    rejectHydraulic(c -> c.bore = 100, "hydraulic rod consumes its bore");
+    rejectHydraulic(c -> c.control = Hydraulic(80, 0, 70, 68.5), "zero hydraulic working speed");
+    rejectHydraulic(c -> c.control = Hydraulic(80, 8, 70, 101), "hydraulic change point past stroke");
+    rejectHydraulic(c -> c.control = Hydraulic(80, 8, 70, -1), "negative hydraulic change point");
+    rejectHydraulic(c -> c.pressurePa = -1, "negative hydraulic pressure");
+    rejectHydraulic(c -> c.control = Hydraulic(80, 8, Math.NaN, 68.5), "nonfinite hydraulic return speed");
+    rejectHydraulic(c -> c.channelB = null, "a hydraulic valve needs both coils");
+    rejectHydraulic(c -> c.channelB = c.channelA, "hydraulic coils share a channel");
+    rejectHydraulic(c -> c.extendSign = 0, "invalid hydraulic direction");
+    rejectHydraulic(c -> c.supply = "", "missing cylinder supply");
     var passiveRam = hydraulicDefinition();
     passiveRam.joints[0].passive = true;
     rejects(() -> AssemblyDefinitionCodec.encode(passiveRam), "passive ram cannot have a hydraulic actuator");
@@ -2431,9 +2431,9 @@ class ProjectKitTests {
     function first(w:materia.project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact
       .SceneArtifactWeldSegment return w.path[0];
     function bad(change:materia.project.SceneArtifact.SceneArtifactWeld->Void, message:String):Void {
-      var weld = seam();
-      change(weld);
-      data.missions = [mission(weld)];
+      var candidateWeld = seam();
+      change(candidateWeld);
+      data.missions = [mission(candidateWeld)];
       rejects(() -> SceneArtifact.encode(data), message);
     }
     bad(w -> {

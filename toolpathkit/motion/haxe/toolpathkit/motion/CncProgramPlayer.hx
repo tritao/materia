@@ -239,8 +239,8 @@ class CncProgramPlayer extends ToolpathPlayer {
     var readCellInput = cellInput;
     var bridge = interfaceBridge;
     var completionTolerance = [for (index in planning.indices) {
-      var load = robotkit.model.DriveLoads.basicForAxis(machineModel, machineModel.joints[index].id);
-      load == null ? 1e-5 : Math.max(1e-5, load.stepResolution() * (1.0 + 1e-9));
+      var axisLoad = robotkit.model.DriveLoads.basicForAxis(machineModel, machineModel.joints[index].id);
+      axisLoad == null ? 1e-5 : Math.max(1e-5, axisLoad.stepResolution() * (1.0 + 1e-9));
     }];
     super(robot, session, job.source, job.loop, check, {solver: binding.solver,
       axisJoints: planning.indices,

@@ -120,7 +120,7 @@ class SupplierHardwareVerification {
         };
         var pose = ExtrusionMount.placement(member, hardware, spec);
         var mounted = raw.placed(ExtrusionMount.location(pose)), common = stock.intersect(mounted);
-        var collision = common.volume(), contact = common.shape.bounds();
+        var volume = common.volume(), contact = common.shape.bounds();
         var contactMin = contact.get_min(), contactMax = contact.get_max();
         common.close();
         mounted.close();
@@ -128,8 +128,8 @@ class SupplierHardwareVerification {
         var seated = AssemblyFrames.compose(pose, hardware.connector("mount").frame);
         if (Math.abs(seated.x - station.x) + Math.abs(seated.y - station.y) + Math.abs(seated.z - station.z) > 1e-7)
           throw "Source mounting frame did not seat on the slot station";
-        if (Math.abs(collision - 0.021111843315) > 1e-6)
-          throw 'Hardware intersects $profile face $face slot $slot by $collision mm3';
+        if (Math.abs(volume - 0.021111843315) > 1e-6)
+          throw 'Hardware intersects $profile face $face slot $slot by $volume mm3';
         report.push({
           product: hardware.productId,
           profile: profile,

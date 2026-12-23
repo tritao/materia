@@ -208,7 +208,7 @@ class PresentationTests {
       "Observable wire source stays out of presentation JSON");
     var decodedView:materia.presentation.AssemblyPresentation.PresentationView =
       switch std.wire.JsonWire.decode<materia.presentation.AssemblyPresentation.PresentationView>(encodedView) {
-        case Ok(value): value;
+        case Ok(decoded): decoded;
         case Err(error): throw new WireFailure(error);
       };
     check(std.wire.JsonWire.encode(decodedView) == encodedView,

@@ -509,13 +509,13 @@ class HaxeonSmoke {
     var selectedChamferFeature = selectedDocument.add(new ChamferFeature(selectedBase, 1.0, [selectedParametricEdge]));
     selectedParametricEdge.close();
     selectedDocument.recompute();
-    var selectedFilletShape = selectedFilletFeature.currentShape();
-    var selectedChamferShape = selectedChamferFeature.currentShape();
+    var currentFilletShape = selectedFilletFeature.currentShape();
+    var currentChamferShape = selectedChamferFeature.currentShape();
     if (selectedFilletFeature.edgeReferences.length != 1
       || selectedChamferFeature.edgeReferences.length != 1 || !selectedFilletFeature.edgeReferences[0].isResolved()
-      || !selectedChamferFeature.edgeReferences[0].isResolved() || selectedFilletShape == null
-      || selectedFilletShape.volume() <= 0.0 || selectedChamferShape == null
-      || selectedChamferShape.volume() <= 0.0) return 82;
+      || !selectedChamferFeature.edgeReferences[0].isResolved() || currentFilletShape == null
+      || currentFilletShape.volume() <= 0.0 || currentChamferShape == null
+      || currentChamferShape.volume() <= 0.0) return 82;
 
     var selectedTransaction = selectedDocument.beginTransaction();
     selectedBase.x.set(12.0);

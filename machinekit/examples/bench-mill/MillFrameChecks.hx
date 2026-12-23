@@ -254,11 +254,11 @@ class MillFrameChecks {
       var bolt = requirePose(poses, 'columnBolt$id');
       var blank = frame.column.body.geometry(), casting = PosedParts.moved(blank, requirePose(poses, "column/casting"));
       blank.close();
-      var side = bolt.x < 0 ? -1 : 1;
+      var sign = bolt.x < 0 ? -1 : 1;
       var bit = cadkit.modeling.Part.cylinderSpan(6, bolt.z + 6, layout.columnMountPlane + 68, bolt.x, bolt.y);
       var handle = cadkit.modeling.Part.cylinderAlong(6,
         new cadkit.modeling.Vector(bolt.x, bolt.y, layout.columnMountPlane + 68),
-        new cadkit.modeling.Vector(side, 0, 0),
+        new cadkit.modeling.Vector(sign, 0, 0),
         layout.columnFootWidth / 2 - Math.abs(bolt.x) + 60);
       for (access in [bit, handle]) {
         var common = casting.intersect(access);

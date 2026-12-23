@@ -90,9 +90,9 @@ class WeldStationTests {
       new WeldStationCandidate("good-sequence", new Pose2(2, 0))
     ], new Pose2(), (_,
       _) -> null, (_,
-      _) -> null, distance, (plan) -> {
+      _) -> null, distance, (candidatePlan) -> {
         sequenceChecks++;
-        return plan.stations[0].id == "bad-sequence"
+        return candidatePlan.stations[0].id == "bad-sequence"
           ? new processkit.WeldStationPlanner.WeldStationPlanFailure("bad-sequence",
           ["a"],
           "ordered group cannot be executed") : null;

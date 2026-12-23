@@ -53,3 +53,10 @@ jobs:
       - run: |
           git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch --no-server
+      # Guards against shadowed local bindings across non-app kits.
+      # TODO: remove the temporary Wave 35A AEC exclusions once Wave 35A lands; CellRegistration.hx is provenance-hashed.
+      - run: |
+          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
+            ':!archkit/*' ':!bimkit/core/*' ':!bimkit/geometry/*' ':!framingkit/*' ':!terrainkit/*' ':!machinekit/tests/authoring/*' \
+            ':!machinekit/examples/reference-arms/CellRegistration.hx' \
+            | xargs -0 haxeon/scripts/haxeon lint --only shadowed-local --no-server

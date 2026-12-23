@@ -199,11 +199,11 @@ class ScrewdrivingAccess implements ScrewAccess {
       state.setJoint(feed, out == 0 ? target.feed : 0);
       if ((cell.tool is machinekit.screwdriving.BlowFeedTool)) {
         // External tube follows a reserved dress-pack route; this bound includes a complete bend loop and end-to-end travel.
-        var source = state.worldConnector("blowMeter",
+        var outlet = state.worldConnector("blowMeter",
           "outlet"),
-          dx = socket.x - source.x,
-          dy = socket.y - source.y,
-          dz = socket.z - source.z;
+          dx = socket.x - outlet.x,
+          dy = socket.y - outlet.y,
+          dz = socket.z - outlet.z;
         var tool:machinekit.screwdriving.BlowFeedTool = cast cell.tool;
         if (Math.sqrt(dx * dx + dy * dy + dz * dz) + 2 * Math.PI * tool.minimumBendRadius > tool.externalTubeLength)
           return "Blow-feed dress-pack tube length cannot cover the qualified approach and reserved bend";

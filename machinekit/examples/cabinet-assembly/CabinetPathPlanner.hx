@@ -108,11 +108,11 @@ class CabinetPathPlanner {
     if (tcpPart == null) throw "Cabinet planner lost its actual tool carrier";
     carrier = converted.model.links[tcpPart.link].id;
     for (job in jobs) {
-      var occurrence = [for (o in flat.occurrences) if (o.id == job.screw) o][0];
-      var component = [for (d in flat.definitions) if (d.id == occurrence.definition) d][0];
-      var part = [for (p in physical.parts) if (p.id == occurrence.definition) p][0];
+      var screwOccurrence = [for (o in flat.occurrences) if (o.id == job.screw) o][0];
+      var screwComponent = [for (d in flat.definitions) if (d.id == screwOccurrence.definition) d][0];
+      var screwPart = [for (p in physical.parts) if (p.id == screwOccurrence.definition) p][0];
       screwSolids.set(job.screw,
-        [for (piece in materia.assembly.AssemblyPhysical.collisionPieces(job.screw, component, part))
+        [for (piece in materia.assembly.AssemblyPhysical.collisionPieces(job.screw, screwComponent, screwPart))
         [for (v in piece) v * scene.metresPerUnit]]);
     }
     snapshot = CellCollisionSnapshot.fromAssembly("cabinet-planning", definition, physical, state, converted, [],

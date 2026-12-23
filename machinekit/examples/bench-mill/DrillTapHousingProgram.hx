@@ -188,7 +188,7 @@ class DrillTapHousingProgram {
     for (f in floors) if (f < top - 1e-6 && f > bottom + 1e-6) out.push(f);
     out.sort((a, b) -> a > b ? -1 : (a < b ? 1 : 0));
     var unique:Array<Float> = [];
-    for (z in out) if (unique.length == 0 || unique[unique.length - 1] - z > 0.05) unique.push(z);
+    for (level in out) if (unique.length == 0 || unique[unique.length - 1] - level > 0.05) unique.push(level);
     return unique;
   }
 

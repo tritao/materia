@@ -199,7 +199,7 @@ class SketchOperations {
         if (hit.overlap || (hit.first != "carrier" && hit.second != "carrier"))
           continue;
         var carriedT = hit.first == "carrier" ? hit.firstT : hit.secondT;
-        var other = hit.first == "carrier" ? hit.second : hit.first;
+        var hitOther = hit.first == "carrier" ? hit.second : hit.first;
         var distance:Float;
         if (entity.kind == "line") {
           distance = carriedT * reachAhead;
@@ -213,7 +213,7 @@ class SketchOperations {
         // Where the entity already ends is not "beyond".
         if (distance > (entity.kind == "line" ? 1e-9 * reachAhead : 1e-9) && distance < ahead) {
           ahead = distance;
-          chosen = new Cut(0, hit.x, hit.y, other);
+          chosen = new Cut(0, hit.x, hit.y, hitOther);
         }
       }
     }
@@ -347,7 +347,8 @@ class SketchOperations {
     try {
       // Measure against the selected chain even if another curve is closer to the second click.
       var members = [for (id in chain) id => true];
-      var geometry = SketchGeometry.fromSpecs(SketchGeometry.specsOf(draft, solution).filter(s -> members.exists(s.id)));
+      var geometry = SketchGeometry.fromSpecs(SketchGeometry.specsOf(draft,
+        solution).filter(s -> members.exists(s.id)));
       defer geometry.close();
       var amount = distance;
       if (!(amount > 0)) {
@@ -376,7 +377,7 @@ class SketchOperations {
           if (Math.abs(known.x - px) < tolerance && Math.abs(known.y - py) < tolerance)
             return known.id;
         var id = w.point(px, py);
-        points.push({id:id, x:px, y:py});
+        points.push({id: id, x: px, y: py});
         return id;
       };
       for (spec in specs) {

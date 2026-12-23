@@ -38,12 +38,12 @@ class HzMotionChecks {
           var id = 'baseBolt${s.baseHoles.indexOf(hole)+1}', datum = mount.connector(id).frame;
           near(datum.x, hole.x, "Base hole X datum");
           near(datum.z, hole.z, "Base hole Z datum");
-          var probe = Part.cylinderAlong(hole.diameter / 2 - 0.1,
+          var holeProbe = Part.cylinderAlong(hole.diameter / 2 - 0.1,
             new cadkit.modeling.Vector(hole.x, -1, hole.z),
             cadkit.modeling.Vector.Y(),
             s.rearHeight + 2);
-          near(overlap(p, probe), 0, 'Actual base bore $model/$id');
-          probe.close();
+          near(overlap(p, holeProbe), 0, 'Actual base bore $model/$id');
+          holeProbe.close();
         }
         if (s.massKg == null) {
           var rejected = false;

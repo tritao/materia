@@ -156,11 +156,11 @@ class CastingMoldFormers {
           || pad.depth <= r.routerDiameter) throw "Insert too small for sealed relieved datum socket: " + i.id;
       }
       pieces = [pad];
-      var baseZ = Math.min(pad.z, b.z - dt), height = pad.z - baseZ;
+      var padBaseZ = Math.min(pad.z, b.z - dt), height = pad.z - padBaseZ;
       if (height > 1e-8) pieces.push({
         x: padEntersBed ? pad.x : post.x,
         y: padEntersBed ? pad.y : post.y,
-        z: baseZ,
+        z: padBaseZ,
         width: padEntersBed ? pad.width : post.width,
         depth: padEntersBed ? pad.depth : post.depth,
         height: height

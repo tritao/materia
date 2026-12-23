@@ -876,7 +876,7 @@ class MachineAssemblyDescriptionTests {
       var baseDescription:MachineAssemblyDescription =
         std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
       var dm = baseDescription.machine;
-      var description:MachineAssemblyDescription = {schemaVersion: baseDescription.schemaVersion,
+      var updatedDescription:MachineAssemblyDescription = {schemaVersion: baseDescription.schemaVersion,
         mechanical: baseDescription.mechanical,
         subassemblies: baseDescription.subassemblies,
         machine: {members: [for (member in dm.members) member.occurrence
@@ -902,7 +902,7 @@ class MachineAssemblyDescriptionTests {
         designRequirements: dm.designRequirements,
         counterbalances: dm.counterbalances,
         switchSources: dm.switchSources}};
-      return MachineAssembly.fromDescription(description);
+      return MachineAssembly.fromDescription(updatedDescription);
     }
     var incompatible = changed("nut", "pitch", SavedValue.Number(3));
     var incompatibleErrors = [for (item in incompatible.check().items) if (item.severity == Error) item.message];
@@ -1076,14 +1076,14 @@ class MachineAssemblyDescriptionTests {
       machine.addTo(model, "");
       return model.definition("motorised");
     }
-    function actuatorsOf(definition:materia.assembly
+    function actuatorsOf(targetDef:materia.assembly
       .AssemblyDefinition):Array<materia.assembly.AssemblyDefinition.AssemblyActuator> {
-      var actuators = definition.actuators;
+      var actuators = targetDef.actuators;
       if (actuators == null) throw "The assembly has no actuators";
       return actuators;
     }
-    function efficiencyOf(definition:materia.assembly.AssemblyDefinition):Float {
-      var couplings = definition.couplings;
+    function efficiencyOf(targetDef:materia.assembly.AssemblyDefinition):Float {
+      var couplings = targetDef.couplings;
       if (couplings == null || couplings.length != 1) throw "The assembly has no coupling";
       var efficiency = couplings[0].efficiency;
       if (efficiency == null) throw "The coupling has no efficiency";
@@ -1104,7 +1104,7 @@ class MachineAssemblyDescriptionTests {
       var baseDescription:MachineAssemblyDescription =
         std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
       var dm = baseDescription.machine;
-      var description:MachineAssemblyDescription = {schemaVersion: baseDescription.schemaVersion,
+      var updatedDescription:MachineAssemblyDescription = {schemaVersion: baseDescription.schemaVersion,
         mechanical: baseDescription.mechanical,
         subassemblies: baseDescription.subassemblies,
         machine: {members: [for (member in dm.members) member.occurrence
@@ -1140,7 +1140,7 @@ class MachineAssemblyDescriptionTests {
         designRequirements: dm.designRequirements,
         counterbalances: dm.counterbalances,
         switchSources: dm.switchSources}};
-      return MachineAssembly.fromDescription(description);
+      return MachineAssembly.fromDescription(updatedDescription);
     }
     var derated = actuatorsOf(definition(driverChanged(1.4, 24, 32)))[0];
     near(derated.maxEffort, 0.315, "half driver current halves usable holding torque");

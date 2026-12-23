@@ -62,8 +62,8 @@ class PendantScene {
         assembly = root;
       }
       var scene = AssemblyPreview.scene(assembly, root == null ? "pendant" : "machine-with-pendant");
-      var definition = scene.assemblyDefinition;
-      if (definition == null) throw "Pendant scene did not build an assembly definition";
+      var assemblyDefinition = scene.assemblyDefinition;
+      if (assemblyDefinition == null) throw "Pendant scene did not build an assembly definition";
       var updated:SceneArtifactData = {
         sheets: scene.sheets,
         lengthUnit: scene.lengthUnit,
@@ -71,7 +71,7 @@ class PendantScene {
         parts: scene.parts,
         assemblyDefinition: scene.assemblyDefinition,
         assemblyState: scene.assemblyState,
-        presentation: PendantPresentation.build(definition, prefix),
+        presentation: PendantPresentation.build(assemblyDefinition, prefix),
         recipeDocument: DocumentCodec.encode(recipe),
         recipeDiagnostics: diagnostics,
         machining: scene.machining,

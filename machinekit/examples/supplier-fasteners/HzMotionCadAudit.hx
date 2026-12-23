@@ -23,12 +23,12 @@ class HzMotionCadAudit {
       var b = s.bounds(), lo = b.get_min(), hi = b.get_max();
       var circles:Array<Dynamic> = [], planes:Array<Dynamic> = [], solids:Array<Dynamic> = [];
       for (i in 0...s.subshapeCount(CadKit.ShapeKind.Solid)) {
-        var solid = s.subshape(CadKit.ShapeKind.Solid, i), b = solid.bounds(), lo = b.get_min(), hi = b.get_max();
+        var solid = s.subshape(CadKit.ShapeKind.Solid, i), sb = solid.bounds(), slo = sb.get_min(), shi = sb.get_max();
         solids.push({
           index: i,
           volume: solid.volume(),
-          min: [lo.get_x(), lo.get_y(), lo.get_z()],
-          max: [hi.get_x(), hi.get_y(), hi.get_z()]
+          min: [slo.get_x(), slo.get_y(), slo.get_z()],
+          max: [shi.get_x(), shi.get_y(), shi.get_z()]
         });
         solid.close();
       }

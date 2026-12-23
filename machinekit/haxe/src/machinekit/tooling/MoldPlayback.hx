@@ -122,7 +122,7 @@ class MoldPlayback {
     for (id in ids) if (!visible.exists(id)) throw "Assembly playback has no installation step for " + id;
     // Steel is now represented by the single cured resin/steel solid.
     for (i in p.document.input.inserts) visible.remove(materia.tooling.casting.DatumFixtures.memberId(p, i.id));
-    for (hardware in CastingMoldCad.anchorComponents(p)) visible.remove(hardware.id);
+    for (anchor in CastingMoldCad.anchorComponents(p)) visible.remove(anchor.id);
     visible.set("cured-casting", true);
     for (step in review.demoldingSteps) {
       var active:Array<String> = [];

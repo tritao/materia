@@ -116,9 +116,9 @@ class SheetRouterFemExport {
         blockZMm: vector(state.worldPose("blockZ")),
         blocks: blocks(),
         drives: drives(),
-        spindleMountsMm: [for (x in [-50.0, 50.0]) for (z in [110.0, 230.0])
+        spindleMountsMm: [for (mx in [-50.0, 50.0]) for (z in [110.0, 230.0])
           vector(F.transformPoint(state.worldPose("spindleMount"),
-          x,
+          mx,
           machine.spindle.n("diameter") / 2 + 18,
           z))]
       });

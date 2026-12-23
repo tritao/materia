@@ -127,11 +127,11 @@ class CamMeasuredToolFixture {
         0.0008,
         0.001,
         0.001).finish();
-      var lowered = CamTestLowering.lower(blended, machine);
-      var motion = lowered.program;
-      if (motion == null) throw 'blended pocket lowers: ${lowered.diagnostics}';
+      var blendedLowered = CamTestLowering.lower(blended, machine);
+      var blendedMotion = blendedLowered.program;
+      if (blendedMotion == null) throw 'blended pocket lowers: ${blendedLowered.diagnostics}';
       var corners = 0;
-      for (op in motion.ops) switch op {
+      for (op in blendedMotion.ops) switch op {
         case MotionOp.FollowPath(path, _, _, _):
           for (k in 1...path.primitives.length) {
             var before = path.primitives[k - 1];

@@ -285,12 +285,12 @@ class ComponentType {
           "unset";
         case Number(number):
           ComponentNumberKey.encode(number);
-        case Integer(value):
-          '$value';
-        case Boolean(value):
-          value ? "true" : "false";
-        case Token(value):
-          value;
+        case Integer(integer):
+          '$integer';
+        case Boolean(flag):
+          flag ? "true" : "false";
+        case Token(token):
+          token;
         case null:
           throw 'Missing component input "${input.name}"';
       };

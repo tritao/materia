@@ -415,8 +415,8 @@ class CastingWallReview {
           }
           if (clear) {
             var box = bounds(segment);
-            var nearby = [for (index in 0...faces.length) if (separation(box,
-              faceBoxes[index]) <= EPS) faces[index].shape];
+            var nearby = [for (faceIndex in 0...faces.length) if (separation(box,
+              faceBoxes[faceIndex]) <= EPS) faces[faceIndex].shape];
             var localBoundary = local.own(new Model(cadkit.Shape.compound(nearby)));
             var contact = local.own(new Model(segment.shape.common(localBoundary.shape)));
             // A path running along any free-surface interval is not a material wall. The whole

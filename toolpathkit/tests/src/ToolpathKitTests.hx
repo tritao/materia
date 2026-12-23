@@ -170,8 +170,8 @@ class ToolpathKitTests {
     var second = polygon(32, 0.005, 0.01, Math.PI, Math.PI);
     var curve = ArcFitting.fit(cuts(s.concat(second.slice(1)), span), 0.00002);
     switch curve {
-      case [Move(Cut, Arc(_, _, _, first), _, _, _), Move(Cut, Arc(_, _, _, next), _, _, _)]:
-        if (!(first < 0.0 && next > 0.0)) throw "an S-curve turns one way, then the other";
+      case [Move(Cut, Arc(_, _, _, firstSweep), _, _, _), Move(Cut, Arc(_, _, _, nextSweep), _, _, _)]:
+        if (!(firstSweep < 0.0 && nextSweep > 0.0)) throw "an S-curve turns one way, then the other";
       case _:
         throw 'an S-curve becomes two arcs, got ${curve.length} operations';
     }

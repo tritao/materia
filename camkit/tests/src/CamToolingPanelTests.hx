@@ -387,13 +387,13 @@ class CamToolingPanelTests {
     unknown = settings(singleToolPrograms: true,
       tools: [new Tool(1, 0, 0.002, null, 0.025, 0.03), new Tool(2, 0, 0.004, null, 0.025, 0.03)]);
     for (batch in CamToolingPanels.build(p, unknown)) {
-      var ids = new Map<Int, Bool>();
+      var toolIds = new Map<Int, Bool>();
       for (op in batch.program.ops) switch (op) {
         case ToolChange(number, _):
-          ids.set(number, true);
+          toolIds.set(number, true);
         case _:
       }
-      check([for (id in ids.keys()) id].length == 1 && batch.readinessPending.length > 0,
+      check([for (id in toolIds.keys()) id].length == 1 && batch.readinessPending.length > 0,
         "unmeasured tools are only exported as pending single-tool programs");
     }
     var touchOff = settings(singleToolPrograms: true,

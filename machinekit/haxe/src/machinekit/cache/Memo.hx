@@ -120,7 +120,7 @@ class Memo<V> implements MemoTable {
         result = copyOut(value);
       }
     }
-    if (release != null) for (value in dropped) release(value);
+    if (release != null) for (old in dropped) release(old);
     return result;
   }
 
@@ -138,7 +138,7 @@ class Memo<V> implements MemoTable {
     evictionCount = 0;
     computeSeconds = 0;
     lock.release();
-    if (release != null) for (value in dropped) release(value);
+    if (release != null) for (old in dropped) release(old);
   }
 
   public function stats():MemoStats {

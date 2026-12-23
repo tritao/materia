@@ -487,11 +487,11 @@ class EnclosedBenchMill extends MachineAssembly {
       state.setJoint("z", z);
       for (part in parts) {
         var pose = state.worldPose(part.id);
-        for (x in [part.low[0], part.high[0]]) for (y in [part.low[1], part.high[1]]) for (z in [
+        for (px in [part.low[0], part.high[0]]) for (py in [part.low[1], part.high[1]]) for (pz in [
           part.low[2],
           part.high[2]
         ]) {
-          var p = AssemblyFrames.transformPoint(pose, x, y, z), values = [p.x, p.y, p.z];
+          var p = AssemblyFrames.transformPoint(pose, px, py, pz), values = [p.x, p.y, p.z];
           for (axis in 0...3) {
             result.low[axis] = Math.min(result.low[axis], values[axis]);
             result.high[axis] = Math.max(result.high[axis], values[axis]);

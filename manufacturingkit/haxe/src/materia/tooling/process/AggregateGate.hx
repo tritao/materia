@@ -144,7 +144,7 @@ class AggregateGate {
         result.push(pair);
       }
     }
-    result.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+    result.sort((left, right) -> std.Comparison.compare(ToolingCodec.canonical(left), ToolingCodec.canonical(right)));
     return result;
   }
 

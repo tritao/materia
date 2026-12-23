@@ -315,9 +315,9 @@ class PanelNativeTests {
     back.close();
     var coupon = PanelCoupon.make(stock, [0.1, 0.2, 0.3, 0.4]);
     for (p in [coupon.receiver, coupon.plug]) {
-      var shape = ToolingPanel.fromPlan(p).geometry();
-      check(shape.valid(), "coupon CAD");
-      shape.close();
+      var couponShape = ToolingPanel.fromPlan(p).geometry();
+      check(couponShape.valid(), "coupon CAD");
+      couponShape.close();
       check(Dxf.write(PanelDrawing.drawing(p)).indexOf("ARC") >= 0, "coupon DXF retains relief arcs");
     }
     println('PanelNativeTests: $count assertions passed');

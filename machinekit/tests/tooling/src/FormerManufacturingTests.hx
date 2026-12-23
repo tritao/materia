@@ -362,8 +362,8 @@ class FormerManufacturingTests {
         }, "production former construction: " + former.volume.id);
       }
       if (std.process.Environment.arguments().indexOf("--shop") >= 0) {
-        var report = machinekit.tooling.FormerShopExport.build(plan);
-        for (item in report.formers) for (board in item.boards) {
+        var shopReport = machinekit.tooling.FormerShopExport.build(plan);
+        for (item in shopReport.formers) for (board in item.boards) {
           var machining = board.machining;
           if (machining == null) println("FORMER-SHOP " + board.id + " unsupported " + board.reasons.join("; "));
           else {

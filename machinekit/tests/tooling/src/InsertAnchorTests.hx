@@ -221,8 +221,8 @@ class InsertAnchorTests {
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending).length == 4,
       "both flange anchors have native bearing/cover while the two mix checks remain Pending");
     var sourceBolted = switch input.inserts[0].anchorage {
-      case Bolted(rules, anchors):
-        {rules: rules, anchors: anchors};
+      case Bolted(rules, boltedAnchors):
+        {rules: rules, anchors: boltedAnchors};
       default:
         throw "Expected bolted source";
     };
@@ -702,45 +702,39 @@ class InsertAnchorTests {
         sketch:Null<cadkit.modeling.Sketch> = null,
         cylinder:Null<cadkit.modeling.Part> = null,
         hex:Null<cadkit.modeling.Part> = null;
-      try {
-        var normal = new cadkit.modeling.Vector(target.normal.x, target.normal.y, target.normal.z);
-        var plane = new cadkit.modeling.Plane(vectors[0], vectors[1].subtract(vectors[0]), normal);
-        sketch = cadkit.modeling.Sketch.face(wire, [], plane);
-        cylinder = cadkit.modeling.Part.cylinderSpan(1, 0, 1);
-        hex = cadkit.modeling.Part.prism(cadkit.modeling.Polygon.regular(6, 4), 0, 1);
-        var face:materia.casting.InsertAnchorage.AnchorFace = {
-          normal: target.normal,
-          edges: [for (i in 0...target.points.length) {
-            a: target.points[i], b: target.points[(i + 1) % target.points.length]
-          }]
-        };
-        var actual = cylinder.shape.distance(sketch.shape),
-          screen = InsertAnchorScreen.cylinderFace({
-            x: 0.0,
-            y: 0.0,
-            z: 0.0
-          },
-            {x: 0.0, y: 0.0, z: 1.0},
-            1,
-            1,
-            face);
-        check(Math.abs(actual - screen) < 1e-7,
-          "finite cylinder/face analytic distance agrees with native: " + actual + " vs " + screen);
-        actual = hex.shape.distance(sketch.shape);
-        screen = InsertAnchorScreen.hexFace(F.identity(), 4, 0, 1, face);
-        check(Math.abs(actual - screen) < 1e-7,
-          "finite hex/face analytic distance agrees with native: " + actual + " vs " + screen);
-      } catch (error:Exception) {
+      defer {
         if (hex != null) hex.close();
         if (cylinder != null) cylinder.close();
         if (sketch != null) sketch.close();
         wire.close();
-        throw error;
       }
-      if (hex != null) hex.close();
-      if (cylinder != null) cylinder.close();
-      if (sketch != null) sketch.close();
-      wire.close();
+      var normal = new cadkit.modeling.Vector(target.normal.x, target.normal.y, target.normal.z);
+      var plane = new cadkit.modeling.Plane(vectors[0], vectors[1].subtract(vectors[0]), normal);
+      sketch = cadkit.modeling.Sketch.face(wire, [], plane);
+      cylinder = cadkit.modeling.Part.cylinderSpan(1, 0, 1);
+      hex = cadkit.modeling.Part.prism(cadkit.modeling.Polygon.regular(6, 4), 0, 1);
+      var face:materia.casting.InsertAnchorage.AnchorFace = {
+        normal: target.normal,
+        edges: [for (i in 0...target.points.length) {
+          a: target.points[i], b: target.points[(i + 1) % target.points.length]
+        }]
+      };
+      var actual = cylinder.shape.distance(sketch.shape),
+        screen = InsertAnchorScreen.cylinderFace({
+          x: 0.0,
+          y: 0.0,
+          z: 0.0
+        },
+          {x: 0.0, y: 0.0, z: 1.0},
+          1,
+          1,
+          face);
+      check(Math.abs(actual - screen) < 1e-7,
+        "finite cylinder/face analytic distance agrees with native: " + actual + " vs " + screen);
+      actual = hex.shape.distance(sketch.shape);
+      screen = InsertAnchorScreen.hexFace(F.identity(), 4, 0, 1, face);
+      check(Math.abs(actual - screen) < 1e-7,
+        "finite hex/face analytic distance agrees with native: " + actual + " vs " + screen);
     }
   }
   static function remoteCurvedBoundary():Void {

@@ -643,7 +643,7 @@ class ToolingFabricationExport {
       ]);
       var rows = [operations[0]];
       var sorted = panel.operations.copy();
-      sorted.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+      sorted.sort((left, right) -> std.Comparison.compare(left.id, right.id));
       for (op in sorted) {
         var row = [
           panel.id,

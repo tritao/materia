@@ -60,24 +60,20 @@ class ProductionAnchorTests {
       var feature = features.filter(f -> f.id == cavity.featureId)[0];
       if (feature.owner == row.id) continue;
       var other = machinekit.structural.CastingCavityCad.part(cavity), common:Null<cadkit.modeling.Part> = null;
-      try {
-        common = placed.intersect(other);
-        var volume = common.volume(), distance = placed.shape.distance(other.shape);
-        if (volume > overlap) {
-          overlap = volume;
-          conflict = cavity.featureId;
-        }
-        if (distance < minimum) {
-          minimum = distance;
-          nearest = cavity.featureId;
-        }
-      } catch (error:Exception) {
+      defer {
         if (common != null) common.close();
         other.close();
-        throw error;
       }
-      if (common != null) common.close();
-      other.close();
+      common = placed.intersect(other);
+      var volume = common.volume(), distance = placed.shape.distance(other.shape);
+      if (volume > overlap) {
+        overlap = volume;
+        conflict = cavity.featureId;
+      }
+      if (distance < minimum) {
+        minimum = distance;
+        nearest = cavity.featureId;
+      }
     }
     check(overlap < 1e-6,
       "enlarged source insert " + row.id + " intersects neighbouring feature " + conflict + ": " + overlap + " mm3");
@@ -236,8 +232,9 @@ class ProductionAnchorTests {
       error = "";
       var count = 0;
       try {
-        var selected = InsertAnchorGeometry.derive("compact-lifting", compact, rule, FootprintOnly, 1000).insertSpec();
-        count = switch selected.anchorage {
+        var selectedSpec = InsertAnchorGeometry.derive("compact-lifting", compact, rule, FootprintOnly,
+          1000).insertSpec();
+        count = switch selectedSpec.anchorage {
           case Bolted(_, anchors):
             anchors.length;
           default:

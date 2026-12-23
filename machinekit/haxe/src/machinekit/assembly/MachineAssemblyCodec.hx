@@ -207,8 +207,8 @@ class MachineAssemblyCodec {
         [for (connector in member.component.connectors()) {
           name: connector.name, frame: MachineAssembly.copyFrame(connector.frame)
         }];
-      var added = ownExtra.get(id);
-      if (added != null) for (record in added) connectors.push({
+      var extra = ownExtra.get(id);
+      if (extra != null) for (record in extra) connectors.push({
         name: record.name,
         frame: MachineAssembly.copyFrame(record.frame)
       });
@@ -408,14 +408,14 @@ class MachineAssemblyCodec {
   }
 
   public static function savedValue(name:String, value:Null<ComponentValue>):SavedValue return switch value {
-    case Number(value):
-      SavedValue.Number(value);
-    case Integer(value):
-      SavedValue.Integer(value);
-    case Boolean(value):
-      SavedValue.Boolean(value);
-    case Token(value):
-      SavedValue.Token(value);
+    case Number(number):
+      SavedValue.Number(number);
+    case Integer(integer):
+      SavedValue.Integer(integer);
+    case Boolean(flag):
+      SavedValue.Boolean(flag);
+    case Token(token):
+      SavedValue.Token(token);
     case Unset:
       SavedValue.Unset;
     case null:
@@ -423,14 +423,14 @@ class MachineAssemblyCodec {
   };
 
   public static function componentValue(value:SavedValue):ComponentValue return switch value {
-    case SavedValue.Number(value):
-      ComponentValue.Number(value);
-    case SavedValue.Integer(value):
-      ComponentValue.Integer(value);
-    case SavedValue.Boolean(value):
-      ComponentValue.Boolean(value);
-    case SavedValue.Token(value):
-      ComponentValue.Token(value);
+    case SavedValue.Number(number):
+      ComponentValue.Number(number);
+    case SavedValue.Integer(integer):
+      ComponentValue.Integer(integer);
+    case SavedValue.Boolean(flag):
+      ComponentValue.Boolean(flag);
+    case SavedValue.Token(token):
+      ComponentValue.Token(token);
     case SavedValue.Unset:
       ComponentValue.Unset;
   };
@@ -588,7 +588,7 @@ class MachineAssemblyCodec {
       coupling.stiffnessLaw,
       coupling.calibration);
     for (r in machine.designRequirements) target.addDesignRequirement(r);
-    for (path in machine.beltPaths) target.addBeltPath(path);
+    for (beltPath in machine.beltPaths) target.addBeltPath(beltPath);
     // A transmission whose coupling is gone goes too. The rest take their ratios from their parts as
     // they are now, not as they were saved; a change is reported.
     for (transmission in machine.transmissions) if (target.mechanical.coupling(transmission.coupling)

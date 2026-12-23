@@ -225,10 +225,10 @@ class HobbingCamTests {
     }
     var crownError = 0.0;
     for (op in crowned.program.ops) switch op {
-      case Move(Cut, Line(a, b), _, _, _) if (Math.abs(a.z - b.z) > 1e-15):
-        var z = (a.z + b.z) * 500;
-        var baseX = a.x * 1000 - crowned.crownAt(a.z * 1000);
-        crownError = Math.max(crownError, Math.abs((a.x + b.x) * 500 - baseX - crowned.crownAt(z)));
+      case Move(Cut, Line(start, end), _, _, _) if (Math.abs(start.z - end.z) > 1e-15):
+        var z = (start.z + end.z) * 500;
+        var baseX = start.x * 1000 - crowned.crownAt(start.z * 1000);
+        crownError = Math.max(crownError, Math.abs((start.x + end.x) * 500 - baseX - crowned.crownAt(z)));
       case _:
     }
     check(crownError <= multi.crownChordTolerance / 2 + 1e-9, "crown chords leave half tolerance for blending");

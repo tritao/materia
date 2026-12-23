@@ -392,10 +392,10 @@ class AssemblyModel {
       efficiency: efficiency,
       stiffness: stiffness,
       calibration: calibration == null ? null : materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration,
-        id -> id),
+        key -> key),
       stiffnessLaw: stiffnessLaw == null
         ? null : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(stiffnessLaw,
-        id -> id),
+        key -> key),
       dampingRatio: dampingRatio,
       backlash: backlash,
       drag: drag,

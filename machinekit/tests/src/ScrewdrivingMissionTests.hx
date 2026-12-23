@@ -71,13 +71,13 @@ class ScrewdrivingMissionTests {
     check([for (fastening in mission.fastenings) fastening.screw.member].join(",")
       == "flange/screw1,flange/screw3,flange/screw2,flange/screw4",
       "Four CAD bolt-circle screws follow cross order");
-    check([for (job in jobs(mission)) job.screw].join(",")
+    check([for (entry in jobs(mission)) entry.screw].join(",")
       == "work/flange/screw1,work/flange/screw3,work/flange/screw2,work/flange/screw4",
       "Jobs retain exact source body identities");
-    check([for (job in jobs(mission)) job.threadFace].join(",")
+    check([for (entry in jobs(mission)) entry.threadFace].join(",")
       == [for (fastening in mission.fastenings) fastening.threaded.faceName].join(","),
       "Jobs retain the exact named CAD faces");
-    check([for (job in jobs(mission)) job.clamped].join(",")
+    check([for (entry in jobs(mission)) entry.clamped].join(",")
       == [for (fastening in mission.fastenings) "work/" + fastening.clamped.member].join(","),
       "Jobs retain the exact CAD clamped members after the seated screw mate is removed");
     var reversed = found.fastenings.copy();
@@ -189,8 +189,8 @@ class ScrewdrivingMissionTests {
       var first = staged.steps[index].screw, finalPass = staged.steps[index + 4].screw;
       if (first == null || finalPass == null) throw "Staged generator lost an invocation";
       check(switch first {
-        case Snug(job, slot):
-          slot == 2 && job.fastening == staged.fastenings[index].name();
+        case Snug(snugJob, slot):
+          slot == 2 && snugJob.fastening == staged.fastenings[index].name();
         case _:
           false;
       }, "Snug keeps the CAD cross order and its explicitly qualified slot");

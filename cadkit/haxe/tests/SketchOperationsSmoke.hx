@@ -4,10 +4,10 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
 import cadkit.sketch.edit.SketchArrays;
-import cadkit.sketch.edit.SketchPatternActions;
 import cadkit.sketch.edit.SketchEditor;
 import cadkit.sketch.edit.SketchKeymap;
 import cadkit.sketch.edit.SketchOperations;
+import cadkit.sketch.edit.SketchPatternActions;
 import cadkit.sketch.edit.SketchTransforms;
 
 /** trim, extend and split on solved geometry, each one undoable edit. */
@@ -437,17 +437,17 @@ class SketchOperationsSmoke {
 
     var gestures = new SketchEditor(disc);
     var input = new cadkit.sketch.edit.SketchToolHarness(gestures);
-    var pattern = new cadkit.sketch.edit.PatternTool(false);
+    var patternTool = new cadkit.sketch.edit.PatternTool(false);
     gestures.selection.addEntity("c");
-    gestures.setTool(pattern);
+    gestures.setTool(patternTool);
     input.click(1, 1).key("1").click(4, 1);
-    check(pattern.lastResult?.ok == false && gestures.sketch().entities().length == 1, "reject a total of one");
+    check(patternTool.lastResult?.ok == false && gestures.sketch().entities().length == 1, "reject a total of one");
     input.key("Escape").click(1, 1).key("2").key("5").key("7").click(4, 1);
-    check(pattern.lastResult?.ok == false, "refuse excessive expansion");
+    check(patternTool.lastResult?.ok == false, "refuse excessive expansion");
     input.key("Escape").click(1, 1).move(4, 1);
-    check(pattern.preview().lines.length == 4, "preview the step");
+    check(patternTool.preview().lines.length == 4, "preview the step");
     input.key("Escape");
-    check(pattern.preview().lines.length == 0 && gestures.sketch().entities().length == 1, "cancel pending step");
+    check(patternTool.preview().lines.length == 0 && gestures.sketch().entities().length == 1, "cancel pending step");
 
     // Polar: a point at (3,0) round the origin, six copies.
     var dial = new ConstrainedSketch();

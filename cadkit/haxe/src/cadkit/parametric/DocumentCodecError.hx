@@ -17,7 +17,7 @@ class DocumentCodecErrors {
     case UnsupportedFormat(format): 'unsupported document format: $format';
     case UnsupportedVersion(version, expected): 'schema v$version is unsupported; expected v$expected';
     case InvalidStructure(reason): reason;
-    case RecomputeFailed(error): error.message;
-    case Cancelled(error): error.message;
+    case RecomputeFailed(cause): cause.message;
+    case Cancelled(cause): cause.message;
   };
 }

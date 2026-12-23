@@ -109,15 +109,15 @@ class LaserSeamEstimator {
         throw "Laser points lie outside their calibrated sheet";
       measured.push({u: value.dot(uAxis), v: value.dot(vAxis)});
     }
-    measured.sort((a, b) -> a.u < b.u ? -1 : a.u > b.u ? 1 : 0);
+    measured.sort((left, right) -> left.u < right.u ? -1 : left.u > right.u ? 1 : 0);
     var candidates:Array<{point:Vec3, residual:Float, supportA:Int, supportB:Int}> = [];
     var rejectedUncertainty = Math.POSITIVE_INFINITY;
     var cameraNominal = captureToWork.inverse().transformPointVec(nominalPoint);
     var association = {u: cameraNominal.dot(uAxis), v: cameraNominal.dot(vAxis)};
     var supports = faceSupports(measured, expectedA, expectedB, calibration.maxSurfaceStepMeters);
     var tracesA:Array<FaceTrace> = [], tracesB:Array<FaceTrace> = [];
-    for (points in supports.a) for (trace in traces(points, expectedA, association)) tracesA.push(trace);
-    for (points in supports.b) for (trace in traces(points, expectedB, association)) tracesB.push(trace);
+    for (supportPoints in supports.a) for (trace in traces(supportPoints, expectedA, association)) tracesA.push(trace);
+    for (supportPoints in supports.b) for (trace in traces(supportPoints, expectedB, association)) tracesB.push(trace);
     for (traceA in tracesA) for (traceB in tracesB) {
       var left = traceA.line, right = traceB.line;
       var determinant = left.u * right.v - left.v * right.u;
@@ -151,7 +151,7 @@ class LaserSeamEstimator {
         throw 'Measured laser root fit uncertainty ${rejectedUncertainty * 1000} mm exceeds its declared limit';
       throw "Measured laser faces do not match the CAD seam";
     }
-    candidates.sort((a, b) -> a.residual < b.residual ? -1 : a.residual > b.residual ? 1 : 0);
+    candidates.sort((left, right) -> left.residual < right.residual ? -1 : left.residual > right.residual ? 1 : 0);
     var best = candidates[0];
     for (candidate in candidates) if (candidate.point.sub(best.point).norm() > limits.ambiguityMeters) {
       var first = best.point.sub(nominalPoint), second = candidate.point.sub(nominalPoint);

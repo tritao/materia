@@ -128,10 +128,10 @@ class MillMachiningSetup {
     var inverse = F.inverse(F.translation(stock.x - block.width / 2,
       stock.y - block.depth / 2, stock.z + block.height));
     for (row in assembly.components()) if (row.id.startsWith("workholding/")) {
-      var id = row.id;
+      var rowId = row.id;
       var component = row.component;
       var geometry = component.geometry(), bounds = geometry.shape.bounds();
-      var lo = bounds.get_min(), hi = bounds.get_max(), pose = F.compose(inverse, state.worldPose(id));
+      var lo = bounds.get_min(), hi = bounds.get_max(), pose = F.compose(inverse, state.worldPose(rowId));
       var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY],
         high = [
           Math.NEGATIVE_INFINITY,

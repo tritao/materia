@@ -125,7 +125,7 @@ class CamWaterline {
       if (keep == null) return [];
       var allowed = limits.fixture == null ? limits.reach : limits.reach.cut(limits.fixture);
       limits.owned.push(allowed);
-      var fence = polygons(allowed.loops()), part = polygons(keep.loops());
+      var fence = polygons(allowed.loops()), keepPolygons = polygons(keep.loops());
       var paths:Array<CamLevelLoop> = [];
       for (loop in keep.loops()) {
         // The keep-out's own loops run with it on the left; reversed, the part is on the right: climb milling.
@@ -152,7 +152,7 @@ class CamWaterline {
               start.y + tx / length * LengthUnit.mmToMetres(leadIn),
               start.z);
             var at = {x: LengthUnit.metresToMm(entry.x), y: LengthUnit.metresToMm(entry.y)};
-            if (inside(fence, at) && !inside(part, at)) return {path: path, linked: false, entry: entry};
+            if (inside(fence, at) && !inside(keepPolygons, at)) return {path: path, linked: false, entry: entry};
           }
           return {path: path, linked: false, guarded: true};
         }

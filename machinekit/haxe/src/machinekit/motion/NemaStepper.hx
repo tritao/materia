@@ -545,7 +545,7 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       ],
       v -> {
         var frameSize = (switch Int.parse(v.token("frame").trim()) {
-          case Ok(v): v;
+          case Ok(parsed): parsed;
           case Err(_): null;
         });
         if (frameSize == null) throw 'Invalid NEMA frame "${v.token("frame")}"';

@@ -136,12 +136,12 @@ class HotWireGcodeTests {
       near(duration(good("G93 G1 X10 U20 F30\nG4 P0", value)), 2,
         '$flavour inverse time and zero-duration planner flush');
       rejected("G93 G1 X10 F30\nU20", value, "every feed block", 2);
-      var heat = good("M3 S500\nG4 P0\nM5\nM2", value), on = 0;
-      for (op in heat.program.ops) switch op {
-        case Heat(_, Power(watts), _, _):
-          if (watts > 0) {
+      var flushHeat = good("M3 S500\nG4 P0\nM5\nM2", value), on = 0;
+      for (op in flushHeat.program.ops) switch op {
+        case Heat(_, Power(power), _, _):
+          if (power > 0) {
             on++;
-            near(watts, 25, '$flavour output scale');
+            near(power, 25, '$flavour output scale');
           }
         case _:
       }

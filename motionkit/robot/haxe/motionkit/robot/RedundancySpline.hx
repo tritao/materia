@@ -42,12 +42,12 @@ class RedundancySpline implements RedundancyCurve {
       i--;
     }
     coefficients = [];
-    for (i in 0...n - 1) {
+    for (seg in 0...n - 1) {
       var row = [
-        this.values[i],
-        (this.values[i + 1] - this.values[i]) / h[i] - h[i] * (2 * second[i] + second[i + 1]) / 6,
-        second[i] / 2,
-        (second[i + 1] - second[i]) / (6 * h[i])
+        this.values[seg],
+        (this.values[seg + 1] - this.values[seg]) / h[seg] - h[seg] * (2 * second[seg] + second[seg + 1]) / 6,
+        second[seg] / 2,
+        (second[seg + 1] - second[seg]) / (6 * h[seg])
       ];
       for (value in row) if (!Math.isFinite(value)) throw "Spline coefficients are unrepresentable";
       coefficients.push(row);

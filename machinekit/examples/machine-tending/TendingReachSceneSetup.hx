@@ -655,8 +655,8 @@ class TendingReachSceneSetup {
     }
     // Both tools' staging choices must be final before a tray branch is
     // selected from the posture that actually precedes it in production.
-    function trayStance(pose:TendingPose, approach:Bool):Bool return switch pose {
-      case At(site, stance) if (TendingPoses.tray(site)): (stance == Approach) == approach;
+    function trayStance(pose:TendingPose, isApproach:Bool):Bool return switch pose {
+      case At(site, stance) if (TendingPoses.tray(site)): (stance == Approach) == isApproach;
       case _: false;
     };
     function independentApproach(index:Int):Bool

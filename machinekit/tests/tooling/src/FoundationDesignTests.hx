@@ -529,8 +529,8 @@ class FoundationDesignTests {
       actual.close();
       if (row.id.startsWith("hobber-")) {
         var kind = row.id.substr(7), frozen = frozenRows.filter(before -> before.id == kind)[0];
-        var boxes:Array<Dynamic> = cast frozen.cells;
-        var previousCells:Array<materia.casting.Box3> = [for (box in boxes) {
+        var frozenCells:Array<Dynamic> = cast frozen.cells;
+        var previousCells:Array<materia.casting.Box3> = [for (box in frozenCells) {
           x: materia.casting.CastingRecordCodec.number(box,
             "x"), y: materia.casting.CastingRecordCodec.number(box, "y"),
           z: materia.casting.CastingRecordCodec.number(box,
@@ -539,9 +539,9 @@ class FoundationDesignTests {
             "depth"), height: materia.casting.CastingRecordCodec.number(box,
             "height")
         }];
-        var half:Float = frozen.halfSpan;
+        var frozenHalf:Float = frozen.halfSpan;
         var historicalIy = materia.casting.BoxAlgebra.minimumIy(previousCells,
-          -half, half),
+          -frozenHalf, frozenHalf),
           frozenIy:Float = frozen.minimumIy;
         assertions++;
         if (Math.abs(historicalIy - frozenIy)
@@ -591,7 +591,7 @@ class FoundationDesignTests {
             throw "Compression feet must not leave cast plate registers";
         }
         assertions++;
-        if (row.part.insertLocations().filter(insert -> insert.id == "driveSeat")[0].part.parameterToken("role")
+        if (row.part.insertLocations().filter(entry -> entry.id == "driveSeat")[0].part.parameterToken("role")
           != "drive-mount") throw "Hobber drive seats require their explicit source role";
       }
     }

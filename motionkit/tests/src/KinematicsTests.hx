@@ -3029,10 +3029,10 @@ class KinematicsTests extends MotionKitTestSupport {
         joint.limits.upper = index < 3 ? 2 : 2 * Math.PI;
         parent = child;
       }
-      var flange = model.addFrame(new Frame("cartesian-flange", parent));
-      flange.position = [0.04, 0.02, 0.07];
+      var cartesianFlange = model.addFrame(new Frame("cartesian-flange", parent));
+      cartesianFlange.position = [0.04, 0.02, 0.07];
       var tool = Transform3.from(new Vec3(0.08, -0.03, 0.14), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.4));
-      var group = new robotkit.manipulation.KinematicGroup(model, base.id, flange.id, null, tool);
+      var group = new robotkit.manipulation.KinematicGroup(model, base.id, cartesianFlange.id, null, tool);
       var analytic:motionkit.robot.AnalyticIk = new motionkit.robot.CartesianAnalyticIk(group);
       var numeric = new ManipulatorKinematics(group);
       var sampler = new motionkit.robot.CartesianCandidateSampler(group);
@@ -3583,15 +3583,15 @@ class KinematicsTests extends MotionKitTestSupport {
       }
       var tool = fixture.addFrame(new Frame('$name-flange', parts[6]));
       tool.position = [0.0, 0.0, values[6]];
-      var arm = new Manipulator(fixture, parts[0].id, tool.id);
-      var robot = arm;
+      var fixtureArm = new Manipulator(fixture, parts[0].id, tool.id);
+      var robot = fixtureArm;
       var analytic = new EaikKinematics(robot);
       var probe = [0.17, -0.24, 0.32, -0.41, 0.53, -0.68];
       var expected = new ManipulatorKinematics(robot).forward(probe);
-      var actual = analytic.forward(probe);
-      near(actual.x, expected.x, '$name FK X', 1e-9);
-      near(actual.y, expected.y, '$name FK Y', 1e-9);
-      near(actual.z, expected.z, '$name FK Z', 1e-9);
+      var probeActual = analytic.forward(probe);
+      near(probeActual.x, expected.x, '$name FK X', 1e-9);
+      near(probeActual.y, expected.y, '$name FK Y', 1e-9);
+      near(probeActual.z, expected.z, '$name FK Z', 1e-9);
     }
     published("ABB IRB2400",
       [0.1, -0.135, 0.0, 0.615, 0.705, 0.755, 0.085],
@@ -3624,12 +3624,12 @@ class KinematicsTests extends MotionKitTestSupport {
     var placedArm = new Manipulator(model, links[0].id, flange.id);
     var placed = new EaikKinematics(placedArm);
     for (sample in 0...30) {
-      var q = [for (joint in 0...6) 1.5 * Math.sin((sample + 1) * (joint + 1))];
-      var target = new ManipulatorKinematics(placedArm).forward(q);
-      var solved = placed.solvePose(target, q, new IkTolerance(1e-6, 1e-6));
+      var sampleQ = [for (joint in 0...6) 1.5 * Math.sin((sample + 1) * (joint + 1))];
+      var target = new ManipulatorKinematics(placedArm).forward(sampleQ);
+      var solved = placed.solvePose(target, sampleQ, new IkTolerance(1e-6, 1e-6));
       check(solved != null, "placed OPW frame convention has an inverse branch");
       var answer:Array<Float> = cast solved;
-      for (joint in 0...6) near(answer[joint], q[joint], "placed OPW retains original branch", 1e-5);
+      for (joint in 0...6) near(answer[joint], sampleQ[joint], "placed OPW retains original branch", 1e-5);
     }
     var bad = buildContractArmFixture();
     model.joints[5].limits.lower = -4 * Math.PI;
@@ -3762,21 +3762,21 @@ class KinematicsTests extends MotionKitTestSupport {
     check(motionkit.robot.BranchIk.of(bad.arm).family() == "EAIK",
       "model-derived family selection recognizes UR geometry");
     for (sample in 0...30) {
-      var q = [for (joint in 0...6) 0.7 * Math.sin(sample * 0.37 + joint * 0.61)];
-      var actual = bad.arm.tcpPose(q), predicted = ur.forward(q);
-      near(actual.translation().sub(new Vec3(predicted.x, predicted.y, predicted.z)).norm(),
+      var sampleQ = [for (joint in 0...6) 0.7 * Math.sin(sample * 0.37 + joint * 0.61)];
+      var sampleActual = bad.arm.tcpPose(sampleQ), predicted = ur.forward(sampleQ);
+      near(sampleActual.translation().sub(new Vec3(predicted.x, predicted.y, predicted.z)).norm(),
         0.0,
         "UR model-derived FK",
         1e-6);
-      var candidates = ur.branches(predicted, q);
-      check(candidates.length > 0, "UR model-derived inverse branches");
-      var found = false;
-      for (candidate in candidates) {
+      var sampleCandidates = ur.branches(predicted, sampleQ);
+      check(sampleCandidates.length > 0, "UR model-derived inverse branches");
+      var sampleFound = false;
+      for (candidate in sampleCandidates) {
         var same = true;
-        for (joint in 0...6) if (Math.abs(candidate.q[joint] - q[joint]) > 1e-5) same = false;
-        found = found || same;
+        for (joint in 0...6) if (Math.abs(candidate.q[joint] - sampleQ[joint]) > 1e-5) same = false;
+        sampleFound = sampleFound || same;
       }
-      check(found, "UR inverse contains the original legal lift");
+      check(sampleFound, "UR inverse contains the original legal lift");
     }
     var placedUrFixture = buildContractArmFixture();
     for (index in 0...6) {
@@ -3789,15 +3789,15 @@ class KinematicsTests extends MotionKitTestSupport {
     var placedUrArm = new Manipulator(placedUrFixture.model, "base", "flange");
     var placedUr = new motionkit.robot.EaikAnalyticIk(placedUrArm);
     for (sample in 0...30) {
-      var q = [for (joint in 0...6) 0.8 * Math.sin(sample * 0.39 + joint * 0.73)];
-      var target = new ManipulatorKinematics(placedUrArm).forward(q);
-      var found = false;
-      for (candidate in placedUr.branches(target, q)) {
+      var sampleQ = [for (joint in 0...6) 0.8 * Math.sin(sample * 0.39 + joint * 0.73)];
+      var target = new ManipulatorKinematics(placedUrArm).forward(sampleQ);
+      var sampleFound = false;
+      for (candidate in placedUr.branches(target, sampleQ)) {
         var same = true;
-        for (joint in 0...6) if (Math.abs(candidate.q[joint] - q[joint]) > 1e-5) same = false;
-        found = found || same;
+        for (joint in 0...6) if (Math.abs(candidate.q[joint] - sampleQ[joint]) > 1e-5) same = false;
+        sampleFound = sampleFound || same;
       }
-      check(found, "UR extraction recovers placed joint references");
+      check(sampleFound, "UR extraction recovers placed joint references");
     }
     check(new EaikKinematics(bad.arm).family() == "EAIK", "Parallel-axis 6R uses the same production backend");
   }
@@ -4073,8 +4073,8 @@ class KinematicsTests extends MotionKitTestSupport {
     }
     check(!outputOn(), '$label: stopping discards unsubmitted outputs');
     // Second differences over distinct samples, on the samples' own clock.
-    function worstAcceleration(from:Int):Float {
-      var distinct = [for (i in from...trace.length) if (i == from || stamps[i] > stamps[i - 1]) i];
+    function worstAcceleration(startIndex:Int):Float {
+      var distinct = [for (i in startIndex...trace.length) if (i == startIndex || stamps[i] > stamps[i - 1]) i];
       var worst = 0.0;
       for (k in 2...distinct.length) {
         var a = distinct[k - 2], b = distinct[k - 1], c = distinct[k];
@@ -4084,9 +4084,9 @@ class KinematicsTests extends MotionKitTestSupport {
       }
       return worst;
     }
-    function worstSpeed(from:Int):Float {
+    function worstSpeed(startIndex:Int):Float {
       var worst = 0.0;
-      for (i in (from + 1)...trace.length) for (j in 0...6) worst = Math.max(worst,
+      for (i in (startIndex + 1)...trace.length) for (j in 0...6) worst = Math.max(worst,
         Math.abs(trace[i][j] - trace[i - 1][j]) / dt);
       return worst;
     }

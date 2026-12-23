@@ -133,8 +133,8 @@ class SketchEquations {
           values.push(x[a + 1] + x[b + 1] - 2 * x[m + 1]);
         case "g1", "g2":
           var joined = joinRows(c, x);
-          for (index in 0...joined.rows.length)
-            values.push(joined.rows[index].v * (index == 1 ? layout.normalizationScale : 1.0));
+          for (joinIndex in 0...joined.rows.length)
+            values.push(joined.rows[joinIndex].v * (joinIndex == 1 ? layout.normalizationScale : 1.0));
         case "ellipseStart", "ellipseEnd":
           var e = entity(c.first, c.id);
           var p = pointVar(needEntityPoint(c.kind == "ellipseStart" ? e.third : e.fourth, c.id));
@@ -160,8 +160,8 @@ class SketchEquations {
         default: throw layout.invalid("unsupported constraint kind: " + c.kind, [c.id]);
       }
       if (hasLinearResidual(c.kind))
-        for (index in before...values.length)
-          values[index] /= layout.normalizationScale;
+        for (valueIndex in before...values.length)
+          values[valueIndex] /= layout.normalizationScale;
       for (_ in before...values.length) owners.push(c.id);
     }
     return {values: values, owners: owners};
@@ -531,13 +531,13 @@ class SketchEquations {
           row += 2;
         case "g1", "g2":
           var joined = joinRows(c, x);
-          for (index in 0...joined.rows.length) {
+          for (joinIndex in 0...joined.rows.length) {
             // The curvature row has units of 1/length: it is made dimensionless with the scale, once for the residual and once more for the scaled variables.
-            var factor = index == 1 ? layout.normalizationScale : 1.0;
+            var factor = joinIndex == 1 ? layout.normalizationScale : 1.0;
             for (k in 0...joined.ids.length) {
               var v = pointVar(joined.ids[k]);
-              w.entry(index, v, joined.rows[index].g[2 * k] * factor);
-              w.entry(index, v + 1, joined.rows[index].g[2 * k + 1] * factor);
+              w.entry(joinIndex, v, joined.rows[joinIndex].g[2 * k] * factor);
+              w.entry(joinIndex, v + 1, joined.rows[joinIndex].g[2 * k + 1] * factor);
             }
           }
           row += c.kind == "g2" ? 2 : 1;
@@ -558,10 +558,10 @@ class SketchEquations {
       }
     }
     // Entries are with respect to x / s; a ratio is solved as itself, so its columns lose the factor s the others carry.
-    for (row in w.rows)
-      for (e in 0...row.index.length)
-        if (layout.isRatio(row.index[e]))
-          row.value[e] /= layout.normalizationScale;
+    for (entry in w.rows)
+      for (e in 0...entry.index.length)
+        if (layout.isRatio(entry.index[e]))
+          entry.value[e] /= layout.normalizationScale;
     return w.rows;
   }
 

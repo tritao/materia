@@ -32,7 +32,7 @@ class SceneBlowFeeds {
   public static function decode(value:JsonValue):Array<SceneBlowFeed> {
     var source = SceneWireJson.preserveNumbers(Json.print(value));
     var result:Array<SceneBlowFeed> = switch JsonWire.decode<Array<SceneBlowFeed>>(source) {
-      case Ok(value): value;
+      case Ok(decoded): decoded;
       case Err(error): throw new WireFailure(error);
     };
     var inputField = Json.parse(source).unwrap().field("value");

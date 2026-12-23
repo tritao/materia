@@ -426,8 +426,8 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       }
       ranked.sort((a, b) -> a.cost < b.cost ? -1 : a.cost > b.cost ? 1 : a.index - b.index);
       var chosen:Null<processkit.WeldPathProblem.WeldPathSelection> = null, chosenIndex = -1, bestIndex = -1;
-      for (rank in 0...ranked.length) {
-        var direction = ranked[rank];
+      for (rankIndex in 0...ranked.length) {
+        var direction = ranked[rankIndex];
         try {
           var selected = selectProblem(compiler, clearance, direction.problem, start, configuration);
           if (auditDirections) println("PROCESS_PATH_DIRECTION_FINE "

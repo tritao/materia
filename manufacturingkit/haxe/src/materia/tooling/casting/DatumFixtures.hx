@@ -147,7 +147,7 @@ class DatumFixtures {
     var requiredSpan = pinSpacing + d + h.secondaryPinTravel + 2 * r.minimumLigament;
     var alongX = feet.filter(piece -> piece.width >= requiredSpan).length > 0;
     var alongY = feet.filter(piece -> piece.depth >= requiredSpan).length > 0;
-    function clearFixings(alongY:Bool):Int {
+    function clearFixings(vertical:Bool):Int {
       var count = 0;
       for (hole in precastHoles) {
         var fixing = InsertFixturePlanner.select(hole, F.compose(p.document.setup.sourceToMold, i.pose), face, h);
@@ -155,11 +155,11 @@ class DatumFixtures {
         var bore = PanelContours.circle(fixing.entry.x, fixing.entry.y, fixing.clearanceDiameter / 2), clear = true;
         for (index in 0...2) {
           var offset = index == 0 ? -pinSpacing / 2 : pinSpacing / 2;
-          var x = cx + (alongY ? 0 : offset), y = cy + (alongY ? offset : 0);
+          var x = cx + (vertical ? 0 : offset), y = cy + (vertical ? offset : 0);
           var locator = index == 0 ? PanelContours.circle(x, y, d / 2) : PanelContours.obround(x,
             y,
-            d + (alongY ? 0 : h.secondaryPinTravel),
-            d + (alongY ? h.secondaryPinTravel : 0));
+            d + (vertical ? 0 : h.secondaryPinTravel),
+            d + (vertical ? h.secondaryPinTravel : 0));
           if (materia.casting.CastingProfileGeometry.distanceBetween(bore,
             locator) < r.minimumLigament - 1e-7) clear = false;
         }

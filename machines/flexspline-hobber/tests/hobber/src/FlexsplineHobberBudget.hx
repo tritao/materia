@@ -195,8 +195,8 @@ class FlexsplineHobberBudget {
         }
       }
       var exact = true, maxArc = 0.0;
-      for (i in 0...a.stocks.length) {
-        var left = a.stocks[i], right = b.stocks[i], difference = left.compareStock(right);
+      for (stockIndex in 0...a.stocks.length) {
+        var left = a.stocks[stockIndex], right = b.stocks[stockIndex], difference = left.compareStock(right);
         for (z in 0...left.grid.axialCount) for (r in 0...left.grid.radialCount) {
           var k = z * left.grid.radialCount + r;
           maxArc = Math.max(maxArc, (difference.leftover[k] + difference.gouge[k]) * left.grid.radius(r));
@@ -205,9 +205,9 @@ class FlexsplineHobberBudget {
             exact = false;
             continue;
           }
-          for (k in 0...aa.length) if (aa[k].lo != bb[k].lo
-            || aa[k].hi != bb[k].hi || aa[k].loGash != bb[k].loGash || aa[k].hiGash != bb[k].hiGash
-            || aa[k].loPass != bb[k].loPass || aa[k].hiPass != bb[k].hiPass) exact = false;
+          for (seg in 0...aa.length) if (aa[seg].lo != bb[seg].lo
+            || aa[seg].hi != bb[seg].hi || aa[seg].loGash != bb[seg].loGash || aa[seg].hiGash != bb[seg].hiGash
+            || aa[seg].loPass != bb[seg].loPass || aa[seg].hiPass != bb[seg].hiPass) exact = false;
         }
       }
       reference.assertOverlap();

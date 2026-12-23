@@ -97,8 +97,9 @@ class HobberDesignChecks {
           "Z-saddle"].indexOf((cast m.component:HobberMadePart).designId) >= 0)
           throw "retired overhead saddle installed";
       }
-      for (mount in machine.mountContacts) {
-        var first = members.filter(m -> m.id == mount.parent)[0], second = members.filter(m -> m.id == mount.child)[0];
+      for (contact in machine.mountContacts) {
+        var first = members.filter(m -> m.id == contact.parent)[0],
+          second = members.filter(m -> m.id == contact.child)[0];
         var a = cache.posed(first.component, requirePose(poses, first.id)),
           b = cache.posed(second.component,
             requirePose(poses, second.id));

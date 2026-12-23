@@ -43,7 +43,8 @@ class StudioEnvironment {
         var dir = [Math.cos(elevation) * Math.cos(a), Math.sin(elevation), Math.cos(elevation) * Math.sin(a)];
         // Sky above the horizon, ground below, over a narrow edge: the editor's room, whose irradiance is its
         // hemisphere ambient (SceneKit blurs the edge by roughness; model-viewer's prefiltering does here).
-        var t = Math.max(0.0, Math.min(1.0, (dir[1] + 0.05) / 0.1)), up = t * t * (3 - 2 * t);
+        var horizonT = Math.max(0.0, Math.min(1.0, (dir[1] + 0.05) / 0.1)),
+          up = horizonT * horizonT * (3 - 2 * horizonT);
         var rgb = [for (channel in 0...3) look.ground[channel] + (look.sky[channel] - look.ground[channel]) * up];
         for (panel in panels) {
           var radius = panel.light.radius;

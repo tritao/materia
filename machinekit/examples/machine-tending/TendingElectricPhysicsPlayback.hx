@@ -178,8 +178,8 @@ class TendingElectricPhysicsPlayback {
       if (tool == machinekit.robotics.DualArmGripperTool.TOOL_CHANNEL_B) return "b";
       throw "Unknown electric runtime tool channel";
     }
-    function route(station:String, side:String, withdrawal:Bool, slot:Int):Void {
-      var profile:Dynamic = profiles.get(station + "/" + side);
+    function route(station:String, sideName:String, withdrawal:Bool, slot:Int):Void {
+      var profile:Dynamic = profiles.get(station + "/" + sideName);
       if (profile == null) throw "Missing runtime route";
       cell.route(profile, withdrawal, slot);
     }

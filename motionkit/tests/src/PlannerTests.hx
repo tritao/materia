@@ -116,7 +116,7 @@ class PlannerTests extends MotionKitTestSupport {
           Math.max(0, Math.min(1, b)));
         expected = Math.max(expected, motionkit.math.QuinticPolynomial.differenceBound(left, right));
       }
-      var flat = [for (row in reference) for (value in row) value];
+      var flat = [for (row in reference) for (entry in row) entry];
       var native = MotionKitNative.mk_quintic_path_deviation(flat, flat, knots, from, to);
       check(native.status == 0, "Native geometric proof accepts the existing path representation");
       check(native.out_bound == expected, "Native geometric proof preserves the Bernstein bound exactly");
@@ -278,9 +278,9 @@ class PlannerTests extends MotionKitTestSupport {
     revisionBoundary.law.dispose();
     revised.dispose();
     for (time in [0.0, 0.499, 0.5, 1.0, 1.5, 2.25]) {
-      var source = time + 0.75;
+      var shifted = time + 0.75;
       near(distanceCopy.evaluate(time).positions[0],
-        source < 1.25 ? source : 1.25 + 0.5 * (source - 1.25),
+        shifted < 1.25 ? shifted : 1.25 + 0.5 * (shifted - 1.25),
         "flat distance coefficients survive all source-law owners and preserve clipped epochs",
         1e-12);
     }
@@ -1627,11 +1627,11 @@ class PlannerTests extends MotionKitTestSupport {
         }
       }
       var timedEnd = timed.evaluate(timed.durationSeconds()).positions;
-      var xAxis = rig.machine.axis("x"), yAxis = rig.machine.axis("y"), zAxis = rig.machine.axis("z");
-      if (xAxis == null || yAxis == null || zAxis == null) throw "helical rig lost XYZ axes";
-      near(xAxis.logicalPosition(timedEnd), circular.end.x, 'helical $plane reaches X', 1e-5);
-      near(yAxis.logicalPosition(timedEnd), circular.end.y, 'helical $plane reaches Y', 1e-5);
-      near(zAxis.logicalPosition(timedEnd), circular.end.z, 'helical $plane reaches Z', 1e-5);
+      var rigXAxis = rig.machine.axis("x"), rigYAxis = rig.machine.axis("y"), rigZAxis = rig.machine.axis("z");
+      if (rigXAxis == null || rigYAxis == null || rigZAxis == null) throw "helical rig lost XYZ axes";
+      near(rigXAxis.logicalPosition(timedEnd), circular.end.x, 'helical $plane reaches X', 1e-5);
+      near(rigYAxis.logicalPosition(timedEnd), circular.end.y, 'helical $plane reaches Y', 1e-5);
+      near(rigZAxis.logicalPosition(timedEnd), circular.end.z, 'helical $plane reaches Z', 1e-5);
       rig.harness.dispose();
       var blended = CornerBlender.blend(new GeometricPath([
         circular,

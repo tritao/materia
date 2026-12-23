@@ -2754,14 +2754,14 @@ class MachineKitSmoke {
   /** Occurrences sharing one scene definition keep all of their connectors; a clash is refused. */
   static function assemblyPreviewSharing():Void {
     function model(frameB:materia.assembly.AssemblyRecord.AssemblyFrame):materia.assembly.AssemblyDefinition {
-      var model = new AssemblyModel("mm");
-      model.add("a");
-      model.connector("a", "shared", AssemblyFrames.axial(0, 0, 0));
-      model.connector("a", "onlyA", AssemblyFrames.axial(1, 0, 0));
-      model.add("b");
-      model.connector("b", "shared", frameB);
-      model.connector("b", "onlyB", AssemblyFrames.axial(2, 0, 0));
-      return model.definition("sharing");
+      var assembly = new AssemblyModel("mm");
+      assembly.add("a");
+      assembly.connector("a", "shared", AssemblyFrames.axial(0, 0, 0));
+      assembly.connector("a", "onlyA", AssemblyFrames.axial(1, 0, 0));
+      assembly.add("b");
+      assembly.connector("b", "shared", frameB);
+      assembly.connector("b", "onlyB", AssemblyFrames.axial(2, 0, 0));
+      return assembly.definition("sharing");
     }
     var merged = model(AssemblyFrames.axial(0, 0, 0));
     AssemblyPreview.shareDefinitions(merged, ["b" => "a"]);

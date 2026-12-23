@@ -222,9 +222,9 @@ class ClosureTask implements KinematicTask {
           var twist = s[20]
             * model.closureAxis[c3] + s[21] * model.closureAxis[c3 + 1] + s[22] * model.closureAxis[c3 + 2];
           lastOrientationError = Math.max(lastOrientationError, Math.abs(twist));
-          var row = r + 2;
-          residual[row] = -g * twist;
-          for (c in 0...w) jacobian[row * w + c] = g * (ax * (jacobianB[3 * w + c] - jacobianA[3 * w + c])
+          var twistRow = r + 2;
+          residual[twistRow] = -g * twist;
+          for (c in 0...w) jacobian[twistRow * w + c] = g * (ax * (jacobianB[3 * w + c] - jacobianA[3 * w + c])
             + ay * (jacobianB[4 * w + c] - jacobianA[4 * w + c]) + az * (jacobianB[5 * w + c] - jacobianA[5 * w + c]));
         }
     }

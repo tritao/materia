@@ -100,8 +100,8 @@ class MachineAssemblyDocuments {
         return recipeDefinition(document, member, recipes);
       });
     var stored:MachineDocumentRecord = {assembly: stripped(description), kind: switch record.kind {
-      case EffectorSet(effector, changer, tools):
-        MachineDocumentKind.EffectorSet(effector, changer, [for (tool in tools) {
+      case EffectorSet(effector, changer, toolEntries):
+        MachineDocumentKind.EffectorSet(effector, changer, [for (tool in toolEntries) {
           id: tool.id, tool: {
             assembly: stripped(tool.tool.assembly),
             endEffector: tool.tool.endEffector

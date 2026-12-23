@@ -898,13 +898,13 @@ class KinematicsKitTests {
 
   static function testFourBarClosure():Void {
     var model = fourBar();
-    function solve(model:KinematicModel, crank:Float, seed:Array<Float>) {
-      var problem = new KinematicProblem(model).setActiveDofs([model.dofIndex("coupler"),
-        model.dofIndex("rocker")]).add(new ClosureTask(model,
+    function solve(target:KinematicModel, crank:Float, seed:Array<Float>) {
+      var problem = new KinematicProblem(target).setActiveDofs([target.dofIndex("coupler"),
+        target.dofIndex("rocker")]).add(new ClosureTask(target,
         0,
         1e-9,
         1e-9));
-      return LevenbergMarquardt.solve(problem, new KinematicState(model, [crank, seed[0], seed[1]]));
+      return LevenbergMarquardt.solve(problem, new KinematicState(target, [crank, seed[0], seed[1]]));
     }
     var closed = solve(model, 0.6, [0.2, 1.4]);
     check(closed.converged() && closed.freeDofs == 0 && closed.state.q[0] == 0.6,

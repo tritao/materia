@@ -78,7 +78,7 @@ class HobberZDriveChecks {
         for (id in ["Zfixed", "Zfloating", "ZdriveFixedBar", "ZdriveFloatingBar"]) {
           var component = members.filter(p -> p.id == id)[0].component;
           var p = cache.posed(component, state.worldPose(id)),
-            saddle = cache.posed(members.filter(p -> p.id == "Zplate")[0].component,
+            saddle = cache.posed(members.filter(member -> member.id == "Zplate")[0].component,
               F.compose(delta, state.worldPose("Zplate")));
           var gap = p.distance(saddle);
           p.close();
@@ -119,8 +119,8 @@ class HobberZDriveChecks {
       driveInsertMissingBackingMm3: missingMm3,
       castingBackingMm: 125,
       columnCastingKg: m.column.castingByWeight().kg,
-      columnCells: [for (b in materia.casting.BoxAlgebra.material(m.column.body.castingEnvelope(),
-        m.column.body.castingFeatures())) materia.casting.BoxAlgebra.limits(b)],
+      columnCells: [for (cell in materia.casting.BoxAlgebra.material(m.column.body.castingEnvelope(),
+        m.column.body.castingFeatures())) materia.casting.BoxAlgebra.limits(cell)],
       scope: "Geometry, mechanical travel and thread sign only; structural stiffness and brake performance unqualified."
     };
     var output = std.process.Environment.variable("HOBBER_Z_DRIVE_EVIDENCE");

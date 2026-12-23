@@ -592,9 +592,9 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     // holes at the front, which open into the hollow base over the chip tray.
     var gutterTop = base.height - MillCasting.BODY_PAD;
     var gutterFall = (MillCasting.GUTTER_REAR - MillCasting.GUTTER_FRONT) * MillCasting.GUTTER_FALL;
-    var drains:Array<ChannelDrain> = [for (side in [-1.0, 1.0]) {
-      high: [side * MillCasting.GUTTER_CENTRE, MillCasting.GUTTER_REAR, gutterTop],
-      low: [side * MillCasting.GUTTER_CENTRE, MillCasting.GUTTER_FRONT, gutterTop - gutterFall],
+    var drains:Array<ChannelDrain> = [for (sign in [-1.0, 1.0]) {
+      high: [sign * MillCasting.GUTTER_CENTRE, MillCasting.GUTTER_REAR, gutterTop],
+      low: [sign * MillCasting.GUTTER_CENTRE, MillCasting.GUTTER_FRONT, gutterTop - gutterFall],
       drain: "base",
       diameter: MillCasting.DRAIN_DIAMETER,
       outletZ: base.height - 25

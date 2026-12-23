@@ -71,7 +71,7 @@ class BoxMoldPreview {
       var record = materia.tooling.casting.MoldCores.singlePocketRecord(c, p.document.recipe);
       var recordObj = materia.casting.CastingRecordCodec.asObject(record);
       var entries = recordObj == null ? [] : [for (entry in recordObj) entry];
-      entries.sort((a, b) -> std.Comparison.compare(a.name, b.name));
+      entries.sort((left, right) -> std.Comparison.compare(left.name, right.name));
       var cutting = std.json.JsonValue.Object(std.json.JsonObject.of(entries));
       std.fs.Files.writeText(dir + "/" + c.id + ".cutting.json",
         std.json.Json.print(cutting, "\t") + "\n").unwrap();

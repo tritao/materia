@@ -219,12 +219,12 @@ class BendFollowRuntimeChecks {
     if (!runner.registrationStopping()) throw "Confirmed fingers must expose their owned registration stop";
     var stopped = false;
     for (_ in 0...200) {
-      var measured = robot.snapshot();
+      var current = robot.snapshot();
       step();
       if (digital(PressBrakeChannels.REQUEST_STROKE)) {
-        if (measured.trajectoryActive || measured.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE)
+        if (current.trajectoryActive || current.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE)
           throw "A press stroke must wait for the queued creep to be discarded";
-        for (index in arm.jointIndices()) if (Math.abs(measured.velocities.get(index)) > 0.0001)
+        for (index in arm.jointIndices()) if (Math.abs(current.velocities.get(index)) > 0.0001)
           throw "A press stroke must wait for measured robot rest";
         stopped = true;
         break;

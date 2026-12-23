@@ -412,14 +412,14 @@ class CastabilityAnalysis {
     var unsupported = support.filter(check -> check.status == Unsupported);
     var geometryOwners = new Map<String, Array<String>>(), geometryMessages = new Map<String, Array<String>>();
     for (check in unsupported) {
-      var parents:Array<String> = [];
+      var owners:Array<String> = [];
       for (id in check.affectedIds) {
         var parent = id;
-        if (parents.indexOf(parent) < 0) parents.push(parent);
+        if (owners.indexOf(parent) < 0) owners.push(parent);
       }
-      std.Comparison.sort(parents);
-      var key = ToolingCodec.canonical(parents);
-      geometryOwners.set(key, parents);
+      std.Comparison.sort(owners);
+      var key = ToolingCodec.canonical(owners);
+      geometryOwners.set(key, owners);
       var messages = geometryMessages.get(key);
       if (messages == null) {
         messages = [];
@@ -428,13 +428,13 @@ class CastabilityAnalysis {
       if (messages.indexOf(check.message) < 0) messages.push(check.message);
     }
     for (key in geometryOwners.keys()) {
-      var parents = geometryOwners.get(key), messages = geometryMessages.get(key);
-      if (parents == null || messages == null) continue;
+      var owners = geometryOwners.get(key), messages = geometryMessages.get(key);
+      if (owners == null || messages == null) continue;
       std.Comparison.sort(messages);
-      var suffix = parents.length == 1
-        ? parents[0] : "group." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 20);
+      var suffix = owners.length == 1
+        ? owners[0] : "group." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 20);
       checks.push(FillAnalysis.check("process.level1.geometry." + suffix,
-        parents, Unsupported, messages.join(" "), []));
+        owners, Unsupported, messages.join(" "), []));
     }
 
     var envelope:Null<MoldBox> = null;

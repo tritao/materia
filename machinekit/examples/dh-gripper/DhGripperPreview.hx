@@ -293,9 +293,10 @@ class DhGripperPreview {
       // faces visually and export a conservative box for composed-tool checks.
       var tlo = new Vector(1e30, 1e30, 1e30), thi = new Vector(-1e30, -1e30, -1e30);
       for (face in tail) {
-        var bounds = face.bounds(), a = bounds.get_min(), b = bounds.get_max();
+        var bounds = face.bounds(), a = bounds.get_min(), hiBound = bounds.get_max();
         tlo = new Vector(Math.min(tlo.x, a.get_x()), Math.min(tlo.y, a.get_y()), Math.min(tlo.z, a.get_z()));
-        thi = new Vector(Math.max(thi.x, b.get_x()), Math.max(thi.y, b.get_y()), Math.max(thi.z, b.get_z()));
+        thi = new Vector(Math.max(thi.x, hiBound.get_x()), Math.max(thi.y, hiBound.get_y()),
+          Math.max(thi.z, hiBound.get_z()));
       }
       var tailBox = Part.box(thi.x - tlo.x, thi.y - tlo.y, thi.z - tlo.z, Min, Min, Min);
       var tailReference = tailBox.shape.translate(tlo.native());

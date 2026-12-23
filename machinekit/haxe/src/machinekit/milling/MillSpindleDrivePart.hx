@@ -177,8 +177,9 @@ class MillSpindleDrivePart extends MachineComponent {
       var body = b.extrude(b.slot(centre + 2 * r, 2 * r,
         new Plane(new Vector(0, centre / 2, z), Vector.Y(), Vector.Z())), h);
       if (limit <= 0) return b.label(body, name);
-      var rear = limit - (inner ? 2 : 0);
-      return b.label(b.intersect(body, box(b, 2 * r + 2, rear + r + 1, z - 1, z + h + 1, 0, (rear - r - 1) / 2)), name);
+      var capsuleRear = limit - (inner ? 2 : 0);
+      return b.label(b.intersect(body,
+        box(b, 2 * r + 2, capsuleRear + r + 1, z - 1, z + h + 1, 0, (capsuleRear - r - 1) / 2)), name);
     }
     var wall = b.label(b.cutAll(capsule(radius, 250, top - 250, "Wall"),
       [capsule(radius - 2, 249, top - 248, "Inside", true)], ["inside"]), "Wall");

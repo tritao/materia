@@ -112,15 +112,15 @@ class ElasticSolve {
         for (term in span.terms) effort[ids.indexOf(term.joint)] += span.stiffness * term.coefficient * coefficient;
       }
       for (axis in 0...loads.length) {
-        var response = 0.0;
-        for (i in 0...count) response += inverse[axis][i] * effort[i];
-        backlash[axis] += Math.abs(response) * clearance.allowance;
+        var axisResponse = 0.0;
+        for (i in 0...count) axisResponse += inverse[axis][i] * effort[i];
+        backlash[axis] += Math.abs(axisResponse) * clearance.allowance;
       }
     }
     for (loss in softLosses) for (axis in 0...loads.length) {
-      var response = 0.0;
-      for (i in 0...count) response += inverse[axis][i] * loss.row[i];
-      backlash[axis] += Math.abs(response) * loss.stiffness * loss.bound;
+      var axisResponse = 0.0;
+      for (i in 0...count) axisResponse += inverse[axis][i] * loss.row[i];
+      backlash[axis] += Math.abs(axisResponse) * loss.stiffness * loss.bound;
     }
     for (loss in rigidLosses) for (axis in 0...loads.length) backlash[axis] += Math.abs(inverse[axis][count
       + loss.index]) * loss.bound;

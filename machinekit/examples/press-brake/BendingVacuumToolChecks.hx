@@ -116,9 +116,9 @@ class BendingVacuumToolChecks {
         if (!member.component.hasGeometry()) continue;
         var pose = solved.get(member.id);
         if (pose == null) throw 'Bending tool lost component ${member.id}';
-        var part = member.component.geometry();
-        defer part.close();
-        pieces.push(location(pose).apply(part.shape));
+        var memberPart = member.component.geometry();
+        defer memberPart.close();
+        pieces.push(location(pose).apply(memberPart.shape));
         names.push(member.id);
       }
       for (a in 0...pieces.length) for (b in a + 1...pieces.length) {

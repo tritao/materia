@@ -39,8 +39,8 @@ class RouterControlPlacement {
       entry = value;
       sourceSha256 = Sha256.digest(Bytes.ofString(text)).toHex();
       if ((xSign != 1 && xSign != -1) || (ySign != 1 && ySign != -1)) throw "Router placement signs must be +/-1";
-      for (value in origin) if (value < -0.5
-        || value > 3.5) throw "Router placement exceeds the existing fixture travel";
+      for (coord in origin) if (coord < -0.5
+        || coord > 3.5) throw "Router placement exceeds the existing fixture travel";
     }
   }
 

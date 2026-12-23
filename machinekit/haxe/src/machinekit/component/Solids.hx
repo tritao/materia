@@ -25,9 +25,9 @@ class Solids {
     try {
       return fn(parts);
     } catch (error:Exception) {
-      for (part in parts) if (part != null && !part.shape.isClosed()) try part.close() catch (error:Exception) {
+      for (part in parts) if (part != null && !part.shape.isClosed()) try part.close() catch (closeError:Exception) {
         // Best-effort cleanup while rethrowing the original error.
-        _ = std.io.Stdio.stderr().writeText('Solids.building: failed to close temporary part: ${error.message}\n');
+        _ = std.io.Stdio.stderr().writeText('Solids.building: failed to close temporary part: ${closeError.message}\n');
       }
       throw error;
     }

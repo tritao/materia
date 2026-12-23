@@ -102,11 +102,12 @@ class Conformance {
       runtime.submitTargets(targets, sequence++);
       harness.step(Int64.ofInt(tick));
       var expected = reference[tick + 1];
-      var pose = simulation.robotPose(0);
+      var robotPose = simulation.robotPose(0);
       var positionError = 0.0;
-      for (axis in 0...3) positionError = Math.max(positionError, Math.abs(pose.position[axis] - expected[axis + 1]));
+      for (axis in 0...3) positionError = Math.max(positionError,
+        Math.abs(robotPose.position[axis] - expected[axis + 1]));
       var dot = 0.0;
-      for (axis in 0...4) dot += pose.rotation[axis] * expected[axis + 4];
+      for (axis in 0...4) dot += robotPose.rotation[axis] * expected[axis + 4];
       var angleError = 2.0 * Math.acos(Math.min(1.0, Math.abs(dot)));
       var snapshot = runtime.snapshot();
       var jointError = 0.0, worstColumn = 0;

@@ -252,12 +252,12 @@ class PendantTests {
     var oledBodies = oledPart.bodies();
     check(oledBodies != null && oledBodies.length == 8, "The OLED is eight bodies");
     if (oledBodies != null) {
-      var board = oledBodies[0].solid();
-      var b = board.shape.bounds();
+      var oledBoard = oledBodies[0].solid();
+      var b = oledBoard.shape.bounds();
       check(Math.abs(b.get_max().get_x() - b.get_min().get_x() - 61.5) < 1e-6 && Math.abs(b.get_max().get_y()
         - b.get_min().get_y() - 39.5) < 1e-6 && Math.abs(b.get_max().get_z() - b.get_min().get_z() - 1.6) < 1e-6,
         "OLED board is 61.5 x 39.5 x 1.6");
-      board.close();
+      oledBoard.close();
       var whole = oledPart.geometry();
       var w = whole.shape.bounds();
       check(Math.abs(w.get_max().get_z() - -3.0) < 1e-6 && Math.abs(w.get_min().get_z() - -(3.0 + 4.0 + 3.4)) < 1e-6,

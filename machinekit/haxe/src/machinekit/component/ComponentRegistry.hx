@@ -10,50 +10,35 @@ class ComponentRegistry {
   /** Installs the shared registry used when an assembly is decoded without passing one. */
   public static function setFallback(registry:ComponentRegistry):Void {
     fallbackLock.acquire();
-    try {
-      fallbackRegistry = registry;
-      for (type in builtinTypes) if (!registry.has(type.id)) registry.register(type);
-      fallbackLock.release();
-    } catch (error:Exception) {
-      fallbackLock.release();
-      throw error;
-    }
+    defer fallbackLock.release();
+    fallbackRegistry = registry;
+    for (type in builtinTypes) if (!registry.has(type.id)) registry.register(type);
   }
 
   /** Records a recipe type already built in this process so round-trip decoding works without pulling the full catalog. */
   public static function recordBuiltin(type:Null<ComponentType>):Void {
     if (type == null) return;
     fallbackLock.acquire();
-    try {
-      if (!builtinByKey.exists(type.id)) {
-        builtinByKey.set(type.id, true);
-        builtinTypes.push(type);
-        var registry = fallbackRegistry;
-        if (registry != null && !registry.has(type.id)) registry.register(type);
-      }
-      fallbackLock.release();
-    } catch (error:Exception) {
-      fallbackLock.release();
-      throw error;
+    defer fallbackLock.release();
+    if (!builtinByKey.exists(type.id)) {
+      builtinByKey.set(type.id, true);
+      builtinTypes.push(type);
+      var registry = fallbackRegistry;
+      if (registry != null && !registry.has(type.id)) registry.register(type);
     }
   }
 
   /** The shared registry used when an assembly is decoded without passing one. */
   public static function fallback():ComponentRegistry {
     fallbackLock.acquire();
-    try {
-      var registry = fallbackRegistry;
-      if (registry == null) {
-        registry = new ComponentRegistry();
-        for (type in builtinTypes) if (!registry.has(type.id)) registry.register(type);
-        fallbackRegistry = registry;
-      }
-      fallbackLock.release();
-      return registry;
-    } catch (error:Exception) {
-      fallbackLock.release();
-      throw error;
+    defer fallbackLock.release();
+    var registry = fallbackRegistry;
+    if (registry == null) {
+      registry = new ComponentRegistry();
+      for (type in builtinTypes) if (!registry.has(type.id)) registry.register(type);
+      fallbackRegistry = registry;
     }
+    return registry;
   }
 
   final types:Array<ComponentType> = [];

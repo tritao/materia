@@ -538,9 +538,9 @@ class ConstraintDiagnosis {
         if (av > biggest) biggest = av;
       }
       var circuit = [rowIds[orig[p]]];
-      for (i in 0...p)
-        if (!dropped[i] && biggest > 0 && Math.abs(x[i]) > MEMBER_TOLERANCE * biggest)
-          circuit.push(rowIds[orig[i]]);
+      for (member in 0...p)
+        if (!dropped[member] && biggest > 0 && Math.abs(x[member]) > MEMBER_TOLERANCE * biggest)
+          circuit.push(rowIds[orig[member]]);
       circuits.push(circuit);
     }
     var nearDegenerate = rank > 0 && smallestKept < NEAR_DEGENERATE_RATIO * tolerance * largest;

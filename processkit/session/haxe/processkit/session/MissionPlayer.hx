@@ -1149,14 +1149,14 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     switch runner.status() {
       case Running:
       case _:
-        var activeStep = mission.steps[stepIndex];
+        var nextStep = mission.steps[stepIndex];
         var skill:Skill;
         try {
-          skill = skillFor(activeStep);
+          skill = skillFor(nextStep);
         } catch (error:Exception) {
           var message = '$error';
-          failMission('step $stepIndex (${activeStep.kind}) could not be planned: $message',
-            alarmForFailure(activeStep));
+          failMission('step $stepIndex (${nextStep.kind}) could not be planned: $message',
+            alarmForFailure(nextStep));
           return;
         }
         if (!isRunning(runner.start(skill))) {

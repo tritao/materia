@@ -172,14 +172,14 @@ class HobberChipCover extends MachineComponent {
       var front = role == "Xfront";
       // Rear nuts are fitted on the bench. A flat AF5.5 spanner enters along
       // the open rear channel for service; no captive retention is assumed.
-      return [for (side in [-1, 1]) front
-        ? BoltedFace.through("side" + side, plane(242, side * lidY(skeleton), 222, 1), zero, 4.0, 2, "M3",
+      return [for (wing in [-1, 1]) front
+        ? BoltedFace.through("side" + wing, plane(242, wing * lidY(skeleton), 222, 1), zero, 4.0, 2, "M3",
         false)
-        : BoltedFace.clamped("side" + side, plane(rearLidCentre(skeleton), side * lidY(skeleton), 232, 1),
+        : BoltedFace.clamped("side" + wing, plane(rearLidCentre(skeleton), wing * lidY(skeleton), 232, 1),
         rearLidHoles(skeleton), 4.0, 2, "M3", null, false, true)];
     }
-    if (role == "Xskirt") return [for (x in [170.0, 350.0]) for (side in [-1, 1])
-      BoltedFace.clamped("tab" + x + "-" + side, plane(x, side * 100, 260, -1), zero, 5.0, 2, "M4", null, false,
+    if (role == "Xskirt") return [for (x in [170.0, 350.0]) for (wing in [-1, 1])
+      BoltedFace.clamped("tab" + x + "-" + wing, plane(x, wing * 100, 260, -1), zero, 5.0, 2, "M4", null, false,
       true)];
     throw "Unknown X chip cover role: " + role;
   }

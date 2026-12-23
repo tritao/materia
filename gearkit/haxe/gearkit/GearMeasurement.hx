@@ -142,8 +142,9 @@ class GearMeasurement {
           out.ballCentres.push(new Vec2(centreRadius * Math.cos(centreAngle), centreRadius * Math.sin(centreAngle)));
         }
         for (t in 0...s.teeth) {
-          var a = out.ballCentres[t], b = out.ballCentres[(t + (s.teeth / 2).toInt()) % s.teeth];
-          out.dimensionsOverBalls.push(Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2)) + s.sign() * 2
+          var ballA = out.ballCentres[t], ballB = out.ballCentres[(t + (s.teeth / 2).toInt()) % s.teeth];
+          out.dimensionsOverBalls.push(Math.sqrt(Math.pow(ballA.x - ballB.x, 2) + Math.pow(ballA.y - ballB.y, 2))
+            + s.sign() * 2
             * ball);
         }
         out.values.set("Fr", range(out.radialMeasurements) * 1000);

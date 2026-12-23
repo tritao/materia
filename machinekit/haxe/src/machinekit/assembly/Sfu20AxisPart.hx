@@ -29,8 +29,8 @@ class Sfu20AxisPart extends MachineComponent {
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var l = layout;
-    function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
-      return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
+    function box(w:Float, h:Float, len:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
+      return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + len), label);
     var body:cadkit.parametric.Feature,
       tools:Array<cadkit.parametric.Feature> = [],
       labels:Array<String> = [],

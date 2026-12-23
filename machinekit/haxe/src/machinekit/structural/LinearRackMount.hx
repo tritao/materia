@@ -289,19 +289,19 @@ class LinearRackMount {
       // This drove the web pair out to +/-14 mm. Keep at least 4 mm of
       // finished steel between every pair of axial bores/major threads.
       for (a in 0...holes.length) for (b in a + 1...holes.length) {
-        var first = holes[a],
+        var holeA = holes[a],
           second = holes[b],
-          fa = F.transformVector(first.frame, 0, 0, 1),
+          fa = F.transformVector(holeA.frame, 0, 0, 1),
           fb = F.transformVector(second.frame,
             0,
             0,
             1);
         if (Math.abs(fa.z) < 0.999 || Math.abs(fb.z) < 0.999) continue;
-        var firstThread = first.thread, secondThread = second.thread;
-        var ra = (firstThread == null ? first.diameter : firstThread.majorDiameter) / 2;
+        var firstThread = holeA.thread, secondThread = second.thread;
+        var ra = (firstThread == null ? holeA.diameter : firstThread.majorDiameter) / 2;
         var rb = (secondThread == null ? second.diameter : secondThread.majorDiameter) / 2;
-        if (Math.sqrt(Math.pow(first.frame.x - second.frame.x, 2) + Math.pow(first.frame.y - second.frame.y,
-          2)) < ra + rb + 4) throw "Receiver bores violate the 4 mm net-ligament rule: " + first.id + " / " + second.id;
+        if (Math.sqrt(Math.pow(holeA.frame.x - second.frame.x, 2) + Math.pow(holeA.frame.y - second.frame.y,
+          2)) < ra + rb + 4) throw "Receiver bores violate the 4 mm net-ligament rule: " + holeA.id + " / " + second.id;
       }
       var receiver = new LinearMountSteel(LinearMountSteel.receiver(26, receiverLength, 18,
         derived).values().setNumber("flangeWidth",
@@ -321,13 +321,14 @@ class LinearRackMount {
         // 6 h6 ground C45 pin; match-ream both parts to 6 H7 only after
         // push-screw adjustment and joint-gauge pitch setting. It is a
         // locating fit, not credited with carrying the cutting load.
-        var start = pin.frame, axis = F.transformVector(start, 0, -1, 0);
-        var length = 30.0, engagement = length - rack.section.spec.faceWidthMm - 2 * washer.thickness;
+        var start = pin.frame, pinAxis = F.transformVector(start, 0, -1, 0);
+        var pinLength = 30.0, engagement = pinLength - rack.section.spec.faceWidthMm - 2 * washer.thickness;
         if (engagement < 6
           || engagement > 9) throw "Rack locating pin lacks receiver engagement or blind-tip clearance";
         attach(prefix + pin.id,
-          new machinekit.motion.SteppedShaft([{diameter: 6.0, length: length}]),
-          F.compose(frame, AxisBuilder.orient(start.x, start.y, start.z, [0.0, 1, 0], [axis.x, axis.y, axis.z])),
+          new machinekit.motion.SteppedShaft([{diameter: 6.0, length: pinLength}]),
+          F.compose(frame,
+          AxisBuilder.orient(start.x, start.y, start.z, [0.0, 1, 0], [pinAxis.x, pinAxis.y, pinAxis.z])),
           receiverId);
       }
       for (index in 0...derived.holes.length) attach(prefix + "Push" + (index + 1),
@@ -470,10 +471,10 @@ class LinearRackMount {
           var back = F.compose(builder.zeroPose(tubeId), F.compose(localTop, F.translation(0, 0, tube.profile.wall)));
           var dx = back.x - seat.x, dy = back.y - seat.y, dz = back.z - seat.z;
           var grip = -(dx * up.x + dy * up.y + dz * up.z), nut = HexNut.metric("M6"), flat = FlatWasher.metric("M6");
-          var length = 5 * Math.ceil((grip + flat.thickness + nut.height + 2) / 5);
-          if (length - grip > 15) throw "Host bolt tip obstructs the neutral-height cassette transfer corridor";
-          var screw = SocketHeadCapScrew.metric("M6", length, Steel109);
-          if (length - screw.threadLength > grip + flat.thickness) throw "Host bolt plain shank reaches its nut";
+          var boltLength = 5 * Math.ceil((grip + flat.thickness + nut.height + 2) / 5);
+          if (boltLength - grip > 15) throw "Host bolt tip obstructs the neutral-height cassette transfer corridor";
+          var screw = SocketHeadCapScrew.metric("M6", boltLength, Steel109);
+          if (boltLength - screw.threadLength > grip + flat.thickness) throw "Host bolt plain shank reaches its nut";
           attach(boltId + "HeadWasher",
             flat,
             F.compose(cleatFrame, F.translation(LinearMountCleat.BOLT_X, y, LinearMountCleat.BASE - 8)),

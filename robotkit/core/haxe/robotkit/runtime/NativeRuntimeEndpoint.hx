@@ -115,9 +115,9 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint implements std.Disposable
       events:Array<rk_timed_event>):Int {
     // Each span is lent for the call, which holds its owner open while native code reads it.
     final handle = nativeHandle();
-    return starts.borrow(starts -> durations.borrow(durations -> degrees.borrow(degrees -> coefficients.borrow(coefficients -> joints.borrow(joints -> RobotKitRuntime.rk_robot_runtime_submit_plan_span(handle,
-      header, starts, durations, degrees, coefficients,
-      joints, events))))));
+    return starts.borrow(startsPtr -> durations.borrow(durationsPtr -> degrees.borrow(degreesPtr -> coefficients.borrow(coefficientsPtr -> joints.borrow(jointsPtr -> RobotKitRuntime.rk_robot_runtime_submit_plan_span(handle,
+      header, startsPtr, durationsPtr, degreesPtr, coefficientsPtr,
+      jointsPtr, events))))));
   }
   public function pollEvents(batch:rk_event_record_batch):Int return RobotKitRuntime.rk_robot_runtime_poll_events(nativeHandle(),
     batch);

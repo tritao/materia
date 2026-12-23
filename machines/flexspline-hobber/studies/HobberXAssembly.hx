@@ -204,11 +204,11 @@ class HobberXAssembly {
         var x0 = point.x - 5, x1 = hobber.HobberChipCover.REAR_END + 5;
         // ASSUMED AF5.5 offset spanner: D10 jaw, 5-wide handle offset 7, 2 thick, >=140 reach.
         var outward = point.y < 0 ? -1 : 1, handleY = point.y + outward * 7;
-        function envelope(x0:Float, x1:Float, y0:Float, y1:Float):cadkit.modeling.Part {
-          var raw = cadkit.modeling.Part.box(x1 - x0, y1 - y0, 2);
+        function envelope(minX:Float, maxX:Float, y0:Float, y1:Float):cadkit.modeling.Part {
+          var raw = cadkit.modeling.Part.box(maxX - minX, y1 - y0, 2);
           var out = machinekit.assembly.PosedParts.moved(raw,
             materia.assembly.AssemblyFrames.compose(hobber.HobberSkeleton.reference().workFrame(),
-            materia.assembly.AssemblyFrames.translation((x0 + x1) / 2, (y0 + y1) / 2, point.z - 1)));
+            materia.assembly.AssemblyFrames.translation((minX + maxX) / 2, (y0 + y1) / 2, point.z - 1)));
           raw.close();
           return out;
         }

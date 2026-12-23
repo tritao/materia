@@ -170,7 +170,7 @@ class SyntheticGearRings implements GearRings {
             * s.pitchRadius()) + s.sign()
             * (Math.tan(s.form.pressureAngle()) - s.form.pressureAngle() - Math.tan(alpha) + alpha);
           // Independent of the profile interface: involute roll length from the base circle.
-          function roll(r:Float):Float return Math.sqrt(Math.max(0, r * r - rb * rb));
+          function roll(radius:Float):Float return Math.sqrt(Math.max(0, radius * radius - rb * rb));
           var u = roll(rho), start = roll(control), tip = roll(s.tipRadius());
           var angle = Math.PI / 2 + t * tau / s.teeth + side * (h + slope * (u - start) / (tip - start) / 1000 / rb);
           return [rho * Math.cos(angle) + eccentricity, rho * Math.sin(angle)];

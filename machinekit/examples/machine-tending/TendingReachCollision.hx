@@ -215,10 +215,11 @@ class TendingReachCollision {
         var tail = entry.slice(edge + 1);
         if (TendingReachGeometry.samePosition(q, tail[0])) tail = tail.slice(1);
         if (tail.length > 0) {
-          var outside = entry.slice(0, edge + 1);
-          outside.reverse();
-          if (outside.length > 0 && TendingReachGeometry.samePosition(q, outside[0])) outside = outside.slice(1);
-          if (visit({position: q, entry: [q].concat(tail), exterior: [q].concat(outside)})) return;
+          var exteriorSegment = entry.slice(0, edge + 1);
+          exteriorSegment.reverse();
+          if (exteriorSegment.length > 0
+            && TendingReachGeometry.samePosition(q, exteriorSegment[0])) exteriorSegment = exteriorSegment.slice(1);
+          if (visit({position: q, entry: [q].concat(tail), exterior: [q].concat(exteriorSegment)})) return;
         }
       }
     }

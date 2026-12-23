@@ -144,21 +144,17 @@ class HobberFoundationSizing {
     }
     var resin = new machinekit.structural.MineralCasting(body).geometry(),
       steel:Null<machinekit.tooling.SourceSteel> = null;
-    try {
-      steel = new machinekit.tooling.SourceSteel(fixed);
-      for (candidate in result.filter(row -> row.part.parameterToken("role")
-        == LiftingMount)) machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(candidate,
-        steel,
-        resin,
-        d,
-        cover);
-    } catch (error:Exception) {
+    defer {
       if (steel != null) steel.close();
       resin.close();
-      throw error;
     }
-    if (steel != null) steel.close();
-    resin.close();
+    steel = new machinekit.tooling.SourceSteel(fixed);
+    for (candidate in result.filter(row -> row.part.parameterToken("role")
+      == LiftingMount)) machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(candidate,
+      steel,
+      resin,
+      d,
+      cover);
     return result;
   }
 
@@ -244,69 +240,65 @@ class HobberFoundationSizing {
       resin = casting.geometry(),
       resinKey = casting.geometryKey();
     var neighbours:Null<machinekit.tooling.SourceSteel> = null;
-    try {
-      neighbours = new machinekit.tooling.SourceSteel(FoundationSizing.anchors(result, rule, body));
-      for (site in sites) {
-        var chosen:Null<CastInsertPlacement> = null,
-          chosenHardware:Null<CastInsertPlacement> = null,
-          failures:Array<String> = [];
-        var stock = site.part.boxDimensions(site.id);
-        for (width in minimumWidth...stock.width.toInt() + 1) {
-          for (turn in [0, 1]) {
-            var pose = turn == 0 ? site.pose : F.compose(site.pose,
-              F.fromRotationMatrix(0, 0, 0, [0.0, -1, 0, 1, 0, 0, 0, 0, 1]));
-            var candidate:CastInsertPlacement = {
+    defer {
+      if (neighbours != null) neighbours.close();
+      resin.close();
+    }
+    neighbours = new machinekit.tooling.SourceSteel(FoundationSizing.anchors(result, rule, body));
+    for (site in sites) {
+      var chosen:Null<CastInsertPlacement> = null,
+        chosenHardware:Null<CastInsertPlacement> = null,
+        failures:Array<String> = [];
+      var stock = site.part.boxDimensions(site.id);
+      for (width in minimumWidth...stock.width.toInt() + 1) {
+        for (turn in [0, 1]) {
+          var pose = turn == 0 ? site.pose : F.compose(site.pose,
+            F.fromRotationMatrix(0, 0, 0, [0.0, -1, 0, 1, 0, 0, 0, 0, 1]));
+          var candidate:CastInsertPlacement = {
+            id: site.id,
+            purpose: site.purpose,
+            part: blank(width, stock.depth),
+            pose: pose,
+            openings: site.openings
+          };
+          if (!carries(site.id, candidate.part)) {
+            failures.push(width + " x " + stock.depth + " mm, turn " + turn + ": no pattern carries "
+              + liftingShareN + " N");
+            continue;
+          }
+          try {
+            machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(candidate,
+              neighbours,
+              resin,
+              d,
+              MineralCastBed.SOURCE_STEEL_COVER_MM);
+            var anchored = machinekit.tooling.InsertAnchorGeometry.derive(candidate.id,
+              candidate.part,
+              rule,
+              Casting(resin, pose, resinKey),
+              liftingShareN);
+            chosen = candidate;
+            chosenHardware = {
               id: site.id,
               purpose: site.purpose,
-              part: blank(width, stock.depth),
+              part: anchored,
               pose: pose,
               openings: site.openings
             };
-            if (!carries(site.id, candidate.part)) {
-              failures.push(width + " x " + stock.depth + " mm, turn " + turn + ": no pattern carries "
-                + liftingShareN + " N");
-              continue;
-            }
-            try {
-              machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(candidate,
-                neighbours,
-                resin,
-                d,
-                MineralCastBed.SOURCE_STEEL_COVER_MM);
-              var anchored = machinekit.tooling.InsertAnchorGeometry.derive(candidate.id,
-                candidate.part,
-                rule,
-                Casting(resin, pose, resinKey),
-                liftingShareN);
-              chosen = candidate;
-              chosenHardware = {
-                id: site.id,
-                purpose: site.purpose,
-                part: anchored,
-                pose: pose,
-                openings: site.openings
-              };
-              break;
-            } catch (error:Exception) {
-              if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect))
-                throw error;
-              failures.push(width + " x " + stock.depth + " mm, turn " + turn + ": " + '$error');
-            }
+            break;
+          } catch (error:Exception) {
+            if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect))
+              throw error;
+            failures.push(width + " x " + stock.depth + " mm, turn " + turn + ": " + '$error');
           }
-          if (chosen != null) break;
         }
-        if (chosen == null || chosenHardware == null) throw "No source lifting footprint fits plinth/" + site.id + ": "
-          + failures.join("; ");
-        result.push(chosen);
-        neighbours.add(chosenHardware);
+        if (chosen != null) break;
       }
-    } catch (error:Exception) {
-      if (neighbours != null) neighbours.close();
-      resin.close();
-      throw error;
+      if (chosen == null || chosenHardware == null) throw "No source lifting footprint fits plinth/" + site.id + ": "
+        + failures.join("; ");
+      result.push(chosen);
+      neighbours.add(chosenHardware);
     }
-    if (neighbours != null) neighbours.close();
-    resin.close();
     return result;
   }
 }

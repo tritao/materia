@@ -68,7 +68,7 @@ class ServiceChecks {
     var known = new Map<String, Bool>();
     for (member in flat.members) known.set(member.id, true);
     for (name in members.concat(prerequisites)) if (!known.exists(name)) throw 'unknown member "$name"';
-    for (id in rest.keys()) state.setJoint(id, rest.get(id));
+    for (jointId in rest.keys()) state.setJoint(jointId, rest.get(jointId));
     for (j in pose) state.setJoint(j.joint, j.value);
     state.forwardKinematics();
     // Members that are off: the prerequisites and every screw that holds a removed or prerequisite member.
@@ -163,11 +163,11 @@ class ServiceChecks {
       }
     } catch (error:Exception) {
       for (part in owned) part.close();
-      for (id in rest.keys()) state.setJoint(id, rest.get(id));
+      for (jointId in rest.keys()) state.setJoint(jointId, rest.get(jointId));
       throw error;
     }
     for (part in owned) part.close();
-    for (id in rest.keys()) state.setJoint(id, rest.get(id));
+    for (jointId in rest.keys()) state.setJoint(jointId, rest.get(jointId));
     state.forwardKinematics();
   }
 

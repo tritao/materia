@@ -102,14 +102,14 @@ class MillMoldSuite {
       if (!installed.exists(part.id)) throw "Assembly omitted occurrence: " + part.id;
       poses.set(part.id, part.initialPose);
     }
-    var presentation = scene.presentation;
-    if (presentation == null) throw "Missing mold presentation";
-    var cursor = materia.presentation.PresentationEvaluator.reset(presentation);
+    var scenePresentation = scene.presentation;
+    if (scenePresentation == null) throw "Missing mold presentation";
+    var cursor = materia.presentation.PresentationEvaluator.reset(scenePresentation);
     cursor = new materia.presentation.PresentationEvaluator.PresentationCursor(cursor.view, cursor.explode, assembly.id,
       cursor.step, cursor.progress);
     var initial = materia.presentation.PresentationEvaluator.evaluate(definition,
       poses,
-      presentation,
+      scenePresentation,
       cursor,
       review.fingerprint);
     for (insert in p.document.input.inserts) if (initial.visibility.get(steelId(insert.id))
@@ -118,14 +118,14 @@ class MillMoldSuite {
       cursor.procedure, assembly.steps.length, cursor.progress);
     var complete = materia.presentation.PresentationEvaluator.evaluate(definition,
       poses,
-      presentation,
+      scenePresentation,
       cursor,
       review.fingerprint);
     for (part in flat.occurrences) if (complete.visibility.get(part.id) != materia.presentation.AssemblyPresentation
       .VisibilityMode.Shown) throw "Completed assembly must show every part";
     materia.project.SceneArtifact.encode(scene);
     var playback = machinekit.tooling.MoldPlayback.frames(p, review, [for (part in flat.occurrences) part.id]);
-    var assemblyFrames = playback.filter(frame -> frame.phase
+    var assemblyFrames = playback.filter(entry -> entry.phase
       == machinekit.tooling.MoldPlayback.MoldPlaybackPhase.Assembly);
     if (assemblyFrames.length != planned.length) throw "Playback changed the manufacturing operation count";
     for (index in 0...planned.length) if (assemblyFrames[index].stepId

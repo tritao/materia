@@ -674,9 +674,10 @@ class HobberFrameChecks {
         area += a;
         sx += a * (axis == 0 ? 0.5 * (sl.y0 + sl.y1) : 0.5 * (sl.x0 + sl.x1));
       }
-      var c = sx / area, inertia = 0.0;
+      var centroid = sx / area, inertia = 0.0;
       for (sl in slabs) {
-        var a = (sl.x1 - sl.x0) * (sl.y1 - sl.y0), d = (axis == 0 ? 0.5 * (sl.y0 + sl.y1) : 0.5 * (sl.x0 + sl.x1)) - c;
+        var a = (sl.x1 - sl.x0) * (sl.y1 - sl.y0),
+          d = (axis == 0 ? 0.5 * (sl.y0 + sl.y1) : 0.5 * (sl.x0 + sl.x1)) - centroid;
         inertia += (axis == 0 ? (sl.x1 - sl.x0) * Math.pow(sl.y1 - sl.y0, 3) : (sl.y1 - sl.y0) * Math.pow(sl.x1 - sl.x0,
           3)) / 12 + a * d * d;
       }
@@ -720,8 +721,8 @@ class HobberFrameChecks {
       // det(K - l M) = 0 for symmetric 2x2: a l^2 + b l + c = 0
       var a = m[0] * m[2] - m[1] * m[1],
         b = -(k[0] * m[2] + k[2] * m[0] - 2 * k[1] * m[1]),
-        c = k[0] * k[2] - k[1] * k[1];
-      var l = (-b - Math.sqrt(Math.max(0.0, b * b - 4 * a * c))) / (2 * a);
+        coeffC = k[0] * k[2] - k[1] * k[1];
+      var l = (-b - Math.sqrt(Math.max(0.0, b * b - 4 * a * coeffC))) / (2 * a);
       return Math.sqrt(Math.max(0.0, l)) / (2 * Math.PI);
     }
     function invert(f:Array<Float>):Array<Float> {

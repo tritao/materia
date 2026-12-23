@@ -162,7 +162,8 @@ class FixtureConstraints {
         affectedCoordinates: coordinates(directions, rankTolerance)
       });
     }
-    redundant.sort((a, b) -> std.Comparison.compare(a.constraintIds.join("|"), b.constraintIds.join("|")));
+    redundant.sort((left, right) -> std.Comparison.compare(left.constraintIds.join("|"),
+      right.constraintIds.join("|")));
     return {rank: rank, freeMotions: free, redundantLocations: redundant, preloadIds: preloads};
   }
 

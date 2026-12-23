@@ -143,10 +143,10 @@ class DrillTapStudy {
     a.connectPorts("shop-air-to-regulator", "airSupply", "air", "counterbalanceRegulator", "in", hose);
     a.connectPorts("regulator-to-tee", "counterbalanceRegulator", "out", "counterbalanceTee", "input", hose);
     var outlet = 1;
-    for (side in [-1, 1]) {
-      a.connectPorts('tee-to-barrel$side', "counterbalanceTee", 'out$outlet', 'zAxis/counterbalanceBarrel$side', "air",
+    for (sign in [-1, 1]) {
+      a.connectPorts('tee-to-barrel$sign', "counterbalanceTee", 'out$outlet', 'zAxis/counterbalanceBarrel$sign', "air",
         hose);
-      a.addCounterbalance('zCounterbalance$side', "zAxis/z", 'zAxis/counterbalanceBarrel$side');
+      a.addCounterbalance('zCounterbalance$sign', "zAxis/z", 'zAxis/counterbalanceBarrel$sign');
       outlet++;
     }
   }
@@ -401,7 +401,7 @@ class DrillTapStudy {
       holder.close();
       cutter.close();
     }
-    for (rows in cache) for (member in rows) member.part.close();
+    for (cachedRows in cache) for (member in cachedRows) member.part.close();
     inProcess.close();
     check(highest + l.indexer.number("centreHeight") > 0, "reach table is populated");
 

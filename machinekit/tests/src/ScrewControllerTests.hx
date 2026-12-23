@@ -150,13 +150,13 @@ class ScrewControllerTests {
       new OpenProtocolFrame(18, "é");
     });
     rejects(() -> {
-      var stream = new OpenProtocolStream();
-      stream.feed(Bytes.ofString("0019"));
-      stream.next();
+      var truncated = new OpenProtocolStream();
+      truncated.feed(Bytes.ofString("0019"));
+      truncated.next();
     });
     rejects(() -> {
-      var stream = new OpenProtocolStream();
-      stream.feed(Bytes.alloc(20001));
+      var oversized = new OpenProtocolStream();
+      oversized.feed(Bytes.alloc(20001));
     });
     var reading = new OpenProtocolResult(result());
     check(reading.id == 4294967295.0 && reading.program == 1

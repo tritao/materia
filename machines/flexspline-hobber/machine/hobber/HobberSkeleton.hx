@@ -1208,7 +1208,9 @@ class HobberSkeleton {
     // The gaps that can govern at `a`: an obstacle whose boxes already clear it by more than the least margin measured
     // cannot be the least, so its exact gap is not needed to name the governing one.
     function governingGaps(a:Float):Array<{name:String, gap:Float}> {
-      var holes = holesGap(a), best = holes - zHoleMargin, exact:Array<Null<Float>> = [for (_ in obstacles) null];
+      var gapToHoles = holesGap(a),
+        best = gapToHoles - zHoleMargin,
+        exact:Array<Null<Float>> = [for (_ in obstacles) null];
       var order = [for (index in 0...obstacles.length) index];
       order.sort((i, j) -> std.Comparison.compare(boxGap(i, a), boxGap(j, a)));
       for (index in order) {
@@ -1222,7 +1224,7 @@ class HobberSkeleton {
         var gap = exact[index];
         if (gap != null) out.push({name: obstacles[index].name, gap: gap});
       }
-      out.push({name: "floating pad seat holes to relief", gap: holes});
+      out.push({name: "floating pad seat holes to relief", gap: gapToHoles});
       return out;
     }
     function governing(g:Array<{name:String, gap:Float}>):String {

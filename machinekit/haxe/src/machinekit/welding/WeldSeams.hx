@@ -101,12 +101,12 @@ class SeamSolid {
           var wire = f.subshape(CadKit.ShapeKind.Wire, w);
           var loop:Array<Int> = [];
           for (k in 0...wire.subshapeCount(CadKit.ShapeKind.Edge)) {
-            var member = wire.subshape(CadKit.ShapeKind.Edge, k);
-            for (index in 0...edgeShapes.length) if (edgeShapes[index].sameAs(member)) {
+            var edge = wire.subshape(CadKit.ShapeKind.Edge, k);
+            for (index in 0...edgeShapes.length) if (edgeShapes[index].sameAs(edge)) {
               loop.push(index);
               break;
             }
-            member.close();
+            edge.close();
           }
           wire.close();
           face.loops.push(loop);

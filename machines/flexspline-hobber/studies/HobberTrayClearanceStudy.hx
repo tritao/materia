@@ -52,11 +52,11 @@ class HobberTrayClearanceStudy {
         posed.close();
       }
       var ranges = [for (t in machine.travel)[t.lower, t.upper]];
-      for (x in ranges[0]) for (y in ranges[1]) for (z in ranges[2]) for (a in [-Math.PI / 12, 0.0, Math.PI / 12])
+      for (x in ranges[0]) for (y in ranges[1]) for (zPos in ranges[2]) for (a in [-Math.PI / 12, 0.0, Math.PI / 12])
         {
         state.setJoint("X", x);
         state.setJoint(FlexsplineHobber.Y, y);
-        state.setJoint("Z", z);
+        state.setJoint("Z", zPos);
         state.setJoint(FlexsplineHobber.A, a);
         state.forwardKinematics();
         for (row in machine.components()) if (!HobberEnclosureFit.external(row.id)) {

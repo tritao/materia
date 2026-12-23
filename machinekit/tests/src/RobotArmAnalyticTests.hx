@@ -60,9 +60,9 @@ class RobotArmAnalyticTests {
       var eaikOriginal = false;
       for (i in 0...exact.out_count) {
         var raw = exact.out_solutions[i], joints = [for (j in 0...6) raw.get_joints(j)];
-        var complete = q.copy();
-        for (j in 0...6) complete[eaik.armIndices[j]] = joints[j];
-        var actual = numeric.forward(complete);
+        var fullJoints = q.copy();
+        for (j in 0...6) fullJoints[eaik.armIndices[j]] = joints[j];
+        var actual = numeric.forward(fullJoints);
         check(PoseMath.distance(actual, target) < 1e-9 && PoseMath.angle(actual, target) < 1e-9,
           "Production EAIK independent compiled FK");
         var same = true;

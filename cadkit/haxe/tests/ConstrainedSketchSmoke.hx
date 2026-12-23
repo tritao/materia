@@ -560,10 +560,10 @@ class ConstrainedSketchSmoke {
     observerDocument.close();
 
     var workplaneDocument = DocumentBuilder.build(builder -> {
-      var width = builder.dimension("workplane.width", 20);
+      var planeWidth = builder.dimension("workplane.width", 20);
       var height = builder.dimension("workplane.height", 10);
       var amount = builder.dimension("workplane.amount", 5);
-      var workplaneProfile = builder.rectangle(width, height, Plane.YZ());
+      var workplaneProfile = builder.rectangle(planeWidth, height, Plane.YZ());
       builder.output(builder.extrude(workplaneProfile, amount));
     });
     near(workplaneDocument.result().volume(), 1000);

@@ -90,12 +90,12 @@ class ScrewLinearModuleChecks {
     if (!SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "ScrewLinearModuleChecks")
       || !SupplierCadAvailability.hasHg(["HGH15CA"], "ScrewLinearModuleChecks")) return;
     HobberComponents.install();
-    var requested = requested == null ? [] : requested, selected = 0;
+    var filter = requested == null ? [] : requested, selected = 0;
     for (size in [
       {profile: "HGH15CA", stroke: 20.0, spacing: 150.0, blocks: 80.0},
       {profile: "HGH15CA", stroke: 30.0, spacing: 150.0, blocks: 80.0}
-    ]) if (requested.length == 0
-      || requested.contains("stroke=" + machinekit.component.Dimension.format(size.stroke))) {
+    ]) if (filter.length == 0
+      || filter.contains("stroke=" + machinekit.component.Dimension.format(size.stroke))) {
       selected++;
       var spec = size.stroke == 30 ? hobber.HobberSkeleton.reference().moduleSpec()
         : new ScrewLinearModuleSpec(size.profile, size.stroke, size.spacing, size.blocks);

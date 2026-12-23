@@ -669,7 +669,7 @@ class MobileDriveAndNavigationTests {
     // A differential base turns in place toward a route behind it rather than sweeping an arc, and once
     // it has come within the goal's position tolerance it only turns to the goal heading, even if
     // braking carries it back out.
-    function spinning(robot:FakeRobot):Bool return switch robot.lastCommand {
+    function spinning(target:FakeRobot):Bool return switch target.lastCommand {
       case JointTargets(targets, _):
         targets.length == 2
           && Math.abs(targets[0].target + targets[1].target) < 1e-9 && Math.abs(targets[0].target) > 1e-6;

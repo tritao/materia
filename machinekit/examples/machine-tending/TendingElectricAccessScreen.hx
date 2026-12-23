@@ -191,23 +191,24 @@ class TendingElectricAccessScreen {
           .inverse()
           .compose(TendingElectricAccessSupport.metric(candidates[0].wrist));
         var bearing = Math.atan2(relative.translation().y, relative.translation().x);
-        for (base in [bearing, bearing + Math.PI]) for (shoulder in [-Math.PI / 2, 0.0, Math.PI / 2]) for (elbow in [
-          -Math.PI / 2,
-          Math.PI / 2
-        ]) for (roll in [
-          -Math.PI / 2,
-          Math.PI / 2
-        ]) for (pitch in [
-          -Math.PI / 2,
-          Math.PI / 2
-        ]) seeds.push([
-          Math.atan2(Math.sin(base), Math.cos(base)),
-          shoulder,
-          elbow,
-          roll,
-          pitch,
-          0.0
-        ]);
+        for (base in [bearing, bearing + Math.PI]) for (shoulder in [-Math.PI / 2, 0.0, Math.PI / 2])
+          for (elbowAngle in [
+            -Math.PI / 2,
+            Math.PI / 2
+          ]) for (roll in [
+            -Math.PI / 2,
+            Math.PI / 2
+          ]) for (pitch in [
+            -Math.PI / 2,
+            Math.PI / 2
+          ]) seeds.push([
+            Math.atan2(Math.sin(base), Math.cos(base)),
+            shoulder,
+            elbowAngle,
+            roll,
+            pitch,
+            0.0
+          ]);
       }
       var seed = seeds[0], solved = false, bestHitCount = 1000000;
       // A fixture-clear heading may still fold the forearm through the tool.

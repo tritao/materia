@@ -16,23 +16,23 @@ class StationViewTests {
   public static function run(?args:Array<String>):Void {
     var cell = new MobileWelderCell(true);
     var stations = new MobileWeldStations(cell, MobileWelderPreview.design(cell));
-    var args = args != null ? args : [];
-    if (args.length == 1 && args[0] == "list") {
+    var argv = args != null ? args : [];
+    if (argv.length == 1 && argv[0] == "list") {
       for (seam in stations.seams)
         println('CAD seam ${seam.name()}: ${seam.start.x},${seam.start.y},${seam.start.z} to ${seam.stop.x},${seam.stop.y},${seam.stop.z}');
       return;
     }
-    if (args.length != 0 && args.length != 2 && args.length != 3)
+    if (argv.length != 0 && argv.length != 2 && argv.length != 3)
       throw "Usage: StationViewTests [station-id CAD-seam-name [schedule|reachable-schedule|oblique|headings]]";
-    var diagnostic = args.length >= 2;
-    var id = diagnostic ? args[0] : "station:9:2:3";
+    var diagnostic = argv.length >= 2;
+    var id = diagnostic ? argv[0] : "station:9:2:3";
     var defaults = [
       for (seam in stations.seams)
         if (seam.a.member == "work/beam" && seam.b.member == "work/postLeft" && seam.normalB.y > 0.9) seam
     ];
     if (!diagnostic && defaults.length != 1)
       throw "Station view regression needs one CAD beam/post-left positive-Y fillet";
-    var name = diagnostic ? args[1] : defaults[0].name();
+    var name = diagnostic ? argv[1] : defaults[0].name();
     var candidates = [for (candidate in stations.candidates) if (candidate.id == id) candidate];
     var seams = [for (candidate in stations.seams) if (candidate.name() == name) candidate];
     if (candidates.length != 1 || seams.length != 1) throw "Station view needs one declared station and CAD seam";
@@ -53,7 +53,7 @@ class StationViewTests {
     var calibration:materia.project.SceneArtifact.SceneArtifactLaser = cast laser.laser;
     var calibratedNormal = new Quat(camera.qx, camera.qy, camera.qz, camera.qw)
       .rotate(Vec3.fromArray(calibration.sheetNormal));
-    if (args.length == 3 && args[2] == "headings") {
+    if (argv.length == 3 && argv[2] == "headings") {
       var definition:materia.assembly.AssemblyDefinition = cast scene.assemblyDefinition;
       var flat = materia.assembly.AssemblyDefinitionFlattener.flatten(definition);
       var firstJoint = [for (joint in flat.joints) if (joint.id == stations.arm.group.jointIds[0]) joint][0];
@@ -96,7 +96,7 @@ class StationViewTests {
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;
     var plan = WeldScenePlan.pass(weld, weld.passes[0], where);
     var found = 0;
-    var rolls = args.length == 3 && args[2] == "oblique" ? [
+    var rolls = argv.length == 3 && argv[2] == "oblique" ? [
       0.0,
       Math.PI,
       Math.PI / 6,
@@ -122,11 +122,11 @@ class StationViewTests {
     if (found == 0) throw "No checked production viewing pose for the CAD fillet";
     if (!diagnostic && found != stations.viewRolls.length)
       throw "Expected every calibrated camera-side view for the CAD regression fillet";
-    if (args.length == 3 && args[2] != "oblique") {
-      if (args[2] != "schedule" && args[2] != "reachable-schedule") throw "Unknown station schedule diagnostic";
+    if (argv.length == 3 && argv[2] != "oblique") {
+      if (argv[2] != "schedule" && argv[2] != "reachable-schedule") throw "Unknown station schedule diagnostic";
       var names:Array<String> = [];
       for (item in stations.seams) {
-        var reason = args[2] == "reachable-schedule" ? stations.verify(station, item.name()) : null;
+        var reason = argv[2] == "reachable-schedule" ? stations.verify(station, item.name()) : null;
         if (reason == null) names.push(item.name());
         else println('CAD station cannot assign ${item.name()}: $reason');
       }

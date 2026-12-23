@@ -180,8 +180,8 @@ class SheetCutSmoke {
     for (point in shifted.points()) {
       shiftedPlane.addPoint(point);
     }
-    for (edge in shifted.entities()) {
-      shiftedPlane.addEntity(edge);
+    for (entity in shifted.entities()) {
+      shiftedPlane.addEntity(entity);
     }
     for (constraint in shifted.constraints()) {
       shiftedPlane.addConstraint(constraint);

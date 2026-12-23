@@ -27,7 +27,7 @@ class SceneScrewFeeders {
   public static function decode(value:JsonValue):Array<SceneScrewFeeder> {
     var source = SceneWireJson.preserveNumbers(Json.print(value));
     var result:Array<SceneScrewFeeder> = switch JsonWire.decode<Array<SceneScrewFeeder>>(source) {
-      case Ok(value): value;
+      case Ok(decoded): decoded;
       case Err(error): throw new WireFailure(error);
     };
     var inputField = Json.parse(source).unwrap().field("value");

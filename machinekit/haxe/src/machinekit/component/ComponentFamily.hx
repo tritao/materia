@@ -27,7 +27,7 @@ class ComponentFamily {
     for (parameter in recipe.parameters()) if (parameter.name == variantParameter) switch parameter.type {
       case Choice(options):
         if (options.length != ids.length) throw "Family variants differ from recipe choices";
-        for (id in ids) if (options.indexOf(id) < 0) throw "Family variant is absent from recipe";
+        for (variantId in ids) if (options.indexOf(variantId) < 0) throw "Family variant is absent from recipe";
         found = true;
       default:
         throw "Family variant must be a choice parameter";

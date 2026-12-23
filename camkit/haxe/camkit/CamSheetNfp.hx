@@ -187,7 +187,7 @@ class CamSheetNfp {
     // Intersections expose the boundary of the union, including cavities induced by holes.
     for (i in 0...bounded.length) for (j in i + 1...bounded.length) for (p in OutlineGeometry.intersections(bounded[i],
       bounded[j])) add(p);
-    points.sort((a, b) -> a.y != b.y ? (a.y < b.y ? -1 : 1) : a.x < b.x ? -1 : a.x > b.x ? 1 : 0);
+    points.sort((p0, p1) -> p0.y != p1.y ? (p0.y < p1.y ? -1 : 1) : p0.x < p1.x ? -1 : p0.x > p1.x ? 1 : 0);
     stats.candidates += points.length;
     return points;
   }

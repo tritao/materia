@@ -81,8 +81,8 @@ class Setup {
         throw "Wire stock and clearance need wire process checks";
       case Line(_, _):
         1;
-      case Arc(_, radius, _, sweep), Circular(_, radius, _, sweep, _, _):
-        Math.ceil(Math.max(length / 0.00025, Math.abs(sweep) * Math.sqrt(radius / 0.000001) / 4.0));
+      case Arc(_, arcRadius, _, sweep), Circular(_, arcRadius, _, sweep, _, _):
+        Math.ceil(Math.max(length / 0.00025, Math.abs(sweep) * Math.sqrt(arcRadius / 0.000001) / 4.0));
     };
     segments = Math.max(1, segments).toInt();
     var previous = start;

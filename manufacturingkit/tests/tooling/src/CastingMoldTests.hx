@@ -667,8 +667,8 @@ class CastingMoldTests {
       default:
         throw "Fabricated lifting plate required";
     };
-    routes = withManufacturing(routes, [for (hole in plate.holes) {
-      holeId: hole.id, route: InsertHoleRoute.BeforeCasting
+    routes = withManufacturing(routes, [for (plateHole in plate.holes) {
+      holeId: plateHole.id, route: InsertHoleRoute.BeforeCasting
     }]);
     twin.input.inserts[0] = withInsert(plate, null, null, null, Fabricated(routes));
     twin = withRecipe(withInput(twin, null, null, [
@@ -1239,8 +1239,8 @@ class CastingMoldTests {
         p.cores[0].id);
     for (f in p.formers) for (b in f.volume.pieces) negative.push(b);
     for (fixture in p.fixtures) switch fixture.support {
-      case OnDatum(datum, _, _):
-        for (piece in datum.pieces) negative.push(piece);
+      case OnDatum(supportDatum, _, _):
+        for (piece in supportDatum.pieces) negative.push(piece);
       case OnPanel(_):
     }
     for (i in d.input.inserts) {
@@ -1350,10 +1350,10 @@ class CastingMoldTests {
     var rotatedPlan = CastingMoldPlanner.plan(rotated, options(rotated));
     var rotatedNegative:Array<materia.casting.Box3> = [];
     for (c in rotatedPlan.cores) rotatedNegative = rotatedNegative.concat(MoldCores.boxes(c.cavity, c.id));
-    for (f in rotatedPlan.formers) for (b in f.volume.pieces) rotatedNegative.push(b);
+    for (f in rotatedPlan.formers) for (pieceBox in f.volume.pieces) rotatedNegative.push(pieceBox);
     for (fixture in rotatedPlan.fixtures) switch fixture.support {
-      case OnDatum(datum, _, _):
-        for (piece in datum.pieces) rotatedNegative.push(piece);
+      case OnDatum(supportDatum, _, _):
+        for (piece in supportDatum.pieces) rotatedNegative.push(piece);
       case OnPanel(_):
     }
     for (i in rotated.input.inserts)

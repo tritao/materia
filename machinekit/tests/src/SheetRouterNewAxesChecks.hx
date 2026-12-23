@@ -199,8 +199,8 @@ class SheetRouterNewAxesChecks {
       supplyCurrent: new machinekit.power.DcCurrent(1)
     };
     reject(() -> {
-      var model = new cadkit.modeling.AssemblyModel('mm');
-      fixture(starved).addTo(model, '');
+      var assembly = new cadkit.modeling.AssemblyModel('mm');
+      fixture(starved).addTo(assembly, '');
     }, 'undersized shared supply rejected');
     var belt = options();
     reject(() -> fixture(belt, Belt(TimingBeltProfile.GT2, 20, 9)), 'unsupported reducer/belt combination rejected');

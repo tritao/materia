@@ -156,7 +156,7 @@ class PathPlanner {
     for (section in sections) {
       var distances:Array<Float> = [];
       var positions:Array<Array<Float>> = [];
-      var first:Array<Array<Float>> = [];
+      var firstDerivatives:Array<Array<Float>> = [];
       var second:Array<Array<Float>> = [];
       var sectionDistance = 0.0;
       for (primitive in section) {
@@ -202,12 +202,12 @@ class PathPlanner {
           // The lowering tolerance is a Cartesian distance. Retiming and
           // Hermite fitting use equivalent carriage units for every shaft too.
           positions.push([for (joint in 0...start.length) q[joint] / jointUnits[joint]]);
-          first.push([for (joint in 0...start.length) qPrime[joint] / jointUnits[joint]]);
+          firstDerivatives.push([for (joint in 0...start.length) qPrime[joint] / jointUnits[joint]]);
           second.push([for (joint in 0...start.length) qDoublePrime[joint] / jointUnits[joint]]);
         }
         sectionDistance += length;
       }
-      var jointPath = new JointPathSamples(distances, positions, first, second);
+      var jointPath = new JointPathSamples(distances, positions, firstDerivatives, second);
       var speedCaps = requested.maxVelocity > 0.0 ? [for (_ in 1...distances.length) requested.maxVelocity] : [];
       // Leave room for nanosecond stage rounding and Hermite coefficient
       // roundoff before the runtime validates exact polynomial extrema.

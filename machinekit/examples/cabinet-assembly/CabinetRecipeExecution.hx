@@ -127,9 +127,9 @@ class CabinetRecipeExecution {
       || receipts.exists(screw)) throw "Missing or repeated planning fastening policy";
     PlanningFasteningEvidence.validate(screw, check.planningFastening, receipt, run.generation);
     receipts.set(screw, PlanningFasteningEvidence.copy(receipt));
-    for (check in operation.checks) if (!receipts.exists(check.subject)) return;
-    run.complete(operation.id, "planning", [for (check in operation.checks)
-      {checkId: check.id, passed: true, planningFastening: receipts.get(check.subject)}]);
+    for (item in operation.checks) if (!receipts.exists(item.subject)) return;
+    run.complete(operation.id, "planning", [for (item in operation.checks)
+      {checkId: item.id, passed: true, planningFastening: receipts.get(item.subject)}]);
   }
   /** Retained route and both actual mating frames, after the operator process.
    * This is planning connection evidence, not continuity or latch-force data.

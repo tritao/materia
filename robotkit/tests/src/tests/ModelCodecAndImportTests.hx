@@ -226,10 +226,10 @@ class ModelCodecAndImportTests {
     var rightWheel = model.joints[1];
     function directions():Array<Int> {
       var configuration:RobotRuntimeConfiguration = cast RobotRuntimeCompiler.compile(model, profile).configuration;
-      var mobile:RobotRuntimeMobileConfiguration = cast configuration.mobileBase;
-      return switch mobile.drive {
-        case robotkit.runtime.RobotRuntimeDriveConfiguration.Differential(_, _, _, _, _, _, left, right):
-          [left, right];
+      var runtimeMobile:RobotRuntimeMobileConfiguration = cast configuration.mobileBase;
+      return switch runtimeMobile.drive {
+        case robotkit.runtime.RobotRuntimeDriveConfiguration.Differential(_, _, _, _, _, _, leftWheel, rightWheelDir):
+          [leftWheel, rightWheelDir];
         case _:
           [];
       };

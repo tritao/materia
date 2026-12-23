@@ -260,13 +260,13 @@ class WorldTcpIntegration {
       var recordingPath = '/tmp/robotkit-world-tcp-${std.process.Environment.id()}.mcap';
       var recording = new McapRobotRecording(recordingPath, 1024 * 1024);
       var recordedTargets:Array<Float> = [];
-      for (target in [-0.4, 0.75, 0.0]) {
-        var shared = new HoldJointBehavior(0, target);
+      for (goal in [-0.4, 0.75, 0.0]) {
+        var shared = new HoldJointBehavior(0, goal);
         var localRunner = new WorldBehaviorRunner(shared);
         var remoteRunner = new WorldBehaviorRunner(shared);
         if (localRunner.update(local) != 1
           || remoteRunner.update(remote) != 1) throw "shared behavior did not emit one command on each adapter";
-        recording.recordCommand(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, target)],
+        recording.recordCommand(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, goal)],
           null),
           LOGICAL_ID);
         if (localRunner.update(local) != 0
@@ -331,9 +331,10 @@ class WorldTcpIntegration {
       ],
         null));
       waitUntil(runtime, () -> {
-        var state = remote.snapshot();
-        return state.positions.length == 3
-          && state.positions.get(0) == 0.25 && state.velocities.get(1) > 0.0 && state.efforts.get(2) != 0.0;
+        var remoteState = remote.snapshot();
+        return remoteState.positions.length == 3
+          && remoteState.positions.get(0) == 0.25 && remoteState.velocities.get(1) > 0.0
+          && remoteState.efforts.get(2) != 0.0;
       }, "atomic mixed-mode target batch did not reach robotd runtime");
       var mobileBase = MobileBase.fromRobot(remote, model, profile);
       var localization = new WheelOdometryLocalization(mobileBase);
@@ -360,8 +361,9 @@ class WorldTcpIntegration {
           default: false;
         })) throw "RemoteRobot GoTo did not remain active after its first update";
       waitUntil(runtime, () -> {
-        var state = remote.snapshot();
-        return state.velocities.length == 3 && state.velocities.get(0) > 0.0 && state.velocities.get(1) > 0.0;
+        var remoteState = remote.snapshot();
+        return remoteState.velocities.length == 3 && remoteState.velocities.get(0) > 0.0
+          && remoteState.velocities.get(1) > 0.0;
       }, "GoTo did not send an atomic two-wheel velocity target through robotd");
       skillRunner.cancel();
       if (!(switch (skillRunner.status()) {

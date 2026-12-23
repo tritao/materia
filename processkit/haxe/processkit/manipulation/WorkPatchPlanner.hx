@@ -159,9 +159,9 @@ class WorkPatchPlanner {
               prepared.push(posed);
             }
             scene.append(CollisionClearance.shapes(manipulator.flangeLink, prepared, true));
-            var obstacles = toolObstacleList.copy();
-            for (body in obstacles.bodies) body.pose = candidateTransform.inverse().compose(body.pose);
-            scene.append(obstacles);
+            var posedObstacles = toolObstacleList.copy();
+            for (body in posedObstacles.bodies) body.pose = candidateTransform.inverse().compose(body.pose);
+            scene.append(posedObstacles);
             for (first in 0...scene.groupCount()) for (second in first...scene.groupCount())
               scene.setGroupMargins(first,
               second,

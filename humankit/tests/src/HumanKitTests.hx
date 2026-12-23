@@ -1060,8 +1060,8 @@ class HumanKitTests {
     var quarter = turnOf(asset, rig, Math.PI / 2.0);
     var half = turnOf(asset, rig, Math.PI);
     var odd = turnOf(asset, rig, -2.0);
-    var arc = (label:String, asset:AnimationAsset, rig:HumanoidRig, corner:Bool, carrying:Bool = false) -> {
-      var human = new HumanCharacter(scene, asset, rig, null, "Arc");
+    var arc = (label:String, charAsset:AnimationAsset, charRig:HumanoidRig, corner:Bool, carrying:Bool = false) -> {
+      var human = new HumanCharacter(scene, charAsset, charRig, null, "Arc");
       var body = new HumanBody(human);
       for (_ in 0...30) body.advance(1.0 / 60.0);
       var stand = bonePos(human.pose, HumanBone.FootL)[2];

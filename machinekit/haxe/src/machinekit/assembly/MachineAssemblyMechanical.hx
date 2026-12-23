@@ -325,7 +325,7 @@ class MachineAssemblyMechanical {
       efficiency: efficiency,
       stiffness: stiffness,
       stiffnessLaw: stiffnessLaw == null ? null
-        : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(stiffnessLaw, id -> id),
+        : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(stiffnessLaw, key -> key),
       calibration: calibration == null ? null
         : materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration, same),
       dampingRatio: dampingRatio,

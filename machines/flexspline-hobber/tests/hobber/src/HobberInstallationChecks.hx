@@ -113,10 +113,10 @@ class HobberInstallationChecks {
           var support = F.compose(F.inverse(state.worldPose("spindle/arbor")), state.worldPose(id));
           near(support.x, 0, "support bearing coaxial X");
           near(support.y, 0, "support bearing coaxial Y");
-          var axis = F.transformVector(support, 0, 0, 1);
-          near(Math.abs(axis.z), 1, "DB support bearing axis");
+          var supportAxis = F.transformVector(support, 0, 0, 1);
+          near(Math.abs(supportAxis.z), 1, "DB support bearing axis");
           near(bearing.row.bore, arbor.parameterNumber("supportDiameter"), "support journal nominal bore fit");
-          var end = support.z + axis.z * bearing.row.width;
+          var end = support.z + supportAxis.z * bearing.row.width;
           check(Math.min(support.z, end)
             >= arbor.parameterNumber("height") - arbor.parameterNumber("supportLength") - 1e-8
             && Math.max(support.z, end) <= arbor.parameterNumber("height") + 1e-8,

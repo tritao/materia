@@ -509,7 +509,7 @@ class DrawingProjection {
         }
       }
     }
-    hidden.sort((a, b) -> a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
+    hidden.sort((left, right) -> left.start < right.start ? -1 : left.start > right.start ? 1 : 0);
     var cursor = 0.0, activeStart:Null<Float> = null, activeEnd = 0.0;
     for (interval in hidden) {
       if (interval.end <= cursor + 1e-12) continue;

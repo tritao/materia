@@ -338,8 +338,8 @@ class InsertFixturePlanner {
         if (fixing == null) continue;
         var thread:InsertThread = cast hole.thread;
         var sealRadius = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(insert.body) {
-          case Box(width, depth, _):
-            Math.min(width / 2 - Math.abs(hole.frame.x), depth / 2 - Math.abs(hole.frame.y));
+          case Box(boxWidth, boxDepth, _):
+            Math.min(boxWidth / 2 - Math.abs(hole.frame.x), boxDepth / 2 - Math.abs(hole.frame.y));
           case Cylinder(diameter, _):
             diameter / 2 - Math.sqrt(hole.frame.x * hole.frame.x + hole.frame.y * hole.frame.y);
         };

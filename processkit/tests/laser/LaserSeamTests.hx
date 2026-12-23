@@ -138,8 +138,8 @@ class LaserSeamTests {
       "A bead-edge return must not erase sufficient accurate original-face support");
     var interleaved = cloud(0.002, 0.001, 0.00002).points.copy(), diagonal = Math.sqrt(0.5);
     for (index in 0...96) {
-      var along = -0.04 + 0.08 * index / 95;
-      interleaved.push(new LaserPoint(0.2 + diagonal * (0.02 + along), diagonal * (-0.02 + along), 0));
+      var offsetAlong = -0.04 + 0.08 * index / 95;
+      interleaved.push(new LaserPoint(0.2 + diagonal * (0.02 + offsetAlong), diagonal * (-0.02 + offsetAlong), 0));
     }
     for (turn in [0.0, 0.4, Math.PI / 4, 1.1, Math.PI / 2]) {
       var ordering = new LaserCalibration(64, 64, 0.6, 0.01, 1, new LaserPoint(0, 0, 1), 0,

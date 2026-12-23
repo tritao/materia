@@ -318,12 +318,13 @@ class HobberEnclosureChecks {
       }
       corridor.close();
       for (access in shell.serviceAccess) {
-        var b = access.bounds,
-          raw = Part.box(b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ),
-          space = raw.translated(new Vector((b.maxX + b.minX) / 2,
-            (b.maxY + b.minY) / 2,
-            b.minZ));
-        raw.close();
+        var accessBounds = access.bounds,
+          accessRaw = Part.box(accessBounds.maxX - accessBounds.minX, accessBounds.maxY - accessBounds.minY,
+            accessBounds.maxZ - accessBounds.minZ),
+          space = accessRaw.translated(new Vector((accessBounds.maxX + accessBounds.minX) / 2,
+            (accessBounds.maxY + accessBounds.minY) / 2,
+            accessBounds.minZ));
+        accessRaw.close();
         for (p in panels) if (p.id != "enclosure/" + access.panelId) {
           var solid = cache.posed(p.component,
             state.worldPose(p.id)),

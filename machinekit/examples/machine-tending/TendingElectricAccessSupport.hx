@@ -298,10 +298,10 @@ class TendingElectricAccessSupport {
     if (x0 > x1 || z0 > z1) return []; // conservative whole-envelope aperture screen
     var x = (x0 + x1) / 2,
       z = Math.max(z0, Math.min(station.pose.z + TendingElectricAccess.VISE_GATE_LIFT, z1));
-    function at(x:Float, y:Float, z:Float):AssemblyFrame return shift(wrist,
-      x - station.pose.x,
-      y - station.pose.y,
-      z - station.pose.z);
+    function at(px:Float, py:Float, pz:Float):AssemblyFrame return shift(wrist,
+      px - station.pose.x,
+      py - station.pose.y,
+      pz - station.pose.z);
     var outside = at(x, cell.opening.y - high[1] - 50, z), inside = at(x, cell.opening.y - low[1] + 50, z);
     // Align laterally beside the parked head before advancing. A diagonal transfer
     // brings the companion blank past the head before it has reached this clearance.

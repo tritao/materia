@@ -280,8 +280,8 @@ class EndEffectorComponentTests {
       new ParallelGripperSpec(25, 90, 45, 12, false, 15, 6));
     var mixedEffector = mixedTool.build(new RobotFlange(50));
     var mixedTools = RobotScene.robotTools(mixedEffector, "tool");
-    var mixedA = [for (tool in mixedTools) if (tool.channel == "tool/gripperA/body.close") tool.gripper][0];
-    var mixedB = [for (tool in mixedTools) if (tool.channel == "tool/gripperB/body.close") tool.gripper][0];
+    var mixedA = [for (entry in mixedTools) if (entry.channel == "tool/gripperA/body.close") entry.gripper][0];
+    var mixedB = [for (entry in mixedTools) if (entry.channel == "tool/gripperB/body.close") entry.gripper][0];
     if (mixedA == null || mixedB == null || mixedA.nominalPartWidthMm != 50
       || mixedB.nominalPartWidthMm != 90 || mixedA.fingerLengthMm != 60 || mixedB.fingerLengthMm
       != 45) throw "Independently commissioned grippers must preserve their distinct physical width feedback";

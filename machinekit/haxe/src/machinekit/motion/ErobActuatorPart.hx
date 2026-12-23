@@ -75,12 +75,12 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
     var v = P.resolve(parameters(), overrides);
     variant = v.token("variant");
     var parsedRatio = (switch Int.parse(v.token("ratio").trim()) {
-      case Ok(v): v;
+      case Ok(parsed): parsed;
       case Err(_): null;
     });
     if (parsedRatio == null) throw 'Invalid eRob ratio "${v.token("ratio")}"';
     var parsedEncoderBits = (switch Int.parse(v.token("encoderBits").trim()) {
-      case Ok(v): v;
+      case Ok(parsed): parsed;
       case Err(_): null;
     });
     if (parsedEncoderBits == null) throw 'Invalid eRob encoder bits "${v.token("encoderBits")}"';
@@ -482,7 +482,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       v -> new ErobActuatorPart(v), true)
       .procured(_ -> Buy("ZeroErr", null, null)).requiring(v -> {
         var parsedRatio = (switch Int.parse(v.token("ratio").trim()) {
-          case Ok(v): v;
+          case Ok(parsed): parsed;
           case Err(_): null;
         });
         if (parsedRatio == null) throw 'Invalid eRob ratio "${v.token("ratio")}"';

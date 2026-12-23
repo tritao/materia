@@ -330,7 +330,7 @@ import materia.tooling.casting.MoldRegions;
     check(machinekit.tooling.CastingMoldCad.corePanelFit(plan).length == 1,
       "Restoring only the offending geometry restores the exact fit proof");
     var wrong = materia.tooling.casting.CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
-    var wrongFeature = wrong.document.input.features.filter(feature -> feature.id == "pocket")[0], message = "";
+    var wrongFeature = wrong.document.input.features.filter(item -> item.id == "pocket")[0], message = "";
     try materia.tooling.casting.MoldFormerAccess.registeredBedAccess(wrong,
       wrongFeature, volume, []) catch (error:Exception) message = '$error';
     check(message.indexOf("would change source casting geometry") >= 0,
@@ -809,7 +809,7 @@ import materia.tooling.casting.MoldRegions;
       check(review.assembly.blocking.filter(edge -> edge.movingId == steel && edge.blockerId == mask).length == 1,
         "The exact graph still requires the insert before its side mask during vertical assembly");
     else {
-      var steelMotion = review.assemblyMotions.filter(motion -> motion.id == steel);
+      var steelMotion = review.assemblyMotions.filter(entry -> entry.id == steel);
       check(steelMotion.length == 1 && steelMotion[0].x < -1 + 1e-8,
         "Proud steel installs laterally into its wall receiver before casting");
     }
@@ -853,7 +853,7 @@ import materia.tooling.casting.MoldRegions;
     check(groups.length == 1, "A screw-fixed side insert preassembles with its receiver panel");
     var motion = review.assemblyMotions.filter(motion -> motion.id == groups[0].id);
     check(motion.length == 1 && motion[0].z == 1, "The loaded wall installs vertically in its bed slot");
-    var wall = review.demoldingMotions.filter(motion -> motion.id == "east-sealed");
+    var wall = review.demoldingMotions.filter(entry -> entry.id == "east-sealed");
     check(wall.length == 1 && wall[0].x == 1, "After unclamping, the wall withdraws outward from cured steel");
   }
 

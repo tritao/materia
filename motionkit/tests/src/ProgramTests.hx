@@ -296,7 +296,7 @@ class ProgramTests extends MotionKitTestSupport {
       if (afterBudget == null || sourceBudget == null) throw "Certified source lost its geometry reserve";
       check(after.shaped == source.shaped && afterBudget.spent > sourceBudget.spent,
         "restart retains shaping ownership and accounts its new lowering allowance");
-      for (plan in sources) plan.dispose();
+      for (item in sources) item.dispose();
       source.dispose();
       check(after.distanceAt(Trajectory.nanoseconds(restarted.durationSeconds)) >= originalDistance,
         "flat progress survives every original execution-plan owner");

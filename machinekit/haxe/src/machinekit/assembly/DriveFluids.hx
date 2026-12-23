@@ -39,8 +39,8 @@ class DriveFluids {
           case ValveControlSpec.ClosedCentre:
         }
     }
-    for (cylinder in flat.cylinders) if (cylinder.actuator == record.actuator
-      || cylinder.joint == record.joint) throw "Duplicate cylinder actuator or joint";
+    for (candidate in flat.cylinders) if (candidate.actuator == record.actuator
+      || candidate.joint == record.joint) throw "Duplicate cylinder actuator or joint";
     for (motor in flat.motors) if (motor.actuator == record.actuator
       || motor.joint == record.joint) throw "Joint already has a motor";
     for (encoder in flat.encoders) if (encoder.encoder

@@ -48,10 +48,10 @@ class JointSwitch {
     if (driveJoint != null && driveJoint.trim().length == 0) throw "Switch drive joint is empty";
     this.homeAfter = homeAfter == null ? [] : homeAfter.copy();
     var seen = new Map<String, Bool>();
-    for (id in this.homeAfter) {
-      if (role != "home" || id == null || id.trim().length == 0
-        || id == joint || seen.exists(id)) throw "Home dependencies must name distinct other coordinates";
-      seen.set(id, true);
+    for (homeId in this.homeAfter) {
+      if (role != "home" || homeId == null || homeId.trim().length == 0
+        || homeId == joint || seen.exists(homeId)) throw "Home dependencies must name distinct other coordinates";
+      seen.set(homeId, true);
     }
     this.driveJoint = driveJoint;
     this.id = id;

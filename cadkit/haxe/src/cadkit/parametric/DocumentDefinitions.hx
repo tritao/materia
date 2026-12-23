@@ -58,8 +58,8 @@ class DocumentDefinitions {
         != null) throw new ParametricError("definition input cannot bind an expression parameter: " + parameterName);
       boundParameters.set(parameterName, true);
     }
-    for (name in inputBindings.keys()) if (!inputNames.exists(name))
-      throw new ParametricError("subgraph binding references an unknown definition input: " + name);
+    for (bindingName in inputBindings.keys()) if (!inputNames.exists(bindingName))
+      throw new ParametricError("subgraph binding references an unknown definition input: " + bindingName);
 
     var outputNames = new Map<String, Bool>();
     for (output in outputs) {
@@ -71,8 +71,8 @@ class DocumentDefinitions {
         || !feature.active) throw new ParametricError("definition output feature is missing or inactive: "
         + output.name);
     }
-    for (name in outputFeatures.keys()) if (!outputNames.exists(name))
-      throw new ParametricError("subgraph output references an unknown definition output: " + name);
+    for (outputName in outputFeatures.keys()) if (!outputNames.exists(outputName))
+      throw new ParametricError("subgraph output references an unknown definition output: " + outputName);
 
     var primaryGeometry = false;
     for (output in outputs) if (output.purpose == DefinitionOutput.Geometry) primaryGeometry = true;

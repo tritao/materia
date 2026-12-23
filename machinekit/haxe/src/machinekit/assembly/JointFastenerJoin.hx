@@ -127,13 +127,13 @@ class JointFastenerJoin {
     // A clamped face drilled to suit: its holes keep an edge distance from its footprint.
     if (a.face.width > 0) {
       var edge = JointFasteners.EDGE_DIAMETERS * spec.diameter;
-      var index = 0;
+      var holeIndex = 0;
       for (hole in aFaceHoles) {
-        index++;
+        holeIndex++;
         if (Math.abs(hole.x) > a.face.width / 2 - edge + 1e-9
           || Math.abs(hole.y) > a.face.height / 2 - edge + 1e-9) diagnostics.error("fasteners.edge",
           id,
-          '$id: hole $index at (${round(hole.x)}, ${round(hole.y)}) is within ${JointFasteners.EDGE_DIAMETERS} diameters of the edge of the clamped '
+          '$id: hole $holeIndex at (${round(hole.x)}, ${round(hole.y)}) is within ${JointFasteners.EDGE_DIAMETERS} diameters of the edge of the clamped '
           + 'footprint ${round(a.face.width)} x ${round(a.face.height)} or outside it');
       }
     }

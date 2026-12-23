@@ -76,7 +76,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     defer world.dispose();
     scene.build(world);
     var groups = 1;
-    for (body in scene.bodies) groups = Math.max(groups, body.group + 1).toInt();
+    for (existing in scene.bodies) groups = Math.max(groups, existing.group + 1).toInt();
     var clear = world.violation(new collisionkit.CollisionMargins(groups, clearance)) == null;
     return clear;
   }
@@ -365,8 +365,8 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     var steps = 1;
     for (joint in 0...from.length) steps = Math.max(steps,
       Math.ceil(Math.abs(to[joint] - from[joint]) / maxJointStep)).toInt();
-    var samples = [for (step in (endpointsChecked ? 1 : 0)...(endpointsChecked ? steps : steps + 1)) {
-      var t = step / steps;
+    var samples = [for (stepIndex in (endpointsChecked ? 1 : 0)...(endpointsChecked ? steps : steps + 1)) {
+      var t = stepIndex / steps;
       [for (joint in 0...from.length) from[joint] + (to[joint] - from[joint]) * t];
     }];
     if (contactAt != null) {
@@ -398,8 +398,8 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       steps = Math.max(steps, Math.ceil(Math.abs(to[joint] - from[joint]) / maxJointStep)).toInt();
     }
     var best:Null<ClearanceViolation> = null;
-    for (step in 0...steps + 1) {
-      var t = step / steps;
+    for (stepIndex in 0...steps + 1) {
+      var t = stepIndex / steps;
       var found = closest([for (joint in 0...from.length) from[joint] + (to[joint] - from[joint]) * t],
         contact, wanted);
       if (found != null && (best == null || found.distance < best.distance)) best = found;

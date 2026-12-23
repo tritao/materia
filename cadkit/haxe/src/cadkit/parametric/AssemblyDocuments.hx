@@ -222,9 +222,9 @@ class AssemblyDocuments {
         if (kinds != null) {
           var parsedKinds = std.json.Json.parse(kinds).unwrap().asList();
           if (parsedKinds == null) throw "expected selectionKinds array";
-          selectionKinds = [for (kind in parsedKinds) {
-            var text = kind.asText();
-            text == null ? std.json.Json.print(kind) : text;
+          selectionKinds = [for (entry in parsedKinds) {
+            var text = entry.asText();
+            text == null ? std.json.Json.print(entry) : text;
           }];
         }
         var occurrence:AssemblyComponentOccurrence = {
@@ -544,12 +544,12 @@ class AssemblyDocuments {
   }
 
   static function decodeExposed(value:String):Array<AssemblyExposedConnector> return switch JsonWire.decode<Array<AssemblyExposedConnector>>(value) {
-    case Ok(value): value;
+    case Ok(decoded): decoded;
     case Err(error): throw new WireFailure(error);
   };
 
   static function decodeFrame(value:String):AssemblyFrame return switch JsonWire.decode<AssemblyFrame>(value) {
-    case Ok(value): value;
+    case Ok(decoded): decoded;
     case Err(error): throw new WireFailure(error);
   };
 

@@ -65,11 +65,11 @@ class SketchAnnotations {
       case "radius", "diameter":
         var circle = entities.get(first);
         if (circle == null) return null;
-        var centre = point(solved, circle.first);
-        if (centre == null) return null;
+        var circleCentre = point(solved, circle.first);
+        if (circleCentre == null) return null;
         var r = solved.radius(first), c = Math.cos(Math.PI / 4), s = Math.sin(Math.PI / 4);
-        var rim = [centre[0] + r * c, centre[1] + r * s];
-        var from = constraint.kind == "diameter" ? [centre[0] - r * c, centre[1] - r * s] : centre;
+        var rim = [circleCentre[0] + r * c, circleCentre[1] + r * s];
+        var from = constraint.kind == "diameter" ? [circleCentre[0] - r * c, circleCentre[1] - r * s] : circleCentre;
         var out = [rim[0] + offset * 0.6 * c + mx, rim[1] + offset * 0.6 * s + my];
         return new AnnotationLayout(out[0], out[1], valueText(constraint, solved), [
           from[0],
@@ -86,20 +86,21 @@ class SketchAnnotations {
       case "arcLength":
         var arc = entities.get(first);
         if (arc == null || arc.third == null) return null;
-        var centre = point(solved, arc.first),
+        var arcCentre = point(solved, arc.first),
           start = point(solved, cast arc.second),
           end = point(solved, cast arc.third);
-        if (centre == null || start == null || end == null) return null;
+        if (arcCentre == null || start == null || end == null) return null;
         var r = solved.radius(first);
-        var mid = Math.atan2(start[1] - centre[1], start[0] - centre[0]);
+        var mid = Math.atan2(start[1] - arcCentre[1], start[0] - arcCentre[0]);
         var turn =
-          Math.atan2((start[0] - centre[0]) * (end[1] - centre[1]) - (start[1] - centre[1]) * (end[0] - centre[0]),
-          (start[0] - centre[0]) * (end[0] - centre[0]) + (start[1] - centre[1]) * (end[1] - centre[1]));
+          Math.atan2((start[0] - arcCentre[0]) * (end[1] - arcCentre[1]) - (start[1] - arcCentre[1])
+          * (end[0] - arcCentre[0]),
+          (start[0] - arcCentre[0]) * (end[0] - arcCentre[0]) + (start[1] - arcCentre[1]) * (end[1] - arcCentre[1]));
         var sweep = (arc.clockwise ? -1.0 : 1.0) * turn;
         while (sweep <= 1e-12) sweep += 2 * Math.PI;
         mid += (arc.clockwise ? -1.0 : 1.0) * sweep / 2;
         var at = r + offset * 0.5;
-        return new AnnotationLayout(centre[0] + at * Math.cos(mid) + mx, centre[1] + at * Math.sin(mid) + my,
+        return new AnnotationLayout(arcCentre[0] + at * Math.cos(mid) + mx, arcCentre[1] + at * Math.sin(mid) + my,
           valueText(constraint, solved), [], []);
       default:
     }

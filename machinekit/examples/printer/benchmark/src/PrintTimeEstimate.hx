@@ -59,18 +59,18 @@ class PrintTimeEstimate {
         Math.sqrt(junction[i + 1] * junction[i + 1] + 2.0 * segments[i].acceleration * segments[i].length));
       i--;
     }
-    for (i in 0...n) junction[i + 1] = Math.min(junction[i + 1],
-      Math.sqrt(junction[i] * junction[i] + 2.0 * segments[i].acceleration * segments[i].length));
+    for (k in 0...n) junction[k + 1] = Math.min(junction[k + 1],
+      Math.sqrt(junction[k] * junction[k] + 2.0 * segments[k].acceleration * segments[k].length));
     var seconds = 0.0;
-    for (i in 0...n) {
-      var segment = segments[i], entry = junction[i], exit = junction[i + 1], a = segment.acceleration;
+    for (k in 0...n) {
+      var segment = segments[k], entry = junction[k], exit = junction[k + 1], a = segment.acceleration;
       var peak = Math.min(segment.speed, Math.sqrt((2.0 * a * segment.length + entry * entry + exit * exit) / 2.0));
       peak = Math.max(peak, Math.max(entry, exit));
       var accelerating = (peak * peak - entry * entry) / (2.0 * a), braking = (peak * peak - exit * exit) / (2.0 * a);
       var cruise = Math.max(0.0, segment.length - accelerating - braking);
       var taken = (peak - entry) / a + (peak - exit) / a + (cruise > 0.0 ? cruise / peak : 0.0);
       if (!Math.isFinite(taken))
-        throw 'estimate: segment $i of $n takes $taken s (length ${segment.length}, entry $entry, exit $exit, peak $peak, speed ${segment.speed}, acceleration $a)';
+        throw 'estimate: segment $k of $n takes $taken s (length ${segment.length}, entry $entry, exit $exit, peak $peak, speed ${segment.speed}, acceleration $a)';
       seconds += taken;
     }
     return {seconds: seconds, segments: n};

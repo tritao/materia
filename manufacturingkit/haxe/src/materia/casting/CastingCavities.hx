@@ -202,7 +202,7 @@ class CastingCavities {
       Math.min(a.z + a.height, b.z + b.height) - Math.max(a.z, b.z)
     ];
     if (overlaps.filter(length -> length < -1e-9).length > 0) return false;
-    overlaps.sort((a, b) -> std.Comparison.compare(b, a));
+    overlaps.sort((left, right) -> std.Comparison.compare(right, left));
     return overlaps[0] * overlaps[1] > 1e-9;
   }
 

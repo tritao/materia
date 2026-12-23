@@ -71,8 +71,8 @@ class TendingMission {
         timeoutSeconds: MOTION_TIMEOUT
       });
     }
-    function transfer(request:TendingTransferRequest):Array<Array<Float>>
-      return TendingReach.transferPositions(cell.reach, request);
+    function transfer(transferRequest:TendingTransferRequest):Array<Array<Float>>
+      return TendingReach.transferPositions(cell.reach, transferRequest);
     function reversed(path:Array<Array<Float>>):Array<Array<Float>> {
       var copy = path.copy();
       copy.reverse();
