@@ -8,11 +8,50 @@ import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import machinekit.authoring.CoaxialMate;
 import machinekit.authoring.FaceMate;
 import machinekit.authoring.FaceMate.FaceMateEdit;
 
 /** Bind each control to the exact projection used to display its starting value. */
 class MateInspector {
+  public static function appendConcentric(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+      mate:CoaxialMate, blocked:Void->Bool):Void {
+    final view = project.current;
+    final source = view.source;
+    final scene = session.scene;
+    final prefix = "coaxial-" + mate.id + "-";
+    final parent = scene.object(RecipeScene.objectId(mate.parent));
+    function available():Bool return !blocked() && session.canSaveAssembly() && session.mechanical == project
+      && project.current == view && scene.selectedId == RecipeScene.objectId(mate.child);
+    function commit(degrees:Null<Float>, release:Bool):Void {
+      if (!available()) return;
+      final proposal = release ? source.releaseCoaxial(mate, view.placementPose(mate.child)) : source.setTwist(mate,
+        degrees);
+      switch project.apply(source, proposal) {
+        case Ok(_): session.placementError = null;
+        case Err(reason): session.rejectMateEdit(mate.id, reason);
+      }
+    }
+    rows.push(new Keyed(prefix + "heading",
+      new Text("Concentric · Travel " + mate.axis.toUpperCase() + " · " + (parent?.label ?? mate.parent))));
+    final editable = source.editableTwist(mate);
+    rows.push(new Keyed(prefix + "twist-title",
+      new Text(editable ? "Twist (°) · Enter to apply" : "Twist (°) · Driven by HXD")));
+    final input = new LayoutStyle();
+    input.width = LayoutAxis.grow();
+    input.height = LayoutAxis.fixed(32);
+    rows.push(new Keyed(prefix + "twist-" + scene.contentRevision,
+      new TextField(mate.twist == null ? "" : "" + mate.twist, null, input, "Free",
+      enabled: available(), readOnly: !editable, onSubmit: text -> {
+        if (editable) commit(text.trim() == "" ? null : Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN),
+          false);
+      })));
+    if (mate.twist != null && editable) rows.push(new Keyed(prefix + "unlock",
+      new Button("Free twist", null, () -> commit(null, false), available())));
+    rows.push(new Keyed(prefix + "release",
+      new Button("Release concentric mate", null, () -> commit(null, true), available())));
+  }
+
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
       mate:FaceMate, blocked:Void->Bool):Void {
     final view = project.current;

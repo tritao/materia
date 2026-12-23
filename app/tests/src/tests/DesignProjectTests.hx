@@ -12,6 +12,54 @@ import std.fs.TempDir;
 class DesignProjectTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
 
+  static function twistMates(source:machinekit.authoring.RecipeDocument, lug:String):Void {
+    final base = source.setPlacement("c2", "yaw", 30).unwrap().setPlacement("c1", "yaw", -20).unwrap();
+    final mate = base.coaxialMates()[0];
+    final project = new app.RecipeProject("twist", base);
+    defer project.close();
+    function checkAngle(angle:Float):Void {
+      final x = project.current.placementPose("c1").location.plane.xDirection;
+      final rad = angle * Math.PI / 180;
+      check(Math.abs(x.x - Math.cos(rad)) < 1e-7 && Math.abs(x.y - Math.sin(rad)) < 1e-7, "Wrong twist at " + angle);
+    }
+    checkAngle(-20);
+    check(project.apply(base, base.setTwist(mate, 0)).unwrap(), "Zero lock rejected");
+    checkAngle(30);
+    final locked = project.current.source;
+    check(locked.placementValue("c1", "yaw") == null, "Twist allowed competing yaw");
+    check(project.apply(locked, locked.setTwist(locked.coaxialMates()[0], -90)).unwrap(), "Negative twist rejected");
+    checkAngle(-60);
+    final edited = project.current.source;
+    switch edited.setTwist(edited.coaxialMates()[0], Math.NaN) {
+      case Ok(_): throw new Exception("Accepted non-finite twist");
+      case Err(_):
+    }
+    final formula = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
+      .parse(edited.document.source.replace("-90deg", "-45deg * 2")).unwrap(), ["b1" => lug]).unwrap();
+    check(!formula.editableTwist(formula.coaxialMates()[0]), "Editable twist formula");
+    final reopened = new app.RecipeProject("reopened", formula.setPlacement("c2", "yaw", 90).unwrap());
+    defer reopened.close();
+    check(Math.abs(reopened.current.placementPose("c1").location.plane.xDirection.x - 1) < 1e-7,
+      "Twist did not follow parent");
+    check(project.apply(edited, edited.setTwist(edited.coaxialMates()[0], null)).unwrap(), "Free twist failed");
+    checkAngle(-20);
+    project.document.undo();
+    checkAngle(-60);
+    check(project.apply(edited,
+      edited.releaseCoaxial(edited.coaxialMates()[0], project.current.placementPose("c1"))).unwrap(),
+      "Release twisted mate failed");
+    checkAngle(-60);
+    final tilted = edited.setPlacement("c2", "pitch", 30).unwrap().setPlacement("c1", "z", 10).unwrap();
+    final sloped = new app.RecipeProject("twisted slope", tilted);
+    defer sloped.close();
+    final parent = sloped.current.placementPose("c2").location.plane;
+    final child = sloped.current.placementPose("c1").location.plane;
+    check(child.normal.dot(parent.normal) > 0.999999 && child.xDirection.dot(parent.yDirection) < -0.999999
+      && Math.abs(child.origin.z - 10) < 1e-7
+      && child.origin.subtract(parent.origin).cross(parent.normal).length() < 1e-7,
+      "Inclined twist changed alignment or depth");
+  }
+
   static function linkedParts():Void {
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
@@ -65,6 +113,7 @@ class DesignProjectTests {
     tool.pick("recipe:c1", bore.face);
     check(tool.finished, "Coaxial picks: " + tool.message);
     final coax = first.current.source;
+    twistMates(coax, lug);
     final origin = first.current.placementOrigin("c1");
     check(coax.coaxialMates().length == 1 && coax.placementValue("c1", "x") == null
       && coax.placementValue("c1", "y") == null && coax.placementValue("c1", "z") == 0

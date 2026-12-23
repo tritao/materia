@@ -100,21 +100,9 @@ import spatialkit.Radians;
       warning("placement-warning", session.placementError);
       if (session.canSaveAssembly()) rows.push(new Keyed("concentric",
         sceneAction("assembly.mate-coaxial", "Concentric mate", null)));
-      final projection = mechanical.current;
-      for (mate in projection.source.coaxialMates()) if (scene.selectedId == RecipeScene.objectId(mate.child)) {
-        final parent = scene.object(RecipeScene.objectId(mate.parent));
-        rows.push(new Keyed("coaxial-" + mate.id,
-          new Text("Concentric · Travel " + mate.axis.toUpperCase() + " · " + (parent?.label ?? mate.parent))));
-        rows.push(new Keyed("free-" + mate.id, new Button("Release concentric mate", null, () -> {
-          if (app.documents.blocked() || app.session != session || session.mechanical != mechanical
-            || mechanical.current != projection) return;
-          final source = projection.source;
-          switch mechanical.apply(source, source.releaseCoaxial(mate, projection.placementPose(mate.child))) {
-            case Ok(_): session.placementError = null;
-            case Err(reason): session.rejectMateEdit(mate.id, reason);
-          }
-        }, !app.documents.blocked())));
-      }
+      for (mate in mechanical.current.source.coaxialMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
+        MateInspector.appendConcentric(rows, session, mechanical, mate,
+        () -> app.session != session || app.documents.blocked());
       for (mate in mechanical.current.source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
         MateInspector.append(rows, session, mechanical, mate, () -> app.session != session || app.documents.blocked());
       rows.push(new Keyed("frame", sceneAction("scene.frame-selected", "Frame selection", null)));

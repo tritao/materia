@@ -200,11 +200,17 @@ The parent side is the minimum or maximum outer plane (`min` or `max`) along a w
 
 ### Concentric mates
 
-In the assembly inspector choose **Concentric mate**. Pick the cylindrical wall of the parent hole or shaft, then a cylinder on the linked part to move. The part turns through the smaller angle needed to align the centre lines. Opposite directions already count as aligned. The mate leaves twist unconstrained and does not check the fit.
+In the assembly inspector choose **Concentric mate**. Pick the cylindrical wall of the parent hole or shaft, then a cylinder on the linked part to move. The part turns through the smaller angle needed to align the centre lines. Opposite directions already count as aligned. By default the mate leaves twist unconstrained. It does not check the fit.
 
 HXD stores both persistent CAD face names in a `coaxialMate` block. Its `axis` is the world coordinate with the largest component along the parent centre line at creation. For example, when a bore tilts 30° from Z toward X, moving the child 10 mm in Z also moves it about 5.77 mm in X. For a compatible flat support, a face mate can drive the independent coordinate instead. If the bore later turns perpendicular to the stored axis, release and recreate the mate before changing the angle.
 
 The `placement` angles are applied as roll about X, pitch about Y, then yaw about Z. **Release concentric mate** records the solved orientation and transverse coordinates while preserving any axial mate. An expression that would need rewriting prevents release. Missing or ambiguous faces, conflicting drivers and dependency cycles stop regeneration.
+
+#### Locking twist
+
+Select the moving part, enter a signed angle in **Twist (°)** and press **Enter**. The angle follows the parent as it rotates. The bore centre lines remain coincident and the existing travel coordinate stays independent. Choose **Free twist** to return to the orientation derived from the original placement. **Release concentric mate** instead preserves the current pose and removes the entire constraint.
+
+In HXD, add `twist = 30deg` to the `coaxialMate` block. An omitted field leaves twist free. An explicit `0deg` aligns the two reference directions. Each reference is the part's local X direction projected perpendicular to its bore, with local Y used when X runs along the bore. Positive angles follow the right-hand rule about the bore direction pointing toward the positive travel coordinate. For a Z bore, a parent yaw of 30° and a twist of −90° give the upright child a yaw of −60°. Edit expressions such as `twist = 360deg / 6` in HXD.
 
 ## Browsing a design project
 

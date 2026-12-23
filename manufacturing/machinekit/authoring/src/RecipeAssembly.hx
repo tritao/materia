@@ -106,7 +106,9 @@ class RecipeAssembly {
       if (owner == null || (owner.kind != "linkedPart" && !source.binding.isMember(owner.kind))
         || source.document.byId(child)?.kind != "linkedPart" || !["x", "y", "z"].contains(axis))
         throw new RecipeFailure("assembly.axis", id, "Invalid coaxial mate members or direction");
-      final mate = new CoaxialMate(id, parent, child, axis, text(block, "parentFace"), text(block, "childFace"));
+      final twist:Null<Float> = block.field("twist") == null ? null : number(block, "twist");
+      if (twist != null && !Math.isFinite(twist)) throw new RecipeFailure("assembly.twist", id, "Twist must be finite");
+      final mate = new CoaxialMate(id, parent, child, axis, text(block, "parentFace"), text(block, "childFace"), twist);
       result.coaxial.push(mate);
       for (driver in mate.drivers()) {
         if (source.placement(child)?.field(driver.axis) != null)

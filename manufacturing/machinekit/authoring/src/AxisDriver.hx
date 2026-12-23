@@ -102,7 +102,7 @@ internal class AxisDriver {
       }
       chain.reverse();
       for (link in chain) {
-        final target = link.orient(instance(link.parent).shape(), instance(link.child));
+        final target = link.orient(instance(link.parent), instance(link.child));
         pending.remove(link.child);
         for (i => value in [target.x, target.y, target.z]) {
           final axis = ["x", "y", "z"][i];

@@ -18,14 +18,17 @@ class CoaxialMate {
   public final axis:String;
   public final parentFace:String;
   public final childFace:String;
+  public final twist:Null<Float>;
 
-  internal function new(id:String, parent:String, child:String, axis:String, parentFace:String, childFace:String) {
+  internal function new(id:String, parent:String, child:String, axis:String, parentFace:String, childFace:String,
+      twist:Null<Float>) {
     this.id = id;
     this.parent = parent;
     this.child = child;
     this.axis = axis;
     this.parentFace = parentFace;
     this.childFace = childFace;
+    this.twist = twist;
   }
 
   static function cylinder(shape:Shape, index:Int):CadKit.GeometricAxis {
@@ -59,24 +62,43 @@ class CoaxialMate {
 
   static function component(v:Vector, index:Int):Float return index == 0 ? v.x : index == 1 ? v.y : v.z;
 
+  /** Local X projected into the bore section. Use local Y for a bore along local X. */
+  static function reference(plane:Plane, normal:Vector):Vector {
+    function project(v:Vector):Vector return v.subtract(normal.scale(v.dot(normal)));
+    final x = project(plane.xDirection);
+    return (x.length() < 1e-8 ? project(plane.yDirection) : x).normalized();
+  }
+
   /** Rotate about the occurrence origin. Cylinder lines are unoriented, so opposite directions already agree. */
-  internal function orient(fixed:Shape, moving:InstanceElement):Vector {
-    final target = Vector.fromNative(resolve(fixed, parent, parentFace).get_direction()).normalized();
+  internal function orient(fixed:InstanceElement, moving:InstanceElement):Vector {
+    final target = Vector.fromNative(resolve(fixed.shape(), parent, parentFace).get_direction()).normalized();
     final source = Vector.fromNative(resolve(moving.shape(), child, childFace).get_direction()).normalized();
     if (Math.abs(component(target, ["x", "y", "z"].indexOf(axis))) < 1e-6)
       throw new RecipeFailure("assembly.axis", id,
         "Cylinder no longer travels along " + axis + ". Pick the mate again.");
     final dot = source.dot(target);
     final cross = source.cross(dot < 0 ? target.scale(-1) : target);
-    if (cross.length() > 1e-12) {
-      // Shortest rotation between unit vectors, in Rodrigues form.
-      function rotate(v:Vector):Vector {
-        final turn = cross.cross(v);
-        return v.add(turn).add(cross.cross(turn).scale(1 / (1 + Math.abs(dot))));
-      }
-      final plane = moving.localPlacement.location.plane;
-      moving.setPlacement(new Placement(new Plane(plane.origin, rotate(plane.xDirection), rotate(plane.normal))));
+    final degrees = twist;
+    if (cross.length() < 1e-12 && degrees == null) return target;
+    // Shortest rotation between unit vectors, in Rodrigues form.
+    function rotate(v:Vector):Vector {
+      final turn = cross.cross(v);
+      return v.add(turn).add(cross.cross(turn).scale(1 / (1 + Math.abs(dot))));
     }
+    final plane = moving.localPlacement.location.plane;
+    var aligned = new Plane(plane.origin, rotate(plane.xDirection), rotate(plane.normal));
+    if (degrees != null) {
+      // Positive angles follow the positive travel coordinate, independent of CAD face winding.
+      final normal = component(target, ["x", "y", "z"].indexOf(axis)) < 0 ? target.scale(-1) : target;
+      final from = reference(aligned, normal);
+      final to = reference(fixed.localPlacement.location.plane, normal);
+      final angle = Math.atan2(normal.dot(from.cross(to)), from.dot(to)) + (degrees % 360) * Math.PI / 180;
+      final cos = Math.cos(angle), sin = Math.sin(angle);
+      function spin(v:Vector):Vector return v.scale(cos).add(normal.cross(v).scale(sin))
+        .add(normal.scale(normal.dot(v) * (1 - cos)));
+      aligned = new Plane(plane.origin, spin(aligned.xDirection), spin(aligned.normal));
+    }
+    moving.setPlacement(new Placement(aligned));
     return target;
   }
 

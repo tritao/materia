@@ -135,6 +135,34 @@ class RecipeDocument {
     };
   }
 
+  public function editableTwist(mate:CoaxialMate):Bool {
+    if (!coaxial.contains(mate)) return false;
+    final field = document.byId(mate.id)?.field("twist");
+    if (field == null) return true;
+    return switch field.expression {
+      case Decimal(_, _) | Negative(Decimal(_, _)): true;
+      default: false;
+    };
+  }
+
+  /** An omitted angle leaves twist free. An explicit zero aligns the occurrence references. */
+  public function setTwist(mate:CoaxialMate, degrees:Null<Float>):Result<RecipeDocument, String> {
+    final block = document.byId(mate.id);
+    if (block == null || !coaxial.contains(mate)) return Err("Stale concentric mate");
+    if (!editableTwist(mate)) return Err("Edit the twist expression in HXD.");
+    if (degrees != null && !Math.isFinite(degrees)) return Err("Enter a finite twist in degrees.");
+    if (degrees == mate.twist) return Ok(this);
+    final field = block.field("twist");
+    final change = if (degrees == null) {
+      if (field == null) return Ok(this);
+      document.removeField(field);
+    } else document.setField(block, "twist", degrees + "deg");
+    return switch change {
+      case Ok(next): validate(binding, next);
+      case Err(problem): Err(problem.describe(document.source));
+    };
+  }
+
   public function releaseCoaxial(mate:CoaxialMate, pose:Placement):Result<RecipeDocument, String> {
     final block = document.byId(mate.id);
     if (!coaxial.contains(mate) || block == null) return Err("Stale coaxial mate");
@@ -260,6 +288,7 @@ class RecipeDocument {
   /** Only literal placement fields on project occurrences are directly manipulable. */
   public function placementValue(id:String, axis:String):Null<Float> {
     if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw", "pitch", "roll"].contains(axis)) return null;
+    if (["yaw", "pitch", "roll"].contains(axis) && coaxial.exists(m -> m.child == id && m.twist != null)) return null;
     if (mates.exists(mate -> mate.child == id && mate.axis == axis)) return null;
     if (["x", "y", "z"].contains(axis) && coaxial.exists(mate -> mate.child == id && mate.axis != axis)) return null;
     final block = placement(id);
