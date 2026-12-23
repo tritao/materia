@@ -64,7 +64,7 @@ class Survey {
     return Ok(value);
   }
 
-  static function mm(raw:String, line:Int, scale:Float):Result<Float, String> {
+  internal static function mm(raw:String, line:Int, scale:Float):Result<Float, String> {
     final value = (try decimal(raw, line)) * scale;
     if (!value.isFinite() || Math.abs(value) > 1e11
       || (scale != 304.8 && Math.abs(value - Math.fround(value)) > 0.0001))
@@ -277,12 +277,7 @@ class Survey {
     return prepare(data);
   }
 
-  public static function prepare(data:SurveyImport):Result<Plan, String> {
-    data.warnings.truncate(0);
-    data.skipped = 0;
-    _ = try data.checkSelection();
-    _ = try data.mapDrawing();
-    final plan = data.before;
+  internal static function sourceScale(data:SurveyImport):Result<Float, String> {
     final scale = switch data.units {
       case "m": 1000.0;
       case "mm": 1.0;
@@ -297,6 +292,18 @@ class Survey {
       if (col < 0 || col >= data.columns.length
         || map.indexOf(col) != i) return Err("Choose distinct columns for each field");
     }
+    return Ok(scale);
+  }
+
+  public static function prepare(data:SurveyImport):Result<Plan, String> {
+    if (data.controlsOnly) return Err("Control points cannot replace the survey");
+    data.warnings.truncate(0);
+    data.skipped = 0;
+    _ = try data.checkSelection();
+    _ = try data.mapDrawing();
+    final plan = data.before;
+    final scale = try sourceScale(data);
+    final map = data.mapping;
     final fresh = Authoring.allocator(plan);
     final old = plan.building.terrain;
     final rows:Array<SurveyPoint> = [];

@@ -171,6 +171,8 @@ class SurveyImport implements std.Observable {
   public var format = "Table";
   public var header = false;
   public var status = "";
+  public var controlsOnly(default, null) = false;
+  public var check:Null<SurveyCheck>;
   public var candidate:Null<Plan>;
   public var error = "";
 
@@ -179,10 +181,14 @@ class SurveyImport implements std.Observable {
     if (plan.binding.value.terrain.length > 0) crs = plan.binding.value.terrain[0].crs;
   }
 
-  public static function read(plan:Plan, text:String, path:String):Result<SurveyImport, String> {
+  public static function read(plan:Plan, text:String, path:String,
+      controlsOnly:Bool = false):Result<SurveyImport, String> {
     final data = new SurveyImport(plan);
     final source = text.replace("\uFEFF", "");
     final name = path.toLowerCase();
+    data.controlsOnly = controlsOnly;
+    if (controlsOnly && (name.endsWith(".dxf") || name.endsWith(".xml") || name.endsWith(".landxml")))
+      return Err("Choose a CSV, TXT or XYZ control table");
     if (name.endsWith(".dxf")) {
       data.format = "DXF";
       final site = plan.binding.value.terrain;
@@ -245,7 +251,8 @@ class SurveyImport implements std.Observable {
       }
     }
     if (data.paths.length > 0) _ = try data.linkPaths();
-    if (data.rows.length < 3 || data.rows.length > 2000) return Err("Supply 3 to 2000 survey points");
+    if (controlsOnly && data.rows.length == 0) return Err("Supply at least one control point");
+    if (!controlsOnly && data.rows.length < 3 || data.rows.length > 2000) return Err("Supply 3 to 2000 survey points");
     return Ok(data);
   }
 
@@ -453,6 +460,14 @@ class SurveyImport implements std.Observable {
     error = "";
     skipped = 0;
     status = "";
+    check = null;
+    if (controlsOnly) {
+      switch SurveyCheck.compare(this) {
+        case Ok(report): check = report;
+        case Err(problem): error = problem;
+      }
+      return;
+    }
     switch Survey.prepare(this) {
       case Ok(plan): candidate = plan;
       case Err(problem): error = problem;

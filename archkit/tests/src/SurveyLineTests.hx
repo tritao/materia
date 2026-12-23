@@ -307,3 +307,44 @@ function linePlan(text:String):Plan {
   Expect.equal(updated.siteBoundary, "");
   Expect.equal(updated.breaklines, "");
 }
+
+@:test function independentSurveyControls():Void {
+  final plan = Plan.load(Embed.text("../../examples/land-surfaces.hxd")).unwrap();
+  final source = plan.binding.document.source;
+  final data = archkit.SurveyImport.read(plan, Embed.text("../../examples/land-controls.csv"), "check.csv",
+    true).unwrap();
+  data.refresh();
+  final report = data.check ?? throw new Exception(data.error);
+  Expect.equal(report.covered, 3);
+  Expect.equal(report.samples.length, 5);
+  Expect.equal(report.worst, 1);
+  Expect.equal(report.maximum ?? -1, 45.0);
+  Expect.that(Math.abs((report.meanAbsolute ?? -1) - 65 / 3) < 1e-6);
+  Expect.equal(report.samples[0].delta ?? 0, 20.0);
+  Expect.equal(report.samples[1].delta ?? 0, -45.0);
+  Expect.that(report.samples[3].delta == null && report.samples[4].delta == null);
+  Expect.that(data.candidate == null && Survey.prepare(data).isErr());
+  Expect.equal(source, plan.binding.document.source);
+  data.mapping[2] = data.mapping[1];
+  data.refresh();
+  Expect.that(data.check == null && data.error != "");
+  final gap = archkit.SurveyImport.read(plan, "5 5 100", "single.xyz", true).unwrap();
+  gap.refresh();
+  final none = gap.check ?? throw new Exception(gap.error);
+  Expect.that(none.maximum == null && none.meanAbsolute == null && none.worst == -1);
+  Expect.that(archkit.SurveyImport.read(plan, "5 5 100", "single.xyz").isErr());
+  final duplicate = archkit.SurveyImport.read(plan, "A 1 1 100\nB 1 1 101", "check.txt", true).unwrap();
+  duplicate.refresh();
+  Expect.that(duplicate.check == null && duplicate.error.contains("Duplicate"));
+}
+
+@:test function slopingSurveyControls():Void {
+  final plan = linePlan("A 0 0 100\nB 10 0 110\nC 0 10 100");
+  final moved = Survey.place(plan, 1200, -560, 36, 101000).unwrap();
+  final data = archkit.SurveyImport.read(moved, "north,id,z,east\n1000,P1,101975,2000", "check.csv", true).unwrap();
+  data.units = "mm";
+  data.refresh();
+  final report = data.check ?? throw new Exception(data.error);
+  Expect.that(Math.abs((report.samples[0].delta ?? 0) - 25) < 1e-6);
+  Expect.equal(report.samples[0].label, "P1");
+}

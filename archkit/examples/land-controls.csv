@@ -1,0 +1,6 @@
+id,easting,northing,elevation
+West,2,6,99.980
+East,8,6,100.045
+North,5,8,100.000
+Gap,5,5,100.000
+Outside,12,8,100.050
