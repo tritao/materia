@@ -1,6 +1,6 @@
-import ArchCommandDispatch.archCommands;
 import archkit.ArchCommandHandler;
 import archkit.ArchCommandService;
+import archkit.ArchCommandService.archCommands;
 import archkit.Plan;
 import std.json.Json;
 import std.test.Expect;

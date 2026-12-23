@@ -1,5 +1,5 @@
 version = 1
-sourceRoots = ["src", "../src", "../../dispatch/project", "../../dispatch/arch"]
+sourceRoots = ["src", "../src"]
 target = "host"
 nullSafety = "strict"
 

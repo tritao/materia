@@ -1,6 +1,6 @@
 version = 1
 entry = "MateriaMcpMain"
-sourceRoots = ["src", "../dispatch/project", "../dispatch/arch"]
+sourceRoots = ["src"]
 target = "host"
 nullSafety = "strict"
 

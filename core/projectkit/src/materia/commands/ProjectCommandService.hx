@@ -7,6 +7,7 @@ import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PartSelector;
 import materia.presentation.AssemblyPresentation.PresentationView;
+import std.rpc.ServiceDispatch;
 
 @:wire struct ListOccurrencesRequest {
   /** Only this occurrence and those nested in it, such as `cell/gripper`. */
@@ -177,3 +178,7 @@ interface ProjectCommandService {
   @:mutating @:name("project.redo")
   function redo():Result<ProjectSummary, CommandError>;
 }
+
+/** The project commands as a table for `CommandRegistry.register`. */
+function projectCommands(service:ProjectCommandService):Array<ServiceMethodInfo>
+  return ServiceDispatch.of<ProjectCommandService>(service);

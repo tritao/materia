@@ -1,10 +1,10 @@
-import ArchCommandDispatch.archCommands;
-import ProjectCommandDispatch.projectCommands;
 import archkit.ArchCommandHandler;
+import archkit.ArchCommandService.archCommands;
 import archkit.Plan;
 import materia.commands.CommandRegistry;
 import materia.commands.McpProtocol;
 import materia.commands.ProjectCommandHandler;
+import materia.commands.ProjectCommandService.projectCommands;
 import materia.hxd.AssemblyHxd;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactError.SceneArtifactErrors;

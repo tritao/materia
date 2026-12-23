@@ -206,6 +206,20 @@
      ]
     },
     {
+     "name": "ArchCommandService",
+     "kind": "module",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "archCommands",
+       "kind": "method",
+       "signature": "(service:ArchCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "The building commands as a table for `CommandRegistry.register`."
+      }
+     ]
+    },
+    {
      "name": "AssemblyEdit",
      "kind": "class",
      "file": "aec/archkit/src/AssemblyEdit.hx",

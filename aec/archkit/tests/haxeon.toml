@@ -1,6 +1,6 @@
 version = 1
 nullSafety = "strict"
-sourceRoots = ["src", "../../../tools/dispatch/arch"]
+sourceRoots = ["src"]
 
 [package]
 name = "archkit-tests"

@@ -2820,6 +2820,20 @@
      ]
     },
     {
+     "name": "ProjectCommandService",
+     "kind": "module",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "projectCommands",
+       "kind": "method",
+       "signature": "(service:ProjectCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "The project commands as a table for `CommandRegistry.register`."
+      }
+     ]
+    },
+    {
      "name": "ProjectDocument",
      "kind": "class",
      "file": "core/projectkit/src/materia/commands/ProjectCommandHandler.hx",

@@ -1,5 +1,7 @@
 package archkit;
 
+import std.rpc.ServiceDispatch;
+
 /** A side of a rectangular room, by compass point. */
 enum RoomSide:String {
   South = "south";
@@ -138,3 +140,7 @@ interface ArchCommandService {
   @:mutating @:name("arch.redo")
   function redo():Result<PlanSummary, String>;
 }
+
+/** The building commands as a table for `CommandRegistry.register`. */
+function archCommands(service:ArchCommandService):Array<ServiceMethodInfo>
+  return ServiceDispatch.of<ArchCommandService>(service);
