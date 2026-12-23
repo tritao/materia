@@ -224,13 +224,13 @@ class HoleClearanceBudgetTests {
     try InsertMountHoleRequirements.references(copied, holes) catch (e:Exception) error = '$e';
     check(error.indexOf("axis differs") >= 0, "a rotated hole breaks connector lineage independently");
     error = "";
-    try InsertMountHoleRequirements.snapshot(InsertMountHoleRequirements.records([requirement,
-      requirement])) catch (e:Exception) error = '$e';
+    try InsertMountHoleRequirements.snapshot(std.json.JsonValue
+      .List(InsertMountHoleRequirements.records([requirement, requirement]))) catch (e:Exception) error = '$e';
     check(error.indexOf("Duplicate mounting-hole") >= 0, "one requirement per source hole");
     var changed = materia.casting.CastingRecordCodec.withField(InsertMountHoleRequirements.records([requirement])[0],
       "future", true);
     error = "";
-    try InsertMountHoleRequirements.snapshot([changed]) catch (e:Exception) error = '$e';
+    try InsertMountHoleRequirements.snapshot(std.json.JsonValue.List([changed])) catch (e:Exception) error = '$e';
     check(error.length > 0, "unknown mounting requirement fields are rejected");
     holes = materia.casting.InsertHole.InsertHoleCodec
       .snapshot(materia.project.CanonicalJson.toJsonValue([hole]));

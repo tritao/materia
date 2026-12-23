@@ -12,6 +12,18 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertSpec.InsertBody;
 import materia.casting.InsertStages.InsertStage;
 
+private typedef PackageBounds = {min:Array<Float>, max:Array<Float>};
+
+/** One distinct insert's STEP file; `quantity` is counted once every placement is known. */
+private typedef InsertStep = {
+  var step:String;
+  var body:Any;
+  var stockMassKg:Float;
+  var localBounds:PackageBounds;
+  var firstPlacement:String;
+  var quantity:Int;
+}
+
 /** Writes one mineral casting of FlexsplineHobber (the base or the column) for a casting supplier: STEP of the
     as-cast body, STEP of the body with its cast-in steel (full and light), a STEP of each distinct insert, exact
     sections of the body, and <kind>-package.json for casting_package.py. Both castings are built by the same
@@ -23,18 +35,18 @@ class CastingPackageExport {
 
   static function pt(p:{x:Float, y:Float, z:Float}):Array<Float> return [p.x, p.y, p.z];
 
-  static function axes(pose:AssemblyFrame):Dynamic return {
+  static function axes(pose:AssemblyFrame):{x:Array<Float>, y:Array<Float>, z:Array<Float>} return {
     x: pt(F.transformVector(pose, 1, 0, 0)),
     y: pt(F.transformVector(pose, 0, 1, 0)),
     z: pt(F.transformVector(pose, 0, 0, 1))
   };
 
-  static function boxJson(b:PosedParts.PartBox):Dynamic return {
+  static function boxJson(b:PosedParts.PartBox):PackageBounds return {
     min: [b.minX, b.minY, b.minZ],
     max: [b.maxX, b.maxY, b.maxZ]
   };
 
-  static function bodyJson(body:InsertBody):Dynamic return switch body {
+  static function bodyJson(body:InsertBody):Any return switch body {
     case Primitive(Box(w, d, h)):
       {kind: "box", width: w, depth: d, height: h};
     case Primitive(Cylinder(d, h)):
@@ -52,7 +64,7 @@ class CastingPackageExport {
       throw "unexpected insert body";
   };
 
-  static function holeJson(pose:AssemblyFrame, hole:materia.casting.InsertHole, beforeCasting:Array<String>):Dynamic {
+  static function holeJson(pose:AssemblyFrame, hole:materia.casting.InsertHole, beforeCasting:Array<String>):Any {
     var at = F.compose(pose, hole.frame), thread = hole.thread;
     return {
       id: hole.id,
@@ -74,7 +86,7 @@ class CastingPackageExport {
   }
 
   /** Section of the as-cast body, world coordinates, arcs sampled. */
-  static function section(body:cadkit.modeling.Part, name:String, axis:String, offset:Float):Dynamic {
+  static function section(body:cadkit.modeling.Part, name:String, axis:String, offset:Float):Any {
     var direction = axis == "x" ? {x: 1.0, y: 0.0, z: 0.0} : axis == "y" ? {x: 0.0, y: 1.0, z: 0.0} : {
       x: 0.0,
       y: 0.0,
@@ -136,12 +148,12 @@ class CastingPackageExport {
     asCast.shape.exportStep('$dir/$kind-casting.step');
 
     // Cavities: every design cut that reaches the body, except the insert recesses (listed with their inserts).
-    var cavities:Array<Dynamic> = [], recesses:Array<Dynamic> = [];
+    var cavities:Array<Any> = [], recesses:Array<Any> = [];
     var features = body.castingFeatures();
     for (cavity in body.finishedCavities()) {
       var feature = features.filter(f -> f.id == cavity.featureId)[0];
       var part = CastingCavityCad.part(cavity), b = PosedParts.boxOf(part);
-      var row:Dynamic = {
+      var row = {
         id: cavity.featureId,
         kind: '${feature.kind}',
         openings: [for (o in feature.openings) o.target],
@@ -158,11 +170,12 @@ class CastingPackageExport {
     }
 
     // Inserts: distinct geometries get one STEP each; every placement is listed.
-    var posed:Array<cadkit.Shape> = [], posedLight:Array<cadkit.Shape> = [], inserts:Array<Dynamic> = [];
+    var posed:Array<cadkit.Shape> = [], posedLight:Array<cadkit.Shape> = [], inserts:Array<Any> = [];
     posed.push(asCast.shape);
     posedLight.push(asCast.shape);
     var files:Map<String, String> = [], quantity:Map<String, Array<Int>> = [], used:Map<String, Bool> = [];
-    var steps:Array<Dynamic> = [];
+    var steps:Array<InsertStep> = [];
+    var tablePosition:Null<Array<Float>> = null;
     // Identical steel (same body, holes, origin and stock) shares one STEP file.
     function keyOf(part:CastInsert):String return part.parameterToken("body") + "|" + part.parameterToken("holes") + "|"
       + part.parameterToken("origin") + "|" + part.parameterToken("stockMaterial");
@@ -188,12 +201,13 @@ class CastingPackageExport {
         var name = base, n = 1;
         while (used.exists(name)) name = base + "-" + (++n);
         used.set(name, true);
-        files.set(key, 'inserts/$kind-insert-$name.step');
+        var step = 'inserts/$kind-insert-$name.step';
+        files.set(key, step);
         quantity.set(key, [0]);
-        local.shape.exportStep(dir + "/" + files.get(key));
+        local.shape.exportStep(dir + "/" + step);
         var lb = PosedParts.boxOf(local);
         steps.push({
-          step: files.get(key),
+          step: step,
           body: bodyJson(spec.body),
           stockMassKg: raw.massProperties().mass,
           localBounds: boxJson(lb),
@@ -211,7 +225,7 @@ class CastingPackageExport {
       posedLight.push(placed.shape);
       var lb = PosedParts.boxOf(local);
       var before = [for (h in materia.casting.InsertStages.holes(spec, STAGE)) h.id];
-      var origin:Dynamic = switch spec.origin {
+      var origin:Any = switch spec.origin {
         case Fabricated(m):
           {
             kind: "made by us or the foundry from bar",
@@ -229,7 +243,7 @@ class CastingPackageExport {
       };
       var finish = service.parameterToken("finish");
       var topZ = lb.maxZ;
-      var datum:Dynamic = null;
+      var datum:Null<Any> = null;
       if (finish == "ground-after-casting" || finish == "machined-after-casting"
         || finish == "replicated-after-casting")
         datum = {
@@ -238,7 +252,7 @@ class CastingPackageExport {
           point: pt(F.transformPoint(row.pose, 0, 0, topZ)),
           finish: finish
         };
-      var anchors = machinekit.tooling.InsertAnchorGeometry.components(spec), anchorRows:Array<Dynamic> = [];
+      var anchors = machinekit.tooling.InsertAnchorGeometry.components(spec), anchorRows:Array<Any> = [];
       for (a in anchors) {
         var ap = F.compose(row.pose, a.pose), part = cache.local(a.part);
         var moved = PosedParts.moved(part, ap);
@@ -254,6 +268,8 @@ class CastingPackageExport {
           direction: pt(F.transformVector(ap, 0, 0, 1))
         });
       }
+      var position = pt({x: row.pose.x, y: row.pose.y, z: row.pose.z});
+      if (row.id == "tablePlate") tablePosition = position;
       inserts.push({
         id: row.id,
         role: service.parameterToken("role"),
@@ -269,7 +285,7 @@ class CastingPackageExport {
         origin: origin,
         finish: finish,
         massKg: raw.massProperties().mass,
-        position: pt({x: row.pose.x, y: row.pose.y, z: row.pose.z}),
+        position: position,
         axes: axes(row.pose),
         mountNormal: pt(F.transformVector(row.pose, 0, 0, 1)),
         localBounds: boxJson(lb),
@@ -295,7 +311,7 @@ class CastingPackageExport {
     cadkit.Shape.compound(posedLight).exportStep('$dir/$kind-casting-with-inserts-light.step');
 
     // Sections of the as-cast body: the six faces (0.5 mm inside) and internal planes.
-    var lo = bounds, sections:Array<Dynamic> = [];
+    var lo = bounds, sections:Array<Any> = [];
     var faceInset = 0.5;
     sections.push(section(asCast, "face-z-max", "z", lo.maxZ - faceInset));
     sections.push(section(asCast, "face-z-min", "z", lo.minZ + faceInset));
@@ -303,12 +319,10 @@ class CastingPackageExport {
     sections.push(section(asCast, "face-y-max", "y", lo.maxY - faceInset));
     sections.push(section(asCast, "face-x-min", "x", lo.minX + faceInset));
     sections.push(section(asCast, "face-x-max", "x", lo.maxX - faceInset));
-    var table = inserts.filter(i -> i.id == "tablePlate");
     if (kind == "bed") {
       for (z in [150.0, 400.0, 700.0]) sections.push(section(asCast, 'cut-z-$z', "z", z));
       for (y in [0.0, 220.0, 330.0]) sections.push(section(asCast, 'cut-y-$y', "y", y));
-      var insertPosition:Null<Array<Float>> = table[0].position;
-      var tablePosition = insertPosition ?? throw "The table plate insert has no position";
+      if (tablePosition == null) throw "The bed has no table plate insert";
       sections.push(section(asCast, "cut-x-table", "x", tablePosition[0]));
     } else {
       for (z in [100.0, 250.0]) sections.push(section(asCast, 'cut-z-$z', "z", z));
@@ -317,7 +331,7 @@ class CastingPackageExport {
     }
 
     var lifting = [for (l in foundation.liftingPoints()) {id: l.id, insertId: l.insertId, holeId: l.holeId}];
-    var feet:Array<Dynamic> = [];
+    var feet:Array<Any> = [];
     if (kind == "bed") for (f in HobberSkeleton.reference().feet()) feet.push({
       x: f.x,
       y: f.y,

@@ -377,8 +377,8 @@ class SceneArtifactCodec {
   };
 
   /** Decode the portable project settings from JSON without retaining dynamic object graphs. */
-  public static function decodeProject(raw:Dynamic):SceneArtifactProject
-    return decodeProjectJson((raw is JsonValue) ? (cast raw:JsonValue) : CanonicalJson.toJsonValue(raw));
+  public static function decodeProject(raw:Any):SceneArtifactProject
+    return decodeProjectJson(CanonicalJson.toJsonValue(raw));
 
   static function decodeProjectJson(raw:JsonValue):SceneArtifactProject {
     var obj = raw.asObject();

@@ -54,7 +54,7 @@ class CastInsert extends MachineComponent {
       var body = InsertBodyCodec.decode(v.token("body"));
       var holes = InsertHoles.records(v.token("holes"));
       var origin = materia.casting.InsertOrigin.InsertOriginCodec
-        .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("origin")), body,
+        .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("origin")), body,
         holes);
       return switch origin {
         case Fabricated(_): Make("machined steel");
@@ -211,7 +211,7 @@ class CastInsert extends MachineComponent {
   public static function precastHoles(values:ComponentValues, encodedHoles:String):ComponentValues {
     var result = values.copy(), holes = InsertHoles.records(encodedHoles);
     var origin = materia.casting.InsertOrigin.InsertOriginCodec
-      .snapshot(cadkit.parametric.DocumentCodec.parseJson(result.token("origin")),
+      .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(result.token("origin")),
       InsertBodyCodec.decode(result.token("body")),
       holes);
     var updatedOrigin = switch origin {

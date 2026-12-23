@@ -296,8 +296,7 @@ class MachineKitRecipes {
         }
         var value = entry.prior.typedOverrideValue(name);
         if (input.isNumeric()) value = UnitConversion.fromCanonical(value, input.kind, input.unit);
-        var normalized:Dynamic;
-        try normalized = input.normalize(value, input.unit) catch (error:Exception) {
+        var normalized = try input.normalize(value, input.unit) catch (error:Exception) {
           diagnostics.push('Saved override "$name" on "${entry.id}" is no longer valid: ${error}');
           continue;
         }
@@ -326,8 +325,9 @@ class MachineKitRecipes {
 
   static function resolvedInputSignature(instance:InstanceElement):String {
     var definition = instance.document.definition(instance.definitionId);
-    var values:Array<Dynamic> = [];
-    for (input in definition.inputs()) values.push({name: input.name, value: instance.resolvedValue(input.name)});
+    var values:Array<{name:String, value:Null<Any>}> = [
+      for (input in definition.inputs()) {name: input.name, value: instance.resolvedValue(input.name)}
+    ];
     return materia.project.CanonicalJson.write({recipe: definition.recipe, values: values});
   }
 

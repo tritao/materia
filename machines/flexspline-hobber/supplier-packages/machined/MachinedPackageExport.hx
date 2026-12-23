@@ -77,7 +77,7 @@ class MachinedPackageExport {
     return {inside: inside, whole: whole};
   }
 
-  static function holeJson(body:Part, hole:RouteHole):Dynamic {
+  static function holeJson(body:Part, hole:RouteHole):Any {
     var depth = hole.depth,
       r0 = hole.diameter / 2,
       k = 1.02,
@@ -113,7 +113,7 @@ class MachinedPackageExport {
     };
   }
 
-  static function stockJson(route:ManufacturingRoute):Dynamic {
+  static function stockJson(route:ManufacturingRoute):Null<Any> {
     var s = route.stock;
     if (s == null) return null;
     return {
@@ -122,7 +122,7 @@ class MachinedPackageExport {
     };
   }
 
-  static function routeJson(route:ManufacturingRoute):Dynamic return {
+  static function routeJson(route:ManufacturingRoute):Any return {
     kind: '${route.kind}',
     process: route.process(),
     supplier: route.supplier(),
@@ -139,7 +139,7 @@ class MachinedPackageExport {
 
   /** One part: STEP, JSON entry. `holes` are in the authored frame; both are moved into the part's drawing frame. */
   static function exportPart(dir:String, component:MachineComponent, holes:Array<RouteHole>, quantity:Int,
-      title:String):Dynamic {
+      title:String):Any {
     var route = ManufacturingRoute.of(component);
     if (route == null) throw 'No manufacturing route on ${component.designation}';
     var authored = component.geometry();
@@ -224,7 +224,7 @@ class MachinedPackageExport {
     var dir = args[0];
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.createDirectory(dir + "/step").unwrap();
-    var parts:Array<Dynamic> = [];
+    var parts:Array<Any> = [];
     // The parts of the built machine: the holes its bolted joints derive (BOM_PLAN F1) are cut into them.
     var machine = new FlexsplineHobber();
     HobberAssemblyTooling.writeCsv(dir + "/assembly-tooling.csv", machine);

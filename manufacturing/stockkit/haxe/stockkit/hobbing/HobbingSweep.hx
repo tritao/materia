@@ -3,6 +3,7 @@ package stockkit.hobbing;
 import StockKitNative;
 import gearkit.HobDesign;
 import spatialkit.Vec3;
+import stockkit.hobbing.HobbingSweepProgress.HobbingDomainChange;
 import stockkit.ring.RingStock;
 
 /** Sweeps the actual planar rake regions through sampled rigid poses. A native
@@ -120,7 +121,7 @@ class HobbingSweep implements std.Disposable {
       passes:Array<GashPass>,
       maxRefinements:Int = 3,
       maxTimeStep:Float = 0.001,
-      ?progress:Dynamic->Void):HobbingReport {
+      ?progress:HobbingSweepProgress->Void):HobbingReport {
     if (disposed || stocks.length == 0 || maxRefinements < 1 || maxRefinements > 8
       || !Math.isFinite(maxTimeStep) || maxTimeStep <= 0) throw "invalid converged multi-stock sweep";
     var initial = [for (stock in stocks) stock.snapshot()],
@@ -132,29 +133,17 @@ class HobbingSweep implements std.Disposable {
         for (i in 0...stocks.length) stocks[i].restore(initial[i]);
         poses = 0;
         var step = tolerance / (4 * Math.pow(4, level)), began = std.time.Clock.unixTime(), completed = 0;
-        if (progress != null) progress({
-          phase: "start",
-          level: level,
-          pathToleranceMm: step,
-          domains: stocks.length,
-          windows: passes.length
-        });
+        if (progress != null) progress(Start(level, step, stocks.length, passes.length));
         for (pass in passes) {
           poses += cutPassMany(stocks, axesAt, pass, step, maxTimeStep);
           completed++;
-          if (progress != null && (completed % 10000 == 0 || completed == passes.length)) progress({
-            phase: "cut",
-            level: level,
-            completed: completed,
-            windows: passes.length,
-            poses: poses,
-            seconds: std.time.Clock.unixTime() - began
-          });
+          if (progress != null && (completed % 10000 == 0 || completed == passes.length)) progress(Cut(level,
+            completed, passes.length, poses, std.time.Clock.unixTime() - began));
         }
 
         if (havePrevious) {
-          var worst = 0.0, worstDomain = -1, worstR = -1, worstZ = -1;
-          var domains:Array<Dynamic> = [];
+          var worst = 0.0, worstDomain:Null<HobbingDomainChange> = null;
+          var domains:Array<HobbingDomainChange> = [];
           for (i in 0...stocks.length) {
             var stock = stocks[i],
               comparison = stock.compareStock(previous[i]),
@@ -171,35 +160,22 @@ class HobbingSweep implements std.Disposable {
                 axial = z;
               }
             }
-            domains.push({
+            var domainChange:HobbingDomainChange = {
               domain: i,
               maxArcChangeMm: domainWorst,
               radialIndex: radial,
               axialIndex: axial,
               radiusMm: radial < 0 ? null : stock.grid.radius(radial),
               zMm: axial < 0 ? null : stock.grid.z(axial)
-            });
+            };
+            domains.push(domainChange);
             if (domainWorst > worst) {
               worst = domainWorst;
-              worstDomain = i;
-              worstR = radial;
-              worstZ = axial;
+              worstDomain = domainChange;
             }
           }
-          if (progress != null) progress({
-            phase: "comparison",
-            level: level,
-            pathToleranceMm: step,
-            maxArcChangeMm: worst,
-            toleranceMm: tolerance,
-            converged: worst <= tolerance,
-            worstDomain: worstDomain,
-            radialIndex: worstR,
-            axialIndex: worstZ,
-            domains: domains,
-            poses: poses,
-            seconds: std.time.Clock.unixTime() - began
-          });
+          if (progress != null) progress(Comparison(level, step, tolerance, worst, worst <= tolerance, worstDomain,
+            domains, poses, std.time.Clock.unixTime() - began));
           if (worst <= tolerance) {
             for (saved in initial) saved.dispose();
             for (stock in previous) stock.dispose();
@@ -320,7 +296,7 @@ class HobbingSweep implements std.Disposable {
       if (!Math.isFinite(t)) throw "motion knots must be finite";
       if (t > start && t < end) times.push(t);
     }
-    times.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    times.sort((left, right) -> left < right ? -1 : left > right ? 1 : 0);
     var init0 = depthPoses[25], init1 = depthPoses[26];
     for (k in 1...times.length) if (times[k] > times[k - 1]) {
       var s0 = at(times[k - 1]), s1 = at(times[k]);

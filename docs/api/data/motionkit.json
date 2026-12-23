@@ -14167,7 +14167,7 @@
       {
        "name": "fill",
        "kind": "method",
-       "signature": "(session:MotionSession, build:(Int, Int, std.Int64, std.Int64, std.Int64) -> ExecutionPlanSubmission, describeFailure:(Int, Int, Dynamic) -> String, replacingHeldQueue:Bool = false, ?chunkLimit:(Int) -> Int):Void",
+       "signature": "(session:MotionSession, build:(Int, Int, std.Int64, std.Int64, std.Int64) -> ExecutionPlanSubmission, describeFailure:(Int, Int, Exception) -> String, replacingHeldQueue:Bool = false, ?chunkLimit:(Int) -> Int):Void",
        "doc": "Keeps a bounded window of motion submitted ahead of the robot, whatever\nthe transport and within the room left in its queue: one submission a\ncall, of `CHUNK_SECONDS` or as much as brings the robot's lead to\n`MIN_LEAD_SECONDS`, until `BUFFER_SECONDS` is ahead."
       },
       {

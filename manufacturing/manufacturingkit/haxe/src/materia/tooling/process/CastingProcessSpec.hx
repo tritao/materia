@@ -124,11 +124,7 @@ class ProcessSpecs {
     if (n == null || !Math.isFinite(n)) throw "Invalid casting process number";
     return n;
   }
-  /** Polymorphic boundary retained for Wave 34C `CastingShopExport.hx` (`DocumentCodec.parseJson`). */
-  public static function fromRecord(raw:Dynamic):CastingProcessSpec
-    return readRecord(materia.project.CanonicalJson.toJsonValue(raw));
-
-  static function readRecord(raw:std.json.JsonValue):CastingProcessSpec {
+  public static function fromRecord(raw:std.json.JsonValue):CastingProcessSpec {
     var obj = materia.casting.CastingRecordCodec.requireObject(raw, "casting process spec");
     materia.casting.CastingRecordCodec.jsonFields(obj,
       [

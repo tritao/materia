@@ -2156,6 +2156,12 @@
        "static": true
       },
       {
+       "name": "signed",
+       "kind": "method",
+       "signature": "(text:String):Null<Int>",
+       "static": true
+      },
+      {
        "name": "pair",
        "kind": "method",
        "signature": "(text:String):Null<{x:Int, y:Int}>",
@@ -3749,6 +3755,51 @@
      ]
     },
     {
+     "name": "ObjectSnap",
+     "kind": "class",
+     "file": "aec/archkit/src/ObjectSnap.hx",
+     "doc": "A single whole-mm target on a wall baseline. Never mix axes from different objects.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "junction",
+       "kind": "method",
+       "signature": "(a:Wall, b:Wall):Null<ObjectSnap>",
+       "static": true,
+       "doc": "Crossings and T junctions, excluding ordinary end-to-end corners."
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(level:Storey, x:Float, y:Float, scale:Float, ?from:{x:Int, y:Int}):Null<ObjectSnap>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Int, y:Int, label:String)",
+       "doc": "A single whole-mm target on a wall baseline. Never mix axes from different objects."
+      }
+     ]
+    },
+    {
      "name": "OpeningAlignment",
      "kind": "class",
      "file": "aec/archkit/src/OpeningAlignment.hx",
@@ -5163,6 +5214,49 @@
      ]
     },
     {
+     "name": "PlanGuide",
+     "kind": "class",
+     "file": "aec/archkit/src/PlanGuide.hx",
+     "doc": "A vertical guide fixes X, a horizontal guide fixes Y. Coordinates are in mm.",
+     "fields": [
+      {
+       "name": "vertical",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "at",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "same",
+       "kind": "method",
+       "signature": "(other:PlanGuide):Bool"
+      },
+      {
+       "name": "offset",
+       "kind": "method",
+       "signature": "(vertical:Bool, base:Float, text:String):Null<PlanGuide>",
+       "static": true
+      },
+      {
+       "name": "nearest",
+       "kind": "method",
+       "signature": "(lines:Array<PlanGuide>, x:Float, y:Float, radius:Float, ?vertical:Bool):Null<PlanGuide>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(vertical:Bool, at:Int)",
+       "doc": "A vertical guide fixes X, a horizontal guide fixes Y. Coordinates are in mm."
+      }
+     ]
+    },
+    {
      "name": "PlanPoint",
      "kind": "typedef",
      "file": "aec/archkit/src/PlanTransform.hx",
@@ -5559,14 +5653,14 @@
       {
        "name": "geometry",
        "kind": "method",
-       "signature": "(level:Storey, x:Float, y:Float, radius:Float, ?moving:Corner):Null<PolygonSnap>",
+       "signature": "(level:Storey, x:Float, y:Float, radius:Float, ?moving:Corner, ?from:{x:Int, y:Int}):Null<PolygonSnap>",
        "static": true,
        "doc": "Compare against the unsnapped pointer. A moving junction can be\nrepresented by several corner IDs at the same original coordinate."
       },
       {
        "name": "pick",
        "kind": "method",
-       "signature": "(level:Storey, x:Float, y:Float, scale:Float, step:Int, ?draft:Array<{x:Int, y:Int}>, ?moving:Corner):PolygonSnap",
+       "signature": "(level:Storey, x:Float, y:Float, scale:Float, step:Int, ?draft:Array<{x:Int, y:Int}>, ?moving:Corner, ?guides:Array<PlanGuide>):PolygonSnap",
        "static": true
       },
       {
@@ -8793,7 +8887,7 @@
       {
        "name": "pick",
        "kind": "method",
-       "signature": "(dx:Float, dy:Float, scale:Float, snap:Bool, axis:String = \"\"):TransformOffset"
+       "signature": "(dx:Float, dy:Float, scale:Float, snap:Bool, axis:String = \"\", ?guides:Array<PlanGuide>):TransformOffset"
       }
      ]
     },
@@ -9256,6 +9350,55 @@
        "name": "new",
        "kind": "method",
        "signature": "(deck:Array<DeckInput>, header:BlockHeader, owner:String, face:String, span:String, neighbor:String, assembly:String, open:Bool, door:Array<DoorInput>, window:Array<WindowInput>, steelMachining:Array<SteelMachiningInput>, panelBreak:Array<PanelBreakInput>, backingStud:Array<BackingStudInput>, moveStud:Array<MoveStudInput>, suppressStud:Array<SuppressStudInput>, steelPreset:String, studSpacing:Quantity, steelTrack:String, steelRoofHead:Bool, bearing:String, steelBase:String, steelRivet:String, steelPitch:Quantity, steelEndDistance:Quantity, steelEdgeDistance:Quantity, steelFlangeSide:String, steelRowSide:String, steelBrace:String, steelBraceWidth:Quantity, steelBraceGauge:Quantity, steelBridgeHeight:Quantity, steelBlockHeight:Quantity, steelBlockSpacing:Quantity, steelExterior:String)"
+      }
+     ]
+    },
+    {
+     "name": "WallMeasure",
+     "kind": "class",
+     "file": "aec/archkit/src/WallMeasure.hx",
+     "doc": "Temporary baseline dimension. The fixed witness and side stay put while typing.",
+     "fields": [
+      {
+       "name": "reference",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "across",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "distance",
+       "kind": "method",
+       "signature": "(target:Int):Float"
+      },
+      {
+       "name": "offset",
+       "kind": "method",
+       "signature": "(origin:Int, text:String):Null<Float>"
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(level:Storey, wall:Wall, finish:Null<Bool>, at:Int):Array<WallMeasure>",
+       "static": true,
+       "doc": "For an endpoint measure from the other end. For a move, use the closest\nparallel baseline on each side with a positive projected overlap."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(reference:Int, side:Int, across:Float)",
+       "doc": "Temporary baseline dimension. The fixed witness and side stay put while typing."
       }
      ]
     },

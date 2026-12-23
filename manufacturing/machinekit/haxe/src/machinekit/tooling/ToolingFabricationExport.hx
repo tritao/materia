@@ -71,7 +71,7 @@ class ToolingFabricationExport {
 
   static function text(dir:String, name:String, s:String):Void std.fs.Files.writeText(dir + "/" + name, s).unwrap();
 
-  static function data(dir:String, name:String, v:Dynamic):Void text(dir,
+  static function data(dir:String, name:String, v:Any):Void text(dir,
     name,
     materia.tooling.ToolingCodec.canonical(v) + "\n");
 

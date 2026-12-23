@@ -5,6 +5,15 @@ import materia.casting.BoxAlgebra;
 import materia.casting.Box3;
 import materia.casting.CastingRecordCodec as R;
 
+/** One X position of the beam screen; relative deflections are radial then vertical, in micrometres. */
+typedef FoundationBeamSample = {
+  var xMm:Float;
+  var movingLoadWorkXMm:Float;
+  var oldRelativeRadialVerticalUm:Array<Float>;
+  var newRelativeRadialVerticalUm:Null<Array<Float>>;
+  var footReactionN:Array<Float>;
+}
+
 /** Preliminary assumed-stiffness evidence, not FEA or a structural certification. */
 class FlexsplineHobberBaseReport {
   static function beam(x:Float, a:Float, force:Float, ei:Float, l:Float = 860):Array<Float> {
@@ -17,7 +26,7 @@ class FlexsplineHobberBaseReport {
       -force * a * (l * l - a * a - 3 * (l - x) * (l - x)) / (6 * l * ei)
     ];
   }
-  public static function measure(machine:FlexsplineHobber):Dynamic {
+  public static function measure(machine:FlexsplineHobber) {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root
       + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").isOk()) {
@@ -27,28 +36,29 @@ class FlexsplineHobberBaseReport {
       if (parent == root || parent.length == 0) throw "Cannot find typed foundation baseline";
       root = parent;
     }
-    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root
+    var raw = R.parseJsonObject(std.fs.Files.readText(root
       + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").unwrap());
-    if (raw.format != "machinekit.foundation-baseline"
-      || raw.version != 3) throw "Unsupported foundation baseline format/version";
-    function number(row:Dynamic, key:String):Float return materia.casting.CastingRecordCodec.number(row, key);
-    var oldRaw:Dynamic = raw.base;
-    var oldMoving = number(raw,
-      "movingXKg"),
-      oldColumn = number(raw.column, "massKg"),
-      oldInserts = number(raw,
-        "columnInsertMassKg");
+    if (raw.string("format") != "machinekit.foundation-baseline"
+      || raw.int("version") != 3) throw "Unsupported foundation baseline format/version";
+    var oldMoving = R.jsonNumber(raw, "movingXKg"),
+      oldColumn = R.jsonNumber(R.requireFieldObject(raw, "column", "foundation baseline"), "massKg"),
+      oldInserts = R.jsonNumber(raw, "columnInsertMassKg");
     var body = machine.bed.body;
     var unsupported =
       body.finishedCavities().filter(cavity -> !materia.casting.CastingCavities.supportsBoxes(cavity));
     var cells = unsupported.length == 0 ? body.materialBoxes() : null;
-    var rows = (cast oldRaw.cells:Array<Dynamic>);
-    var oldCells:Array<Box3> = [for (row in rows) {
-      x: R.number(row, "x"), y: R.number(row, "y"), z: R.number(row, "z"), width: R.number(row, "width"),
-      depth: R.number(row,
-        "depth"), height: R.number(row,
-        "height")
-    }];
+    var oldCells:Array<Box3> =
+      [for (cell in R.jsonArray(R.requireFieldObject(raw, "base", "foundation baseline"), "cells")) {
+        var row = R.requireObject(cell, "foundation cell");
+        {
+          x:R.jsonNumber(row, "x"),
+            y:R.jsonNumber(row, "y"),
+            z:R.jsonNumber(row, "z"),
+            width:R.jsonNumber(row, "width"),
+            depth:R.jsonNumber(row, "depth"),
+            height:R.jsonNumber(row, "height")
+        };
+      }];
     var nativeBody = body.geometry();
     var nativeVolume = nativeBody.volume();
     nativeBody.close();
@@ -90,7 +100,7 @@ class FlexsplineHobberBaseReport {
     var model = new cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     var state = model.initialState(), canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    var samples:Array<Dynamic> = [],
+    var samples:Array<FoundationBeamSample> = [],
       oldLo = [1e30, 1e30],
       oldHi = [-1e30, -1e30],
       newLo = [1e30, 1e30],
@@ -186,7 +196,7 @@ class FlexsplineHobberBaseReport {
         beforeAssemblyKg: oldColumn + oldInserts,
         afterAssemblyKg: columnKg
       },
-      beforeLoadingRevision: raw.beforeLoadingRevision,
+      beforeLoadingRevision: raw.field("beforeLoadingRevision"),
       dimensionsMm: [body.parameterNumber("width"), body.parameterNumber("depth"),
         body.parameterNumber("height")],
       workingHeightMm: work,

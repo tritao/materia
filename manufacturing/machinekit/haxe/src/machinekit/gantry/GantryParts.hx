@@ -97,11 +97,12 @@ class GantryPlate extends MachineComponent {
       motorFace.qz,
       motorFace.qw
     ]) dimensions.push(value);
-    var key = materia.project.CanonicalJson.write([
+    var identity:Array<Null<String>> = [
       dimensions.map(machinekit.component.ComponentNumberKey.encode).join(":"),
       motor == null ? "none" : motor.designation,
       motor == null ? "none" : motor.bom.fingerprint
-    ]);
+    ];
+    var key = materia.project.CanonicalJson.write(identity);
     super(drawing == null ? machinekit.component.PartNumbers.geometry("GANTRY", name, key) : drawing,
       "Gantry " + name,
       "aluminium 6061",

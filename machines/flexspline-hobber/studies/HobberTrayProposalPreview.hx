@@ -35,22 +35,7 @@ class HobberTrayProposalPreview {
     return result;
   }
   public static function main():Void {
-    var root = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json").isOk())
-      {
-      var parent = ({var _p = std.fs.Path.of(root).parent();
-      _p == null ? "" : _p.toString();
-      });
-      if (parent == root || parent.length == 0) throw "Cannot find tray proposal";
-      root = parent;
-    }
-    var folder = root + "/machines/flexspline-hobber",
-      p:Dynamic = cadkit.parametric.DocumentCodec
-        .parseJson(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
-    var outlineLoopsMm:Null<Array<Array<Array<Float>>>> = p.tray.outlineLoopsMm,
-      positionsMm:Null<Array<Array<Float>>> = p.sockets.positionsMm;
-    var loops = outlineLoopsMm ?? throw "Tray proposal has no outline",
-      points = positionsMm ?? throw "Tray proposal has no socket positions";
+    var proposal = new HobberTrayProposal(), loops = proposal.outlineLoopsMm, points = proposal.socketPositionsMm;
     var outer = [for (l in loops) if (area(l) > 0) l][0], inner = [for (l in loops) if (area(l) < 0) l][0];
     var parts:Array<SceneArtifactPart> = [];
     function add(id:String, name:String, body:Part, color:Array<Float>):Void {
@@ -63,10 +48,7 @@ class HobberTrayProposalPreview {
       parts.push(rendered);
     }
     // Lift the sheet 40 mm and the gasket 15 mm to expose the fastening/sealing interfaces.
-    var stack:Dynamic = p.stackZMm;
-    var bottom:Float = stack.trayUnderside + 40,
-      top:Float = stack.trayTop + 40,
-      seat:Float = stack.socketMouthAndSeat;
+    var bottom = proposal.trayUndersideMm + 40, top = proposal.trayTopMm + 40, seat = proposal.socketMouthMm;
     var cuts = [polygon(inner, bottom - 1, top + 1)];
     for (pt in points) {
       cuts.push(move(Part.cylinderSpan(5.25, bottom - 1, top + 1), pt[0], pt[1], 0));
@@ -139,7 +121,7 @@ class HobberTrayProposalPreview {
         "Rear gasket support, actual anchor fit, coolant grade and full machine travel remain unresolved. Separate from the accepted enclosure scene."
       ]
     };
-    var out = folder + "/build/tray-mounting";
+    var out = proposal.folder + "/build/tray-mounting";
     std.fs.Files.createDirectory(out).unwrap();
     var bytes = SceneArtifact.encode(scene), decoded = SceneArtifact.decode(bytes);
     if (decoded.parts.length != parts.length) throw "Tray proposal save/reopen lost parts";

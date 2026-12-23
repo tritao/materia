@@ -26,4 +26,4 @@ includes = ["../runtime/include"]
 sourceLabel = "runtime/bindings/robotkit_runtime_import.h"
 
 [lint]
-enable = ["no-unsafe-cast", "no-untyped"]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

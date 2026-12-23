@@ -833,16 +833,16 @@ class ToolingCodec {
    * `value` as tooling text: each tooling type as its record, object keys sorted and every field spelled, null included,
    * so field construction order is irrelevant (`CanonicalJson.write`). The tooling files are written in it.
    */
-  public static function canonical(value:Dynamic):String return CanonicalJson.write(record(value));
+  public static function canonical(value:Null<Any>):String return CanonicalJson.write(record(value));
 
   /**
    * The identity of `value`: the canonical digest of its record (`CanonicalJson.digest`), which a null field and an
    * absent one share. Every tooling id and fingerprint taken from a value's content is this.
    */
-  public static function digest(value:Dynamic):String return CanonicalJson.digest(record(value));
+  public static function digest(value:Null<Any>):String return CanonicalJson.digest(record(value));
 
   /** `value` as plain JSON data: each tooling type as its record, arrays and objects through their items. */
-  public static function record(value:Dynamic):Dynamic {
+  public static function record(value:Null<Any>):Null<Any> {
     if ((value is materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit))
       return record(materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(cast(value,
         materia.tooling.process.CastingProcessSpec.CompoundThicknessLimit)));
@@ -906,7 +906,7 @@ class ToolingCodec {
     if (value == null || (value is String) || (value is Bool) || (value is Float)
       || (value is std.json.JsonValue)) return value;
     if ((value is std.json.JsonObject)) return std.json.JsonValue.Object(cast(value, std.json.JsonObject));
-    if ((value is Array)) return [for (item in (cast value:Array<Dynamic>)) record(item)];
+    if ((value is Array)) return [for (item in (cast value:Array<Any>)) record(item)];
     return std.json.JsonValue.Object(std.json.JsonObject.of([
       for (key in runtime.DynamicAccess.fields(value))
         new std.json.JsonField(key, CanonicalJson.toJsonValue(record(runtime.DynamicAccess.field(value, key))))

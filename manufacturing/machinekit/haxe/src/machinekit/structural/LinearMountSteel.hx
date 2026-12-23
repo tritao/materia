@@ -80,7 +80,8 @@ class LinearMountSteel extends MachineComponent {
     if (v.token("stock") != "C45") for (hole in drilling) if (hole.thread
       != null) throw "Weldable mild-steel pads cannot acquire a C45 tapped-hole policy";
     lineage =
-      InsertMountHoleRequirements.snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("mountingRequirements")));
+      InsertMountHoleRequirements.snapshot(cadkit.parametric.DocumentCodec
+      .parseJsonValue(v.token("mountingRequirements")));
     InsertMountHoleRequirements.references(lineage, drilling);
     var box = {x: -width / 2, y: -length / 2, z: 0.0, width: width, depth: length, height: thickness};
     for (hole in drilling) {

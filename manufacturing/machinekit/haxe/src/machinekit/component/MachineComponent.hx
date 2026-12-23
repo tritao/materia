@@ -250,7 +250,7 @@ class MachineComponent {
     cachedBom = null;
   }
 
-  public static function customDesignation(role:String, definingGeometry:Dynamic):String
+  public static function customDesignation(role:String, definingGeometry:Any):String
     return PartNumbers.geometry("CUSTOM", role, PartNumbers.exactKey(definingGeometry));
 
   public function materialSpec():String return MaterialLibrary.require(materialId).physical.spec;

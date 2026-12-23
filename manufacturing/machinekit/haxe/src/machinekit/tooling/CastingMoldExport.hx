@@ -23,7 +23,7 @@ class CastingMoldExport {
 
   static function text(path:String, value:String):Void std.fs.Files.writeText(path, value).unwrap();
 
-  static function data(path:String, value:Dynamic):Void text(path,
+  static function data(path:String, value:Any):Void text(path,
     std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(value), "\t") + "\n");
 
   public static function write(p:CastingMoldPlan,

@@ -26,7 +26,7 @@ class DrawingExtrusionProfile implements StructuralProfile {
   final section:DrawingSection;
   final configurationHash:String;
   public final sectionId:String;
-  public function new(section:Dynamic) {
+  public function new(section:Any) {
     this.section = validatedSection(materia.project.CanonicalJson.toJsonValue(section));
     this.sectionId = this.section.section_id;
     // Geometry identity excludes supplier, price, download URL and other provenance fields.

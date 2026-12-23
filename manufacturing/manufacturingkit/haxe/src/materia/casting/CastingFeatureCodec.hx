@@ -158,7 +158,7 @@ class CastingFeatureCodec {
   public static function openingTargets(features:Array<CastingFeature>,
       id:String):Array<CastingFeature> return features.filter(feature -> feature.id == id);
 
-  public static function fields(raw:Dynamic, names:Array<String>):Void {
+  public static function fields(raw:Null<Any>, names:Array<String>):Void {
     var obj = CastingRecordCodec.asObject(raw);
     if (obj == null) throw "Invalid casting record";
     if (obj.length != names.length) throw "Unexpected casting record fields";

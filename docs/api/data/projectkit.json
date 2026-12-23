@@ -4377,7 +4377,7 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "(value:Dynamic):String",
+       "signature": "(value:Null<Any>):String",
        "static": true,
        "doc": "`value` (a JSON value: null, Bool, number, String, Array, anonymous object or `JsonValue`) as its identity text."
       },
@@ -4398,7 +4398,7 @@
       {
        "name": "digest",
        "kind": "method",
-       "signature": "(value:Dynamic):String",
+       "signature": "(value:Null<Any>):String",
        "static": true,
        "doc": "The lowercase hex SHA-256 of `encode(value)`'s UTF-8 bytes."
       },
@@ -4419,7 +4419,7 @@
       {
        "name": "write",
        "kind": "method",
-       "signature": "(value:Dynamic):String",
+       "signature": "(value:Null<Any>):String",
        "static": true,
        "doc": "`encode` for a file read back field by field: the same text, with each null field written as `null`."
       },
@@ -4433,9 +4433,9 @@
       {
        "name": "toJsonValue",
        "kind": "method",
-       "signature": "(value:Dynamic):JsonValue",
+       "signature": "(value:Null<Any>):JsonValue",
        "static": true,
-       "doc": "Converts a `JsonValue`, `JsonObject`, or dynamic record value into a `JsonValue`."
+       "doc": "Converts a `JsonValue`, `JsonObject`, or plain record value into a `JsonValue`."
       }
      ]
     },
@@ -4914,7 +4914,7 @@
       {
        "name": "decodeProject",
        "kind": "method",
-       "signature": "(raw:Dynamic):SceneArtifactProject",
+       "signature": "(raw:Any):SceneArtifactProject",
        "static": true
       },
       {
@@ -5230,7 +5230,7 @@
       {
        "name": "decodeProject",
        "kind": "method",
-       "signature": "(raw:Dynamic):SceneArtifactProject",
+       "signature": "(raw:Any):SceneArtifactProject",
        "static": true,
        "doc": "Decode the portable project settings from JSON without retaining dynamic object graphs."
       }
@@ -11581,6 +11581,339 @@
        "name": "outline",
        "kind": "var",
        "signature": ":SheetOutlineDefinition"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "projectkit.authoring",
+   "types": [
+    {
+     "name": "DocumentKind",
+     "kind": "enum",
+     "file": "core/projectkit/authoring/src/ProjectModel.hx",
+     "fields": [
+      {
+       "name": "Building",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Assembly",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Part",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "LinkedDocument",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ProjectFiles.hx",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document"
+      },
+      {
+       "name": "link",
+       "kind": "var",
+       "signature": ":ProjectLink"
+      }
+     ]
+    },
+    {
+     "name": "ProjectContent",
+     "kind": "enum",
+     "file": "core/projectkit/authoring/src/ProjectModel.hx",
+     "fields": [
+      {
+       "name": "Documents",
+       "kind": "case",
+       "signature": "(root:ProjectLink, documents:Array<ProjectLink>)"
+      },
+      {
+       "name": "Generator",
+       "kind": "case",
+       "signature": "(build:ProjectGenerator)"
+      }
+     ]
+    },
+    {
+     "name": "ProjectEntry",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ProjectModel.hx",
+     "fields": [
+      {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "documentInput",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "method",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "module",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "reconcilesSavedRecipe",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "ProjectFiles",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ProjectFiles.hx",
+     "doc": "All linked syntax trees are staged before a project is returned. Domain validation belongs to the consuming kit.",
+     "fields": [
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":ProjectModel",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "documents",
+       "kind": "var",
+       "signature": ":Array<LinkedDocument>",
+       "final": true
+      },
+      {
+       "name": "byId",
+       "kind": "method",
+       "signature": "(id:String):Null<LinkedDocument>"
+      },
+      {
+       "name": "reopen",
+       "kind": "method",
+       "signature": "(path:Path, expectedSource:String, id:String):Result<LinkedDocument, String>",
+       "static": true,
+       "doc": "Refresh one closed document without reading the rest of the project again."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(path:Path):Result<ProjectFiles, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ProjectGenerator",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ProjectModel.hx",
+     "fields": [
+      {
+       "name": "defaultEntrypoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "defaultVariant",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "dynamicParts",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "entrypoints",
+       "kind": "var",
+       "signature": ":Array<ProjectEntry>"
+      },
+      {
+       "name": "manifest",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "robotMotions",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "uiExtension",
+       "kind": "var",
+       "signature": ":Null<ProjectUiExtension>"
+      },
+      {
+       "name": "variants",
+       "kind": "var",
+       "signature": ":Array<ProjectVariant>"
+      }
+     ]
+    },
+    {
+     "name": "ProjectLink",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ProjectModel.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":DocumentKind"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "ProjectModel",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ProjectModel.hx",
+     "doc": "A validated declaration. No runtime, filesystem or editor state.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "content",
+       "kind": "var",
+       "signature": ":ProjectContent",
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "ProjectReader",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/ProjectReader.hx",
+     "doc": "Only literal project metadata is accepted. No file reads, evaluation of user code or generator launch.",
+     "fields": [
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(path:String, source:String):Result<ProjectModel, String>",
+       "static": true
+      },
+      {
+       "name": "parseHxd",
+       "kind": "method",
+       "signature": "(source:String):Result<ProjectModel, String>",
+       "static": true
+      },
+      {
+       "name": "fromDocument",
+       "kind": "method",
+       "signature": "(doc:Document):Result<ProjectModel, String>",
+       "static": true
+      },
+      {
+       "name": "parseGenerator",
+       "kind": "method",
+       "signature": "(source:String):Result<ProjectGenerator, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ProjectUiExtension",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ProjectModel.hx",
+     "fields": [
+      {
+       "name": "command",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "manifest",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "protocol",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "ProjectVariant",
+     "kind": "typedef",
+     "file": "core/projectkit/authoring/src/ProjectModel.hx",
+     "fields": [
+      {
+       "name": "entrypoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String"
       }
      ]
     }

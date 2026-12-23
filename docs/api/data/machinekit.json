@@ -9591,7 +9591,7 @@
       {
        "name": "assembly",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":JsonValue"
       },
       {
        "name": "generatedAt",
@@ -9688,7 +9688,7 @@
       {
        "name": "properties",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Null<Any>"
       },
       {
        "name": "quantity",
@@ -10476,9 +10476,9 @@
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(value:Dynamic):MotedisProduct",
+       "signature": "(value:Null<Any>):MotedisProduct",
        "static": true,
-       "doc": "Polymorphic boundary retained for `app/src/CadImportedModel.hx` (`DocumentCodec.fromJson`)."
+       "doc": "Reads a product from a `JsonValue` or from the plain record `DocumentCodec.fromJson` makes of one."
       },
       {
        "name": "products",
@@ -13105,7 +13105,7 @@
       {
        "name": "customDesignation",
        "kind": "method",
-       "signature": "(role:String, definingGeometry:Dynamic):String",
+       "signature": "(role:String, definingGeometry:Any):String",
        "static": true
       },
       {
@@ -14001,7 +14001,7 @@
       {
        "name": "exactKey",
        "kind": "method",
-       "signature": "(value:Dynamic):String",
+       "signature": "(value:Null<Any>):String",
        "static": true,
        "doc": "Canonical records of defining scalar inputs; binary64 numbers never use display rounding."
       }
@@ -66756,7 +66756,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(section:Dynamic)"
+       "signature": "(section:Any)"
       },
       {
        "name": "sectionText",

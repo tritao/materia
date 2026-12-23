@@ -31,7 +31,7 @@ import std.text.StringBuilder;
  */
 class CanonicalJson {
   /** `value` (a JSON value: null, Bool, number, String, Array, anonymous object or `JsonValue`) as its identity text. */
-  public static function encode(value:Dynamic):String return encodeJson(toJsonValue(value));
+  public static function encode(value:Null<Any>):String return encodeJson(toJsonValue(value));
 
   /** `value` as its identity text. */
   public static function encodeJson(value:JsonValue):String {
@@ -44,7 +44,7 @@ class CanonicalJson {
   public static function encodeText(text:String):String return encodeJson(parse(text));
 
   /** The lowercase hex SHA-256 of `encode(value)`'s UTF-8 bytes. */
-  public static function digest(value:Dynamic):String return digestJson(toJsonValue(value));
+  public static function digest(value:Null<Any>):String return digestJson(toJsonValue(value));
 
   /** The lowercase hex SHA-256 of `encodeJson(value)`'s UTF-8 bytes. */
   public static function digestJson(value:JsonValue):String
@@ -54,7 +54,7 @@ class CanonicalJson {
   public static function digestText(text:String):String return digestJson(parse(text));
 
   /** `encode` for a file read back field by field: the same text, with each null field written as `null`. */
-  public static function write(value:Dynamic):String return writeJson(toJsonValue(value));
+  public static function write(value:Null<Any>):String return writeJson(toJsonValue(value));
 
   /** `write` for a `JsonValue`. */
   public static function writeJson(value:JsonValue):String {
@@ -63,28 +63,16 @@ class CanonicalJson {
     return out.toString();
   }
 
-  /** Converts a `JsonValue`, `JsonObject`, or dynamic record value into a `JsonValue`. */
-  public static function toJsonValue(value:Dynamic):JsonValue {
+  /** Converts a `JsonValue`, `JsonObject`, or plain record value into a `JsonValue`. */
+  public static function toJsonValue(value:Null<Any>):JsonValue {
     if (value == null) return JsonValue.Null;
     if ((value is JsonValue)) return (cast value:JsonValue);
     if ((value is JsonObject)) return JsonValue.Object((cast value:JsonObject));
-    if ((value is Bool)) {
-      var flag:Bool = value;
-      return JsonValue.Bool(flag);
-    }
-    if ((value is Int)) {
-      var intValue:Int = value;
-      return JsonValue.Integer(Int64.ofInt(intValue));
-    }
-    if ((value is Float)) {
-      var floatValue:Float = value;
-      return JsonValue.Number(floatValue);
-    }
-    if ((value is String)) {
-      var text:String = value;
-      return JsonValue.Text(text);
-    }
-    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+    if ((value is Bool)) return JsonValue.Bool(cast(value, Bool));
+    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast(value, Int)));
+    if ((value is Float)) return JsonValue.Number(cast(value, Float));
+    if ((value is String)) return JsonValue.Text(cast(value, String));
+    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Any>))
       toJsonValue(item)]);
     if (runtime.DynamicAccess.isFunction(value)) throw "A function has no JSON form";
     return JsonValue.Object(JsonObject.of([for (key in runtime.DynamicAccess.fields(value))

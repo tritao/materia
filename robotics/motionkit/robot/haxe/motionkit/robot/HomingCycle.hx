@@ -210,7 +210,7 @@ class HomingCycle implements HomingProcedure {
     }
   }
 
-  function failAndStop(axis:HomingAxis, error:Dynamic):String {
+  function failAndStop(axis:HomingAxis, error:Exception):String {
     var message = '$error';
     var stopFailures:Array<String> = [];
     phase = Fault;

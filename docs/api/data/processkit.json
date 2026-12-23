@@ -12762,12 +12762,12 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "():Dynamic"
+       "signature": "():JsonValue"
       },
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<RobotMotionTrack>",
+       "signature": "(raw:Null<Any>):Array<RobotMotionTrack>",
        "static": true
       }
      ]
