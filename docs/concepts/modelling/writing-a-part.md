@@ -159,4 +159,5 @@ mass and inertia come from the drawn shape scaled to it.
 history and no stable names. CadKit's evaluators, bought geometry, tests and
 collision hulls use them; made parts do not.
 `tools/check-immediate-geometry.py` counts the remaining call sites per file
-against a checked-in baseline: a file may lose them, never gain them.
+in `manufacturing/machinekit/` and `machines/` against a checked-in baseline: a
+file may lose them, never gain them.
