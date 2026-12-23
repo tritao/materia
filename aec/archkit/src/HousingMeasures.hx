@@ -217,6 +217,13 @@ class HousingMeasures {
     final chambers:Array<String> = [];
     for (segment in services) {
       m.add(segment.system + "_m", segment.length() / 1000);
+      // Every terminal and the cabinet end or start exactly one segment.
+      switch segment.b.device {
+        case "socket", "light", "switch", "appliance": m.add("electrical_terminals", 1);
+        case "outlet": m.add("telecom_outlets", 1);
+        default:
+      }
+      if (segment.a.device == "cabinet") m.add("telecom_cabinets", 1);
       if (segment.system != "rain") continue;
       // A drop starts at an open gully. Each buried run ends at an access chamber.
       if (segment.vertical()) m.add("rain_gullies", 1);

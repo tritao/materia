@@ -101,7 +101,7 @@ def screen(runs, boxes, report=None):
 def read_devices(path, runs):
     points, starts, ends = {}, set(), set()
     for row, a, b, _ in runs:
-        if row["system"] == "electrical":
+        if row["system"] in ("electrical", "telecom"):
             starts.add(row["start"])
             ends.add(row["end"])
             for key, xyz in [(row["start"], a), (row["end"], b)]:
@@ -140,7 +140,8 @@ def add_services(model, runs, devices=()):
                "waste": ("WASTEWATER", (.47,.26,.15)),
                "rain": ("STORMWATER", (.23,.44,.56)),
                "extract": ("VENTILATION", (.0,.52,.44)),
-               "electrical": ("ELECTRICAL", (.40,.20,.63))}
+               "electrical": ("ELECTRICAL", (.40,.20,.63)),
+               "telecom": ("DATA", (.54,.39,.0))}
     products = []
     for system, (kind, color) in systems.items():
         members = []
@@ -162,20 +163,25 @@ def add_services(model, runs, devices=()):
             tag = "/".join(row[k] for k in ("run","start","end"))
             segment, subtype = {
                 "extract": ("IfcDuctSegment", "RIGIDSEGMENT"),
-                "electrical": ("IfcCableCarrierSegment", "CONDUITSEGMENT")
+                "electrical": ("IfcCableCarrierSegment", "CONDUITSEGMENT"),
+                "telecom": ("IfcCableCarrierSegment", "CONDUITSEGMENT")
             }.get(system, ("IfcPipeSegment", "RIGIDSEGMENT"))
             member = create(segment,
                             guid(tag), history, row["name"], "Coordination envelope only",
                             None, placement, shape, tag, subtype)
             members.append(member)
-        if system == "electrical":
+        if system in ("electrical", "telecom"):
             types = {"board": ("IfcElectricDistributionBoard", "DISTRIBUTIONBOARD"),
                      "light": ("IfcLightFixture", "POINTSOURCE"),
                      "switch": ("IfcSwitchingDevice", "TOGGLESWITCH"),
                      "appliance": ("IfcJunctionBox", "POWER"),
-                     "socket": ("IfcOutlet", "POWEROUTLET")}
+                     "socket": ("IfcOutlet", "POWEROUTLET"),
+                     "cabinet": ("IfcJunctionBox", "DATA"),
+                     "outlet": ("IfcOutlet", "DATAOUTLET")}
             circuits = {}
             for device in devices:
+                if (device["device"] in ("cabinet", "outlet")) != (system == "telecom"):
+                    continue
                 key = device["point"]
                 entity, subtype = types[device["device"]]
                 centre = [float(device[k+"_mm"])/1000 for k in "xyz"]

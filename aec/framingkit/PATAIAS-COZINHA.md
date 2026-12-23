@@ -30,7 +30,7 @@ Bancada em L com 600 mm de profundidade e dois lados de 2400 mm. A área é de 2
 
 Placa elétrica, exaustor, forno, frigorífico, máquina de lavar loiça e máquina de lavar roupa. Preço por unidade, porque podemos arrendar a casa sem parte deste equipamento. Indiquem as medidas e a potência de cada um. O exaustor liga a uma conduta de 125 mm para o exterior.
 
-O estudo não tem ainda lugar definido nem circuito próprio para o forno. Proponham a solução mais simples e indiquem a alimentação elétrica necessária.
+O estudo prevê o forno encastrado por baixo da placa, com circuito próprio. Confirmem se o módulo de 600 mm serve para os dois e indiquem a alimentação elétrica necessária.
 
 ## Lote C · Casa de banho e lavandaria
 

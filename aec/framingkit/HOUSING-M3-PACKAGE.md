@@ -1,6 +1,6 @@
 # Casa Pátio · M3 review package
 
-[Editable house](examples/housing-t2-m3.hxd) · [Open decisions](examples/housing-m3-release-review.csv) · [Savings](HOUSING-M3-SAVINGS.md)
+[Editable house](examples/housing-t2-m3.hxd) · [Open decisions](examples/housing-m3-release-review.csv) · [Electrical layout](HOUSING-M3-ELECTRICAL.md) · [Savings](HOUSING-M3-SAVINGS.md)
 
 **One command writes the whole set from one model.** Use it for engineering review and quotes. It is not a construction issue until the decisions below are signed.
 
@@ -26,7 +26,7 @@ The last command adds the 3D model and takes several minutes. `index.md` lists e
 | Steel supplier | [Request text](PATAIAS-RFQ.md), `cut-list.csv`, `machining.csv`, `kit-list.csv`, `house.ifc` |
 | Window supplier | [Request text](PATAIAS-VAOS.md), `openings.csv`, `opening-installation.csv`, sheets A201 and A501 |
 | Façade and roof | [Request text](PATAIAS-ENVOLVENTE.md), sheets A201, A401, A402 and A403, `wall-boards.csv`, `roof-panels.csv`, `roof-moisture.csv` |
-| Plumber and electrician | [Request text](PATAIAS-SERVICOS.md), sheets A101, M101, M102 and E101, [reserved zones](examples/housing-m3-zones.csv), `services.csv`, `electrical.csv`, `rainwater.csv` |
+| Plumber and electrician | [Request text](PATAIAS-SERVICOS.md), sheets A101, M101, M102, E101 and E102, [reserved zones](examples/housing-m3-zones.csv), `services.csv`, `electrical.csv`, `rainwater.csv` |
 | Kitchen and bathroom | [Request text](PATAIAS-COZINHA.md), sheets A101 and M101, `services.csv` |
 | Owner | `index.md`, `costs.csv`, `open-decisions.csv` |
 

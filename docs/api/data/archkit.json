@@ -1776,6 +1776,71 @@
      ]
     },
     {
+     "name": "DeviceTag",
+     "kind": "class",
+     "file": "aec/archkit/src/DeviceTag.hx",
+     "doc": "A device label in paper millimetres. Neighbours on one wall stack instead of hiding each other.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "anchorY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(placed:Array<DeviceTag>, x:Float, anchorY:Float, text:String, color:String):DeviceTag",
+       "static": true,
+       "doc": "The nearest free position straight above or below the device."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, anchorY:Float, text:String, color:String)",
+       "doc": "A device label in paper millimetres. Neighbours on one wall stack instead of hiding each other."
+      }
+     ]
+    },
+    {
      "name": "DimensionLock",
      "kind": "class",
      "file": "aec/archkit/src/DimensionLock.hx",
@@ -2773,7 +2838,7 @@
      "name": "ElectricalLayout",
      "kind": "class",
      "file": "aec/archkit/src/ElectricalLayout.hx",
-     "doc": "Directed containment tree. Several circuit groups may use a common route.",
+     "doc": "Directed containment trees for power and telecom. Several circuit groups may use a common power route.",
      "fields": [
       {
        "name": "tag",
