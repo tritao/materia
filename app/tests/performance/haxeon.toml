@@ -1,7 +1,6 @@
 version = 1
 entry = "tests.HeadlessEditorProfile"
 sourceRoots = ["src", "../src", "../inspector-resize", "../reference-arms"]
-scopeSourceRoots = false
 target = "host"
 nullSafety = "strict"
 outputDir = "build"

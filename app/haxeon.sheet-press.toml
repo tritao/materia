@@ -1,7 +1,7 @@
 version = 1
 entry = "app.SheetPressIntegrationTests"
-sourceRoots = ["src", "tests/src", "${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/manufacturing/machinekit/examples/cnc-router", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/manufacturing/machinekit/examples/robot-arm", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake"]
-unscopedSourceRoots = ["${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/manufacturing/machinekit/examples/cnc-router", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/manufacturing/machinekit/examples/robot-arm", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake"]
+sourceRoots = ["src", "tests/src", "${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake"]
+unscopedSourceRoots = ["${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -10,31 +10,33 @@ outputDir = "build"
 name = "app"
 
 [dependencies]
-"archkit" = { workspace = true }
-"cabinetrykit" = { workspace = true }
-"materialkit" = { workspace = true }
-"terrainkit" = { workspace = true }
-"framingkit" = { workspace = true }
-"framingkit.geometry" = { workspace = true }
-"bimkit.geometry" = { workspace = true }
-"machinekit.authoring" = { workspace = true }
 animkit = { workspace = true }
+"archkit" = { workspace = true }
 bimkit = { workspace = true }
+"bimkit.geometry" = { workspace = true }
+"cabinetrykit" = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 flexspline-hobber-session = { workspace = true }
+"framingkit" = { workspace = true }
+"framingkit.geometry" = { workspace = true }
 haxeon-platform = { workspace = true }
 haxeon-ui = { workspace = true }
 humankit = { workspace = true }
 humankit-facility = { workspace = true }
 humankit-sim = { workspace = true }
 machinekit = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
+machinekit-pendant-native = { workspace = true }
 machinekit-process = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
+"machinekit.authoring" = { workspace = true }
 manufacturingkit = { workspace = true }
 materia-automation = { workspace = true }
+"materialkit" = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }
@@ -49,6 +51,7 @@ sensorkit-render = { workspace = true }
 simkit = { workspace = true }
 stockkit = { workspace = true }
 stockkit-cad = { workspace = true }
+"terrainkit" = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
 visionkit = { workspace = true }

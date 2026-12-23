@@ -1,7 +1,7 @@
 version = 1
 entry = "TrackArmPreview"
-sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "TrackArm.hx", "TrackArmPreview.hx", "../robot-arm/RobotArm.hx", "TrackWelder.hx", "TrackWelderPreview.hx", "../robot-welder/ArmWeldingTool.hx"]
-sourceRoots = [".", "../robot-arm", "../robot-welder"]
+sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "TrackArm.hx", "TrackArmPreview.hx", "TrackWelder.hx", "TrackWelderPreview.hx"]
+sourceRoots = ["."]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -14,4 +14,6 @@ cadkit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
 machinekit-robot = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
+machinekit-robot-welder-example = { workspace = true }
 projectkit = { workspace = true }

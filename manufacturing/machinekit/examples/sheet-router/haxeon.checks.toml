@@ -1,6 +1,6 @@
 version = 1
 entry = "SheetRouterChecksRunner"
-sourceRoots = ["fem/contour-sampler", ".", "../../tests/src", "../press-brake", "..", "../robot-arm", "../cnc-router", "../mobile-base", "../robot-welder", "../corexy", "../printer", "../bench-mill", "../cobot-arm", "../machine-tending", "../../tests/mobile-welder/src", "../gantry-picker", "../track-arm", "../overhead-arm", "../robot-screwdriver", "../gantry-welder", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
+sourceRoots = ["fem/contour-sampler", ".", "../../tests/src", "../press-brake", "../bench-mill", "../machine-tending", "../../tests/mobile-welder/src", "../robot-screwdriver", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build/checks"
@@ -15,9 +15,20 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
+machinekit-cobot-arm-example = { workspace = true }
+machinekit-corexy-plotter-example = { workspace = true }
+machinekit-corexy-printer-example = { workspace = true }
+machinekit-gantry-picker-example = { workspace = true }
+machinekit-gantry-welder-example = { workspace = true }
+machinekit-mobile-base-example = { workspace = true }
+machinekit-overhead-arm-example = { workspace = true }
 machinekit-picking-station-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
+machinekit-robot-welder-example = { workspace = true }
+machinekit-track-arm-example = { workspace = true }
 manufacturingkit = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }

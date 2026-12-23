@@ -1,7 +1,7 @@
 version = 1
 entry = "tests.EndEffectorContactMuJoCo"
-sources = ["src/tests/EndEffectorContactMuJoCo.hx", "../../../examples/eoat/EndEffectorExample.hx"]
-sourceRoots = ["src", "../../../examples"]
+sources = ["src/tests/EndEffectorContactMuJoCo.hx"]
+sourceRoots = ["src"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -15,6 +15,7 @@ cadkit = { workspace = true }
 collisionkit-native = { workspace = true }
 haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
+machinekit-eoat-example = { workspace = true }
 machinekit-process = { workspace = true }
 processkit = { workspace = true }
 robotkit = { workspace = true }

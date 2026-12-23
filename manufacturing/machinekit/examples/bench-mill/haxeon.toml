@@ -1,7 +1,7 @@
 version = 1
 entry = "MillProject"
-sources = ["BenchMill.hx", "BenchMillPreview.hx", "BearingBlock.hx", "BearingBlockJob.hx", "../cnc-router/CncRouter.hx", "EnclosedBenchMill.hx", "MillProject.hx", "MillFramePreview.hx", "MillCapacityStudy.hx", "MillMotorStudy.hx", "MillMachiningSetup.hx", "BearingBlockJob.hx", "BenchMillFrame.hx", "MillCastingDetails.hx", "MillLiftingPattern.hx", "DrillTapLayout.hx", "DrillTapGuides.hx", "DrillTapStudy.hx", "DrillTapTooling.hx", "ReferenceHousing.hx", "DrillTapScene.hx", "DrillTapHousingProgram.hx", "DrillTapProcessPlan.hx", "DrillTapAtc.hx", "MillAxisSizing.hx"]
-sourceRoots = ["${workspace}/machines/casting-shop", ".", "../cnc-router", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
+sources = ["BenchMill.hx", "BenchMillPreview.hx", "BearingBlock.hx", "BearingBlockJob.hx", "EnclosedBenchMill.hx", "MillProject.hx", "MillFramePreview.hx", "MillCapacityStudy.hx", "MillMotorStudy.hx", "MillMachiningSetup.hx", "BearingBlockJob.hx", "BenchMillFrame.hx", "MillCastingDetails.hx", "MillLiftingPattern.hx", "DrillTapLayout.hx", "DrillTapGuides.hx", "DrillTapStudy.hx", "DrillTapTooling.hx", "ReferenceHousing.hx", "DrillTapScene.hx", "DrillTapHousingProgram.hx", "DrillTapProcessPlan.hx", "DrillTapAtc.hx", "MillAxisSizing.hx"]
+sourceRoots = ["${workspace}/machines/casting-shop", ".", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -15,6 +15,7 @@ cadkit = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
