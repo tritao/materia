@@ -28,6 +28,7 @@ import materia.project.Appearance.Appearances;
 import nativekit.scene.Transaction;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import nativekit.scene.TransformUpdate;
 import spatialkit.Degrees;
 import spatialkit.Millimetres;
 import spatialkit.Radians;
@@ -3961,28 +3962,41 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   /** Move/scale cached display geometry without replacing its mesh or authored/physics pose. */
-  public function setRuntimeGeometryPartTransform(id:String, index:Int, transform:Transform):Void {
-    var parts = runtimeParts.get(id);
-    var node = parts == null ? null : parts.nodes.get(index);
-    if (parts == null || node == null) throw 'Runtime geometry part absent: $id/$index';
-    var values = [for (i in 0...16) transform.element(i)],
-      previous = parts.transforms.get(index),
-      same = previous != null;
-    if (same && previous != null) for (i in 0...16) if (values[i] != previous[i]) {
-      same = false;
-      break;
+  public function setRuntimeGeometryPartTransform(id:String, index:Int, transform:Transform):Void
+    setRuntimeGeometryPartTransforms([id => [index => transform]]);
+
+  /** Moves parts of several objects, by object id and part index, with one snapshot and spatial-index refresh. */
+  public function setRuntimeGeometryPartTransforms(changed:Map<String, Map<Int, Transform>>):Void {
+    var updates:Array<TransformUpdate> = [], moved:Array<NodeId> = [];
+    var accepted:Array<{parts:RuntimeGeometryParts, index:Int, values:Array<Float>}> = [];
+    for (id => transforms in changed) {
+      var parts = runtimeParts.get(id);
+      for (index => transform in transforms) {
+        var node = parts == null ? null : parts.nodes.get(index);
+        if (parts == null || node == null) throw 'Runtime geometry part absent: $id/$index';
+        var values = [for (i in 0...16) transform.element(i)], previous = parts.transforms.get(index);
+        var same = previous != null;
+        if (previous != null) for (i in 0...16) if (values[i] != previous[i]) {
+          same = false;
+          break;
+        }
+        if (same) continue;
+        updates.push(new TransformUpdate(node, transform));
+        moved.push(node);
+        accepted.push({parts: parts, index: index, values: values});
+      }
     }
-    if (same) return;
-    var transaction = scene.beginTransaction();
+    if (updates.length == 0) return;
+    var transaction = scene.beginTransaction(), changes:Null<ChangeSet> = null;
     try {
-      transaction.setTransform(node, transform);
-      transaction.commit();
+      transaction.setTransforms(updates);
+      changes = transaction.commitWithChanges();
     } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }
-    parts.transforms.set(index, values);
-    publishRuntimeNodes([node]);
+    for (part in accepted) part.parts.transforms.set(part.index, part.values);
+    publishRuntimeNodes(moved, changes);
   }
 
   function releaseRuntimeParts(id:String):Void {

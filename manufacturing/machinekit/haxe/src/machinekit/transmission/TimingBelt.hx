@@ -126,9 +126,9 @@ class TimingBelt extends MachineComponent {
   final loop:Array<BeltWrap>;
   final strandList:Array<BeltStrand>;
   /** How far the belt wraps each wrap, in radians, going its way round. */
-  final sweeps:Array<Float>;
+  @:allow(machinekit.transmission.TimingBeltParts) final sweeps:Array<Float>;
   /** Where the belt meets each wrap, as an angle round its centre. */
-  final arrivals:Array<Float>;
+  @:allow(machinekit.transmission.TimingBeltParts) final arrivals:Array<Float>;
   final pair:Null<BeltPair>;
   /** Explicit assumed cord EA per mm of belt width, N; zero selects recorded family data. */
   public final statedCordRigidity:Float;

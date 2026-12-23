@@ -320,24 +320,19 @@ shared.
 
 ## Belt presentation
 
-Belt animation writes tooth geometry into reusable packed buffers, caches each
-belt's driver phase and attachment positions in the belt's own frame, and
-publishes all changed belts with one application scene refresh. The display
-cache ignores movement below 0.01 mm; simulation and collision geometry retain
-full precision. Triangle indices are reused while the seam topology is unchanged.
+A belt is shown as rigid parts (`TimingBeltParts`): the band without its teeth,
+and for each strand and wrap a strip of the teeth that are always on it plus one
+more tooth. Running the belt moves the strips by less than a pitch and starts
+them over, so it sends only transforms; meshes are rebuilt only when the route
+changes. `BeltVisuals` publishes every moved belt with one scene refresh and
+ignores movement below 0.01 mm; simulation and collision geometry retain full
+precision.
 
-Run the mesh equivalence and MuJoCo presentation checks from the repository root:
-
-```sh
-./haxeon/scripts/haxeon run --project machinekit/tests/belt-mesh/haxeon.json
-./haxeon/scripts/haxeon run --project app/tests/belt-display/haxeon.json
-```
-
-The mesh check compares positions, normals, indices and bounds against the
-original tooth builder at positive, negative and seam phases, including a
-mixed-side CoreXY route. The presentation check covers unchanged frames,
-independent belt invalidation during gantry homing, pause and reset. The default
-app runtime-geometry tests also check batched publication and restoration.
+`TimingBeltPartsTests` (in the MachineKit core tests) places the parts at
+positive, negative and seam phases, on open, three-pulley and mixed-side CoreXY
+routes, and compares their teeth with `TimingBeltMesh`. `BeltDisplayTests` covers
+unchanged frames, independent belt updates during gantry homing, pause and reset,
+and `RuntimeGeometryTests` batched publication and restoration.
 
 In a gantry picker desktop capture at 1600 by 1000 with 4x MSAA, median frame
 work fell from about 121 ms to 23 ms and allocation from 127 MiB to 1.6 MiB per

@@ -73815,6 +73815,89 @@
      ]
     },
     {
+     "name": "BeltPartMesh",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "doc": "The mesh of one part, as packed float3 positions and normals and uint32 triangle indices, in display units.",
+     "fields": [
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "normals",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "vertexCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "indexCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "BeltPlacement",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "doc": "Where a part of a belt is: turned about the belt frame's Z axis, then moved in its plane, in display units.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "cos",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "sin",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
      "name": "BeltPoint",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBelt.hx",
@@ -74588,62 +74671,6 @@
        "kind": "method",
        "signature": "(pinion:HelicalPinion, alignment:Float = 1):TransmissionRelation",
        "doc": "rad/mm for pinion rotation driven by rack travel, matching Rack.relation."
-      }
-     ]
-    },
-    {
-     "name": "PackedTimingBeltMesh",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/PackedTimingBeltMesh.hx",
-     "doc": "Reusable display mesh storage. SceneKit copies these streams when publishing geometry.",
-     "fields": [
-      {
-       "name": "positions",
-       "kind": "var",
-       "signature": "(default, null):Bytes"
-      },
-      {
-       "name": "normals",
-       "kind": "var",
-       "signature": "(default, null):Bytes"
-      },
-      {
-       "name": "indices",
-       "kind": "var",
-       "signature": "(default, null):Bytes"
-      },
-      {
-       "name": "vertexCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "indexCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "minimum",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "maximum",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(belt:TimingBelt, phase:Float, toothSide:Int, thickness:Float, scale:Float, center:Array<Float>):Void",
-       "doc": "Same tooth profile and face winding as TimingBeltMesh, without per-tooth temporary arrays."
       }
      ]
     },
@@ -75764,6 +75791,39 @@
        "kind": "method",
        "signature": "(belt:TimingBelt, phase:Float = 0.0, toothSide:Int = 1, ?thickness:Float):{indices:Array<Int>, normals:Array<Float>, positions:Array<Float>}",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "TimingBeltParts",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "doc": "A belt on a fixed route as rigid parts, so that running it moves parts and rebuilds nothing: the band without its\nteeth, which stays, then for each strand and each wrap a strip of the teeth that are always on it and one more tooth.\nTeeth leave one stretch as they enter the next, so the strip moves by less than a pitch and starts over; the one more\ntooth fills the end of the stretch when a tooth is there and lies in the strip's last one otherwise.\n\nThe tooth profile, faces and phase are those of `TimingBeltMesh`.",
+     "fields": [
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Array<BeltPartMesh>",
+       "final": true,
+       "doc": "The parts, in the belt's frame once placed."
+      },
+      {
+       "name": "placements",
+       "kind": "var",
+       "signature": ":Array<BeltPlacement>",
+       "final": true,
+       "doc": "Where each part is, by its index in `meshes`; `moveTo` updates them in place."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(belt:TimingBelt, toothSide:Int, thickness:Float, scale:Float)"
+      },
+      {
+       "name": "moveTo",
+       "kind": "method",
+       "signature": "(phase:Float):Void",
+       "doc": "Places the parts for a belt that has travelled `phase` millimetres."
       }
      ]
     },
