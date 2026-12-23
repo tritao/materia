@@ -255,6 +255,32 @@ features with persistent IDs and names the selected inputs in the hierarchy.
 Only a valid solid preview can be applied. **Cut** also requires material
 removal. HXD stores the three operations as `cut`, `fuse` and `common`.
 
+### Patterning and mirroring solids
+
+Select a solid at **End** and choose **Linear pattern**, **Circular pattern**
+or **Mirror**. Each creates a single timeline feature. The source picker
+lists earlier active solids with persistent IDs. Use **Edit feature** to
+change the source or placement. Suppressing the operation reveals the source.
+
+- **Linear pattern** centres the row on the source. Three instances at
+  20 mm spacing place copies at −20, 0 and +20 mm along the chosen direction.
+- **Circular pattern** adds a radial offset to each instance. For a bolt
+  circle, start with a tool centred on the world axis. Set the radius, start
+  angle and signed span. Full circles use equal spacing without repeating
+  the first instance. Partial arcs include both endpoints. **Keep orientation**
+  moves each copy without rotating it.
+- **Mirror** uses an XY, XZ or YZ plane and a signed offset along its normal.
+  Choose **Reflected only**, **Keep both** or **Fuse**.
+
+The instance count is the total number of copies. Patterns group the copies
+into one result. To repeat a cut, pattern a separate tool solid and choose
+that pattern as the tool for **Boolean → Cut**. Selecting a finished part
+as the source repeats the entire part.
+
+Try the [bolt circle](../cadkit/examples/bolt-circle.part.hxd). Select step
+3, choose **Edit feature**, change **Instances** from 6 to 8, then **Apply**.
+The preview shows the drills. Applying the change rebuilds the drilled flange.
+
 ### Finishing an edge
 
 At **End**, click a straight or circular edge. **Ctrl+click** adds or removes

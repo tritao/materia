@@ -916,6 +916,89 @@ part "Mini Block" #c001 {
     }
   }
 
+  static function solidPatterns(root:String):Void {
+    final path = std.process.Environment.temporaryDirectory().join("copies-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = 'part "Plate" #aa { output = "b1"
+  block "Seed" #b1 { x = 10mm y = 6mm z = 4mm }
+}';
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    function model(p:HxdPartProject):cadkit.parametric.DocumentHxd
+      return p.current.partDocument ?? throw new Exception("Missing patterned solid");
+    function input(p:HxdPartProject):PartSolidDraft return p.featureDraft?.solid ?? throw new Exception("Missing pattern");
+    for (kind in ["linearPattern", "circularPattern", "mirror"]) {
+      Files.writeText(path, source).unwrap();
+      session.open(path);
+      final part = session.scene.part ?? throw new Exception("Missing seed");
+      check(part.beginSolid(kind) && part.featureDraft?.validSource != null, "preview " + kind + " " + part.sketchMessage);
+      final draft = input(part);
+      if (kind == "mirror") {
+        draft.dimensions[0].text = "10mm";
+      } else {
+        for (bad in ["1", "2.5", "4mm"]) {
+          draft.dimensions[0].text = bad;
+          check(!part.previewFeature() && part.applyFeature().isErr(), "reject invalid count " + bad);
+        }
+        draft.dimensions[0].text = kind == "linearPattern" ? "3" : "4";
+        draft.dimensions[1].text = "2cm";
+        if (kind == "circularPattern") {
+          draft.dimensions[3].text = "0";
+          check(!part.previewFeature(), "reject overlapping endpoints");
+          draft.dimensions[3].text = "360deg";
+        }
+      }
+      check(part.previewFeature() && part.applyFeature().unwrap(), "apply " + kind + " " + part.sketchMessage);
+      final shape = model(part).result();
+      final count = kind == "mirror" ? 2 : kind == "linearPattern" ? 3 : 4;
+      check(shape.subshapeCount(CadKit.ShapeKind.Solid) == count && part.timeline.length == 2, "one feature for all copies");
+      near(shape.volume(), 240 * count, "combined volume");
+      near(shape.bounds().get_max().get_x(), 25, "extent of " + kind);
+      if (kind == "linearPattern") near(shape.bounds().get_min().get_x(), -25, "centered line");
+      if (kind == "circularPattern") near(shape.bounds().get_max().get_y(), 25, "quarter turn rotates the section");
+      final copy = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(model(part).document));
+      defer copy.close();
+      near(copy.result().volume(), shape.volume(), "native round trip " + kind);
+      final saved = part.current.source;
+      check(session.document.undo() && part.current.source == source && session.document.redo(), "undo all copies");
+      check(part.toggleStep("b2", part.revision).unwrap(), "suppress " + kind);
+      near(model(part).result().volume(), 240, "suppression shows seed");
+      check(session.document.undo() && part.current.source == saved, "restore pattern");
+      session.save();
+      session.open(path);
+      final reopened = session.scene.part ?? throw new Exception("Missing pattern");
+      check(reopened.beginFeature(1), "edit " + kind + " " + reopened.sketchMessage);
+      final edit = input(reopened);
+      switch kind {
+        case "mirror":
+          edit.choices[2].value = "copy";
+        case "linearPattern":
+          edit.choices[1].value = "[0, 1, 0]";
+        case "circularPattern":
+          edit.choices[2].value = "false";
+          edit.dimensions[3].text = "180";
+        default:
+      }
+      check(reopened.previewFeature() && reopened.applyFeature().unwrap(), "update " + kind + " " + reopened.sketchMessage);
+      final updated = model(reopened).result();
+      switch kind {
+        case "mirror": near(updated.bounds().get_min().get_x(), 15, "copy only");
+        case "linearPattern": near(updated.bounds().get_max().get_y(), 23, "line along Y");
+        case "circularPattern": near(updated.bounds().get_max().get_y(), 20 * Math.sin(Math.PI/3) + 3, "partial arc with fixed orientation");
+        default:
+      }
+    }
+    session.open(root + "/cadkit/examples/bolt-circle.part.hxd");
+    final flange = session.scene.part ?? throw new Exception("Missing flange");
+    near(model(flange).result().volume(), Math.PI * 8 * (36*36 - 6*9), "six patterned cuts");
+    check(flange.beginFeature(2), "edit patterned tool");
+    input(flange).dimensions[0].text = "8";
+    check(flange.previewFeature() && flange.applyFeature().unwrap(), "change tool count");
+    near(model(flange).result().volume(), Math.PI * 8 * (36*36 - 8*9), "eight patterned cuts");
+    check(session.document.undo(), "undo patterned cut");
+  }
+
   static function solidFeatures(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("turn-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/turning-blank.part.hxd").unwrap();
@@ -2451,6 +2534,7 @@ part "Mini Block" #c001 {
     edgeFeatures();
     edgeSets();
     solidFeatures(root);
+    solidPatterns(root);
     holeFeatures();
     faceExtrusions(root);
     faceSketch(root);

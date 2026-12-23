@@ -1,6 +1,7 @@
 package app.editor;
 
 import app.Main.ReferenceEditorApp;
+import app.PartSolidDraft;
 import haxeon.ui.Length;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutStyle;
@@ -101,7 +102,7 @@ import haxeon.ui.widgets.text.TextField;
         final state:app.PartFeatureDraft = trial;
         final trialDoc = project.current.partDocument;
         final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;
-        rows.push(new Keyed("edit-label", app.sectionHeading(focus == null ? "ADD • " + state.input.kind : "EDIT • " + focus.label)));
+        rows.push(new Keyed("edit-label", app.sectionHeading(focus == null ? "ADD • " + (state.solid == null ? state.input.kind : PartSolidDraft.title(state.input.kind)) : "EDIT • " + focus.label)));
         function queue():Void {
           state.queue(haxeon.platform.app.PlatformClock.now());
           app.invalidateView();
@@ -274,13 +275,17 @@ import haxeon.ui.widgets.text.TextField;
       }
       if (!part.editingFeature && !part.rolledBack) {
         final project:app.HxdPartProject = part;
-        final operations:Array<Keyed> = [];
-        for (kind in ["revolve", "boolean"]) if (project.canAddSolid(kind))
-          operations.push(new Keyed(kind, new Button(kind == "revolve" ? "Revolve" : "Boolean", null, () -> {
-            project.beginSolid(kind);
-            app.invalidateView();
-          }, enabled)));
-        if (operations.length > 0) rows.push(new Keyed("solid-actions", new Row(operations, ReferenceEditorApp.actionRowStyle())));
+        function actions(key:String, kinds:Array<String>):Void {
+          final operations:Array<Keyed> = [];
+          for (kind in kinds) if (project.canAddSolid(kind))
+            operations.push(new Keyed(kind, new Button(PartSolidDraft.title(kind), null, () -> {
+              project.beginSolid(kind);
+              app.invalidateView();
+            }, enabled)));
+          if (operations.length > 0) rows.push(new Keyed(key, new Row(operations, ReferenceEditorApp.actionRowStyle())));
+        }
+        actions("solid-actions", ["revolve", "boolean", "mirror"]);
+        actions("patterns", ["linearPattern", "circularPattern"]);
         final ready = app.scene.canCreateFaceSketch();
         rows.push(new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
           app.scene.createFaceSketch();

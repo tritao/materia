@@ -116,7 +116,8 @@ private class FeatureStrip implements Stateful<StripDrag> {
     case "constrained", "sketch": IconName.Grid;
     case "pocket", "hole": IconName.ArrowDown;
     case "pad", "extrude": IconName.ArrowUp;
-    case "boolean": IconName.Copy;
+    case "boolean", "mirror": IconName.Copy;
+    case "linearPattern", "circularPattern": IconName.Grid;
     default: IconName.Cube;
   };
 

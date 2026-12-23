@@ -4,6 +4,10 @@ import cadkit.parametric.DocumentHxd;
 import cadkit.parametric.DocumentHxd.HxdTimelineStep;
 import cadkit.parametric.Feature;
 import cadkit.parametric.ParameterKind;
+import cadkit.modeling.Vector;
+import cadkit.parametric.features.LinearPatternFeature;
+import cadkit.parametric.features.PolarPatternFeature;
+import cadkit.parametric.features.MirrorFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.RevolveFeature;
 import cadkit.sketch.edit.DimensionInput;
@@ -34,13 +38,19 @@ class SolidDimension implements std.Observable {
   public final label:String;
   public final original:String;
   public final editable:Bool;
+  public final type:String;
   public var text:String;
 
   public function new(key:String, label:String, value:Float, editable:Bool) {
     this.key = key;
     this.label = label;
     this.editable = editable;
-    original = value + (key == "angle" ? " deg" : " mm");
+    type = switch key {
+      case "count": ParameterKind.Count;
+      case "angle", "start", "span": ParameterKind.Angle;
+      default: ParameterKind.Length;
+    };
+    original = value + (type == ParameterKind.Angle ? " deg" : type == ParameterKind.Count ? "" : " mm");
     text = original;
   }
 }
@@ -52,6 +62,15 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   public final choices:Array<SolidChoice> = [];
   public final dimensions:Array<SolidDimension> = [];
   final create:Null<String->Result<String,String>>;
+
+  public static function title(kind:String):String return switch kind {
+    case "revolve": "Revolve";
+    case "boolean": "Boolean";
+    case "linearPattern": "Linear pattern";
+    case "circularPattern": "Circular pattern";
+    case "mirror": "Mirror";
+    default: "";
+  }
 
   public static function inputs(doc:DocumentHxd, steps:Array<HxdTimelineStep>, kind:String, ?until:String):Array<SolidOption> {
     final result:Array<SolidOption> = [];
@@ -101,18 +120,73 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
         {value:"common", label:"Intersect"}], mode);
       return;
     }
+    function dimension(key:String, label:String, value:Float):Void {
+      dimensions.push(new SolidDimension(key, label, value, block?.field(key) == null || session.inspectorRow(id, key)?.isEditableLiteral == true));
+    }
+    final mm = doc.document.metresPerUnit * 1000;
+    final directions = ["[1, 0, 0]", "[0, 1, 0]", "[0, 0, 1]"];
+    function axisChoice(key:String, label:String, axis:String):Void {
+      final names = key == "normal" ? ["YZ", "XZ", "XY"] : ["X", "Y", "Z"];
+      final axes:Array<SolidOption> = [for (i => value in directions) {value:value, label:names[i]}];
+      if (axes.find(item -> item.value == axis) == null) axes.push({value:axis, label:"Custom " + axis});
+      final vector = block?.field(key);
+      var editable = true;
+      if (vector != null) switch vector.expression {
+        case Items(values): for (v in values) if (!v.match(Decimal(_, _) | Negative(Decimal(_, _)))) editable = false;
+        default: editable = false;
+      }
+      choices.push(new SolidChoice(key, label, axes, axis, editable));
+    }
+    if (kind == "linearPattern" || kind == "circularPattern" || kind == "mirror") {
+      if (options.length == 0) throw new Exception("Choose a solid with a persistent ID");
+      final output = doc.document.outputFeature();
+      final initial = options.find(item -> item.value == preferred)
+        ?? options.find(item -> doc.featureByBlockId(item.value) == output) ?? options[options.length - 1];
+      final seed = feature == null ? initial.value : reference(feature.dependencyFeatures()[0]);
+      choice("source", "Source solid", options, seed);
+      final shape = doc.featureByBlockId(seed)?.currentShape() ?? throw new Exception("Missing source solid");
+      final bounds = shape.bounds();
+      final low = bounds.get_min(), high = bounds.get_max();
+      final width = (high.get_x() - low.get_x()) * mm;
+      final depth = (high.get_y() - low.get_y()) * mm;
+      function vector(v:Vector):String return '[${v.x}, ${v.y}, ${v.z}]';
+      switch kind {
+        case "linearPattern":
+          final line:Null<LinearPatternFeature> = cast feature;
+          axisChoice("direction", "Direction", line == null ? directions[0] : vector(line.direction));
+          dimension("count", "Instances", line == null ? 3 : line.count.value);
+          dimension("spacing", "Spacing", line == null ? Math.ceil(width * 1.2) : line.spacing.value * mm);
+        case "circularPattern":
+          final ring:Null<PolarPatternFeature> = cast feature;
+          axisChoice("axis", "Axis", ring == null ? directions[2] : vector(ring.axisDirection));
+          final orient = block?.field("orient");
+          choices.push(new SolidChoice("orient", "Orientation", [{value:"true", label:"Rotate with pattern"},
+            {value:"false", label:"Keep orientation"}], ring == null || ring.orientInstances ? "true" : "false",
+            orient == null || orient.expression.match(Boolean(_))));
+          dimension("count", "Instances", ring == null ? 6 : ring.count.value);
+          dimension("radius", "Radius", ring == null ? Math.ceil(Math.sqrt(width*width + depth*depth) * 1.1) : ring.radius.value * mm);
+          dimension("start", "Start (°)", ring == null ? 0 : degrees(ring.startAngle.value * 180 / Math.PI));
+          dimension("span", "Span (°)", ring == null ? 360 : degrees(ring.angularSpan.value * 180 / Math.PI));
+        case "mirror":
+          final mirror:Null<MirrorFeature> = cast feature;
+          axisChoice("normal", "Plane", mirror == null ? directions[0] : vector(mirror.planeNormal));
+          choice("mode", "Result", [{value:"both", label:"Keep both"}, {value:"copy", label:"Reflected only"},
+            {value:"fuse", label:"Fuse"}], mirror == null ? "both" : mirror.mode);
+          dimension("offset", "Plane offset", mirror == null ? Math.ceil(high.get_x() * mm + width * 0.1)
+            : mirror.planeNormal.dot(mirror.planeOrigin) * mm);
+        default:
+      }
+      return;
+    }
     if (kind != "revolve" || options.length == 0) throw new Exception("Choose a profile with a persistent ID");
     final rev:Null<RevolveFeature> = feature is RevolveFeature ? cast feature : null;
     final initial = options.find(item -> item.value == preferred) ?? options[options.length - 1];
     choice("source", "Profile", options, rev == null ? initial.value : reference(rev.source));
-    final axes:Array<SolidOption> = [{value:"[1, 0, 0]", label:"X"}, {value:"[0, 1, 0]", label:"Y"}, {value:"[0, 0, 1]", label:"Z"}];
-    final mm = doc.document.metresPerUnit * 1000;
     var origin = [0.0, 0.0, 0.0];
-    var axis = axes[2].value;
+    var axis = directions[2];
     if (rev != null) {
       origin = [rev.originX.value * mm, rev.originY.value * mm, rev.originZ.value * mm];
       axis = '[${rev.axisX.value}, ${rev.axisY.value}, ${rev.axisZ.value}]';
-      if (axes.find(item -> item.value == axis) == null) axes.push({value:axis, label:"Custom " + axis});
     } else {
       // Start on a line in the profile plane. Offset it for profiles straddling the world axis.
       final shape = doc.featureByBlockId(initial.value)?.currentShape() ?? throw new Exception("Missing profile");
@@ -122,21 +196,12 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       var normal = 0;
       for (i in 1...3) if (hi[i] - lo[i] < hi[normal] - lo[normal]) normal = i;
       final direction = normal == 2 ? 1 : 2;
-      axis = axes[direction].value;
+      axis = directions[direction];
       final radial = 3 - normal - direction;
       origin[normal] = (lo[normal] + hi[normal]) * mm / 2;
       if (lo[radial] < 0 && hi[radial] > 0) origin[radial] = Math.floor(lo[radial] * mm) - 1;
     }
-    final vector = block?.field("axis");
-    var editable = true;
-    if (vector != null) switch vector.expression {
-      case Items(values): for (v in values) if (!v.match(Decimal(_, _) | Negative(Decimal(_, _)))) editable = false;
-      default: editable = false;
-    }
-    choices.push(new SolidChoice("axis", "Axis", axes, axis, editable));
-    function dimension(key:String, label:String, value:Float):Void {
-      dimensions.push(new SolidDimension(key, label, value, block?.field(key) == null || session.inspectorRow(id, key)?.isEditableLiteral == true));
-    }
+    axisChoice("axis", "Axis", axis);
     dimension("angle", "Angle (°)", rev == null ? 360 : degrees(rev.angle.value * 180 / Math.PI));
     for (i => component in ["x","y","z"]) dimension("origin_" + component, "Origin " + component.toUpperCase(), origin[i]);
   }
@@ -158,18 +223,27 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     for (pick in choices) {
       if (insert == null && pick.value == pick.original) continue;
       if (!pick.editable || pick.options.find(option -> option.value == pick.value) == null) return Err("Invalid " + pick.label);
-      final value = pick.key == "axis" ? pick.value : Json.print(Text(pick.value));
+      final value = switch pick.key {
+        case "axis", "normal", "direction", "orient": pick.value;
+        default: Json.print(Text(pick.value));
+      };
       if (insert == null) next = try next.setField(id, pick.key, value);
       else fields.push(pick.key + " = " + value);
     }
     for (field in dimensions) {
       if (insert == null && field.original == field.text) continue;
       if (!field.editable) return Err("Edit the driving expression in HXD");
-      final angle = field.key == "angle";
-      final input = DimensionInput.parse(field.text, angle ? ParameterKind.Angle : ParameterKind.Length, doc.part.length_unit);
+      final input = DimensionInput.parse(field.text, field.type, doc.part.length_unit);
       if (!input.ok || input.name != null || !Math.isFinite(input.canonical)) return Err("Enter a valid " + field.label);
-      if (angle && !validAngle(input.canonical)) return Err("Choose a nonzero angle up to 360°");
-      final value = angle ? degrees(input.shown) + "deg" : input.canonical + "mm";
+      final value = switch field.type {
+        case ParameterKind.Count:
+          if (input.canonical < 2) return Err("Choose at least two instances");
+          "" + input.canonical;
+        case ParameterKind.Angle:
+          if (field.key != "start" && !validAngle(input.canonical)) return Err("Choose a nonzero angle up to 360°");
+          degrees(input.shown) + "deg";
+        default: input.canonical + "mm";
+      };
       if (insert == null) next = try next.setField(id, field.key, value);
       else fields.push(field.key + " = " + value);
     }

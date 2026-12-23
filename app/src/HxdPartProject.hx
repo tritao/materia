@@ -311,10 +311,10 @@ class HxdPartProject implements std.Observable {
   }
 
   public function canEditFeature(step:HxdTimelineStep):Bool {
-    return !editingFeature && !rolledBack && step.active && switch step.kind {
-      case "boolean", "revolve", "constrained", "extrude", "pad", "pocket", "fillet", "chamfer", "hole": true;
+    return !editingFeature && !rolledBack && step.active && (PartSolidDraft.title(step.kind) != "" || switch step.kind {
+      case "constrained", "extrude", "pad", "pocket", "fillet", "chamfer", "hole": true;
       default: false;
-    };
+    });
   }
 
   public function beginFeature(index:Int):Bool {
@@ -332,7 +332,7 @@ class HxdPartProject implements std.Observable {
         }
       } else {
         final draft = step.kind == "hole" ? new PartFeatureDraft(new PartHoleDraft(current, step.id), current.source)
-          : step.kind == "boolean" || step.kind == "revolve" ? new PartFeatureDraft(new PartSolidDraft(current, timeline, step.id, step.kind), current.source)
+          : PartSolidDraft.title(step.kind) != "" ? new PartFeatureDraft(new PartSolidDraft(current, timeline, step.id, step.kind), current.source)
           : new PartFeatureDraft(new PartLengthDraft(current, step.id, step.kind), current.source);
         showFeature(current, step.id);
         historyStep = step;
@@ -600,7 +600,7 @@ class HxdPartProject implements std.Observable {
 
   public function canAddSolid(kind:String):Bool {
     final doc = current.partDocument;
-    if (doc == null || editingFeature || rolledBack || (kind != "boolean" && kind != "revolve")) return false;
+    if (doc == null || editingFeature || rolledBack || PartSolidDraft.title(kind) == "") return false;
     return PartSolidDraft.inputs(doc, timeline, kind).length >= (kind == "boolean" ? 2 : 1);
   }
 
@@ -608,7 +608,7 @@ class HxdPartProject implements std.Observable {
     if (!canAddSolid(kind)) return false;
     try {
       final doc = current.partDocument ?? throw new Exception("Missing part");
-      final label = kind == "boolean" ? "Boolean" : "Revolve";
+      final label = PartSolidDraft.title(kind);
       var number = 1;
       while (doc.blockById("b" + number) != null || timeline.find(step -> step.label == label + " " + number) != null) number++;
       final id = "b" + number;

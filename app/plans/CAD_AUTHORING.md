@@ -41,7 +41,9 @@ must still refer to the intended geometry.
 - [x] Edit and preview explicit fillet and chamfer sets with individual named picks.
 - [x] Create and edit revolves and booleans with explicit input selectors and preview.
 - [ ] Pick a construction line or model edge as a persistent revolve axis.
-- [ ] Add feature patterns and mirror, then shell, draft, sweep and loft.
+- [x] Add linear and circular solid patterns, mirrored solids and patterned boolean tools.
+- [ ] Repeat individual operations on an existing body, including holes and pockets.
+- [ ] Add shell, draft, sweep and loft.
 
 ## 3. Regeneration and repair
 

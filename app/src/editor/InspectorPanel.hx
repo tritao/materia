@@ -1,5 +1,7 @@
 package app.editor;
 
+import app.PartSolidDraft;
+
 import app.Main.ReferenceEditorApp;
 import app.EditorScene.EditorSceneObject;
 import haxeon.ui.Length;
@@ -57,7 +59,7 @@ import spatialkit.Radians;
       if (replacement != null) return new Text(replacement.picking ?
         (replacement.repair.edge ? "Select an edge on the source solid" : "Select a flat face on the source solid") : "Previewing rebuilt part", style);
       if (draft != null) return new Text(draft.pending ? "Waiting for input" :
-        (draft.validSource == null ? "Showing last valid preview" : draft.solid != null ? "Previewing " + draft.input.kind : draft.hole != null ? "Hole preview" : draft.length?.label + " • " + draft.length?.text), style);
+        (draft.validSource == null ? "Showing last valid preview" : draft.solid != null ? "Previewing " + PartSolidDraft.title(draft.input.kind) : draft.hole != null ? "Hole preview" : draft.length?.label + " • " + draft.length?.text), style);
       final rows = PartInspector.rows(part);
       final focus = part.focusedStep;
       final title = focus == null ? "Part dimensions" : focus.label;
