@@ -252,8 +252,7 @@ Limits:
 - A concentric mate that can only turn converts to a [revolute joint](#making-a-concentric-mate-a-revolute-joint) instead. Face mates and fully constrained parts are not offered.
 - The part's placement is now the joint's zero, so it cannot be dragged or typed. Its travel coordinate keeps its value or formula. That coordinate is a world position: moving the parent along the hole does not carry the part with it.
 - Nothing else may be measured from the jointed part, and a face mate must not drive its travel coordinate.
-- The joint has no travel limits or collision stop, and the recipe editor does not simulate or drag it.
-- There is no button to remove a saved joint. Undo, or delete the line in HXD.
+- See [joint limits, removal and dragging](#joint-limits-removal-and-dragging).
 
 ### Making a concentric mate a revolute joint
 
@@ -267,8 +266,24 @@ The inspector's **Angle** field sets the turn about the hole line from the orien
 
 - The part's placement and the mate define the joint's zero, so the placement cannot be dragged or typed.
 - Nothing else may be measured from the jointed part.
-- The joint has no angle limits or collision stop, and the recipe editor does not simulate or drag it.
-- There is no button to remove a saved joint. Undo, or delete the line in HXD.
+- See [joint limits, removal and dragging](#joint-limits-removal-and-dragging).
+
+### Joint limits, removal and dragging
+
+Both joint declarations take optional limits, in the units of their coordinate:
+
+    prismaticJoint #e2 { mate = "e1" position = 10mm lower = 0mm upper = 40mm }
+    revoluteJoint #e3 { mate = "e4" lower = -90deg upper = 90deg }
+
+Edit them in the inspector's **Lower limit** and **Upper limit** fields; a blank field removes that limit. The lower limit must be below the upper one, and the current coordinate must lie between them. An edit that breaks either rule is refused, so setting a limit never moves a part. The published assembly joint carries the limits. A bounded revolute joint keeps accumulated turns (400° stays 400°).
+
+Select the jointed part and drag the orange arrow along its line, or the orange ring around it. The part previews during the drag and stops at the limits. Release writes the coordinate as one undoable edit and **Escape** cancels. Type a number during the drag and press **Enter** for an exact value; a value outside the limits is not accepted. With grid snapping on, slides snap to the grid spacing and turns to 15°. An edit or undo during a drag drops it.
+
+**Remove joint, keep pose** deletes the declaration and keeps the mate. It writes the position into the part's travel coordinate, or the turned orientation into its roll, pitch and yaw. When an expression drives a value that would have to change, the removal is refused. **Remove joint and reset to zero** returns the part to where the mate alone puts it and leaves the placement as written. Removal also drops the joint's limits, including any limit formulas.
+
+- A coordinate written as an expression has no drag handle and its joint cannot be removed from the inspector. Edit it in HXD.
+- Limits are not collision stops. Nothing checks interference during a drag, and only the jointed part moves.
+- There is no handle when its line is seen end-on (slide) or its ring edge-on (turn). Joint drags have no face or edge snapping.
 
 ### Persistent face mates
 
