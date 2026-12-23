@@ -169,6 +169,7 @@ Saving a part in Materia refreshes its occurrences in open assemblies with no pe
 
 Select a linked part in the assembly viewport. Drag a red X, green Y or blue Z arrow to translate along a world axis. Drag the purple ring to rotate about the part’s placement origin around world Z. Free dragging previews the selected part in 0.1 mm or 0.1 degree increments. Orbit to reveal axes or a ring viewed edge-on.
 
+- Hold **Ctrl** during an axis drag and point at another visible component. A teal marker identifies the surface point, nearby edge, or projected bounding-box centre under the pointer. The moving part’s origin takes that point’s coordinate on the dragged axis. The other coordinates stay fixed. This saves a placement without adding a persistent mate.
 - Enable **Snap** to align coordinates to the viewport grid and yaw to 15° increments. Hold Shift during a drag for 1 mm or 15° snapping. Hold Alt after starting a drag to bypass snapping.
 - While dragging, type an absolute coordinate in millimetres or a yaw in degrees. For example, typing `-62.75` on X places the origin at −62.75 mm. Typed values override snapping. Backspace clears one character at a time and returns to pointer control when empty.
 - Press Enter or release to commit one undoable edit. Escape cancels. Releasing with an incomplete number cancels the edit.

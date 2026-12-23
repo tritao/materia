@@ -10,7 +10,8 @@ import machinekit.authoring.RecipeDocument;
 
 private typedef PlacementDrag = {
   base:RecipeDocument, id:String, axis:Int, gizmo:PlacementGizmo, x:Float, y:Float,
-  start:Float, initial:Float, value:Float, center:Array<Float>, pointerDelta:Float, step:Float, input:String
+  start:Float, initial:Float, value:Float, center:Array<Float>, pointerDelta:Float, step:Float, input:String,
+  geometry:Bool, dx:Float, dy:Float, target:Null<PlacementSnap>
 }
 
 /** The mesh is already placed in world space. Preview a relative motion about the authored origin. */
@@ -30,7 +31,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   }
 
   public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value + ":"
-    + drag?.input + ":" + drag?.step;
+    + drag?.input + ":" + drag?.step + ":" + drag?.target?.x + ":" + drag?.target?.y;
 
   function selected():Null<String> {
     if (!session.canSaveAssembly() || session.mechanical != project || !scene.isVisible(scene.selectedId)) return null;
@@ -53,7 +54,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     surface.beginPaint();
     final id = selected();
     if (id != null) gizmo(id, camera, width, height).paint(canvas, fonts, surface, drag?.axis ?? -1, drag?.value ?? 0,
-      drag?.input ?? "", drag?.step ?? 0);
+      drag?.input ?? "", drag?.step ?? 0, drag?.target);
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
@@ -76,7 +77,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
       y: y,
       start: start,
       initial: initial,
-      pointerDelta: 0, step: 0, input: "",
+      pointerDelta: 0, step: 0, input: "", geometry: false, dx: 0, dy: 0, target: null,
       value: initial,
       center: [item.x, item.y, item.z]
     };
@@ -95,15 +96,18 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     if (next == null) return;
     var delta = next - active.start;
     if (axis == 3) delta += 360 * Math.round((active.pointerDelta - delta) / 360);
+    active.dx = dx;
+    active.dy = dy;
     active.pointerDelta = delta;
     if (active.input == "") updatePreview(active);
   }
 
-  public function snapTo(stepMetres:Float):Void {
+  public function snapTo(stepMetres:Float, geometry:Bool = false):Void {
     final active = drag;
     if (active == null) return;
     final step = stepMetres <= 0 ? 0.0 : active.axis == 3 ? 15.0 : stepMetres * 1000;
-    if (active.step == step) return;
+    if (active.step == step && active.geometry == geometry) return;
+    active.geometry = geometry;
     active.step = step;
     if (active.input == "") updatePreview(active);
   }
@@ -127,7 +131,11 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
 
   function updatePreview(active:PlacementDrag):Void {
     final axis = active.axis;
+    final snap = active.geometry && axis < 3 && active.input == "" && (active.dx != 0 || active.dy != 0)
+      ? active.gizmo.snap(scene, RecipeScene.objectId(active.id), active.x + active.dx, active.y + active.dy) : null;
+    active.target = snap;
     final target = if (active.input != "") typed(active.input)
+      else if (snap != null) Math.round(snap.point[axis] * 1000000) / 1000
       else if (active.pointerDelta == 0) active.initial
       else if (active.step > 0) Math.round((active.initial + active.pointerDelta) / active.step) * active.step
       else active.initial + Math.round(active.pointerDelta * 10) / 10;

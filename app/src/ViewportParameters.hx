@@ -18,6 +18,6 @@ interface ViewportParameters {
 /** Optional numeric input and snap policy for a captured parameter gesture. */
 interface PrecisionDrag {
   public function typeValue(key:haxeon.ui.core.UiKey):Bool;
-  public function snapTo(stepMetres:Float):Void;
+  public function snapTo(stepMetres:Float, geometry:Bool = false):Void;
   public function canAccept():Bool;
 }

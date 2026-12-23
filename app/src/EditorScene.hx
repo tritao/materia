@@ -2181,15 +2181,24 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       originZ:Float,
       directionX:Float,
       directionY:Float,
-      directionZ:Float):{
+      directionZ:Float, edgeAngularTolerance:Float = 0):{
+        edge:Bool,
         id:String,
         x:Float,
         y:Float,
         z:Float
       } {
     refreshPresentationIfStale();
-    var hit = spatial.pickRayWithView(view, originX, originY, originZ, directionX, directionY, directionZ);
-    return {id: idForHit(hit), x: hit.worldX(), y: hit.worldY(), z: hit.worldZ()};
+    var hit = edgeAngularTolerance > 0 ? spatial.pickRayWithViewEdges(view, originX, originY, originZ, directionX,
+      directionY, directionZ, edgeAngularTolerance) : spatial.pickRayWithView(view, originX, originY, originZ,
+      directionX, directionY, directionZ);
+    return {
+      edge: hit.subelement() >= 0 && (hit.subelement() & 0x40000000) != 0,
+      id: idForHit(hit),
+      x: hit.worldX(),
+      y: hit.worldY(),
+      z: hit.worldZ()
+    };
   }
 
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */

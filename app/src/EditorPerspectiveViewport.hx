@@ -2731,7 +2731,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     final tool = precisionDrag();
     if (tool == null) return;
     tool.snapTo(modifiers.contains(UiModifier.Alt) ? 0 : modifiers.contains(UiModifier.Shift) ? 0.001
-      : gridSnapEnabled ? gridStep : 0);
+      : gridSnapEnabled ? gridStep : 0, modifiers.contains(UiModifier.Control) && !modifiers.contains(UiModifier.Alt));
   }
 
   function parameterKeyDown(event:UiEvent):Void {

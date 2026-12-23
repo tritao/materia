@@ -39,7 +39,37 @@ class DesignProjectTests {
     var preview:Null<app.ApplicationSimulation.SimulationPoseVisual> = null;
     final handles = new app.RecipeHandles(session, first, pose -> preview = pose);
     session.scene.select("recipe:c1");
+    camera.setTarget(0, 0, 0, 0.3);
+    final right = records[1];
+    function screen(x:Float, y:Float, z:Float) return camera.project(x, y, z, 800,
+      600) ?? throw new Exception("Missing snap projection");
+    function pick(x:Float, y:Float, z:Float) {
+      final point = screen(x, y, z);
+      return app.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", point.x, point.y);
+    }
+    check(pick(records[0].x, 0, 0.012) == null, "Moving part snapped to itself");
+    final face = pick(0.008, 0, 0.012);
+    check(face != null && face.kind == "Face" && Math.abs(face.point[2] - 0.012) < 0.00001, "Missing face snap");
+    final edge = pick(-0.01, 0, 0.012);
+    check(edge != null && edge.kind == "Edge" && Math.abs(edge.point[0] + 0.01) < 0.00001,
+      "Missing edge snap: " + edge?.kind);
+    final centre = pick(right.x, right.y, right.z);
+    check(centre != null && centre.kind == "Centre", "Missing centre snap");
+    final grip = screen(-0.05 + 90 * camera.pixelSizeAt(camera.distance, 600), 0, 0);
+    check(handles.begin(camera, 800, 600, grip.x, grip.y), "Missing snap arrow");
+    handles.snapTo(0.2, true);
+    final target = screen(right.x, right.y, right.z);
+    handles.move(target.x - grip.x, target.y - grip.y);
+    final aligned = preview ?? throw new Exception("Missing geometry preview");
+    check(Math.abs(aligned.position[0] - records[0].x - 0.05 - right.x) < 0.00001
+      && aligned.position[1] == records[0].y && aligned.position[2] == records[0].z, "Wrong axis alignment");
+    handles.typeValue(UiKey.Value7);
+    handles.finish(true);
+    check(first.current.source.placementValue("c1", "x") == 7, "Geometry overrode numeric entry");
+    session.document.undo();
     session.scene.setVisible("recipe:c2", false);
+    check(pick(right.x, right.y, right.z) == null, "Hidden part became a snap target");
+    camera.setTarget(0, 0, 0, 1);
     final left = records[0];
     final scale = camera.pixelSizeAt(camera.distance, 600);
     function point(x:Float, y:Float) return camera.project(-0.05 + x, y, 0, 800,
