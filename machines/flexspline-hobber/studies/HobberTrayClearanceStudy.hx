@@ -69,7 +69,7 @@ class HobberTrayClearanceStudy {
             volume = common.volume();
           common.close();
           other.close();
-          if (volume > 0.001) conflicts.push({part: row.id, overlapMm3: volume, X: x, Y: y, Z: z, A: a});
+          if (volume > 0.001) conflicts.push({part: row.id, overlapMm3: volume, X: x, Y: y, Z: zPos, A: a});
         }
         samples++;
       }

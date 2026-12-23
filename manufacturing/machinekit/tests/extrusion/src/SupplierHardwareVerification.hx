@@ -135,7 +135,7 @@ class SupplierHardwareVerification {
           profile: profile,
           face: face,
           slot: slot,
-          collisionVolume: collision,
+          collisionVolume: volume,
           contactBounds: [
             contactMin.get_x(),
             contactMin.get_y(),
