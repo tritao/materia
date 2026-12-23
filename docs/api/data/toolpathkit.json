@@ -315,6 +315,13 @@
        "static": true
       },
       {
+       "name": "extremeDistances",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry):Array<Float>",
+       "static": true,
+       "doc": "Distances along the path that include where each coordinate is lowest and highest: its ends, and an arc's quadrants."
+      },
+      {
        "name": "tangentAt",
        "kind": "method",
        "signature": "(geometry:PathGeometry, distance:Float):Vec3",

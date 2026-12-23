@@ -1611,6 +1611,603 @@
    ]
   },
   {
+   "name": "stockkit.commands",
+   "types": [
+    {
+     "name": "ComparePartRequest",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "fields": [
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The least millimetres missing along a ray for the move that cut them to be listed. Curved faces of the part are met to a\ntenth of the stock's resolution, so choose it above that."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tolerance:Float = 0.1)"
+      }
+     ]
+    },
+    {
+     "name": "CreateStockRequest",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "fields": [
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":StockShape",
+       "final": true
+      },
+      {
+       "name": "resolution",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The spacing in millimetres of the rays that measure the stock along each axis. Volumes come out as exact as it is fine\nagainst the cuts, and the time and memory grow with its inverse square."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(shape:StockShape, resolution:Float = 1)"
+      }
+     ]
+    },
+    {
+     "name": "PartComparison",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "doc": "Cubic millimetres are of the axis that sees the most: rays across a wall see what rays along it miss.",
+     "fields": [
+      {
+       "name": "leftoverVolume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cubic millimetres of stock left outside the part."
+      },
+      {
+       "name": "gougeVolume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cubic millimetres of the part that are missing from the stock."
+      },
+      {
+       "name": "gougingLines",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "final": true,
+       "doc": "The moves that cut into the part further than the tolerance: lines of the program's source, in order."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(leftoverVolume:Float, gougeVolume:Float, gougingLines:ReadonlyArray<Int>)",
+       "doc": "Cubic millimetres are of the axis that sees the most: rays across a wall see what rays along it miss."
+      }
+     ]
+    },
+    {
+     "name": "PartSolid",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandHandler.hx",
+     "doc": "A part as a closed triangle mesh, with xyz triples in `positions`, and its exact bounds. Metres.",
+     "fields": [
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minimum:Vec3, maximum:Vec3, positions:Array<Float>, indices:Array<Int>)",
+       "doc": "A part as a closed triangle mesh, with xyz triples in `positions`, and its exact bounds. Metres."
+      }
+     ]
+    },
+    {
+     "name": "ProgramCutReport",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "fields": [
+      {
+       "name": "moves",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Moves cut now, those that met no material included."
+      },
+      {
+       "name": "removedVolume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cubic millimetres cut away now."
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":ReadonlyArray<ToolRemoval>",
+       "final": true,
+       "doc": "By number."
+      },
+      {
+       "name": "contacts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many contacts there were, listed or not. None on a sound program."
+      },
+      {
+       "name": "firstContacts",
+       "kind": "var",
+       "signature": ":ReadonlyArray<StockContact>",
+       "final": true,
+       "doc": "The first hundred, in program order."
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":StockSummary",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(moves:Int, removedVolume:Float, tools:ReadonlyArray<ToolRemoval>, contacts:Int, firstContacts:ReadonlyArray<StockContact>, stock:StockSummary)"
+      }
+     ]
+    },
+    {
+     "name": "StockBounds",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "doc": "Two opposite corners in millimetres.",
+     "fields": [
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":StockPoint",
+       "final": true
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":StockPoint",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minimum:StockPoint, maximum:StockPoint)",
+       "doc": "Two opposite corners in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "StockCommandError",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "doc": "Why a stock command refused: a stable `code` for programs, and a `message` for people.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What a caller over JSON reads, such as `no_stock: Create a stock first`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, message:String)",
+       "doc": "Why a stock command refused: a stable `code` for programs, and a `message` for people."
+      }
+     ]
+    },
+    {
+     "name": "StockCommandHandler",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandHandler.hx",
+     "implements": [
+      "StockCommandService",
+      "Disposable"
+     ],
+     "doc": "Holds a stock and carries out the stock commands on it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(beside:StockSurroundings)"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(request:CreateStockRequest):Result<StockSummary, StockCommandError>",
+       "doc": "Starts an uncut stock in place of the current one."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "():Result<StockSummary, StockCommandError>",
+       "doc": "Measures what is left of the stock."
+      },
+      {
+       "name": "cutProgram",
+       "kind": "method",
+       "signature": "():Result<ProgramCutReport, StockCommandError>",
+       "doc": "Cuts the open CNC program from the stock as it is, whole or not at all, and reports what each tool removed and what\ntouched the stock that should not have. Moves before the first tool change cut nothing."
+      },
+      {
+       "name": "comparePart",
+       "kind": "method",
+       "signature": "(request:ComparePartRequest):Result<PartComparison, StockCommandError>",
+       "doc": "Compares what is left of the stock with the open CAD part."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Result<StockSummary, StockCommandError>",
+       "doc": "Takes back every cut."
+      }
+     ]
+    },
+    {
+     "name": "StockCommandService",
+     "kind": "interface",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "doc": "What can be asked of a block of stock and done to it, as the open CNC program would. The stock, the machine and the CAD part\nshare one coordinate system, so a work offset places the program on the part.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(request:CreateStockRequest):Result<StockSummary, StockCommandError>",
+       "doc": "Starts an uncut stock in place of the current one."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "():Result<StockSummary, StockCommandError>",
+       "doc": "Measures what is left of the stock."
+      },
+      {
+       "name": "cutProgram",
+       "kind": "method",
+       "signature": "():Result<ProgramCutReport, StockCommandError>",
+       "doc": "Cuts the open CNC program from the stock as it is, whole or not at all, and reports what each tool removed and what\ntouched the stock that should not have. Moves before the first tool change cut nothing."
+      },
+      {
+       "name": "comparePart",
+       "kind": "method",
+       "signature": "(request:ComparePartRequest):Result<PartComparison, StockCommandError>",
+       "doc": "Compares what is left of the stock with the open CAD part."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Result<StockSummary, StockCommandError>",
+       "doc": "Takes back every cut."
+      }
+     ]
+    },
+    {
+     "name": "StockCommandService",
+     "kind": "module",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "fields": [
+      {
+       "name": "stockCommands",
+       "kind": "method",
+       "signature": "(service:StockCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "The stock commands as a table for a registry of commands called by name."
+      }
+     ]
+    },
+    {
+     "name": "StockContact",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "doc": "A move that touched the stock with what should not.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":StockContactKind",
+       "final": true
+      },
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The line of the program's source."
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cubic millimetres of stock in the way."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:StockContactKind, line:Int, tool:Int, volume:Float)",
+       "doc": "A move that touched the stock with what should not."
+      }
+     ]
+    },
+    {
+     "name": "StockContactKind",
+     "kind": "enum",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "fields": [
+      {
+       "name": "Rapid",
+       "kind": "case",
+       "signature": "",
+       "doc": "A rapid move went through material."
+      },
+      {
+       "name": "Shank",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Holder",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "StockMargins",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "doc": "What is left on around a part, in millimetres.",
+     "fields": [
+      {
+       "name": "sides",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "On each of the four sides."
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sides:Float = 0, top:Float = 0, bottom:Float = 0)",
+       "doc": "What is left on around a part, in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "StockPoint",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "doc": "A point in millimetres.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)",
+       "doc": "A point in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "StockShape",
+     "kind": "enum",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "fields": [
+      {
+       "name": "Block",
+       "kind": "case",
+       "signature": "(bounds:StockBounds)",
+       "doc": "A block between two corners."
+      },
+      {
+       "name": "AroundPart",
+       "kind": "case",
+       "signature": "(margins:StockMargins)",
+       "doc": "The block around the open CAD part."
+      }
+     ]
+    },
+    {
+     "name": "StockSummary",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "fields": [
+      {
+       "name": "block",
+       "kind": "var",
+       "signature": ":StockBounds",
+       "final": true,
+       "doc": "The block before any cut."
+      },
+      {
+       "name": "resolution",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Millimetres between rays."
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":Null<StockBounds>",
+       "final": true,
+       "doc": "The bounds of what is left, to within the resolution across the rays; null when nothing is."
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cubic millimetres left."
+      },
+      {
+       "name": "removedVolume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cubic millimetres cut away."
+      },
+      {
+       "name": "moves",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Moves that have been cut."
+      },
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many separate pieces are left."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(block:StockBounds, resolution:Float, bounds:Null<StockBounds>, volume:Float, removedVolume:Float, moves:Int, pieces:Int)"
+      }
+     ]
+    },
+    {
+     "name": "StockSurroundings",
+     "kind": "interface",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandHandler.hx",
+     "doc": "What is open beside the stock: the program that cuts it and the part it is to become.",
+     "fields": [
+      {
+       "name": "program",
+       "kind": "method",
+       "signature": "():Null<ToolpathProgram>"
+      },
+      {
+       "name": "part",
+       "kind": "method",
+       "signature": "(deflection:Float):Null<PartSolid>",
+       "doc": "The part, its mesh within `deflection` metres of its faces; null when none with a shape is open."
+      }
+     ]
+    },
+    {
+     "name": "ToolRemoval",
+     "kind": "class",
+     "file": "manufacturing/stockkit/haxe/stockkit/commands/StockCommandService.hx",
+     "fields": [
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The tool's number."
+      },
+      {
+       "name": "moves",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "removedVolume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Cubic millimetres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tool:Int, moves:Int, removedVolume:Float)"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "stockkit.hobbing",
    "types": [
     {

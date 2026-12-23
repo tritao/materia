@@ -64,6 +64,8 @@ private class TextOutput implements Writer {
     "arch.resize_room",
     "cad.add_box",
     "assembly.set_mate",
+    "cnc.open_gcode",
+    "stock.cut_program",
     "simulation.step"
   ]) Expect.that(lines[1].contains('"$name"'));
   Expect.that(lines[2].contains('"isError":true')
@@ -205,4 +207,45 @@ function height(server:McpProtocol, occurrence:String):Float
   Expect.near(width(again.protocol()), 50, 1e-4);
   Expect.that((call(again.protocol(), "arch.read_hxd").field("source")?.asText() ?? "")
     == (call(server, "arch.read_hxd").field("source")?.asText() ?? "-"));
+}
+
+@:test function theOpenProgramCutsTheOpenPartOutOfTheStock():Void {
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+  function number(value:JsonValue, field:String):Float return value.field(field)?.asNumber() ?? Math.NaN;
+  Expect.equal(refusal(server, "stock.create", '{"shape":{"AroundPart":[{"top":2}]}}'), "no_part");
+
+  // 40 by 30 by 10, centred on X and Y with its bottom at zero.
+  _ = call(server, "cad.new_document");
+  _ = call(server, "cad.add_box", '{"x":40,"y":30,"z":10}');
+  final stock = call(server, "stock.create", '{"shape":{"AroundPart":[{"top":2}]},"resolution":0.5}');
+  Expect.near(number(stock, "volume"), 14400, 1);
+
+  // The program's zero is the top of the part, so its slot takes 40 by 10 of the 2 on top.
+  _ = call(server, "cnc.set_tool", '{"number":1,"shape":{"Flat":[{"diameter":10,"fluteLength":20}]}}');
+  _ = call(server, "cnc.set_work_offset", '{"offset":"G54","origin":{"x":0,"y":0,"z":10}}');
+  final source = "G21 G90 G17 G54\\nT1 M6\\nS8000 M3\\nG0 X-30 Y0 Z20\\nG0 Z0\\nG1 X30 F600\\nG0 Z20\\nM30";
+  _ = call(server, "cnc.open_gcode", '{"source":"$source"}');
+  final program = call(server, "project.inspect_session").field("program");
+  Expect.equal(program?.field("tools")?.at(0)?.asNumber() ?? -1, 1.0);
+
+  final cut = call(server, "stock.cut_program");
+  Expect.near(number(cut, "removedVolume"), 800, 20);
+  Expect.equal(number(cut, "contacts"), 0.0);
+  final sound = call(server, "stock.compare_part");
+  Expect.near(number(sound, "leftoverVolume"), 1600, 20);
+  Expect.near(number(sound, "gougeVolume"), 0, 1);
+  Expect.equal(sound.field("gougingLines")?.asList()?.length ?? -1, 0);
+
+  // Set 1 too low, the same program cuts into the part, and the comparison names the line that does.
+  _ = call(server, "cnc.set_work_offset", '{"offset":"G54","origin":{"x":0,"y":0,"z":9}}');
+  _ = call(server, "stock.reset");
+  _ = call(server, "stock.cut_program");
+  final gouged = call(server, "stock.compare_part");
+  Expect.near(number(gouged, "gougeVolume"), 400, 20);
+  Expect.equal(gouged.field("gougingLines")?.toString() ?? "", "[6]");
+
+  _ = call(server, "cad.add_box", '{"x":60,"y":30,"z":10}');
+  Expect.equal(refusal(server, "stock.compare_part"), "part_outside_stock");
 }

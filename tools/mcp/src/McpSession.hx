@@ -7,20 +7,26 @@ import cadkit.commands.CadCommandHandler;
 import cadkit.commands.CadCommandService.CadCommandError;
 import cadkit.commands.CadCommandService.cadCommands;
 import cadkit.parametric.Document;
-import materia.assembly.AssemblyDefinition;
+import cnckit.commands.CncCommandHandler;
+import cnckit.commands.CncCommandService.cncCommands;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyDefinition;
 import materia.commands.CommandError;
 import materia.commands.CommandRegistry;
 import materia.commands.McpProtocol;
 import materia.commands.ProjectCommandHandler;
-import materia.commands.ProjectCommandService;
 import materia.commands.ProjectCommandService.projectCommands;
+import materia.commands.ProjectCommandService;
 import nativekit.sim.commands.SimulationCommandHandler;
 import nativekit.sim.commands.SimulationCommandService.simulationCommands;
+import spatialkit.Vec3;
+import stockkit.commands.StockCommandHandler;
+import stockkit.commands.StockCommandService.stockCommands;
+import toolpathkit.path.ToolpathProgram;
 
 /**
  * The documents one client works on, each held once: the project, whose assembly the `project` and `assembly` commands both
- * edit in one undo history, the CAD part, the building plan and the simulation.
+ * edit in one undo history, the CAD part, the building plan, the CNC program with the stock it cuts, and the simulation.
  */
 class McpSession implements std.Disposable {
   public final project:ProjectCommandHandler;
@@ -28,13 +34,17 @@ class McpSession implements std.Disposable {
   /** Owns the open part. */
   public final cad:CadCommandHandler;
   public final assembly:AssemblyCommandHandler;
+  public final cnc = new CncCommandHandler();
+  /** Cuts the open CNC program, and compares with the open part. */
+  public final stock:StockCommandHandler;
   public final simulation = new SimulationCommandHandler();
 
   /** Opens the documents given. The session takes over `part`, whose features have been evaluated. */
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan) {
     cad = new CadCommandHandler(part);
     arch = new ArchCommandHandler(plan);
-    this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch));
+    this.project = new ProjectCommandHandler(project, new OpenDocuments(cad, arch, cnc));
+    stock = new StockCommandHandler(new StockDocuments(cad, cnc));
     assembly = new AssemblyCommandHandler(new ProjectAssembly(this.project));
   }
 
@@ -45,12 +55,15 @@ class McpSession implements std.Disposable {
     registry.register(archCommands(arch));
     registry.register(cadCommands(cad));
     registry.register(assemblyCommands(assembly));
+    registry.register(cncCommands(cnc));
+    registry.register(stockCommands(stock));
     registry.register(simulationCommands(simulation));
     return new McpProtocol(registry, "0.1.0");
   }
 
   public function dispose():Void {
     simulation.dispose();
+    stock.dispose();
     cad.dispose();
   }
 }
@@ -81,14 +94,16 @@ private class ProjectAssembly implements AssemblyDocument {
   }
 }
 
-/** The part and the plan as they are now, for the project commands to report. */
+/** The part, the plan and the CNC program as they are now, for the project commands to report. */
 private class OpenDocuments implements SessionDocuments {
   final cad:CadCommandHandler;
   final arch:ArchCommandHandler;
+  final cnc:CncCommandHandler;
 
-  public function new(cad:CadCommandHandler, arch:ArchCommandHandler) {
+  public function new(cad:CadCommandHandler, arch:ArchCommandHandler, cnc:CncCommandHandler) {
     this.cad = cad;
     this.arch = arch;
+    this.cnc = cnc;
   }
 
   public function part():Null<OpenPartSummary> {
@@ -106,5 +121,34 @@ private class OpenDocuments implements SessionDocuments {
     final open = arch.plan;
     return open == null ? null : OpenPlanSummary(open.id, open.label, open.levels.length,
       open.levels.fold(0, (total, level) -> total + level.spaces.length + level.polygons.length));
+  }
+
+  public function program():Null<OpenProgramSummary> return switch cnc.inspectProgram() {
+    case Ok(open): OpenProgramSummary(open.operations, open.tools);
+    case Err(_): null;
+  }
+}
+
+/** The program and the part the stock commands work with, each as it is when a command asks. */
+private class StockDocuments implements StockSurroundings {
+  final cad:CadCommandHandler;
+  final cnc:CncCommandHandler;
+
+  public function new(cad:CadCommandHandler, cnc:CncCommandHandler) {
+    this.cad = cad;
+    this.cnc = cnc;
+  }
+
+  public function program():Null<ToolpathProgram> return cnc.program;
+
+  public function part(deflection:Float):Null<PartSolid> {
+    final open = cad.document, shape = open?.outputFeatureOrNull()?.currentShape();
+    if (open == null || shape == null) return null;
+    final metres = open.metresPerUnit, box = shape.bounds(), low = box.get_min(), high = box.get_max();
+    final mesh = shape.tessellate(deflection / metres);
+    return PartSolid(new Vec3(low.get_x() * metres, low.get_y() * metres, low.get_z() * metres),
+      new Vec3(high.get_x() * metres, high.get_y() * metres, high.get_z() * metres),
+      [for (index in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(8 * index) * metres],
+      [for (index in 0...mesh.indexCount) mesh.indices.getInt32(4 * index)]);
   }
 }

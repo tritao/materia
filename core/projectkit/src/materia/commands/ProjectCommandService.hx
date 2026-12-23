@@ -8,6 +8,7 @@ import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PartSelector;
 import materia.presentation.AssemblyPresentation.PresentationView;
+import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch;
 
 @:wire struct ListOccurrencesRequest {
@@ -93,12 +94,21 @@ import std.rpc.ServiceDispatch;
   public final rooms:Int;
 }
 
+/** The CNC program that is open, which the `cnc` commands read and the `stock` commands cut. */
+@:wire struct OpenProgramSummary {
+  /** Moves and everything else it does. */
+  public final operations:Int;
+  /** The tools it changes to, by number. */
+  public final tools:ReadonlyArray<Int>;
+}
+
 /** Every document the session has open; null for what it has not. */
 @:wire struct SessionSummary {
   /** The project, whose assembly the `project` and `assembly` commands share. */
   public final project:Null<ProjectSummary>;
   public final part:Null<OpenPartSummary>;
   public final plan:Null<OpenPlanSummary>;
+  public final program:Null<OpenProgramSummary>;
 }
 
 @:wire struct SaveProjectRequest {
@@ -185,7 +195,10 @@ interface ProjectCommandService {
   @:readOnly @:name("project.summarize_scene")
   function summarizeScene():Result<ProjectSummary, CommandError>;
 
-  /** Reports every document the session has open, with the changes made to each: the project, the CAD part and the plan. */
+  /**
+   * Reports every document the session has open, with the changes made to each: the project, the CAD part, the plan
+   * and the CNC program.
+   */
   @:readOnly @:name("project.inspect_session")
   function inspectSession():SessionSummary;
 
