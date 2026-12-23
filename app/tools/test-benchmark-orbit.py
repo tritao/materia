@@ -73,6 +73,42 @@ class OrbitReportTests(unittest.TestCase):
         self.assertIsNone(summary["presentation"]["readbackBytes"])
         self.assertIsNone(summary["presentation"]["imageChanges"])
 
+    def test_pacing_splits_each_interval_at_the_scene_submission(self):
+        self.gpu[4]["startedAtSeconds"] = self.host[4]["startedAtSeconds"] + .02
+        self.report()
+        pacing = json.loads((self.output / "orbit-summary.json").read_text())["pacing"]
+        # The last interval ends at the first frame after the measured ones.
+        self.assertAlmostEqual(pacing["intervalMs"]["mean"], 57.5)
+        self.assertAlmostEqual(pacing["intervalMs"]["max"], 100)
+        self.assertAlmostEqual(pacing["sceneBeginMs"]["max"], 20)
+        self.assertAlmostEqual(pacing["sceneEndMs"]["max"], 20.3)
+        # Subtracting within a frame, not between separate medians or maxima: 100 ms with its own 20.3 ms scene.
+        self.assertAlmostEqual(pacing["afterSceneMs"]["max"], 79.7)
+        self.assertAlmostEqual(pacing["afterSceneMs"]["mean"],
+                               pacing["intervalMs"]["mean"] - pacing["sceneEndMs"]["mean"])
+        # A capture without a frame clock or presentation times says so.
+        self.assertIsNone(pacing["repeatedToolkitFrames"])
+        self.assertIsNone(pacing["presentedIntervalMs"])
+
+    def test_pacing_counts_toolkit_frames_without_a_callback(self):
+        for frame, tick in zip(self.host, [10, 11, 12, 14, 15, 18] + list(range(19, 27))):
+            frame["presentationFrameId"] = str(tick)
+        # Shown on a 20 ms refresh: the measured frames are the third to the sixth.
+        for frame, refresh in zip(self.host, [0, 1, 2, 3, 5, 6] + list(range(7, 15))):
+            frame["presentedMonotonicSeconds"] = 200 + refresh * .02
+        self.report()
+        pacing = json.loads((self.output / "orbit-summary.json").read_text())["pacing"]
+        # Measured frames ran at ticks 12, 14, 15 and 18: ticks 13, 16 and 17 ran no callback.
+        self.assertEqual(pacing["repeatedToolkitFrames"], 3)
+        self.assertAlmostEqual(pacing["presentedIntervalMs"]["mean"], 80 / 3)
+        self.assertEqual(pacing["presentedIntervalCounts"], {"20.0": 2, "40.0": 1})
+        # One missing time leaves the display rate unknown rather than averaged over a gap.
+        self.host[3]["presentedMonotonicSeconds"] = None
+        self.report()
+        summary = json.loads((self.output / "orbit-summary.json").read_text())
+        self.assertIsNone(summary["pacing"]["presentedIntervalMs"])
+        self.assertIsNone(summary["pacing"]["presentedIntervalCounts"])
+
     def test_hxd_deferred_render_and_reuse(self):
         self.state["document"] = {"path": "house.hxd", "error": None}
         self.state["scene"]["objects"] = [{"id": "hxd:wall"}]

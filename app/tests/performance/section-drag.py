@@ -23,6 +23,15 @@ VIEWS = (
 )
 
 
+FRAME_SYNC_SWITCH = "NK_X11_DISABLE_FRAME_SYNC"
+
+
+def require_bypass(library):
+    """Rejects a NativeKit that does not read the switch: it would pace every "bypass" capture normally."""
+    if FRAME_SYNC_SWITCH.encode() not in library.read_bytes():
+        raise RuntimeError(f"{library} does not implement {FRAME_SYNC_SWITCH}; run with --pacing normal")
+
+
 def summarize(directory):
     lines = (directory / "run.log").read_text().splitlines()
     frames = [json.loads(line.removeprefix("section-drag-frame ")) for line in lines if line.startswith("section-drag-frame ")]
@@ -65,6 +74,8 @@ def main():
         with (options.output / "build.log").open("w") as log:
             plan = haxeon_launch.launch_plan(ROOT / "app/tests/performance/haxeon.toml", log=log,
                                              keep=options.output / "launch-plan.json")
+    if options.pacing != "normal":
+        require_bypass(plan.library("libnativekit.so"))
     environment = plan.environment()
     environment["NK_SCENE_GPU_TIMING_INTERVAL"] = "1"
     summaries = []
@@ -81,7 +92,7 @@ def main():
                         continue
                     directory = options.output.resolve() / f"{repeat}-{name}-{'bypass' if bypass else 'normal'}-{mode}"
                     directory.mkdir(parents=True, exist_ok=True)
-                    environment["NK_X11_DISABLE_FRAME_SYNC"] = "1" if bypass else "0"
+                    environment[FRAME_SYNC_SWITCH] = "1" if bypass else "0"
                     environment["NK_SCENE_GPU_TIMINGS"] = str(directory / "gpu-timings.jsonl")
                     (directory / "gpu-timings.jsonl").write_text("")
                     args = [*plan.command_line(), "--presentation-capture", f"--view={view}", f"--section-mode={mode}", "--section-drag=60", f"--project={ROOT / project}", f"--capture-dir={directory}", f"--capture-seconds={options.seconds}", "--msaa=4", "--reset-workspace", "--perspective", "--width=1800", "--height=900"]

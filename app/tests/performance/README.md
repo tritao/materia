@@ -2055,6 +2055,10 @@ large build/capture artifacts remain temporary.
 
 ### Opt-in acknowledgement bypass for local debugging (2026-10-15)
 
+The NativeKit pinned on 2026-12-23 (`ec01229e`) does not implement this switch, and its
+history does not contain it: setting the variable changes nothing. `section-drag.py`
+now rejects a bypass capture on such a build. The text below describes the earlier build.
+
 A later machine-tending run reproduced approximately two-second GTK frame-clock
 stalls on the X11/NVIDIA desktop while application frame work took milliseconds.
 Bypassing compositor acknowledgements removed those stalls. This has not been
@@ -2173,3 +2177,91 @@ plane-count assertions for all 60 measured frames. All nine renderer suites and
 the NativeKit transfer/timestamp smoke tests pass. The transfer regression ends
 a timestamp after `end_pass`; the real 4× MSAA runs retain valid per-pass queries
 through resolve.
+
+### Where an orbit frame's time goes on Intel GL (2026-12-23)
+
+Host: Intel Arrow Lake graphics, Mesa 25.2.8, X11, Cinnamon 6.6.4 with Muffin 6.6.1,
+2880x1800 at 60 Hz. The editor is a prebuilt snapshot from a sibling checkout; the
+scene is the T2 M3 house with 3,717 shown parts, 1320x900, 4x MSAA, 120 measured orbit frames.
+A preload library logged GTK's frame-clock phases and the compositor's messages beside
+`benchmark-orbit.py`. **Other builds kept the machine at a load average near 40 on 16
+threads**, so compare the parts of one run, not these runs with each other or with the
+earlier 27.77 ms capture.
+
+Unlike Muffin 6.2, this compositor reports presentation times. They fall on the 16.67 ms
+refresh grid, so the display rate is measured here rather than inferred from callbacks.
+
+| Consecutive part of one frame, normal pacing | Median ms | p95 ms |
+| --- | ---: | ---: |
+| GTK frame start to application callback | 0.36 | 0.60 |
+| Application callback on the UI thread | 6.43 | 31.35 |
+| UI thread waits for the render thread, then GTK composes | 9.43 | 12.98 |
+| GTK paint end to the compositor's acknowledgement | 13.58 | 24.67 |
+| Acknowledgement to the next GTK frame | 0.07 | 0.11 |
+| Whole interval | 31.56 | 65.79 |
+
+(The medians are of separate distributions; only the parts of a single frame add up.)
+
+Of the 119 intervals between displayed frames, 30 were one refresh, 71 two and 18 three
+or more. A mean cadence between 16.7 and 33.3 ms is a mixture of these, not a frame time.
+
+The loop does not idle between frames: the next GTK frame starts 0.07 ms after the
+acknowledgement. The limit is that the stages run one after another with a single frame
+open:
+
+1. The render thread receives the scene only when the UI has finished painting
+   (`sceneBeginMs` 6.50, against 6.43 ms of UI work).
+2. The UI thread then blocks in NativeKit's `wait_and_show_submitted` (at most 12 ms)
+   while SceneKit prepares and submits (3.17 and 3.43 ms) and the UI is drawn.
+3. The acknowledgement follows the compositor's own frame, which needs the scene's GPU
+   work (9.23 ms) to finish. Only then does the next callback run.
+
+**A late scene costs an extra GTK frame.** When the wait in step 2 times out, NativeKit
+composes and commits the previous image, and the new one can need another GTK frame.
+Over this run and the four below (595 intervals), all 65 intervals containing a GTK
+frame without a callback followed a UI-thread wait of about 12 ms or more. None of the
+351 intervals after a shorter wait contained one. The other 179 long waits did not
+repeat a frame. This run had 1 such interval; the four below had 20, 27, 12 and 5.
+
+Two alternatives were measured once each and are not improvements:
+
+| Diagnostic | Interval median / p95 ms | GTK frames without a callback |
+| --- | ---: | ---: |
+| Normal | 31.61 / 65.82 | 1 |
+| Acknowledgement wait bypassed | 37.63 / 67.55 | 98 |
+| `--render-thread=ui` | 41.91 / 222.97 | 0 |
+
+Without the acknowledgement GTK draws while the previous frame is still open, so it
+repeats the old image, and presentation times are lost. Keep normal synchronization.
+
+Changes that would shorten the chain belong below the application:
+
+- **NativeKit** takes one submission per acquired frame. SceneKit's image step ignores
+  the surface target, so accepting it before the UI step would let the render thread
+  work while the UI paints. Overlapping whole frames also needs more than one open frame
+  and an alternative to the wait in `on_surface_render`. Separately, a timed-out wait
+  should not commit the old image if the new one is about to arrive; whether to wait
+  longer or skip that GTK frame needs a NativeKit test with resizing and input.
+- **SceneKit** holds its registry mutex for all of `run_render_image_step`. With
+  overlapping frames, plan refreshes on the UI thread would block on it.
+
+The application had one removable cost in this path. After each camera step,
+`centreFocusDepth` configured a new view, walking every object, to pick the surface at
+the centre of the screen. It now keeps that view and only updates its projection, except
+while a slice is active. Runs in the order A, B, B, A on the committed T2 M2 house (3,707
+shown parts), with 120 frames each and A built from `2bf6e4839`:
+
+| Run | View setup median ms | UI callback median ms | Interval median ms |
+| --- | ---: | ---: | ---: |
+| A1, before | 1.24 | 7.01 | 31.74 |
+| B1, retained | 1.02 | 8.72 | 32.61 |
+| B2, retained | 1.08 | 7.67 | 26.77 |
+| A2, before | 1.47 | 7.45 | 32.58 |
+
+At matching cameras, view setup was lower with the retained view in 80 to 107 of 120
+frames, by a median of 0.13 to 0.43 ms depending on the pair. The two unchanged runs
+differ from each other by 0.16 ms, so treat the size as approximate. **No improvement in
+the whole callback or in cadence was measured**; load varied too much (A1 had stalls of
+up to 4.3 s). Draw calls, triangles and LOD selection were identical at all 120 cameras.
+The saved screenshots were taken at different orbit angles, so they are not a pixel
+comparison.

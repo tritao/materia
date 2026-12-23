@@ -1733,6 +1733,14 @@ that begins after CPU submission. The summary's `presentation` section counts
 frames with GPU image IDs, changes of image ID, and bytes read back. A failed
 image or a scene pixel readback during the measured orbit fails the report.
 Older traces without these counters leave image changes and byte totals unknown.
+The `pacing` section splits each frame's own interval at the point where the render
+thread has submitted the scene (`sceneEndMs`, then `afterSceneMs`: UI drawing, the
+toolkit's composition and the wait for the compositor). Add these within a frame;
+medians of overlapping phases elsewhere in the summary do not add up to an interval.
+`repeatedToolkitFrames` counts GTK frames that ran no callback and showed the old
+image again. Where the compositor reports presentation times, `presentedIntervalCounts`
+gives how many frames stayed on screen for one refresh, two, and so on; the mean
+cadence lies between those steps. Otherwise both presentation values are null.
 The upload counter covers geometry/image resource updates, not per-draw uniform state.
 View setup and SceneKit plan preparation are timed separately from native executor
 preparation/submission. These are nested CPU phases within custom paint, not additive

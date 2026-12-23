@@ -2,6 +2,7 @@
 """Measure a fixed full-turn desktop orbit, including the ordinary UI frame path."""
 
 import argparse
+import collections
 import csv
 import hashlib
 import importlib.util
@@ -56,6 +57,42 @@ def inventory_summary(path):
     }
 
 
+def distribution(values):
+    values = sorted(values)
+    return {"mean": statistics.mean(values), "median": statistics.median(values),
+            "p95": values[int((len(values) - 1) * .95)], "max": max(values)}
+
+
+def pacing_summary(host, gpu, end):
+    """Where each frame's interval went. `host` and `gpu` are the measured frames' records, `end` the next frame's start.
+
+    Every value comes from one frame's own interval, so `sceneEndMs` and `afterSceneMs` add up to it. The phases the
+    summary lists elsewhere run on two threads and overlap; their medians do not add up to an interval.
+    """
+    starts = [frame["startedAtSeconds"] for frame in host] + [end]
+    intervals = [(b - a) * 1000 for a, b in zip(starts, starts[1:])]
+    begins = [(sample["startedAtSeconds"] - start) * 1000 for sample, start in zip(gpu, starts)]
+    ends = [begin + sample["prepareMilliseconds"] + sample["submitMilliseconds"] for begin, sample in zip(begins, gpu)]
+    clock = [frame.get("presentationFrameId") for frame in host]
+    ticks = ([int(b) - int(a) for a, b in zip(clock, clock[1:])] if all(value is not None for value in clock) else None)
+    shown = [frame.get("presentedMonotonicSeconds") for frame in host]
+    presented = ([(b - a) * 1000 for a, b in zip(shown, shown[1:])] if all(value is not None for value in shown) else None)
+    return {
+        "intervalMs": distribution(intervals),
+        # From the callback until the render thread has submitted the scene; the UI's own drawing follows it.
+        "sceneBeginMs": distribution(begins), "sceneEndMs": distribution(ends),
+        "afterSceneMs": distribution([interval - done for interval, done in zip(intervals, ends)]),
+        # Toolkit frames between this frame and the next that ran no callback: each one shows the old image again.
+        "repeatedToolkitFrames": None if ticks is None else sum(max(0, tick - 1) for tick in ticks),
+        # Null when the compositor gives no presentation times: the interval then is a callback rate, not a display rate.
+        "presentedIntervalMs": None if presented is None else distribution(presented),
+        # How many frames stayed on screen for each time. With vsync these are whole refreshes, and the mean is none of them.
+        "presentedIntervalCounts": None if presented is None else {
+            f"{interval:.1f}": times
+            for interval, times in sorted(collections.Counter(round(value, 1) for value in presented).items())},
+    }
+
+
 def summarize(output, warmup, count):
     state = json.loads((output / "app-state.json").read_text())
     objects = state["scene"]["objects"]
@@ -95,6 +132,7 @@ def summarize(output, warmup, count):
         return matches[0]
 
     rows = []
+    scenes = []
     for index, frame in enumerate(host, warmup):
         start = frame["startedAtSeconds"]
         # A queued frame step can start after CPU submission, before the next host tick.
@@ -114,7 +152,11 @@ def summarize(output, warmup, count):
             raise RuntimeError(f"scene frame {sample['frame']} read pixels back during orbit")
         if "graphicsImageId" in sample and not sample["graphicsImageId"]:
             raise RuntimeError(f"scene frame {sample['frame']} has no GPU image")
+        scenes.append(sample)
         rows.append(dict(
+            presentationFrameId=frame.get("presentationFrameId"),
+            presentedAtSeconds=frame.get("presentedMonotonicSeconds"),
+            sceneStartedAtSeconds=sample["startedAtSeconds"],
             graphicsImageId=sample.get("graphicsImageId"), readbackBytes=sample.get("readbackBytes"),
             frame=frame["frame"], startedAtSeconds=start,
             cpuMs=frame["frameSeconds"] * 1000,
@@ -146,9 +188,8 @@ def summarize(output, warmup, count):
     for name in ("cpuMs", "inputMs", "viewSetupMs", "planPrepareMs", "uiSubmitMs", "customPaintMs", "nativeUiRenderMs", "gcMs",
                  "scenePrepareMs", "sceneSubmitMs", "gpuMs",
                  "drawCalls", "triangles", "uploadBytes", "lodDrawCalls", "lodTrianglesSaved"):
-        values = sorted(row[name] for row in rows)
-        summary[name] = {"mean": statistics.mean(values), "median": statistics.median(values),
-                         "p95": values[int((len(values) - 1) * .95)], "max": max(values)}
+        summary[name] = distribution([row[name] for row in rows])
+    summary["pacing"] = pacing_summary(host, scenes, window[warmup + count]["startedAtSeconds"])
     # Older traces have no image identity or byte counters. Avoid inferring reuse from timing.
     images = [row["graphicsImageId"] for row in rows]
     summary["presentation"] = {
