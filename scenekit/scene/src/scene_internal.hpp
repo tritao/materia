@@ -2,6 +2,7 @@
 
 #include "nativekit_scene.h"
 
+#include "atomic_shared_ptr.hpp"
 #include "changeset.hpp"
 #include "component_store.hpp"
 #include "handles.hpp"
@@ -62,9 +63,8 @@ struct PublishedNodeState {
     std::size_t slot_count = 0;
     std::vector<std::shared_ptr<const PublishedNodePage>> pages;
     std::shared_ptr<const std::unordered_map<NodeId, NodeHandle>> changed_handles;
-    mutable std::atomic<std::shared_ptr<const std::unordered_map<NodeId, const SceneNode *>>>
-        lookup;
-    mutable std::atomic<std::shared_ptr<const SnapshotMaterialization>> materialized;
+    mutable AtomicSharedPtr<const std::unordered_map<NodeId, const SceneNode *>> lookup;
+    mutable AtomicSharedPtr<const SnapshotMaterialization> materialized;
 };
 
 struct SnapshotMaterialization {
@@ -233,7 +233,7 @@ private:
     std::uint64_t next_camera_id = 1;
     std::uint64_t next_light_id = 1;
     RevisionCounters revisions;
-    mutable std::atomic<std::shared_ptr<const PublishedSceneState>> published_;
+    mutable AtomicSharedPtr<const PublishedSceneState> published_;
 };
 
 NKS_API std::shared_ptr<const SceneSnapshot> resolve_snapshot_handle(
