@@ -108,7 +108,7 @@ class RecipeProjection {
     return instances.get(id) ?? throw new Exception("Unknown occurrence " + id);
   }
 
-  @:allow(app.RecipeScene) function shape(id:String):cadkit.Shape return instance(id).shape();
+  @:allow(app.RecipeScene, app.FaceAlignment) function shape(id:String):cadkit.Shape return instance(id).shape();
   public function volume(id:String):Float return instance(id).shape().volume();
   public function connector(id:String, name:String):Placement return instance(id).connector(name);
   public function lines():Array<BomItem> return bom.lines();

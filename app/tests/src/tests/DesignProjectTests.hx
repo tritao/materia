@@ -56,6 +56,29 @@ class DesignProjectTests {
     final centre = pick(right.x, right.y, right.z);
     check(centre != null && centre.kind == "Centre", "Missing centre snap");
     final grip = screen(-0.05 + 90 * camera.pixelSizeAt(camera.distance, 600), 0, 0);
+    final top = screen(0.008, 0, 0.012);
+    final vertical = screen(-0.05, 0, 90 * camera.pixelSizeAt(camera.distance, 600));
+    check(handles.begin(camera, 800, 600, vertical.x, vertical.y) && handles.typeValue(UiKey.G),
+      "Missing face alignment");
+    handles.move(top.x - vertical.x, top.y - vertical.y);
+    check(handles.canAccept(), "Top face rejected");
+    final flush = preview ?? throw new Exception("Missing flush preview");
+    check(Math.abs(flush.position[2] - records[0].z - 0.012) < 0.000001, "Wrong flush plane");
+    for (key in [UiKey.Value2, UiKey.Period, UiKey.Value5]) handles.typeValue(key);
+    final spaced = preview ?? throw new Exception("Missing clearance");
+    check(Math.abs(spaced.position[2] - flush.position[2] - 0.0025) < 0.000001, "Wrong gap");
+    handles.typeValue(UiKey.Minus);
+    check(!handles.canAccept(), "Accepted negative clearance");
+    handles.typeValue(UiKey.Minus);
+    handles.finish(true);
+    check(Math.abs((first.current.source.placementValue("c1", "z") ?? 0) - 14.5) < 0.00001, "Wrong saved clearance");
+    session.document.undo();
+    check(handles.begin(camera, 800, 600, grip.x, grip.y) && handles.typeValue(UiKey.G),
+      "Missing horizontal alignment");
+    handles.move(top.x - grip.x, top.y - grip.y);
+    check(!handles.canAccept(), "Accepted perpendicular face");
+    handles.finish(true);
+    check(!session.isDirty() && !session.document.canUndo, "Invalid alignment entered history");
     check(handles.begin(camera, 800, 600, grip.x, grip.y), "Missing snap arrow");
     handles.snapTo(0.2, true);
     final target = screen(right.x, right.y, right.z);

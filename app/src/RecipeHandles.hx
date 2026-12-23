@@ -11,7 +11,7 @@ import machinekit.authoring.RecipeDocument;
 private typedef PlacementDrag = {
   base:RecipeDocument, id:String, axis:Int, gizmo:PlacementGizmo, x:Float, y:Float,
   start:Float, initial:Float, value:Float, center:Array<Float>, pointerDelta:Float, step:Float, input:String,
-  geometry:Bool, dx:Float, dy:Float, target:Null<PlacementSnap>
+  alignment:Null<FaceAlignment>, aligned:Bool, geometry:Bool, dx:Float, dy:Float, target:Null<PlacementSnap>
 }
 
 /** The mesh is already placed in world space. Preview a relative motion about the authored origin. */
@@ -31,7 +31,8 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   }
 
   public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value + ":"
-    + drag?.input + ":" + drag?.step + ":" + drag?.target?.x + ":" + drag?.target?.y;
+    + drag?.input + ":" + drag?.step + ":" + drag?.target?.x + ":" + drag?.target?.y + ":" + drag?.aligned + ":"
+    + (drag?.alignment != null);
 
   function selected():Null<String> {
     if (!session.canSaveAssembly() || session.mechanical != project || !scene.isVisible(scene.selectedId)) return null;
@@ -54,7 +55,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     surface.beginPaint();
     final id = selected();
     if (id != null) gizmo(id, camera, width, height).paint(canvas, fonts, surface, drag?.axis ?? -1, drag?.value ?? 0,
-      drag?.input ?? "", drag?.step ?? 0, drag?.target);
+      drag?.input ?? "", drag?.step ?? 0, drag?.target, drag?.alignment != null, canAccept());
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
@@ -77,7 +78,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
       y: y,
       start: start,
       initial: initial,
-      pointerDelta: 0, step: 0, input: "", geometry: false, dx: 0, dy: 0, target: null,
+      pointerDelta: 0, step: 0, input: "", alignment: null, aligned: false, geometry: false, dx: 0, dy: 0, target: null,
       value: initial,
       center: [item.x, item.y, item.z]
     };
@@ -99,7 +100,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     active.dx = dx;
     active.dy = dy;
     active.pointerDelta = delta;
-    if (active.input == "") updatePreview(active);
+    if (active.input == "" || active.alignment != null) updatePreview(active);
   }
 
   public function snapTo(stepMetres:Float, geometry:Bool = false):Void {
@@ -109,12 +110,18 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     if (active.step == step && active.geometry == geometry) return;
     active.geometry = geometry;
     active.step = step;
-    if (active.input == "") updatePreview(active);
+    if (active.input == "" || active.alignment != null) updatePreview(active);
   }
 
   public function typeValue(key:UiKey):Bool {
     final active = drag;
     if (active == null) return false;
+    if (key == UiKey.G && active.axis < 3) {
+      active.alignment = active.alignment == null ? new FaceAlignment(project.current, active.id, active.axis) : null;
+      active.input = "";
+      updatePreview(active);
+      return true;
+    }
     final next = DraftInput.decimal(active.input, key);
     if (next == null) return false;
     active.input = next;
@@ -126,15 +133,23 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
 
   public function canAccept():Bool {
     final active = drag;
-    return active != null && (active.input == "" || Math.isFinite(typed(active.input)));
+    return active != null && (active.alignment == null || active.aligned)
+      && (active.input == "" || Math.isFinite(typed(active.input)));
   }
 
   function updatePreview(active:PlacementDrag):Void {
     final axis = active.axis;
-    final snap = active.geometry && axis < 3 && active.input == "" && (active.dx != 0 || active.dy != 0)
-      ? active.gizmo.snap(scene, RecipeScene.objectId(active.id), active.x + active.dx, active.y + active.dy) : null;
+    final alignment = active.alignment;
+    final snap = alignment != null
+      || (active.geometry && axis < 3 && active.input == "" && (active.dx != 0 || active.dy != 0))
+      ? active.gizmo.snap(scene, RecipeScene.objectId(active.id), active.x + active.dx, active.y + active.dy,
+      alignment != null) : null;
     active.target = snap;
-    final target = if (active.input != "") typed(active.input)
+    final offset = alignment == null
+      || snap == null ? null : alignment.translation(snap, active.input == "" ? 0.0 : typed(active.input));
+    active.aligned = offset != null;
+    final target = if (alignment != null) active.initial + (offset ?? 0.0)
+      else if (active.input != "") typed(active.input)
       else if (snap != null) Math.round(snap.point[axis] * 1000000) / 1000
       else if (active.pointerDelta == 0) active.initial
       else if (active.step > 0) Math.round((active.initial + active.pointerDelta) / active.step) * active.step

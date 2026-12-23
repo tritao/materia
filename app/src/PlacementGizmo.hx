@@ -90,11 +90,11 @@ class PlacementGizmo {
     return 1000 * (o[axis] - d[axis] * (o[0] * d[0] + o[1] * d[1] + o[2] * d[2])) / denom;
   }
 
-  public function snap(scene:EditorScene, moving:String, x:Float, y:Float):Null<PlacementSnap>
-    return PlacementSnap.pick(scene, camera, width, height, moving, x, y);
+  public function snap(scene:EditorScene, moving:String, x:Float, y:Float, faceOnly:Bool = false):Null<PlacementSnap>
+    return PlacementSnap.pick(scene, camera, width, height, moving, x, y, faceOnly);
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface, active:Int,
-      value:Float, input:String, step:Float, target:Null<PlacementSnap>):Void {
+      value:Float, input:String, step:Float, target:Null<PlacementSnap>, gap:Bool, valid:Bool):Void {
     final at = center;
     if (at == null) return;
     final colors = [
@@ -138,9 +138,13 @@ class PlacementGizmo {
         canvas.fillRoundedRect(new Rect(target.x - 7, target.y - 7, 14, 14), 7, white);
         canvas.fillRoundedRect(new Rect(target.x - 5, target.y - 5, 10, 10), 5, accent);
       }
-      final suffix = target != null ? " · " + target.kind : input == "" && step > 0 ? " · Snap " + step + unit : "";
+      final suffix = gap ? "" : target != null ? " · " + target.kind : input == ""
+        && step > 0 ? " · Snap " + step + unit : "";
       canvas.fillRoundedRect(new Rect(x - 102, y - 13, 204, 26), 6, ink);
-      surface.label(canvas, fonts, axes[active].toUpperCase() + " " + amount + unit + suffix, x, y, 198,
+      final label = !gap ? axes[active].toUpperCase() + " " + amount + unit + suffix
+        : !valid ? (input != "" && target != null ? "Check gap or face" : "Pick parallel outer face")
+        : "Gap " + (input == "" ? "0" : input + "|") + " mm";
+      surface.label(canvas, fonts, label, x, y, 198,
         input == "" ? white : Color.rgba(0.55, 0.87, 1, 1), 13);
     }
   }

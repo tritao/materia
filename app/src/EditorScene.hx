@@ -2183,6 +2183,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       directionY:Float,
       directionZ:Float, edgeAngularTolerance:Float = 0):{
         edge:Bool,
+        face:Int,
         id:String,
         x:Float,
         y:Float,
@@ -2192,8 +2193,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var hit = edgeAngularTolerance > 0 ? spatial.pickRayWithViewEdges(view, originX, originY, originZ, directionX,
       directionY, directionZ, edgeAngularTolerance) : spatial.pickRayWithView(view, originX, originY, originZ,
       directionX, directionY, directionZ);
+    final edge = hit.subelement() >= 0 && (hit.subelement() & 0x40000000) != 0;
     return {
-      edge: hit.subelement() >= 0 && (hit.subelement() & 0x40000000) != 0,
+      edge: edge,
+      face: edge ? -1 : hit.subelement(),
       id: idForHit(hit),
       x: hit.worldX(),
       y: hit.worldY(),
