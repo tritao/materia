@@ -220,8 +220,8 @@ class WireCutProgramPlayer extends ToolpathPlayer {
     var poses:Array<WireStockPose> = [for (source in loaded.stockSources) {
       var pose = placement.worldPose(source.occurrence);
       {
-        position:[pose.x * physical.metresPerUnit, pose.y * physical.metresPerUnit, pose.z * physical.metresPerUnit],
-          rotation:[pose.qx, pose.qy, pose.qz, pose.qw]
+        position: [pose.x * physical.metresPerUnit, pose.y * physical.metresPerUnit, pose.z * physical.metresPerUnit],
+        rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
       };
     }];
     cutting = new WireCuttingStock({specification: job, stockSources: loaded.stockSources, target: loaded.target},

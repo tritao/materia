@@ -126,7 +126,7 @@ class WireOffcutPhysics {
     return [for (piece in cutting.stocks) {
       var pose = frame.objectPose(record(piece).body);
       {
-        position:[pose.x, pose.y, pose.z], rotation:[pose.qx, pose.qy, pose.qz, pose.qw]
+        position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
       };
     }];
   }

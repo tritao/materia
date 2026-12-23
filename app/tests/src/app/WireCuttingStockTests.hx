@@ -448,7 +448,7 @@ class WireCuttingStockTests {
       var grids = [for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
         var grid = original.stock.lattice.grid(axis);
         {
-          axis:axis, grid:grid, rays:original.stock.rays(0, 0, grid.countU, grid.countV, axis)
+          axis: axis, grid: grid, rays: original.stock.rays(0, 0, grid.countU, grid.countV, axis)
         };
       }];
       var held = cutting.prepareSplit(original, parts -> [[for (i in 0...parts.length) i]]);

@@ -102,8 +102,8 @@ class WireCutConfiguration {
 
   public function newController():CncController {
     var settings = new HotWireSettings(Mach3, post.left, post.right, post.fullScaleS, post.fullScaleWatts,
-      post.dwellPSeconds, post.axisLetters(), post.wires, post.powerScale);
-    for (i in 0...6) settings.setWorkOffset(54 + i, post.workOffset(54 + i));
+      post.dwellPSeconds, post.axisLetters().copy(), post.wires, post.powerScale);
+    for (i in 0...6) settings.setWorkOffset(54 + i, post.workOffset(54 + i).copy());
     return new CncController(HotWire, null, null, settings);
   }
 
