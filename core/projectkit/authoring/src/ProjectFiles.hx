@@ -18,12 +18,13 @@ private typedef PendingDesign = {
 typedef LinkedDocument = {
   final link:ProjectLink;
   final document:Document;
-  /** Saved HXD snapshots keyed by manifest ID, limited to parts this assembly uses. */
+  /** Saved HXD snapshots keyed by manifest ID, limited to parts and nested assemblies this assembly uses. */
   final parts:Map<String, String>;
 }
 
 /** All linked syntax trees are staged before a project is returned. Domain validation belongs to the consuming kit. */
 class ProjectFiles {
+  static inline final MAX_NESTING = 16;
   public final model:ProjectModel;
   public final source:String;
   public final documents:Array<LinkedDocument>;
@@ -56,26 +57,39 @@ class ProjectFiles {
     return Ok({link: link, document: doc, parts: []});
   }
 
+  /** Snapshot the parts an assembly places, following linked assemblies. */
   static function resolveParts(root:Root, item:LinkedDocument, links:Array<ProjectLink>,
       ?staged:Map<String, LinkedDocument>):Result<LinkedDocument, String> {
     if (item.link.kind != Assembly) return Ok(item);
-    for (block in item.document.roots[0].children) if (block.kind == "linkedPart") {
-      final prefix = 'Assembly #${item.link.id}, linkedPart at byte ${block.start}: ';
+    _ = try resolveLinks(root, item, item.document, [item.link.id], links, staged);
+    return Ok(item);
+  }
+
+  /** `chain` holds the assembly documents from `item` down to `design`. A known snapshot is not walked again. */
+  static function resolveLinks(root:Root, item:LinkedDocument, design:Document, chain:Array<String>,
+      links:Array<ProjectLink>, ?staged:Map<String, LinkedDocument>):Result<Bool, String> {
+    for (block in design.roots[0].children) if (block.kind == "linkedPart" || block.kind == "linkedAssembly") {
+      final nested = block.kind == "linkedAssembly";
+      final prefix = 'Assembly #${chain[chain.length - 1]}, ${block.kind} at byte ${block.start}: ';
       final field = block.field("document");
       if (field == null) return Err(prefix + "missing document ID");
       final id = switch field.expression {
         case Text(value): value;
         default: return Err(prefix + "expected a literal document ID");
       };
-      if (item.parts.exists(id)) continue;
       final target = links.find(link -> link.id == id);
       if (target == null) return Err(prefix + "unknown document #" + id);
-      if (target.kind != Part) return Err(prefix + "expected a part for #" + id);
-      final part = staged == null ? (try readLink(root, target).mapErr(e -> prefix + e)) : staged.get(id);
-      if (part == null) return Err(prefix + "missing staged part #" + id);
-      item.parts.set(id, part.document.source);
+      if (target.kind != (nested ? Assembly : Part))
+        return Err(prefix + 'expected ${nested ? "an assembly" : "a part"} for #$id');
+      if (chain.contains(id)) return Err(prefix + "assembly cycle #" + chain.concat([id]).join(" → #"));
+      if (item.parts.exists(id)) continue;
+      if (nested && chain.length >= MAX_NESTING) return Err(prefix + 'nesting is deeper than $MAX_NESTING levels');
+      final linked = staged == null ? (try readLink(root, target).mapErr(e -> prefix + e)) : staged.get(id);
+      if (linked == null) return Err(prefix + "missing staged document #" + id);
+      item.parts.set(id, linked.document.source);
+      if (nested) _ = try resolveLinks(root, item, linked.document, chain.concat([id]), links, staged);
     }
-    return Ok(item);
+    return Ok(true);
   }
 
   /** Refresh a closed design and its direct part dependencies only. */

@@ -1866,6 +1866,9 @@ class ProjectDocumentSession implements Observable {
       savedAssembly = source;
       document.markSaved();
       scene.markSaved();
+      // Assemblies that link this one rebuild from the saved file.
+      final notify = onPartSaved;
+      if (notify != null) notify(absolute);
       return;
     }
     final editing = architecture;

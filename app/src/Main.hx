@@ -757,6 +757,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.DepthCapture)
 @:allow(tests.DesignHostTests)
 @:allow(tests.DesignProjectTests)
+@:allow(tests.NestedAssemblyTests)
 @:allow(tests.DocumentPathTests)
 @:allow(tests.EditorSettingsDialogTests)
 @:allow(tests.ExtrusionLibraryTests)
@@ -1009,7 +1010,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       // The same assembly file can resolve its part IDs differently in another manifest.
       final mechanical = existing.mechanical;
       if (mechanical != null && existing.designProject?.path != project.path
-        && mechanical.current.source.document.roots[0].children.exists(block -> block.kind == "linkedPart")) continue;
+        && mechanical.current.source.hasLinkedParts()) continue;
       existing.attachProject(project);
       if (i != activeTabIndex) activateTab(i);
       else {

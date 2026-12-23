@@ -91,6 +91,19 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
         types.push(id);
         parents.set(id, assembly);
       }
+    } else if (block.kind == "linkedAssembly") {
+      final owner = block.id ?? throw new Exception("Missing linked assembly ID");
+      final prefix = RecipeScene.objectId(owner) + "/";
+      final leaves = objectIds.filter(id -> id.startsWith(prefix));
+      if (leaves.length == 0) continue;
+      final key = "recipe-assembly:" + owner;
+      final members = group(key, block.labels[0], "Linked assembly");
+      types.push(key);
+      parents.set(key, assembly);
+      for (id in leaves) {
+        members.push(id);
+        parents.set(id, key);
+      }
     } else if (source.binding.isMember(block.kind)) {
       final id = RecipeScene.objectId(block.id ?? throw new Exception("Missing member ID"));
       if (!available.exists(id)) continue;

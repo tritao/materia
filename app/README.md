@@ -178,6 +178,24 @@ Select a linked part in the assembly viewport. Drag a red X, green Y or blue Z a
 
 Expression-driven axes have no drag control. A first edit adds a placement block if needed. Save writes the original assembly HXD file and preserves comments and unrelated fields. MachineKit recipe members remain read-only. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
 
+### Linking a whole assembly
+
+Open [nested-parts.project.hxd](../nested-parts.project.hxd) to see two rows of lugs. [Its root assembly](examples/lug-rows.assembly.hxd) places the [lug pair](examples/lug-pair.assembly.hxd) twice by project link ID:
+
+```hxd
+linkedAssembly "Front row" #e1 { document = "c1" }
+placement #d1 { member = "e1" y = -40mm }
+```
+
+Each part inside is one occurrence, named by its path: `e1/c1` is part `c1` of the assembly placed by `e1`, and deeper links add segments. Placements compose from the outside in. Selecting a part selects it under its top-level `linkedAssembly`. Saving the open assembly writes only its own file, and saving a linked assembly rebuilds the open assemblies that use it.
+
+Limitations:
+
+- A linked assembly may contain only `linkedPart`, `linkedAssembly` and `placement` blocks. Mates, joints and generated hardware are refused.
+- Mates, joints and drag handles do not apply to a linked assembly or the parts inside it. Edit its placement in HXD, or edit the linked file.
+- At most 16 path segments and 1000 nested occurrences. Cycles, missing links and empty linked assemblies are refused, and the previous assembly stays open.
+- As with a `linkedPart`, the parts add no purchase lines.
+
 ### Checking interference
 
 In an open assembly, choose **Check interference** in the inspector or the command palette. It measures the volume that each pair of parts shares at the current positions, including hidden parts. Select a result to highlight the pair.

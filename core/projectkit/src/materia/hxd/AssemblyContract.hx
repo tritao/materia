@@ -37,6 +37,7 @@ class AssemblyContract {
   static final recipeBlocks = [
     "recipe",
     "linkedPart",
+    "linkedAssembly",
     "placement",
     "fixedMate",
     "faceMate",

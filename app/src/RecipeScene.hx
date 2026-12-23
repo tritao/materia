@@ -19,6 +19,13 @@ class RecipeScene {
       final id = block.id ?? throw new Exception("Missing occurrence ID");
       records.push(CadSceneGeometry.preview(view.shape(id), objectId(id), block.labels[0],
         "recipe:" + generation + ":" + id, meshes));
+    } else if (block.kind == "linkedAssembly") {
+      final assembly = view.assembly ?? throw new Exception("No assembly view");
+      for (entry in assembly.occurrences()) if (entry.source.id == block.id) {
+        final id = entry.occurrenceId;
+        records.push(CadSceneGeometry.preview(view.shape(id), objectId(id), view.occurrenceInstance(entry.path).name,
+          "recipe:" + generation + ":" + id, meshes));
+      }
     }
     if (records.length == 0) throw new Exception("No component occurrences to display");
     return {records: records, meshes: meshes};

@@ -119,15 +119,17 @@ class RecipeProjection {
     return instance(published.occurrence(path).occurrenceId);
   }
 
-  /** The authored ID of the recipe occurrence shown as scene object `sceneId`, or null. */
+  /** The authored ID that owns the recipe occurrence shown as scene object `sceneId`, or null. */
   public function memberOf(sceneId:String):Null<String> {
-    final block = source.document.roots[0].children.find(b -> b.id != null && RecipeScene.objectId(b.id) == sceneId);
+    final block = source.document.roots[0].children.find(b -> b.id != null
+      && (RecipeScene.objectId(b.id) == sceneId || sceneId.startsWith(RecipeScene.objectId(b.id) + "/")));
     return block?.id;
   }
 
   @:allow(app.RecipeScene, app.FaceAlignment) function shape(id:String):cadkit.Shape return instance(id).shape();
   public function cylinder(sceneId:String, index:Int):machinekit.authoring.CoaxialMate.CylinderPick {
     final id = memberOf(sceneId) ?? throw new Exception("Pick an assembly occurrence");
+    if (!instances.exists(id)) throw new Exception("Parts of a linked assembly cannot be mated");
     return machinekit.authoring.CoaxialMate.capture(id, shape(id), index);
   }
 
