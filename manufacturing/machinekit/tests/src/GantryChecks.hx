@@ -1,21 +1,22 @@
+import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.AssemblyState;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.component.ComponentValues;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
 import machinekit.gantry.GantrySpec.GantryDrive;
-import machinekit.assembly.AssemblyPreview;
 import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
+import machinekit.motion.NemaStepper;
+import machinekit.testing.GantryClearanceChecks;
+import machinekit.transmission.SpurGear;
 import machinekit.transmission.TimingBeltProfile;
 import machinekit.transmission.TimingPulley;
 import machinekit.transmission.ValueBasis;
-import machinekit.transmission.SpurGear;
-import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
-import machinekit.motion.NemaStepper;
-import cadkit.modeling.AssemblyState;
-import cadbridge.AssemblySimulationBridge;
-import cadbridge.AssemblyPhysicalPartView;
 
 /** Physical FK, transmission and coupled-drive checks for each supported gantry drive. */
 class GantryChecks {

@@ -1,7 +1,7 @@
 version = 1
 entry = "MachineKitScripts"
-sourceRoots = [".", "../tests/src", "../examples/robot-screwdriver", "../examples/sheet-router"]
-outputDir = "build"
+sourceRoots = ["scripts", "tests/src"]
+outputDir = "scripts/build"
 
 [package]
 name = "machinekit-scripts"
@@ -30,7 +30,9 @@ machinekit-press-brake-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
+machinekit-robot-screwdriver = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
+machinekit-sheet-router-example = { workspace = true }
 machinekit-track-arm-example = { workspace = true }
 machinekit-xyz-stage-example = { workspace = true }
 manufacturingkit = { workspace = true }

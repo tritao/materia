@@ -13,6 +13,7 @@ import eoat.EndEffectorExampleChecks;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.InstancePath;
 import machinekit.document.MachineKitRecipes;
+import machinekit.testing.AxisBuilderChecks;
 import materia.project.SceneArtifact;
 import std.test.Shards;
 

@@ -1,0 +1,10 @@
+version = 1
+sourceRoots = ["."]
+rootPackage = "bimkit.examples"
+
+[package]
+name = "bimkit-examples"
+
+[dependencies]
+bimkit = { workspace = true }
+cadkit = { workspace = true }

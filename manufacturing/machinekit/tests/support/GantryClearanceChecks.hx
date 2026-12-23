@@ -1,12 +1,14 @@
-import machinekit.gantry.Gantry;
-import machinekit.assembly.Transmission;
-import machinekit.component.ComponentDetail;
-import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyBodies;
+package machinekit.testing;
+
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.PosedParts.PartBox;
+import machinekit.assembly.Transmission;
+import machinekit.component.ComponentDetail;
+import machinekit.gantry.Gantry;
+import materia.assembly.AssemblyBodies;
+import materia.assembly.AssemblyDefinition;
 
 /** OCCT checks across moving bodies; fixed-body contacts and declared drive meshes are interfaces. */
 class GantryClearanceChecks {

@@ -20,7 +20,7 @@ if [[ ! -f "$native_root/cadkit/libcadkit-core.so" && ! -f "$native_root/cadkit/
   echo "Set MATERIA_BOM_NATIVE_ROOT to an existing MachineKit native build: $native_root" >&2
   exit 1
 fi
-./haxeon/scripts/haxeon build --compiler-only --project manufacturing/machinekit/scripts/haxeon.toml
+./haxeon/scripts/haxeon build --compiler-only --project manufacturing/machinekit/haxeon.scripts.toml
 native_paths=$(printf '%s:' "$native_root"/*/)
 export LD_LIBRARY_PATH="${native_paths}$root/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export DYLD_LIBRARY_PATH="${native_paths}$root/haxeon/out${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"

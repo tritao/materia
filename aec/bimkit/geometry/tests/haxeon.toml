@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["src"]
+rootPackage = "bimkit.geometry.tests"
 
 [package]
 name = "bimkit-geometry-tests"

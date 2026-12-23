@@ -15,6 +15,7 @@ app = { path = "app" }
 archkit = { path = "aec/archkit" }
 archkit-ifc = { path = "aec/archkit/ifc" }
 bimkit = { path = "aec/bimkit" }
+bimkit-examples = { path = "aec/bimkit/examples" }
 "bimkit.core" = { path = "aec/bimkit/core" }
 "bimkit.geometry" = { path = "aec/bimkit/geometry" }
 cabinetrykit = { path = "aec/cabinetrykit" }
@@ -35,6 +36,7 @@ flexspline-hobber-session = { path = "machines/flexspline-hobber/session" }
 framingkit = { path = "aec/framingkit" }
 "framingkit.geometry" = { path = "aec/framingkit/geometry" }
 gearkit = { path = "manufacturing/gearkit" }
+gearkit-tests = { path = "manufacturing/gearkit/tests" }
 geokit = { path = "aec/geokit" }
 haxeon-animation = { path = "haxeon/packages/animation" }
 haxeon-document = { path = "haxeon/packages/document" }
@@ -53,12 +55,15 @@ kinematicskit-native = { path = "core/kinematicskit/native" }
 machinekit = { path = "manufacturing/machinekit" }
 machinekit-actuator = { path = "manufacturing/machinekit/actuator/core" }
 machinekit-bench-mill-example = { path = "manufacturing/machinekit/examples/bench-mill" }
+machinekit-box-mold-example = { path = "manufacturing/machinekit/examples/box-mold" }
 machinekit-cnc-router-example = { path = "manufacturing/machinekit/examples/cnc-router" }
 machinekit-cobot-arm-example = { path = "manufacturing/machinekit/examples/cobot-arm" }
 machinekit-corexy-plotter-example = { path = "manufacturing/machinekit/examples/corexy" }
 machinekit-corexy-printer-example = { path = "manufacturing/machinekit/examples/printer" }
 machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
+machinekit-enclosure-kit-example = { path = "manufacturing/machinekit/examples/enclosure-kit" }
 machinekit-eoat-example = { path = "manufacturing/machinekit/examples/eoat" }
+machinekit-extrusion-frame-example = { path = "manufacturing/machinekit/examples/extrusion-frame" }
 machinekit-foam-cutter-example = { path = "manufacturing/machinekit/examples/foam-cutter" }
 machinekit-gantry-picker-example = { path = "manufacturing/machinekit/examples/gantry-picker" }
 machinekit-gantry-welder-example = { path = "manufacturing/machinekit/examples/gantry-welder" }
@@ -73,7 +78,10 @@ machinekit-press-brake-example = { path = "manufacturing/machinekit/examples/pre
 machinekit-process = { path = "manufacturing/machinekit/process" }
 machinekit-robot = { path = "manufacturing/machinekit/robot" }
 machinekit-robot-arm-example = { path = "manufacturing/machinekit/examples/robot-arm" }
+machinekit-robot-screwdriver = { path = "manufacturing/machinekit/examples/robot-screwdriver" }
 machinekit-robot-welder-example = { path = "manufacturing/machinekit/examples/robot-welder" }
+machinekit-sheet-router-example = { path = "manufacturing/machinekit/examples/sheet-router" }
+machinekit-testing = { path = "manufacturing/machinekit/tests/support" }
 machinekit-track-arm-example = { path = "manufacturing/machinekit/examples/track-arm" }
 machinekit-xyz-stage-example = { path = "manufacturing/machinekit/examples/xyz-stage" }
 "machinekit.authoring" = { path = "manufacturing/machinekit/authoring" }
@@ -86,6 +94,7 @@ materialkit = { path = "core/materialkit" }
 motionkit = { path = "robotics/motionkit" }
 motionkit-robot = { path = "robotics/motionkit/robot" }
 motionkit-testing = { path = "robotics/motionkit/tests/support" }
+procedural-excavator-example = { path = "core/cadkit/examples/modeling" }
 processkit = { path = "robotics/processkit" }
 processkit-session = { path = "robotics/processkit/session" }
 processkit-testing = { path = "robotics/processkit/tests/modbus/processkit/testing" }
@@ -103,6 +112,7 @@ robotkit-serial = { path = "robotics/robotkit/serial" }
 robotkit-sim = { path = "robotics/robotkit/sim" }
 robotkit-testing = { path = "robotics/robotkit/tests/support" }
 scenekit = { path = "core/scenekit" }
+scenekit-gizmo = { path = "core/scenekit/scene_interaction/haxe" }
 sensorkit = { path = "robotics/sensorkit" }
 sensorkit-laser = { path = "robotics/sensorkit/laser" }
 sensorkit-render = { path = "robotics/sensorkit/render" }
@@ -137,7 +147,7 @@ layers = [
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
   ["humankit-sim", "machinekit-process", "toolpathkit-motion", "cadbridge-bim"],
-  ["flexspline-hobber-session", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-testing"],
+  ["flexspline-hobber-session", "machinekit-testing", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-testing"],
 ]
 applicationOnly = ["robotkit"]
 
@@ -161,44 +171,17 @@ redundant-defaults = true
 redundant-defaults = ["manufacturing/machinekit/examples/foam-cutter"]
 # Whole manifest paths, not directories, so that a new manifest beside one of these is still checked.
 cross-package-source-roots = [
-  "aec/bimkit/tests/haxeon.toml",
   "app/haxeon.project-source.toml",
   "app/tests/haxeon.toml",
   "app/tests/performance/haxeon.toml",
   "app/tests/project-source/haxeon.toml",
-  "core/cadkit/haxe/tests/haxeon.toml",
-  "core/scenekit/scene_interaction/tests/gizmo/haxeon.toml",
-  "machines/flexspline-hobber/tools/haxeon.toml",
-  "manufacturing/machinekit/actuator/core/haxeon.toml",
-  "manufacturing/machinekit/examples/bench-mill/haxeon.checks.toml",
-  "manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml",
-  "manufacturing/machinekit/examples/supplier-racks/haxeon.toml",
-  "manufacturing/machinekit/scripts/haxeon.toml",
-  "manufacturing/machinekit/tests/core/haxeon.toml",
   "manufacturing/machinekit/tests/enclosure/haxeon.toml",
   "manufacturing/machinekit/tests/haxeon.toml",
-  "manufacturing/stockkit/tests/core/haxeon.toml",
   "robotics/robotkit/tests/mujoco/haxeon.toml",
-  "tools/humanoid/tests/haxeon.toml",
 ]
 # These still disable no-dynamic or no-unsafe-cast. An entry covers every denied rule, so it lets no-untyped by as well.
 lint-disable = [
   "manufacturing/machinekit/examples/foam-cutter/haxeon.toml",
-]
-missing-root-package = [
-  "aec/archkit/ifc/tests/haxeon.toml",
-  "aec/archkit/tests/haxeon.toml",
-  "aec/bimkit/core/tests/haxeon.toml",
-  "aec/bimkit/geometry/tests/haxeon.toml",
-  "aec/cabinetrykit/tests/haxeon.toml",
-  "aec/framingkit/geometry/tests/haxeon.toml",
-  "aec/framingkit/tests/haxeon.toml",
-  "aec/steelkit/tests/haxeon.toml",
-  "core/componentkit/tests/haxeon.toml",
-  "core/materialkit/tests/haxeon.toml",
-  "core/projectkit/authoring/tests/haxeon.toml",
-  "machines/casting-shop/haxeon.toml",
-  "tools/mcp/tests/haxeon.toml",
 ]
 
 [lint.excludeFilesByRule]
@@ -312,7 +295,7 @@ name = "humankit-sim"
 tags = ["mujoco"]
 
 [[projects]]
-path = "tools/humanoid/tests/haxeon.toml"
+path = "tools/humanoid/haxeon.tests.toml"
 name = "humanoid"
 tags = ["mujoco"]
 
@@ -416,7 +399,7 @@ name = "cadbridge"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/stockkit/tests/core/haxeon.toml"
+path = "manufacturing/stockkit/tests/haxeon.core.toml"
 name = "stockkit-core"
 tags = ["native"]
 
@@ -491,7 +474,7 @@ name = "machinekit-pendant_virtual"
 tags = ["cadkit"]
 
 [[projects]]
-path = "manufacturing/machinekit/tests/core/haxeon.toml"
+path = "manufacturing/machinekit/tests/haxeon.core.toml"
 name = "machinekit-core"
 tags = ["cadkit"]
 shards = 4

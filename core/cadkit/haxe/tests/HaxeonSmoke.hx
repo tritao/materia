@@ -2,27 +2,27 @@ import CadKit;
 import cadkit.Edge;
 import cadkit.Geometry;
 import cadkit.Operation;
-import cadkit.Shape;
 import cadkit.SelectionError;
 import cadkit.SelectionErrorKind;
+import cadkit.Shape;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.ReferenceState;
 import cadkit.parametric.RecomputeError;
+import cadkit.parametric.ReferenceState;
+import cadkit.parametric.TopologyFingerprint;
+import cadkit.parametric.TopologyReference;
+import cadkit.parametric.TopologyResolver;
+import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
-import cadkit.parametric.features.BlockFeature;
+import cadkit.parametric.features.ChamferFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FaceFeature;
 import cadkit.parametric.features.FilletFeature;
-import cadkit.parametric.features.ChamferFeature;
-import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.PlaceFeature;
+import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.ToolCollectionFeature;
-import cadkit.parametric.TopologyReference;
-import cadkit.parametric.TopologyFingerprint;
-import cadkit.parametric.TopologyResolver;
 
 import std.test.Shards;
 
@@ -112,7 +112,6 @@ class HaxeonSmoke {
       {name: "TypedPropertySmoke", run: TypedPropertySmoke.run},
       {name: "RelationshipSmoke", run: RelationshipSmoke.run},
       {name: "ElementSmoke", run: ElementSmoke.run},
-      {name: "BimKitSmoke", run: BimKitSmoke.run},
       {name: "ModelingSmoke", run: ModelingSmoke.run},
       {name: "DocumentHxdTests", run: DocumentHxdTests.run},
       {name: "DocumentCodecResultSmoke", run: DocumentCodecResultSmoke.run},

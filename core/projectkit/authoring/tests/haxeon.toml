@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["src"]
+rootPackage = "projectkit.authoring.tests"
 
 [package]
 name = "project-authoring-tests"

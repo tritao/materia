@@ -2,6 +2,7 @@ import SheetRouterAtc.RouterTool;
 import SheetRouterAtcSimulation.RouterAtcRunResult;
 import cadkit.modeling.AssemblyState;
 import cnckit.CncController;
+import machinekit.testing.GantryClearanceChecks;
 import materia.assembly.AssemblyFrames as F;
 
 /** Native cover/setter sweeps; rack transfer checks are added with the ATC policy. */

@@ -1,7 +1,7 @@
 version = 1
 entry = "tests.Main"
-sourceRoots = ["src", "../src"]
-outputDir = "build"
+sourceRoots = ["tests/src", "src"]
+outputDir = "tests/build"
 
 [package]
 name = "humanoid-tests"

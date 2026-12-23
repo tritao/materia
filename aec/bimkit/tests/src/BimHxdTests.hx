@@ -437,5 +437,7 @@ facility "Workshop Annex" #a001 {
   public static function main():Void {
     run();
     println("BimHxdTests passed");
+    BimKitSmoke.run();
+    println("BimKitSmoke passed");
   }
 }

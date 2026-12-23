@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["src"]
+rootPackage = "archkit.tests"
 
 [package]
 name = "archkit-tests"

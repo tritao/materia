@@ -1070,7 +1070,7 @@
     {
      "name": "ActuatorCandidate",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "fields": [
       {
        "name": "additionalLengthMm",
@@ -1127,7 +1127,7 @@
     {
      "name": "AxialLayout",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "doc": "How the motor and reducer share axial space inside the actuator housing.",
      "fields": [
       {
@@ -1147,7 +1147,7 @@
     {
      "name": "Basis",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Basis.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Basis.hx",
      "doc": "Provenance of an engineering value, independent of the transmission package.\nOrdered by epistemic strength: Assumed < Stated < Derived < Measured.",
      "fields": [
       {
@@ -1175,7 +1175,7 @@
     {
      "name": "DutySample",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/JointSpec.hx",
      "implements": [
       "Hashable"
      ],
@@ -1209,7 +1209,7 @@
     {
      "name": "JointSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/JointSpec.hx",
      "fields": [
       {
        "name": "brake",
@@ -1346,7 +1346,7 @@
     {
      "name": "MotorInput",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/MotorModel.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/MotorModel.hx",
      "fields": [
       {
        "name": "ambientTempC",
@@ -1459,7 +1459,7 @@
     {
      "name": "MotorModel",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/MotorModel.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/MotorModel.hx",
      "fields": [
       {
        "name": "COPPER_RESISTIVITY_20C_OHM_M",
@@ -1508,7 +1508,7 @@
     {
      "name": "MotorResult",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/MotorModel.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/MotorModel.hx",
      "fields": [
       {
        "name": "hotResistanceOhm",
@@ -1595,7 +1595,7 @@
     {
      "name": "PlaceholderReducer",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/PlaceholderReducer.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/PlaceholderReducer.hx",
      "implements": [
       "ReducerGenerator"
      ],
@@ -1621,7 +1621,7 @@
     {
      "name": "ReducerCandidate",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerCandidate.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerCandidate.hx",
      "fields": [
       {
        "name": "backlashArcmin",
@@ -1718,7 +1718,7 @@
     {
      "name": "ReducerEnvelope",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerCandidate.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerCandidate.hx",
      "fields": [
       {
        "name": "boreMm",
@@ -1740,7 +1740,7 @@
     {
      "name": "ReducerGenerator",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerGenerator.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerGenerator.hx",
      "fields": [
       {
        "name": "kind",
@@ -1757,7 +1757,7 @@
     {
      "name": "ReducerLoad",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerLoad.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerLoad.hx",
      "fields": [
       {
        "name": "peakTorqueNm",
@@ -1779,7 +1779,7 @@
     {
      "name": "ReducerPreference",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/JointSpec.hx",
      "fields": [
       {
        "name": "kind",
@@ -1796,7 +1796,7 @@
     {
      "name": "ReducerProposal",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerGenerator.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerGenerator.hx",
      "fields": [
       {
        "name": "candidates",
@@ -1813,7 +1813,7 @@
     {
      "name": "ReducerSpace",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerSpace.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerSpace.hx",
      "fields": [
       {
        "name": "boreMm",
@@ -1850,7 +1850,7 @@
     {
      "name": "Sizing",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "fields": [
       {
        "name": "MIN_PWM_TO_ELECTRICAL_RATIO",
@@ -1871,7 +1871,7 @@
     {
      "name": "SizingResult",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "fields": [
       {
        "name": "dutyPeakCurrentRmsA",
@@ -1948,7 +1948,7 @@
     {
      "name": "Value",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Value.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Value.hx",
      "fields": [
       {
        "name": "basis",
@@ -1965,7 +1965,7 @@
     {
      "name": "Values",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Value.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Value.hx",
      "fields": [
       {
        "name": "make",

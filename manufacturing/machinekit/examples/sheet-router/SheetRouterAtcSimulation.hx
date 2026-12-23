@@ -1,6 +1,7 @@
 import SheetRouterAtc.RouterAtcAction;
 import SheetRouterAtc.RouterAtcSignals;
 import cadkit.modeling.AssemblyState;
+import machinekit.testing.GantryClearanceChecks;
 
 typedef RouterAtcRunResult = {
   var tool:Int;

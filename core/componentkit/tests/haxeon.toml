@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["src"]
+rootPackage = "componentkit.tests"
 
 [package]
 name = "componentkit-tests"

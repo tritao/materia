@@ -1,15 +1,17 @@
-import machinekit.assembly.RackMount;
+package machinekit.testing;
+
+import cadkit.modeling.AssemblyModel;
+import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.AxisBuilder.AxisSpec;
-import cadkit.modeling.AssemblyModel;
+import machinekit.assembly.RackMount;
 import machinekit.motion.LinearRail;
 import machinekit.motion.LinearRailBlock;
-import machinekit.motion.NemaStepper;
 import machinekit.motion.MotorDriver;
+import machinekit.motion.NemaStepper;
 import machinekit.transmission.Rack;
 import machinekit.transmission.SpurGear;
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.AssemblyState;
 
 /** The rack drive is exercised here before a gantry uses the shared builder. */
 class AxisBuilderChecks {
