@@ -1581,11 +1581,12 @@ class ProjectDocumentSession implements Observable {
     for (mate in assemblyMates.mates) if (mate.first == occurrence || mate.second == occurrence) mated = true;
     if (mated) {
       // The runtime definition already has the mates overlay laid over it.
+      var before = state.record();
       var mateDrag:Null<AssemblyMateDrag> = try new AssemblyMateDrag(definition,
-        state.record(),
+        before,
         occurrence,
         new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Exception) null;
-      if (mateDrag != null) return new ProjectMateDrag(this, mateDrag, state.record(), unit);
+      if (mateDrag != null) return ProjectAssemblyDrag.mates(this, mateDrag, before, unit);
     }
     var drag:Null<AssemblyDrag> = try new AssemblyDrag(state,
       occurrence,
@@ -1594,16 +1595,29 @@ class ProjectDocumentSession implements Observable {
       false,
       new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Exception) null;
     if (drag == null) return null;
-    return new ProjectAssemblyDrag(this, drag, state.record(), unit);
+    return ProjectAssemblyDrag.joints(this, drag, state.record(), unit);
   }
 
-  @:allow(app.ProjectAssemblyDrag) function previewAssemblyDrag(drag:AssemblyDrag):Void {
-    assemblyDragPreview = drag.commit();
-    previewAssemblyPoses(drag.previewPose);
+  /** Whether the assembly is still the one seen now: false after any edit, undo, refresh or load. */
+  @:allow(app.ProjectAssemblyDrag) function assemblyRevisionCheck():Void->Bool {
+    final loaded = generation, revision = assemblyRevision;
+    return () -> generation == loaded && assemblyRevision == revision;
   }
 
-  /** Shows each occurrence at `poseOf(occurrence)` without recording history (a drag's preview). */
-  @:allow(app.ProjectMateDrag) function previewAssemblyPoses(poseOf:String->AssemblyFrame):Void {
+  /** Drops a drag's preview and shows the recorded configuration again, without recording history. */
+  @:allow(app.ProjectAssemblyDrag) function discardAssemblyPreview():Void {
+    assemblyDragPreview = null;
+    var state = projectAssemblyState;
+    if (state != null && assemblyLocalCentersByDefinition != null) applyAssemblyStateRecord(state);
+  }
+
+  /**
+   * Shows a drag's preview, the configuration `record` with each occurrence at `poseOf(occurrence)`, without recording
+   * history.
+   */
+  @:allow(app.ProjectAssemblyDrag) function previewAssemblyDrag(record:AssemblyStateRecord,
+      poseOf:String->AssemblyFrame):Void {
+    assemblyDragPreview = record;
     var definition = projectAssemblyDefinition;
     var centers = assemblyLocalCentersByDefinition;
     if (definition == null || centers == null) throw "Assembly placement data is unavailable";
@@ -1625,7 +1639,7 @@ class ProjectDocumentSession implements Observable {
     scene.setAssemblyOccurrenceTransforms(transforms);
   }
 
-  @:allow(app.ProjectAssemblyDrag) @:allow(app.ProjectMateDrag) @:allow(app.ProjectJointEdit) function finishAssemblyDrag(label:String,
+  @:allow(app.ProjectAssemblyDrag) @:allow(app.ProjectJointEdit) function finishAssemblyDrag(label:String,
       before:AssemblyStateRecord,
       after:Null<AssemblyStateRecord>):Bool {
     assemblyDragPreview = null;

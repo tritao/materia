@@ -36,7 +36,7 @@ class FaceMate {
       final missing = fixed == null ? parent : child;
       final direction = fixed == null ? sign : -sign;
       final side = direction > 0 ? "maximum" : "minimum";
-      throw new RecipeFailure("assembly.face", id,
+      throw new RecipeFailure("directed.support", id,
         '#$missing has no flat $side ${axis.toUpperCase()} face. Choose another side or axis.');
     }
     return fixed - from + sign * gap;

@@ -119,10 +119,15 @@ class RecipeProjection {
     return instance(published.occurrence(path).occurrenceId);
   }
 
+  /** The authored ID of the recipe occurrence shown as scene object `sceneId`, or null. */
+  public function memberOf(sceneId:String):Null<String> {
+    final block = source.document.roots[0].children.find(b -> b.id != null && RecipeScene.objectId(b.id) == sceneId);
+    return block?.id;
+  }
+
   @:allow(app.RecipeScene, app.FaceAlignment) function shape(id:String):cadkit.Shape return instance(id).shape();
   public function cylinder(sceneId:String, index:Int):machinekit.authoring.CoaxialMate.CylinderPick {
-    final block = source.document.roots[0].children.find(b -> b.id != null && RecipeScene.objectId(b.id) == sceneId);
-    final id = block?.id ?? throw new Exception("Pick an assembly occurrence");
+    final id = memberOf(sceneId) ?? throw new Exception("Pick an assembly occurrence");
     return machinekit.authoring.CoaxialMate.capture(id, shape(id), index);
   }
 

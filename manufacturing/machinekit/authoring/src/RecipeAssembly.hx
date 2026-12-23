@@ -96,7 +96,7 @@ class RecipeAssembly {
         || !["min", "max"].contains(side) || !Math.isFinite(gap) || gap < 0)
         throw new RecipeFailure("assembly.face", id, "Invalid face mate members, direction or gap");
       if (source.placement(child)?.field(axis) != null)
-        throw new RecipeFailure("assembly.driver", id, 'Placement already drives #$child.$axis');
+        throw new RecipeFailure("directed.driver", id, 'Placement already drives #$child.$axis');
       result.mates.push(new FaceMate(id, parent, child, axis, side == "max" ? 1 : -1, gap));
     }
     for (mate in result.mates) result.drivers.push(mate.driver());
@@ -118,7 +118,7 @@ class RecipeAssembly {
       result.coaxial.push(mate);
       for (driver in mate.drivers()) {
         if (source.placement(child)?.field(driver.axis) != null)
-          throw new RecipeFailure("assembly.driver", id, 'Placement already drives #$child.${driver.axis}');
+          throw new RecipeFailure("directed.driver", id, 'Placement already drives #$child.${driver.axis}');
         result.drivers.push(driver);
       }
     }

@@ -18,6 +18,7 @@ import machinekit.process.program.MachineDigitalProgramPlayer;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyFrames;
+import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import processkit.session.AssemblyRobot;
 import processkit.session.SimulatedToolsSessionProvider;
@@ -28,6 +29,7 @@ import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
+@:access(app.ProjectDocumentSession)
 @:access(processkit.session.MissionPlayer)
 @:access(processkit.session.MissionHandling)
 @:access(processkit.session.MissionWelding)
@@ -114,6 +116,91 @@ class MatesAndPressBrakeProjectTests {
     check(seat != shaft, "mates get distinct ids");
     checkMatePick(manifest, generated);
     checkMateJoint(manifest, generated);
+    checkDragLifecycle(manifest, generated);
+  }
+
+  /**
+   * Both kinds of scene drag (mate and joint) leave no history when cancelled, unmoved or stale. A generator refresh,
+   * which keeps the mate overlay, and an undo each make a drag in progress stale.
+   */
+  static function checkDragLifecycle(manifest:String, generated:app.GeneratedAssemblyScene):Void {
+    var descriptors = Present.of(generated.faceDescriptorsByDefinition);
+    var session = new ProjectDocumentSession(null, false);
+    session.openGeneratedScene(generated.objects,
+      manifest,
+      generated.geometryBySnapshot,
+      generated.assemblyDefinition,
+      generated.assemblyState,
+      generated.localCentersByDefinition,
+      generated.metresPerUnit,
+      generated.physical,
+      cadkit.parametric.DocumentCodec.encode(new cadkit.parametric.Document()),
+      generated.robotMotions,
+      descriptors);
+    var unit = generated.metresPerUnit;
+    var top = describedFace(Present.of(descriptors), "plate", "plane", 1),
+      bore = describedFace(Present.of(descriptors), "plate", "axis", 0);
+    var base = describedFace(descriptors, "pin", "plane", -1), side = describedFace(descriptors, "pin", "axis", 0);
+    session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base);
+    session.addAssemblyFaceMate(AssemblyMateKind.Coaxial, "project:plate", bore, "project:pin", side);
+
+    function recorded():String return CanonicalJson.write(Present.of(session.projectAssemblyState));
+    function live():String return CanonicalJson.write(Present.of(session.liveAssemblyState));
+    function untouched(state:String, revision:Int, label:String):Void {
+      check(recorded() == state && live() == state && session.document.revision == revision,
+        label + " left a state or history entry");
+    }
+    function start():app.SceneAssemblyDrag return Present.of(session.beginAssemblyDrag("project:pin",
+      [35 * unit, 20 * unit, 20 * unit]));
+    function pull(drag:app.SceneAssemblyDrag):Void drag.update(30 * unit, 25 * unit, 20 * unit);
+    function exercise(kind:String):Void {
+      var state = recorded(), revision = session.document.revision;
+      var drag = start();
+      pull(drag);
+      check(live() != state && recorded() == state, kind + " drag did not preview");
+      drag.cancel();
+      untouched(state, revision, kind + " cancel");
+      check(!drag.commit(), kind + " drag committed after cancel");
+      check(!start().commit(), kind + " unmoved drag committed");
+      untouched(state, revision, kind + " unmoved drag");
+
+      // A generator refresh keeps the overlay and drops the drag that started before it.
+      var stale = start();
+      pull(stale);
+      var mates = session.assemblyMates.mates.length, joints = session.assemblyMates.joints.length;
+      session.refreshRecipeScene();
+      check(session.assemblyMates.mates.length == mates && session.assemblyMates.joints.length == joints,
+        kind + " overlay was lost on refresh");
+      expectPin(session, 30, 20, 10, kind + " pin kept its place across the refresh");
+      var refreshed = recorded();
+      pull(stale);
+      check(!stale.commit() && !stale.following(), kind + " stale drag committed");
+      untouched(refreshed, revision, kind + " stale drag");
+      var cancelled = start();
+      pull(cancelled);
+      session.refreshRecipeScene();
+      refreshed = recorded();
+      cancelled.cancel();
+      untouched(refreshed, revision, kind + " stale cancel");
+    }
+    exercise("mate");
+
+    var revision = session.document.revision;
+    var state = recorded();
+    var accepted = start();
+    pull(accepted);
+    check(accepted.commit() && session.document.revision != revision && recorded() != state, "the drag records once");
+    check(session.document.undo() && recorded() == state, "and one undo restores it");
+
+    session.convertMatesToJoint("project:pin");
+    exercise("joint");
+    var interrupted = start();
+    pull(interrupted);
+    check(session.document.undo(), "the conversion undoes under a drag");
+    var undone = recorded();
+    revision = session.document.revision;
+    check(!interrupted.commit(), "a drag survived undo");
+    untouched(undone, revision, "drag across undo");
   }
 
   /**

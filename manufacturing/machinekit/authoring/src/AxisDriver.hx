@@ -30,7 +30,7 @@ internal class AxisDriver {
     for (mate in mates) {
       final key = mate.child + "." + mate.axis;
       final other = drivers.get(key);
-      if (other != null) throw new RecipeFailure("assembly.driver", mate.id,
+      if (other != null) throw new RecipeFailure("directed.driver", mate.id,
         '#$key is already driven by mate #${other.id}. Release it first.');
       drivers.set(key, mate);
     }
@@ -74,7 +74,7 @@ internal class AxisDriver {
       final mate = driver(cursor);
       final loop = [for (key in path.slice(path.indexOf(cursor))) driver(key).id];
       loop.push(mate.id);
-      throw new RecipeFailure("assembly.cycle", mate.id,
+      throw new RecipeFailure("directed.cycle", mate.id,
         "Cycle on " + mate.axis.toUpperCase() + " through #" + loop.join(" → #"));
     }
     return [for (key in queue) driver(key)];
@@ -96,7 +96,7 @@ internal class AxisDriver {
       final chain:Array<CoaxialMate> = [];
       var next = pending.get(mate.child);
       while (next != null) {
-        if (chain.contains(next)) throw new RecipeFailure("assembly.cycle", next.id, "Cycle in cylinder orientations");
+        if (chain.contains(next)) throw new RecipeFailure("directed.cycle", next.id, "Cycle in cylinder orientations");
         chain.push(next);
         next = pending.get(next.parent);
       }

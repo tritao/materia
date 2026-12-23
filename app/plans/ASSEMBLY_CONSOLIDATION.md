@@ -25,7 +25,7 @@ This extends [component ownership](../../core/componentkit/ADR-001-component-aut
 | --- | --- | --- |
 | Interference | [SceneCollision](../src/SceneCollision.hx) provides interactive distances and highlighting using collision geometry or boxes. [AssemblyIntegrity](../../manufacturing/machinekit/haxe/src/machinekit/assembly/AssemblyIntegrity.hx) checks rest overlap, engineering allowances and sampled sweeps. [PosedParts.commonVolume](../../manufacturing/machinekit/haxe/src/machinekit/assembly/PosedParts.hx) rejects disjoint boxes and intersects solids. | Reuse the volume query for linked pairs. Preserve machine-specific tolerances and allowances. Keep approximate proximity, measured volume and sampled motion separate in the UI. |
 | Constraint health | [AssemblyMateSolver](../../core/cadkit/haxe/src/cadkit/modeling/AssemblyMateSolver.hx) reports free motion, implied and unsatisfied constraints. AxisDriver detects duplicate writers and cycles. | Map both to source selections. A free input field is not a measured physical degree of freedom. |
-| Dragging | [ProjectMateDrag](../src/ProjectMateDrag.hx) previews a solver state. [RecipeHandles](../src/RecipeHandles.hx) edits authored coordinates. | Share preview and cancel behavior. Commit the owning parameter or state according to the source. |
+| Dragging | [ProjectAssemblyDrag](../src/ProjectAssemblyDrag.hx) previews a solver state. [RecipeHandles](../src/RecipeHandles.hx) edits authored coordinates. | Share preview and cancel behavior. Commit the owning parameter or state according to the source. |
 | Fasteners | [JointFasteners](../../manufacturing/machinekit/haxe/src/machinekit/assembly/JointFasteners.hx) derives hardware for supported joints. [Motor mount](../../manufacturing/machinekit/tests/authoring/motor-mount.hxd) already seats screws. | Require mounting and hole information before deriving hardware. A selected cylinder supplies no thread, material or purchase specification. |
 | Patterns | [Linear](../../core/cadkit/haxe/src/cadkit/parametric/features/LinearPatternFeature.hx) and [polar](../../core/cadkit/haxe/src/cadkit/parametric/features/PolarPatternFeature.hx) features repeat part geometry. | Assembly repetition still needs stable member IDs, suppression and BOM rules. Reuse transform math where applicable. |
 | Nesting | MachineAssembly includes, [definition flattening](../../core/projectkit/src/materia/assembly/AssemblyDefinitionFlattener.hx) and hierarchical BOM exist. ProjectFiles resolves direct linked parts. | Add bounded recursive assembly links and cycle diagnostics before offering nested file editing. |
@@ -81,6 +81,22 @@ Each milestone should be independently reviewable. Keep source conversion separa
 - [ ] Compare CadKit and directed placements on supported fixtures. Start with fixed joints and simple aligned cylinders. Add crossed dependency chains, tilted and reversed axes, both end choices, zero and omitted values, driven fields, rejected cycles and missing supports. Check edit effects and diagnostics as well as final poses.
 - [ ] Route equivalent constraints through CadKit. Report unresolved directed dependencies separately from numerical solver diagnosis. Put any necessary generic solver extension in CadKit only after demonstrating a failing equivalence case. Remove superseded code and its dispatch together once all its consumers pass.
 - [ ] Share selection and preview with the existing drag tools. Commit a single source edit for an authored parameter or a single state edit for a configuration. Cancel, rejected drags and stale previews must leave no history entries. Verify editor overlays still survive generator refresh.
+
+#### What converged and what stays distinct
+
+[AssemblyConvergenceTests](../tests/src/tests/AssemblyConvergenceTests.hx) compares the directed rules with CadKit on copies of the linked lugs and motor mount.
+
+| Relation | Result |
+| --- | --- |
+| Recipe fixed joint | One solver already: MachineKit solves it through CadKit kinematics, which reproduces the CAD poses before and after an edit. |
+| Face mate | Matches a planar mate only for a level child with a grounded parent. A tilted child is an unresolved support for the face mate, while the planar mate rotates it. |
+| Concentric mate | Matches a coaxial mate only for aligned cylinders with a grounded parent and omitted twist and offset. It differs in grounding, explicit zero twist or offset, the insertion side, and the pose after tilting the parent. |
+
+No directed relation is routed through CadKit, and CadKit gained no extension: each matching case stops matching after an ordinary edit, so routing it would need a second solver chosen at run time.
+
+- **Diagnosis.** Diagnostic codes starting `directed.` are unresolved dependencies: `cycle`, `driver` (a second writer of a coordinate), `support`, `reference` and `travel`. No numerical solve produced them. Invalid authored input keeps its `assembly.` code. Numerical diagnosis (free motion, conflicts, redundancy) is `AssemblyMateSolveResult`, for geometric mates only.
+- **Scene drags.** Mate and joint drags share [ProjectAssemblyDrag](../src/ProjectAssemblyDrag.hx): one preview of the live configuration, and one configuration edit on release. An edit, undo, refresh or load under a drag drops it without history.
+- **Recipe handles.** [RecipeHandles](../src/RecipeHandles.hx) stays separate. It previews one occurrence and commits an authored source edit, not a configuration.
 
 ### 5. Expand authoring after convergence
 

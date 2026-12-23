@@ -350,6 +350,17 @@ class DesignProjectTests {
     handles.move(to.x - at.x, to.y - at.y);
     handles.finish(false);
     check(preview == null && !session.isDirty() && !session.document.canUndo, "Cancelled drag entered history");
+    // An edit under a drag makes it stale: its preview is dropped and only that edit is recorded.
+    check(handles.begin(camera, 800, 600, at.x, at.y), "Missing arrow for a stale drag");
+    handles.move(to.x - at.x, to.y - at.y);
+    final before = first.current.source;
+    check(first.apply(before, before.setPlacement("c2", "z", 3)).unwrap(), "Edit under a drag failed");
+    final revision = session.document.revision;
+    handles.move(-10, 0);
+    handles.finish(true);
+    check(preview == null && session.document.revision == revision
+      && first.current.source.placementValue("c1", "x") == -50, "Stale drag was committed");
+    session.document.undo();
     final r = 68 * scale / Math.sqrt(2);
     final start = point(r, r);
     check(handles.begin(camera, 800, 600, start.x, start.y), "Missing yaw ring");

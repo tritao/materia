@@ -6,6 +6,7 @@ project "Pin and plate (mate fixture)" {
   entrypoint "viewport" {
     module = "PinPlatePreview"
     function = "preview"
+    documentInput = true
     cache = true
   }
 }

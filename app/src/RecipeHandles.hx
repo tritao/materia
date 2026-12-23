@@ -37,9 +37,8 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
 
   function selected():Null<String> {
     if (!session.canSaveAssembly() || session.mechanical != project || !scene.isVisible(scene.selectedId)) return null;
-    final member = project.current.source.document.roots[0].children.find(b -> b.kind == "linkedPart" && b.id != null
-      && RecipeScene.objectId(b.id) == scene.selectedId);
-    return member?.id;
+    final id = project.current.memberOf(scene.selectedId);
+    return id != null && project.current.source.document.byId(id)?.kind == "linkedPart" ? id : null;
   }
 
   function gizmo(id:String, camera:PerspectiveCamera, width:Float, height:Float):PlacementGizmo {
