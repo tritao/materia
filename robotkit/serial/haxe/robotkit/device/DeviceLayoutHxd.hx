@@ -155,10 +155,7 @@ class DeviceLayoutHxd {
       return Err('schema v${doc.version} is unsupported; expected v${DeviceLayout.VERSION}');
 
     final layoutName = labelOf(doc.header);
-    final rootTickHz = switch resolveStepTickHz(doc.step_tick_rate, 'device_layout "$layoutName"') {
-      case Ok(hz): hz;
-      case Err(error): return Err(error);
-    };
+    final rootTickHz = resolveStepTickHz(doc.step_tick_rate, 'device_layout "$layoutName"')?;
 
     final channels:Array<DeviceChannel> = [];
     final inputs:Array<DeviceInput> = [];
@@ -187,18 +184,12 @@ class DeviceLayoutHxd {
         if (axis.direction != 1 && axis.direction != -1)
           return Err('device layout channel $channelIndex direction must be 1 or -1');
 
-        final setupTicks = switch resolveSetupTicks(axis.direction_setup_ticks,
+        final setupTicks = resolveSetupTicks(axis.direction_setup_ticks,
           axis.direction_setup_time,
           boardTickHz,
-          axisName) {
-            case Ok(ticks): ticks;
-            case Err(error): return Err(error);
-          };
+          axisName)?;
 
-        final skewBound = switch resolveSkewBound(axis.skew_bound, axisName) {
-          case Ok(value): value;
-          case Err(error): return Err(error);
-        };
+        final skewBound = resolveSkewBound(axis.skew_bound, axisName)?;
 
         channels.push(new DeviceChannel(channelIndex, axis.actuator, axis.direction, setupTicks, skewBound));
       }

@@ -183,7 +183,7 @@ class AssemblyHxd {
       final compId = comp.id ?? labelOf(comp.header);
       final connectors:Array<AssemblyConnector> = [];
       for (conn in comp.connector) {
-        final frame = switch compileFrame(conn.x,
+        final frame = compileFrame(conn.x,
           conn.y,
           conn.z,
           conn.rx,
@@ -191,10 +191,7 @@ class AssemblyHxd {
           conn.rz,
           conn.quaternion,
           mmPerUnit,
-          'connector "${labelOf(conn.header)}"') {
-            case Ok(f): f;
-            case Err(error): return Err(error);
-          };
+          'connector "${labelOf(conn.header)}"')?;
         final compiledConn:AssemblyConnector = {
           name: conn.name ?? labelOf(conn.header),
           frame: frame
@@ -275,15 +272,12 @@ class AssemblyHxd {
     if (mates.length > 0) definition.mates = mates;
     if (couplings.length > 0) definition.couplings = couplings;
 
-    final state = switch compileState(assemblyId,
+    final state = compileState(assemblyId,
       doc.state.length == 1 ? doc.state[0] : null,
       jointLookup,
       jointTypesById,
       occurrenceLookup,
-      mmPerUnit) {
-        case Ok(s): s;
-        case Err(error): return Err(error);
-      };
+      mmPerUnit)?;
 
     try {
       AssemblyDefinitionCodec.validate(definition);
@@ -311,7 +305,7 @@ class AssemblyHxd {
     final occId = occ.id ?? labelOf(occ.header);
     final compId = resolveName(componentLookup, occ.component);
     if (compId == null) return Err('occurrence "$occId" references unknown component "${occ.component}"');
-    final pose = switch compileFrame(occ.x,
+    final pose = compileFrame(occ.x,
       occ.y,
       occ.z,
       occ.rx,
@@ -319,10 +313,7 @@ class AssemblyHxd {
       occ.rz,
       occ.quaternion,
       mmPerUnit,
-      'occurrence "$occId"') {
-        case Ok(f): f;
-        case Err(error): return Err(error);
-      };
+      'occurrence "$occId"')?;
     final compiled:AssemblyComponentOccurrence = {
       id: occId,
       definition: compId,
@@ -355,10 +346,7 @@ class AssemblyHxd {
       case "lock": AssemblyMateKind.Lock;
       case other: return Err('mate "$mateId" has unknown kind "$other"');
     };
-    final axis = switch compileAxis(mate.axis, 'mate "$mateId"') {
-      case Ok(v): v;
-      case Err(error): return Err(error);
-    };
+    final axis = compileAxis(mate.axis, 'mate "$mateId"')?;
     if (mate.offset != null && mate.angle != null)
       return Err('mate "$mateId" cannot set both offset and angle');
     final compiled:AssemblyMate = {
@@ -407,34 +395,16 @@ class AssemblyHxd {
       case "closure": AssemblyJointRole.Closure;
       case other: return Err('joint "$jointId" has unknown role "$other"');
     };
-    final axis = switch compileAxis(joint.axis, 'joint "$jointId"') {
-      case Ok(v): v;
-      case Err(error): return Err(error);
-    };
+    final axis = compileAxis(joint.axis, 'joint "$jointId"')?;
     final defaultValue = switch resolveJointCoord(joint.default_value, type, mmPerUnit, jointId, "default_value") {
       case Ok(v): v ?? 0.0;
       case Err(error): return Err(error);
     };
-    final lower = switch resolveJointCoord(joint.lower, type, mmPerUnit, jointId, "lower") {
-      case Ok(v): v;
-      case Err(error): return Err(error);
-    };
-    final upper = switch resolveJointCoord(joint.upper, type, mmPerUnit, jointId, "upper") {
-      case Ok(v): v;
-      case Err(error): return Err(error);
-    };
-    final velocity = switch resolveJointRate(joint.velocity, type, mmPerUnit, jointId) {
-      case Ok(v): v;
-      case Err(error): return Err(error);
-    };
-    final effort = switch resolveJointEffort(joint.effort, type, jointId, "effort") {
-      case Ok(v): v;
-      case Err(error): return Err(error);
-    };
-    final biasForce = switch resolveJointEffort(joint.bias_force, type, jointId, "bias_force") {
-      case Ok(v): v;
-      case Err(error): return Err(error);
-    };
+    final lower = resolveJointCoord(joint.lower, type, mmPerUnit, jointId, "lower")?;
+    final upper = resolveJointCoord(joint.upper, type, mmPerUnit, jointId, "upper")?;
+    final velocity = resolveJointRate(joint.velocity, type, mmPerUnit, jointId)?;
+    final effort = resolveJointEffort(joint.effort, type, jointId, "effort")?;
+    final biasForce = resolveJointEffort(joint.bias_force, type, jointId, "bias_force")?;
 
     final limits:AssemblyJointLimits = {
       lower: lower,
@@ -506,7 +476,7 @@ class AssemblyHxd {
         final occId = resolveName(occurrenceLookup, rp.occurrence);
         if (occId == null)
           return Err('state root_pose "${labelOf(rp.header)}" references unknown occurrence "${rp.occurrence}"');
-        final pose = switch compileFrame(rp.x,
+        final pose = compileFrame(rp.x,
           rp.y,
           rp.z,
           rp.rx,
@@ -514,10 +484,7 @@ class AssemblyHxd {
           rp.rz,
           rp.quaternion,
           mmPerUnit,
-          'root_pose "${labelOf(rp.header)}"') {
-            case Ok(f): f;
-            case Err(error): return Err(error);
-          };
+          'root_pose "${labelOf(rp.header)}"')?;
         rootPoses.push({occurrence: occId, pose: pose});
       }
     }
