@@ -300,6 +300,7 @@ struct GpuExecutorState {
         std::vector<InstanceData> records;
 #if NKSCENE_REPEAT_BENCHMARK
         std::vector<uint32_t> resident_slots;
+        uint32_t gather_first = 0;
 #endif
         bool skip_display = false;
         std::uint32_t display_stroke_elements = 0;

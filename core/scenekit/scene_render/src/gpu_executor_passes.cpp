@@ -655,6 +655,12 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
         return failure;
     };
 
+#if NKSCENE_REPEAT_BENCHMARK
+    if (auto *resident = bench::Resident::active; resident && resident->gather) {
+        result = resident->gather->dispatch();
+        if (result != NKGPU_OK) return fail_frame(result);
+    }
+#endif
     nkgpu_render_pass_desc pass{};
     pass.struct_size = sizeof(pass);
     pass.color_count = 3;

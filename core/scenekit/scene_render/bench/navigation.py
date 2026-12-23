@@ -82,18 +82,22 @@ def report(directory):
     return result
 
 
-def compare(directory):
+def compare(directory, gather=False):
     control = directory / "control"
     before, after = report(control), report(directory)
     prepass = any(r["prepass_test"] for r in after)
     camera = prepass and any(r["prepass_test"] for r in before)
+    if gather and not camera:
+        raise ValueError("Gather comparison requires paired camera captures")
+
     def camera_path(path):
         with (path / "100.jsonl").open() as source:
-            return {r["frame"]: (r["viewProjection"], r["triangles"] if camera else None)
+            return {r["frame"]: (r["viewProjection"], r["triangles"] if camera else None,
+                                 r["drawCalls"] if gather else None)
                     for r in map(json.loads, source)}
 
     if camera_path(control) != camera_path(directory):
-        raise ValueError("Mismatched projections or camera-only triangle totals")
+        raise ValueError("Mismatched projections, triangle totals or gather draw counts")
     with (directory / "navigation.csv").open() as a, (control / "navigation.csv").open() as b:
         for trial, original in zip(csv.DictReader(a), csv.DictReader(b)):
             frame = trial["frame"]
@@ -107,6 +111,8 @@ def compare(directory):
             readback = bool(int(trial["visibility_bytes"]))
             device = bool(int(trial.get("gpu_visibility", 0)))
             if prepass:
+                if gather and trial["candidates"] != original["candidates"]:
+                    raise ValueError(f"Gather changed culling at frame {frame}")
                 if camera and any(trial[k] != original[k] for k in ("patched", "plan_rebuilt", "prepass_rejected")):
                     raise ValueError(f"Different camera update at frame {frame}")
                 if (active != bool(int(trial["prepass_test"])) or (camera and active) != bool(int(original["prepass_test"]))
@@ -146,7 +152,12 @@ def compare(directory):
         for k in ("prepass_triangles", "prepass_ms", "surface_triangles", "surface_ms", "edge_triangles", "edges_ms", "gpu_ms", "capture_ms", "total_ms"):
             row["original_"+k], row["trial_"+k] = a[k], b[k]
         output.append(row)
-    if camera:
+    if gather:
+        for phase in ("zoom", "orbit", "room"):
+            if not any(r["phase"] == phase and r["trial_upload_bytes"] < r["original_upload_bytes"]
+                       for r in output):
+                raise ValueError(f"No gather upload savings during {phase}")
+    elif camera:
         if not any(r["phase"] == "room" and r["trial_candidates"] < r["original_candidates"]
                    and r["trial_upload_bytes"] <= r["original_upload_bytes"] for r in output):
             raise ValueError("No incremental camera savings in the full-range room")
@@ -160,8 +171,13 @@ def compare(directory):
 
 
 if __name__ == "__main__":
-    path = Path(sys.argv[1])
-    result = compare(path) if (path / "control").is_dir() else report(path)
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--gather", action="store_true", help="Require unchanged draws and lower instance uploads")
+    args = parser.parse_args()
+    path = args.directory
+    result = compare(path, args.gather) if args.gather or (path / "control").is_dir() else report(path)
     writer = csv.DictWriter(sys.stdout, fieldnames=result[0].keys())
     writer.writeheader()
     writer.writerows(result)

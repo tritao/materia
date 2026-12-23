@@ -350,6 +350,12 @@ nkgpu_result NativeKitGpuExecutor::render_offscreen(
     GpuExecutionStats stats;
     if (!synchronize(plan, snapshot, stats))
         return state_->last_result;
+#if NKSCENE_REPEAT_BENCHMARK
+    if (auto *resident = bench::Resident::active; resident && resident->gather) {
+        const auto status = resident->gather->prepare(*state_, plan.items().size());
+        if (status != NKGPU_OK) return status;
+    }
+#endif
     if (profiler) profiler->synchronized(timing);
     const auto samples = resolve_samples(*state_);
     sync_msaa_pipelines(*state_, samples);
@@ -405,6 +411,13 @@ nkgpu_result NativeKitGpuExecutor::render_offscreen(
         return failure;
     };
 
+#if NKSCENE_REPEAT_BENCHMARK
+    // A view without a surface prepass first consumes the stream here.
+    if (auto *resident = bench::Resident::active; !surfaces && resident && resident->gather) {
+        result = resident->gather->dispatch();
+        if (result != NKGPU_OK) return fail_frame(result);
+    }
+#endif
     nkgpu_render_pass_desc pass{};
     pass.struct_size = sizeof(pass);
     pass.color_count = 1;

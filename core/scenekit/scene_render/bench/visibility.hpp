@@ -30,7 +30,7 @@ struct Visibility {
         if (active || items >= (1u << 24)) return false;
         const std::string_view mode(std::getenv("NKSCENE_REPEAT_OCCLUSION"));
         gpu = mode == "gpu";
-        surfaces = gpu || mode == "surfaces" || mode == "prepass-surfaces" || mode == "camera" || mode == "frustum";
+        surfaces = gpu || mode == "surfaces" || mode == "prepass-surfaces" || mode == "camera" || mode == "frustum" || mode == "gather";
         words.resize(tiles + 33 * (1 + (items >> 10)));
         visible.resize(1 + (items >> 5));
         if (!mask.initialize(unsigned(words.size()))) return false;

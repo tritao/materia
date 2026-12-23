@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gpu_executor_internal.hpp"
+#include "gather.hpp"
 
 namespace nkscene::bench {
 
@@ -11,12 +11,15 @@ struct Resident {
     inline static thread_local Resident *active = nullptr;
     std::unordered_map<BatchKey, Batch, BatchKeyHash> original;
 
+    Gather *gather = nullptr;
+
     ~Resident() {
         if (active == this) active = nullptr;
         render_internal::reference_camera = false;
     }
 
     bool update(GpuExecutorState &state, const RenderPlan &plan, BatchKey key) {
+        if (gather) gather->dirty = true;
         const auto old = state.batch_by_key.find(key);
         auto [saved, first] = original.try_emplace(key);
         if (first) {
@@ -68,6 +71,15 @@ struct Resident {
     // Subdivide logical draw ranges only at gaps in the original GPU buffer.
     static nkgpu_result draw(GpuExecutorState &state, const Batch &batch, uint32_t first,
                              uint32_t count, uint32_t elements, GpuExecutionStats *stats) {
+        if (auto *gather = active->gather) {
+            auto result = nkgpu_apply_vertex_buffer(state.renderer, 1, gather->output,
+                (batch.gather_first + first) * instance_stride);
+            if (result == NKGPU_OK) result = nkgpu_draw(state.renderer, 0, elements, count);
+            if (result != NKGPU_OK) return result;
+            if (state.capture_profiler) state.capture_profiler->triangles(elements, count);
+            if (stats) ++stats->draw_calls;
+            return NKGPU_OK;
+        }
         for (uint32_t end = first + count; first < end;) {
             const auto start = batch.resident_slots[first];
             auto next = first + 1;

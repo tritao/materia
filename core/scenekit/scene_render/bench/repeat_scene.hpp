@@ -131,10 +131,15 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
     Prepass prepass;
     const auto *mode = std::getenv("NKSCENE_REPEAT_OCCLUSION");
     const std::string_view selection = mode ? mode : "";
+    Gather gather;
     Resident resident;
-    const bool camera_trial = (selection == "camera" || selection == "frustum") && std::getenv("NKSCENE_REPEAT_NAVIGATION");
+    const bool camera_trial = (selection == "camera" || selection == "frustum" || selection == "gather") && std::getenv("NKSCENE_REPEAT_NAVIGATION");
     if (camera_trial) {
-        render_internal::reference_camera = !occlusion;
+        render_internal::reference_camera = !occlusion && selection != "gather";
+        if (occlusion && selection == "gather") {
+            resident.gather = &gather;
+            Resident::active = &resident;
+        }
         if (occlusion && selection == "camera") Resident::active = &resident;
     }
     const bool paired_depth = selection == "prepass" || selection == "prepass-surfaces" || camera_trial;

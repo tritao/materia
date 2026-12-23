@@ -118,6 +118,8 @@ def generate(shdc: str, validator: str) -> bytes:
         compute = (bench / "tile_mask.comp").read_text()
         visibility = (bench / "visibility.comp").read_text()
         subprocess.run([validator, str(bench / "visibility.comp")], check=True)
+        gather = (bench / "gather.comp").read_text()
+        subprocess.run([validator, str(bench / "gather.comp")], check=True)
         compact = (bench / "compact.comp").read_text()
         subprocess.run([validator, str(bench / "compact.comp")], check=True)
         subprocess.run([validator, str(bench / "tile_mask.comp")], check=True)
@@ -150,6 +152,7 @@ def generate(shdc: str, validator: str) -> bytes:
                   f"inline constexpr char tile_vertex_gl[] = {json.dumps(tiled)};",
                   f"inline constexpr char tile_mask_gl[] = {json.dumps(compute)};",
                   f"inline constexpr char visibility_gl[] = {json.dumps(visibility)};",
+                  f"inline constexpr char gather_gl[] = {json.dumps(gather)};",
                   f"inline constexpr char compact_gl[] = {json.dumps(compact)};",
                   "#endif", "} // namespace nkscene::shader_source", ""))
     return "\n".join(lines).encode()

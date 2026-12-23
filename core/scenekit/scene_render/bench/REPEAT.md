@@ -481,3 +481,50 @@ In the isolated `frustum` pair all 65 frames retained the same draw counts,
 triangle totals and upload bytes. Median room refresh fell from 85.9 to
 8.9 ms. Whole-frame results varied across movements under load, so these
 measurements support a reduction in CPU culling work only.
+
+### Compact visible instance lists
+
+Set `NKSCENE_REPEAT_OCCLUSION=gather` with the navigation and pass flags
+above. Both sides use the single traversal and identical coverage filters.
+The control rebuilds affected instance buffers. The trial mirrors the
+initial transforms, pick colors and tints in pick ID order on the GPU.
+When membership changes, it uploads a list of 32-bit IDs for all batches
+that have changed since initialization, in draw order. A compute shader
+copies their 96-byte records into a contiguous vertex stream before the
+first graphics pass. Unchanged batches keep their original binding until
+their first change. The final workgroup uses zero IDs for padding.
+
+This experiment assumes a static, initially visible scene with dense pick
+IDs and desktop GL compute support. The source and output streams plus the
+index list reserve an additional 69.48 MiB for 371,700 instances. The cold
+frame uploads a second copy of the records. The GPU pass runs before the
+graphics timers, so use whole-frame time to evaluate its end-to-end cost.
+
+Run the paired check with
+
+```sh
+python3 scenekit/scene_render/bench/navigation.py --gather "$NKSCENE_REPEAT_DIR"
+```
+
+This also requires equal culling candidate counts and draw counts at every
+frame and lower median uploads during zoom, orbit and the full room pan.
+
+For the 100-house T2 route, all 65 images and 24 sets of prepass targets
+matched byte for byte. Draw counts and submitted triangles were identical.
+
+| Movement | Median uploaded bytes, control → gather | Median draws on each side |
+| --- | ---: | ---: |
+| Zoom | 2,447,680 → 246,784 | 3,481 |
+| Orbit | 369,600 → 15,872 | 3,498 |
+| Room | 7,229,484 → 379,884 | 3,705 |
+| Short-range room | 238,572 → 97,516 | 1,161 |
+
+The profiler reported 185.94 MB → 13.29 MB of uploads after the cold
+frame. Including initialization, the route used 319.00 MB → 219.21 MB.
+Cumulative upload bytes first fell below the control on frame 10.
+
+Room synchronization improved in both orders (82.1 → 25.7 ms with the
+trial first, 75.2 → 21.6 ms with the control first). Whole-frame medians
+went in opposite directions (143 → 389 ms and 152 → 104 ms respectively).
+Keep this opt-in until repeated tests under stable load establish latency
+and the stream can handle edits and eviction.
