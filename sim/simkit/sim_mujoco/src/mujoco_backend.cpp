@@ -75,6 +75,20 @@ bool can_be_dynamic(const BodyRecord &body) {
         (body.desc.motion_type == NKSIM_MOTION_KINEMATIC && body.free_inertia_saved);
 }
 
+// The surface of a contact between two parts, as MuJoCo mixes geoms of equal priority: the larger friction, the mean
+// softness. A zero field is unset, so the other part's value stands alone rather than being mixed with a default: a
+// plain sheet neither softens a contact authored stiff nor adds friction to one authored frictionless.
+nksim::BackendShapePart combined_surface(const nksim::BackendShapePart &first, const nksim::BackendShapePart &second) {
+    const auto mean = [](double a, double b) { return a > 0.0 && b > 0.0 ? (a + b) * 0.5 : std::max(a, b); };
+    nksim::BackendShapePart surface;
+    surface.friction_dimensions = std::max(first.friction_dimensions, second.friction_dimensions);
+    for (std::size_t axis = 0; axis < surface.friction.size(); ++axis)
+        surface.friction[axis] = std::max(first.friction[axis], second.friction[axis]);
+    surface.contact_time_constant = mean(first.contact_time_constant, second.contact_time_constant);
+    surface.contact_damping_ratio = mean(first.contact_damping_ratio, second.contact_damping_ratio);
+    return surface;
+}
+
 struct RestBox {
     Vec3 center{};
     Vec3 half{};
@@ -2510,7 +2524,7 @@ private:
             return bodies.at(body).name + "_part_" + std::to_string(part);
         };
         const auto add_pair = [&](std::uint64_t body_a, std::size_t part_a, std::uint64_t body_b,
-                                  std::size_t part_b, const nksim::BackendShapePart &surface, bool inherit_surfaces = false) {
+                                  std::size_t part_b, const nksim::BackendShapePart &surface) {
             auto *pair = mjs_addPair(spec, nullptr);
             if (!pair) return NKSIM_ERROR_OUT_OF_MEMORY;
             mjs_setString(pair->geomname1, geom_name(body_a, part_a).c_str());
@@ -2523,21 +2537,6 @@ private:
             if (surface.friction[2] > 0.0) pair->friction[3] = pair->friction[4] = surface.friction[2];
             if (surface.contact_time_constant > 0.0) pair->solref[0] = surface.contact_time_constant;
             if (surface.contact_damping_ratio > 0.0) pair->solref[1] = surface.contact_damping_ratio;
-            if (inherit_surfaces) {
-                // Automatically generated environment pairs change filtering only. Resolve the actual geom
-                // defaults and combine both surfaces as ordinary equal-priority MuJoCo contacts do.
-                const auto *first = mjs_asGeom(mjs_findElement(spec, mjOBJ_GEOM, geom_name(body_a, part_a).c_str()));
-                const auto *second = mjs_asGeom(mjs_findElement(spec, mjOBJ_GEOM, geom_name(body_b, part_b).c_str()));
-                if (!first || !second) return NKSIM_ERROR_INVALID_STATE;
-                pair->condim = std::max(first->condim, second->condim);
-                pair->friction[0] = pair->friction[1] = std::max(first->friction[0], second->friction[0]);
-                pair->friction[2] = std::max(first->friction[1], second->friction[1]);
-                pair->friction[3] = pair->friction[4] = std::max(first->friction[2], second->friction[2]);
-                for (int axis = 0; axis < mjNREF; ++axis)
-                    pair->solref[axis] = (first->solref[axis] + second->solref[axis]) * 0.5;
-                for (int axis = 0; axis < mjNIMP; ++axis)
-                    pair->solimp[axis] = (first->solimp[axis] + second->solimp[axis]) * 0.5;
-            }
             const auto &a = bodies.at(body_a).desc.shape_parts[part_a];
             const auto &b = bodies.at(body_b).desc.shape_parts[part_b];
             pair->margin = std::max(a.margin, b.margin);
@@ -2580,7 +2579,8 @@ private:
                          other_part < other_body.shape_parts.size(); ++other_part) {
                         if (other_body.shape_parts[other_part].contact_filter != NKSIM_CONTACT_LAYERS)
                             continue;
-                        const auto result = add_pair(body_id, part, other, other_part, parts[part], true);
+                        const auto result = add_pair(body_id, part, other, other_part,
+                            combined_surface(parts[part], other_body.shape_parts[other_part]));
                         if (result != NKSIM_OK) return result;
                     }
                 }

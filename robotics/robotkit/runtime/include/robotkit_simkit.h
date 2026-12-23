@@ -136,7 +136,8 @@ typedef struct rk_simulation_link_shape {
     /**
      * NKSIM_CONTACT_* from nativekit_sim.h: 0 collides by layers like other
      * links; 1 only through contact pairs; 2 through pairs and with every
-     * environment object, using this shape's surface.
+     * environment object, using this shape's surface as
+     * NKSIM_CONTACT_PAIRS_AND_ENVIRONMENT describes.
      */
     uint32_t contact_filter;
     uint32_t vertex_count;

@@ -402,7 +402,8 @@ enum {
     NKSIM_CONTACT_PAIRS_ONLY = 1,
     /**
      * Collides through explicit pairs and with every environment body (one no
-     * joint connects to anything), using this surface for those contacts.
+     * joint connects to anything), using this surface for those contacts. The
+     * MuJoCo backend combines it with the fields the other body's surface sets.
      */
     NKSIM_CONTACT_PAIRS_AND_ENVIRONMENT = 2
 };

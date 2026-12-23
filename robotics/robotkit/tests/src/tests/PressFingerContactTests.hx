@@ -44,7 +44,9 @@ class PressFingerContactTests {
     var iz = finger.mass * (0.020 * 0.020 + 0.060 * 0.060) / 12;
     finger.inertiaTensor = [ix, 0, 0, 0, iy, 0, 0, 0, iz];
     var shape = new CollisionShape(Box(0.010, 0.030, 0.0105), finger.centerOfMass.copy());
-    var surface = new ContactSurface(null, 0, 0, 1);
+    // Frictionless (one contact dimension), as the press's gauge finger declares its stock contact. Zero dimensions
+    // would ask for the simulator's default friction, which holds the finger down against the sheet's edge.
+    var surface = new ContactSurface(null, 1, 0, 1);
     shape.surface = surface;
     shape.contact = ShapeContact.PairsAndEnvironment;
     var vertices:Array<Float> = [];

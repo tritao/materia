@@ -14,8 +14,6 @@ class WallFinishingMuJoCoRunner {
         SimulationPoseResetTests.run(1);
         var passiveAssertions = PassiveJointRuntimeTests.run(1);
         println('Passive MuJoCo runtime tests passed ($passiveAssertions assertions)');
-        var contactAssertions = PressFingerContactTests.run();
-        println('Press finger contact tests passed ($contactAssertions assertions)');
         var strokeAssertions = HydraulicRuntimeTests.run(1);
         var pressureAssertions = HydraulicRuntimeTests.pressureLoss(1);
         println('Hydraulic MuJoCo runtime tests passed (${strokeAssertions + pressureAssertions} assertions)');
@@ -24,6 +22,10 @@ class WallFinishingMuJoCoRunner {
         WallFinishingScenarioTests.runMuJoCo();
       }
     },
-      {name: "CollisionMuJoCoTests", run: CollisionMuJoCoTests.main}]);
+      {name: "PressFingerContactTests", run: PressFingerContactTests.main},
+      {
+        name: "CollisionMuJoCoTests",
+        run: CollisionMuJoCoTests.main
+      }]);
   }
 }
