@@ -34,7 +34,7 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
     this.driver = driver;
     socket = ScrewScenePlan.frame(parts.connectorFrame("project:" + definition.receiver, definition.socketConnector));
     for (id in definition.inventory) {
-      var body = parts.get("project:" + id).freeBody();
+      parts.get("project:" + id).freeBody();
     }
     model = new BlowFeedModel(definition.inventory,
       definition.bufferCapacity, definition.trackDelay, definition.deliveryDelay, definition.deliveryTimeout,

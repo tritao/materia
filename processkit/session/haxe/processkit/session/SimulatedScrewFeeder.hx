@@ -35,7 +35,7 @@ class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFee
     this.parts = parts;
     this.driver = driver;
     for (id in definition.inventory) {
-      var body = parts.get("project:" + id).freeBody();
+      parts.get("project:" + id).freeBody();
     }
     model = new ScrewFeederModel(definition.inventory, definition.bufferCapacity,
       definition.trackDelay, definition.deliveryDelay, definition.deliveryTimeout, runtime.sourceClockId, present,
