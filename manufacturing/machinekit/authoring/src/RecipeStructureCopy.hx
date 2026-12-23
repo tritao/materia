@@ -6,7 +6,6 @@ import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
 import std.bytes.Bytes;
 import std.document.Block;
-import std.document.Document;
 import std.expression.Value;
 import std.json.Json;
 
@@ -87,8 +86,9 @@ class RecipeStructureCopy {
     defer built.cad.close();
     final view = built.assembly;
     if (view == null) return Err("The recipe has no assembly view");
-    final header = copyBlock(source.document, source.document.roots[0]);
-    final blocks = [for (block in source.document.roots[0].children) copyBlock(source.document, block)];
+    final bytes = Bytes.ofString(source.document.source);
+    final header = copyBlock(bytes, source.document.roots[0]);
+    final blocks = [for (block in source.document.roots[0].children) copyBlock(bytes, block)];
     final definition = view.definition();
     final copy = new RecipeStructureCopy(definition, view.state(), header, blocks, map(definition, blocks));
     copy.verify(source, purchases(built.cad));
@@ -110,8 +110,7 @@ class RecipeStructureCopy {
     return lines.join("\n") + "\n";
   }
 
-  static function copyBlock(document:Document, block:Block):CopiedBlock {
-    final bytes = Bytes.ofString(document.source);
+  static function copyBlock(bytes:Bytes, block:Block):CopiedBlock {
     return {
       id: block.id ?? "",
       kind: block.kind,
@@ -184,9 +183,10 @@ class RecipeStructureCopy {
         return;
     };
     final rebuiltRoot = rebuilt.document.roots[0];
-    final rebuiltBlocks = [for (block in rebuiltRoot.children) copyBlock(rebuilt.document, block)];
+    final bytes = Bytes.ofString(rebuilt.document.source);
+    final rebuiltBlocks = [for (block in rebuiltRoot.children) copyBlock(bytes, block)];
     check("source blocks",
-      signature(copyBlock(rebuilt.document, rebuiltRoot)) == signature(header)
+      signature(copyBlock(bytes, rebuiltRoot)) == signature(header)
       && rebuiltBlocks.map(signature).join("\n") == blocks.map(signature).join("\n"),
       "Aliases, overrides, IDs or references differ");
 

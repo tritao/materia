@@ -35,6 +35,11 @@ class AssemblyContractTests {
   static function routing(bracket:String, motor:String, pair:String, mount:String):Void {
     routes(bracket, Structural, "bracket");
     routes(motor, Recipe, "motor");
+    final aliased = motor.replace('recipe "motor"', 'recipe "component"').replace("motorType ", "componentType ")
+      .replace('motor "Drive"', 'component "Drive"').replace("motor.id_c1.", "component.id_c1.");
+    routes(aliased, Recipe, "structural keyword as recipe alias");
+    _ = load(aliased);
+    rejects(aliased.replace('type = "a1"', 'type = "a2"'), "conflicting blocks", "unmatched alias type");
     routes(pair, Recipe, "lug pair");
     routes(mount, Recipe, "motor mount");
     routes(bracket.replace("version = 13", ""), Structural, "bracket with default version");

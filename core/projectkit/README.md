@@ -41,7 +41,8 @@ the content, never from the file name, before anything compiles or generates.
 | `projectkit.structure` | `param`, `component`, `group`, `occurrence`, `mate`, `joint`, `coupling`, `state` | 13, or omitted |
 | `machinekit.recipe` | `recipe`, `linkedPart`, `placement`, `fixedMate`, `faceMate`, `coaxialMate` | 1, required |
 
-A `components` root is always a recipe. A new document with no recognized blocks
+A recipe can use a structural keyword as its alias when the instance's literal
+`type` identifies the matching recipe type block. A `components` root is always a recipe. A new document with no recognized blocks
 should say which it is, for example `contract = "projectkit.structure"`. Without
 that field, only `version = 13` identifies it. Mixed blocks, a field that
 contradicts the blocks, unknown values and other versions are rejected with the

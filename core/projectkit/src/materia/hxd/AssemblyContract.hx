@@ -65,8 +65,21 @@ class AssemblyContract {
     }
     if (root.kind != "assembly") return reject(root.start, 'unsupported root "${root.kind}"');
 
-    final structural = first(root, structuralBlocks);
-    final recipe = first(root, recipeBlocks);
+    // A recipe alias may also be a structural keyword. Only an instance linked to
+    // a matching type declaration is evidence for that alias.
+    final aliases = [for (block in root.children) if (block.kind == "recipe" && block.labels.length == 2)
+      block.labels[0] => true];
+    function recipeInstance(block:Block):Bool {
+      if (!aliases.exists(block.kind)) return false;
+      final field = block.field("type");
+      if (field == null) return false;
+      return switch field.expression {
+        case Text(id): document.byId(id)?.kind == block.kind + "Type";
+        default: false;
+      };
+    }
+    final structural = root.children.find(block -> structuralBlocks.contains(block.kind) && !recipeInstance(block));
+    final recipe = root.children.find(block -> recipeBlocks.contains(block.kind));
     if (structural != null && recipe != null) {
       final later = structural.start > recipe.start ? structural : recipe;
       return reject(later.start,
@@ -94,9 +107,6 @@ class AssemblyContract {
       'unsupported recipe assembly version $number; expected $RECIPE_VERSION');
     return Ok(Recipe);
   }
-
-  static function first(root:Block,
-      kinds:Array<String>):Null<Block> return root.children.find(block -> kinds.contains(block.kind));
 
   static function literalInt(field:Field):Null<Int> return switch field.expression {
     case Decimal(spelling, ""): switch Int.parse(spelling) {
