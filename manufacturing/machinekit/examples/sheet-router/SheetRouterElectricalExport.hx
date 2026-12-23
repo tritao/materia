@@ -3,11 +3,11 @@ class SheetRouterElectricalExport {
   static function main():Void run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
-    var beds:Array<Dynamic> = [];
+    var beds:Array<{bed:Float, channels:Array<{id:String, kind:String}>}> = [];
     for (bed in [2600.0, 3150.0]) {
       var machine = new SheetRouter(new SheetRouterSpec(bed)), channels:Array<{id:String, kind:String}> = [];
       for (member in machine.components()) if ((member.component is AssumedCatalogComponent)) {
-        var part:AssumedCatalogComponent = cast member.component, io = part.io();
+        var io = cast(member.component, AssumedCatalogComponent).io();
         for (name in io.inputs) channels.push({
           id: member.id + "." + name,
           kind: member.id == "setter" && name == "trigger" ? "fast-input" : "input"

@@ -15,6 +15,17 @@ typedef RackCompliance = {
   var backlashM:Float;
 }
 
+/** One loaded tooth of the pinion, and the forces its mesh puts on the bearings. */
+typedef RackToothStrength = {
+  var bendingMPa:Float;
+  var contactMPa:Float;
+  var separatingN:Float;
+  var axialN:Float;
+  var radialBearingN:Float;
+  var flankNormalN:Float;
+  var failures:Array<String>;
+}
+
 /** Explicit screening assumptions; excludes tooth root fillet/life factors and full ISO/JGMA certification. */
 class RackDriveSizing {
   public static function compliance(pinion:HelicalPinion,
@@ -56,15 +67,7 @@ class RackDriveSizing {
      * Steel E=210 GPa, nu=.3; 1.5 load factor; assumed root/contact limits 200/700 MPa.
      */
   public static function strength(pinion:HelicalPinion,
-      tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0):{
-        bendingMPa:Float,
-        contactMPa:Float,
-        separatingN:Float,
-        axialN:Float,
-        radialBearingN:Float,
-        flankNormalN:Float,
-        failures:Array<String>
-      } {
+      tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0):RackToothStrength {
     if (!Math.isFinite(tangentialN)
       || tangentialN < 0 || !Math.isFinite(loadFactor) || loadFactor < 1) throw "Invalid tooth load";
     if (!Math.isFinite(preloadN) || preloadN < 0) throw "Invalid tooth preload";

@@ -1642,14 +1642,14 @@
     "cuttingAllowanceSource": "SheetRouterCutting.forceEnvelopeN"
   },
   "sourceSha256": {
-    "manufacturing/machinekit/examples/sheet-router/SheetRouterVacuum.hx": "692f5f95f4aa8fef7faebd11bd2d3df6a95fc71407ec96b67e14ddbd7299c936",
-    "manufacturing/machinekit/examples/sheet-router/SheetRouterVacuumChecks.hx": "4acf9c6c6c163905eac4eed7fd9a3a27cc6f7e6e5b833ef166d1d552f3f29f2b",
+    "manufacturing/machinekit/examples/sheet-router/SheetRouterVacuum.hx": "b597571f623e0cf99aeb365fdf868b32282be40cf5805723c82001875f224c62",
+    "manufacturing/machinekit/examples/sheet-router/SheetRouterVacuumChecks.hx": "887aa3d9461c9e3df7e76a71603e81adefea1c1aa06371f6d4af2ad3f656e2d9",
     "manufacturing/stockkit/haxe/stockkit/StockComponents.hx": "f4a44663ff766efd373474d13c4e1571bea6c4dae2cb476393249f2ea2959fe9",
     "manufacturing/stockkit/tests/components/src/StockComponentsChecks.hx": "671b8e325dd0b093a05ab19aff0fd17225305b9c9eac7fe563605eb077fb160e",
     "manufacturing/machinekit/haxe/src/machinekit/routing/Spoilboard.hx": "ea6610ce0f76f1a8af3fc1a1fc56109524f6a52fd0af6fd8c80b82395fcff7b9",
     "manufacturing/machinekit/haxe/src/machinekit/routing/VacuumBlower.hx": "fe2e98293f0a59b1477ce51af5209f23d10a911ae9981e7ee15aec11daf74672",
     "manufacturing/machinekit/haxe/src/machinekit/routing/VacuumTable.hx": "2c1cfcd6b6db07c7c92c8f67fa50a4792b031c78543aa8c14a2a62b1526668f0",
-    "manufacturing/machinekit/examples/sheet-router/SheetRouter.hx": "a1b34c87fdf8ead9b1bc3299cde9b8d22505aa253e03ba08be0712f67cab8d30",
+    "manufacturing/machinekit/examples/sheet-router/SheetRouter.hx": "67b2f3de8952e28e7d3322aea194e4aaa0176e9dac80813bcb257e385d2d5e84",
     "manufacturing/machinekit/examples/sheet-router/SheetRouterSpec.hx": "85ac74e2b0d4c718d8a0c3babc597ecb69e8efa10f493121e74e07b104acd78c"
   }
 }

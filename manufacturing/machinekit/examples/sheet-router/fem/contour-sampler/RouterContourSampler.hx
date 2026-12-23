@@ -24,6 +24,7 @@ import std.Int64;
 import std.fs.Files;
 import std.json.Json;
 import std.json.JsonObject;
+import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /** Source-timing ablation only. These variants are not executor policies and
@@ -70,15 +71,15 @@ private typedef SamplerConfig = {
     The Cartesian fixture supplies stated axis bounds, not a selected drive model. */
 class RouterContourSampler {
   /** Authored XY geometry for the existing modal-history CSV consumer. */
-  static function describe(path:GeometricPath):Array<Dynamic> {
-    return [for (piece in path.primitives) switch piece.kind() {
+  static function describe(path:GeometricPath):Array<JsonValue> {
+    return [for (piece in path.primitives) cadkit.parametric.DocumentCodec.toJsonValue(switch piece.kind() {
       case Line:
         var a = piece.pointAt(0), b = piece.pointAt(piece.length());
         {
           kind: "line", start: [a.x, a.y], end: [b.x, b.y]
         };
       case Arc:
-        var arc:ArcSegment = cast piece;
+        var arc = cast(piece, ArcSegment);
         {
           kind: "arc",
           center: [arc.center.x, arc.center.y], radius: arc.radius, startAngle: arc.startAngle,
@@ -86,7 +87,7 @@ class RouterContourSampler {
         };
       default:
         throw "Router authored export requires lines and XY arcs";
-    }];
+    })];
   }
 
   static function number(raw:JsonObject, name:String):Float {

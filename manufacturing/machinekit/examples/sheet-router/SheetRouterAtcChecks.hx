@@ -1,4 +1,5 @@
 import SheetRouterAtc.RouterTool;
+import SheetRouterAtcSimulation.RouterAtcRunResult;
 import cadkit.modeling.AssemblyState;
 import cnckit.CncController;
 import materia.assembly.AssemblyFrames as F;
@@ -11,10 +12,8 @@ class SheetRouterAtcChecks {
     if (!ok) throw 'SR7: $message';
   }
   static function tools():Array<RouterTool> {
-    var payload:Dynamic =
-      cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText("manufacturing/machinekit/examples/sheet-router/atc/tool-table.json").unwrap());
-    var result = SheetRouterAtc.decodeTools(payload.tools);
+    var result = SheetRouterAtc.savedTools(SheetRouterAtc.savedState(std.fs.Files
+      .readText("manufacturing/machinekit/examples/sheet-router/atc/tool-table.json").unwrap()));
     result[0].measuredGaugeTipMm = 120;
     return result;
   }
@@ -37,7 +36,7 @@ class SheetRouterAtcChecks {
       {inject: "axis_lease_missing", expected: "axis_lease_missing"},
       {inject: "axis_lease_lost", expected: "axis_lease_lost"}
     ];
-    var results:Array<Dynamic> = [];
+    var results:Array<{injection:String, result:RouterAtcRunResult}> = [];
     for (c in cases) {
       var saved = "", atc = new SheetRouterAtc(machine, tools(), 1, json -> saved = json);
       var sim = new SheetRouterAtcSimulation(atc, "", false, c.inject), result = sim.run(3);
@@ -78,10 +77,10 @@ class SheetRouterAtcChecks {
     check(denied, "in-progress disk state needs explicit physical recovery");
     var controller = new CncController(),
       noop = new SheetRouterAtc(machine, tools(), 1, json -> {
-        var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
-        for (t in SheetRouterAtc.decodeTools(data.tools)) if (t.measuredGaugeTipMm != null)
-          controller.setToolLength(t.number,
-          (cast t.measuredGaugeTipMm:Float) / 1000);
+        for (t in SheetRouterAtc.savedState(json).tools) {
+          var measured = t.measuredGaugeTipMm;
+          if (measured != null) controller.setToolLength(t.number, measured / 1000);
+        }
       });
     var noChangePlant = new SheetRouterAtcSimulation(noop, "", false), noChange = noChangePlant.run(1);
     check(noChange.ack && !noop.release && Math.abs(controller.toolLength(1) - 0.12) < 1e-9,
@@ -119,7 +118,12 @@ class SheetRouterAtcChecks {
   static function sequence():Void {
     var sampler = std.process.Environment.variable("SHEET_ROUTER_PLANNER_SAMPLE");
     if (sampler == null) sampler = "build/sheet-router-work/sr7/planner-sample";
-    var reports:Array<Dynamic> = [];
+    var reports:Array<{
+      workY:Float,
+      result:RouterAtcRunResult,
+      trace:Array<String>,
+      measuredGaugeTipMm:Null<Float>
+    }> = [];
     var selectedBed = std.process.Environment.arguments().indexOf("--bed2600") >= 0
       ? 2600 : std.process.Environment.arguments().indexOf("--bed3150") >= 0 ? 3150 : 0;
     var evidencePath = selectedBed
@@ -134,7 +138,7 @@ class SheetRouterAtcChecks {
       var clearance = new GantryClearanceChecks(machine, physical.definition, physical.interfaces);
       var time = 0.0;
       try {
-        var poses:Array<Dynamic> = [];
+        var poses:Array<{label:String, q:Array<Float>, cover:Float, loaded:Int}> = [];
         function pose(fixture:SheetRouterAtc, q:Array<Float>, label:String, cover:Float = 0):Void {
           state.setJoint("x", q[0]);
           state.setJoint("y", q[1]);

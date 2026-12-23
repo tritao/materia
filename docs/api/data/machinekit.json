@@ -63585,11 +63585,54 @@
       {
        "name": "strength",
        "kind": "method",
-       "signature": "(pinion:HelicalPinion, tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0):{axialN:Float, bendingMPa:Float, contactMPa:Float, failures:Array<String>, flankNormalN:Float, radialBearingN:Float, separatingN:Float}",
+       "signature": "(pinion:HelicalPinion, tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0):RackToothStrength",
        "static": true,
        "doc": "Conservative one-tooth Lewis bending and Hertz line-contact screens.\nGeometry factor uses virtual tooth count; no credit for overlap/contact ratio.\nSteel E=210 GPa, nu=.3; 1.5 load factor; assumed root/contact limits 200/700 MPa."
       }
      ]
+    },
+    {
+     "name": "RackToothStrength",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/sizing/RackDriveSizing.hx",
+     "fields": [
+      {
+       "name": "axialN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bendingMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "failures",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "flankNormalN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialBearingN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "separatingN",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One loaded tooth of the pinion, and the forces its mesh puts on the bearings."
     }
    ]
   },

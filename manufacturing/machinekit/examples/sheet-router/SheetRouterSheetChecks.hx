@@ -21,7 +21,7 @@ class SheetRouterSheetChecks {
   static function main():Void run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
-    var reports:Array<Dynamic> = [];
+    var reports:Array<std.json.JsonValue> = [];
     for (bed in [2600.0, 3150.0]) {
       var vacuum = new SheetRouterVacuum(new SheetRouter(new SheetRouterSpec(bed)));
       var length = bed / 1000, lattice = StockLattice.covering(0, 0, 0, 1.6, length, 0.018, 0.001, false);
@@ -80,7 +80,14 @@ class SheetRouterSheetChecks {
           releases: false
         });
       }
-      var accepted:Array<Dynamic> = [], minimum = Math.POSITIVE_INFINITY;
+      var accepted:Array<{
+        operation:String,
+        components:Int,
+        holdingMargin:Float,
+        retainedWebNeedsForceQualification:Bool,
+        removedM3:Float
+      }> = [],
+        minimum = Math.POSITIVE_INFINITY;
       var ordered = CamSheetOrder.order(operations,
         op -> {
           var checkpoint = stock.snapshot(), contour = contours.get(op.part);
@@ -136,7 +143,7 @@ class SheetRouterSheetChecks {
       var finalReport = vacuum.analyze(stock, SheetRouterCutting.forceEnvelopeN(), null, coverage);
       check(finalReport.components.length == 1 && finalReport.retainedWebNeedsForceQualification,
         "tabs retain every part; web strength remains a commissioning/tooling gate");
-      reports.push({
+      reports.push(cadkit.parametric.DocumentCodec.toJsonValue({
         workY: bed,
         spacingMm: 1,
         forcePerPartN: SheetRouterCutting.forceEnvelopeN(),
@@ -146,7 +153,7 @@ class SheetRouterSheetChecks {
         minimumHoldingMargin: minimum,
         finalReport: finalReport,
         axes: "Z rays for component/holding check; tri-dexel geometry checked in core fixture"
-      });
+      }));
       original.dispose();
       stock.dispose();
     }

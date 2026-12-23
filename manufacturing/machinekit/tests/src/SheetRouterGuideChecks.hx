@@ -78,9 +78,7 @@ class SheetRouterGuideChecks {
       machine.check().throwIfErrors();
       for (axis in ["x", "y", "z"]) {
         var row = SheetRouterSizing.report(machine, axis);
-        var errors:Null<Array<String>> = row.failures;
-        if (errors == null) throw axis + " sizing report missing failures";
-        check(errors.length == 0, axis + " selected drive passes: " + errors.join(","));
+        check(row.failures.length == 0, axis + " selected drive passes: " + row.failures.join(","));
         println("SR6 Y=" + length + " " + axis + " mass=" + row.movingMassKg + " RMS=" + row.demand.rmsNm);
       }
     }
