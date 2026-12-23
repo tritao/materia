@@ -114,7 +114,7 @@ class MateSolverSmoke {
           parentConnector: "pivot",
           child: "upper",
           childConnector: "root",
-          axis: {x: 0, y: 0, z: 1},
+          axis: new AssemblyVector(0, 0, 1),
           limits: free,
           defaultValue: 0
         },
@@ -126,7 +126,7 @@ class MateSolverSmoke {
           parentConnector: "elbow",
           child: "fore",
           childConnector: "root",
-          axis: {x: 0, y: 0, z: 1},
+          axis: new AssemblyVector(0, 0, 1),
           limits: free,
           defaultValue: Math.PI
         }
@@ -138,7 +138,7 @@ class MateSolverSmoke {
         firstConnector: "point",
         second: "fore",
         secondConnector: "tip",
-        axis: {x: 0, y: 0, z: 1},
+        axis: new AssemblyVector(0, 0, 1),
         value: 140
       }]
     };
@@ -213,7 +213,7 @@ class MateSolverSmoke {
         firstConnector: "face",
         second: "motor",
         secondConnector: "flange",
-        axis: {x: 1, y: 0, z: 0}
+        axis: new AssemblyVector(1, 0, 0)
       }
     ]);
     var slid = AssemblyMateSolver.place(sliding, AssemblyMateSolver.solve(sliding));
@@ -284,7 +284,7 @@ class MateSolverSmoke {
       firstConnector: first == null ? "face" : first,
       second: "motor",
       secondConnector: second == null ? "flange" : second,
-      axis: {x: 0, y: 0, z: 1},
+      axis: new AssemblyVector(0, 0, 1),
       value: value
     };
   }
@@ -340,7 +340,7 @@ class MateSolverSmoke {
         parentConnector: "pivot",
         child: "link",
         childConnector: "root",
-        axis: {x: 0, y: 0, z: 1},
+        axis: new AssemblyVector(0, 0, 1),
         limits: {lower: null, upper: null, velocity: null, effort: null},
         defaultValue: 0.2
       }],
@@ -351,22 +351,15 @@ class MateSolverSmoke {
         firstConnector: "fixture",
         second: "link",
         secondConnector: "tip",
-        axis: {x: 0, y: 0, z: 1}
+        axis: new AssemblyVector(0, 0, 1)
       }]
     };
   }
 
-  static function frame(x:Float, y:Float, z:Float):AssemblyFrame return {x: x, y: y, z: z, qx: 0, qy: 0, qz: 0, qw: 1};
+  static function frame(x:Float, y:Float, z:Float):AssemblyFrame return new AssemblyFrame(x, y, z, 0, 0, 0, 1);
 
-  static function rotated(x:Float, y:Float, z:Float, angle:Float):AssemblyFrame return {
-    x: x,
-    y: y,
-    z: z,
-    qx: Math.sin(angle / 2) * 0.6,
-    qy: 0,
-    qz: Math.sin(angle / 2) * 0.8,
-    qw: Math.cos(angle / 2)
-  };
+  static function rotated(x:Float, y:Float, z:Float, angle:Float):AssemblyFrame return new AssemblyFrame(x, y, z,
+    Math.sin(angle / 2) * 0.6, 0, Math.sin(angle / 2) * 0.8, Math.cos(angle / 2));
 
   static function near(value:Float, expected:Float, label:String):Void check(Math.abs(value - expected) < 1e-3,
     '$label: $value, expected $expected');

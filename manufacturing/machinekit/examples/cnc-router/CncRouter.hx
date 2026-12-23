@@ -27,6 +27,7 @@ import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBeltProfile;
 import machinekit.transmission.TimingPulley;
 import machinekit.structural.TSlotExtrusion;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import toolpathkit.tool.CutterProfile;
@@ -829,7 +830,7 @@ class CncRouter extends AxisBuilder {
       AssemblyFrames.translation(0, 0, SPOILBOARD_TOP));
     var clamp = new ToeClamp(STOCK_HEIGHT);
     place("clampRight", clamp, AssemblyFrames.translation(STOCK_WIDTH / 2, 0, SPOILBOARD_TOP));
-    place("clampLeft", clamp, {x: -STOCK_WIDTH / 2, y: 0, z: SPOILBOARD_TOP, qx: 0, qy: 0, qz: 1, qw: 0});
+    place("clampLeft", clamp, new AssemblyFrame(-STOCK_WIDTH / 2, 0, SPOILBOARD_TOP, 0, 0, 1, 0));
 
     // Gantry, riding the Y rails. yb is the gantry's centre plane at y = 0.
     group("Y axis");
@@ -1139,7 +1140,7 @@ class CncRouter extends AxisBuilder {
       "to-screwZ",
       "screwZ",
       "attach-screwZ",
-      {x: 0, y: 0, z: -1},
+      new AssemblyVector(0, 0, -1),
       lead * axis.initial);
     supportScrew("screwZ-lead", Fixed, Free);
     var screwPulleyPose = AxisBuilder.orient(xc, screwY, beltHeight + 3, [0, 1, 0], [0, 0, -1]);
@@ -1157,7 +1158,7 @@ class CncRouter extends AxisBuilder {
       "to-pulleyMotorZ",
       "pulleyMotorZ",
       "attach-pulleyMotorZ",
-      {x: 0, y: 0, z: 1});
+      new AssemblyVector(0, 0, 1));
     var cosine = offsetX / centre, sine = offsetY / centre;
     var beltPose = AssemblyFrames.fromRotationMatrix(xc,
       screwY,

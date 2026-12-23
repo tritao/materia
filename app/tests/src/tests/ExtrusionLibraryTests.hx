@@ -1,9 +1,9 @@
 package tests;
 
-import app.Present;
 import app.CadExtrusionModel;
 import app.EditorScene;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.SceneCodec;
 import app.editor.ExtrusionBrowser;
 import app.editor.ExtrusionObjectKind;
@@ -15,6 +15,7 @@ import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.fs.Files;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.EditorScene) @:access(app.EditorPerspectiveViewport)
@@ -237,15 +238,8 @@ import std.fs.Files;
       var runtime = session.assemblyRuntime;
       if (runtime == null) throw "Missing frame state";
       var tilted = runtime.record();
-      for (root in tilted.rootPoses) if (root.occurrence == "post-0-0") root.pose = {
-        x: 100,
-        y: 200,
-        z: 300,
-        qx: Math.sin(Math.PI / 8),
-        qy: 0,
-        qz: 0,
-        qw: Math.cos(Math.PI / 8)
-      };
+      for (root in tilted.rootPoses) if (root.occurrence == "post-0-0") root.pose = new AssemblyFrame(100, 200, 300,
+        Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
       session.applyAssemblyStateRecord(tilted);
       var oldRoot = session.scene.extrusionPlacement.target("project:post-0-0").pose;
       var origin = materia.assembly.AssemblyFrames.transformPoint(oldRoot, -10, -10, 0);
@@ -770,15 +764,8 @@ import std.fs.Files;
   static function generatedSlotMates():Void {
     var assembly = new machinekit.assembly.MachineAssembly();
     var member = new machinekit.extrusion.ExtrusionMember("I5-1x1", 200);
-    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: 100,
-      y: 200,
-      z: 300,
-      qx: 0,
-      qy: 0,
-      qz: Math.sin(Math.PI / 4),
-      qw: Math.cos(Math.PI / 4)
-    };
+    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(100, 200, 300, 0, 0,
+      Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     assembly.addComponent("profile", member, pose);
     var artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "generated-slot-parent");
     var document = new cadkit.parametric.Document();

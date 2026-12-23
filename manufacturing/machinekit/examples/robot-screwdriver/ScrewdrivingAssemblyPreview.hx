@@ -12,6 +12,7 @@ import machinekit.robot.RobotScene;
 import machinekit.screwdriving.ScrewPresenter;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneScrewDefinition.SceneScrew;
@@ -223,7 +224,7 @@ class ScrewdrivingAssemblyPreview {
           pickup: pickup
         },
         rejectMember: "reject/floor",
-        reject: {x: 0, y: 0, z: 0.1, qx: 1, qy: 0, qz: 0, qw: 0}
+        reject: new AssemblyFrame(0, 0, 0.1, 1, 0, 0, 0)
       };
       job = {
         fastening: job.fastening,
@@ -536,15 +537,7 @@ class ScrewdrivingAssemblyPreview {
     var measurementError = 0.00001;
     return {
       frame: frame,
-      nominal: {
-        x: pose.x * scale,
-        y: pose.y * scale,
-        z: pose.z * scale,
-        qx: pose.qx,
-        qy: pose.qy,
-        qz: pose.qz,
-        qw: pose.qw
-      },
+      nominal: new AssemblyFrame(pose.x * scale, pose.y * scale, pose.z * scale, pose.qx, pose.qy, pose.qz, pose.qw),
       translation: [0.02, 0.02, measurementError],
       rotation: [0, 0, 2 * Math.PI / 180],
       measurementError: measurementError,

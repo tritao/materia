@@ -4,6 +4,7 @@ import machinekit.component.Bom;
 import machinekit.motion.FlangeBearingHousing;
 import machinekit.standard.DeepGrooveBearing;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Flange bearing housing with its bearing pressed in and four mounting screws, composed from
  * standalone `MachineComponent`s rather than being one itself: `addTo` places the housing at
@@ -47,7 +48,7 @@ class FlangeBearingAssembly extends MachineAssembly {
       var bolt = housing.connector('bolt$i').frame;
       addMemberConnector("housing",
         'bolt${i}Head',
-        {x: bolt.x, y: bolt.y, z: bolt.z + housing.depth, qx: bolt.qx, qy: bolt.qy, qz: bolt.qz, qw: bolt.qw});
+        new AssemblyFrame(bolt.x, bolt.y, bolt.z + housing.depth, bolt.qx, bolt.qy, bolt.qz, bolt.qw));
       addComponent('screw$i', screw);
       addMate('screw$i-seat', "fixed", "housing", 'bolt${i}Head', 'screw$i', "head");
       exposeConnector('screw${i}Tip', 'screw$i', "tip");

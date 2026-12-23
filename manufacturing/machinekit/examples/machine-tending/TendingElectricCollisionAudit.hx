@@ -17,15 +17,8 @@ import spatialkit.Transform3;
 /** Independent backend calibration and exact-CAD audit of one reported cable/arm clash. */
 class TendingElectricCollisionAudit {
   static function value(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
-  static function frame(v:Dynamic):AssemblyFrame return {
-    x: value(v.x),
-    y: value(v.y),
-    z: value(v.z),
-    qx: value(v.qx),
-    qy: value(v.qy),
-    qz: value(v.qz),
-    qw: value(v.qw)
-  };
+  static function frame(v:Dynamic):AssemblyFrame return new AssemblyFrame(value(v.x), value(v.y), value(v.z),
+    value(v.qx), value(v.qy), value(v.qz), value(v.qw));
   static function place(shape:Shape, f:AssemblyFrame):Shape {
     var m = AssemblyFrames.toRotationMatrix(f);
     return new Location(new Plane(new Vector(f.x,

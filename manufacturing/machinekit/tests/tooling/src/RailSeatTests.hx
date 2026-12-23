@@ -4,6 +4,7 @@ import machinekit.design.DesignRequirement;
 import machinekit.milling.MillRailFasteners;
 import machinekit.milling.MillRailPlacement;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertStages;
 import materia.casting.InsertStages.InsertStage;
 
@@ -118,15 +119,8 @@ class RailSeatTests {
       var bad = new MachineAssembly();
       bad.addComponent("steel", location.part);
       var baseRot = F.identity();
-      var rotation:materia.assembly.AssemblyRecord.AssemblyFrame = {
-        x: baseRot.x,
-        y: baseRot.y,
-        z: baseRot.z,
-        qx: Math.sin(0.00005),
-        qy: baseRot.qy,
-        qz: baseRot.qz,
-        qw: Math.cos(0.00005)
-      };
+      var rotation:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseRot.x, baseRot.y, baseRot.z,
+        Math.sin(0.00005), baseRot.qy, baseRot.qz, Math.cos(0.00005));
       var changed = tilt ? F.compose(relative, rotation) : F.compose(F.translation(1, 0, 0), relative);
       bad.addComponent("screw", bolt, changed);
       bad.addDesignRequirement(Coaxial("deliberate-misalignment",

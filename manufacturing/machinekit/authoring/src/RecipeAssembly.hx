@@ -7,6 +7,7 @@ import componentkit.ComponentDiagnostic;
 import machinekit.assembly.AssemblyValidation;
 import machinekit.assembly.MachineAssembly;
 import machinekit.document.MachineAssemblyDocuments;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.document.Block;
@@ -41,7 +42,8 @@ class RecipeAssembly {
       if (poses.exists(id)) throw new RecipeFailure("assembly.placement", block.id ?? "",
         "Duplicate placement for #" + id);
       final translation = AssemblyFrames.translation(number(block, "x"), number(block, "y"), number(block, "z"));
-      final rotation = AssemblyFrames.axisMotion("revolute", {x: 0, y: 0, z: 1}, number(block, "yaw") * Math.PI / 180);
+      final rotation = AssemblyFrames.axisMotion("revolute", new AssemblyVector(0, 0, 1),
+        number(block, "yaw") * Math.PI / 180);
       poses.set(id, AssemblyFrames.compose(translation, rotation));
     }
     for (block in blocks) if (source.binding.isMember(block.kind)) {

@@ -7,6 +7,7 @@ import machinekit.motion.*;
 import machinekit.standard.FinePitchNut;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
@@ -122,7 +123,7 @@ class HobSpindle extends MachineAssembly {
       "gaugeLine",
       "shaft",
       "toolFace",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {
         lower: null,
@@ -216,7 +217,7 @@ class HobSpindle extends MachineAssembly {
     if (parentPose == null) throw 'Missing solved pose for "$parent"';
     addMemberConnector(parent, 'to-$id', F.compose(F.inverse(parentPose), frame));
     addMemberConnector(id, "seat", F.compose(F.inverse(pose), frame));
-    addMateOnAxis(joint, Continuous, parent, 'to-$id', id, "seat", {x: 0, y: 0, z: 1}, 0, {
+    addMateOnAxis(joint, Continuous, parent, 'to-$id', id, "seat", new AssemblyVector(0, 0, 1), 0, {
       lower: null,
       upper: null,
       velocity: speed,

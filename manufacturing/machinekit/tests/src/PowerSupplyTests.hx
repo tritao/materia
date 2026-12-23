@@ -7,6 +7,7 @@ import machinekit.motion.MotorDriver;
 import machinekit.motion.NemaStepper;
 import machinekit.motion.PowerSupply;
 import machinekit.robotics.RobotFlange;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Voltage follows the current service graph, including late wiring and included assemblies. */
 class PowerSupplyTests {
@@ -26,7 +27,7 @@ class PowerSupplyTests {
       new machinekit.power.PhaseRmsCurrent(2.8),
       16,
       stated == null ? null : new machinekit.power.DcVoltage(stated)));
-    machine.addMateOnAxis("turn", "continuous", "base", "face", "motor", "mountFace", {x: 0, y: 0, z: 1});
+    machine.addMateOnAxis("turn", "continuous", "base", "face", "motor", "mountFace", new AssemblyVector(0, 0, 1));
     machine.addMate("driver-mount", "fixed", "base", "face", "driver", "mount");
     machine.addMotor("drive", "turn", "motor", "driver");
     return machine;
@@ -138,7 +139,7 @@ class PowerSupplyTests {
       30,
       1000));
     servo.connectPorts("servo-power", "servo-supply", "power1", "driver", "power");
-    servo.addMateOnAxis("turn", "continuous", "base", "face", "motor", "stator", {x: 0, y: 0, z: 1});
+    servo.addMateOnAxis("turn", "continuous", "base", "face", "motor", "stator", new AssemblyVector(0, 0, 1));
     servo.addMate("driver-mount", "fixed", "base", "face", "driver", "mount");
     servo.addMotor("drive", "turn", "motor", "driver");
     servo.addComponent("first", new machinekit.motion.ShaftEncoder(4096));

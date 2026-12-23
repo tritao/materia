@@ -106,7 +106,7 @@ class SheetRouterRackMountExport {
         parentId: parents.get(member.id),
         massKg: mass.mass,
         centreOfMassMm: centre,
-        poseMm: pose,
+        poseMm: F.record(pose),
         materialId: member.component.materialId,
         centroidalInertiaKgMm2World: mass.inertia == null ? null : mass.inertia.rotated(pose.qx,
           pose.qy,

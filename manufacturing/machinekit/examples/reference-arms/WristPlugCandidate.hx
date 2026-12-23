@@ -95,15 +95,8 @@ class WristPlugCandidate {
     var robot = new ReferenceRobot(root + "/fairino5_v6"), profile = robot.wristInterfaces[0];
     var binding = ReferenceWristInterfaces.requireObservedGeometry(profile, "rs485");
     var frame = binding.observedFrame;
-    var nominal:AssemblyFrame = {
-      x: frame.x * 1000,
-      y: frame.y * 1000,
-      z: frame.z * 1000,
-      qx: frame.qx,
-      qy: frame.qy,
-      qz: frame.qz,
-      qw: frame.qw
-    };
+    var nominal:AssemblyFrame = new AssemblyFrame(frame.x * 1000, frame.y * 1000, frame.z * 1000, frame.qx, frame.qy,
+      frame.qz, frame.qw);
     var file = root + "/" + binding.sourceStep;
     if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
       != binding.sourceStepSha256) throw "Changed robot STEP";
@@ -157,7 +150,7 @@ class WristPlugCandidate {
     for (offset in config.offsetsMm) {
       var angle = config.preferredClockDeg * Math.PI / 180;
       var at = AssemblyFrames.compose(nominal,
-        {x: 0, y: 0, z: offset, qx: 0, qy: 0, qz: Math.sin(angle / 2), qw: Math.cos(angle / 2)});
+        new AssemblyFrame(0, 0, offset, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)));
       var exterior = pose(body, at), complete = pose(plug, at), checks:Array<Dynamic> = [];
       for (i in 0...step.subshapeCount(CadKit.ShapeKind.Solid)) {
         var original = step.subshape(CadKit.ShapeKind.Solid, i), obstacle = original.translate(shift.native());
@@ -249,7 +242,7 @@ class WristPlugCandidate {
       for (offset in config.offsetsMm) for (clock in config.clocksDeg) {
         var angle = clock * Math.PI / 180;
         var local = AssemblyFrames.compose(frame,
-          {x: 0, y: 0, z: offset * 0.001, qx: 0, qy: 0, qz: Math.sin(angle / 2), qw: Math.cos(angle / 2)});
+          new AssemblyFrame(0, 0, offset * 0.001, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)));
         world.setBodyPose(candidateBody, cp(AssemblyFrames.compose(robot.linkPose(state, binding.parentLink), local)));
         var pairs = [for (o in objects) new CollisionPair(candidateObject, o.object, candidateBody, o.body)];
         var distances = world.pairDistances(pairs), results:Array<Dynamic> = [];

@@ -121,7 +121,7 @@ class FoamCutterJobs {
     });
     scene.parts.push(AssemblyPreview.part("wire-target",
       name == "star" ? "Star prism target" : "NACA 2412 wing target", target, "eps", 0.01));
-    scene.wireCutting = FoamCutterHeating.sceneJob(cutter, code, ["foam"], 0.5, heat, "wire-target", material);
-    return SceneArtifact.encode(scene);
+    var cutting = FoamCutterHeating.sceneJob(cutter, code, ["foam"], 0.5, heat, "wire-target", material);
+    return SceneArtifact.encode(AssemblyPreview.withWork(scene, wireCutting: cutting));
   }
 }

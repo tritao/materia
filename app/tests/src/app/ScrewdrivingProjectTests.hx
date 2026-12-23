@@ -7,6 +7,7 @@ import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import processkit.session.AssemblyRobot;
 import robotkit.execution.ProcessEventValue;
@@ -248,25 +249,11 @@ class ScrewdrivingProjectTests {
           var fixture = mission.assemblyParts.get("project:" + job.frame);
           check(fixture.carries(body), "The exact threaded fixture carries the actual installed body");
           var actual = mission.assemblyParts.get("project:" + installed).pose(), live = fixture.pose();
-          var socket = AssemblyFrames.compose({
-            x: actual.position[0],
-            y: actual.position[1],
-            z: actual.position[2],
-            qx: actual.rotation[0],
-            qy: actual.rotation[1],
-            qz: actual.rotation[2],
-            qw: actual.rotation[3]
-          },
+          var socket = AssemblyFrames.compose(new AssemblyFrame(actual.position[0], actual.position[1],
+            actual.position[2], actual.rotation[0], actual.rotation[1], actual.rotation[2], actual.rotation[3]),
             job.socket);
-          var seat = AssemblyFrames.compose({
-            x: live.position[0],
-            y: live.position[1],
-            z: live.position[2],
-            qx: live.rotation[0],
-            qy: live.rotation[1],
-            qz: live.rotation[2],
-            qw: live.rotation[3]
-          },
+          var seat = AssemblyFrames.compose(new AssemblyFrame(live.position[0], live.position[1], live.position[2],
+            live.rotation[0], live.rotation[1], live.rotation[2], live.rotation[3]),
             job.seat);
           var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
           check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
@@ -370,25 +357,11 @@ class ScrewdrivingProjectTests {
         if (installed == null) throw "Completed fastening has no installed body";
         var actual = mission.assemblyParts.get("project:" + installed).pose(),
           live = mission.assemblyParts.get("project:" + job.frame).pose();
-        var socket = AssemblyFrames.compose({
-          x: actual.position[0],
-          y: actual.position[1],
-          z: actual.position[2],
-          qx: actual.rotation[0],
-          qy: actual.rotation[1],
-          qz: actual.rotation[2],
-          qw: actual.rotation[3]
-        },
+        var socket = AssemblyFrames.compose(new AssemblyFrame(actual.position[0], actual.position[1],
+          actual.position[2], actual.rotation[0], actual.rotation[1], actual.rotation[2], actual.rotation[3]),
           job.socket);
-        var seat = AssemblyFrames.compose({
-          x: live.position[0],
-          y: live.position[1],
-          z: live.position[2],
-          qx: live.rotation[0],
-          qy: live.rotation[1],
-          qz: live.rotation[2],
-          qw: live.rotation[3]
-        },
+        var seat = AssemblyFrames.compose(new AssemblyFrame(live.position[0], live.position[1], live.position[2],
+          live.rotation[0], live.rotation[1], live.rotation[2], live.rotation[3]),
           job.seat);
         var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
         check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
@@ -448,15 +421,8 @@ class ScrewdrivingProjectTests {
       var fixtureRoots = ["work/plate", "fixtureLeft", "fixtureRight"];
       for (rootId in fixtureRoots) if (!roots.exists(rootId))
         throw 'Touch-registration test cannot identify movable fixture root "$rootId"';
-      var movedFrame = {
-        x: nominal.x - 10,
-        y: nominal.y + 7,
-        z: nominal.z,
-        qx: rotation.x,
-        qy: rotation.y,
-        qz: rotation.z,
-        qw: rotation.w
-      };
+      var movedFrame = new AssemblyFrame(nominal.x - 10, nominal.y + 7, nominal.z, rotation.x, rotation.y, rotation.z,
+        rotation.w);
       var delta = AssemblyFrames.compose(movedFrame, AssemblyFrames.inverse(nominal));
       for (rootId in fixtureRoots) displaced.setRootPose(rootId,
         AssemblyFrames.compose(delta, original.worldPose(rootId)));
@@ -1091,25 +1057,11 @@ class ScrewdrivingProjectTests {
                 "The exact threaded fixture owns the final installed body");
               var actual = mission.assemblyParts.get("project:" + installed).pose();
               var live = mission.assemblyParts.get("project:" + job.frame).pose();
-              var socket = AssemblyFrames.compose({
-                x: actual.position[0],
-                y: actual.position[1],
-                z: actual.position[2],
-                qx: actual.rotation[0],
-                qy: actual.rotation[1],
-                qz: actual.rotation[2],
-                qw: actual.rotation[3]
-              },
+              var socket = AssemblyFrames.compose(new AssemblyFrame(actual.position[0], actual.position[1],
+                actual.position[2], actual.rotation[0], actual.rotation[1], actual.rotation[2], actual.rotation[3]),
                 job.socket);
-              var seat = AssemblyFrames.compose({
-                x: live.position[0],
-                y: live.position[1],
-                z: live.position[2],
-                qx: live.rotation[0],
-                qy: live.rotation[1],
-                qz: live.rotation[2],
-                qw: live.rotation[3]
-              },
+              var seat = AssemblyFrames.compose(new AssemblyFrame(live.position[0], live.position[1], live.position[2],
+                live.rotation[0], live.rotation[1], live.rotation[2], live.rotation[3]),
                 job.seat);
               var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
               check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
@@ -1276,25 +1228,11 @@ class ScrewdrivingProjectTests {
           var screw = mission.assemblyParts.get("project:" + job.screw),
             fixture = mission.assemblyParts.get("project:" + job.frame);
           var actual = screw.pose(), live = fixture.pose();
-          var socket = AssemblyFrames.compose({
-            x: actual.position[0],
-            y: actual.position[1],
-            z: actual.position[2],
-            qx: actual.rotation[0],
-            qy: actual.rotation[1],
-            qz: actual.rotation[2],
-            qw: actual.rotation[3]
-          },
+          var socket = AssemblyFrames.compose(new AssemblyFrame(actual.position[0], actual.position[1],
+            actual.position[2], actual.rotation[0], actual.rotation[1], actual.rotation[2], actual.rotation[3]),
             job.socket);
-          var seat = AssemblyFrames.compose({
-            x: live.position[0],
-            y: live.position[1],
-            z: live.position[2],
-            qx: live.rotation[0],
-            qy: live.rotation[1],
-            qz: live.rotation[2],
-            qw: live.rotation[3]
-          },
+          var seat = AssemblyFrames.compose(new AssemblyFrame(live.position[0], live.position[1], live.position[2],
+            live.rotation[0], live.rotation[1], live.rotation[2], live.rotation[3]),
             job.seat);
           var offsetX = socket.x - seat.x, offsetY = socket.y - seat.y;
           check(Math.sqrt(offsetX * offsetX + offsetY * offsetY) <= job.simulation.leadInMm / 1000

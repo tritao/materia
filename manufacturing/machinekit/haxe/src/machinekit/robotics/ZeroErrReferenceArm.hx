@@ -6,6 +6,7 @@ import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.json.Json;
@@ -377,7 +378,7 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
       id + "-child",
       AssemblyFrames.compose(AssemblyFrames.inverse(requirePose(child)), world));
     // No hardware joint limits are known from these exterior reference files.
-    addMateOnAxis(id, kind, parent, id + "-parent", child, id + "-child", {x: 0, y: 1, z: 0}, 0);
+    addMateOnAxis(id, kind, parent, id + "-parent", child, id + "-child", new AssemblyVector(0, 1, 0), 0);
   }
 
   public static function matrixFrame(m:Array<Float>):AssemblyFrame {

@@ -168,15 +168,8 @@ class MissionPerception {
       dictionary = printedMarker.dictionary;
       // The target's own layout is design geometry: each marker's pattern frame in the target's frame.
       var face = AssemblyFrames.compose(AssemblyFrames.compose(targetInverse, partFrame(marker)),
-        {
-          x: printed.position[0] * metres,
-          y: printed.position[1] * metres,
-          z: printed.position[2] * metres,
-          qx: printed.rotation[0],
-          qy: printed.rotation[1],
-          qz: printed.rotation[2],
-          qw: printed.rotation[3]
-        });
+        new AssemblyFrame(printed.position[0] * metres, printed.position[1] * metres, printed.position[2] * metres,
+        printed.rotation[0], printed.rotation[1], printed.rotation[2], printed.rotation[3]));
       layout.push(MarkerLayoutRegistration.squareCorners(printedMarker.id, transform(face), printed.widthMm * metres));
     }
     var detector = new MarkerDetector(dictionary);
@@ -310,21 +303,14 @@ class MissionPerception {
     // The part's origin is where its face stands its height below: the top of its bounds.
     var height = bounds.maximum[2];
     var s = Math.sin(yaw / 2), c = Math.cos(yaw / 2);
-    return {x: top.x, y: top.y, z: top.height - height, qx: 0, qy: 0, qz: s, qw: c};
+    return new AssemblyFrame(top.x, top.y, top.height - height, 0, 0, s, c);
   }
 
   function placeFrame(at:SceneArtifactPlace):AssemblyFrame {
     var connector = connectorFrame(at);
     return AssemblyFrames.compose(partFrame(at.occurrence),
-      {
-        x: connector.x * metres,
-        y: connector.y * metres,
-        z: connector.z * metres,
-        qx: connector.qx,
-        qy: connector.qy,
-        qz: connector.qz,
-        qw: connector.qw
-      });
+      new AssemblyFrame(connector.x * metres, connector.y * metres, connector.z * metres, connector.qx, connector.qy,
+      connector.qz, connector.qw));
   }
 
   static function key(at:SceneArtifactPlace):String return at.occurrence + "#" + at.connector;

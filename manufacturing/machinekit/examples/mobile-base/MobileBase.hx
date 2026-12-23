@@ -15,6 +15,7 @@ import machinekit.motion.NemaStepper;
 import machinekit.structural.RectTube;
 import machinekit.structural.SeatedPlate;
 import machinekit.structural.SeatedPlate.PlateSeat;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -370,7 +371,7 @@ class MobileBase extends MachineAssembly {
         "output",
         'wheel${side.name}',
         "bore",
-        {x: 0, y: 1, z: 0},
+        new AssemblyVector(0, 1, 0),
         0,
         {lower: null, upper: null, velocity: null, effort: null});
       // The wheel's drive: the stepper through the gearhead, which is where those limits come from.

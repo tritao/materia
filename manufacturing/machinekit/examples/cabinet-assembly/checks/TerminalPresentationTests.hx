@@ -1,5 +1,6 @@
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Isolated terminal placement: preceding loose modules are declared seated,
  * leaving their real empty trays in the full cabinet source. No claim of their
@@ -17,15 +18,9 @@ class TerminalPresentationTests {
     var state = new AssemblyState(def, scene.assemblyState);
     for (id in product.modules) if (id != "controller" && id != "terminals") {
       var targetBase = AssemblyFrames.compose(state.worldPose("work/backplate"), product.plate.connector(id).frame);
-      var target:materia.assembly.AssemblyRecord.AssemblyFrame = {
-        x: targetBase.x,
-        y: targetBase.y,
-        z: targetBase.z + CabinetBackplateLayout.CONTACT_GAP_MM,
-        qx: targetBase.qx,
-        qy: targetBase.qy,
-        qz: targetBase.qz,
-        qw: targetBase.qw
-      };
+      var target:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(targetBase.x, targetBase.y,
+        targetBase.z + CabinetBackplateLayout.CONTACT_GAP_MM, targetBase.qx, targetBase.qy, targetBase.qz,
+        targetBase.qw);
       state.setRootPose("work/" + id,
         AssemblyFrames.compose(target, AssemblyFrames.inverse(product.member(id).component.connector("mount").frame)));
     }

@@ -127,7 +127,7 @@ class ToolingCodec {
       origin: spec.field("origin"),
       anchorage: spec.field("anchorage"),
       interfaces: spec.field("interfaces"),
-      pose: i.pose,
+      pose: materia.assembly.AssemblyFrames.record(i.pose),
       role: i.role,
       label: i.label,
       positionTolerance: i.positionTolerance,
@@ -791,15 +791,8 @@ class ToolingCodec {
   static function frame(raw:JsonObject, key:String):AssemblyFrame {
     var p = requireObj(raw, key, key);
     object(p, ["x", "y", "z", "qx", "qy", "qz", "qw"], key);
-    var result:AssemblyFrame = {
-      x: number(p, "x"),
-      y: number(p, "y"),
-      z: number(p, "z"),
-      qx: number(p, "qx"),
-      qy: number(p, "qy"),
-      qz: number(p, "qz"),
-      qw: number(p, "qw")
-    };
+    var result:AssemblyFrame = new AssemblyFrame(number(p, "x"), number(p, "y"), number(p, "z"), number(p, "qx"),
+      number(p, "qy"), number(p, "qz"), number(p, "qw"));
     AssemblyCodec.validateFrame(result);
     var norm = result.qx * result.qx + result.qy * result.qy + result.qz * result.qz + result.qw * result.qw;
     if (Math.abs(norm - 1) > 1e-8) throw "Tooling frame requires a unit quaternion";

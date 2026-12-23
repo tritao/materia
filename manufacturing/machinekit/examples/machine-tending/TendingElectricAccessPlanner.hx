@@ -72,7 +72,7 @@ class TendingElectricAccessPlanner {
       var stopWrist = row.wrist;
       if (clearanceFirst && row.station == "vise-load") {
         var axis = AssemblyFrames.transformVector(fs.worldConnector("mill/mill/vise/body", "seat"), 1, 0, 0);
-        clearanceOffset = {x: axis.x, y: axis.y, z: axis.z, qx: 0, qy: 0, qz: 0, qw: 1};
+        clearanceOffset = new AssemblyFrame(axis.x, axis.y, axis.z, 0, 0, 0, 1);
         station = {
           id: station.id,
           pose: TendingElectricAccessSupport.shift(station.pose, axis.x * 0.5, axis.y * 0.5, axis.z * 0.5),
@@ -159,15 +159,8 @@ class TendingElectricAccessPlanner {
         var computed = TendingElectricAccessSupport.metric(layout.armPlacement)
           .compose(manipulator.forwardKinematics(q));
         TendingElectricAccessSupport.requirePose(actual,
-          {
-            x: computed.translation().x * 1000,
-            y: computed.translation().y * 1000,
-            z: computed.translation().z * 1000,
-            qx: computed.rotation().x,
-            qy: computed.rotation().y,
-            qz: computed.rotation().z,
-            qw: computed.rotation().w
-          },
+          new AssemblyFrame(computed.translation().x * 1000, computed.translation().y * 1000, computed.translation().z
+          * 1000, computed.rotation().x, computed.rotation().y, computed.rotation().z, computed.rotation().w),
           "planner/assembly FK");
       }
       fixturePoses(station);

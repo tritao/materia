@@ -1,5 +1,6 @@
 package machinekit.assembly;
 
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
@@ -360,7 +361,7 @@ class LinearAxis extends MachineAssembly {
       "shaftTip",
       "carriage",
       "bore",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       travelMin,
       // The carriage can pass either end of its stroke by the end margin before it meets a bearing housing.
       {lower: travelMin, upper: travelMax, velocity: null, effort: null, overtravel: margin}
@@ -381,22 +382,15 @@ class LinearAxis extends MachineAssembly {
       addComponent("guideBearingB", guideBearingB);
       addMate("guide-bearing-a", "fixed", "carriage", "guideA", "guideBearingA", "axis");
       addMate("guide-bearing-b", "fixed", "carriage", "guideB", "guideBearingB", "axis");
-      var poseGuideA:AssemblyFrame = {x: -guideSpacing, y: 0, z: screwStart, qx: 0, qy: 0, qz: 0, qw: 1};
-      var poseGuideB:AssemblyFrame = {x: guideSpacing, y: 0, z: screwStart, qx: 0, qy: 0, qz: 0, qw: 1};
+      var poseGuideA:AssemblyFrame = new AssemblyFrame(-guideSpacing, 0, screwStart, 0, 0, 0, 1);
+      var poseGuideB:AssemblyFrame = new AssemblyFrame(guideSpacing, 0, screwStart, 0, 0, 0, 1);
       addComponent("guideRodA", guideRodA, poseGuideA);
       addComponent("guideRodB", guideRodB, poseGuideB);
       exposeConnector("guideA", "guideRodA", "input");
       exposeConnector("guideB", "guideRodB", "input");
     } else {
-      var profileRailPose:AssemblyFrame = {
-        x: 0,
-        y: carriage.railMountY,
-        z: screwStart + railGuideOffset,
-        qx: 0,
-        qy: 0,
-        qz: 0,
-        qw: 1
-      };
+      var profileRailPose:AssemblyFrame = new AssemblyFrame(0, carriage.railMountY, screwStart + railGuideOffset, 0, 0,
+        0, 1);
       addComponent("profileRail", railGuide.rail, profileRailPose);
       for (i in 0...railGuide.blocks.length) {
         var blockId = 'profileBlock${i + 1}';
@@ -408,14 +402,14 @@ class LinearAxis extends MachineAssembly {
           "axis",
           blockId,
           "rail",
-          {x: 0, y: 1, z: 0});
+          new AssemblyVector(0, 1, 0));
       }
     }
     var depth = flangeBearingA.housing.depth;
     // Housing A: mounting face (local z=0) toward the motor.
-    var poseA:AssemblyFrame = {x: 0, y: 0, z: screwStart + bearingAPosition - depth / 2, qx: 0, qy: 0, qz: 0, qw: 1};
+    var poseA:AssemblyFrame = new AssemblyFrame(0, 0, screwStart + bearingAPosition - depth / 2, 0, 0, 0, 1);
     // Housing B: turned half a turn about X so its mounting face points at the far end.
-    var poseB:AssemblyFrame = {x: 0, y: 0, z: screwStart + bearingBPosition + depth / 2, qx: 1, qy: 0, qz: 0, qw: 0};
+    var poseB:AssemblyFrame = new AssemblyFrame(0, 0, screwStart + bearingBPosition + depth / 2, 1, 0, 0, 0);
     addFlangeAssembly("flangeA", flangeBearingA, poseA);
     addFlangeAssembly("flangeB", flangeBearingB, poseB);
   }
@@ -430,7 +424,7 @@ class LinearAxis extends MachineAssembly {
       var bolt = flange.housing.connector('bolt$i').frame;
       addMemberConnector(housingId,
         'bolt${i}Head',
-        {x: bolt.x, y: bolt.y, z: bolt.z + flange.housing.depth, qx: bolt.qx, qy: bolt.qy, qz: bolt.qz, qw: bolt.qw});
+        new AssemblyFrame(bolt.x, bolt.y, bolt.z + flange.housing.depth, bolt.qx, bolt.qy, bolt.qz, bolt.qw));
       var screwId = '$prefix-screw$i';
       addComponent(screwId, flange.screw);
       addMate('$screwId-seat', "fixed", housingId, 'bolt${i}Head', screwId, "head");

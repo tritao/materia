@@ -7,6 +7,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumberLint;
 import machinekit.transmission.TimingBeltProfile;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 private class NumberedTestPart extends MachineComponent {
   static var recipe:Null<ComponentType>;
@@ -796,15 +797,8 @@ class PartNumberKeyTests {
     var secondHole = machinekit.structural.InsertHoles.fromNeutral([holeB]);
     var holeChanged:materia.casting.InsertHole = {
       id: "source-b",
-      frame: {
-        x: 0.1,
-        y: baseHole.frame.y,
-        z: baseHole.frame.z,
-        qx: baseHole.frame.qx,
-        qy: baseHole.frame.qy,
-        qz: baseHole.frame.qz,
-        qw: baseHole.frame.qw
-      },
+      frame: new AssemblyFrame(0.1, baseHole.frame.y, baseHole.frame.z, baseHole.frame.qx, baseHole.frame.qy,
+        baseHole.frame.qz, baseHole.frame.qw),
       diameter: baseHole.diameter,
       depth: baseHole.depth,
       extent: baseHole.extent,

@@ -18,11 +18,6 @@ private typedef BeltAttachment = {
   var x:Float;
   var y:Float;
   var z:Float;
-  var frame:AssemblyFrame;
-  var world:{x:Float, y:Float, z:Float};
-  var local:{x:Float, y:Float, z:Float};
-  var currentX:Float;
-  var currentY:Float;
 }
 
 private class BeltDisplay {
@@ -31,18 +26,20 @@ private class BeltDisplay {
   public final attachments:Array<BeltAttachment>;
   public final driver:Int;
   public final mesh = new PackedTimingBeltMesh();
-  public final partFrame:AssemblyFrame = emptyFrame();
-  public final inverseFrame:AssemblyFrame = emptyFrame();
-  public static function emptyFrame():AssemblyFrame return {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1};
   public var belt:Null<TimingBelt> = null;
   public var route:Array<BeltWrap> = [];
   public var phase:Float = Math.NaN;
+  /** Attachment centres in the belt frame at the last presentation, by wrap. */
+  public final currentX:Array<Float>;
+  public final currentY:Array<Float>;
   public function new(visual:SceneArtifactBeltVisual,
       part:AssemblyPart, attachments:Array<BeltAttachment>, driver:Int) {
     this.visual = visual;
     this.part = part;
     this.attachments = attachments;
     this.driver = driver;
+    currentX = [for (_ in attachments) 0.0];
+    currentY = [for (_ in attachments) 0.0];
   }
 }
 
@@ -80,12 +77,7 @@ class BeltVisuals {
           part: robot.part("project:" + wrap.occurrence),
           x: connector.frame.x * scale,
           y: connector.frame.y * scale,
-          z: connector.frame.z * scale,
-          frame: BeltDisplay.emptyFrame(),
-          world: {x: 0, y: 0, z: 0},
-          local: {x: 0, y: 0, z: 0},
-          currentX: 0,
-          currentY: 0
+          z: connector.frame.z * scale
         });
       }
       var driver = [for (i in 0...robot.model.joints.length) if (robot.model.joints[i].id == visual.driverJoint) i][0];
@@ -101,15 +93,13 @@ class BeltVisuals {
     }
   }
 
-  function frame(part:AssemblyPart, poses:Null<SimulationPresentationSnapshot>, target:AssemblyFrame):AssemblyFrame {
+  function frame(part:AssemblyPart, poses:Null<SimulationPresentationSnapshot>):AssemblyFrame {
     var link = poses == null ? null : poses.linkPose(part.robotIndex, part.linkIndex);
     if (link == null) {
       var pose = simulation.linkPose(part.robotIndex, part.linkIndex);
-      AssemblyRobot.composeComponentsInto(pose.position, pose.rotation, part.offset, target);
-    } else {
-      AssemblyRobot.composeComponentsInto(link.position, link.rotation, part.offset, target);
+      return AssemblyRobot.composeFrame(pose.position, pose.rotation, part.offset);
     }
-    return target;
+    return AssemblyRobot.composeFrame(link.position, link.rotation, part.offset);
   }
 
   public function present(?poses:SimulationPresentationSnapshot):Void {
@@ -120,23 +110,16 @@ class BeltVisuals {
     var count = 0;
     for (display in displays) {
       var visual = display.visual;
-      var partPose = frame(display.part, poses, display.partFrame);
-      AssemblyFrames.inverseInto(partPose, display.inverseFrame);
+      var inverseFrame = AssemblyFrames.inverse(frame(display.part, poses));
       var routeChanged = display.belt == null;
       for (i in 0...display.attachments.length) {
         var attachment = display.attachments[i];
-        AssemblyFrames.transformPointInto(frame(attachment.part, poses, attachment.frame),
-          attachment.x,
-          attachment.y,
-          attachment.z,
-          attachment.world);
-        AssemblyFrames.transformPointInto(display.inverseFrame,
-          attachment.world.x,
-          attachment.world.y,
-          attachment.world.z,
-          attachment.local);
-        var x = attachment.currentX = attachment.local.x / scale;
-        var y = attachment.currentY = attachment.local.y / scale;
+        // The pulley centre in the belt's own frame, in display units.
+        var connector = AssemblyFrames.translation(attachment.x, attachment.y, attachment.z);
+        var local = AssemblyFrames.compose(inverseFrame,
+          AssemblyFrames.compose(frame(attachment.part, poses), connector));
+        var x = display.currentX[i] = local.x / scale;
+        var y = display.currentY[i] = local.y / scale;
         if (display.belt != null && (Math.abs(x - display.route[i].x) > DISPLAY_TOLERANCE
           || Math.abs(y - display.route[i].y) > DISPLAY_TOLERANCE)) routeChanged = true;
       }
@@ -149,8 +132,8 @@ class BeltVisuals {
       if (routeChanged || belt == null) {
         var wraps:Array<BeltWrap> = [];
         for (i in 0...display.attachments.length) {
-          var attachment = display.attachments[i], wrap = visual.wraps[i];
-          wraps.push(new BeltWrap(attachment.currentX, attachment.currentY, wrap.radius, wrap.side));
+          var wrap = visual.wraps[i];
+          wraps.push(new BeltWrap(display.currentX[i], display.currentY[i], wrap.radius, wrap.side));
         }
         belt = new TimingBelt(machinekit.transmission.TimingBeltProfile.Custom("CUSTOM", visual.pitch, 0.0),
           visual.width,

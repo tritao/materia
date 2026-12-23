@@ -1,4 +1,5 @@
 import TendingSeatPolicy.TendingSeatOrientation;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import robotkit.runtime.*;
 import robotkit.simulation.*;
@@ -69,15 +70,8 @@ class TendingElectricPhysicsPlayback {
     var backend = std.process.Environment.arguments().indexOf("--deterministic") >= 0
       ? SimulationSpace.DETERMINISTIC : SimulationSpace.MUJOCO;
     var p:Dynamic = proposal.armPlacement;
-    var placement:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: p.x,
-      y: p.y,
-      z: p.z,
-      qx: p.qx,
-      qy: p.qy,
-      qz: p.qz,
-      qw: p.qw
-    };
+    var placement:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz,
+      p.qw);
     var smoke = std.process.Environment.arguments().indexOf("--withdraw-smoke") >= 0;
     var placementSmoke = std.process.Environment.arguments().indexOf("--placement-smoke") >= 0;
     var yawClampCheck = std.process.Environment.arguments().indexOf("--seat-yaw-clamp-check") >= 0;
@@ -200,13 +194,15 @@ class TendingElectricPhysicsPlayback {
         println("Physics seat check: free stock settling on the actual vise parallels");
         _ = std.io.Stdio.stdout().flush();
         var selected:Dynamic = profiles.get("vise-load/a");
-        var perturbation:materia.assembly.AssemblyRecord.AssemblyFrame = yawClampCheck ? {
-          x: 0.1, y: 0.0, z: 0.5, qx: 0.0, qy: 0.0, qz: Math.sin(0.00125), qw: Math.cos(0.00125)
-        }
-          : {x: 0.0, y: 0.0, z: 0.5, qx: Math.sin(0.0005), qy: 0.0, qz: 0.0, qw: Math.cos(0.0005)};
+        var perturbation:materia.assembly.AssemblyRecord.AssemblyFrame = yawClampCheck ? new AssemblyFrame(0.1, 0.0,
+          0.5, 0.0, 0.0, Math.sin(0.00125), Math.cos(0.00125))
+          : new AssemblyFrame(0.0, 0.0, 0.5, Math.sin(0.0005), 0.0, 0.0, Math.cos(0.0005));
         var target = materia.assembly.AssemblyFrames.compose(cell.seatingTarget("vise", 0, "supported-load"),
           perturbation);
-        events.push({operation: "seed tilted free stock above vise", pose: target});
+        events.push({
+          operation: "seed tilted free stock above vise",
+          pose: materia.assembly.AssemblyFrames.record(target)
+        });
         cell.harness.stop();
         var object:nativekit.sim.SimObject = cast cell.stock.get(0);
         object.teleport(TendingElectricSimCell.pose(target));
@@ -246,7 +242,7 @@ class TendingElectricPhysicsPlayback {
         events.push({
           operation: "seed free stock offset from nominal, then physically settle and clamp; earlier transport excluded",
           side: pickupSide,
-          pose: setup
+          pose: materia.assembly.AssemblyFrames.record(setup)
         });
         cell.checkPlaced("vise", slot);
         part = slot;
@@ -289,20 +285,13 @@ class TendingElectricPhysicsPlayback {
           ry = 0.000009,
           rz = Math.sin(0.00056 / 2);
         var setup = materia.assembly.AssemblyFrames.compose(target,
-          {
-            x: 0.0,
-            y: 0.0,
-            z: profile.placing.limits.sampleTravelMm - 0.82,
-            qx: rx,
-            qy: ry,
-            qz: rz,
-            qw: Math.sqrt(1 - rx * rx - ry * ry - rz * rz)
-          });
+          new AssemblyFrame(0.0, 0.0, profile.placing.limits.sampleTravelMm - 0.82, rx, ry, rz,
+          Math.sqrt(1 - rx * rx - ry * ry - rz * rz)));
         var object:nativekit.sim.SimObject = cast cell.stock.get(slot);
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         var under = materia.assembly.AssemblyFrames.compose(setup,
-          {x: 0.0, y: 0.0, z: -0.5, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0});
+          new AssemblyFrame(0.0, 0.0, -0.5, 0.0, 0.0, 0.0, 1.0));
         var pedestal = cell.harness.space.session.createObject(nativekit.sim.MotionType.Static,
           nativekit.sim.SimShape.box(0.025, 0.025, 0.0005),
           TendingElectricSimCell.pose(under),
@@ -312,7 +301,7 @@ class TendingElectricPhysicsPlayback {
         events.push({
           operation: "seeded low, tilted physical grasp at reviewed tray search entry; pickup/transport excluded",
           side: traySide,
-          pose: setup
+          pose: materia.assembly.AssemblyFrames.record(setup)
         });
         cell.grasp(traySide, slot);
         held.set(traySide, slot);
@@ -344,45 +333,23 @@ class TendingElectricPhysicsPlayback {
           0);
         var clearance:Float = profile.locating.limits.clearanceMm;
         if (locatingOffsetCheck) clearance -= 0.45; // Seed at reviewed search sample 9 to isolate contact response.
-        var setup:materia.assembly.AssemblyRecord.AssemblyFrame = {
-          x: load.x + axis.x * clearance,
-          y: load.y + axis.y * clearance,
-          z: load.z + axis.z * clearance,
-          qx: load.qx,
-          qy: load.qy,
-          qz: load.qz,
-          qw: load.qw
-        };
+        var setup:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(load.x + axis.x * clearance,
+          load.y + axis.y * clearance, load.z + axis.z * clearance, load.qx, load.qy, load.qz, load.qw);
         if (locatingOffsetCheck) {
           // Envelope of the failed transported grasp: about 0.82 mm low,
           // 0.00183 rad roll and 0.00056 rad yaw, not an ideal centred grasp.
           var rx = -Math.sin(0.00183 / 2), ry = 0.000009, rz = Math.sin(0.00056 / 2);
           setup = materia.assembly.AssemblyFrames.compose(setup,
-            {x: 0.0, y: 0.0, z: -0.82, qx: rx, qy: ry, qz: rz, qw: Math.sqrt(1 - rx * rx - ry * ry - rz * rz)});
-          if (locatingSide == "a") setup = materia.assembly.AssemblyFrames.compose({
-            x: load.x + axis.x * clearance,
-            y: load.y + axis.y * clearance,
-            z: load.z + axis.z * clearance,
-            qx: load.qx,
-            qy: load.qy,
-            qz: load.qz,
-            qw: load.qw
-          },
-            {
-              x: -0.004,
-              y: -0.0217,
-              z: -0.8837,
-              qx: 0.00010727455,
-              qy: 0.00072687094,
-              qz: 0.00003848764,
-              qw: 0.99999972933
-            });
+            new AssemblyFrame(0.0, 0.0, -0.82, rx, ry, rz, Math.sqrt(1 - rx * rx - ry * ry - rz * rz)));
+          if (locatingSide == "a") setup = materia.assembly.AssemblyFrames.compose(new AssemblyFrame(load.x + axis.x
+            * clearance, load.y + axis.y * clearance, load.z + axis.z * clearance, load.qx, load.qy, load.qz, load.qw),
+            new AssemblyFrame(-0.004, -0.0217, -0.8837, 0.00010727455, 0.00072687094, 0.00003848764, 0.99999972933));
         }
         var object:nativekit.sim.SimObject = cast cell.stock.get(slot);
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         var under = materia.assembly.AssemblyFrames.compose(setup,
-          {x: 0.0, y: 0.0, z: -0.5, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0});
+          new AssemblyFrame(0.0, 0.0, -0.5, 0.0, 0.0, 0.0, 1.0));
         var pedestal = cell.harness.space.session.createObject(nativekit.sim.MotionType.Static,
           nativekit.sim.SimShape.box(0.025, 0.025, 0.0005),
           TendingElectricSimCell.pose(under),
@@ -392,7 +359,7 @@ class TendingElectricPhysicsPlayback {
         events.push({
           operation: "seeded test setup on temporary support; pickup and transport are outside this test",
           side: locatingSide,
-          pose: setup
+          pose: materia.assembly.AssemblyFrames.record(setup)
         });
         cell.grasp(locatingSide, slot);
         held.set(locatingSide, slot);

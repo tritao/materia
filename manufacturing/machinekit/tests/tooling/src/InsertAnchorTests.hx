@@ -2,6 +2,7 @@ import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
 import machinekit.tooling.InsertAnchorGeometry;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertAnchorage;
 import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
 import materia.casting.InsertSpec;
@@ -826,29 +827,13 @@ class InsertAnchorTests {
     var baseThin = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     var thinLigament = withSpec(baseThin, [for (hole in baseThin.holes)
       hole.id == "mounting" ? withHole(hole, null,
-      {
-        x: 5,
-        y: hole.frame.y,
-        z: hole.frame.z,
-        qx: hole.frame.qx,
-        qy: hole.frame.qy,
-        qz: hole.frame.qz,
-        qw: hole.frame.qw
-      })
+      new AssemblyFrame(5, hole.frame.y, hole.frame.z, hole.frame.qx, hole.frame.qy, hole.frame.qz, hole.frame.qw))
       : hole]);
     rejects(() -> InsertAnchorGeometry.components(thinLigament), "source hole mounting clearance");
     var baseCol = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     var colliding = withSpec(baseCol, [for (hole in baseCol.holes)
       hole.id == "mounting" ? withHole(hole, null,
-      {
-        x: 14,
-        y: hole.frame.y,
-        z: hole.frame.z,
-        qx: hole.frame.qx,
-        qy: hole.frame.qy,
-        qz: hole.frame.qz,
-        qw: hole.frame.qw
-      })
+      new AssemblyFrame(14, hole.frame.y, hole.frame.z, hole.frame.qx, hole.frame.qy, hole.frame.qz, hole.frame.qw))
       : hole]);
     rejects(() -> InsertAnchorGeometry.components(colliding), "source hole mounting clearance");
     var collisionValues = source.values().copy().setToken("holes", InsertHoles.fromNeutral(colliding.holes));
@@ -905,10 +890,8 @@ class InsertAnchorTests {
     rejects(() -> InsertAnchorGeometry.components(copy), "Anchor source thread fit fails");
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     var stockedHoles = [for (hole in copy.holes) withHole(hole, null,
-      hole.id != "mounting" ? {
-        x: hole.frame.x, y: hole.frame.y, z: 1,
-        qx: hole.frame.qx, qy: hole.frame.qy, qz: hole.frame.qz, qw: hole.frame.qw
-      } : hole.frame,
+      hole.id != "mounting" ? new AssemblyFrame(hole.frame.x, hole.frame.y, 1, hole.frame.qx, hole.frame.qy,
+      hole.frame.qz, hole.frame.qw) : hole.frame,
       hole.depth - 1,
       null,
       hole.threadDepth != null ? hole.threadDepth - 1 : hole.threadDepth,
@@ -978,7 +961,7 @@ class InsertAnchorTests {
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     var hf0 = copy.holes[0].frame;
     copy.holes[0] = withHole(copy.holes[0], null,
-      {x: 29, y: hf0.y, z: hf0.z, qx: hf0.qx, qy: hf0.qy, qz: hf0.qz, qw: hf0.qw});
+      new AssemblyFrame(29, hf0.y, hf0.z, hf0.qx, hf0.qy, hf0.qz, hf0.qw));
     rejects(() -> InsertSpecCodec.snapshot(InsertSpecCodec.record(copy)), "radial-wall rule");
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     bolts(copy)[0] = withAnchorScrew(bolts(copy)[0], null, null, null, InsertAnchorLock.Shoulder);

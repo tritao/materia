@@ -7,6 +7,7 @@ import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import robotkit.planning.KinematicCell;
 import robotkit.tool.SimulatedChangerLock;
@@ -808,13 +809,6 @@ class CabinetToolExchange implements std.Disposable {
   public static function metric(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3
     return Transform3.from(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001), new Quat(p.qx, p.qy, p.qz, p.qw));
   static function source(p:Transform3):materia.assembly.AssemblyRecord.AssemblyFrame
-    return {
-      x: p.translation().x * 1000,
-      y: p.translation().y * 1000,
-      z: p.translation().z * 1000,
-      qx: p.rotation().x,
-      qy: p.rotation().y,
-      qz: p.rotation().z,
-      qw: p.rotation().w
-    };
+    return new AssemblyFrame(p.translation().x * 1000, p.translation().y * 1000, p.translation().z * 1000,
+      p.rotation().x, p.rotation().y, p.rotation().z, p.rotation().w);
 }

@@ -14,6 +14,7 @@ import machinekit.extrusion.ExtrusionFrameSettings;
 import machinekit.extrusion.ExtrusionMember;
 import machinekit.extrusion.ExtrusionMount;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 
 /** Regenerates the existing project inside its shared history; authored attachments keep stable parent IDs. */
@@ -112,15 +113,8 @@ import materia.project.SceneArtifact;
       var newGrid = new machinekit.extrusion.ExtrusionProfile(proposed.profile).series.grid;
       var shift = AssemblyFrames.transformVector(root, (newGrid - oldGrid) / 2, (newGrid - oldGrid) / 2, 0);
       afterState.jointCoordinates = beforeState.jointCoordinates.copy();
-      for (pose in afterState.rootPoses) if (pose.occurrence == "post-0-0") pose.pose = {
-        x: root.x + shift.x,
-        y: root.y + shift.y,
-        z: root.z + shift.z,
-        qx: root.qx,
-        qy: root.qy,
-        qz: root.qz,
-        qw: root.qw
-      };
+      for (pose in afterState.rootPoses) if (pose.occurrence == "post-0-0") pose.pose =
+        new AssemblyFrame(root.x + shift.x, root.y + shift.y, root.z + shift.z, root.qx, root.qy, root.qz, root.qw);
     }
     var recordBefore = saved.record, authored = saved.authored, materials = session.customMaterials;
     var recordAfter:app.ProjectSceneRecord = {

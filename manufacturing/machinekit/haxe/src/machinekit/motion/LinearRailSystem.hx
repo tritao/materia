@@ -9,6 +9,7 @@ import machinekit.component.Bom;
 import machinekit.component.MachineComponent;
 import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import machinekit.motion.LinearRailProfile.LinearRailRating;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Catalog-backed profile-rail guide assembly. This is an alternative to the round-rod
  * `LinearGuideSystem`: the rail is fixed and one or more blocks travel along its axis. Rows are
@@ -276,7 +277,7 @@ class LinearRailSystem {
         "axis",
         id,
         "rail",
-        {x: 0, y: 1, z: 0},
+        new AssemblyVector(0, 1, 0),
         initialTravel(i),
         {lower: travelMin, upper: travelMax, velocity: null, effort: null});
     }

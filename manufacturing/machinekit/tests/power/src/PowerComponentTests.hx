@@ -9,6 +9,7 @@ import machinekit.power.Inverter;
 import machinekit.power.IsolatedDcConverter;
 import machinekit.robotics.RobotFlange;
 import machinekit.welding.WeldingPowerSource;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import std.Int64;
 
 class PowerComponentTests {
@@ -100,7 +101,7 @@ class PowerComponentTests {
     motor.addComponent("base", new RobotFlange(50));
     motor.addComponent("motor", NemaStepper.frame(23));
     motor.addComponent("driver", new MotorDriver("GENERIC-DM542", new machinekit.power.PhaseRmsCurrent(2.8), 16));
-    motor.addMateOnAxis("turn", "continuous", "base", "face", "motor", "mountFace", {x: 0, y: 0, z: 1});
+    motor.addMateOnAxis("turn", "continuous", "base", "face", "motor", "mountFace", new AssemblyVector(0, 0, 1));
     motor.addMate("driver-mount", "fixed", "base", "face", "driver", "mount");
     motor.addMotor("drive", "turn", "motor", "driver");
     motor.addComponent("supply",

@@ -8,6 +8,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
 
 /** A rectangular, bracketed frame. Dimensions describe the outside of the stock,
@@ -61,7 +62,7 @@ class ExtrusionFrameBuilder {
         var post = 'post-$x-$y', face = axis == 0 ? (x == 0 ? 0 : 2) : (y == 0 ? 1 : 3);
         var id = 'bracket-$level-$x-$y-$axis';
         var frame = section.slotFrame(face, 0, station);
-        if (level == 1) frame = AssemblyFrames.compose(frame, {x: 0, y: 0, z: 0, qx: 0, qy: 1, qz: 0, qw: 0});
+        if (level == 1) frame = AssemblyFrames.compose(frame, new AssemblyFrame(0, 0, 0, 0, 1, 0, 0));
         result.addMemberConnector(post, id, frame);
         result.addComponent(id, ExtrusionAccessory.bracket(section.series.id));
         result.addMate(id + "-seat", "fixed", post, id, id, "mount");

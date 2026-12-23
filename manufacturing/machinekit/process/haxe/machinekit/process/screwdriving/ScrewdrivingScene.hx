@@ -72,15 +72,8 @@ class ScrewdrivingScene {
       fastening.tip.z);
     var runDown = (tip.x
       * metres - lead.x) * axis.x + (tip.y * metres - lead.y) * axis.y + (tip.z * metres - lead.z) * axis.z;
-    var entry:AssemblyFrame = {
-      x: seat.x - axis.x * runDown,
-      y: seat.y - axis.y * runDown,
-      z: seat.z - axis.z * runDown,
-      qx: seat.qx,
-      qy: seat.qy,
-      qz: seat.qz,
-      qw: seat.qw
-    };
+    var entry:AssemblyFrame = new AssemblyFrame(seat.x - axis.x * runDown, seat.y - axis.y * runDown,
+      seat.z - axis.z * runDown, seat.qx, seat.qy, seat.qz, seat.qw);
     var pickup =
       AssemblyFrames.fromTransform(AssemblyFrames.toTransform(AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(presenter)),
       AssemblyFrames.compose(state.worldPose(presentedScrew), socket)),

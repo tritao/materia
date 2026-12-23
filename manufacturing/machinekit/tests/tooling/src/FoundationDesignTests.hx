@@ -4,6 +4,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Solids;
 import machinekit.assembly.PosedParts;
 import cadkit.modeling.Part;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingCavities;
 import materia.casting.CastingPatterns;
 import materia.assembly.AssemblyFrames as F;
@@ -263,7 +264,7 @@ class FoundationDesignTests {
     var p0 = pattern[0], p0f = p0.frame;
     pattern[0] = {
       id: "left",
-      frame: {x: -10, y: p0f.y, z: p0f.z, qx: p0f.qx, qy: p0f.qy, qz: p0f.qz, qw: p0f.qw},
+      frame: new AssemblyFrame(-10, p0f.y, p0f.z, p0f.qx, p0f.qy, p0f.qz, p0f.qw),
       diameter: p0.diameter,
       depth: p0.depth,
       extent: p0.extent,
@@ -279,7 +280,7 @@ class FoundationDesignTests {
       r0f = r0.frame;
     var right:materia.casting.InsertHole = {
       id: "right",
-      frame: {x: 10, y: r0f.y, z: r0f.z, qx: r0f.qx, qy: r0f.qy, qz: r0f.qz, qw: r0f.qw},
+      frame: new AssemblyFrame(10, r0f.y, r0f.z, r0f.qx, r0f.qy, r0f.qz, r0f.qw),
       diameter: r0.diameter,
       depth: r0.depth,
       extent: r0.extent,

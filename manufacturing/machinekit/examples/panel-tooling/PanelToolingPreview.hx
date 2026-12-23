@@ -15,6 +15,7 @@ import machinekit.tooling.PanelDrawing;
 import machinekit.tooling.PanelKit;
 import machinekit.tooling.ToolingPanel;
 import machinekit.tooling.ToolingPin;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingProfileGeometry;
@@ -128,7 +129,7 @@ class PanelToolingPreview {
       for (offset in record.explode) {
         var id = offset.select.occurrence, a = poses.get(id), b = frame.poses.get(id);
         if (a == null || b == null) throw "Missing panel display pose";
-        offsets.set(pair.joint.id + "/" + id, {x: b.x - a.x, y: b.y - a.y, z: b.z - a.z});
+        offsets.set(pair.joint.id + "/" + id, new AssemblyVector(b.x - a.x, b.y - a.y, b.z - a.z));
       }
       if (pair.joint.id == "pins") {
         addPinHardware(kit, pair, base);

@@ -54,10 +54,22 @@ enum abstract AssemblyMateKind(String) from String to String {
   var Lock = "lock";
 }
 
-@:wire typedef AssemblyVector = {
-  @:id(1) var x:Float;
-  @:id(2) var y:Float;
-  @:id(3) var z:Float;
+/** Immutable direction or offset in the artifact's length unit. */
+@:wire struct AssemblyVector implements Hashable {
+  @:id(1) public final x:Float;
+  @:id(2) public final y:Float;
+  @:id(3) public final z:Float;
+
+  public function new(x:Float, y:Float, z:Float) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+  }
+
+  /** The vector with the components of any structural point, such as `AssemblyFrames.transformPoint` returns. */
+  public static function of(point:{x:Float, y:Float, z:Float}):AssemblyVector return new AssemblyVector(point.x,
+    point.y,
+    point.z);
 }
 
 /** Missing limits are unbounded. Velocity and effort are optional metadata. */

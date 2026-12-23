@@ -4,6 +4,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.motion.*;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 
 /** A `SupportedScrewDrive` installed on a mill's Z column (`MillZDrive`). */
@@ -137,7 +138,7 @@ class MillScrewDrive implements MillZDrive {
       "to-screw",
       "screw",
       "attach-screw",
-      {x: 0, y: 0, z: -1});
+      new AssemblyVector(0, 0, -1));
     axis.attach("motorShaft", drive.motor.shaft(), MillZAxis.down(0, l.screwY, l.motorFace), "screw");
     axis.attach("coupling", drive.coupling, MillZAxis.down(0, l.screwY, l.motorFace - drive.couplingSeat), "screw");
   }

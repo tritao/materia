@@ -1,5 +1,6 @@
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Access must reject missing reach and actual cell obstruction, while restoring design coordinates. */
 class ScrewdrivingAccessTests {
@@ -30,15 +31,8 @@ class ScrewdrivingAccessTests {
         tool);
       var x = replacement.pickup.x;
       var origPickup = replacement.pickup;
-      var badPickup:materia.assembly.AssemblyRecord.AssemblyFrame = {
-        x: x + 10,
-        y: origPickup.y,
-        z: origPickup.z,
-        qx: origPickup.qx,
-        qy: origPickup.qy,
-        qz: origPickup.qz,
-        qw: origPickup.qw
-      };
+      var badPickup:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(x + 10, origPickup.y,
+        origPickup.z, origPickup.qx, origPickup.qy, origPickup.qz, origPickup.qw);
       var badJob:materia.project.SceneScrewDefinition.SceneScrew = {
         fastening: selected.fastening,
         screw: selected.screw,
@@ -87,15 +81,8 @@ class ScrewdrivingAccessTests {
       var pickup = selected.pickup;
       if (pickup == null) throw "Presented access fixture lost its pickup";
       var pick = AssemblyFrames.compose(state.worldPose(presenter),
-        {
-          x: pickup.x / design.scene.metresPerUnit,
-          y: pickup.y / design.scene.metresPerUnit,
-          z: pickup.z / design.scene.metresPerUnit,
-          qx: pickup.qx,
-          qy: pickup.qy,
-          qz: pickup.qz,
-          qw: pickup.qw
-        });
+        new AssemblyFrame(pickup.x / design.scene.metresPerUnit, pickup.y / design.scene.metresPerUnit,
+        pickup.z / design.scene.metresPerUnit, pickup.qx, pickup.qy, pickup.qz, pickup.qw));
       state.setRootPose("controller", AssemblyFrames.translation(pick.x, pick.y, pick.z));
       var blocked = access.problem(fastening);
       state.setRootPose("controller", controller);

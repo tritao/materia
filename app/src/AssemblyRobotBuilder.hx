@@ -5,6 +5,7 @@ import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactPlace;
@@ -120,15 +121,8 @@ class AssemblyRobotBuilder {
     if (carrier == null) throw '"$name" is not mounted on a part of the robot';
     var connector = AssemblyRobot.connectorFrame(assembly, at);
     var placed = AssemblyFrames.compose(carrier.offset,
-      {
-        x: connector.x * scale,
-        y: connector.y * scale,
-        z: connector.z * scale,
-        qx: connector.qx,
-        qy: connector.qy,
-        qz: connector.qz,
-        qw: connector.qw
-      });
+      new AssemblyFrame(connector.x * scale, connector.y * scale, connector.z * scale, connector.qx, connector.qy,
+      connector.qz, connector.qw));
     var frame = converted.model.addFrame(new robotkit.model.Frame(name, converted.model.links[carrier.link]));
     frame.position = [placed.x, placed.y, placed.z];
     frame.rotation = [placed.qx, placed.qy, placed.qz, placed.qw];

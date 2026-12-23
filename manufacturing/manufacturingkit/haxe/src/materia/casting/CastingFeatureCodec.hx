@@ -19,7 +19,7 @@ class CastingFeatureCodec {
       kind: feature.kind,
       geometry: {
         solid: CastingFeature.CastingGeometrySolids.record(feature.geometry.solid),
-        pose: feature.geometry.pose
+        pose: materia.assembly.AssemblyFrames.record(feature.geometry.pose)
       },
       openings: feature.openings,
       draft: feature.draft,

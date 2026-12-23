@@ -144,11 +144,11 @@ class TendingExactCad {
       coarseDistanceMm: coarse,
       distanceMm: gap,
       overlapMm3: volume,
-      wrist: wrist,
+      wrist: AssemblyFrames.record(wrist),
       openingA: ts.joint("a-jaw-opening"),
       openingB: ts.joint("b-jaw-opening"),
-      firstPose: pose(a),
-      secondPose: pose(b)
+      firstPose: AssemblyFrames.record(pose(a)),
+      secondPose: AssemblyFrames.record(pose(b))
     });
     return {distanceMm: gap, overlapMm3: volume};
   }

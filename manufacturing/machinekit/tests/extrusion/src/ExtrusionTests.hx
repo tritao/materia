@@ -200,15 +200,8 @@ class ExtrusionTests {
         roundTrip(bracket);
         // On +Y a double-width bracket straddles two adjacent slots.
         var frame = profile.slotFrame(1, 0, 25);
-        if (units == 2) frame = {
-          x: frame.x + profile.series.grid / 2,
-          y: frame.y,
-          z: frame.z,
-          qx: frame.qx,
-          qy: frame.qy,
-          qz: frame.qz,
-          qw: frame.qw
-        };
+        if (units == 2) frame = new AssemblyFrame(frame.x + profile.series.grid / 2, frame.y, frame.z, frame.qx,
+          frame.qy, frame.qz, frame.qw);
         var located = placed(solid, frame);
         noOverlap(body, located, '$id bracket keys fit');
         located.close();

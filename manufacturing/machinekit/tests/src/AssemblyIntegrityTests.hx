@@ -24,6 +24,7 @@ import machinekit.motion.NemaStepper;
 import machinekit.structural.SeatedPlate;
 import machinekit.transmission.Rack;
 import machinekit.transmission.SpurGear;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /** `AssemblyIntegrity` on small assemblies with one defect each, and on their sound versions. */
@@ -260,7 +261,8 @@ class AssemblyIntegrityTests {
         "base");
       builder.hang("shaft", new JournalBox("SHAFT", 10, 10, 40, false), AxisBuilder.orient(10, 0, 20, up, along),
         "bearing");
-      builder.addMateOnAxis("turn", "continuous", "bearing", "to-shaft", "shaft", "attach-shaft", {x: 1, y: 0, z: 0},
+      builder.addMateOnAxis("turn", "continuous", "bearing", "to-shaft", "shaft", "attach-shaft",
+        new AssemblyVector(1, 0, 0),
         0);
       builder.attach("cap", new JournalBox("CAP", 10, 30, 30, true), AssemblyFrames.translation(55.5, 0, 10), "base");
       if (withMotor) {
@@ -406,7 +408,7 @@ class AssemblyIntegrityTests {
           "to-pinion",
           "pinion",
           "attach-pinion",
-          {x: 0, y: 1, z: 0},
+          new AssemblyVector(0, 1, 0),
           ratio * spec.initial);
         builder.addMotor("motor", "pinion-turn", "motor", driver("motor"));
       }
@@ -475,7 +477,7 @@ class AssemblyIntegrityTests {
         "to-screw",
         "screw",
         "attach-screw",
-        {x: 0, y: 0, z: 1},
+        new AssemblyVector(0, 0, 1),
         ratio * spec.initial);
       return builder;
     }
@@ -494,7 +496,7 @@ class AssemblyIntegrityTests {
    */
   static function screwAxes():Void {
     var thread = new LeadScrewThread(MetricTrapezoidal, 8, 2, 4);
-    function found(part:machinekit.component.MachineComponent, type:String, axis:{x:Float, y:Float, z:Float},
+    function found(part:machinekit.component.MachineComponent, type:String, axis:AssemblyVector,
         offset:Float):Int {
       var a = new machinekit.assembly.MachineAssembly();
       a.addComponent("frame", LinearRail.metric("MGN12C", 200));
@@ -504,19 +506,21 @@ class AssemblyIntegrityTests {
       a.addMateOnAxis("turn", type, "frame", "bearing", "part", "journal", axis);
       return [for (item in a.check().items) if (item.code == "assembly.spin-axis") item].length;
     }
-    check(found(new LeadScrew(thread, 150), "continuous", {x: 0, y: 0, z: 1}, 0) == 0,
+    check(found(new LeadScrew(thread, 150), "continuous", new AssemblyVector(0, 0, 1), 0) == 0,
       "a screw turning about its own axis passes");
-    check(found(new LeadScrew(thread, 150), "continuous", {x: 1, y: 0, z: 0}, 0) == 1,
+    check(found(new LeadScrew(thread, 150), "continuous", new AssemblyVector(1, 0, 0), 0) == 1,
       "a screw turning across its axis is found");
-    check(found(new LeadScrew(thread, 150), "continuous", {x: 0, y: 0, z: 1}, 5) == 1,
+    check(found(new LeadScrew(thread, 150), "continuous", new AssemblyVector(0, 0, 1), 5) == 1,
       "a screw turning about a line 5 mm beside its axis is found");
-    check(found(new LeadScrew(thread, 150), "revolute", {x: 0, y: 1, z: 0}, 0) == 1,
+    check(found(new LeadScrew(thread, 150), "revolute", new AssemblyVector(0, 1, 0), 0) == 1,
       "a screw on a revolute joint across its axis is found");
     var pulley = () -> new machinekit.transmission.TimingPulley(machinekit.transmission.TimingBeltProfile.HTD5M,
       20, 20, 15);
-    check(found(pulley(), "continuous", {x: 0, y: 0, z: 1}, 0) == 0, "a pulley spinning about its own axis passes");
-    check(found(pulley(), "continuous", {x: 0, y: 1, z: 0}, 0) == 1, "a pulley spinning across its axis is found");
-    check(found(pulley(), "revolute", {x: 0, y: 1, z: 0}, 30) == 0,
+    check(found(pulley(), "continuous", new AssemblyVector(0, 0, 1), 0) == 0,
+      "a pulley spinning about its own axis passes");
+    check(found(pulley(), "continuous", new AssemblyVector(0, 1, 0), 0) == 1,
+      "a pulley spinning across its axis is found");
+    check(found(pulley(), "revolute", new AssemblyVector(0, 1, 0), 30) == 0,
       "a pulley on a limited arm swing is not checked as a spin");
   }
 }

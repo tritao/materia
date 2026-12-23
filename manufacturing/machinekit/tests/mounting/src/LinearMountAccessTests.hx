@@ -108,8 +108,8 @@ class LinearMountAccessTests {
           screwLengthMm: bolt.screw.length,
           gripMm: bolt.gripMm,
           projectionMm: bolt.projectionMm,
-          nutPose: bolt.nutPose,
-          washerPose: bolt.washerPose
+          nutPose: F.record(bolt.nutPose),
+          washerPose: F.record(bolt.washerPose)
         });
       }
       for (end in [-1, 1]) {

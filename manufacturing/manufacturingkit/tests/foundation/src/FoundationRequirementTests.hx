@@ -25,15 +25,8 @@ class FoundationRequirementTests {
     try fn() catch (e:Exception) error = '$e';
     check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
   }
-  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return {
-    x: frame.x,
-    y: frame.y,
-    z: z,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
+    frame.qx, frame.qy, frame.qz, frame.qw);
   static function withRequirement(r:InterfaceRequirement,
       ?geometry:PrecisionGeometry,
       ?route:InterfaceRoute,

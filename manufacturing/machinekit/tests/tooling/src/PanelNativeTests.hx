@@ -10,6 +10,7 @@ import machinekit.tooling.PanelKit;
 import machinekit.tooling.SweptRemoval;
 import machinekit.tooling.ToolingPanel;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingProfileGeometry;
 import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.panel.PanelAssemblyPlan;
@@ -251,15 +252,8 @@ class PanelNativeTests {
     pin.close();
     tube.close();
     var baseReversed = PanelAssemblyPlan.pair(keyed), baseFlip = F.turnY(Math.PI);
-    var flip:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: 280,
-      y: baseFlip.y,
-      z: stock.measuredThickness,
-      qx: baseFlip.qx,
-      qy: baseFlip.qy,
-      qz: baseFlip.qz,
-      qw: baseFlip.qw
-    };
+    var flip:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(280, baseFlip.y, stock.measuredThickness,
+      baseFlip.qx, baseFlip.qy, baseFlip.qz, baseFlip.qw);
     var revM1 = baseReversed.members[1];
     var revMembers = baseReversed.members.copy();
     revMembers[1] = {

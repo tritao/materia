@@ -8,6 +8,7 @@ import machinekit.transmission.TimingPulley;
 import machinekit.transmission.TimingBelt;
 import machinekit.assembly.Sense;
 import machinekit.design.DesignRequirement;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -180,7 +181,7 @@ class MillXYStage extends MillGuidedXYStage {
       "to-screwY",
       "screwY",
       "attach-screwY",
-      {x: 0, y: -1, z: 0});
+      new AssemblyVector(0, -1, 0));
     attach("motorShaftY", l.yMotor.shaft(), motorPose, "screwY");
     attach("couplingY", d.coupling, F.compose(motorPose, F.translation(0, 0, d.couplingSeat)), "screwY");
     var floatingPose = F.compose(machinekit.assembly.AxisBuilder.orient(0, l.yFloatingY + d.floatingBoltZ,
@@ -283,7 +284,7 @@ class MillXYStage extends MillGuidedXYStage {
       "to-screwX",
       "screwX",
       "attach-screwX",
-      {x: 1, y: 0, z: 0});
+      new AssemblyVector(1, 0, 0));
     var screwPulley = new TimingPulley(HTD5M, 20, 12, 15), motorPulley = new TimingPulley(HTD5M, 20, 14, 15);
     attach("screwPulleyX",
       screwPulley,
@@ -301,7 +302,7 @@ class MillXYStage extends MillGuidedXYStage {
       "to-motorPulleyX",
       "motorPulleyX",
       "attach-motorPulleyX",
-      {x: -1, y: 0, z: 0});
+      new AssemblyVector(-1, 0, 0));
     attach("motorShaftX", l.motor.shaft(), motor, "motorPulleyX");
     var belt = TimingBelt.twoPulley(HTD5M, 20, 20, l.xScrewZ - l.xMotorZ, 15, 5000);
     attach("beltX",
@@ -364,7 +365,8 @@ class MillXYStage extends MillGuidedXYStage {
     attach('motor$a', l.motor, F.compose(axis, F.translation(0, 0, -l.motor.rating.shaftLength)), 'motorMount$a');
     hang('screw$a', screw, axis, 'fixedBearing$a');
     var along = F.transformVector(axis, 0, 0, 1);
-    addMateOnAxis('screw$a-turn', "continuous", 'fixedBearing$a', 'to-screw$a', 'screw$a', 'attach-screw$a', along);
+    addMateOnAxis('screw$a-turn', "continuous", 'fixedBearing$a', 'to-screw$a', 'screw$a', 'attach-screw$a',
+      AssemblyVector.of(along));
     attach('motorShaft$a',
       l.motor.shaft(),
       F.compose(axis, F.translation(0, 0, -l.motor.rating.shaftLength)),

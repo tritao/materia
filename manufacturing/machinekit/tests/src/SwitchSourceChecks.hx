@@ -2,6 +2,7 @@ import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.control.PressBrakeController;
 import machinekit.pressbrake.GaugeFinger;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
@@ -25,7 +26,7 @@ class SwitchSourceChecks {
     var result = new MachineAssembly();
     result.addComponent("base", new GaugeFinger());
     result.addComponent("finger", new GaugeFinger());
-    result.addMateOnAxis("hinge", "revolute", "base", "mount", "finger", "mount", {x: 1, y: 0, z: 0}, 0, {
+    result.addMateOnAxis("hinge", "revolute", "base", "mount", "finger", "mount", new AssemblyVector(1, 0, 0), 0, {
       lower: -0.1,
       upper: 0,
       velocity: null,

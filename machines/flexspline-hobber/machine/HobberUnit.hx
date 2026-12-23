@@ -6,6 +6,7 @@ import machinekit.design.DesignRequirement;
 import machinekit.motion.*;
 import machinekit.hobbing.*;
 import machinekit.power.*;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
@@ -124,7 +125,7 @@ class HobberUnit extends MachineAssembly {
       id + "Parent",
       child,
       id + "Child",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       initial,
       {lower: lower, upper: upper, velocity: null, effort: null, acceleration: 500, overtravel: 5});
   }

@@ -111,7 +111,7 @@ class MachineAssemblyMechanical {
     assembly.mechanical.addSubassembly({
       id: id,
       assembly: child.snapshot(),
-      pose: pose == null ? null : MachineAssembly.copyFrame(pose)
+      pose: pose == null ? null : pose
     });
     assembly.memberGroups.set(id, assembly.activeGroup);
     assembly.changed();
@@ -350,7 +350,7 @@ class MachineAssemblyMechanical {
     assembly.mechanical.memberConnectors.push({
       instanceId: instanceId,
       name: name,
-      frame: MachineAssembly.copyFrame(frame)
+      frame: frame
     });
     assembly.changed();
   }

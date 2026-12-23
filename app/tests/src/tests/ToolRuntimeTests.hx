@@ -1,12 +1,13 @@
 package tests;
 
-import app.Present;
 import app.ApplicationSimulation;
 import app.AssemblyRobotBuilder;
 import app.GeneratedAssemblyScene;
+import app.Present;
 import app.ProjectDocumentSession;
 import cadbridge.AssemblyToolPartition;
 import cadkit.modeling.AssemblyModel;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import motionkit.event.EventValue;
 import processkit.session.AssemblyRobot;
@@ -87,7 +88,7 @@ class ToolRuntimeTests {
       "mount",
       "arm",
       "mount",
-      {x: 1, y: 0, z: 0},
+      new AssemblyVector(1, 0, 0),
       0,
       {lower: -1, upper: 1, velocity: 1, effort: 100, acceleration: 2, overtravel: 0.01});
     cad.addSwitch({
@@ -113,7 +114,7 @@ class ToolRuntimeTests {
         "mount",
         "axis-" + suffix,
         "mount",
-        {x: 0, y: 0, z: 1},
+        new AssemblyVector(0, 0, 1),
         0,
         {lower: -1, upper: 1, velocity: 2, effort: 5});
     var definition = cad.definition("independent-tools");

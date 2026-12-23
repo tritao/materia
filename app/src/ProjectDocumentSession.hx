@@ -770,15 +770,7 @@ class ProjectDocumentSession implements Observable {
       var pose = state.worldPose(occurrence), factor = assemblyMetresPerUnit * 1000;
       return {
         member: cast part,
-        pose: {
-          x: pose.x * factor,
-          y: pose.y * factor,
-          z: pose.z * factor,
-          qx: pose.qx,
-          qy: pose.qy,
-          qz: pose.qz,
-          qw: pose.qw
-        }
+        pose: new AssemblyFrame(pose.x * factor, pose.y * factor, pose.z * factor, pose.qx, pose.qy, pose.qz, pose.qw)
       };
     }
     return null;
@@ -1076,7 +1068,7 @@ class ProjectDocumentSession implements Observable {
       firstConnector: firstConnector,
       second: second,
       secondConnector: secondConnector,
-      axis: {x: 0, y: 0, z: 1}
+      axis: new AssemblyVector(0, 0, 1)
     };
     if (value != null) mate.value = value;
     var after = overlay.withMate(mate), generated = generatedAssemblyDefinition;

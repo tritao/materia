@@ -16,6 +16,7 @@ import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 typedef AssemblyMateSolveOptions = AssemblySolveOptions;
 
@@ -166,15 +167,8 @@ class AssemblyMateSolver {
           var hx = sign * nudge(k + 3) / 2, hy = sign * nudge(k + 4) / 2, hz = sign * nudge(k + 5) / 2;
           var norm = Math.sqrt(1 + hx * hx + hy * hy + hz * hz);
           var turn = AssemblyFrames.compose(pose,
-            {
-              x: sign * nudge(k) * scale,
-              y: sign * nudge(k + 1) * scale,
-              z: sign * nudge(k + 2) * scale,
-              qx: hx / norm,
-              qy: hy / norm,
-              qz: hz / norm,
-              qw: 1 / norm
-            });
+            new AssemblyFrame(sign * nudge(k) * scale, sign * nudge(k + 1) * scale, sign * nudge(k + 2) * scale,
+            hx / norm, hy / norm, hz / norm, 1 / norm));
           k += 6;
           nudged.setRootPose(body, AssemblyFrames.toTransform(turn));
         }

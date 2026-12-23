@@ -287,15 +287,8 @@ class MoldVolumeRecords {
     var obj = raw.asObject();
     if (obj == null) throw "Invalid mold volume object";
     object(obj, ["x", "y", "z", "qx", "qy", "qz", "qw"]);
-    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: number(obj, "x"),
-      y: number(obj, "y"),
-      z: number(obj, "z"),
-      qx: number(obj, "qx"),
-      qy: number(obj, "qy"),
-      qz: number(obj, "qz"),
-      qw: number(obj, "qw")
-    };
+    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(number(obj, "x"), number(obj, "y"),
+      number(obj, "z"), number(obj, "qx"), number(obj, "qy"), number(obj, "qz"), number(obj, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(pose);
     if (Math.abs(pose.qx * pose.qx + pose.qy * pose.qy + pose.qz * pose.qz + pose.qw * pose.qw - 1)
       > 1e-8) throw "Mold profile needs unit frame";

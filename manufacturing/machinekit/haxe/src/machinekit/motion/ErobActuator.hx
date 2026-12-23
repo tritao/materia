@@ -4,6 +4,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
 import machinekit.motion.ErobActuatorData as D;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -39,7 +40,7 @@ class ErobActuator extends MachineAssembly {
       "rotation",
       "output",
       "axis",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {
         lower: range == null ? null : -range,

@@ -32,7 +32,7 @@ class DhGripperPresentation {
       "Jaw detail",
       Frame(jawFocus, 2.0, 0.65, 1.5),
       detailVisibility,
-      [{occurrence: null, point: guide, normal: {x: 0, y: 0, z: -1}}],
+      [{occurrence: null, point: guide, normal: new AssemblyVector(0, 0, -1)}],
       0,
       Generated("dh-gripper")));
     result.views.push(new materia.presentation.AssemblyPresentation.PresentationView("finger-service",
@@ -45,14 +45,14 @@ class DhGripperPresentation {
     for (side in ["left", "right"]) {
       for (index in 0...2) result.explode.push({
         select: {occurrence: 'finger-$side-screw-$index', subtree: false},
-        direction: {x: 0, y: 1, z: 0},
+        direction: new AssemblyVector(0, 1, 0),
         distance: 35,
         stage: 1,
         source: Generated("dh-gripper")
       });
       result.explode.push({
         select: {occurrence: 'finger-$side', subtree: false},
-        direction: {x: 0, y: 1, z: 0},
+        direction: new AssemblyVector(0, 1, 0),
         distance: 80,
         stage: 2,
         source: Generated("dh-gripper")
@@ -68,7 +68,10 @@ class DhGripperPresentation {
     }];
     function move(id:String, title:String, instruction:String, distance:Float, install:Bool):Void {
       var select:PartSelector = {occurrence: id, subtree: false};
-      var motion:PresentationMotion = {path: [{x: 0, y: 0, z: 0}, {x: 0, y: distance, z: 0}], evidence: Illustrative};
+      var motion:PresentationMotion = {
+        path: [new AssemblyVector(0, 0, 0), new AssemblyVector(0, distance, 0)],
+        evidence: Illustrative
+      };
       steps.push({
         id: (install ? "install-" : "remove-") + id,
         title: title,

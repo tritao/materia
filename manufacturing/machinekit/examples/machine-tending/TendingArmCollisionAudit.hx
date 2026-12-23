@@ -14,15 +14,8 @@ import spatialkit.Transform3;
 /** Independent fine-mesh coverage and exact-solid audit at the previously flagged self-clearance. */
 class TendingArmCollisionAudit {
   static function number(value:Dynamic):Float return Float.parse('$value'.trim()).unwrapOr(Float.NaN);
-  static function frame(v:Dynamic):AssemblyFrame return {
-    x: number(v.x),
-    y: number(v.y),
-    z: number(v.z),
-    qx: number(v.qx),
-    qy: number(v.qy),
-    qz: number(v.qz),
-    qw: number(v.qw)
-  };
+  static function frame(v:Dynamic):AssemblyFrame return new AssemblyFrame(number(v.x), number(v.y), number(v.z),
+    number(v.qx), number(v.qy), number(v.qz), number(v.qw));
   static function placed(shape:Shape, f:AssemblyFrame):Shape {
     var m = AssemblyFrames.toRotationMatrix(f);
     return new Location(new Plane(new Vector(f.x,
@@ -127,8 +120,8 @@ class TendingArmCollisionAudit {
         proxyGapMm: proxy,
         exactGapMm: gap,
         overlapMm3: overlap,
-        armPose: armPose,
-        tablePose: tablePose
+        armPose: AssemblyFrames.record(armPose),
+        tablePose: AssemblyFrames.record(tablePose)
       });
       println('${row.station}: exact link2/table gap $gap mm; overlap $overlap mm3');
       _ = std.io.Stdio.stdout().flush();

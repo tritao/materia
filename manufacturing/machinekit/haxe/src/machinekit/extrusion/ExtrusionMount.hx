@@ -73,7 +73,7 @@ class ExtrusionMount {
     // The cap CAD origin is its end face: pegs extend along +Z into the stock.
     var canonical = spec.end == 0
       ? AssemblyFrames.identity()
-      : {x: 0.0, y: 0.0, z: member.length, qx: 0.0, qy: 1.0, qz: 0.0, qw: 0.0};
+      : new AssemblyFrame(0.0, 0.0, member.length, 0.0, 1.0, 0.0, 0.0);
     return AssemblyFrames.compose(AssemblyFrames.compose(canonical, AssemblyFrames.axial(0, 0, 0)),
       AssemblyFrames.inverse(accessory.connector("mount").frame));
   }

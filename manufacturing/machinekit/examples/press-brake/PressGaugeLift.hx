@@ -8,6 +8,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.Procurement.ProcurementCodec;
 import machinekit.component.ProcurementIntent;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Lift beam with forward arms and integral hinge pins; its lower face is z=0. */
 class PressGaugeLift extends MachineComponent {
@@ -22,7 +23,7 @@ class PressGaugeLift extends MachineComponent {
       ProcurementCodec.requirement("halfSpacing", "mm", null, null, halfSpacing)
     ]));
     addFacet(EngineeringMetadata.assumed(""));
-    var rotation = {x: 0.0, y: 0.0, z: 0.0, qx: 0.0, qy: 0.0, qz: 1.0, qw: 0.0};
+    var rotation = new AssemblyFrame(0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
     addConnector("nutBracket", Mount, AssemblyFrames.translation(450, 53, 40));
     for (side in [-1, 1]) {
       var name = side < 0 ? "Left" : "Right";

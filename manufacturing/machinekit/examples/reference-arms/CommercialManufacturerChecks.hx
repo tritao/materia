@@ -1,5 +1,6 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import robotkit.manipulation.Manipulator;
 import spatialkit.Quat;
 import spatialkit.Transform3;
@@ -29,7 +30,7 @@ class CommercialManufacturerChecks {
         var p = solver.forward(q);
         rows.push({
           q: q,
-          tcp: {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw},
+          tcp: new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw),
           jacobian: arm.tcpJacobian(q)
         });
       }

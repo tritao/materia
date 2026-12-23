@@ -155,18 +155,10 @@ class PresentationEvaluator {
         if (slash >= 0) parent = select.occurrence.substr(0, slash);
       }
       var rotation = parent == null ? null : scopePoses.get(parent);
-      var delta = rotation == null ? direction : AssemblyFrames.transformPoint({
-        x: 0,
-        y: 0,
-        z: 0,
-        qx: rotation.qx,
-        qy: rotation.qy,
-        qz: rotation.qz,
-        qw: rotation.qw
-      },
+      var delta = rotation == null ? direction : AssemblyVector.of(AssemblyFrames.transformVector(rotation,
         direction.x,
         direction.y,
-        direction.z);
+        direction.z));
       for (id in PresentationCodec.resolve(flat, select)) {
         var pose = poses.get(id);
         if (pose == null) throw "Missing display pose";
@@ -216,7 +208,8 @@ class PresentationEvaluator {
             var segment = t * (motion.path.length - 1);
             var index = Math.min(motion.path.length - 2, Math.floor(segment)).toInt();
             var a = motion.path[index], b = motion.path[index + 1], blend = segment - index;
-            move(select, {x: a.x + (b.x - a.x) * blend, y: a.y + (b.y - a.y) * blend, z: a.z + (b.z - a.z) * blend}, 1);
+            move(select,
+              new AssemblyVector(a.x + (b.x - a.x) * blend, a.y + (b.y - a.y) * blend, a.z + (b.z - a.z) * blend), 1);
             for (id in PresentationCodec.resolve(flat, select)) visibility.set(id, Shown);
           }
         }
@@ -226,11 +219,11 @@ class PresentationEvaluator {
       var pose = plane.occurrence == null ? AssemblyFrames.identity() : poses.get(plane.occurrence);
       if (pose == null) throw "Missing section frame";
       var point = AssemblyFrames.transformPoint(pose, plane.point.x, plane.point.y, plane.point.z);
-      var normal = AssemblyFrames.transformPoint({x: 0, y: 0, z: 0, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw},
+      var normal = AssemblyFrames.transformPoint(new AssemblyFrame(0, 0, 0, pose.qx, pose.qy, pose.qz, pose.qw),
         plane.normal.x,
         plane.normal.y,
         plane.normal.z);
-      sections.push({occurrence: null, point: point, normal: normal});
+      sections.push({occurrence: null, point: AssemblyVector.of(point), normal: AssemblyVector.of(normal)});
     }
     var display = view.displayTransform;
     if (display != null) {
@@ -240,8 +233,9 @@ class PresentationEvaluator {
       }
       sections = [for (plane in sections) {
         occurrence: plane.occurrence,
-        point: AssemblyFrames.transformPoint(display, plane.point.x, plane.point.y, plane.point.z),
-        normal: AssemblyFrames.transformVector(display, plane.normal.x, plane.normal.y, plane.normal.z)
+        point: AssemblyVector.of(AssemblyFrames.transformPoint(display, plane.point.x, plane.point.y, plane.point.z)),
+        normal: AssemblyVector.of(AssemblyFrames.transformVector(display, plane.normal.x, plane.normal.y,
+          plane.normal.z))
       }];
     }
     return {

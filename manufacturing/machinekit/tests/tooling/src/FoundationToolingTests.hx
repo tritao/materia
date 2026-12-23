@@ -1,4 +1,5 @@
 import hobber.*;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -91,14 +92,14 @@ class FoundationToolingTests {
     }, "Undeclared casting breakout: round-port body.z-max");
     var fp = feature.geometry.pose;
     feature = withFeature(feature, null,
-      {x: fp.x, y: fp.y, z: 110, qx: fp.qx, qy: fp.qy, qz: fp.qz, qw: fp.qw},
+      new AssemblyFrame(fp.x, fp.y, 110, fp.qx, fp.qy, fp.qz, fp.qw),
       [CastingPatterns.face("body.z-max")]);
     rejectsCavity(() -> {
       var p = source().geometry();
       p.close();
     }, "Casting feature does not reach body: round-port");
     feature = withFeature(feature, null,
-      {x: fp.x, y: fp.y, z: 80, qx: fp.qx, qy: fp.qy, qz: fp.qz, qw: fp.qw},
+      new AssemblyFrame(fp.x, fp.y, 80, fp.qx, fp.qy, fp.qz, fp.qw),
       [CastingPatterns.feature("passage")]);
     companions = [CastingPatterns.box("passage",
       materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening,
@@ -118,7 +119,7 @@ class FoundationToolingTests {
     }
     var cp = companions[0].geometry.pose;
     companions[0] = withFeature(companions[0], null,
-      {x: 30, y: cp.y, z: cp.z, qx: cp.qx, qy: cp.qy, qz: cp.qz, qw: cp.qw});
+      new AssemblyFrame(30, cp.y, cp.z, cp.qx, cp.qy, cp.qz, cp.qw));
     rejectsCavity(() -> {
       var p = source().geometry();
       p.close();
@@ -741,7 +742,7 @@ class FoundationToolingTests {
         kind: f0.kind,
         geometry: {
           solid: f0.geometry.solid,
-          pose: {x: -999.0, y: f0p.y, z: f0p.z, qx: f0p.qx, qy: f0p.qy, qz: f0p.qz, qw: f0p.qw}
+          pose: new AssemblyFrame(-999.0, f0p.y, f0p.z, f0p.qx, f0p.qy, f0p.qz, f0p.qw)
         },
         openings: f0.openings,
         draft: f0.draft,
@@ -758,7 +759,7 @@ class FoundationToolingTests {
         anchorage: i0.anchorage,
         interfaces: i0.interfaces,
         material: i0.material,
-        pose: {x: i0p.x, y: i0p.y, z: -999.0, qx: i0p.qx, qy: i0p.qy, qz: i0p.qz, qw: i0p.qw},
+        pose: new AssemblyFrame(i0p.x, i0p.y, -999.0, i0p.qx, i0p.qy, i0p.qz, i0p.qw),
         role: i0.role,
         label: i0.label,
         positionTolerance: i0.positionTolerance,

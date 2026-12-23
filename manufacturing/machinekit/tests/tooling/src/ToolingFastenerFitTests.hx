@@ -3,6 +3,7 @@ import machinekit.standard.PropertyClass;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.tooling.ToolingFastenerFit as Fit;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 class ToolingFastenerFitTests {
   static var assertions = 0;
@@ -79,15 +80,8 @@ class ToolingFastenerFitTests {
       F.identity()),
       "resolved source thread");
     var baseInvalid = F.identity();
-    var invalid:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: baseInvalid.x,
-      y: baseInvalid.y,
-      z: baseInvalid.z,
-      qx: baseInvalid.qx,
-      qy: baseInvalid.qy,
-      qz: baseInvalid.qz,
-      qw: 0
-    };
+    var invalid:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseInvalid.x, baseInvalid.y,
+      baseInvalid.z, baseInvalid.qx, baseInvalid.qy, baseInvalid.qz, 0);
     rejects(() -> machinekit.tooling.ToolingHardwareCad.fixtureScrew(new machinekit.assembly.MachineAssembly(),
       "invalid-frame",
       hole,
@@ -102,15 +96,15 @@ class ToolingFastenerFitTests {
     near(screw.threadLength, 24, "actual catalogue threaded length is shorter than the long screw");
     near(Fit.nutOverlap(screw, origin, nut, pose), nut.height, "whole nut inside threaded interval");
     Fit.requireNut(screw, origin, nut, pose, "synthetic-nut");
-    pose = {x: pose.x, y: pose.y, z: -28, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw};
+    pose = new AssemblyFrame(pose.x, pose.y, -28, pose.qx, pose.qy, pose.qz, pose.qw);
     near(Fit.nutOverlap(screw, origin, nut, pose), 2, "partial engagement at the smooth-shank transition");
     rejects(() -> Fit.requireNut(screw, origin, nut, pose, "partial-shank"), "partial-shank");
-    pose = {x: pose.x, y: pose.y, z: -20, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw};
+    pose = new AssemblyFrame(pose.x, pose.y, -20, pose.qx, pose.qy, pose.qz, pose.qw);
     near(Fit.nutOverlap(screw, origin, nut, pose), 0, "smooth shank contributes no thread engagement");
-    pose = {x: pose.x, y: pose.y, z: -52, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw};
+    pose = new AssemblyFrame(pose.x, pose.y, -52, pose.qx, pose.qy, pose.qz, pose.qw);
     near(Fit.nutOverlap(screw, origin, nut, pose), nut.height - 2, "nut protruding beyond the tip loses engagement");
     rejects(() -> Fit.requireNut(screw, origin, nut, pose, "past-tip"), "not fully on screw thread");
-    pose = {x: pose.x, y: pose.y, z: -60, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw};
+    pose = new AssemblyFrame(pose.x, pose.y, -60, pose.qx, pose.qy, pose.qz, pose.qw);
     near(Fit.nutOverlap(screw, origin, nut, pose), 0, "disjoint threaded intervals have zero overlap");
     pose = F.compose(F.translation(0, 0, -40 + nut.height), F.turnY(Math.PI));
     near(Fit.nutOverlap(screw, origin, nut, pose), nut.height, "reversed nut has the same finite overlap");
@@ -139,15 +133,7 @@ class ToolingFastenerFitTests {
       nut.height,
       "short screws clip threaded length at actual screw length");
     var basePose = F.identity();
-    pose = {
-      x: basePose.x,
-      y: basePose.y,
-      z: basePose.z,
-      qx: basePose.qx,
-      qy: basePose.qy,
-      qz: basePose.qz,
-      qw: 0
-    };
+    pose = new AssemblyFrame(basePose.x, basePose.y, basePose.z, basePose.qx, basePose.qy, basePose.qz, 0);
     rejects(() -> Fit.nutOverlap(screw, origin, nut, pose), "finite position and unit rotation");
     fixtureCounterbore();
     println('ToolingFastenerFitTests: $assertions assertions passed');

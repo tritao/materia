@@ -94,15 +94,8 @@ class HobberLoadingSizing {
       state.forwardKinematics();
       for (m in members) {
         var raw = F.compose(canonical, state.worldPose(m.id));
-        var p:AssemblyFrame = {
-          x: raw.x - machine.travel[0].upper,
-          y: raw.y,
-          z: raw.z,
-          qx: raw.qx,
-          qy: raw.qy,
-          qz: raw.qz,
-          qw: raw.qw
-        };
+        var p:AssemblyFrame = new AssemblyFrame(raw.x - machine.travel[0].upper, raw.y, raw.z, raw.qx, raw.qy, raw.qz,
+          raw.qw);
         poses.push({part: m.component, id: m.id, pose: p});
       }
     }

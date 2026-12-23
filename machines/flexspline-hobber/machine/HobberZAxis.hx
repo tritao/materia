@@ -7,6 +7,7 @@ import machinekit.design.DesignRequirement;
 import machinekit.motion.*;
 import machinekit.hobbing.*;
 import machinekit.power.*;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
@@ -134,11 +135,8 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
       addMemberConnector(last, "end-guide", F.compose(F.inverse(constructionPose(last)), movingPose));
       addMemberConnector(cover.movingMember, "end-guide",
         F.compose(F.inverse(constructionPose(cover.movingMember)), movingPose));
-      addConstraintOnAxis(id + "-end-guide", "prismatic", last, "end-guide", cover.movingMember, "end-guide", {
-        x: 0.0,
-        y: 0,
-        z: 1
-      });
+      addConstraintOnAxis(id + "-end-guide", "prismatic", last, "end-guide", cover.movingMember, "end-guide",
+        new AssemblyVector(0.0, 0, 1));
     }
   }
   public function axisDirection(id:String):Array<Float> {

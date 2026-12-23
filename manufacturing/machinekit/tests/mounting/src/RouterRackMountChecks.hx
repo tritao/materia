@@ -24,9 +24,9 @@ class RouterRackMountChecks {
             b: b,
             designationA: machine.component(a).designation,
             designationB: machine.component(b).designation,
-            relative: materia.assembly.AssemblyFrames
+            relative: materia.assembly.AssemblyFrames.record(materia.assembly.AssemblyFrames
               .compose(materia.assembly.AssemblyFrames.inverse(machine.zeroPose(a)),
-              machine.zeroPose(b)),
+              machine.zeroPose(b))),
             parametersA: machine.component(a).values(),
             qualification: RackMountInterfaces.boundedMotionFit(machine, a, b)
           }));

@@ -18,15 +18,8 @@ class CastingDraftSectionTests {
     try fn() catch (error:Exception) message = '$error';
     check(message.indexOf(expected) >= 0, "Expected " + expected + ", got " + message);
   }
-  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return {
-    x: frame.x,
-    y: frame.y,
-    z: z,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
+    frame.qx, frame.qy, frame.qz, frame.qw);
   static function withDraft(draft:CastingDraft, ?degrees:Float,
       ?axis:{x:Float, y:Float, z:Float}):CastingDraft return {
         degrees: degrees == null ? draft.degrees : degrees,

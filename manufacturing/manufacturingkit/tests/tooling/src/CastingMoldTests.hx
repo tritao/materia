@@ -67,15 +67,8 @@ class CastingMoldTests {
     check(failed, label);
   }
 
-  static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float, ?z:Float):AssemblyFrame return {
-    x: x == null ? f.x : x,
-    y: y == null ? f.y : y,
-    z: z == null ? f.z : z,
-    qx: f.qx,
-    qy: f.qy,
-    qz: f.qz,
-    qw: f.qw
-  };
+  static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float, ?z:Float):AssemblyFrame return new AssemblyFrame(x
+    == null ? f.x : x, y == null ? f.y : y, z == null ? f.z : z, f.qx, f.qy, f.qz, f.qw);
 
   static function withDocument(d:ToolingDocument,
       ?input:CastingToolingInput,

@@ -10,6 +10,7 @@ import machinekit.motion.Gearbox;
 import machinekit.motion.ServoMotor;
 import machinekit.robotics.RobotFlange;
 import machinekit.standard.DeepGrooveBearing;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -176,7 +177,7 @@ class RotaryHead extends AxisBuilder {
       'to-$shaft',
       shaft,
       'attach-$shaft',
-      axis,
+      AssemblyVector.of(axis),
       0,
       {
         lower: -bound,

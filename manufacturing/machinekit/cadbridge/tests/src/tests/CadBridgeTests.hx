@@ -43,6 +43,7 @@ import machinekit.robotics.EndEffectorSet;
 import machinekit.robotics.ParallelGripperSpec;
 import machinekit.welding.WeldingInterfaces;
 import machinekit.welding.WeldingTorch;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import processkit.manipulation.WorkPatchPlanner;
@@ -135,7 +136,7 @@ class CadBridgeTests {
           child: "slide",
           parentConnector: "a",
           childConnector: "a",
-          axis: {x: 1, y: 0, z: 0},
+          axis: new AssemblyVector(1, 0, 0),
           limits: {lower: -50, upper: 250, velocity: 100, effort: 50},
           defaultValue: 75.0
         },
@@ -147,7 +148,7 @@ class CadBridgeTests {
           child: "arm",
           parentConnector: "b",
           childConnector: "a",
-          axis: {x: 0, y: 0, z: 1},
+          axis: new AssemblyVector(0, 0, 1),
           limits: {lower: -1.5, upper: 1.5, velocity: 2.0, effort: 10},
           defaultValue: 0.4
         }
@@ -969,7 +970,7 @@ class CadBridgeTests {
       "end",
       'link${index + 1}',
       "mount",
-      {x: 0.0, y: 0.0, z: 1.0},
+      new AssemblyVector(0.0, 0.0, 1.0),
       0.0,
       {lower: -2.0, upper: 2.0, velocity: 1.0, effort: 100.0});
     arm.addComponent("baseFlange", new machinekit.robotics.RobotFlange(63));
@@ -987,7 +988,7 @@ class CadBridgeTests {
       "end",
       "carriage",
       "mount",
-      {x: 1.0, y: 0.0, z: 0.0},
+      new AssemblyVector(1.0, 0.0, 0.0),
       0.0,
       {lower: 0.0, upper: 1000.0, velocity: 100.0, effort: 1000.0});
     cell.include("arm", arm);
@@ -1094,7 +1095,7 @@ class CadBridgeTests {
       "mount",
       "slider",
       "mount",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {
         lower: 0,
@@ -1204,7 +1205,7 @@ class CadBridgeTests {
       "mount",
       "slider",
       "mount",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 100, velocity: 20, effort: 50});
     driven.actuateDrive({
@@ -1255,7 +1256,7 @@ class CadBridgeTests {
       "mount",
       "slider",
       "mount",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: -3, upper: 3, velocity: 100, effort: 1000});
     geared.actuateDrive({
@@ -1302,7 +1303,7 @@ class CadBridgeTests {
       "mount",
       "slider",
       "mount",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 100, velocity: 20, effort: 50});
     sensed.actuateDrive({
@@ -1341,7 +1342,7 @@ class CadBridgeTests {
       "mount",
       "slider",
       "mount",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 100, velocity: 20, effort: 50});
     screwed.mateOnAxis("turn",
@@ -1350,7 +1351,7 @@ class CadBridgeTests {
       "mount",
       "screw",
       "mount",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: null, upper: null, velocity: 70, effort: 0});
     screwed.couple("lead", "slide", "turn", Math.PI, 0, 0.4, 100.0, 0.05, 0.02);
@@ -1451,7 +1452,7 @@ class CadBridgeTests {
       "mount",
       "slider",
       "mount",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 100, velocity: 20, effort: 50});
     tipped.mate("tip-mount", "fixed", "slider", "tipSeat", "tip", "mount");
@@ -1582,7 +1583,7 @@ class CadBridgeTests {
       "hinge",
       "jaw",
       "hinge",
-      {x: 0, y: 0, z: 1},
+      new AssemblyVector(0, 0, 1),
       0,
       {lower: -1, upper: 1, velocity: 2, effort: 5});
     var definition = assembly.definition("detachable-tool-test");

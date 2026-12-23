@@ -27,7 +27,7 @@ class AssemblyNestingSmoke {
         parentConnector: "tip",
         child: "module",
         childConnector: "base",
-        axis: {x: 0, y: 1, z: 0},
+        axis: new AssemblyVector(0, 1, 0),
         limits: emptyLimits(),
         defaultValue: 0
       }],
@@ -68,7 +68,7 @@ class AssemblyNestingSmoke {
         parentConnector: "tip",
         child: "module/body",
         childConnector: "base",
-        axis: {x: 0, y: 1, z: 0},
+        axis: new AssemblyVector(0, 1, 0),
         limits: emptyLimits(),
         defaultValue: 0,
         includePath: ""
@@ -190,7 +190,7 @@ class AssemblyNestingSmoke {
     throw 'Expected invalid $message to be rejected';
   }
 
-  static function at(x:Float):AssemblyFrame return {x: x, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1};
+  static function at(x:Float):AssemblyFrame return new AssemblyFrame(x, 0, 0, 0, 0, 0, 1);
 
   static function emptyLimits():materia.assembly.AssemblyDefinition.AssemblyJointLimits return {
     lower: null,

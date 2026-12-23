@@ -3,6 +3,7 @@ package app;
 import app.ProjectSourceSuite.ProjectSourceCase;
 import cnckit.controller.RobotCellAlarm;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import processkit.session.MissionPlayer;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import robotkit.world.RobotWorld;
@@ -261,15 +262,8 @@ import robotkit.world.RobotWorld;
     var actual = handling.assemblyParts.get("project:work/plate").pose();
     var seat = handling.assemblyParts.get("project:outfeedTray/seat-r0-c0-x-1-y-1");
     var frame = seat.pose();
-    var target = AssemblyFrames.compose({
-      x: frame.position[0],
-      y: frame.position[1],
-      z: frame.position[2],
-      qx: frame.rotation[0],
-      qy: frame.rotation[1],
-      qz: frame.rotation[2],
-      qw: frame.rotation[3]
-    },
+    var target = AssemblyFrames.compose(new AssemblyFrame(frame.position[0], frame.position[1], frame.position[2],
+      frame.rotation[0], frame.rotation[1], frame.rotation[2], frame.rotation[3]),
       handling.assemblyParts.connectorFrame(seat.id, "seat"));
     var dx = actual.position[0] - target.x, dy = actual.position[1] - target.y, dz = actual.position[2] - target.z;
     var error = Math.sqrt(dx * dx + dy * dy + dz * dz);

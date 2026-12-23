@@ -13,6 +13,7 @@ import machinekit.pressbrake.ToolStation;
 import machinekit.pressbrake.ToolingCatalogue;
 import machinekit.pressbrake.planning.PressEnvelope;
 import machinekit.pressbrake.planning.PressGeometry;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import std.process.Environment;
 
 /** Check the installed press's joint tree, coupled ram and physical tool datums. P1-P5 sequence planning
@@ -52,7 +53,8 @@ class PressBrakeChecks {
     var recipeFixture = new MachineAssembly();
     recipeFixture.addComponent("finger", new GaugeFinger());
     recipeFixture.addComponent("base", new GaugeFinger());
-    recipeFixture.addMateOnAxis("contact-hinge", "revolute", "base", "mount", "finger", "mount", {x: -1, y: 0, z: 0}, 0,
+    recipeFixture.addMateOnAxis("contact-hinge", "revolute", "base", "mount", "finger", "mount",
+      new AssemblyVector(-1, 0, 0), 0,
       {
         lower: -GaugeFinger.DROP_ANGLE,
         upper: 0,

@@ -4,6 +4,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.panel.PanelAssemblyPlan;
 import materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord;
@@ -30,7 +31,7 @@ class PanelKit {
     var offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (i in 0...plan.members.length) {
       var m = plan.members[i], d = (i + 1) * separation;
-      offsets.set(m.panel.id, {x: m.withdrawal.x * d, y: m.withdrawal.y * d, z: m.withdrawal.z * d});
+      offsets.set(m.panel.id, new AssemblyVector(m.withdrawal.x * d, m.withdrawal.y * d, m.withdrawal.z * d));
     }
     return ToolingExplode.presentation(definition, "panel-tooling", offsets);
   }

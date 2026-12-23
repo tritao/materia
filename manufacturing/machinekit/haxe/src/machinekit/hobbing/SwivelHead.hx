@@ -1,5 +1,6 @@
 package machinekit.hobbing;
 
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.*;
@@ -38,7 +39,7 @@ class SwivelHead extends MachineAssembly {
       "swivel",
       "head",
       "axis",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {
         lower: -maxTilt,

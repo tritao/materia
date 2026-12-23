@@ -9,15 +9,8 @@ import materia.project.SceneArtifact.SceneArtifactData;
 /** A diagnostic scene at the chosen candidate base, with frozen mill and jaw states. */
 class RegisteredCellPreview {
   static final ROOT = ReferenceAssetLocation.DIRECTORY + "/cell-registration";
-  static function scaled(f:AssemblyFrame, s:Float):AssemblyFrame return {
-    x: f.x * s,
-    y: f.y * s,
-    z: f.z * s,
-    qx: f.qx,
-    qy: f.qy,
-    qz: f.qz,
-    qw: f.qw
-  };
+  static function scaled(f:AssemblyFrame, s:Float):AssemblyFrame return new AssemblyFrame(f.x * s, f.y * s, f.z * s,
+    f.qx, f.qy, f.qz, f.qw);
   static function frozen(file:String, toolOnly:Bool = false):SceneArtifactData {
     var scene = SceneArtifact.decode(std.fs.Files.read(ROOT + "/" + file).unwrap());
     var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
@@ -151,7 +144,7 @@ class RegisteredCellPreview {
           id: "pedestal",
           definition: "pedestal",
           grounded: true,
-          initialPose: {x: base.x, y: base.y, z: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0}
+          initialPose: new AssemblyFrame(base.x, base.y, 0.0, 0.0, 0.0, 0.0, 1.0)
         }],
         joints: []
       }
@@ -219,7 +212,7 @@ class RegisteredCellPreview {
         parentConnector: name,
         child: entry.id,
         childConnector: "registrationOrigin",
-        axis: {x: 0, y: 0, z: 1},
+        axis: new AssemblyVector(0, 0, 1),
         limits: {lower: null, upper: null, velocity: null, effort: null},
         defaultValue: 0
       });

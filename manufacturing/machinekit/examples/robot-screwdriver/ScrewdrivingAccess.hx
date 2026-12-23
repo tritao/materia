@@ -94,15 +94,8 @@ class ScrewdrivingAccess implements ScrewAccess {
   }
 
   function world(member:String, frame:AssemblyFrame):AssemblyFrame {
-    var local = {
-      x: frame.x / metres,
-      y: frame.y / metres,
-      z: frame.z / metres,
-      qx: frame.qx,
-      qy: frame.qy,
-      qz: frame.qz,
-      qw: frame.qw
-    };
+    var local = new AssemblyFrame(frame.x / metres, frame.y / metres, frame.z / metres, frame.qx, frame.qy, frame.qz,
+      frame.qw);
     return AssemblyFrames.compose(state.worldPose(member), local);
   }
 

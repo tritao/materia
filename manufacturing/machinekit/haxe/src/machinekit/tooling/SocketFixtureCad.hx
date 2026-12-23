@@ -83,8 +83,8 @@ class SocketFixtureCad {
       }))),
       [{
         occurrence: null,
-        point: {x: first.x, y: first.y, z: first.z},
-        normal: normal
+        point: new AssemblyVector(first.x, first.y, first.z),
+        normal: AssemblyVector.of(normal)
       }],
       0,
       Generated("socket-fixture")));
@@ -102,26 +102,21 @@ class SocketFixtureCad {
       Generated("socket-fixture")));
     var offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>(), c = cavity(plan);
     var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
-    for (row in flat.occurrences) offsets.set(row.id, if (row.id == plan.assembly.members[0].panel.id) {
-      x: 0.0, y: 0.0, z: -75.0
-    } else if (row.id == plan.assembly.members[1].panel.id) {
-      x: 0.0, y: 0.0, z: -35.0
-    } else if (row.id == "cured-casting") {
-      x: c.width + 150, y: 0.0, z: 80.0
-    } else if (row.id == "south-wall") {
-      x: 0.0, y: -100.0, z: 0.0
-    } else if (row.id == "north-wall") {
-      x: 0.0, y: 100.0, z: 0.0
-    } else if (row.id == "west-wall") {
-      x: -100.0, y: 0.0, z: 0.0
-    } else if (row.id == "east-wall") {
-      x: 100.0, y: 0.0, z: 0.0
-    } else if (inserts.filter(insert -> row.id == materia.tooling.ToolingIds.derive("insert-",
-      insert.id)).length == 1) {
-        x: 0.0, y: 0.0, z: 60.0
-      } else {
-        x: 0.0, y: 0.0, z: -70.0
-      });
+    var supporting = plan.assembly.members[0].panel.id, closing = plan.assembly.members[1].panel.id;
+    var insertIds = [for (insert in inserts) materia.tooling.ToolingIds.derive("insert-", insert.id)];
+    for (row in flat.occurrences) {
+      var id = row.id;
+      offsets.set(id,
+        if (id == supporting) new AssemblyVector(0, 0, -75)
+        else if (id == closing) new AssemblyVector(0, 0, -35)
+        else if (id == "cured-casting") new AssemblyVector(c.width + 150, 0, 80)
+        else if (id == "south-wall") new AssemblyVector(0, -100, 0)
+        else if (id == "north-wall") new AssemblyVector(0, 100, 0)
+        else if (id == "west-wall") new AssemblyVector(-100, 0, 0)
+        else if (id == "east-wall") new AssemblyVector(100, 0, 0)
+        else if (insertIds.filter(insert -> insert == id).length == 1) new AssemblyVector(0, 0, 60)
+        else new AssemblyVector(0, 0, -70));
+    }
     var updated:AssemblyPresentation = {
       schemaVersion: result.schemaVersion,
       definition: result.definition,

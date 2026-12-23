@@ -3,6 +3,7 @@ package machinekit.milling;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
 import machinekit.pneumatic.PneumaticCylinder;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -87,24 +88,17 @@ class PneumaticVise extends MachineAssembly {
       "jawGuide",
       MOVING_JAW,
       "guide",
-      {x: 0, y: -1, z: 0},
+      new AssemblyVector(0, -1, 0),
       jawDefault,
       {lower: 0, upper: stroke, velocity: null, effort: null, overtravel: cylinder.endStopCompliance});
     // The piston rod is fixed to the moving jaw and reaches back into the cylinder body.
-    var rodFrame:AssemblyFrame = {x: 0, y: 0, z: 0, qx: Math.sin(Math.PI / 4), qy: 0, qz: 0, qw: Math.cos(Math.PI / 4)};
+    var rodFrame:AssemblyFrame = new AssemblyFrame(0, 0, 0, Math.sin(Math.PI / 4), 0, 0, Math.cos(Math.PI / 4));
     addComponent("clampRod", cylinder.movingRod(), AssemblyFrames.compose(jawPose, rodFrame));
     addMemberConnector(MOVING_JAW, "clampRodMount", rodFrame);
     addMate("clamp-rod-mount", "fixed", MOVING_JAW, "clampRodMount", "clampRod", "mount");
     // The cylinder body is part of the vise; only its air ports cross this assembly boundary.
-    var cylinderPose:AssemblyFrame = {
-      x: 0,
-      y: jawPose.y + cylinder.bodyLength + cylinder.stemLength - jawDefault,
-      z: jawPose.z,
-      qx: rodFrame.qx,
-      qy: rodFrame.qy,
-      qz: rodFrame.qz,
-      qw: rodFrame.qw
-    };
+    var cylinderPose:AssemblyFrame = new AssemblyFrame(0, jawPose.y + cylinder.bodyLength + cylinder.stemLength
+      - jawDefault, jawPose.z, rodFrame.qx, rodFrame.qy, rodFrame.qz, rodFrame.qw);
     fixed("cylinder", cylinder, cylinderPose);
     exposePort("airA", "cylinder", "A");
     exposePort("airB", "cylinder", "B");

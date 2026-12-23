@@ -1,3 +1,5 @@
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.wire.WireFailure;
 import std.wire.JsonWire;
 import machinekit.component.Same;
@@ -160,7 +162,7 @@ class MachineAssemblyDescriptionTests {
     editableCopy.occurrences[0] = {
       id: firstOcc.id,
       definition: firstOcc.definition,
-      initialPose: {x: 42, y: fp.y, z: fp.z, qx: fp.qx, qy: fp.qy, qz: fp.qz, qw: fp.qw},
+      initialPose: new AssemblyFrame(42, fp.y, fp.z, fp.qx, fp.qy, fp.qz, fp.qw),
       assembly: firstOcc.assembly,
       grounded: firstOcc.grounded,
       includePath: firstOcc.includePath,
@@ -222,7 +224,7 @@ class MachineAssemblyDescriptionTests {
       "face",
       "slider",
       "face",
-      {x: 1, y: 0, z: 0},
+      new AssemblyVector(1, 0, 0),
       0,
       {lower: 0, upper: 10, velocity: null, effort: null, overtravel: 2, rackingTolerance: 0.5});
     var state = new AssemblyState(inner.definition());
@@ -231,15 +233,8 @@ class MachineAssemblyDescriptionTests {
     var contact = new machinekit.motion.LimitSwitch();
     var trip = contact.connector("trip").frame;
     var basePose = AssemblyFrames.identity();
-    var pose = {
-      x: trigger.x - axis.x - trip.x,
-      y: trigger.y - axis.y - trip.y,
-      z: trigger.z - axis.z - trip.z,
-      qx: basePose.qx,
-      qy: basePose.qy,
-      qz: basePose.qz,
-      qw: basePose.qw
-    };
+    var pose = new AssemblyFrame(trigger.x - axis.x - trip.x, trigger.y - axis.y - trip.y, trigger.z - axis.z - trip.z,
+      basePose.qx, basePose.qy, basePose.qz, basePose.qw);
     inner.addComponent("switch", contact, pose);
     inner.addTripSwitch("home", "slide", "switch", {instanceId: "slider", connectorName: "face"}, -1);
     inner.addSwitch("in-window", "slide", {lower: 0, upper: 1, velocity: null, effort: null});
@@ -352,7 +347,7 @@ class MachineAssemblyDescriptionTests {
         assembly.addComponent(driver,
           new MotorDriver("GENERIC-AC-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(10)));
         assembly.connectPorts('power$i', "supply", 'power${i + 1}', driver, "power");
-        assembly.addMateOnAxis('turn$i', "continuous", "base", "face", id, "shaftAxis", {x: 0, y: 1, z: 0});
+        assembly.addMateOnAxis('turn$i', "continuous", "base", "face", id, "shaftAxis", new AssemblyVector(0, 1, 0));
         assembly.addMotor(id, 'turn$i', id, driver);
       }
       return assembly;
@@ -412,7 +407,7 @@ class MachineAssemblyDescriptionTests {
       30,
       2000));
     spindle.connectPorts("servo-power", "supply", "power1", "driver", "power");
-    spindle.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaftAxis", {x: 0, y: 1, z: 0});
+    spindle.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaftAxis", new AssemblyVector(0, 1, 0));
     spindle.addMotor("spindle",
       "turn",
       "servo",
@@ -584,14 +579,14 @@ class MachineAssemblyDescriptionTests {
     assembly.addComponent("belt-part", TimingBelt.twoPulley(GT2, 20, 20, 444, 6));
     assembly.addComponent("driver", new SpurGear(1, 20, 6));
     assembly.addComponent("driven", new SpurGear(1, 40, 6));
-    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", {x: 0, y: 1, z: 0}, 10);
+    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", new AssemblyVector(0, 1, 0), 10);
     for (turning in ["screw", "pulley", "driver", "driven"]) assembly.addMateOnAxis('$turning-turn',
       "continuous",
       "base",
       "face",
       turning,
       turning == "screw" ? "input" : "axis",
-      {x: 0, y: 1, z: 0});
+      new AssemblyVector(0, 1, 0));
     // A right-hand Tr10 x 2 screw: one turn moves its nut 2 mm back along the screw, from 10 mm.
     var lead = assembly.addTransmission("lead",
       "slide", "screw-turn", Transmission.LeadScrew("screw", "nut"), Same, 10);
@@ -744,10 +739,10 @@ class MachineAssemblyDescriptionTests {
       "face",
       "slider",
       "face",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: -1e-9, upper: 1e-9, velocity: null, effort: null});
-    assembly.addMateOnAxis("turn", "continuous", "base", "face", "screw", "input", {x: 0, y: 1, z: 0});
+    assembly.addMateOnAxis("turn", "continuous", "base", "face", "screw", "input", new AssemblyVector(0, 1, 0));
     assembly.addTransmission("lead", "slide", "turn", Transmission.LeadScrew("screw", "nut"), Same);
     var cap = assembly.supportScrew("lead", Fixed, Free);
     near(cap, long.criticalSpeed(Fixed, Free), "the cap is the screw's critical speed");
@@ -840,8 +835,8 @@ class MachineAssemblyDescriptionTests {
       0.5,
       "a wider belt is proportionally stiffer");
     assembly.addComponent("pulley", new TimingPulley(GT2, 20, 8, 6));
-    assembly.addComponent("belt-part", belt, {x: 0, y: 0, z: 0, qx: 0, qy: -Math.sqrt(0.5), qz: 0, qw: Math.sqrt(0.5)});
-    assembly.addMateOnAxis("pulley-turn", "continuous", "base", "face", "pulley", "axis", {x: 0, y: 1, z: 0});
+    assembly.addComponent("belt-part", belt, new AssemblyFrame(0, 0, 0, 0, -Math.sqrt(0.5), 0, Math.sqrt(0.5)));
+    assembly.addMateOnAxis("pulley-turn", "continuous", "base", "face", "pulley", "axis", new AssemblyVector(0, 1, 0));
     assembly.addComponent("belt-idler",
       new TimingPulley(GT2, 20, 8, 6),
       materia.assembly.AssemblyFrames.translation(0, 0, 444));
@@ -1062,8 +1057,8 @@ class MachineAssemblyDescriptionTests {
     assembly.addComponent("motor", motor);
     assembly.addComponent("screw", new LeadScrew(thread, 100));
     assembly.addComponent("nut", new LeadScrewNut(thread));
-    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", {x: 0, y: 1, z: 0});
-    assembly.addMateOnAxis("turn", "continuous", "base", "face", "screw", "input", {x: 0, y: 1, z: 0});
+    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", new AssemblyVector(0, 1, 0));
+    assembly.addMateOnAxis("turn", "continuous", "base", "face", "screw", "input", new AssemblyVector(0, 1, 0));
     assembly.addTransmission("lead", "slide", "turn", Transmission.LeadScrew("screw", "nut"), Same);
     assembly.addComponent("driver",
       new MotorDriver("GENERIC-DM542",
@@ -1198,7 +1193,7 @@ class MachineAssemblyDescriptionTests {
     var servoMachine = new MachineAssembly();
     servoMachine.addComponent("base", new RobotFlange(50));
     servoMachine.addComponent("servo", new TestServo());
-    servoMachine.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaft", {x: 0, y: 1, z: 0});
+    servoMachine.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaft", new AssemblyVector(0, 1, 0));
     servoMachine.addComponent("driver",
       new MotorDriver("GENERIC-LV-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(40)));
     servoMachine.addComponent("supply",
@@ -1251,7 +1246,7 @@ class MachineAssemblyDescriptionTests {
     closed.addComponent("base", new RobotFlange(50));
     closed.addComponent("motor", motor);
     closed.addComponent("encoder", new machinekit.motion.ShaftEncoder(1024, false, false));
-    closed.addMateOnAxis("turn", "continuous", "base", "face", "motor", "shaftAxis", {x: 0, y: 1, z: 0});
+    closed.addMateOnAxis("turn", "continuous", "base", "face", "motor", "shaftAxis", new AssemblyVector(0, 1, 0));
     closed.addMate("encoder-mount", "fixed", "motor", "mountFace", "encoder", "mount");
     closed.addComponent("driver",
       new MotorDriver("GENERIC-DM542",
@@ -1281,7 +1276,7 @@ class MachineAssemblyDescriptionTests {
     railed.addComponent("base", new RobotFlange(50));
     railed.addComponent("slider", new RobotFlange(50));
     railed.addComponent("scale", new machinekit.motion.LinearScale(300, 200, true, false));
-    railed.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", {x: 0, y: 1, z: 0});
+    railed.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", new AssemblyVector(0, 1, 0));
     railed.addMate("scale-mount", "fixed", "base", "face", "scale", "mount");
     railed.addEncoder("scale-encoder", "slide", "scale");
     var scaleEncoders = definition(railed).encoders;
@@ -1390,7 +1385,7 @@ class MachineAssemblyDescriptionTests {
     var assembly = new MachineAssembly();
     assembly.addComponent("base", new RobotFlange(50));
     assembly.addComponent("slider", new RobotFlange(50));
-    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", {x: 0, y: 1, z: 0});
+    assembly.addMateOnAxis("slide", "prismatic", "base", "face", "slider", "face", new AssemblyVector(0, 1, 0));
     var document = new Document();
     MachineAssemblyDocuments.defineAssembly(document, assembly);
     var root = MachineAssemblyDocuments.defineAssembly(document, assembly);
@@ -1531,8 +1526,8 @@ class MachineAssemblyDescriptionTests {
   static function mechanicalRecords():Void {
     var assembly = new MachineAssembly();
     for (id in ["a", "b", "c"]) assembly.addComponent(id, new RobotFlange(50));
-    assembly.addMateOnAxis("second", "prismatic", "b", "face", "c", "face", {x: 0, y: 1, z: 0});
-    assembly.addMateOnAxis("first", "prismatic", "a", "face", "b", "face", {x: 0, y: 1, z: 0});
+    assembly.addMateOnAxis("second", "prismatic", "b", "face", "c", "face", new AssemblyVector(0, 1, 0));
+    assembly.addMateOnAxis("first", "prismatic", "a", "face", "b", "face", new AssemblyVector(0, 1, 0));
     assembly.addCoupling("linked", "first", "second", 2);
     var definition = assembly.describe().mechanical;
     var defCouplings = definition.couplings;
@@ -1625,8 +1620,8 @@ class MachineAssemblyDescriptionTests {
     assembly.addComponent("driven", new TimingPulley(GT2, 40, 8, 6), AssemblyFrames.translation(120, 0, 0));
     assembly.addComponent("belt", belt);
     // Axial connectors carry the part's axis as their +Y (`AssemblyFrames.axial`): the pulleys spin about it.
-    assembly.addMateOnAxis("input", "continuous", "base", "driver", "driver", "front", {x: 0, y: 1, z: 0});
-    assembly.addMateOnAxis("output", "continuous", "base", "driven", "driven", "front", {x: 0, y: 1, z: 0});
+    assembly.addMateOnAxis("input", "continuous", "base", "driver", "driver", "front", new AssemblyVector(0, 1, 0));
+    assembly.addMateOnAxis("output", "continuous", "base", "driven", "driven", "front", new AssemblyVector(0, 1, 0));
     assembly.addBeltPath({
       belt: "belt",
       wraps: [{instanceId: "driver", connectorName: "front"}, {instanceId: "driven", connectorName: "front"}]
@@ -1707,7 +1702,7 @@ class MachineAssemblyDescriptionTests {
       "other",
       "unrelatedMotor",
       "shaftAxis",
-      {x: 0, y: 0, z: 1});
+      new AssemblyVector(0, 0, 1));
     assembly.addMotor("unrelated-drive", "unrelated-turn", "unrelatedMotor", "unrelatedDriver");
     var faultyUnrelated = MachineAssembly.decode(assembly.encode());
     faultyUnrelated.replaceComponent("unrelatedDriver", new machinekit.motion.MotorDriver("GENERIC-TMC2209",

@@ -149,7 +149,7 @@ class ClosureKindsSmoke {
           0.0)
       ]);
     for (i in 0...leg.joints.length) if (leg.joints[i].id == "stand")
-      replaceJoint(leg, i, null, null, {x: 0, y: 1, z: 0});
+      replaceJoint(leg, i, null, null, new AssemblyVector(0, 1, 0));
     replaceJoint(leg, 0, null, true);
     solveAndCheck("planar foot", leg, "redundant(stand)-1");
 

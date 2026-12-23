@@ -218,7 +218,7 @@ class InsertManufacturingCodec {
           kind: "stock",
           reference: reference,
           solid: CastingSolid.CastingSolidCodec.record(solid),
-          partToStock: frame
+          partToStock: materia.assembly.AssemblyFrames.record(frame)
         });
     };
   }

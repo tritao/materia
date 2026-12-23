@@ -59,15 +59,8 @@ class ToolingTests {
     check(message != null && message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
 
-  static function withFrame(f:AssemblyFrame, ?x:Float, ?z:Float, ?qw:Float):AssemblyFrame return {
-    x: x == null ? f.x : x,
-    y: f.y,
-    z: z == null ? f.z : z,
-    qx: f.qx,
-    qy: f.qy,
-    qz: f.qz,
-    qw: qw == null ? f.qw : qw
-  };
+  static function withFrame(f:AssemblyFrame, ?x:Float, ?z:Float, ?qw:Float):AssemblyFrame return new AssemblyFrame(x
+    == null ? f.x : x, f.y, z == null ? f.z : z, f.qx, f.qy, f.qz, qw == null ? f.qw : qw);
 
   static function withDraft(d:CastingDraft, ?degrees:Float,
       ?axis:{x:Float, y:Float, z:Float}):CastingDraft return {

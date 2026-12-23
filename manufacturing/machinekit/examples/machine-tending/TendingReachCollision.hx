@@ -302,7 +302,7 @@ class TendingReachCollision {
         var p = body.pose.translation(), q = body.pose.rotation();
         snapshot.part({
           member: body.member,
-          frame: {x: p.x, y: p.y, z: p.z, qx: q.x, qy: q.y, qz: q.z, qw: q.w},
+          frame: new AssemblyFrame(p.x, p.y, p.z, q.x, q.y, q.z, q.w),
           metresPerUnit: 1.0,
           collision: cadbridge.CadCollision.CadPartCollision.Hull(body.vertices),
           owner: body.owner
@@ -360,15 +360,8 @@ class TendingReachCollision {
       if (Math.abs(delta.x) + Math.abs(delta.y) + Math.abs(delta.z) < 1e-9) continue;
       var carrier = converted.partLinks.get(hull.shape.name);
       if (carrier == null) throw "Gripper envelope lost its physical carrier";
-      var metric:AssemblyFrame = {
-        x: delta.x * scene.metresPerUnit,
-        y: delta.y * scene.metresPerUnit,
-        z: delta.z * scene.metresPerUnit,
-        qx: delta.qx,
-        qy: delta.qy,
-        qz: delta.qz,
-        qw: delta.qw
-      };
+      var metric:AssemblyFrame = new AssemblyFrame(delta.x * scene.metresPerUnit, delta.y * scene.metresPerUnit,
+        delta.z * scene.metresPerUnit, delta.qx, delta.qy, delta.qz, delta.qw);
       var shift = AssemblyFrames.compose(carrier.offset,
         AssemblyFrames.compose(metric, AssemblyFrames.inverse(carrier.offset)));
       var vertices = switch hull.shape.geometry {

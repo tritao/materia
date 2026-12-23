@@ -84,7 +84,7 @@ class MoldAssemblyPlanner {
         memberIds: members,
         highlightIds: members.copy(),
         dependsOn: [],
-        clearance: {x: 0, y: 0, z: 0},
+        clearance: new AssemblyVector(0, 0, 0),
         evidence: {kind: ManualOperation, checkedMember: null, blockers: [], travelMm: 0, toleranceMm3: 0}
       };
       add(step);
@@ -119,7 +119,7 @@ class MoldAssemblyPlanner {
         memberIds: members,
         highlightIds: members.copy(),
         dependsOn: [],
-        clearance: {x: motion.x * sweep.travelMm, y: motion.y * sweep.travelMm, z: motion.z * sweep.travelMm},
+        clearance: new AssemblyVector(motion.x * sweep.travelMm, motion.y * sweep.travelMm, motion.z * sweep.travelMm),
         evidence: {
           kind: CheckedSweep,
           checkedMember: id,

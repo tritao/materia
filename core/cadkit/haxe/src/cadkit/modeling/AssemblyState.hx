@@ -61,7 +61,7 @@ class AssemblyState {
     if (state != null) {
       model.validateState(state);
       for (coordinate in state.jointCoordinates) coordinates.set(coordinate.joint, coordinate.value);
-      for (root in state.rootPoses) rootPoses.set(root.occurrence, copyFrame(root.pose));
+      for (root in state.rootPoses) rootPoses.set(root.occurrence, root.pose);
     }
   }
 
@@ -71,15 +71,6 @@ class AssemblyState {
     state,
     model);
 
-  static function copyFrame(pose:AssemblyFrame):AssemblyFrame return {
-    x: pose.x,
-    y: pose.y,
-    z: pose.z,
-    qx: pose.qx,
-    qy: pose.qy,
-    qz: pose.qz,
-    qw: pose.qw
-  };
 
   var orderedTargets:Null<Array<String>> = null;
 
@@ -154,7 +145,7 @@ class AssemblyState {
     if (!AssemblyDefinitionCodec.rootOccurrences(definition).exists(id))
       throw 'Occurrence "$id" is not a kinematic root';
     AssemblyCodec.validateFrame(pose);
-    rootPoses.set(id, copyFrame(pose));
+    rootPoses.set(id, pose);
     dirty = true;
   }
 
@@ -326,7 +317,7 @@ class AssemblyState {
       var pose = rootPoses.get(occurrence.id);
       if (pose != null) roots.push({
         occurrence: occurrence.id,
-        pose: copyFrame(pose)
+        pose: pose
       });
     }
     var result:AssemblyStateRecord = {

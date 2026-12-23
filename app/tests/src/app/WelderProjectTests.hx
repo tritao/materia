@@ -5,6 +5,7 @@ import app.MateriaProjectRunner;
 import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import cadkit.modeling.AssemblyState;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import processkit.session.MissionPlayer;
@@ -406,12 +407,13 @@ class WelderProjectTests {
       var pose = table[0].initialPose;
       // The table's own origin is its centre; its pose is turned about it and moved (millimetres).
       var q = [pose.qx, pose.qy, pose.qz, pose.qw], r = [0.0, 0.0, Math.sin(turn / 2), Math.cos(turn / 2)];
-      pose.qx = r[3] * q[0] + r[0] * q[3] + r[1] * q[2] - r[2] * q[1];
-      pose.qy = r[3] * q[1] - r[0] * q[2] + r[1] * q[3] + r[2] * q[0];
-      pose.qz = r[3] * q[2] + r[0] * q[1] - r[1] * q[0] + r[2] * q[3];
-      pose.qw = r[3] * q[3] - r[0] * q[0] - r[1] * q[1] - r[2] * q[2];
-      pose.x += shiftX;
-      pose.y += shiftY;
+      table[0].initialPose = new AssemblyFrame(pose.x + shiftX,
+        pose.y + shiftY,
+        pose.z,
+        r[3] * q[0] + r[0] * q[3] + r[1] * q[2] - r[2] * q[1],
+        r[3] * q[1] - r[0] * q[2] + r[1] * q[3] + r[2] * q[0],
+        r[3] * q[2] + r[0] * q[1] - r[1] * q[0] + r[2] * q[3],
+        r[3] * q[3] - r[0] * q[0] - r[1] * q[1] - r[2] * q[2]);
     });
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root

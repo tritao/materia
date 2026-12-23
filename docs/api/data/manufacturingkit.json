@@ -3374,7 +3374,7 @@
       {
        "name": "liftingPositions",
        "kind": "method",
-       "signature": "(body:Box3, center:AssemblyVector, count:Int):Array<AssemblyVector>",
+       "signature": "(body:Box3, center:{x:Float, y:Float, z:Float}, count:Int):Array<AssemblyVector>",
        "static": true,
        "doc": "The same CoM-based source locations used by the castability proposals.\nThey propose attachment positions, not rigging or compound capacity."
       },

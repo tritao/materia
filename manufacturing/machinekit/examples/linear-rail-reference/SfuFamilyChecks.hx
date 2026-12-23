@@ -3,6 +3,7 @@ import machinekit.motion.*;
 import machinekit.component.*;
 import machinekit.assembly.*;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 
 class SfuFamilyChecks {
@@ -74,15 +75,8 @@ class SfuFamilyChecks {
       // Assembly pose is a quarter-turn about Z and the flange seat at Z=0.
       assembly.addComponent(model + "-nut",
         nut,
-        {
-          x: offset,
-          y: housing.spec.shaftHeight,
-          z: -s.offset - s.thickness,
-          qx: 0,
-          qy: 0,
-          qz: Math.sqrt(0.5),
-          qw: Math.sqrt(0.5)
-        });
+        new AssemblyFrame(offset, housing.spec.shaftHeight, -s.offset - s.thickness, 0, 0, Math.sqrt(0.5),
+        Math.sqrt(0.5)));
       rows.push({
         model: model,
         housing: housingModel,

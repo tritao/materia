@@ -1,5 +1,6 @@
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.AssemblyPreview;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.bytes.Bytes;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
@@ -373,8 +374,7 @@ class RobotWelderChecks {
       throw 'The recipe for a ${WeldingWorkpiece.LEG_SIZE} mm fillet should run near 8 m/min and 24 V, got ${process.wireSpeed} m/min and ${process.voltage} V';
     // The wire is on the faces' bisector, tilted back from the plate by the push angle.
     var q = segment.start.rotation;
-    var wire = AssemblyFrames.transformVector({x: 0.0,
-      y: 0.0, z: 0.0, qx: q[0], qy: q[1], qz: q[2], qw: q[3]}, 0, 0, 1);
+    var wire = AssemblyFrames.transformVector(new AssemblyFrame(0.0, 0.0, 0.0, q[0], q[1], q[2], q[3]), 0, 0, 1);
     if (!(wire.z < -0.5)) throw 'The seam\'s wire should point down at the plate, got ${wire.z}';
     println('robot welder: mission welds ${segment.seam} (${Math.round(length * 1000)} mm) at ${Math.round(process.wireSpeed * 10) / 10} m/min, '
       + '${Math.round(process.voltage * 10) / 10} V, ${Math.round(process.travelSpeed * 10000) / 10} mm/s');

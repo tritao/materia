@@ -108,15 +108,8 @@ class MissionHandling {
       if (tip == null) throw 'The robot has no frame for handling tool "${selectedTool.channel}"';
       kinematics.set(selectedTool.channel, {
         link: carrier.linkIndex,
-        tip: {
-          x: tip.position[0],
-          y: tip.position[1],
-          z: tip.position[2],
-          qx: tip.rotation[0],
-          qy: tip.rotation[1],
-          qz: tip.rotation[2],
-          qw: tip.rotation[3]
-        }
+        tip: new AssemblyFrame(tip.position[0], tip.position[1], tip.position[2], tip.rotation[0], tip.rotation[1],
+          tip.rotation[2], tip.rotation[3])
       });
       var selectedArm = arm;
       var sensor = selectedTool.sensor;
@@ -576,15 +569,8 @@ class MissionHandling {
     if (tool == null) throw 'The mission has no tool frame for "$channel"';
     var tip = tool.tip;
     var link = simulation.linkPose(robotIndex, tool.link);
-    var at:AssemblyFrame = {
-      x: link.position[0],
-      y: link.position[1],
-      z: link.position[2],
-      qx: link.rotation[0],
-      qy: link.rotation[1],
-      qz: link.rotation[2],
-      qw: link.rotation[3]
-    };
+    var at:AssemblyFrame = new AssemblyFrame(link.position[0], link.position[1], link.position[2], link.rotation[0],
+      link.rotation[1], link.rotation[2], link.rotation[3]);
     var point = AssemblyFrames.transformPoint(at, tip.x, tip.y, tip.z);
     return new Vec3(point.x, point.y, point.z);
   }
@@ -595,15 +581,8 @@ class MissionHandling {
     var measured = seen == null ? null : seen.measuredPart(occurrence);
     if (measured != null) return measured;
     var pose = assemblyParts.get("project:" + occurrence).pose();
-    return {
-      x: pose.position[0],
-      y: pose.position[1],
-      z: pose.position[2],
-      qx: pose.rotation[0],
-      qy: pose.rotation[1],
-      qz: pose.rotation[2],
-      qw: pose.rotation[3]
-    };
+    return new AssemblyFrame(pose.position[0], pose.position[1], pose.position[2], pose.rotation[0], pose.rotation[1],
+      pose.rotation[2], pose.rotation[3]);
   }
 
   /** The named station follows its actual carrier; only connector translations need CAD-unit conversion. */
@@ -613,29 +592,15 @@ class MissionHandling {
     if (registered != null) return registered;
     var connector = connectorFrame(at);
     return AssemblyFrames.compose(partFrame(at.occurrence),
-      {
-        x: connector.x * metres,
-        y: connector.y * metres,
-        z: connector.z * metres,
-        qx: connector.qx,
-        qy: connector.qy,
-        qz: connector.qz,
-        qw: connector.qw
-      });
+      new AssemblyFrame(connector.x * metres, connector.y * metres, connector.z * metres, connector.qx, connector.qy,
+      connector.qz, connector.qw));
   }
 
   /** An occurrence's frame as the assembly places it, never as a camera measured it: design geometry. */
   public function designFrame(occurrence:String):AssemblyFrame {
     var pose = assemblyParts.get("project:" + occurrence).pose();
-    return {
-      x: pose.position[0],
-      y: pose.position[1],
-      z: pose.position[2],
-      qx: pose.rotation[0],
-      qy: pose.rotation[1],
-      qz: pose.rotation[2],
-      qw: pose.rotation[3]
-    };
+    return new AssemblyFrame(pose.position[0], pose.position[1], pose.position[2], pose.rotation[0], pose.rotation[1],
+      pose.rotation[2], pose.rotation[3]);
   }
 
   /** A part's design extent in its own frame, metres: the box its collision pieces span. */

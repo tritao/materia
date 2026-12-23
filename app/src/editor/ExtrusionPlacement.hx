@@ -61,15 +61,8 @@ typedef ExtrusionTarget = {
     var item = scene.object(id);
     if (item == null) throw "Mounting parent is missing";
     var q = item.rotation == null ? [0.0, 0.0, 0.0, 1.0] : item.rotation;
-    return {
-      x: Metres.of(item.x).toMillimetres().value,
-      y: Metres.of(item.y).toMillimetres().value,
-      z: Metres.of(item.z).toMillimetres().value,
-      qx: q[0],
-      qy: q[1],
-      qz: q[2],
-      qw: q[3]
-    };
+    return new AssemblyFrame(Metres.of(item.x).toMillimetres().value, Metres.of(item.y).toMillimetres().value,
+      Metres.of(item.z).toMillimetres().value, q[0], q[1], q[2], q[3]);
   }
 
   public function frame(accessory:ExtrusionAccessory, spec:ExtrusionSlotMate):AssemblyFrame {

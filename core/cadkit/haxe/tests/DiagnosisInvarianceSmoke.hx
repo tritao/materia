@@ -454,19 +454,11 @@ class DiagnosisInvarianceSmoke {
   }
 
   static function scaled(frame:AssemblyFrame, scale:Float):AssemblyFrame
-    return {
-      x: frame.x * scale,
-      y: frame.y * scale,
-      z: frame.z * scale,
-      qx: frame.qx,
-      qy: frame.qy,
-      qz: frame.qz,
-      qw: frame.qw
-    };
+    return new AssemblyFrame(frame.x * scale, frame.y * scale, frame.z * scale, frame.qx, frame.qy, frame.qz, frame.qw);
 
   /** A rotation of `angle` about the axis (ax, ay, az), which is normalised here. */
   static function rotation(ax:Float, ay:Float, az:Float, angle:Float):AssemblyFrame {
     var length = Math.sqrt(ax * ax + ay * ay + az * az), s = Math.sin(angle / 2) / length;
-    return {x: 0, y: 0, z: 0, qx: ax * s, qy: ay * s, qz: az * s, qw: Math.cos(angle / 2)};
+    return new AssemblyFrame(0, 0, 0, ax * s, ay * s, az * s, Math.cos(angle / 2));
   }
 }

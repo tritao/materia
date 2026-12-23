@@ -151,13 +151,6 @@ class MobileBaseCell extends MachineAssembly {
   };
 
   /** The assembly frame of a floor pose. */
-  public static function floorFrame(pose:FloorPose):AssemblyFrame return {
-    x: pose.x,
-    y: pose.y,
-    z: 0,
-    qx: 0,
-    qy: 0,
-    qz: Math.sin(pose.yaw / 2),
-    qw: Math.cos(pose.yaw / 2)
-  };
+  public static function floorFrame(pose:FloorPose):AssemblyFrame return new AssemblyFrame(pose.x, pose.y, 0, 0, 0,
+    Math.sin(pose.yaw / 2), Math.cos(pose.yaw / 2));
 }

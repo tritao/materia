@@ -77,7 +77,7 @@ class FoundationAssemblyContext {
               var joint = InterfaceSourceSupport.axis(definition, axis);
               Axis(axis,
                 F.compose(worldToFoundation, state.worldConnector(joint.parent, joint.parentConnector)),
-                {x: joint.axis.x, y: joint.axis.y, z: joint.axis.z});
+                joint.axis);
           };
           sources.set(CastingInterfaceContexts.sourceKey(source), source);
         }

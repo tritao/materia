@@ -2,6 +2,7 @@ import cadkit.Shape;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.PinnedAssets;
 import cadkit.parametric.recording.DocumentBuilder;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.text.StringBuilder;
 
 /** A pinned asset: a document names a model by library and digest, finds it through the resolver and checks it. */
@@ -37,15 +38,8 @@ class PinnedAssetSmoke {
 
     var whole = DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", sha)));
     check(Math.abs(whole.result().volume() - 1008) < 1e-6, "the whole file: " + whole.result().volume());
-    var unit = DocumentBuilder.build(b -> b.output(b.placeFrame(b.pinnedAsset("test", sha, 1), {
-      x: 5,
-      y: 0,
-      z: 0,
-      qx: 0,
-      qy: 0,
-      qz: 0,
-      qw: 1
-    })));
+    var unit = DocumentBuilder.build(b -> b.output(b.placeFrame(b.pinnedAsset("test", sha, 1),
+      new AssemblyFrame(5, 0, 0, 0, 0, 0, 1))));
     check(Math.abs(unit.result().volume() - 1000) < 1e-6, "only the unit's first solid: " + unit.result().volume());
     check(Math.abs(unit.result().bounds().get_min().get_x() - 5) < 1e-6, "placed by its frame");
 

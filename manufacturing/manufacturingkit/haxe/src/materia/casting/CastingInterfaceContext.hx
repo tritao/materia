@@ -143,14 +143,14 @@ class CastingInterfaceContexts {
         kind: "precision",
         member: member,
         requirement: InterfaceRequirements.records([requirement])[0],
-        pose: pose
+        pose: materia.assembly.AssemblyFrames.record(pose)
       });
     case Axis(joint, frame, direction):
       materia.assembly.AssemblyCodec.validateFrame(frame);
       materia.project.CanonicalJson.toJsonValue({
         kind: "axis",
         joint: joint,
-        frame: frame,
+        frame: materia.assembly.AssemblyFrames.record(frame),
         direction: {x: direction.x, y: direction.y, z: direction.z}
       });
   };
@@ -173,11 +173,9 @@ class CastingInterfaceContexts {
         CastingRecordCodec.referencePath(joint);
         var d = CastingRecordCodec.requireFieldObject(obj, "direction", "interface context direction");
         CastingRecordCodec.jsonFields(d, ["x", "y", "z"]);
-        var direction = {
-          x: CastingRecordCodec.jsonNumber(d, "x"),
-          y: CastingRecordCodec.jsonNumber(d, "y"),
-          z: CastingRecordCodec.jsonNumber(d, "z")
-        };
+        var direction = new AssemblyVector(CastingRecordCodec.jsonNumber(d, "x"),
+          CastingRecordCodec.jsonNumber(d, "y"),
+          CastingRecordCodec.jsonNumber(d, "z"));
         if (Math.abs(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z - 1)
           > 1e-8) throw "Interface context machine axis must be unit length";
         Axis(joint, CastingRecordCodec.jsonFrame(CastingRecordCodec.jsonField(obj, "frame")), direction);

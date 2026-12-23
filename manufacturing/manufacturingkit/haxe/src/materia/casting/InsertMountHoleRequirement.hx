@@ -28,7 +28,7 @@ class InsertMountHoleRequirements {
       componentPath: row.componentPath,
       componentFingerprint: row.componentFingerprint,
       connectorId: row.connectorId,
-      connectorFrame: row.connectorFrame,
+      connectorFrame: materia.assembly.AssemblyFrames.record(row.connectorFrame),
       clearanceReference: CastingInput.CastingInputs.textRecord(row.clearanceReference),
       permittedRoutes: row.permittedRoutes.copy(),
       budget: HoleClearanceBudgets.record(row.budget)

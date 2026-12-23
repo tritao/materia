@@ -134,15 +134,8 @@ class CastingRecordCodec {
     var obj = requireObject(raw, "casting frame");
     if (obj.length != 7) throw "Unexpected casting record fields";
     for (name in ["x", "y", "z", "qx", "qy", "qz", "qw"]) if (!obj.has(name)) throw "Missing casting field: " + name;
-    var f:AssemblyFrame = {
-      x: jsonNumber(obj, "x"),
-      y: jsonNumber(obj, "y"),
-      z: jsonNumber(obj, "z"),
-      qx: jsonNumber(obj, "qx"),
-      qy: jsonNumber(obj, "qy"),
-      qz: jsonNumber(obj, "qz"),
-      qw: jsonNumber(obj, "qw")
-    };
+    var f:AssemblyFrame = new AssemblyFrame(jsonNumber(obj, "x"), jsonNumber(obj, "y"), jsonNumber(obj, "z"),
+      jsonNumber(obj, "qx"), jsonNumber(obj, "qy"), jsonNumber(obj, "qz"), jsonNumber(obj, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(f);
     return f;
   }
@@ -271,15 +264,8 @@ class CastingRecordCodec {
 
   public static function frame(raw:Null<Any>):AssemblyFrame {
     CastingFeatureCodec.fields(raw, ["x", "y", "z", "qx", "qy", "qz", "qw"]);
-    var f = {
-      x: number(raw, "x"),
-      y: number(raw, "y"),
-      z: number(raw, "z"),
-      qx: number(raw, "qx"),
-      qy: number(raw, "qy"),
-      qz: number(raw, "qz"),
-      qw: number(raw, "qw")
-    };
+    var f = new AssemblyFrame(number(raw, "x"), number(raw, "y"), number(raw, "z"), number(raw, "qx"),
+      number(raw, "qy"), number(raw, "qz"), number(raw, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(f);
     return f;
   }

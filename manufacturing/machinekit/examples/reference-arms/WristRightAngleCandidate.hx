@@ -1,3 +1,5 @@
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+
 /** Manufacturer right-angle connector candidate, kept distinct from a qualified wrist mate. */
 class WristRightAngleCandidate {
   public static function main():Void {
@@ -17,7 +19,7 @@ class WristRightAngleCandidate {
     clipping.close();
     box.close();
     var normalized = WristPlugCandidate.pose(cropped,
-      {x: 0, y: 0, z: 0, qx: 0, qy: -Math.sqrt(0.5), qz: 0, qw: Math.sqrt(0.5)});
+      new AssemblyFrame(0, 0, 0, 0, -Math.sqrt(0.5), 0, Math.sqrt(0.5)));
     cropped.close();
     var check = new cadkit.modeling.Part(normalized.cloneShape());
     if (!check.valid() || check.solidCount() != 1) throw "Derived right-angle connector must remain one valid solid";

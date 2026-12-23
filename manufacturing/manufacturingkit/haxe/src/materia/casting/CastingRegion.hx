@@ -85,11 +85,15 @@ class CastingRegionCodec {
       case Placed(geometry):
         materia.project.CanonicalJson.toJsonValue({
           kind: "placed",
-          geometry: {solid: CastingFeature.CastingGeometrySolids.record(geometry.solid), pose: geometry.pose}
+          geometry: {
+            solid: CastingFeature.CastingGeometrySolids.record(geometry.solid),
+            pose: materia.assembly.AssemblyFrames.record(geometry.pose)
+          }
         });
       case Drafted(id, opening, pose, height, degrees):
         materia.project.CanonicalJson.toJsonValue({
-          kind: "drafted", featureId: id, opening: opening, pose: pose, depth: height, degrees: degrees
+          kind: "drafted", featureId: id, opening: opening, pose: materia.assembly.AssemblyFrames.record(pose),
+          depth: height, degrees: degrees
         });
       case Union(regions):
         materia.project.CanonicalJson.toJsonValue({

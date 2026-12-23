@@ -191,26 +191,26 @@ class MachineAssemblyCodec {
           definition: tableId,
           assembly: tableId,
           groupPath: assembly.memberGroups.get(id),
-          initialPose: sub.pose == null ? AssemblyFrames.identity() : MachineAssembly.copyFrame(sub.pose),
+          initialPose: sub.pose == null ? AssemblyFrames.identity() : sub.pose,
           includeFolder: false
         } : {
           id: id,
           definition: tableId,
           assembly: tableId,
           groupPath: assembly.memberGroups.get(id),
-          initialPose: sub.pose == null ? AssemblyFrames.identity() : MachineAssembly.copyFrame(sub.pose)
+          initialPose: sub.pose == null ? AssemblyFrames.identity() : sub.pose
         };
         level.occurrences.push(occurrence);
         continue;
       }
       var connectors:Array<materia.assembly.AssemblyRecord.AssemblyConnector> =
         [for (connector in member.component.connectors()) {
-          name: connector.name, frame: MachineAssembly.copyFrame(connector.frame)
+          name: connector.name, frame: connector.frame
         }];
       var extra = ownExtra.get(id);
       if (extra != null) for (record in extra) connectors.push({
         name: record.name,
-        frame: MachineAssembly.copyFrame(record.frame)
+        frame: record.frame
       });
       connectors.sort((a, b) -> std.Comparison.compare(a.name, b.name));
       var collision = machinekit.component.CollisionHullFacet.of(member.component);
@@ -238,7 +238,7 @@ class MachineAssemblyCodec {
       level.occurrences.push({
         id: id,
         definition: definition.id,
-        initialPose: MachineAssembly.copyFrame(member.pose),
+        initialPose: member.pose,
         groupPath: assembly.memberGroups.get(id),
         selectionKinds: AssemblySets.kinds(member.component)
       });
@@ -347,7 +347,7 @@ class MachineAssemblyCodec {
     return {members: members,
       designRequirements: [for (r in assembly.designRequirementList) machinekit.design.DesignRequirements.copy(r,
       id -> id)], memberConnectors: [for (entry in assembly.mechanical.memberConnectors) {
-        instanceId: entry.instanceId, name: entry.name, frame: MachineAssembly.copyFrame(entry.frame)
+        instanceId: entry.instanceId, name: entry.name, frame: entry.frame
       }], connectorExposures: [for (entry in assembly.mechanical.connectorExposures) {
         name: entry.name, instanceId: entry.instanceId, connectorName: entry.connectorName
       }], portConnections: connections, portExposures: [for (entry in assembly.services.exposures) {
@@ -517,7 +517,7 @@ class MachineAssemblyCodec {
         target.mechanical.addSubassembly({
           id: occurrence.id,
           assembly: child,
-          pose: MachineAssembly.copyFrame(occurrence.initialPose)
+          pose: occurrence.initialPose
         });
         if (occurrence.includeFolder == false) target.groupIncludes.set(occurrence.id, true);
         target.changed();

@@ -1,6 +1,8 @@
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.CompiledAssembly;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Checks that recorded mates solve independently of insertion order. */
 class AssemblyModelSmoke {
@@ -53,15 +55,7 @@ class AssemblyModelSmoke {
     final leaf = poses.get("leaf") ?? throw new Exception("Missing leaf pose");
     final root = poses.get("root") ?? throw new Exception("Missing root pose");
     near(leaf.x, 115, "one-shot child-first solve");
-    final detachedRoot = {
-      x: 0.0,
-      y: root.y,
-      z: root.z,
-      qx: root.qx,
-      qy: root.qy,
-      qz: root.qz,
-      qw: root.qw
-    };
+    final detachedRoot = new AssemblyFrame(0.0, root.y, root.z, root.qx, root.qy, root.qz, root.qw);
     near(detachedRoot.x, 0, "computed frames are detached locally");
     near(source.occurrences[0].initialPose.x, 100, "computed frames are detached from input");
     final editedOccurrence = source.occurrences[0];
@@ -75,15 +69,8 @@ class AssemblyModelSmoke {
         {
           id: editedOccurrence.id,
           definition: editedOccurrence.definition,
-          initialPose: {
-            x: 200.0,
-            y: editedPose.y,
-            z: editedPose.z,
-            qx: editedPose.qx,
-            qy: editedPose.qy,
-            qz: editedPose.qz,
-            qw: editedPose.qw
-          },
+          initialPose: new AssemblyFrame(200.0, editedPose.y, editedPose.z, editedPose.qx, editedPose.qy, editedPose.qz,
+            editedPose.qw),
           assembly: editedOccurrence.assembly,
           grounded: editedOccurrence.grounded,
           includePath: editedOccurrence.includePath,
@@ -148,15 +135,8 @@ class AssemblyModelSmoke {
     return model;
   }
 
-  static function at(x:Float):materia.assembly.AssemblyRecord.AssemblyFrame return {
-    x: x,
-    y: 0,
-    z: 0,
-    qx: 0,
-    qy: 0,
-    qz: 0,
-    qw: 1
-  };
+  static function at(x:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x, 0, 0, 0, 0, 0,
+    1);
 
   static function near(actual:Float, expected:Float, label:String):Void {
     if (Math.abs(actual - expected) > 1e-9) throw '$label: expected $expected, got $actual';
@@ -170,17 +150,18 @@ class AssemblyModelSmoke {
       model.connector(name, "a", AssemblyFrames.identity());
       model.connector(name, "b", AssemblyFrames.translation(1000, 0, 0));
     }
-    model.mateOnAxis("crank", "revolute", "ground", "a", "crank", "a", {x: 0, y: 0, z: 1}, 0.6);
-    model.mateOnAxis("coupler", "revolute", "crank", "b", "coupler", "a", {x: 0, y: 0, z: 1}, 0.2);
-    model.mateOnAxis("rocker", "revolute", "ground", "b", "rocker", "a", {x: 0, y: 0, z: 1}, 1.4);
-    model.mateOnAxis("pin", "revolute", "coupler", "b", "rocker", "b", {x: 0, y: 0, z: 1});
+    model.mateOnAxis("crank", "revolute", "ground", "a", "crank", "a", new AssemblyVector(0, 0, 1), 0.6);
+    model.mateOnAxis("coupler", "revolute", "crank", "b", "coupler", "a", new AssemblyVector(0, 0, 1), 0.2);
+    model.mateOnAxis("rocker", "revolute", "ground", "b", "rocker", "a", new AssemblyVector(0, 0, 1), 1.4);
+    model.mateOnAxis("pin", "revolute", "coupler", "b", "rocker", "b", new AssemblyVector(0, 0, 1));
     var roles = [for (joint in model.definition().joints) joint.id + ":" + joint.role].join(",");
     if (roles
       != "crank:tree,coupler:tree,rocker:tree,pin:closure") throw 'the loop-closing joint becomes a closure: $roles';
     // Mating back up the tree (the parent hangs below the child) closes a loop too.
-    model.mateOnAxis("back", "revolute", "coupler", "a", "ground", "a", {x: 0, y: 0, z: 1});
+    model.mateOnAxis("back", "revolute", "coupler", "a", "ground", "a", new AssemblyVector(0, 0, 1));
     if (model.definition().joints[4].role != "closure") throw "a joint whose parent hangs below its child is a closure";
-    throws(() -> model.mateOnAxis("valued", "revolute", "rocker", "b", "coupler", "b", {x: 0, y: 0, z: 1}, 0.3),
+    throws(() -> model.mateOnAxis("valued", "revolute", "rocker", "b", "coupler", "b", new AssemblyVector(0, 0, 1),
+      0.3),
       "no coordinate of its own");
   }
 

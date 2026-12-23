@@ -838,46 +838,61 @@
     },
     {
      "name": "AssemblyFrame",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/projectkit/src/materia/assembly/AssemblyRecord.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Rigid frame in the artifact's length unit; quaternion order is x, y, z, w.",
      "fields": [
-      {
-       "name": "qw",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "qx",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "qy",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "qz",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, qx:Float, qy:Float, qz:Float, qw:Float)"
       }
-     ],
-     "doc": "Rigid frame in the artifact's length unit; quaternion order is x, y, z, w."
+     ]
     },
     {
      "name": "AssemblyFrames",
@@ -992,30 +1007,23 @@
        "static": true
       },
       {
-       "name": "inverseInto",
-       "kind": "method",
-       "signature": "(frame:AssemblyFrame, target:AssemblyFrame):Void",
-       "static": true,
-       "doc": "Writes the rigid inverse into caller-owned storage (retained for app callers)."
-      },
-      {
        "name": "transformPoint",
        "kind": "method",
        "signature": "(frame:AssemblyFrame, x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float}",
        "static": true
       },
       {
-       "name": "transformPointInto",
-       "kind": "method",
-       "signature": "(frame:AssemblyFrame, x:Float, y:Float, z:Float, target:{x:Float, y:Float, z:Float}):Void",
-       "static": true,
-       "doc": "Writes a transformed point into caller-owned storage."
-      },
-      {
        "name": "transformVector",
        "kind": "method",
        "signature": "(frame:AssemblyFrame, x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float}",
        "static": true
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame):{qw:Float, qx:Float, qy:Float, qz:Float, x:Float, y:Float, z:Float}",
+       "static": true,
+       "doc": "A plain record of `frame`, for a field of a `Dynamic` record. A struct stored straight into such a field does not\nsurvive on HashLink: the runtime keeps the address of the value's box where a read expects the value."
       },
       {
        "name": "toTransform",
@@ -1745,23 +1753,42 @@
     },
     {
      "name": "AssemblyVector",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Immutable direction or offset in the artifact's length unit.",
      "fields": [
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(point:{x:Float, y:Float, z:Float}):AssemblyVector",
+       "static": true,
+       "doc": "The vector with the components of any structural point, such as `AssemblyFrames.transformPoint` returns."
       }
      ]
     },

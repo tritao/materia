@@ -3,6 +3,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
 import machinekit.standard.*;
 import machinekit.structural.SlideInSlotNut;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 /** Supplier workholding on a manual zero-point plate. Pneumatic AR155-I is the mill default; CV15075 remains available. */
@@ -54,7 +55,7 @@ class ZppWorkholding extends MachineAssembly {
         id + "Guide",
         id,
         "guide",
-        {x: side, y: 0, z: 0},
+        new AssemblyVector(side, 0, 0),
         stockDepth / 2,
         {
           lower: pneumatic ? stockDepth / 2 : 0,

@@ -47,15 +47,8 @@ class InsertManufacturingTests {
         positionTolerance: insert.positionTolerance,
         finish: insert.finish
       };
-  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return {
-    x: frame.x,
-    y: frame.y,
-    z: z,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
+    frame.qx, frame.qy, frame.qz, frame.qw);
   static function withHole(hole:InsertHole, frame:AssemblyFrame, depth:Float):InsertHole return {
     id: hole.id,
     frame: frame,

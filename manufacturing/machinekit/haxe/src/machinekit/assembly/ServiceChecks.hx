@@ -122,10 +122,8 @@ class ServiceChecks {
           var d = Math.min(step.distance, k * STEP);
           var now = [origin[0] + unit[0] * d, origin[1] + unit[1] * d, origin[2] + unit[2] * d];
           for (mover in movers) {
-            var frame:AssemblyFrame = {
-              x: mover.base.x + now[0], y: mover.base.y + now[1], z: mover.base.z + now[2],
-              qx: mover.base.qx, qy: mover.base.qy, qz: mover.base.qz, qw: mover.base.qw
-            };
+            var frame:AssemblyFrame = new AssemblyFrame(mover.base.x + now[0], mover.base.y + now[1],
+              mover.base.z + now[2], mover.base.qx, mover.base.qy, mover.base.qz, mover.base.qw);
             var shifted = posed.posed(flat.member(mover.id), frame);
             var box = PosedParts.boxOf(shifted);
             for (other in obstacles) {

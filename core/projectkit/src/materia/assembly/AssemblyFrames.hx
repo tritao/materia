@@ -7,7 +7,7 @@ import spatialkit.Transform3;
 
 /** Rigid-frame arithmetic shared by CAD generators and project consumers. */
 class AssemblyFrames {
-  public static function identity():AssemblyFrame return {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1};
+  public static function identity():AssemblyFrame return new AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
 
   /** Right-handed section frame with local Z along a declared unit normal. */
   public static function sectionFrame(direction:{x:Float, y:Float, z:Float}, sourceId:String):AssemblyFrame {
@@ -26,15 +26,8 @@ class AssemblyFrames {
     return fromRotationMatrix(0, 0, 0, [x.x, y.x, n.x, x.y, y.y, n.y, x.z, y.z, n.z]);
   }
 
-  public static function translation(x:Float, y:Float, z:Float):AssemblyFrame return {
-    x: x,
-    y: y,
-    z: z,
-    qx: 0,
-    qy: 0,
-    qz: 0,
-    qw: 1
-  };
+  public static function translation(x:Float, y:Float, z:Float):AssemblyFrame return new AssemblyFrame(x, y, z, 0, 0, 0,
+    1);
 
   /**
 		How far a rotation matrix may be from orthonormal (the largest entry of RᵀR − I) and still be taken as a
@@ -92,7 +85,7 @@ class AssemblyFrames {
     }
     var norm = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
     if (!Math.isFinite(norm) || norm < 1e-12) throw "Assembly rotation matrix has no valid quaternion";
-    var result:AssemblyFrame = {x: x, y: y, z: z, qx: qx / norm, qy: qy / norm, qz: qz / norm, qw: qw / norm};
+    var result:AssemblyFrame = new AssemblyFrame(x, y, z, qx / norm, qy / norm, qz / norm, qw / norm);
     AssemblyCodec.validateFrame(result);
     return result;
   }
@@ -117,17 +110,17 @@ class AssemblyFrames {
 
   public static function turnX(radians:Float):AssemblyFrame {
     if (!Math.isFinite(radians)) throw "Assembly angle must be finite";
-    return {x: 0, y: 0, z: 0, qx: Math.sin(radians / 2), qy: 0, qz: 0, qw: Math.cos(radians / 2)};
+    return new AssemblyFrame(0, 0, 0, Math.sin(radians / 2), 0, 0, Math.cos(radians / 2));
   }
 
   public static function turnY(radians:Float):AssemblyFrame {
     if (!Math.isFinite(radians)) throw "Assembly angle must be finite";
-    return {x: 0, y: 0, z: 0, qx: 0, qy: Math.sin(radians / 2), qz: 0, qw: Math.cos(radians / 2)};
+    return new AssemblyFrame(0, 0, 0, 0, Math.sin(radians / 2), 0, Math.cos(radians / 2));
   }
 
   /** Motion transform for a joint axis expressed in its parent connector frame. */
   public static function axisMotion(type:AssemblyJointType, axis:AssemblyVector, coordinate:Float):AssemblyFrame {
-    if (axis == null || !Math.isFinite(axis.x) || !Math.isFinite(axis.y)
+    if (!Math.isFinite(axis.x) || !Math.isFinite(axis.y)
       || !Math.isFinite(axis.z) || !Math.isFinite(coordinate)) throw "Assembly joint motion must be finite";
     var length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
     if (!Math.isFinite(length) || length < 1e-9) throw "Assembly joint axis has zero length";
@@ -136,7 +129,7 @@ class AssemblyFrames {
     if (type == AssemblyJointType.Prismatic) return translation(x * coordinate, y * coordinate, z * coordinate);
     if (type == AssemblyJointType.Revolute || type == AssemblyJointType.Continuous) {
       var sine = Math.sin(coordinate / 2);
-      return {x: 0, y: 0, z: 0, qx: x * sine, qy: y * sine, qz: z * sine, qw: Math.cos(coordinate / 2)};
+      return new AssemblyFrame(0, 0, 0, x * sine, y * sine, z * sine, Math.cos(coordinate / 2));
     }
     throw 'Unsupported assembly joint type "$type"';
   }
@@ -152,9 +145,9 @@ class AssemblyFrames {
     var length = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (!Math.isFinite(length) || length < 1e-9) throw "Assembly axis has zero length";
     var ux = dx / length, uy = dy / length, uz = dz / length;
-    if (uy < -0.999999) return {x: x, y: y, z: z, qx: 1, qy: 0, qz: 0, qw: 0};
+    if (uy < -0.999999) return new AssemblyFrame(x, y, z, 1, 0, 0, 0);
     var factor = Math.sqrt(2 * (1 + uy));
-    return {x: x, y: y, z: z, qx: uz / factor, qy: 0, qz: -ux / factor, qw: factor / 2};
+    return new AssemblyFrame(x, y, z, uz / factor, 0, -ux / factor, factor / 2);
   }
 
   public static function compose(parent:AssemblyFrame, child:AssemblyFrame):AssemblyFrame {
@@ -162,38 +155,22 @@ class AssemblyFrames {
     var tx = 2 * (parent.qy * z - parent.qz * y);
     var ty = 2 * (parent.qz * x - parent.qx * z);
     var tz = 2 * (parent.qx * y - parent.qy * x);
-    return {
-      x: x + parent.qw * tx + parent.qy * tz - parent.qz * ty + parent.x,
-      y: y + parent.qw * ty + parent.qz * tx - parent.qx * tz + parent.y,
-      z: z + parent.qw * tz + parent.qx * ty - parent.qy * tx + parent.z,
-      qx: parent.qw * child.qx + parent.qx * child.qw + parent.qy * child.qz - parent.qz * child.qy,
-      qy: parent.qw * child.qy - parent.qx * child.qz + parent.qy * child.qw + parent.qz * child.qx,
-      qz: parent.qw * child.qz + parent.qx * child.qy - parent.qy * child.qx + parent.qz * child.qw,
-      qw: parent.qw * child.qw - parent.qx * child.qx - parent.qy * child.qy - parent.qz * child.qz
-    };
+    return new AssemblyFrame(x + parent.qw * tx + parent.qy * tz - parent.qz * ty + parent.x, y + parent.qw * ty
+      + parent.qz * tx - parent.qx * tz + parent.y, z + parent.qw * tz + parent.qx * ty - parent.qy * tx + parent.z,
+      parent.qw * child.qx + parent.qx * child.qw + parent.qy * child.qz - parent.qz * child.qy,
+      parent.qw * child.qy - parent.qx * child.qz + parent.qy * child.qw + parent.qz * child.qx,
+      parent.qw * child.qz + parent.qx * child.qy - parent.qy * child.qx + parent.qz * child.qw,
+      parent.qw * child.qw - parent.qx * child.qx - parent.qy * child.qy - parent.qz * child.qz);
   }
 
   /** Return a copy of `frame` translated by `(dx, dy, dz)` in the same parent frame. */
-  public static function translated(frame:AssemblyFrame, dx:Float, dy:Float, dz:Float):AssemblyFrame return {
-    x: frame.x + dx,
-    y: frame.y + dy,
-    z: frame.z + dz,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  public static function translated(frame:AssemblyFrame, dx:Float, dy:Float,
+      dz:Float):AssemblyFrame return new AssemblyFrame(frame.x + dx, frame.y + dy, frame.z + dz, frame.qx, frame.qy,
+    frame.qz, frame.qw);
 
   /** Return a copy of `frame` with its translation replaced by `(x, y, z)`. */
-  public static function withTranslation(frame:AssemblyFrame, x:Float, y:Float, z:Float):AssemblyFrame return {
-    x: x,
-    y: y,
-    z: z,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  public static function withTranslation(frame:AssemblyFrame, x:Float, y:Float,
+      z:Float):AssemblyFrame return new AssemblyFrame(x, y, z, frame.qx, frame.qy, frame.qz, frame.qw);
 
   public static function inverse(frame:AssemblyFrame):AssemblyFrame {
     var x = -frame.x, y = -frame.y, z = -frame.z;
@@ -201,51 +178,20 @@ class AssemblyFrames {
     var tx = 2 * (qy * z - qz * y);
     var ty = 2 * (qz * x - qx * z);
     var tz = 2 * (qx * y - qy * x);
-    return {
-      x: x + qw * tx + qy * tz - qz * ty,
-      y: y + qw * ty + qz * tx - qx * tz,
-      z: z + qw * tz + qx * ty - qy * tx,
-      qx: qx,
-      qy: qy,
-      qz: qz,
-      qw: qw
-    };
-  }
-
-  /** Writes the rigid inverse into caller-owned storage (retained for app callers). */
-  public static function inverseInto(frame:AssemblyFrame, target:AssemblyFrame):Void {
-    var x = -frame.x, y = -frame.y, z = -frame.z;
-    target.qx = -frame.qx;
-    target.qy = -frame.qy;
-    target.qz = -frame.qz;
-    target.qw = frame.qw;
-    var tx = 2 * (target.qy * z - target.qz * y);
-    var ty = 2 * (target.qz * x - target.qx * z);
-    var tz = 2 * (target.qx * y - target.qy * x);
-    target.x = x + target.qw * tx + target.qy * tz - target.qz * ty;
-    target.y = y + target.qw * ty + target.qz * tx - target.qx * tz;
-    target.z = z + target.qw * tz + target.qx * ty - target.qy * tx;
+    return new AssemblyFrame(x + qw * tx + qy * tz - qz * ty, y + qw * ty + qz * tx - qx * tz,
+      z + qw * tz + qx * ty - qy * tx, qx, qy, qz, qw);
   }
 
   public static function transformPoint(frame:AssemblyFrame,
       x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float} {
-    var result = {x: 0.0, y: 0.0, z: 0.0};
-    transformPointInto(frame, x, y, z, result);
-    return result;
-  }
-
-  /** Writes a transformed point into caller-owned storage. */
-  public static function transformPointInto(frame:AssemblyFrame,
-      x:Float,
-      y:Float,
-      z:Float,
-      target:{x:Float, y:Float, z:Float}):Void {
     var tx = 2 * (frame.qy * z - frame.qz * y);
     var ty = 2 * (frame.qz * x - frame.qx * z);
     var tz = 2 * (frame.qx * y - frame.qy * x);
-    target.x = x + frame.qw * tx + frame.qy * tz - frame.qz * ty + frame.x;
-    target.y = y + frame.qw * ty + frame.qz * tx - frame.qx * tz + frame.y;
-    target.z = z + frame.qw * tz + frame.qx * ty - frame.qy * tx + frame.z;
+    return {
+      x: x + frame.qw * tx + frame.qy * tz - frame.qz * ty + frame.x,
+      y: y + frame.qw * ty + frame.qz * tx - frame.qx * tz + frame.y,
+      z: z + frame.qw * tz + frame.qx * ty - frame.qy * tx + frame.z
+    };
   }
 
   public static function transformVector(frame:AssemblyFrame,
@@ -260,9 +206,31 @@ class AssemblyFrames {
     };
   }
 
+  /**
+		A plain record of `frame`, for a field of a `Dynamic` record. A struct stored straight into such a field does not
+		survive on HashLink: the runtime keeps the address of the value's box where a read expects the value.
+	*/
+  public static function record(frame:AssemblyFrame):{
+    x:Float,
+    y:Float,
+    z:Float,
+    qx:Float,
+    qy:Float,
+    qz:Float,
+    qw:Float
+  } return {
+    x: frame.x,
+    y: frame.y,
+    z: frame.z,
+    qx: frame.qx,
+    qy: frame.qy,
+    qz: frame.qz,
+    qw: frame.qw
+  };
+
   /** Convert a wire `AssemblyFrame` to a `spatialkit.Transform3`, scaling translation by `metresPerUnit`. */
   public static function toTransform(frame:AssemblyFrame, metresPerUnit:Float = 1.0):Transform3 {
-    if (frame == null || !Math.isFinite(metresPerUnit)
+    if (!Math.isFinite(metresPerUnit)
       || metresPerUnit <= 0.0) throw "Invalid assembly frame transform conversion";
     return new Transform3(frame.x * metresPerUnit,
       frame.y * metresPerUnit,
@@ -276,14 +244,7 @@ class AssemblyFrames {
   /** Convert a `spatialkit.Transform3` to a wire `AssemblyFrame`, scaling translation by `unitsPerMetre`. */
   public static function fromTransform(transform:Transform3, unitsPerMetre:Float = 1.0):AssemblyFrame {
     if (!Math.isFinite(unitsPerMetre) || unitsPerMetre <= 0.0) throw "Invalid assembly frame unit scale";
-    return {
-      x: transform.x * unitsPerMetre,
-      y: transform.y * unitsPerMetre,
-      z: transform.z * unitsPerMetre,
-      qx: transform.qx,
-      qy: transform.qy,
-      qz: transform.qz,
-      qw: transform.qw
-    };
+    return new AssemblyFrame(transform.x * unitsPerMetre, transform.y * unitsPerMetre, transform.z * unitsPerMetre,
+      transform.qx, transform.qy, transform.qz, transform.qw);
   }
 }

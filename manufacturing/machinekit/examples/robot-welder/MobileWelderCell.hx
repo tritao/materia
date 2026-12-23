@@ -7,6 +7,7 @@ import machinekit.power.BatteryCharger;
 import materia.assembly.AssemblyFrames;
 import MobileBaseCell.RoomBlock;
 import RobotArm.ArmTable;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A mobile welding robot and an independently grounded workpiece on a narrow welding table. */
 class MobileWelderCell extends MachineAssembly {
@@ -37,15 +38,8 @@ class MobileWelderCell extends MachineAssembly {
     include("work", work);
     group("Charging");
     addComponent("charger", charger, AssemblyFrames.translation(ORIGIN.x, ORIGIN.y + dockStandoff, charger.height / 2));
-    var desired:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: 2000,
-      y: -150,
-      z: tableTop,
-      qx: 0,
-      qy: 0,
-      qz: Math.sin(Math.PI / 4),
-      qw: Math.cos(Math.PI / 4)
-    };
+    var desired:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(2000, -150, tableTop, 0, 0,
+      Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     var tableFrame = solvedPoses().get("table");
     if (tableFrame == null) throw "Mobile welder cell has no solved pose for table";
     var seat = AssemblyFrames.compose(AssemblyFrames.inverse(tableFrame),

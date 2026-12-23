@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingFeature.CastingDimension;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns as P;
@@ -30,15 +31,8 @@ class FoundationModelTests {
     * p.height;
 
   static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?y:Float,
-      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return {
-        x: x != null ? x : f.x,
-        y: y != null ? y : f.y,
-        z: z != null ? z : f.z,
-        qx: f.qx,
-        qy: f.qy,
-        qz: f.qz,
-        qw: f.qw
-      };
+      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x != null ? x : f.x,
+    y != null ? y : f.y, z != null ? z : f.z, f.qx, f.qy, f.qz, f.qw);
 
   static function withGeometry(g:materia.casting.CastingFeature.CastingGeometry,
       ?solid:materia.casting.CastingFeature.CastingGeometrySolid,

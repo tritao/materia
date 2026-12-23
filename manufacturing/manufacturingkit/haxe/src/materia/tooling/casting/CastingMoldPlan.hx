@@ -423,7 +423,7 @@ class MoldOptions {
       replicationJigs: ReplicationJig.ReplicationJigCodec.records(authored.replicationJigs),
       precision: authored.precision,
       compaction: authored.compaction,
-      serviceOrientation: authored.serviceOrientation,
+      serviceOrientation: materia.assembly.AssemblyFrames.record(authored.serviceOrientation),
       overlapRule: authored.overlapRule,
       liftingEvidence: authored.liftingEvidence
     });
@@ -503,15 +503,8 @@ class MoldOptions {
     if (text(o, "overlapRule") != "inserts-eps-datums-then-priority-id") throw "Unsupported overlap ownership rule";
     var pose = requireObj(o, "serviceOrientation");
     obj(pose, ["x", "y", "z", "qx", "qy", "qz", "qw"]);
-    var orientation:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: number(pose, "x"),
-      y: number(pose, "y"),
-      z: number(pose, "z"),
-      qx: number(pose, "qx"),
-      qy: number(pose, "qy"),
-      qz: number(pose, "qz"),
-      qw: number(pose, "qw")
-    };
+    var orientation:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(number(pose, "x"), number(pose,
+      "y"), number(pose, "z"), number(pose, "qx"), number(pose, "qy"), number(pose, "qz"), number(pose, "qw"));
     materia.assembly.AssemblyCodec.validateFrame(orientation);
     if (Math.abs(orientation.qx * orientation.qx + orientation.qy * orientation.qy + orientation.qz
       * orientation.qz + orientation.qw * orientation.qw - 1) > 1e-8) throw "Service orientation needs unit rotation";

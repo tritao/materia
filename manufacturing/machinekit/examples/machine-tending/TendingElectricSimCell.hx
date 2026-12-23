@@ -211,15 +211,8 @@ class TendingElectricSimCell implements std.Disposable {
     f.qw);
   public function wristFrame():AssemblyFrame {
     var p = harness.simulation.linkPose(0, scene.flangeLink);
-    return {
-      x: p.position[0],
-      y: p.position[1],
-      z: p.position[2],
-      qx: p.rotation[0],
-      qy: p.rotation[1],
-      qz: p.rotation[2],
-      qw: p.rotation[3]
-    };
+    return new AssemblyFrame(p.position[0], p.position[1], p.position[2], p.rotation[0], p.rotation[1], p.rotation[2],
+      p.rotation[3]);
   }
   public function tick():Void {
     driver.advance(0.01);
@@ -418,7 +411,7 @@ class TendingElectricSimCell implements std.Disposable {
   }
   function observedObjectFrame(object:SimObject):AssemblyFrame {
     var p = harness.simulation.objectPose(object);
-    return {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw};
+    return new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw);
   }
   function extractRegistered(profile:Dynamic, slot:Int):Void {
     var policy:Dynamic = profile.registration.extraction, object:SimObject = cast stock.get(slot);
@@ -561,7 +554,7 @@ class TendingElectricSimCell implements std.Disposable {
         0,
         1);
     var at = harness.simulation.objectPose(object), vertices = object.shape.convexVertices(), clearance = 1e100;
-    var observed:AssemblyFrame = {x: at.x, y: at.y, z: at.z, qx: at.qx, qy: at.qy, qz: at.qz, qw: at.qw};
+    var observed:AssemblyFrame = new AssemblyFrame(at.x, at.y, at.z, at.qx, at.qy, at.qz, at.qw);
     for (i in 0...(vertices.length / 3).toInt()) {
       var world = AssemblyFrames.transformPoint(observed, vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]);
       clearance = Math.min(clearance,
@@ -884,7 +877,7 @@ class TendingElectricSimCell implements std.Disposable {
           time: harness.simulation.simulationTime(),
           commandComplete: grip.commandComplete(),
           openingMm: scene.jawOpeningMm(side, grip.opening()),
-          wristFrame: wristFrame(),
+          wristFrame: AssemblyFrames.record(wristFrame()),
           pose: harness.simulation.objectPose(object)
         });
         driver.expectPayload(side, object, grip, cast stockMassProperties.get(slot));
@@ -975,15 +968,8 @@ class TendingElectricSimCell implements std.Disposable {
           0,
           1);
       var height = (loading.x - target.x) * up.x + (loading.y - target.y) * up.y + (loading.z - target.z) * up.z;
-      target = {
-        x: loading.x - height * up.x,
-        y: loading.y - height * up.y,
-        z: loading.z - height * up.z,
-        qx: target.qx,
-        qy: target.qy,
-        qz: target.qz,
-        qw: target.qw
-      };
+      target = new AssemblyFrame(loading.x - height * up.x, loading.y - height * up.y, loading.z - height * up.z,
+        target.qx, target.qy, target.qz, target.qw);
     }
     return target;
   }

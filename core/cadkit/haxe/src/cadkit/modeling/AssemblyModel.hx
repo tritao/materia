@@ -142,7 +142,7 @@ class AssemblyModel {
       child:String,
       childConnector:String,
       value:Float = 0):Void {
-    mateOnAxis(id, kind, parent, parentConnector, child, childConnector, {x: 0, y: 1, z: 0}, value);
+    mateOnAxis(id, kind, parent, parentConnector, child, childConnector, new AssemblyVector(0, 1, 0), value);
   }
 
   /**
@@ -324,7 +324,7 @@ class AssemblyModel {
       child:String,
       childConnector:String,
       ?tolerance:Float):Void {
-    constrainOnAxis(id, kind, parent, parentConnector, child, childConnector, {x: 0, y: 1, z: 0}, tolerance);
+    constrainOnAxis(id, kind, parent, parentConnector, child, childConnector, new AssemblyVector(0, 1, 0), tolerance);
   }
 
   /** Records a closure using its explicit unit axis in the parent connector frame. */

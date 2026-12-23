@@ -7,6 +7,7 @@ import machinekit.pneumatic.AirSupply;
 import machinekit.robotics.DualArmGripperTool;
 import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Grasp;
@@ -128,15 +129,8 @@ class FixtureExport {
       tool.spec.expectedPartWidth, tool.spec.maximumPartWidth(), tool.spec.fingerLength, new Vec3(1,
       0,
       0));
-    var graspLocal = {
-      x: grasp.contact.x,
-      y: grasp.contact.y,
-      z: grasp.contact.z,
-      qx: grasp.toolRotation.x,
-      qy: grasp.toolRotation.y,
-      qz: grasp.toolRotation.z,
-      qw: grasp.toolRotation.w
-    };
+    var graspLocal = new AssemblyFrame(grasp.contact.x, grasp.contact.y, grasp.contact.z, grasp.toolRotation.x,
+      grasp.toolRotation.y, grasp.toolRotation.z, grasp.toolRotation.w);
     var trays = new MachineAssembly(), seats:Array<Dynamic> = [];
     trays.group("Tool and fixtures");
     var pitch:Array<Float> = config.trayPitchMm, centre:Array<Float> = config.trayTableCenterMm;
@@ -154,7 +148,7 @@ class FixtureExport {
         placement);
       for (row in 0...rows) for (column in 0...columns) seats.push({
         name: '$name-$row-$column',
-        frame: AssemblyFrames.compose(placement, bank.seat(row, column))
+        frame: AssemblyFrames.record(AssemblyFrames.compose(placement, bank.seat(row, column)))
       });
     }
     var trayBytes = SceneArtifact.encode(AssemblyPreview.scene(trays, "candidate-tending-trays"));
@@ -192,7 +186,7 @@ class FixtureExport {
         toolStates: toolStates,
         trayArtifactSha256: digest(trayBytes),
         traySeats: seats,
-        graspLocal: graspLocal,
+        graspLocal: AssemblyFrames.record(graspLocal),
         transfers: transfers,
         toolMassEstimate: {
           massKg: mass.mass,

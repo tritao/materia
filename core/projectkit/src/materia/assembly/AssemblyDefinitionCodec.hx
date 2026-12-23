@@ -599,7 +599,7 @@ class AssemblyDefinitionCodec {
     || kind == AssemblyMateKind.Distance || kind == AssemblyMateKind.Angle || kind == AssemblyMateKind.Lock;
 
   static function validAxis(axis:AssemblyVector):Bool {
-    if (axis == null || !Math.isFinite(axis.x) || !Math.isFinite(axis.y) || !Math.isFinite(axis.z)) return false;
+    if (!Math.isFinite(axis.x) || !Math.isFinite(axis.y) || !Math.isFinite(axis.z)) return false;
     var length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
     return Math.isFinite(length) && Math.abs(length - 1) <= 1e-5;
   }

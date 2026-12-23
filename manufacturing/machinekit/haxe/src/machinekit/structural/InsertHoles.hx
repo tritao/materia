@@ -110,7 +110,7 @@ class InsertHoles {
       version: 5,
       holes: [{
         id: "fixing",
-        frame: F.fromRotationMatrix(0, 0, depth, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+        frame: F.record(F.fromRotationMatrix(0, 0, depth, [1, 0, 0, 0, -1, 0, 0, 0, -1])),
         diameter: diameter,
         depth: depth,
         extent: "through",

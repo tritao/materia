@@ -7,6 +7,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import tests.HeadlessEditorProfile.Target;
 
@@ -25,7 +26,7 @@ import tests.HeadlessEditorProfile.Target;
     }
     model.ground("base");
     for (index in 0...3) model.mateOnAxis(ids[index + 1], "prismatic", ids[index], "axis", ids[index + 1], "axis",
-      {x: index == 0 ? 1 : 0, y: index == 1 ? 1 : 0, z: index == 2 ? 1 : 0}, 0,
+      new AssemblyVector(index == 0 ? 1 : 0, index == 1 ? 1 : 0, index == 2 ? 1 : 0), 0,
       {lower: -0.1, upper: 0.1, velocity: 0.1, effort: 100, acceleration: 1});
     var data:Array<app.SceneObjectData> = [for (id in ids) {
       id: "project:" + id, label: id, type: "rectangle", x: 0.0, y: 0.0, z: 0.0,

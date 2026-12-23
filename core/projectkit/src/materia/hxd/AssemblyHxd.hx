@@ -598,15 +598,8 @@ class AssemblyHxd {
         + quaternion[2] * quaternion[2]
         + quaternion[3] * quaternion[3]);
       if (!Math.isFinite(norm) || norm < 1e-12) return Err('$owner quaternion must be non-zero and finite');
-      return Ok({
-        x: px,
-        y: py,
-        z: pz,
-        qx: quaternion[0] / norm,
-        qy: quaternion[1] / norm,
-        qz: quaternion[2] / norm,
-        qw: quaternion[3] / norm
-      });
+      return Ok(new AssemblyFrame(px, py, pz, quaternion[0] / norm, quaternion[1] / norm, quaternion[2] / norm,
+        quaternion[3] / norm));
     }
     // Intrinsic Z-Y-X (roll=rx, pitch=ry, yaw=rz) unit quaternion
     final cx = Math.cos(rx.value * 0.5);
@@ -615,22 +608,15 @@ class AssemblyHxd {
     final sy = Math.sin(ry.value * 0.5);
     final cz = Math.cos(rz.value * 0.5);
     final sz = Math.sin(rz.value * 0.5);
-    return Ok({
-      x: px,
-      y: py,
-      z: pz,
-      qx: sx * cy * cz - cx * sy * sz,
-      qy: cx * sy * cz + sx * cy * sz,
-      qz: cx * cy * sz - sx * sy * cz,
-      qw: cx * cy * cz + sx * sy * sz
-    });
+    return Ok(new AssemblyFrame(px, py, pz, sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz,
+      cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz));
   }
 
   static function compileAxis(values:Array<Float>, owner:String):Result<AssemblyVector, String> {
     if (values.length != 3) return Err('$owner axis requires 3 components, got ${values.length}');
     final length = Math.sqrt(values[0] * values[0] + values[1] * values[1] + values[2] * values[2]);
     if (!Math.isFinite(length) || length < 1e-12) return Err('$owner axis must be finite and non-zero');
-    return Ok({x: values[0] / length, y: values[1] / length, z: values[2] / length});
+    return Ok(new AssemblyVector(values[0] / length, values[1] / length, values[2] / length));
   }
 
   static function indexName(map:Map<String, String>, header:BlockHeader, canonicalId:String):Void {

@@ -2,6 +2,7 @@ package machinekit.motion;
 
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 /** Purchased DD rotary axis with the same mount/work/C contract as a built table. */
 class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxis {
@@ -22,7 +23,7 @@ class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxi
       "rotation",
       "platen",
       "axis",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {
         lower: null,

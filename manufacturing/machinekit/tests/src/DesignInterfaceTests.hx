@@ -6,7 +6,9 @@ import machinekit.design.DesignInterfaces;
 import machinekit.design.DesignRequirement;
 import machinekit.design.AssemblyDesignChecks;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A pump bearing housing, not a mill: the evaluator must not know member names,
  * global orientation, hole sizes, phase membership or supplier geometry.
@@ -117,7 +119,7 @@ class DesignInterfaceTests {
         case "bad-frame":
           bad.addDesignRequirement(AccessPath("bad-frame",
             {member: "housing", feature: "lubrication"},
-            [{id: "tool", frame: {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 2}, volume: CylinderVolume(4, 1, 16)}],
+            [{id: "tool", frame: new AssemblyFrame(0, 0, 0, 0, 0, 0, 2), volume: CylinderVolume(4, 1, 16)}],
             [],
             WholeAssembly));
         case "missing":
@@ -237,7 +239,7 @@ class DesignInterfaceTests {
         "cover-slide",
         "service-cover",
         "mount",
-        {x: 0, y: 1, z: 0},
+        new AssemblyVector(0, 1, 0),
         0,
         {lower: 0, upper: 100, effort: null, velocity: null});
     }

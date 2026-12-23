@@ -2,6 +2,7 @@ import machinekit.structural.*;
 import machinekit.component.*;
 import materia.assembly.AssemblyFrames as F;
 import cadkit.modeling.Part;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Review assembly only; frozen router remains untouched. Shared stock, source
  * holes, real hardware and assumed replication all retain their own identities. */
@@ -114,15 +115,7 @@ class LinearMountAssemblyTests {
         var baseH = InsertHoles.records(InsertHoles.through(d, pair.depth))[0];
         pair.rows.push({
           id: id,
-          frame: {
-            x: x,
-            y: y,
-            z: baseH.frame.z,
-            qx: baseH.frame.qx,
-            qy: baseH.frame.qy,
-            qz: baseH.frame.qz,
-            qw: baseH.frame.qw
-          },
+          frame: new AssemblyFrame(x, y, baseH.frame.z, baseH.frame.qx, baseH.frame.qy, baseH.frame.qz, baseH.frame.qw),
           diameter: baseH.diameter,
           depth: baseH.depth,
           extent: baseH.extent,
