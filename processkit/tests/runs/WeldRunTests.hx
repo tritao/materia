@@ -20,13 +20,13 @@ class WeldRunTests {
   }
 
   public static function main():Void {
-    var calls = {count: 0};
+    var calls = 0;
     var initial = [0.0];
     var whole = WeldRunPlanner.partition(4, initial, (from, to, q) -> {
-      calls.count++;
+      calls++;
       return [4.0];
     });
-    check(whole.length == 1 && whole[0].from == 0 && whole[0].to == 4 && calls.count == 1,
+    check(whole.length == 1 && whole[0].from == 0 && whole[0].to == 4 && calls == 1,
       "A checked continuous run stays whole with one ignition");
     var split = WeldRunPlanner.partition(4, initial, (from, to, q) -> {
       check(q[0] == from, "Each successor receives the checked preceding exit posture");

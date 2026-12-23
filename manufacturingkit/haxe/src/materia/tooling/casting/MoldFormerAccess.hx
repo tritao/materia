@@ -28,11 +28,20 @@ class MoldFormerAccess {
 
   static function sectionFeature(d:ToolingDocument, feature:CastingFeature, direction:FormerWithdrawal):CastingFeature {
     var copy = materia.casting.CastingFeatureCodec.copy([feature])[0];
-    if (copy.draft.degrees == 0) copy.draft.axis = F.transformVector(F.inverse(d.setup.sourceToMold),
-      direction.x,
-      direction.y,
-      direction.z);
-    return copy;
+    if (copy.draft.degrees != 0) return copy;
+    return {
+      id: copy.id,
+      kind: copy.kind,
+      geometry: copy.geometry,
+      openings: copy.openings,
+      draft: {
+        degrees: copy.draft.degrees,
+        axis: F.transformVector(F.inverse(d.setup.sourceToMold), direction.x, direction.y, direction.z)
+      },
+      cornerRadius: copy.cornerRadius,
+      owner: copy.owner,
+      adjustable: copy.adjustable
+    };
   }
 
   public static function supported(d:ToolingDocument, feature:CastingFeature, direction:FormerWithdrawal):Bool {
@@ -76,7 +85,13 @@ class MoldFormerAccess {
       feature:CastingFeature,
       volume:MoldVolume,
       exclusions:Array<CastingRegion>):Array<CastingRegion> {
-    var d = plan.document, r = d.recipe, bed = plan.panels.members.filter(member -> member.panel.id == "bed")[0];
+    var d = plan.document, r = d.recipe;
+    var bedIndex = -1;
+    for (i in 0...plan.panels.members.length) if (plan.panels.members[i].panel.id == "bed") {
+      bedIndex = i;
+      break;
+    }
+    var bed = plan.panels.members[bedIndex];
     var bounds = MoldRegions.exactBounds(MoldRegions.feature(d, feature.id), feature.id);
     var inner = bed.pose.z + r.panel.measuredThickness;
     if (bounds.z < inner - EPS) throw "Source opening is below the mold bed: " + feature.id;
@@ -106,7 +121,7 @@ class MoldFormerAccess {
       r.routerDiameter);
     bed.panel.operations.push(operation);
     bed.panel.contactOpenings.push(operation.id);
-    bed.panel = PanelCodec.copy(bed.panel);
+    plan.panels.members[bedIndex] = {panel: PanelCodec.copy(bed.panel), pose: bed.pose, withdrawal: bed.withdrawal};
     var profile:MoldVolumeProfile = {
       panelId: bed.panel.id,
       operationId: operation.id,
@@ -148,7 +163,12 @@ class MoldFormerAccess {
     var opening = F.compose(d.setup.sourceToMold, F.compose(section.pose, F.translation(0, 0, section.depth)));
     var wallId = Math.abs(direction.x)
       > 0.9 ? (direction.x > 0 ? "east" : "west") : (direction.y > 0 ? "north" : "south");
-    var wall = plan.panels.members.filter(member -> member.panel.id == wallId)[0];
+    var wallIndex = -1;
+    for (i in 0...plan.panels.members.length) if (plan.panels.members[i].panel.id == wallId) {
+      wallIndex = i;
+      break;
+    }
+    var wall = plan.panels.members[wallIndex];
     var local = F.compose(F.inverse(wall.pose), opening);
     var normal = F.transformVector(local, 0, 0, 1), u = F.transformVector(local, 1, 0, 0);
     if (Math.abs(local.z) > EPS
@@ -175,7 +195,11 @@ class MoldFormerAccess {
       registeredEPS ? r.routerDiameter : null);
     wall.panel.operations.push(operation);
     wall.panel.contactOpenings.push(operation.id);
-    wall.panel = PanelCodec.copy(wall.panel);
+    plan.panels.members[wallIndex] = {
+      panel: PanelCodec.copy(wall.panel),
+      pose: wall.pose,
+      withdrawal: wall.withdrawal
+    };
     volume.profiles.push({
       panelId: wall.panel.id,
       operationId: operation.id,

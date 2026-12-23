@@ -62,8 +62,7 @@ class HumanJobSpec {
       var label = 'step $index';
       var step = object(stepValue, label);
       var action = string(step, "action", label);
-      var clean:HumanJobStep = {action: action};
-      switch action {
+      var clean:HumanJobStep = switch action {
         case "walkTo":
           fields(step, ["action", "target", "via"], label);
           var target = object(step.field("target"), '$label.target');
@@ -75,21 +74,22 @@ class HumanJobSpec {
             object: string(target, "object", '$label.target')
           }
             : {point: point(target, "point", '$label.target')};
-          clean.target = walkTarget;
           if (step.has("via")) {
             var via = step.array("via");
             if (via == null) throw '$label.via must be an array';
-            clean.via = [for (p in via) pointValue(p, '$label.via point')];
+            ({action: action, target: walkTarget, via: [for (p in via) pointValue(p, '$label.via point')]});
+          } else {
+            ({action: action, target: walkTarget});
           }
         case "pick":
           fields(step, ["action", "object", "hand", "from"], label);
           var id = string(step, "object", label);
-          if (step.has("from")) clean.from = string(step, "from", label);
+          var from = step.has("from") ? string(step, "from", label) : null;
           var chosenHand = hand(step, label);
           for (h in hands(chosenHand)) if (held.exists(h)) throw '$label: hand $h already holds an object';
           for (h in hands(chosenHand)) held.set(h, id);
-          clean.object = id;
-          clean.hand = chosenHand;
+          if (from != null)({action: action, object: id, from: from, hand: chosenHand});
+          else ({action: action, object: id, hand: chosenHand});
         case "place":
           fields(step, ["action", "onto", "offset", "hand", "retreat"], label);
           var onto = string(step, "onto", label);
@@ -102,14 +102,15 @@ class HumanJobSpec {
             part = picked;
           }
           for (h in hands(chosenHand)) held.remove(h);
-          clean.onto = onto;
-          clean.hand = chosenHand;
-          if (step.has("offset")) clean.offset = point(step, "offset", label);
-          if (step.has("retreat")) {
-            var retreat = string(step, "retreat", label);
-            if (retreat != "backward" && retreat != "turn") throw '$label.retreat must be "backward" or "turn"';
-            clean.retreat = retreat;
-          }
+          var offset = step.has("offset") ? point(step, "offset", label) : null;
+          var retreat = step.has("retreat") ? string(step, "retreat", label) : null;
+          if (retreat != null && retreat != "backward" && retreat != "turn")
+            throw '$label.retreat must be "backward" or "turn"';
+          if (offset != null && retreat != null)
+            ({action: action, onto: onto, offset: offset, retreat: retreat, hand: chosenHand});
+          else if (offset != null)({action: action, onto: onto, offset: offset, hand: chosenHand});
+          else if (retreat != null)({action: action, onto: onto, retreat: retreat, hand: chosenHand});
+          else ({action: action, onto: onto, hand: chosenHand});
         case "press":
           fields(step, ["action", "target", "hand"], label);
           var target = object(step.field("target"), '$label.target');
@@ -125,23 +126,24 @@ class HumanJobSpec {
               && anchor != "center") throw '$label.target.anchor must be top, front, or center';
           }
           if (hasPoint && anchor != null) throw '$label.target.anchor needs an object';
-          var resolved:HumanJobTarget = hasObject ? {
-            object: string(target, "object", '$label.target')
-          }
-            : {point: point3(target, "point", '$label.target')};
-          if (anchor != null) resolved.anchor = anchor;
-          clean.target = resolved;
-          clean.hand = hand(step, label);
+          var resolved:HumanJobTarget = if (hasObject) {
+            var targetObject = string(target, "object", '$label.target');
+            anchor != null ? {object: targetObject, anchor: anchor} : {object: targetObject};
+          } else {
+            {
+              point:point3(target, "point", '$label.target')
+            };
+          };
+          ({action: action, target: resolved, hand: hand(step, label)});
         case "wait":
           fields(step, ["action", "seconds"], label);
-          clean.seconds = nonnegative(step, "seconds", label);
+          ({action: action, seconds: nonnegative(step, "seconds", label)});
         case "playClip":
           fields(step, ["action", "clip", "seconds"], label);
-          clean.clip = string(step, "clip", label);
-          clean.seconds = nonnegative(step, "seconds", label);
+          ({action: action, clip: string(step, "clip", label), seconds: nonnegative(step, "seconds", label)});
         default:
           throw '$label: unknown action "$action"';
-      }
+      };
       normalized.push(clean);
       index++;
     }

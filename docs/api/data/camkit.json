@@ -564,9 +564,14 @@
     },
     {
      "name": "CamNfpStats",
-     "kind": "typedef",
+     "kind": "class",
      "file": "camkit/haxe/camkit/CamSheetNfp.hx",
      "fields": [
+      {
+       "name": "pairs",
+       "kind": "var",
+       "signature": ":Int"
+      },
       {
        "name": "candidates",
        "kind": "var",
@@ -578,9 +583,9 @@
        "signature": ":Int"
       },
       {
-       "name": "pairs",
-       "kind": "var",
-       "signature": ":Int"
+       "name": "new",
+       "kind": "method",
+       "signature": "(pairs:Int = 0, candidates:Int = 0, decompositions:Int = 0)"
       }
      ]
     },

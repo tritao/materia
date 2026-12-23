@@ -56,21 +56,22 @@ class SimulationSpace implements std.Disposable {
 	 */
   public static function create(backend:Int,
       timestep:Float, physicsSubsteps:Int = 1, ?solver:SimWorldOptions):SimulationSpace {
-    var options:SimWorldOptions = {timestep: timestep, physicsSubsteps: physicsSubsteps};
-    if (solver != null) {
-      options.fidelity = solver.fidelity;
-      options.integrator = solver.integrator;
-      options.frictionCone = solver.frictionCone;
-      options.solverIterations = solver.solverIterations;
-      options.lineSearchIterations = solver.lineSearchIterations;
-      options.frictionImpedanceRatio = solver.frictionImpedanceRatio;
-      options.noslipIterations = solver.noslipIterations;
-      options.solverTolerance = solver.solverTolerance;
-      options.arenaMemoryBytes = solver.arenaMemoryBytes;
-    }
     if (backend != MUJOCO && backend != DETERMINISTIC) throw "Unknown simulation backend";
-    if (backend == MUJOCO && options.noslipIterations == null)
-      options.noslipIterations = STATIC_FRICTION_ITERATIONS;
+    var noslip = solver == null ? null : solver.noslipIterations;
+    if (backend == MUJOCO && noslip == null) noslip = STATIC_FRICTION_ITERATIONS;
+    var options:SimWorldOptions = {
+      timestep: timestep,
+      physicsSubsteps: physicsSubsteps,
+      fidelity: solver == null ? null : solver.fidelity,
+      integrator: solver == null ? null : solver.integrator,
+      frictionCone: solver == null ? null : solver.frictionCone,
+      solverIterations: solver == null ? null : solver.solverIterations,
+      lineSearchIterations: solver == null ? null : solver.lineSearchIterations,
+      frictionImpedanceRatio: solver == null ? null : solver.frictionImpedanceRatio,
+      noslipIterations: noslip,
+      solverTolerance: solver == null ? null : solver.solverTolerance,
+      arenaMemoryBytes: solver == null ? null : solver.arenaMemoryBytes
+    };
     var scene = Scene.create();
     var integrator = options.integrator == null ? NativeKitSimConstants.NKSIM_INTEGRATOR_DEFAULT : options.integrator;
     try {

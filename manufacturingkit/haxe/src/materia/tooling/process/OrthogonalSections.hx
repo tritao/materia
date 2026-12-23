@@ -67,8 +67,18 @@ class OrthogonalSections {
     if (geometry.regions == null) return {report: null, validation: checks};
     var regions:{resin:Array<MoldBox>, boundaries:Array<FillBoundary>} = cast geometry.regions;
     var report = analyze(geometry.sourceId, sourceFingerprint, regions.resin, regions.boundaries);
-    report.validation = report.validation.concat(checks);
-    return {report: report, validation: report.validation.copy()};
+    var validation = report.validation.concat(checks);
+    var merged:OrthogonalSectionReport = {
+      sourceFingerprint: report.sourceFingerprint,
+      geometryFingerprint: report.geometryFingerprint,
+      spans: report.spans,
+      mixVolumeMm3: report.mixVolumeMm3,
+      coveredVolumeByAxisMm3: report.coveredVolumeByAxisMm3,
+      maximumInscribedThicknessMm: report.maximumInscribedThicknessMm,
+      junction: report.junction,
+      validation: validation
+    };
+    return {report: merged, validation: validation.copy()};
   }
 
   static inline var EPS = 1e-7;
@@ -143,7 +153,7 @@ class OrthogonalSections {
         vs = values(boxes.concat([for (boundary in boundaries) boundary.box]),
           v);
       if ((us.length - 1.0) * (vs.length - 1) * boxes.length > 10000000) throw "Orthogonal section work limit exceeded";
-      var spans = new Map<String, PlanarSectionSpan>(), total = 0.0;
+      var spans = new Map<String, SpanAccum>(), total = 0.0;
       for (i in 0...us.length - 1) for (j in 0...vs.length - 1) {
         var u0 = us[i], u1 = us[i + 1], v0 = vs[j], v1 = vs[j + 1];
         var intervals:Array<{start:Float, end:Float}> = [];
@@ -161,7 +171,10 @@ class OrthogonalSections {
             start: interval.start,
             end: interval.end
           });
-          else runs[runs.length - 1].end = Math.max(runs[runs.length - 1].end, interval.end);
+          else {
+            var last = runs[runs.length - 1];
+            runs[runs.length - 1] = {start: last.start, end: Math.max(last.end, interval.end)};
+          }
         }
         for (run in runs) {
           var lower = owners(boundaries, axis, run.start, u, v, u0, u1, v0, v1, true, sourceId);
@@ -175,19 +188,13 @@ class OrthogonalSections {
           });
           var span = spans.get(key);
           if (span == null) {
-            span = {
-              id: ToolingIds.derive("section-",
-                std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 20)),
-              axis: axes[axis],
-              startMm: run.start,
-              endMm: run.end,
-              thicknessMm: run.end - run.start,
-              areaMm2: 0,
-              volumeMm3: 0,
-              lowerSourceIds: lower,
-              upperSourceIds: upper,
-              strips: []
-            };
+            span = new SpanAccum(ToolingIds.derive("section-",
+              std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 20)),
+              axes[axis],
+              run.start,
+              run.end,
+              lower,
+              upper);
             spans.set(key, span);
           }
           var origin = [0.0, 0.0, 0.0], extent = [0.0, 0.0, 0.0];
@@ -213,7 +220,7 @@ class OrthogonalSections {
       }
       if (Math.abs(total - volume) > Math.max(1e-6, volume * 1e-10)) throw "Section rays do not cover the mix volume";
       coverage.push({axis: axes[axis], volumeMm3: total});
-      for (span in spans) result.push(span);
+      for (span in spans) result.push(span.toRecord());
     }
     result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var minimum = [for (a in 0...3) values(boxes, a)[0]], maximum = [for (a in 0...3) {
@@ -247,4 +254,48 @@ class OrthogonalSections {
       ]
     };
   }
+}
+
+private class SpanAccum {
+  public var id:String;
+  public var axis:SectionAxis;
+  public var startMm:Float;
+  public var endMm:Float;
+  public var thicknessMm:Float;
+  public var areaMm2:Float;
+  public var volumeMm3:Float;
+  public var lowerSourceIds:Array<String>;
+  public var upperSourceIds:Array<String>;
+  public var strips:Array<MoldBox>;
+
+  public function new(id:String,
+      axis:SectionAxis,
+      startMm:Float,
+      endMm:Float,
+      lowerSourceIds:Array<String>,
+      upperSourceIds:Array<String>) {
+    this.id = id;
+    this.axis = axis;
+    this.startMm = startMm;
+    this.endMm = endMm;
+    this.thicknessMm = endMm - startMm;
+    this.areaMm2 = 0;
+    this.volumeMm3 = 0;
+    this.lowerSourceIds = lowerSourceIds;
+    this.upperSourceIds = upperSourceIds;
+    this.strips = [];
+  }
+
+  public function toRecord():PlanarSectionSpan return {
+    id: id,
+    axis: axis,
+    startMm: startMm,
+    endMm: endMm,
+    thicknessMm: thicknessMm,
+    areaMm2: areaMm2,
+    volumeMm3: volumeMm3,
+    lowerSourceIds: lowerSourceIds,
+    upperSourceIds: upperSourceIds,
+    strips: strips
+  };
 }

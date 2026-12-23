@@ -82,21 +82,28 @@ class SheetPlanValidator {
       source,
       customMaterials);
     var messages:Array<String> = [], regions:Array<SheetCutRegion> = [], cutLines:Array<SheetCutLine> = [];
-    var output:SheetPlanValidation = {
-      valid: false,
-      messages: messages,
+    var kerfLossAreaMm2 = 0.0,
+      marginWasteAreaMm2 = 0.0,
+      discardedAreaMm2 = 0.0,
+      retainedAreaMm2 = 0.0,
+      partAreaMm2 = 0.0,
+      sourceAreaMm2 = 0.0,
+      areaBalanceErrorMm2 = 0.0;
+    function makeResult(msgs:Array<String>):SheetPlanValidation return {
+      valid: msgs.length == 0,
+      messages: msgs,
       regions: regions,
       cutLines: cutLines,
-      kerfLossAreaMm2: 0,
-      marginWasteAreaMm2: 0,
-      discardedAreaMm2: 0,
-      retainedAreaMm2: 0,
-      partAreaMm2: 0,
-      sourceAreaMm2: 0,
-      areaBalanceErrorMm2: 0
+      kerfLossAreaMm2: kerfLossAreaMm2,
+      marginWasteAreaMm2: marginWasteAreaMm2,
+      discardedAreaMm2: discardedAreaMm2,
+      retainedAreaMm2: retainedAreaMm2,
+      partAreaMm2: partAreaMm2,
+      sourceAreaMm2: sourceAreaMm2,
+      areaBalanceErrorMm2: areaBalanceErrorMm2
     };
-    if (plan == null) return fail(output, "Cut plan is missing");
-    if (stock == null) return fail(output, "Referenced sheet stock specification is missing");
+    if (plan == null) return makeResult(["Cut plan is missing"]);
+    if (stock == null) return makeResult(["Referenced sheet stock specification is missing"]);
     if (plan.schemaVersion != VERSION
       || !validText(plan.id) || plan.revision < 1) messages.push("Cut plan has an invalid version, ID, or revision");
     if (!validText(stock.id) || stock.revision < 1 || !validMaterial(stock.materialId,
@@ -111,8 +118,9 @@ class SheetPlanValidator {
     if (plan.stockSpecId != stock.id || plan.stockSpecRevision != stock.revision || plan.stockSpecFingerprint
       != stockFingerprint(stock)) messages.push("Cut plan is stale: its sheet stock specification changed");
     if (plan.requirements == null || plan.placements == null
-      || plan.cuts == null || plan.retainedRegionIds == null || requirements == null) return fail(output,
-      "Cut plan is missing requirements, placements, cuts, or remnant selections");
+      || plan.cuts == null || plan.retainedRegionIds == null || requirements == null) return makeResult([
+        "Cut plan is missing requirements, placements, cuts, or remnant selections"
+      ]);
     if (!positiveOrZeroFinite(plan.kerf)
       || !positiveOrZeroFinite(plan.edgeMargin)) messages.push("Kerf and edge margin must be finite and non-negative");
 
@@ -153,14 +161,14 @@ class SheetPlanValidator {
         thicknessMm = source.thickness * sourceScale;
       } catch (_:Exception) messages.push("Physical sheet has an unsupported length unit");
     }
-    output.sourceAreaMm2 = widthMm * heightMm;
+    sourceAreaMm2 = widthMm * heightMm;
     var kerfMm = plan.kerf * planScale, marginMm = plan.edgeMargin * planScale;
     if (!positiveFinite(widthMm) || !positiveFinite(heightMm) || marginMm * 2 >= widthMm || marginMm * 2 >= heightMm) {
       messages.push("Edge margins leave no usable sheet area");
-      return finish(output, messages);
+      return makeResult(messages);
     }
     var root:Rect = {x: marginMm, y: marginMm, width: widthMm - 2 * marginMm, height: heightMm - 2 * marginMm};
-    output.marginWasteAreaMm2 = output.sourceAreaMm2 - root.width * root.height;
+    marginWasteAreaMm2 = sourceAreaMm2 - root.width * root.height;
 
     var active:Map<String, Rect> = new Map();
     var allRegionIds:Map<String, Bool> = new Map();
@@ -238,7 +246,7 @@ class SheetPlanValidator {
       active.set(cut.secondRegionId, second);
       allRegionIds.set(cut.firstRegionId, true);
       allRegionIds.set(cut.secondRegionId, true);
-      output.kerfLossAreaMm2 += kerfMm * cutLength;
+      kerfLossAreaMm2 += kerfMm * cutLength;
     }
 
     var placementIds:Map<String, Bool> = new Map(), regionPlacements:Map<String, SheetPartPlacement> = new Map();
@@ -301,7 +309,7 @@ class SheetPlanValidator {
         messages.push('More than one placement uses cut region "${placement.regionId}"');
       else regionPlacements.set(placement.regionId, placement);
       rectangles.push({placement: placement, rect: rect});
-      output.partAreaMm2 += rect.width * rect.height;
+      partAreaMm2 += rect.width * rect.height;
     }
     for (i in 0...rectangles.length) for (j in (i + 1)...rectangles.length) {
       var a = rectangles[i], b = rectangles[j];
@@ -324,7 +332,7 @@ class SheetPlanValidator {
           || Math.abs(rect.width - placement.width * planScale) > COORDINATE_TOLERANCE_MM
           || Math.abs(rect.height - placement.height * planScale) > COORDINATE_TOLERANCE_MM)
           messages.push('Placement "${placement.id}" does not exactly fill cut region "$id"');
-      } else if (retained) output.retainedAreaMm2 += rect.width * rect.height;
+      } else if (retained) retainedAreaMm2 += rect.width * rect.height;
       else unretainedArea += rect.width * rect.height;
       regions.push({
         id: id,
@@ -348,13 +356,13 @@ class SheetPlanValidator {
       if (actual != requirement.quantity)
         messages.push('Requirement "${requirement.id}" needs ${requirement.quantity} placements; found ${actual == null ? 0 : actual}');
     }
-    output.discardedAreaMm2 = output.marginWasteAreaMm2 + unretainedArea;
-    output.areaBalanceErrorMm2 = output.sourceAreaMm2
-      - (output.partAreaMm2 + output.retainedAreaMm2 + output.kerfLossAreaMm2 + output.discardedAreaMm2);
-    var areaTolerance = Math.max(0.000001, output.sourceAreaMm2 * 0.000000001);
-    if (Math.abs(output.areaBalanceErrorMm2)
-      > areaTolerance) messages.push('Cut plan area balance is outside tolerance (${output.areaBalanceErrorMm2} mm²)');
-    return finish(output, messages);
+    discardedAreaMm2 = marginWasteAreaMm2 + unretainedArea;
+    areaBalanceErrorMm2 = sourceAreaMm2
+      - (partAreaMm2 + retainedAreaMm2 + kerfLossAreaMm2 + discardedAreaMm2);
+    var areaTolerance = Math.max(0.000001, sourceAreaMm2 * 0.000000001);
+    if (Math.abs(areaBalanceErrorMm2)
+      > areaTolerance) messages.push('Cut plan area balance is outside tolerance (${areaBalanceErrorMm2} mm²)');
+    return makeResult(messages);
   }
 
   static function validRequirement(item:SheetPartRequirement,
@@ -417,14 +425,6 @@ class SheetPlanValidator {
   static function overlaps(a:Rect,
       b:Rect):Bool return a.x < b.x + b.width - COORDINATE_TOLERANCE_MM && b.x < a.x + a.width - COORDINATE_TOLERANCE_MM
     && a.y < b.y + b.height - COORDINATE_TOLERANCE_MM && b.y < a.y + a.height - COORDINATE_TOLERANCE_MM;
-
-  static function finish(result:SheetPlanValidation, messages:Array<String>):SheetPlanValidation {
-    result.messages = messages;
-    result.valid = messages.length == 0;
-    return result;
-  }
-
-  static function fail(result:SheetPlanValidation, message:String):SheetPlanValidation return finish(result, [message]);
 
   static function validText(value:String):Bool return value != null && value.trim().length > 0;
   static function positiveFinite(value:Float):Bool return Math.isFinite(value) && value > 0;

@@ -54,7 +54,14 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback {
   public function reading():WeldReading {
     mutex.acquire();
     var value = copy(latest);
-    if (failure != null && value.fault == WeldFault.None) value.fault = WeldFault.ArcLost;
+    if (failure != null && value.fault == WeldFault.None) value = {
+      arc: value.arc,
+      currentA: value.currentA,
+      voltageV: value.voltageV,
+      touch: value.touch,
+      fault: WeldFault.ArcLost,
+      powerW: value.powerW
+    };
     mutex.release();
     return value;
   }

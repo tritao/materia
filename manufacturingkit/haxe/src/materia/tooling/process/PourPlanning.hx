@@ -196,16 +196,25 @@ class PourPlanning {
     }
     if (!near(cumulative, mass, mass) || margin < -RELATIVE_TOLERANCE
       * declaredMixer.workingTimeSeconds) throw "Computed batch schedule exceeds its mass or working-time budget";
-    result.schedule = {
+    var schedule:PourSchedule = {
       batches: batches,
       totalElapsedSeconds: elapsed,
       minimumWorkingTimeMarginSeconds: Math.max(0, margin)
     };
-    result.validation.push(check(sourceId,
+    var validation = result.validation.copy();
+    validation.push(check(sourceId,
       "batch-schedule",
       ToolingCheckStatus.Pass,
       "Batch masses and sequential arrival times fit the declared capacity and working time; thermal/gel and physical qualification remain separate."));
-    return result;
+    return {
+      sourceFingerprint: result.sourceFingerprint,
+      fillProcessFingerprint: result.fillProcessFingerprint,
+      mixingFingerprint: result.mixingFingerprint,
+      totalMixMassKg: result.totalMixMassKg,
+      quantities: result.quantities,
+      schedule: schedule,
+      validation: validation
+    };
   }
 
   static function validateCurve(fill:FillReport):Float {

@@ -638,7 +638,7 @@ import materia.tooling.casting.MoldRegions;
       withdrawal: {x: 0.0, y: 0.0, z: -1.0}
     };
     var foam = materia.tooling.casting.MoldCores.singleBox(gapCore.foamEnvelope, gapCore.id);
-    materia.tooling.casting.CoreSupports.socketFoot(gapCore,
+    gapCore = materia.tooling.casting.CoreSupports.socketFoot(gapCore,
       {x: foam.x, y: foam.y, width: foam.width, depth: foam.depth},
       {x: 20.0, y: 20.0, width: 100.0, depth: 100.0},
       0,

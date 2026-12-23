@@ -20,11 +20,49 @@ class ReleasePlanTests {
     needsSealing: seal,
     adjacentCoatedFaceIds: []
   };
+  static function withSystem(system:ReleaseSystem, epsSafety:EPSReleaseSafety):ReleaseSystem return {
+    sealer: system.sealer,
+    agent: system.agent,
+    pva: system.pva,
+    epsCovering: system.epsCovering,
+    epsSafety: epsSafety
+  };
+  static function withFace(f:ReleaseFace, ?wettedAreaMm2:Float,
+      ?adjacentCoatedFaceIds:Array<String>):ReleaseFace return {
+        id: f.id,
+        partId: f.partId,
+        sourceIds: f.sourceIds,
+        faceIndex: f.faceIndex,
+        areaMm2: f.areaMm2,
+        wettedAreaMm2: wettedAreaMm2 == null ? f.wettedAreaMm2 : wettedAreaMm2,
+        bounds: f.bounds,
+        substrate: f.substrate,
+        needsSealing: f.needsSealing,
+        adjacentCoatedFaceIds: adjacentCoatedFaceIds == null ? f.adjacentCoatedFaceIds : adjacentCoatedFaceIds
+      };
+  static function withStep(step:ReleaseStep, faceIds:Array<String>):ReleaseStep return {
+    id: step.id,
+    partId: step.partId,
+    action: step.action,
+    faceIds: faceIds,
+    coat: step.coat,
+    seconds: step.seconds
+  };
+  static function withPlan(plan:ReleasePlan, ?system:ReleaseSystem, ?coveringThicknessMm:Float,
+      ?faces:Array<ReleaseFace>, ?steps:Array<ReleaseStep>,
+      ?prepareBeforePartIds:Array<String>):ReleasePlan return {
+        sourceId: plan.sourceId,
+        system: system == null ? plan.system : system,
+        coveringThicknessMm: coveringThicknessMm == null ? plan.coveringThicknessMm : coveringThicknessMm,
+        faces: faces == null ? plan.faces : faces,
+        coatedFaceIds: plan.coatedFaceIds,
+        mustNotCoatFaceIds: plan.mustNotCoatFaceIds,
+        steps: steps == null ? plan.steps : steps,
+        prepareBeforePartIds: prepareBeforePartIds == null ? plan.prepareBeforePartIds : prepareBeforePartIds
+      };
   static function fixture():ReleasePlan {
-    var source = ReleaseSystems.unresolved(2, 5, 1, EPSCoveringKind.Tape);
-    source.epsSafety = EPSReleaseSafety.DeclaredSafe;
-    var bond = face("insert-bond", "insert", BondingSteel, 100, false);
-    bond.adjacentCoatedFaceIds = ["board-wet"];
+    var source = withSystem(ReleaseSystems.unresolved(2, 5, 1, EPSCoveringKind.Tape), EPSReleaseSafety.DeclaredSafe);
+    var bond = withFace(face("insert-bond", "insert", BondingSteel, 100, false), null, ["board-wet"]);
     return ReleasePlans.build("casting",
       source,
       0.1,
@@ -66,8 +104,7 @@ class ReleasePlanTests {
       "Dry exposed board faces in the sealing record are sealed too");
     check(plan.prepareBeforePartIds.join("|") == "anchor|insert",
       "All preparation precedes fitting steel or anchored assemblies");
-    var compound = face("strut-bond", "strut", BondingCompound, 100, false);
-    compound.adjacentCoatedFaceIds = ["board-wet"];
+    var compound = withFace(face("strut-bond", "strut", BondingCompound, 100, false), null, ["board-wet"]);
     var retained = ReleasePlans.build("casting", plan.system, 0.1, plan.faces.concat([compound]));
     check(retained.mustNotCoatFaceIds.indexOf(compound.id) >= 0 && retained.coatedFaceIds.indexOf(compound.id) < 0,
       "Precast compound bonding faces are never coated");
@@ -78,17 +115,19 @@ class ReleasePlanTests {
     retained.steps.filter(step -> step.action == ApplyAgent)[0].faceIds.push(compound.id);
     check(status(retained, "bonding") == Fail, "An actual coat on precast bonding compound fails");
     plan = fixture();
-    plan.system.epsSafety = EPSReleaseSafety.Unsafe;
+    plan = withPlan(plan, withSystem(plan.system, EPSReleaseSafety.Unsafe));
     var unsafe = ReleasePlans.validate(plan).filter(row -> row.rule == "fabrication.release.eps-safety")[0];
     check(unsafe.status == Fail && unsafe.affectedIds.join("|") == "eps-wet",
       "Unsafe agent fails against the exact EPS-contact face IDs");
-    plan.faces.filter(surface -> surface.id == "eps-wet")[0].wettedAreaMm2 = 1e-12;
+    plan = withPlan(plan, null, null, [
+      for (surface in plan.faces) surface.id == "eps-wet" ? withFace(surface, 1e-12) : surface
+    ]);
     check(status(plan, "eps-safety") == Fail, "A positive EPS-contact area is never hidden by a size threshold");
     plan = fixture();
-    plan.coveringThicknessMm = 0;
+    plan = withPlan(plan, null, 0);
     check(status(plan, "eps-safety") == Fail, "Declared covering requires actual dimensional thickness");
     plan = fixture();
-    plan.system.epsSafety = EPSReleaseSafety.Unresolved("Supply EPS compatibility declaration");
+    plan = withPlan(plan, withSystem(plan.system, EPSReleaseSafety.Unresolved("Supply EPS compatibility declaration")));
     check(status(plan, "eps-safety") == Pending, "Unknown EPS safety remains an explicit pending input");
     plan = fixture();
     plan.coatedFaceIds.pop();
@@ -97,7 +136,15 @@ class ReleasePlanTests {
     plan.coatedFaceIds.push(plan.coatedFaceIds[0]);
     check(status(plan, "coverage") == Fail, "A duplicate assignment fails exact-once coverage");
     plan = fixture();
-    plan.steps.filter(step -> step.action == ApplyAgent)[0].faceIds = [];
+    var clearedApplyAgent = false;
+    plan = withPlan(plan, null, null, null, [for (step in plan.steps) {
+      if (!clearedApplyAgent && step.action == ApplyAgent) {
+        clearedApplyAgent = true;
+        withStep(step, []);
+      } else {
+        step;
+      }
+    }]);
     check(status(plan, "coverage") == Fail,
       "An omitted physical coat fails even if the assignment summary is unchanged");
     plan = fixture();
@@ -108,10 +155,10 @@ class ReleasePlanTests {
     check(status(plan, "bonding") == Fail,
       "An actual coating action on protected steel fails even if the summary list is unchanged");
     plan = fixture();
-    plan.steps = plan.steps.filter(step -> step.action != MaskBondingFaces);
+    plan = withPlan(plan, null, null, null, plan.steps.filter(step -> step.action != MaskBondingFaces));
     check(status(plan, "assembly") == Fail, "Adjacent bonding masks are required before coating");
     plan = fixture();
-    plan.prepareBeforePartIds = [];
+    plan = withPlan(plan, null, null, null, null, []);
     check(status(plan, "assembly") == Fail, "The insert-fitting prerequisite cannot be omitted");
     var dry = ReleasePlans.build("casting", plan.system, 0, [face("steel", "insert", BondingSteel, 0, false)]);
     check(ReleasePlans.validate(dry).filter(row -> row.status == Pending).length == 0,

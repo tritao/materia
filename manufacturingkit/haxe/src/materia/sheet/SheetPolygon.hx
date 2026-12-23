@@ -34,19 +34,17 @@ class SheetPolygon {
     return sum;
   }
   public static function bounds(shape:SheetShape):SheetBounds2 {
-    var b:SheetBounds2 = {
-      minX: Math.POSITIVE_INFINITY,
-      minY: Math.POSITIVE_INFINITY,
-      maxX: Math.NEGATIVE_INFINITY,
-      maxY: Math.NEGATIVE_INFINITY
-    };
+    var minX = Math.POSITIVE_INFINITY,
+      minY = Math.POSITIVE_INFINITY,
+      maxX = Math.NEGATIVE_INFINITY,
+      maxY = Math.NEGATIVE_INFINITY;
     for (p in shape[0]) {
-      b.minX = Math.min(b.minX, p.x);
-      b.minY = Math.min(b.minY, p.y);
-      b.maxX = Math.max(b.maxX, p.x);
-      b.maxY = Math.max(b.maxY, p.y);
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
     }
-    return b;
+    return {minX: minX, minY: minY, maxX: maxX, maxY: maxY};
   }
   public static function on(a:SheetPoint,
       b:SheetPoint, p:SheetPoint):Bool return cross(a, b, p) == 0 && p.x >= Math.min(a.x,

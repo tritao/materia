@@ -65,7 +65,7 @@ class RuledCurves {
     for (i in 1...fractions.length) {
       if (fractions[i] <= fractions[i - 1]) throw "Exact profile feature is below numerical fraction resolution";
     }
-    return {curves: curves, fractions: fractions, index: 0};
+    return new CurveRegion(curves, fractions, 0);
   }
 
   static function trim(region:CurveRegion, from:Float, to:Float):PathGeometry {
@@ -87,8 +87,14 @@ class RuledCurves {
   }
 }
 
-private typedef CurveRegion = {
-  final curves:Array<PathGeometry>;
-  final fractions:Array<Float>;
-  var index:Int;
+private class CurveRegion {
+  public final curves:Array<PathGeometry>;
+  public final fractions:Array<Float>;
+  public var index:Int;
+
+  public function new(curves:Array<PathGeometry>, fractions:Array<Float>, index:Int = 0) {
+    this.curves = curves;
+    this.fractions = fractions;
+    this.index = index;
+  }
 }

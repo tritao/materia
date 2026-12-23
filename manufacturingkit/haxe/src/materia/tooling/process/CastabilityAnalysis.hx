@@ -123,8 +123,21 @@ class CastabilityAnalysis {
       sourceParameterId: null,
       proposedValue: target
     };
-    record.id = ToolingIds.derive("proposal-", ToolingCodec.digest(record).substr(0, 24));
-    return record;
+    return {
+      id: ToolingIds.derive("proposal-", ToolingCodec.digest(record).substr(0, 24)),
+      rule: record.rule,
+      sourceIds: record.sourceIds,
+      action: record.action,
+      owner: record.owner,
+      measuredMm: record.measuredMm,
+      targetMm: record.targetMm,
+      axis: record.axis,
+      region: record.region,
+      point: record.point,
+      instruction: record.instruction,
+      sourceParameterId: record.sourceParameterId,
+      proposedValue: record.proposedValue
+    };
   }
 
   public static function aggregateProposals(report:AggregateGate.AggregateReport):Array<CastabilityProposal> return [for (finding in report.failures)
@@ -298,19 +311,29 @@ class CastabilityAnalysis {
   public static function sourceReview(document:ToolingDocument):CastingDesignReport {
     var d = ToolingCodec.copy(document), limits = d.recipe.designReview;
     var checks:Array<ToolingValidation> = [], proposals:Array<CastabilityProposal> = [];
-    var metrics:CastingDesignMetrics = {
-      minimumCornerRadiusMm: null,
-      minimumInsertEdgeMm: null,
-      minimumEmbeddedDepthMm: null,
-      minimumFixingAccessLandMm: null,
-      liftingPointCount: materia.tooling.casting.CastHandling.liftingIds(d).length,
-      checkedRemovalDirections: 0,
-      blockedRemovalDirections: 0
-    };
+    var minimumCornerRadiusMm:Null<Float> = null,
+      minimumInsertEdgeMm:Null<Float> = null,
+      minimumEmbeddedDepthMm:Null<Float> = null,
+      minimumFixingAccessLandMm:Null<Float> = null,
+      liftingPointCount = materia.tooling.casting.CastHandling.liftingIds(d).length,
+      checkedRemovalDirections = 0,
+      blockedRemovalDirections = 0;
     function report():CastingDesignReport {
       checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
       proposals.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-      return {validation: checks, proposals: proposals, metrics: metrics};
+      return {
+        validation: checks,
+        proposals: proposals,
+        metrics: {
+          minimumCornerRadiusMm: minimumCornerRadiusMm,
+          minimumInsertEdgeMm: minimumInsertEdgeMm,
+          minimumEmbeddedDepthMm: minimumEmbeddedDepthMm,
+          minimumFixingAccessLandMm: minimumFixingAccessLandMm,
+          liftingPointCount: liftingPointCount,
+          checkedRemovalDirections: checkedRemovalDirections,
+          blockedRemovalDirections: blockedRemovalDirections
+        }
+      };
     }
     function finding(rule:String,
         id:String,
@@ -339,8 +362,21 @@ class CastabilityAnalysis {
           sourceParameterId: parameter,
           proposedValue: value
         };
-        proposal.id = "proposal-" + ToolingCodec.digest(proposal).substr(0, 24);
-        proposals.push(proposal);
+        proposals.push({
+          id: "proposal-" + ToolingCodec.digest(proposal).substr(0, 24),
+          rule: proposal.rule,
+          sourceIds: proposal.sourceIds,
+          action: proposal.action,
+          owner: proposal.owner,
+          measuredMm: proposal.measuredMm,
+          targetMm: proposal.targetMm,
+          axis: proposal.axis,
+          region: proposal.region,
+          point: proposal.point,
+          instruction: proposal.instruction,
+          sourceParameterId: proposal.sourceParameterId,
+          proposedValue: proposal.proposedValue
+        });
       }
     }
     var radiusByFeature = new Map<String, Float>();
@@ -350,8 +386,8 @@ class CastabilityAnalysis {
         .minimumInternalRadius(materia.casting.CastingFeatureContours.contour(feature));
       radiusByFeature.set(parent, radius);
     }
-    for (radius in radiusByFeature) metrics.minimumCornerRadiusMm = metrics.minimumCornerRadiusMm
-      == null ? radius : Math.min(metrics.minimumCornerRadiusMm,
+    for (radius in radiusByFeature) minimumCornerRadiusMm = minimumCornerRadiusMm
+      == null ? radius : Math.min(minimumCornerRadiusMm,
       radius);
     var parents = [for (parent in radiusByFeature.keys()) parent];
     std.Comparison.sort(parents);
@@ -433,8 +469,8 @@ class CastabilityAnalysis {
           hole)];
         std.Comparison.sort(lands);
         var land = lands[0];
-        metrics.minimumFixingAccessLandMm = metrics.minimumFixingAccessLandMm == null
-          ? land : Math.min(metrics.minimumFixingAccessLandMm,
+        minimumFixingAccessLandMm = minimumFixingAccessLandMm == null
+          ? land : Math.min(minimumFixingAccessLandMm,
           land);
         finding("process.level1.fixing-access." + insert.id,
           insert.id,
@@ -468,10 +504,10 @@ class CastabilityAnalysis {
         Math.min(box.y - envelope.y, envelope.y + envelope.depth - box.y - box.depth));
       var wet = BoxAlgebra.intersection(box, envelope);
       var embed = wet == null ? 0 : wet.width * wet.depth * wet.height / (dimensions.width * dimensions.depth);
-      metrics.minimumInsertEdgeMm = metrics.minimumInsertEdgeMm == null ? edge : Math.min(metrics.minimumInsertEdgeMm,
+      minimumInsertEdgeMm = minimumInsertEdgeMm == null ? edge : Math.min(minimumInsertEdgeMm,
         edge);
-      metrics.minimumEmbeddedDepthMm = metrics.minimumEmbeddedDepthMm == null
-        ? embed : Math.min(metrics.minimumEmbeddedDepthMm,
+      minimumEmbeddedDepthMm = minimumEmbeddedDepthMm == null
+        ? embed : Math.min(minimumEmbeddedDepthMm,
         embed);
       var proposed:Null<Float> = limits.minimumInsertEdgeMm == null ? null : dimensions.width - 2 * Math.max(0,
         limits.minimumInsertEdgeMm - edge);
@@ -501,10 +537,23 @@ class CastabilityAnalysis {
         if (recesses.length == 0 || recesses.filter(feature -> feature.adjustable
           .indexOf(materia.casting.CastingFeature.CastingDimension.Width) < 0).length > 0) proposed = null;
         else {
-          for (feature in recesses) feature.geometry.solid = materia.casting.CastingFeature.CastingGeometrySolid
+          var solid = materia.casting.CastingFeature.CastingGeometrySolid
             .Insert(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(proposed,
             dimensions.depth,
             dimensions.height)));
+          for (i in 0...features.length) {
+            var feature = features[i];
+            if (feature.owner == insert.id) features[i] = {
+              id: feature.id,
+              kind: feature.kind,
+              geometry: {solid: solid, pose: feature.geometry.pose},
+              openings: feature.openings,
+              draft: feature.draft,
+              cornerRadius: feature.cornerRadius,
+              owner: feature.owner,
+              adjustable: feature.adjustable
+            };
+          }
           try materia.casting.CastingCavities.derive(d.input.envelope, features) catch (_:Exception) proposed = null;
         }
       }
@@ -568,29 +617,30 @@ class CastabilityAnalysis {
           feature);
       var clearance:Float = cast limits.removalClearanceMm;
       var distance = envelope.width + envelope.depth + envelope.height + clearance;
+      var bx = box.x, by = box.y, bz = box.z, bw = box.width, bd = box.depth, bh = box.height;
       if (Math.abs(direction.x) < 1e-7) {
-        box.x -= clearance;
-        box.width += 2 * clearance;
+        bx -= clearance;
+        bw += 2 * clearance;
       }
       if (Math.abs(direction.y) < 1e-7) {
-        box.y -= clearance;
-        box.depth += 2 * clearance;
+        by -= clearance;
+        bd += 2 * clearance;
       }
       if (Math.abs(direction.z) < 1e-7) {
-        box.z -= clearance;
-        box.height += 2 * clearance;
+        bz -= clearance;
+        bh += 2 * clearance;
       }
       var sweep:MoldBox = {
-        x: box.x + Math.min(0, direction.x * distance),
-        y: box.y + Math.min(0, direction.y * distance),
-        z: box.z + Math.min(0, direction.z * distance),
-        width: box.width + Math.abs(direction.x * distance),
-        depth: box.depth + Math.abs(direction.y * distance),
-        height: box.height + Math.abs(direction.z * distance)
+        x: bx + Math.min(0, direction.x * distance),
+        y: by + Math.min(0, direction.y * distance),
+        z: bz + Math.min(0, direction.z * distance),
+        width: bw + Math.abs(direction.x * distance),
+        depth: bd + Math.abs(direction.y * distance),
+        height: bh + Math.abs(direction.z * distance)
       };
       var blocked = resin.filter(piece -> BoxAlgebra.intersection(piece, sweep) != null).length > 0;
-      metrics.checkedRemovalDirections++;
-      if (blocked) metrics.blockedRemovalDirections++;
+      checkedRemovalDirections++;
+      if (blocked) blockedRemovalDirections++;
       checks.push(FillAnalysis.check(rule,
         [strategy.featureId],
         blocked ? Fail : Pass,
@@ -634,8 +684,21 @@ class CastabilityAnalysis {
         sourceParameterId: null,
         proposedValue: null
       };
-      proposal.id = "proposal-" + ToolingCodec.digest(proposal).substr(0, 24);
-      result.push(proposal);
+      result.push({
+        id: "proposal-" + ToolingCodec.digest(proposal).substr(0, 24),
+        rule: proposal.rule,
+        sourceIds: proposal.sourceIds,
+        action: proposal.action,
+        owner: proposal.owner,
+        measuredMm: proposal.measuredMm,
+        targetMm: proposal.targetMm,
+        axis: proposal.axis,
+        region: proposal.region,
+        point: proposal.point,
+        instruction: proposal.instruction,
+        sourceParameterId: proposal.sourceParameterId,
+        proposedValue: proposal.proposedValue
+      });
     }
     return result;
   }
@@ -655,16 +718,58 @@ class CastabilityAnalysis {
     if (inserts.length != 1 || proposedValue <= 0) throw "Unsupported accepted source parameter";
     var insert = inserts[0];
     var dimensions = InsertBodies.box(insert.body, insert.id);
-    insert.body = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(proposedValue,
+    var nextBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(proposedValue,
       dimensions.depth,
       dimensions.height));
-    for (feature in d.input.features) if (feature.owner == insert.id) {
-      feature.geometry.solid = materia.casting.CastingFeature.CastingGeometrySolid.Insert(insert.body);
-    }
-    d.input.revision++;
-    materia.casting.CastingCavities.derive(d.input.envelope, d.input.features);
-    d.setup.revision++;
-    d.setup.sourceFingerprint = ToolingCodec.inputFingerprint(d.input);
-    return ToolingCodec.copy(d);
+    var nextInserts = [for (item in d.input.inserts) item.id == insert.id ? {
+      id: item.id,
+      body: nextBody,
+      holes: item.holes,
+      origin: item.origin,
+      anchorage: item.anchorage,
+      interfaces: item.interfaces,
+      material: item.material,
+      pose: item.pose,
+      role: item.role,
+      label: item.label,
+      positionTolerance: item.positionTolerance,
+      finish: item.finish
+    } : item];
+    var nextFeatures = [for (feature in d.input.features) feature.owner == insert.id ? {
+      id: feature.id,
+      kind: feature.kind,
+      geometry: {
+        solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(nextBody),
+        pose: feature.geometry.pose
+      },
+      openings: feature.openings,
+      draft: feature.draft,
+      cornerRadius: feature.cornerRadius,
+      owner: feature.owner,
+      adjustable: feature.adjustable
+    } : feature];
+    var nextInput:materia.tooling.casting.CastingToolingInput = {
+      id: d.input.id,
+      revision: d.input.revision + 1,
+      lengthUnit: d.input.lengthUnit,
+      datumScheme: d.input.datumScheme,
+      interfaceContext: d.input.interfaceContext,
+      interfaces: d.input.interfaces,
+      envelope: d.input.envelope,
+      features: nextFeatures,
+      postCureInserts: d.input.postCureInserts,
+      inserts: nextInserts,
+      liftingPoints: d.input.liftingPoints
+    };
+    materia.casting.CastingCavities.derive(nextInput.envelope, nextInput.features);
+    var nextSetup:materia.tooling.casting.CastingSetup = {
+      id: d.setup.id,
+      revision: d.setup.revision + 1,
+      sourceFingerprint: ToolingCodec.inputFingerprint(nextInput),
+      sourceToMold: d.setup.sourceToMold,
+      fillHeightMm: d.setup.fillHeightMm,
+      freeboardMm: d.setup.freeboardMm
+    };
+    return ToolingCodec.copy({input: nextInput, setup: nextSetup, recipe: d.recipe});
   }
 }

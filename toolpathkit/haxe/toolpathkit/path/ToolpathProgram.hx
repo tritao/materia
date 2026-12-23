@@ -72,9 +72,12 @@ class ToolpathProgram {
   public function layerVolumes():Array<LayerVolume> {
     var layers:Array<LayerVolume> = [];
     walkDeposition((volume, layer, _) -> {
-      for (entry in layers) if (entry.index == layer.index) {
-        entry.volume += volume;
-        return;
+      for (i in 0...layers.length) {
+        var entry = layers[i];
+        if (entry.index == layer.index) {
+          layers[i] = {index: entry.index, z: entry.z, volume: entry.volume + volume};
+          return;
+        }
       }
       layers.push({index: layer.index, z: layer.z, volume: volume});
     });
@@ -86,9 +89,12 @@ class ToolpathProgram {
     var objects:Array<ObjectVolume> = [];
     walkDeposition((volume, _, name) -> {
       if (name == null) return;
-      for (entry in objects) if (entry.name == name) {
-        entry.volume += volume;
-        return;
+      for (i in 0...objects.length) {
+        var entry = objects[i];
+        if (entry.name == name) {
+          objects[i] = {name: entry.name, volume: entry.volume + volume};
+          return;
+        }
       }
       objects.push({name: name, volume: volume});
     });

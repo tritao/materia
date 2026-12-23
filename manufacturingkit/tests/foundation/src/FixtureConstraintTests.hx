@@ -14,13 +14,14 @@ class FixtureConstraintTests {
     try fn() catch (e:Exception) error = '$e';
     check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
   }
-  static function contact(id:String, x:Float, y:Float, nx:Float, ny:Float, nz:Float):FixtureConstraint return {
-    id: id,
-    sourceId: id + "-source",
-    role: Location,
-    point: {x: x, y: y, z: 0},
-    normal: {x: nx, y: ny, z: nz}
-  };
+  static function contact(id:String, x:Float, y:Float, nx:Float, ny:Float, nz:Float,
+      ?role:FixtureConstraintRole):FixtureConstraint return {
+        id: id,
+        sourceId: id + "-source",
+        role: role != null ? role : Location,
+        point: {x: x, y: y, z: 0},
+        normal: {x: nx, y: ny, z: nz}
+      };
   static function fixture():Array<FixtureConstraint> return [
     contact("pad-a", 0, 0, 0, 0, 1),
     contact("pad-b", 100, 0, 0, 0, 1),
@@ -80,8 +81,7 @@ class FixtureConstraintTests {
     check(dependency.affectedCoordinates.length == 3 && dependency.affectedCoordinates[0] == Tz
       && dependency.affectedCoordinates[1] == Rx && dependency.affectedCoordinates[2] == Ry,
       "redundant primary support reports its three affected directions");
-    var clamp = contact("clamp", 50, 50, 0, 0, -1);
-    clamp.role = Preload;
+    var clamp = contact("clamp", 50, 50, 0, 0, -1, Preload);
     contacts.push(clamp);
     var clamped = analyze(contacts);
     check(clamped.rank == 6 && clamped.redundantLocations.length == 0,
@@ -92,8 +92,7 @@ class FixtureConstraintTests {
     rejects(() -> analyze([contact("not-unit", 0, 0, 2, 0, 0)]), "normal must be unit length");
     rejects(() -> analyze([contacts[0], contacts[0]]), "Duplicate fixture constraint");
     rejects(() -> FixtureConstraints.analyze(fixture(), {x: 0, y: 0, z: 0}, 0, 1e-9), "rank scale or tolerance");
-    var invalid = contact("invalid", 0, 0, 1, 0, 0);
-    invalid.role = cast "unknown";
+    var invalid = contact("invalid", 0, 0, 1, 0, 0, cast "unknown");
     rejects(() -> analyze([invalid]), "Unknown fixture constraint role");
     println('FixtureConstraintTests: $assertions assertions passed');
   }

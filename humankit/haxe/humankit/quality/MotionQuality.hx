@@ -37,7 +37,7 @@ class MotionQuality {
   /** A bend plane is only defined while the elbow is bent: straighter than this has none. */
   static inline var STRAIGHT_DEGREES = 165.0;
 
-  final arms:Array<ArmQuality> = [for (_ in 0...2) MotionQuality.fresh()];
+  final arms:Array<ArmQualityState> = [for (_ in 0...2) new ArmQualityState()];
   final normals:Array<Null<Array<Float>>> = [null, null];
   final hands:Array<Null<Array<Float>>> = [null, null];
   final velocities:Array<Null<Array<Float>>> = [null, null];
@@ -45,20 +45,7 @@ class MotionQuality {
 
   public function new() {}
 
-  static function fresh():ArmQuality return {
-    planeTurnRate: 0.0,
-    elbowAboveShoulder: Math.NEGATIVE_INFINITY,
-    minElbowAngle: 180.0,
-    maxHandSpeed: 0.0,
-    maxHandAcceleration: 0.0,
-    handAheadOfChest: Math.POSITIVE_INFINITY,
-    planeTurnAt: -1,
-    handSpeedAt: -1,
-    handAccelerationAt: -1,
-    minElbowAt: -1
-  };
-
-  public function arm(side:Int):ArmQuality return arms[side];
+  public function arm(side:Int):ArmQuality return arms[side].toQuality();
 
   /** Adds the pose reached `seconds` after the previous sample (any value the first time). */
   public function sample(pose:HumanPose, seconds:Float):Void {
@@ -128,4 +115,35 @@ class MotionQuality {
   }
 
   static function length(v:Array<Float>):Float return Math.sqrt(Mat4.dot(v, v));
+}
+
+private class ArmQualityState {
+  public var planeTurnRate:Float = 0.0;
+  public var elbowAboveShoulder:Float;
+  public var minElbowAngle:Float = 180.0;
+  public var maxHandSpeed:Float = 0.0;
+  public var maxHandAcceleration:Float = 0.0;
+  public var handAheadOfChest:Float;
+  public var planeTurnAt:Int = -1;
+  public var handSpeedAt:Int = -1;
+  public var handAccelerationAt:Int = -1;
+  public var minElbowAt:Int = -1;
+
+  public function new() {
+    elbowAboveShoulder = Math.NEGATIVE_INFINITY;
+    handAheadOfChest = Math.POSITIVE_INFINITY;
+  }
+
+  public function toQuality():ArmQuality return {
+    planeTurnRate: planeTurnRate,
+    elbowAboveShoulder: elbowAboveShoulder,
+    minElbowAngle: minElbowAngle,
+    maxHandSpeed: maxHandSpeed,
+    maxHandAcceleration: maxHandAcceleration,
+    handAheadOfChest: handAheadOfChest,
+    planeTurnAt: planeTurnAt,
+    handSpeedAt: handSpeedAt,
+    handAccelerationAt: handAccelerationAt,
+    minElbowAt: minElbowAt
+  };
 }

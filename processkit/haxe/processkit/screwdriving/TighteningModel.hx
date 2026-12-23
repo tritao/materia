@@ -40,6 +40,13 @@ class TighteningModel {
   var started = false;
   var lastAngle = 0.0;
   var recontact = false;
+  var torqueNm = 0.0;
+  var angle = 0.0;
+  var shaftSpeed = 0.0;
+  var strokeMm = 0.0;
+  var phase:Int = ScrewdriverContract.IDLE;
+  var result:Int = ScrewdriverContract.NONE;
+  var vacuum = false;
 
   public function new(program:TighteningProgram, joint:TighteningJoint) {
     if (program == null || joint == null) throw "Tightening model needs a program and joint";
@@ -75,11 +82,18 @@ class TighteningModel {
     hadScrew = false;
     started = false;
     recontact = false;
-    reading = ScrewdriverSensor.idle();
+    torqueNm = 0;
+    angle = 0;
+    shaftSpeed = 0;
+    strokeMm = 0;
+    phase = ScrewdriverContract.IDLE;
+    result = ScrewdriverContract.NONE;
+    vacuum = false;
+    reading = snapshot();
   }
   /** Continue a successfully seated joint without losing its calibrated travel or elastic rotation. */
   public function retighten(next:TighteningProgram, qualified:TighteningJoint):TighteningModel {
-    if (reading.result != ScrewdriverContract.OK
+    if (result != ScrewdriverContract.OK
       || !engaged || !started || advanceMm != contactRunDownMm) throw "Retightening needs a successfully seated screw";
     var resumed = new TighteningModel(next, qualified);
     var other = resumed.joint;
@@ -89,30 +103,29 @@ class TighteningModel {
       || joint.stiffnessNmPerRad != other.stiffnessNmPerRad || joint.stripTorque
       != other.stripTorque) throw "Retightening cannot change the engaged joint's geometry or response";
     if (next.stopAtSeat) throw "Retightening needs a final program, not another head-seat stop";
-    if (next.settings.targetTorque <= reading.torqueNm || next.settings.maximumRunDownAngle
+    if (next.settings.targetTorque <= torqueNm || next.settings.maximumRunDownAngle
       < snugAngle) throw "Retightening needs a higher target and the original run-down allowance";
     resumed.contactRunDownMm = contactRunDownMm;
     resumed.advanceMm = advanceMm;
     resumed.snugAngle = snugAngle;
-    resumed.lastAngle = reading.angle;
+    resumed.lastAngle = angle;
     resumed.engaged = true;
     resumed.hadScrew = true;
     resumed.started = true;
     resumed.recontact = true;
-    resumed.reading = {
-      torqueNm: reading.torqueNm,
-      angle: reading.angle,
-      speed: 0,
-      strokeMm: 0,
-      phase: ScrewdriverContract.FINAL,
-      result: ScrewdriverContract.NONE,
-      vacuum: false
-    };
+    resumed.torqueNm = torqueNm;
+    resumed.angle = angle;
+    resumed.shaftSpeed = 0;
+    resumed.strokeMm = 0;
+    resumed.phase = ScrewdriverContract.FINAL;
+    resumed.result = ScrewdriverContract.NONE;
+    resumed.vacuum = false;
+    resumed.reading = resumed.snapshot();
     return resumed;
   }
-  public function speed():Float return reading.result != ScrewdriverContract.NONE
-    || !started ? 0 : (reading.phase == ScrewdriverContract.FINAL
-    || reading.phase == ScrewdriverContract.SNUG) ? program.settings.finalSpeed : program.settings.runDownSpeed;
+  public function speed():Float return result != ScrewdriverContract.NONE
+    || !started ? 0 : (phase == ScrewdriverContract.FINAL
+    || phase == ScrewdriverContract.SNUG) ? program.settings.finalSpeed : program.settings.runDownSpeed;
 
   /** `speed` is the requested rate; the simulation sensor replaces it with measured shaft speed. */
   public function step(input:TighteningInput):ScrewdriverReading {
@@ -121,20 +134,20 @@ class TighteningModel {
       input.axialErrorMm, input.axisAngle]) if (!Math.isFinite(value)) throw "Tightening sample must be finite";
     if (input.strokeMm < 0
       || input.radialErrorMm < 0 || input.axisAngle < 0) throw "Tightening sample has negative geometry";
-    reading.strokeMm = input.strokeMm;
-    reading.vacuum = input.vacuum;
-    reading.speed = 0;
-    if (reading.result != ScrewdriverContract.NONE) return copy();
-    if (!input.start) return copy();
+    strokeMm = input.strokeMm;
+    vacuum = input.vacuum;
+    shaftSpeed = 0;
+    if (result != ScrewdriverContract.NONE) return commit();
+    if (!input.start) return commit();
     if (input.angle < lastAngle) throw "Tightening angle must be monotonic; reverse is a separate operation";
     var delta = input.angle - lastAngle;
     lastAngle = input.angle;
-    reading.angle = input.angle;
+    angle = input.angle;
     if (!started) {
       started = true;
       if (!input.screwPresent) return finish(ScrewdriverContract.NO_SCREW);
       hadScrew = true;
-      reading.phase = ScrewdriverContract.ENGAGE;
+      phase = ScrewdriverContract.ENGAGE;
     }
     if (hadScrew && (!input.screwPresent || !input.vacuum)) return finish(ScrewdriverContract.SCREW_LOST);
     var settings = program.settings;
@@ -152,27 +165,27 @@ class TighteningModel {
     if (!engaged) {
       if (input.radialErrorMm > joint.leadInMm || Math.abs(input.axialErrorMm) > joint.leadInMm
         || input.axisAngle > joint.maximumAxisAngle || force < minimumForce - 1e-9 || force > maximumForce + 1e-9) {
-        reading.torqueNm = 0;
+        torqueNm = 0;
         if (input.angle >= settings.maximumRunDownAngle) {
-          reading.angle = settings.maximumRunDownAngle;
+          angle = settings.maximumRunDownAngle;
           return finish(ScrewdriverContract.NO_START);
         }
-        reading.speed = settings.runDownSpeed;
-        return copy();
+        shaftSpeed = settings.runDownSpeed;
+        return commit();
       }
       if (input.damagedLeadIn) {
         var crossAngle = Math.max(0, (settings.runDownTorqueLimit - joint.prevailingTorque) / joint.stiffnessNmPerRad);
         if (crossAngle <= settings.maximumRunDownAngle && input.angle >= crossAngle) {
-          reading.angle = crossAngle;
-          reading.torqueNm = Math.max(joint.prevailingTorque, settings.runDownTorqueLimit);
+          angle = crossAngle;
+          torqueNm = Math.max(joint.prevailingTorque, settings.runDownTorqueLimit);
           return finish(crossAngle
             < expectedRunDownAngle ? ScrewdriverContract.CROSS_THREAD : ScrewdriverContract.NO_START);
         }
-        reading.angle = Math.min(input.angle, settings.maximumRunDownAngle);
-        reading.torqueNm = joint.prevailingTorque + reading.angle * joint.stiffnessNmPerRad;
+        angle = Math.min(input.angle, settings.maximumRunDownAngle);
+        torqueNm = joint.prevailingTorque + angle * joint.stiffnessNmPerRad;
         if (input.angle >= settings.maximumRunDownAngle) return finish(ScrewdriverContract.NO_START);
-        reading.speed = settings.runDownSpeed;
-        return copy();
+        shaftSpeed = settings.runDownSpeed;
+        return commit();
       }
       // A screw caught within the lead-in can start above or below the nominal
       // entry. Its seat stays fixed; that measured offset changes the travel to it.
@@ -182,56 +195,56 @@ class TighteningModel {
       // Rotation spent slipping before engagement cannot advance the screw.
       snugAngle = input.angle - delta + expectedRunDownAngle;
     }
-    reading.phase = ScrewdriverContract.RUN_DOWN;
-    reading.torqueNm = joint.prevailingTorque;
-    if (reading.torqueNm > settings.runDownTorqueLimit) {
-      reading.angle = snugAngle - expectedRunDownAngle;
+    phase = ScrewdriverContract.RUN_DOWN;
+    torqueNm = joint.prevailingTorque;
+    if (torqueNm > settings.runDownTorqueLimit) {
+      angle = snugAngle - expectedRunDownAngle;
       return finish(ScrewdriverContract.EARLY_HIGH_TORQUE);
     }
     var stopAngle = Math.min(input.angle, Math.min(snugAngle, settings.maximumRunDownAngle));
     advanceMm = stopAngle >= snugAngle ? contactRunDownMm : Math.max(0,
       (stopAngle - (snugAngle - expectedRunDownAngle)) * joint.leadMm / (2 * Math.PI));
     if (snugAngle > settings.maximumRunDownAngle && input.angle >= settings.maximumRunDownAngle) {
-      reading.angle = settings.maximumRunDownAngle;
+      angle = settings.maximumRunDownAngle;
       return finish(ScrewdriverContract.RUN_DOWN_TOO_LONG);
     }
     if (input.angle < snugAngle) {
-      reading.speed = settings.runDownSpeed;
-      return copy();
+      shaftSpeed = settings.runDownSpeed;
+      return commit();
     }
     if (program.stopAtSeat) {
-      reading.angle = snugAngle;
-      reading.phase = ScrewdriverContract.SNUG;
+      angle = snugAngle;
+      phase = ScrewdriverContract.SNUG;
       if (joint.stripTorque <= joint.prevailingTorque) {
-        reading.torqueNm = 0;
+        torqueNm = 0;
         return finish(ScrewdriverContract.STRIPPED);
       }
       return finish(ScrewdriverContract.OK);
     }
     var finalAngle = Math.max(0, input.angle - snugAngle);
-    reading.phase = finalAngle == 0 ? ScrewdriverContract.SNUG : ScrewdriverContract.FINAL;
+    phase = finalAngle == 0 ? ScrewdriverContract.SNUG : ScrewdriverContract.FINAL;
     var targetAngle = (settings.targetTorque - joint.prevailingTorque) / joint.stiffnessNmPerRad;
     var stripAngle = Math.max(0, (joint.stripTorque - joint.prevailingTorque) / joint.stiffnessNmPerRad);
     // Resolve the first threshold crossed, so a large sample cannot skip a window or a stop.
     if (stripAngle <= targetAngle && stripAngle <= settings.maximumAngle && finalAngle >= stripAngle) {
-      reading.angle = snugAngle + stripAngle;
-      reading.torqueNm = 0;
+      angle = snugAngle + stripAngle;
+      torqueNm = 0;
       return finish(ScrewdriverContract.STRIPPED);
     }
     if (targetAngle <= settings.maximumAngle && finalAngle >= targetAngle) {
-      reading.angle = snugAngle + targetAngle;
-      reading.torqueNm = settings.targetTorque;
+      angle = snugAngle + targetAngle;
+      torqueNm = settings.targetTorque;
       return finish(targetAngle
         < settings.minimumAngle ? ScrewdriverContract.ANGLE_OUT_OF_WINDOW : ScrewdriverContract.OK);
     }
     if (finalAngle >= settings.maximumAngle) {
-      reading.angle = snugAngle + settings.maximumAngle;
-      reading.torqueNm = joint.prevailingTorque + settings.maximumAngle * joint.stiffnessNmPerRad;
+      angle = snugAngle + settings.maximumAngle;
+      torqueNm = joint.prevailingTorque + settings.maximumAngle * joint.stiffnessNmPerRad;
       return finish(ScrewdriverContract.ANGLE_OUT_OF_WINDOW);
     }
-    reading.torqueNm = joint.prevailingTorque + finalAngle * joint.stiffnessNmPerRad;
-    reading.speed = settings.finalSpeed;
-    return copy();
+    torqueNm = joint.prevailingTorque + finalAngle * joint.stiffnessNmPerRad;
+    shaftSpeed = settings.finalSpeed;
+    return commit();
   }
   /** Reversing first unloads the final elastic angle, then backs out by the thread lead. */
   public function advanceAtAngle(angle:Float):Float {
@@ -241,19 +254,23 @@ class TighteningModel {
     return Math.min(advanceMm, Math.max(0, (angle - engagementAngle) * joint.leadMm / (2 * Math.PI)));
   }
   function runDownAngle():Float return contactRunDownMm * 2 * Math.PI / joint.leadMm;
-  function finish(result:Int):ScrewdriverReading {
-    reading.result = result;
-    reading.phase = ScrewdriverContract.COMPLETE;
-    reading.speed = 0;
-    return copy();
+  function finish(outcome:Int):ScrewdriverReading {
+    result = outcome;
+    phase = ScrewdriverContract.COMPLETE;
+    shaftSpeed = 0;
+    return commit();
   }
-  function copy():ScrewdriverReading return {
-    torqueNm: reading.torqueNm,
-    angle: reading.angle,
-    speed: reading.speed,
-    strokeMm: reading.strokeMm,
-    phase: reading.phase,
-    result: reading.result,
-    vacuum: reading.vacuum
+  function snapshot():ScrewdriverReading return {
+    torqueNm: torqueNm,
+    angle: angle,
+    speed: shaftSpeed,
+    strokeMm: strokeMm,
+    phase: phase,
+    result: result,
+    vacuum: vacuum
   };
+  function commit():ScrewdriverReading {
+    reading = snapshot();
+    return snapshot();
+  }
 }

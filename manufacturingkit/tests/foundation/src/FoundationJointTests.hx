@@ -38,12 +38,44 @@ class FoundationJointTests {
     }],
     cureBeforeTorque: true
   };
+  static function withJoint(j:FoundationJoint, ?upperBody:String, ?route:FoundationJointRoute, ?gapMm:Float,
+      ?gapToleranceMm:Float, ?jacks:Array<FoundationJointJack>, ?cureBeforeTorque:Bool):FoundationJoint return {
+        id: j.id,
+        lowerBody: j.lowerBody,
+        upperBody: upperBody != null ? upperBody : j.upperBody,
+        route: route != null ? route : j.route,
+        gapMm: gapMm != null ? gapMm : j.gapMm,
+        gapToleranceMm: gapToleranceMm != null ? gapToleranceMm : j.gapToleranceMm,
+        seats: j.seats,
+        jacks: jacks != null ? jacks : j.jacks,
+        anchors: j.anchors,
+        cureBeforeTorque: cureBeforeTorque != null ? cureBeforeTorque : j.cureBeforeTorque
+      };
+  static function withSeatLower(seat:FoundationJointSeat, lower:FoundationJointReference):FoundationJointSeat return {
+    id: seat.id,
+    lower: lower,
+    upper: seat.upper
+  };
+  static function withJack(jack:FoundationJointJack, ?id:String, ?screw:String,
+      ?receiver:FoundationJointReference):FoundationJointJack return {
+        id: id != null ? id : jack.id,
+        screw: screw != null ? screw : jack.screw,
+        bearing: jack.bearing,
+        receiver: receiver != null ? receiver : jack.receiver
+      };
+  static function withAnchorThrough(anchor:FoundationJointAnchor,
+      through:Array<FoundationJointReference>):FoundationJointAnchor return {
+        id: anchor.id,
+        screw: anchor.screw,
+        target: anchor.target,
+        through: through
+      };
   public static function run():Void {
     var source = example(), saved = materia.project.CanonicalJson.write(J.snapshot(source));
     check(materia.project.CanonicalJson.write(J.snapshot(materia.casting.CastingRecordCodec.parseJson(saved))) == saved,
       "joint records round trip without physical evidence placeholders");
     var copy = J.snapshot(source);
-    copy.seats[0].lower.member = "changed";
+    copy.seats[0] = withSeatLower(copy.seats[0], {member: "changed", feature: copy.seats[0].lower.feature});
     check(source.seats[0].lower.member == "base/seat", "joint snapshots own nested references");
     var mapped = J.remap(source, s -> "machine/" + s);
     check(mapped.id == source.id, "joint definition IDs are not instance paths");
@@ -58,8 +90,7 @@ class FoundationJointTests {
       && mapped.anchors[0].through[0].member == "machine/column/seat",
       "anchor and every hole path are remapped");
     var ordered = example(), other = example();
-    other.jacks[0].id = "rear";
-    other.jacks[0].screw = "rear-jack";
+    other.jacks[0] = withJack(other.jacks[0], "rear", "rear-jack");
     ordered.jacks.push(other.jacks[0]);
     var canonical = materia.project.CanonicalJson.write(J.snapshot(ordered));
     ordered.jacks.reverse();
@@ -68,29 +99,24 @@ class FoundationJointTests {
     var value = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
       "gapMm", null);
     rejects(() -> J.snapshot(value), "gapMm");
-    source = example();
-    source.gapMm = 0;
+    source = withJoint(example(), null, null, 0);
+    rejects(() -> J.snapshot(source), "positive gap");
+    source = withJoint(example(), null, null, null, 2);
+    rejects(() -> J.snapshot(source), "positive gap");
+    source = withJoint(example(), null, null, null, -0.1);
     rejects(() -> J.snapshot(source), "positive gap");
     source = example();
-    source.gapToleranceMm = 2;
-    rejects(() -> J.snapshot(source), "positive gap");
-    source = example();
-    source.gapToleranceMm = -0.1;
-    rejects(() -> J.snapshot(source), "positive gap");
-    source = example();
-    source.upperBody = source.lowerBody;
+    source = withJoint(source, source.lowerBody);
     rejects(() -> J.snapshot(source), "distinct casting bodies");
-    source = example();
-    source.cureBeforeTorque = false;
+    source = withJoint(example(), null, null, null, null, null, false);
     rejects(() -> J.snapshot(source), "cure before final torque");
     value = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
       "cureBeforeTorque", "true");
     rejects(() -> J.snapshot(value), "cure before final torque");
-    source = example();
-    source.jacks = [];
+    source = withJoint(example(), null, null, null, null, []);
     rejects(() -> J.snapshot(source), "requires seats, jacking screws and anchors");
     source = example();
-    source.anchors[0].through = [];
+    source.anchors[0] = withAnchorThrough(source.anchors[0], []);
     rejects(() -> J.snapshot(source), "source clearance holes");
     source = example();
     source.seats.push(source.seats[0]);
@@ -99,7 +125,7 @@ class FoundationJointTests {
     source.anchors[0].through.push(source.anchors[0].target);
     rejects(() -> J.snapshot(source), "Duplicate foundation joint anchor hole");
     source = example();
-    source.jacks[0].receiver.member = "../block";
+    source.jacks[0] = withJack(source.jacks[0], null, null, {member: "../block", feature: "fixing"});
     rejects(() -> J.snapshot(source), "reference path");
     value = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
       "route", "bonded-ish");
@@ -107,8 +133,7 @@ class FoundationJointTests {
     value = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
       "jackingReference", "free-text");
     rejects(() -> J.snapshot(value), "Unexpected casting record fields");
-    source = example();
-    source.route = FoundationJointRoute.Replicated;
+    source = withJoint(example(), null, FoundationJointRoute.Replicated);
     check(J.snapshot(source).route == FoundationJointRoute.Replicated,
       "replication and grouting are explicit source routes");
     println('FoundationJointTests: $assertions assertions passed');

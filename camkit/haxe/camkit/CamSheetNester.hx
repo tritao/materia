@@ -253,23 +253,34 @@ class CamSheetNester {
         }
         if (!valid) continue;
         if (runs.length > 0 && Math.abs(runs[runs.length - 1].x + runs[runs.length - 1].width - x)
-          < SheetPolygon.EPS) runs[runs.length - 1].width += w;
-        else runs.push({id: "", x: x, y: y, width: w, height: h});
+          < SheetPolygon.EPS) {
+          var prev = runs[runs.length - 1];
+          runs[runs.length - 1] = {id: prev.id, x: prev.x, y: prev.y, width: prev.width + w, height: prev.height};
+        } else runs.push({id: "", x: x, y: y, width: w, height: h});
       }
       for (run in runs) {
         var extended = false;
-        for (r in rectangles) if (Math.abs(r.x - run.x) < SheetPolygon.EPS
-          && Math.abs(r.width - run.width) < SheetPolygon.EPS && Math.abs(r.y + r.height - run.y) < SheetPolygon.EPS) {
-          r.height += run.height;
-          extended = true;
-          break;
+        for (idx in 0...rectangles.length) {
+          var r = rectangles[idx];
+          if (Math.abs(r.x - run.x) < SheetPolygon.EPS
+            && Math.abs(r.width - run.width) < SheetPolygon.EPS
+            && Math.abs(r.y + r.height - run.y) < SheetPolygon.EPS) {
+            rectangles[idx] = {id: r.id, x: r.x, y: r.y, width: r.width, height: r.height + run.height};
+            extended = true;
+            break;
+          }
         }
         if (!extended) rectangles.push(run);
       }
     }
     var retained = [for (r in rectangles) if (r.width >= minimum && r.height >= minimum) r];
-    for (i in 0...retained.length) retained[i].id = 'remnant-${sheet.index}-${i+1}';
-    return retained;
+    return [for (i in 0...retained.length) {
+      id: 'remnant-${sheet.index}-${i+1}',
+      x: retained[i].x,
+      y: retained[i].y,
+      width: retained[i].width,
+      height: retained[i].height
+    }];
   }
   public static function nest(requirements:Array<SheetPartRequirement>,
       stock:Array<CamNestStock>,
@@ -282,16 +293,23 @@ class CamSheetNester {
       seed = options.seed == null ? 1 : options.seed;
     if (!Math.isFinite(step) || step < 1
       || step > 360) throw "Rotation step must be 1..360 degrees; explicit angle lists may contain arbitrary angles";
-    var captured = [for (req in requirements) capture(req, step)], record = SheetProjectCodec.empty();
-    record.stockSpecs = [for (s in stock) s.stock];
-    record.requirements = captured;
+    var captured = [for (req in requirements) capture(req, step)];
+    var empty = SheetProjectCodec.empty();
+    var record:SheetProjectRecord = {
+      schemaVersion: empty.schemaVersion,
+      stockSpecs: [for (s in stock) s.stock],
+      requirements: captured,
+      plans: empty.plans,
+      stockPieces: empty.stockPieces,
+      executions: empty.executions
+    };
     SheetProjectCodec.validate(record);
     var instanceCount = 0;
     for (req in captured) {
       if (req.quantity > 1000 - instanceCount) throw "Sheet nesting is limited to 1000 instances per batch";
       instanceCount += req.quantity;
     }
-    var stats:CamNfpStats = {pairs: 0, candidates: 0, decompositions: 0}, instances:Array<Instance> = [];
+    var stats = new CamNfpStats(), instances:Array<Instance> = [];
     for (req in captured) {
       var shape = req.shape;
       var angles = req.allowedAngles;

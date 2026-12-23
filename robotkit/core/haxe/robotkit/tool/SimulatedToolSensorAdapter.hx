@@ -4,10 +4,16 @@ import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
 import std.Int64;
 
-private typedef ToolFeedbackBinding = {
-  var runtime:ToolRuntime;
-  var kind:String;
-  var lastSequence:Null<Int64>;
+private class ToolFeedbackBinding {
+  public final runtime:ToolRuntime;
+  public final kind:String;
+  public var lastSequence:Null<Int64>;
+
+  public function new(runtime:ToolRuntime, kind:String, lastSequence:Null<Int64> = null) {
+    this.runtime = runtime;
+    this.kind = kind;
+    this.lastSequence = lastSequence;
+  }
 }
 
 /** Route simulated contact and vacuum sensor frames to the selected tool. */
@@ -34,7 +40,7 @@ class SimulatedToolSensorAdapter {
   function bind(runtime:ToolRuntime, sensorId:String, kind:String):Void {
     if (sensorId == null || sensorId.length == 0) throw "Tool sensor ID is required";
     if (bindings.exists(sensorId)) throw 'Duplicate tool sensor "$sensorId"';
-    bindings.set(sensorId, {runtime: runtime, kind: kind, lastSequence: null});
+    bindings.set(sensorId, new ToolFeedbackBinding(runtime, kind));
   }
 
   /** Returns true only when a fresh frame changed the active tool's observation. */

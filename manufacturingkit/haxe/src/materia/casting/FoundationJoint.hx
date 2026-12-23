@@ -150,23 +150,37 @@ class FoundationJoints {
   /** Definition IDs remain local. Every assembly-member reference is remapped. */
   public static function remap(authored:FoundationJoint, map:String->String):FoundationJoint {
     var joint = snapshot(authored);
-    joint.lowerBody = map(joint.lowerBody);
-    joint.upperBody = map(joint.upperBody);
-    for (seat in joint.seats) {
-      seat.lower.member = map(seat.lower.member);
-      seat.upper.member = map(seat.upper.member);
-    }
-    for (jack in joint.jacks) {
-      jack.screw = map(jack.screw);
-      jack.bearing.member = map(jack.bearing.member);
-      jack.receiver.member = map(jack.receiver.member);
-    }
-    for (anchor in joint.anchors) {
-      anchor.screw = map(anchor.screw);
-      anchor.target.member = map(anchor.target.member);
-      for (hole in anchor.through) hole.member = map(hole.member);
-    }
-    return snapshot(joint);
+    var remapRef = (ref:FoundationJointReference) -> ({
+      member: map(ref.member),
+      feature: ref.feature
+    }:FoundationJointReference);
+    var remapped:FoundationJoint = {
+      id: joint.id,
+      lowerBody: map(joint.lowerBody),
+      upperBody: map(joint.upperBody),
+      route: joint.route,
+      gapMm: joint.gapMm,
+      gapToleranceMm: joint.gapToleranceMm,
+      seats: [for (seat in joint.seats) {
+        id: seat.id,
+        lower: remapRef(seat.lower),
+        upper: remapRef(seat.upper)
+      }],
+      jacks: [for (jack in joint.jacks) {
+        id: jack.id,
+        screw: map(jack.screw),
+        bearing: remapRef(jack.bearing),
+        receiver: remapRef(jack.receiver)
+      }],
+      anchors: [for (anchor in joint.anchors) {
+        id: anchor.id,
+        screw: map(anchor.screw),
+        target: remapRef(anchor.target),
+        through: [for (hole in anchor.through) remapRef(hole)]
+      }],
+      cureBeforeTorque: joint.cureBeforeTorque
+    };
+    return snapshot(remapped);
   }
 
   static function key(r:FoundationJointReference):String return r.member + "/" + r.feature;

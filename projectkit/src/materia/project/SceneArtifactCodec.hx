@@ -622,9 +622,9 @@ private class SceneArtifactReader {
         indices: indices,
         edgeSegments: edgeSegments,
         edgeIds: edgeIds,
-        faceRanges: faceRanges
+        faceRanges: faceRanges,
+        faceDescriptors: faceDescriptors.length > 0 ? faceDescriptors : null
       };
-      if (faceDescriptors.length > 0) part.faceDescriptors = faceDescriptors;
       try {
         SceneArtifactValidator.validatePart(part, true);
       } catch (error:Exception) {

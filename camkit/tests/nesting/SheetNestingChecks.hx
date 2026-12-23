@@ -15,36 +15,87 @@ class SheetNestingChecks {
     try action() catch (_:Exception) failed = true;
     check(failed, label);
   }
-  static function stock(w:Float, h:Float):SheetStockSpec return {
+  static function stock(w:Float, h:Float, materialId:String = "mdf"):SheetStockSpec return {
     id: 'stock-$w-$h',
     revision: 1,
-    materialId: "mdf",
+    materialId: materialId,
     lengthUnit: "mm",
     width: w,
     height: h,
     thickness: 18
   };
-  static function req(id:String, w:Float, h:Float, quantity:Int = 1, ?shape:SheetShape):SheetPartRequirement return {
-    id: id,
-    revision: 1,
-    partId: id,
-    partRevision: 1,
-    quantity: quantity,
-    materialId: "mdf",
-    lengthUnit: "mm",
-    thickness: 18,
-    thicknessToleranceMinus: 0.5,
-    thicknessTolerancePlus: 0.5,
-    blankWidth: w,
-    blankHeight: h,
-    widthToleranceMinus: 0,
-    widthTolerancePlus: 0,
-    heightToleranceMinus: 0,
-    heightTolerancePlus: 0,
-    allowedRotations: [0, 90],
-    directionConstraint: "free",
-    shape: shape
-  };
+  static function req(id:String, w:Float, h:Float, quantity:Int = 1, ?shape:SheetShape, ?partId:String,
+      partRevision:Int = 1, materialId:String = "mdf", directionConstraint:String = "free",
+      ?allowedAngles:Array<Float>):SheetPartRequirement return {
+        id: id,
+        revision: 1,
+        partId: partId == null ? id : partId,
+        partRevision: partRevision,
+        quantity: quantity,
+        materialId: materialId,
+        lengthUnit: "mm",
+        thickness: 18,
+        thicknessToleranceMinus: 0.5,
+        thicknessTolerancePlus: 0.5,
+        blankWidth: w,
+        blankHeight: h,
+        widthToleranceMinus: 0,
+        widthTolerancePlus: 0,
+        heightToleranceMinus: 0,
+        heightTolerancePlus: 0,
+        allowedRotations: [0, 90],
+        allowedAngles: allowedAngles,
+        directionConstraint: directionConstraint,
+        shape: shape
+      };
+  static function projectWith(stockSpecs:Array<SheetStockSpec>, requirements:Array<SheetPartRequirement>,
+      plans:Array<SheetCutPlan>):SheetProjectRecord {
+    var empty = SheetProjectCodec.empty();
+    return {
+      schemaVersion: empty.schemaVersion,
+      stockSpecs: stockSpecs,
+      requirements: requirements,
+      plans: plans,
+      stockPieces: empty.stockPieces,
+      executions: empty.executions,
+      customMaterials: empty.customMaterials
+    };
+  }
+  static function replacePlacement(plan:SheetCutPlan, index:Int,
+      replacement:materia.sheet.SheetPolygon.SheetShapePlacement):SheetCutPlan {
+    var placements = SheetFreeLayout.placements(plan).copy();
+    placements[index] = replacement;
+    return {
+      schemaVersion: plan.schemaVersion,
+      id: plan.id,
+      revision: plan.revision,
+      stockSpecId: plan.stockSpecId,
+      stockSpecRevision: plan.stockSpecRevision,
+      stockSpecFingerprint: plan.stockSpecFingerprint,
+      lengthUnit: plan.lengthUnit,
+      kerf: plan.kerf,
+      edgeMargin: plan.edgeMargin,
+      requirements: plan.requirements,
+      placements: plan.placements,
+      cuts: plan.cuts,
+      retainedRegionIds: plan.retainedRegionIds,
+      layout: plan.layout,
+      batchId: plan.batchId,
+      sheetIndex: plan.sheetIndex,
+      nestGap: plan.nestGap,
+      freePlacements: placements,
+      remnants: plan.remnants
+    };
+  }
+  static function shiftPlacement(p:materia.sheet.SheetPolygon.SheetShapePlacement, dx:Float,
+      dy:Float):materia.sheet.SheetPolygon.SheetShapePlacement return {
+        id: p.id,
+        requirementId: p.requirementId,
+        x: p.x + dx,
+        y: p.y + dy,
+        angle: p.angle,
+        loops: [for (loop in p.loops)[for (pt in loop) {x: pt.x + dx, y: pt.y + dy}]]
+      };
   static function saveLayout(result:CamNestResult, stock:SheetStockSpec, name:String):Void {
     if (outputDirectory == null) return;
     var plan = result.plans[0], checked = SheetPlanValidator.validate(plan, stock, result.requirements);
@@ -52,9 +103,7 @@ class SheetNestingChecks {
       SheetPlanExporter.svg(plan, stock, result.requirements, checked)).unwrap();
   }
   static function legacyFingerprint():Void {
-    var legacy = req("legacy-panel", 700, 750, 3);
-    legacy.partId = "panel";
-    legacy.partRevision = 2;
+    var legacy = req("legacy-panel", 700, 750, 3, partId: "panel", partRevision: 2);
     var before = SheetPlanValidator.requirementFingerprint(legacy);
     var expectedRectangular = materia.project.CanonicalJson.digest({
       id: legacy.id,
@@ -78,11 +127,13 @@ class SheetNestingChecks {
     });
     check(before == expectedRectangular,
       "rectangular fingerprint uses CanonicalJson and omits absent polygon and angle fields");
-    legacy.shape = SheetPolygon.rectangle(0, 0, 700, 750);
-    var shapeHash = SheetPlanValidator.requirementFingerprint(legacy);
+    var withShape = req("legacy-panel", 700, 750, 3, shape: SheetPolygon.rectangle(0, 0, 700, 750), partId: "panel",
+      partRevision: 2);
+    var shapeHash = SheetPlanValidator.requirementFingerprint(withShape);
     check(shapeHash != before, "polygon capture participates in staleness fingerprint");
-    legacy.allowedAngles = [0.0, 90.0, 180.0, 270.0];
-    check(SheetPlanValidator.requirementFingerprint(legacy) != shapeHash,
+    var withAngles = req("legacy-panel", 700, 750, 3, shape: SheetPolygon.rectangle(0, 0, 700, 750), partId: "panel",
+      partRevision: 2, allowedAngles: [0.0, 90.0, 180.0, 270.0]);
+    check(SheetPlanValidator.requirementFingerprint(withAngles) != shapeHash,
       "free-form angle policy participates in staleness fingerprint");
   }
   static function basic():Void {
@@ -94,10 +145,7 @@ class SheetNestingChecks {
       "tight rectangles use at least the guillotine baseline density");
     check(Math.abs(r.utilisation - 0.9) < 1e-10, "true material utilisation");
     CamSheetNester.validateBatch(r, [s]);
-    var encoded = SheetProjectCodec.empty();
-    encoded.stockSpecs = [s];
-    encoded.requirements = r.requirements;
-    encoded.plans = r.plans;
+    var encoded = projectWith([s], r.requirements, r.plans);
     var restored = SheetProjectCodec.decode(SheetProjectCodec.encode(encoded));
     check(restored.plans[0].schemaVersion == 2 && SheetFreeLayout.placements(restored.plans[0]).length == 2,
       "free-form plan codec preserves placements");
@@ -112,44 +160,80 @@ class SheetNestingChecks {
       "free-form CSV preserves geometry instead of claiming guillotine cuts");
     var first = SheetFreeLayout.placements(restored.plans[0])[0],
       second = SheetFreeLayout.placements(restored.plans[0])[1];
-    second.x = first.x;
-    second.y = first.y;
-    second.angle = first.angle;
-    second.loops = first.loops;
-    check(!SheetPlanValidator.validate(restored.plans[0], s, restored.requirements).valid,
+    var overlapped = replacePlacement(restored.plans[0], 1, {
+      id: second.id,
+      requirementId: second.requirementId,
+      x: first.x,
+      y: first.y,
+      angle: first.angle,
+      loops: first.loops
+    });
+    check(!SheetPlanValidator.validate(overlapped, s, restored.requirements).valid,
       "overlap is rejected independently of the nesting engine");
     var moved = SheetProjectCodec.decode(SheetProjectCodec.encode(encoded));
-    var outside = SheetFreeLayout.placements(moved.plans[0])[0];
-    outside.x -= 1;
-    for (loop in outside.loops) for (p in loop) p.x -= 1;
-    check(!SheetPlanValidator.validate(moved.plans[0], s, moved.requirements).valid,
+    var outside = shiftPlacement(SheetFreeLayout.placements(moved.plans[0])[0], -1, 0);
+    var movedPlan = replacePlacement(moved.plans[0], 0, outside);
+    check(!SheetPlanValidator.validate(movedPlan, s, moved.requirements).valid,
       "actual edge margin violation is rejected");
     moved = SheetProjectCodec.decode(SheetProjectCodec.encode(encoded));
-    var close = SheetFreeLayout.placements(moved.plans[0])[1];
-    close.x -= 1;
-    for (loop in close.loops) for (p in loop) p.x -= 1;
-    check(!SheetPolygon.overlap(SheetFreeLayout.placements(moved.plans[0])[0].loops,
-      close.loops) && !SheetPlanValidator.validate(moved.plans[0],
+    var close = shiftPlacement(SheetFreeLayout.placements(moved.plans[0])[1], -1, 0);
+    var closePlan = replacePlacement(moved.plans[0], 1, close);
+    check(!SheetPolygon.overlap(SheetFreeLayout.placements(closePlan)[0].loops,
+      close.loops) && !SheetPlanValidator.validate(closePlan,
       s,
       moved.requirements).valid,
       "nonoverlapping parts still fail insufficient tool/gap clearance");
     var unsupported = SheetProjectCodec.decode(SheetProjectCodec.encode(encoded));
-    var unknown:SheetStockSpec = {
-      id: s.id,
-      revision: s.revision,
-      materialId: "missing-material",
-      lengthUnit: s.lengthUnit,
-      width: s.width,
-      height: s.height,
-      thickness: s.thickness
+    var unknown = stock(s.width, s.height, "missing-material");
+    var uReq = unsupported.requirements[0];
+    var uReqs = [{
+      id: uReq.id,
+      revision: uReq.revision,
+      partId: uReq.partId,
+      partRevision: uReq.partRevision,
+      quantity: uReq.quantity,
+      materialId: unknown.materialId,
+      lengthUnit: uReq.lengthUnit,
+      thickness: uReq.thickness,
+      thicknessToleranceMinus: uReq.thicknessToleranceMinus,
+      thicknessTolerancePlus: uReq.thicknessTolerancePlus,
+      blankWidth: uReq.blankWidth,
+      blankHeight: uReq.blankHeight,
+      widthToleranceMinus: uReq.widthToleranceMinus,
+      widthTolerancePlus: uReq.widthTolerancePlus,
+      heightToleranceMinus: uReq.heightToleranceMinus,
+      heightTolerancePlus: uReq.heightTolerancePlus,
+      allowedRotations: uReq.allowedRotations,
+      allowedAngles: uReq.allowedAngles,
+      directionConstraint: uReq.directionConstraint,
+      shape: uReq.shape
+    }];
+    var uPlan0 = unsupported.plans[0];
+    var uPlan:SheetCutPlan = {
+      schemaVersion: uPlan0.schemaVersion,
+      id: uPlan0.id,
+      revision: uPlan0.revision,
+      stockSpecId: uPlan0.stockSpecId,
+      stockSpecRevision: uPlan0.stockSpecRevision,
+      stockSpecFingerprint: SheetPlanValidator.stockFingerprint(unknown),
+      lengthUnit: uPlan0.lengthUnit,
+      kerf: uPlan0.kerf,
+      edgeMargin: uPlan0.edgeMargin,
+      requirements: SheetPlanValidator.captureRequirements(uReqs),
+      placements: uPlan0.placements,
+      cuts: uPlan0.cuts,
+      retainedRegionIds: uPlan0.retainedRegionIds,
+      layout: uPlan0.layout,
+      batchId: uPlan0.batchId,
+      sheetIndex: uPlan0.sheetIndex,
+      nestGap: uPlan0.nestGap,
+      freePlacements: uPlan0.freePlacements,
+      remnants: uPlan0.remnants
     };
-    unsupported.requirements[0].materialId = unknown.materialId;
-    unsupported.plans[0].stockSpecFingerprint = SheetPlanValidator.stockFingerprint(unknown);
-    unsupported.plans[0].requirements = SheetPlanValidator.captureRequirements(unsupported.requirements);
-    check(!SheetPlanValidator.validate(unsupported.plans[0], unknown, unsupported.requirements).valid,
+    check(!SheetPlanValidator.validate(uPlan, unknown, uReqs).valid,
       "independent validator rejects uncatalogued material even when fingerprints match");
-    s.width = 99;
-    check(!SheetPlanValidator.validate(r.plans[0], s, r.requirements).valid,
+    var resized = stock(99, 100);
+    check(!SheetPlanValidator.validate(r.plans[0], resized, r.requirements).valid,
       "stock change invalidates captured free-form plan");
     var bow:SheetShape = [[{x: 0.0, y: 0.0}, {x: 10.0, y: 10.0}, {x: 0.0, y: 10.0}, {x: 10.0, y: 0.0}]];
     rejects(() -> SheetPolygon.validate(bow), "crossing input outline refused");
@@ -198,20 +282,17 @@ class SheetNestingChecks {
       "free-form placement maps into SR11 CAM outer and hole boundaries");
   }
   static function rotationAndSheets():Void {
-    var locked = req("grain", 90, 50);
-    locked.directionConstraint = "width-aligned";
+    var locked = req("grain", 90, 50, directionConstraint: "width-aligned");
     var s = stock(60, 100);
     rejects(() -> CamSheetNester.nest([locked], [{stock: s, quantity: 1}], {toolDiameter: 6, gap: 1, edgeMargin: 0}),
       "grain lock does not rotate a part just to fit");
-    locked.directionConstraint = "free";
-    var r = CamSheetNester.nest([locked], [{stock: s, quantity: 1}], {toolDiameter: 6, gap: 1, edgeMargin: 0});
+    var unlocked = req("grain", 90, 50, directionConstraint: "free");
+    var r = CamSheetNester.nest([unlocked], [{stock: s, quantity: 1}], {toolDiameter: 6, gap: 1, edgeMargin: 0});
     check(SheetFreeLayout.placements(r.plans[0])[0].angle == 90, "permitted quarter turn fits the narrow sheet");
-    locked.directionConstraint = "width-aligned";
     s = stock(120, 120);
     r = CamSheetNester.nest([locked], [{stock: s, quantity: 1}], {toolDiameter: 6, gap: 1, edgeMargin: 5});
     check(SheetFreeLayout.placements(r.plans[0])[0].angle == 0, "grain-locked part keeps orientation");
-    var free = req("angle", 20, 70);
-    free.allowedAngles = [45.0];
+    var free = req("angle", 20, 70, allowedAngles: [45.0]);
     s = stock(100, 100);
     r = CamSheetNester.nest([free], [{stock: s, quantity: 1}], {toolDiameter: 6, gap: 1, edgeMargin: 5});
     check(SheetFreeLayout.placements(r.plans[0])[0].angle == 45 && SheetPlanValidator.validate(r.plans[0],
@@ -223,10 +304,7 @@ class SheetNestingChecks {
     check(r.plans.length == 4, "batch spans several available sheets");
     rejects(() -> CamSheetNester.nest([many], [{stock: s, quantity: 3}], {toolDiameter: 6, gap: 1, edgeMargin: 5}),
       "insufficient sheets do not return a silently incomplete plan");
-    var inventoryRecord = SheetProjectCodec.empty();
-    inventoryRecord.stockSpecs = [s];
-    inventoryRecord.requirements = r.requirements;
-    inventoryRecord.plans = r.plans;
+    var inventoryRecord = projectWith([s], r.requirements, r.plans);
     var inventory = new SheetInventory(inventoryRecord, null);
     inventory.registerSheet("physical", s.id);
     inventory.allocate("physical", r.plans[0].id);
@@ -254,14 +332,8 @@ class SheetNestingChecks {
         b = CamSheetNester.nest(requirements,
           [{stock: s, quantity: 3}],
           options);
-      var recA = SheetProjectCodec.empty();
-      recA.stockSpecs = [s];
-      recA.requirements = a.requirements;
-      recA.plans = a.plans;
-      var recB = SheetProjectCodec.empty();
-      recB.stockSpecs = [s];
-      recB.requirements = b.requirements;
-      recB.plans = b.plans;
+      var recA = projectWith([s], a.requirements, a.plans);
+      var recB = projectWith([s], b.requirements, b.plans);
       var encodedA = SheetProjectCodec.encode(recA);
       check(encodedA == SheetProjectCodec.encode(recB),
         "same seed yields identical complete polygon plans");

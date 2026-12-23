@@ -27,13 +27,13 @@ class PanelCoupon {
       routerDiameter: router,
       minimumLigament: 6
     });
-    pair.fixed.operations = pair.fixed.operations.filter(o -> o.kind == OutsideProfile);
+    var fixedOps = pair.fixed.operations.filter(o -> o.kind == OutsideProfile);
     var used:Array<Float> = [];
     for (i in 0...clearances.length) {
       var c = clearances[i];
       if (!Math.isFinite(c) || c < 0 || used.indexOf(c) >= 0) throw "Invalid or duplicate coupon clearance";
       used.push(c);
-      pair.fixed.operations.push(PanelJoints.operation('fit-$i',
+      fixedOps.push(PanelJoints.operation('fit-$i',
         InsideProfile,
         PanelContours.relievedRectangle(35 + 50 * i, 40, 30 + c, stock.measuredThickness + c, router / 2),
         stock.measuredThickness,
@@ -42,6 +42,18 @@ class PanelCoupon {
         true,
         router));
     }
-    return {receiver: PanelCodec.copy(pair.fixed), plug: pair.moving, clearances: used};
+    var fixed:PanelPlan = {
+      id: pair.fixed.id,
+      revision: pair.fixed.revision,
+      stock: pair.fixed.stock,
+      operations: fixedOps,
+      minimumLigament: pair.fixed.minimumLigament,
+      contactFace: pair.fixed.contactFace,
+      contactOpenings: pair.fixed.contactOpenings,
+      labelSide: pair.fixed.labelSide,
+      labelX: pair.fixed.labelX,
+      labelY: pair.fixed.labelY
+    };
+    return {receiver: PanelCodec.copy(fixed), plug: pair.moving, clearances: used};
   }
 }

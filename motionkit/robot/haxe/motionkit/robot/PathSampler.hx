@@ -83,7 +83,13 @@ class PathSampler {
       }
       start += length;
     }
-    samples[samples.length - 1].distance = path.length();
+    var tail = samples[samples.length - 1];
+    samples[samples.length - 1] = {
+      distance: path.length(),
+      primitive: tail.primitive,
+      local: tail.local,
+      arriving: tail.arriving
+    };
     return samples;
   }
 

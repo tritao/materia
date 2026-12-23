@@ -12,22 +12,62 @@ class ToolingTestRules {
       id:String,
       strategy:CoreStrategy,
       priority:Int = 0,
-      ?direction:{x:Float, y:Float, z:Float}):Void {
-    var feature = d.input.features.filter(feature -> feature.id == id)[0];
+      ?direction:{x:Float, y:Float, z:Float}):ToolingDocument {
+    var featureIndex = -1;
+    for (i in 0...d.input.features.length) if (d.input.features[i].id == id) {
+      featureIndex = i;
+      break;
+    }
+    var feature = featureIndex < 0 ? null : d.input.features[featureIndex];
     if (feature == null || feature.kind == InsertRecess) throw "Invalid test source feature: " + id;
     var opening = feature.openings.filter(o -> o.kind == BodyFace).length == 0 ? Enclosed : BodyOpening;
-    var rule = d.recipe.featureRules.filter(rule -> rule.kind == feature.kind && rule.opening == opening)[0];
-    rule.strategy = strategy;
-    rule.priority = priority;
+    var ruleIndex = -1;
+    for (i in 0...d.recipe.featureRules.length) {
+      var candidate = d.recipe.featureRules[i];
+      if (candidate.kind == feature.kind && candidate.opening == opening) {
+        ruleIndex = i;
+        break;
+      }
+    }
+    var rule = d.recipe.featureRules[ruleIndex];
+    var preferredAxis = rule.preferredAxis;
     if (direction != null) {
       var axis = F.transformVector(F.inverse(d.setup.sourceToMold), direction.x, direction.y, direction.z);
-      feature.draft.axis = axis;
-      rule.preferredAxis = Math.abs(axis.x) > 0.9 ? X : Math.abs(axis.y) > 0.9 ? Y : Z;
+      d.input.features[featureIndex] = {
+        id: feature.id,
+        kind: feature.kind,
+        geometry: feature.geometry,
+        openings: feature.openings,
+        draft: {degrees: feature.draft.degrees, axis: axis},
+        cornerRadius: feature.cornerRadius,
+        owner: feature.owner,
+        adjustable: feature.adjustable
+      };
+      preferredAxis = Math.abs(axis.x) > 0.9 ? X : Math.abs(axis.y) > 0.9 ? Y : Z;
     }
-    d.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(d.input);
+    d.recipe.featureRules[ruleIndex] = {
+      kind: rule.kind,
+      opening: rule.opening,
+      strategy: strategy,
+      priority: priority,
+      preferredAxis: preferredAxis,
+      useEPSAboveBoardThickness: rule.useEPSAboveBoardThickness
+    };
+    return {
+      input: d.input,
+      setup: {
+        id: d.setup.id,
+        revision: d.setup.revision,
+        sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(d.input),
+        sourceToMold: d.setup.sourceToMold,
+        fillHeightMm: d.setup.fillHeightMm,
+        freeboardMm: d.setup.freeboardMm
+      },
+      recipe: d.recipe
+    };
   }
   public static function first(d:ToolingDocument,
-      strategy:CoreStrategy, ?direction:{x:Float, y:Float, z:Float}):Void {
-    set(d, d.input.features.filter(feature -> feature.kind != InsertRecess)[0].id, strategy, 0, direction);
+      strategy:CoreStrategy, ?direction:{x:Float, y:Float, z:Float}):ToolingDocument {
+    return set(d, d.input.features.filter(feature -> feature.kind != InsertRecess)[0].id, strategy, 0, direction);
   }
 }

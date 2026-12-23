@@ -154,9 +154,14 @@ class InterfaceQualification {
       }
       std.Comparison.sort(affected);
       var budget = metrologyBudget(instance.relationship, affected);
-      budget.rule = "tooling.relationship.metrology-budget." + key;
-      budget.message = instance.id + ": " + budget.message;
-      checks.push(budget);
+      checks.push({
+        rule: "tooling.relationship.metrology-budget." + key,
+        affectedIds: budget.affectedIds,
+        status: budget.status,
+        severity: budget.severity,
+        message: instance.id + ": " + budget.message,
+        evidence: budget.evidence
+      });
       checks.push(ToolingReadiness.pending("tooling.relationship.qualification." + key,
         affected,
         instance.id

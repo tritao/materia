@@ -4,6 +4,16 @@ import MotionKitNative;
 import TrajectoryCore;
 import motionkit.robot.CartesianCandidateSampler.LatticeCandidate;
 
+private class JointBin {
+  public var lower:Float;
+  public var upper:Float;
+
+  public function new(lower:Float, upper:Float) {
+    this.lower = lower;
+    this.upper = upper;
+  }
+}
+
 /** Native structured selection over all candidates retained by CandidateProblem. */
 class StructuredLadder {
   /** Cheapest complete routes with distinct entry configurations, including current-state cost. */
@@ -82,7 +92,7 @@ class StructuredLadder {
         // Values inside a jump-width bin cannot be separated by a legal
         // disconnection. Retain its extremes, rather than sorting one value
         // for every periodic lift at every path sample.
-        var bins = new Map<Int, {lower:Float, upper:Float}>(), compact = true;
+        var bins = new Map<Int, JointBin>(), compact = true;
         var width = problem.request.maxJump[joint];
         for (layer in problem.samples) for (candidate in layer.candidates) if (allowed(candidate) && compact) {
           var value = candidate.q[joint], scaled = value / width;
@@ -91,7 +101,7 @@ class StructuredLadder {
             continue;
           }
           var index = Math.floor(scaled), bin = bins.get(index);
-          if (bin == null) bins.set(index, {lower: value, upper: value});
+          if (bin == null) bins.set(index, new JointBin(value, value));
           else {
             bin.lower = Math.min(bin.lower, value);
             bin.upper = Math.max(bin.upper, value);

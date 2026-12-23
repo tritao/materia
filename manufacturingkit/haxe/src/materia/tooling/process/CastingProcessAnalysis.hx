@@ -123,7 +123,14 @@ class CastingProcessAnalysis {
         if (ids.indexOf(owner) < 0) ids.push(owner);
       }
       std.Comparison.sort(ids);
-      compound.affectedIds = ids;
+      compound = {
+        rule: compound.rule,
+        affectedIds: ids,
+        status: compound.status,
+        severity: compound.severity,
+        message: compound.message,
+        evidence: compound.evidence
+      };
     }
     var checks = p.validation.concat(fillAssessment.validation).concat(sectionAssessment.validation)
       .concat(castability.validation);

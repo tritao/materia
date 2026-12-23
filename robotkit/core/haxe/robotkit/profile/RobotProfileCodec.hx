@@ -65,10 +65,10 @@ class RobotProfileCodec {
   public static function toWire(profile:RobotProfile):RobotProfileWire {
     if (profile == null) throw "Robot profile is required";
     var wire:RobotProfileWire = {
-      schemaVersion: RobotProfile.CURRENT_VERSION
+      schemaVersion: RobotProfile.CURRENT_VERSION,
+      mobileBase: profile.mobileBase == null ? null : mobileToWire(profile.mobileBase),
+      forkMechanism: profile.forkMechanism == null ? null : forkToWire(profile.forkMechanism)
     };
-    if (profile.mobileBase != null) wire.mobileBase = mobileToWire(profile.mobileBase);
-    if (profile.forkMechanism != null) wire.forkMechanism = forkToWire(profile.forkMechanism);
     switch tryFromWire(wire) {
       case Ok(_): return wire;
       case Err(error): throw formatError(error);
@@ -116,9 +116,11 @@ class RobotProfileCodec {
     try {
       var mobileJsonValue = requiredJson(root, "mobileBase");
       var forkJsonValue = requiredJson(root, "forkMechanism");
-      var wire:RobotProfileWire = {schemaVersion: version};
-      if (mobileJsonValue != JsonValue.Null) wire.mobileBase = readMobileJson(mobileJsonValue);
-      if (forkJsonValue != JsonValue.Null) wire.forkMechanism = readForkJson(forkJsonValue);
+      var wire:RobotProfileWire = {
+        schemaVersion: version,
+        mobileBase: mobileJsonValue == JsonValue.Null ? null : readMobileJson(mobileJsonValue),
+        forkMechanism: forkJsonValue == JsonValue.Null ? null : readForkJson(forkJsonValue)
+      };
       return tryFromWire(wire);
     } catch (error:Exception) {
       return Err(ValidationFailed(error.message));
@@ -133,16 +135,15 @@ class RobotProfileCodec {
   }
 
   static function mobileToWire(value:RobotMobileConfiguration):RobotMobileWire {
-    var wire:RobotMobileWire = {
+    return {
       drive: driveToWire(value.drive),
       maxLinearSpeed: value.maxLinearSpeed,
       maxAngularSpeed: value.maxAngularSpeed,
       maxLinearAcceleration: value.maxLinearAcceleration,
-      maxAngularAcceleration: value.maxAngularAcceleration
+      maxAngularAcceleration: value.maxAngularAcceleration,
+      footprintLength: value.footprintLength,
+      footprintWidth: value.footprintWidth
     };
-    if (value.footprintLength != null) wire.footprintLength = value.footprintLength;
-    if (value.footprintWidth != null) wire.footprintWidth = value.footprintWidth;
-    return wire;
   }
 
   static function driveToWire(value:RobotDriveConfiguration):RobotDriveWire return switch value {
@@ -157,15 +158,14 @@ class RobotProfileCodec {
   };
 
   static function forkToWire(value:RobotForkConfiguration):RobotForkWire {
-    var wire:RobotForkWire = {
+    return {
       liftJoint: value.liftJointId,
+      tiltJoint: value.tiltJointId,
+      spreadJoint: value.spreadJointId,
       maxMassKg: value.maxMassKg,
       maxLoadMomentKgMeters: value.maxLoadMomentKgMeters,
       maxLiftHeightMeters: value.maxLiftHeightMeters
     };
-    if (value.tiltJointId != null) wire.tiltJoint = value.tiltJointId;
-    if (value.spreadJointId != null) wire.spreadJoint = value.spreadJointId;
-    return wire;
   }
 
   static function readMobileWire(value:RobotMobileWire):RobotMobileConfiguration {
@@ -278,18 +278,21 @@ class RobotProfileCodec {
       case _:
         throw "Invalid RobotProfile drive";
     };
-    var wire:RobotMobileWire = {
-      drive: drive,
-      maxLinearSpeed: positiveJson(root, "maxLinearSpeed"),
-      maxAngularSpeed: positiveJson(root, "maxAngularSpeed"),
-      maxLinearAcceleration: positiveJson(root, "maxLinearAcceleration"),
-      maxAngularAcceleration: positiveJson(root, "maxAngularAcceleration")
-    };
+    var maxLinearSpeed = positiveJson(root, "maxLinearSpeed");
+    var maxAngularSpeed = positiveJson(root, "maxAngularSpeed");
+    var maxLinearAcceleration = positiveJson(root, "maxLinearAcceleration");
+    var maxAngularAcceleration = positiveJson(root, "maxAngularAcceleration");
     var length = optionalPositiveJson(root, "footprintLength");
     var width = optionalPositiveJson(root, "footprintWidth");
-    if (length != null) wire.footprintLength = length;
-    if (width != null) wire.footprintWidth = width;
-    return wire;
+    return {
+      drive: drive,
+      maxLinearSpeed: maxLinearSpeed,
+      maxAngularSpeed: maxAngularSpeed,
+      maxLinearAcceleration: maxLinearAcceleration,
+      maxAngularAcceleration: maxAngularAcceleration,
+      footprintLength: length,
+      footprintWidth: width
+    };
   }
 
   static function forkJson(value:RobotForkWire):JsonValue return JsonValue.Object(JsonObject.of([
@@ -304,17 +307,20 @@ class RobotProfileCodec {
   static function readForkJson(value:JsonValue):RobotForkWire {
     var root = value.asObject();
     if (root == null) throw "Missing RobotProfile field";
-    var wire:RobotForkWire = {
-      liftJoint: textJson(root, "liftJoint"),
-      maxMassKg: positiveJson(root, "maxMassKg"),
-      maxLoadMomentKgMeters: positiveJson(root, "maxLoadMomentKgMeters"),
-      maxLiftHeightMeters: positiveJson(root, "maxLiftHeightMeters")
-    };
+    var liftJoint = textJson(root, "liftJoint");
+    var maxMassKg = positiveJson(root, "maxMassKg");
+    var maxLoadMomentKgMeters = positiveJson(root, "maxLoadMomentKgMeters");
+    var maxLiftHeightMeters = positiveJson(root, "maxLiftHeightMeters");
     var tilt = optionalTextJson(root, "tiltJoint");
     var spread = optionalTextJson(root, "spreadJoint");
-    if (tilt != null) wire.tiltJoint = tilt;
-    if (spread != null) wire.spreadJoint = spread;
-    return wire;
+    return {
+      liftJoint: liftJoint,
+      tiltJoint: tilt,
+      spreadJoint: spread,
+      maxMassKg: maxMassKg,
+      maxLoadMomentKgMeters: maxLoadMomentKgMeters,
+      maxLiftHeightMeters: maxLiftHeightMeters
+    };
   }
 
   static function requiredJson(object:JsonObject, name:String):JsonValue {

@@ -56,7 +56,7 @@ class SerialCellModel {
           if (prior != null) {
             if (prior.kind != kind || prior.axis.sub(axis).norm() > 1e-8 || prior.origin.sub(frame.translation()).norm()
               > 1e-8) throw "Shared external joint has inconsistent root geometry";
-            prior.scope = 2;
+            entries.set(index, {axis: prior.axis, origin: prior.origin, scope: 2, kind: prior.kind});
           } else entries.set(index, {axis: axis, origin: frame.translation(), scope: scope, kind: kind});
         }
         at = frame.compose(Transform3.fromArrays(joint.childFramePosition, joint.childFrameRotation).inverse());

@@ -175,7 +175,7 @@ class PanelJoints {
     var lining = s.liningAllowance == null ? 0.0 : s.liningAllowance;
     var machining = s.machiningAllowance == null ? 0.0 : s.machiningAllowance;
     validateClearance(s.clearance, s.movingStock.thicknessVariation, lining, machining);
-    var moving = blank(materia.tooling.ToolingIds.derive("", s.id, "-wall"),
+    var movingBase = blank(materia.tooling.ToolingIds.derive("", s.id, "-wall"),
       s.movingWidth,
       s.bodyHeight + t,
       s.movingStock,
@@ -210,14 +210,25 @@ class PanelJoints {
     points.push({x: s.movingWidth, y: t});
     points.push({x: s.movingWidth, y: t + s.bodyHeight});
     points.push({x: 0, y: t + s.bodyHeight});
-    moving.operations = [operation("outline",
-      OutsideProfile,
-      PanelContours.relievedPolygon(points, s.routerDiameter / 2, roundedTips),
-      mt,
-      s.routerDiameter,
-      MachiningSide.PositiveZ,
-      true,
-      s.routerDiameter)];
+    var moving:PanelPlan = {
+      id: movingBase.id,
+      revision: movingBase.revision,
+      stock: movingBase.stock,
+      operations: [operation("outline",
+        OutsideProfile,
+        PanelContours.relievedPolygon(points, s.routerDiameter / 2, roundedTips),
+        mt,
+        s.routerDiameter,
+        MachiningSide.PositiveZ,
+        true,
+        s.routerDiameter)],
+      minimumLigament: movingBase.minimumLigament,
+      contactFace: movingBase.contactFace,
+      contactOpenings: movingBase.contactOpenings,
+      labelSide: movingBase.labelSide,
+      labelX: movingBase.labelX,
+      labelY: movingBase.labelY
+    };
     var joint:PanelJoint = {
       id: s.id,
       kind: TabSlot,
@@ -254,15 +265,26 @@ class PanelJoints {
     validateClearance(clearance, stock.thicknessVariation, 0, 0);
     var t = stock.measuredThickness, depth = t / 2;
     if (depth < ligament || t < router) throw "Rebate leaves insufficient shelf";
-    var fixed = blank(materia.tooling.ToolingIds.derive("", id, "-shelf"), width, height, stock, router, ligament);
-    fixed.operations.push(operation("edge-rebate",
+    var fixedBase = blank(materia.tooling.ToolingIds.derive("", id, "-shelf"), width, height, stock, router, ligament);
+    fixedBase.operations.push(operation("edge-rebate",
       Rebate,
       PanelContours.rectangle(width - t - clearance, 0, t + clearance, height),
       depth,
       router,
       MachiningSide.PositiveZ,
       false));
-    fixed.contactFace = ContactFace.NegativeZ;
+    var fixed:PanelPlan = {
+      id: fixedBase.id,
+      revision: fixedBase.revision,
+      stock: fixedBase.stock,
+      operations: fixedBase.operations,
+      minimumLigament: fixedBase.minimumLigament,
+      contactFace: ContactFace.NegativeZ,
+      contactOpenings: fixedBase.contactOpenings,
+      labelSide: fixedBase.labelSide,
+      labelX: fixedBase.labelX,
+      labelY: fixedBase.labelY
+    };
     var moving = blank(materia.tooling.ToolingIds.derive("", id, "-return"),
       height,
       wallHeight,

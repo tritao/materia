@@ -55,7 +55,7 @@ class EPSAccessNetworks {
         core.id,
         3 * p.document.recipe.routerDiameter + 2 * p.document.recipe.minimumLigament);
       var records:Array<CastingMoldPlan.PenetrationPlan> = [];
-      CoreSupports.socketFoot(core,
+      core = CoreSupports.socketFoot(core,
         {x: bounds.x, y: bounds.y, width: bounds.width, depth: bounds.depth},
         {x: network.receiver.x, y: network.receiver.y, width: network.receiver.width, depth: network.receiver.depth},
         p.cavity.z,

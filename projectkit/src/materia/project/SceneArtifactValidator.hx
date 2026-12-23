@@ -301,11 +301,25 @@ class SceneArtifactValidator {
 
   /** Records each tool's carrying controller (`toolController`) in a scene with modelled controllers. */
   public static function assignToolControllers(data:SceneArtifactData):Void {
-    if (data.controllers == null || data.robotTools == null) return;
-    for (tool in data.robotTools) {
+    var tools = data.robotTools;
+    if (data.controllers == null || tools == null) return;
+    for (i in 0...tools.length) {
+      var tool = tools[i];
       var owner = toolController(data, tool);
       if (owner == null) throw 'Robot tool "${tool.contact.occurrence}" is carried by no robot controller';
-      tool.controller = owner;
+      tools[i] = {
+        kind: tool.kind,
+        controller: owner,
+        members: tool.members,
+        contact: tool.contact,
+        channel: tool.channel,
+        sensor: tool.sensor,
+        gripper: tool.gripper,
+        torch: tool.torch,
+        screwdriver: tool.screwdriver,
+        suction: tool.suction,
+        suctionContacts: tool.suctionContacts
+      };
     }
   }
 

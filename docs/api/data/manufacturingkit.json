@@ -9910,14 +9910,13 @@
       {
        "name": "socketFoot",
        "kind": "method",
-       "signature": "(c:CastingMoldCore, foam:{depth:Float, width:Float, x:Float, y:Float}, cavityContact:{depth:Float, width:Float, x:Float, y:Float}, baseZ:Float, contactZ:Float, r:ToolingRecipe, bed:PanelPlacement, penetrations:Array<PenetrationPlan>):Void",
-       "static": true,
-       "doc": "The receiver is sized from a certified contact rectangle, independently of\nthe rest of a branched EPS core. Neither rectangle is a material surrogate."
+       "signature": "(c:CastingMoldCore, foam:{depth:Float, width:Float, x:Float, y:Float}, cavityContact:{depth:Float, width:Float, x:Float, y:Float}, baseZ:Float, contactZ:Float, r:ToolingRecipe, bed:PanelPlacement, penetrations:Array<PenetrationPlan>):CastingMoldCore",
+       "static": true
       },
       {
        "name": "build",
        "kind": "method",
-       "signature": "(c:CastingMoldCore, b:Box3, r:ToolingRecipe, bed:PanelPlacement, panels:Array<PanelPlacement>, penetrations:Array<PenetrationPlan>):Void",
+       "signature": "(c:CastingMoldCore, b:Box3, r:ToolingRecipe, bed:PanelPlacement, panels:Array<PanelPlacement>, penetrations:Array<PenetrationPlan>):CastingMoldCore",
        "static": true
       },
       {

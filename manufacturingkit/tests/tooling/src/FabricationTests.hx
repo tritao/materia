@@ -1,9 +1,17 @@
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
+import materia.tooling.casting.CastingMoldPlan.MoldFormer;
+import materia.tooling.casting.CastingMoldPlan.MoldInsertFixture;
+import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 import materia.tooling.casting.CastingMoldPlanner;
 import materia.tooling.export.FabricationSpec;
+import materia.tooling.export.FabricationSpec.CoreRestraint;
 import materia.tooling.export.FabricationSpec.FabricationSpecs;
+import materia.tooling.export.FabricationSpec.FastenerCapacity;
+import materia.tooling.export.FabricationSpec.ResinSolvent;
+import materia.tooling.export.FabricationSpec.RigidToolingRestraint;
 import materia.tooling.export.ToolingFabrication;
 import materia.tooling.export.ToolingLoads;
 
@@ -19,6 +27,83 @@ class FabricationTests {
     var actual = "";
     try fn() catch (e:Exception) actual = '$e';
     check(actual.indexOf(message) >= 0, 'Expected "$message", got "$actual"');
+  }
+
+  static function withSpec(s:FabricationSpec,
+      ?solvent:ResinSolvent,
+      ?mixBearingStressMPa:Float,
+      ?mixTensileStrengthMPa:Float,
+      ?coreRestraints:Array<CoreRestraint>,
+      ?fasteners:Array<FastenerCapacity>,
+      ?rigidRestraints:Array<RigidToolingRestraint>):FabricationSpec return {
+        revision: s.revision,
+        sheetMaterialId: s.sheetMaterialId,
+        solvent: solvent == null ? s.solvent : solvent,
+        adhesiveContainsEPS: s.adhesiveContainsEPS,
+        resinReference: s.resinReference,
+        compatibilityEvidence: s.compatibilityEvidence,
+        gravityMps2: s.gravityMps2,
+        loadFactor: s.loadFactor,
+        mixBearingStressMPa: mixBearingStressMPa == null ? s.mixBearingStressMPa : mixBearingStressMPa,
+        mixTensileStrengthMPa: mixTensileStrengthMPa == null ? s.mixTensileStrengthMPa : mixTensileStrengthMPa,
+        compactionPressurePa: s.compactionPressurePa,
+        compactionEvidence: s.compactionEvidence,
+        plates: s.plates,
+        braces: s.braces,
+        fasteners: fasteners == null ? s.fasteners : fasteners,
+        coreRestraints: coreRestraints == null ? s.coreRestraints : coreRestraints,
+        rigidRestraints: rigidRestraints == null ? s.rigidRestraints : rigidRestraints,
+        blankMarginMm: s.blankMarginMm,
+        blankKerfMm: s.blankKerfMm,
+        couponClearancesMm: s.couponClearancesMm
+      };
+
+  static function replaceFirstRigidVolume(plan:CastingMoldPlan, pieces:Array<MoldBox>):Void {
+    if (plan.formers.length > 0) {
+      var former:MoldFormer = plan.formers[0];
+      var volume:MoldVolume = {
+        id: former.volume.id,
+        material: former.volume.material,
+        pieces: pieces,
+        regions: former.volume.regions,
+        profiles: [],
+        cuts: []
+      };
+      plan.formers[0] = {
+        volume: volume,
+        featureIds: former.featureIds,
+        withdrawal: former.withdrawal,
+        draftDegrees: former.draftDegrees
+      };
+      return;
+    }
+    for (i in 0...plan.fixtures.length) {
+      var fixture:MoldInsertFixture = plan.fixtures[i];
+      switch fixture.support {
+        case OnDatum(volume, withdrawal, lateralLocation):
+          var updated:MoldVolume = {
+            id: volume.id,
+            material: volume.material,
+            pieces: pieces,
+            regions: volume.regions,
+            profiles: [],
+            cuts: []
+          };
+          plan.fixtures[i] = {
+            insertId: fixture.insertId,
+            location: fixture.location,
+            support: OnDatum(updated, withdrawal, lateralLocation),
+            mountingFace: fixture.mountingFace,
+            attachmentEvidence: fixture.attachmentEvidence,
+            fixings: fixture.fixings,
+            boreMasks: fixture.boreMasks,
+            assemblyClearance: fixture.assemblyClearance
+          };
+          return;
+        case OnPanel(_):
+      }
+    }
+    throw "Expected rigid tooling volume";
   }
 
   public static function spec():FabricationSpec return {
@@ -101,19 +186,16 @@ class FabricationTests {
       "missing restraint is per-core pending");
     check(ToolingCodec.canonical(f) == ToolingCodec.canonical(ToolingFabrication.plan(p, s)),
       "fabrication generation is deterministic");
-    var strengths = FabricationSpecs.copy(s);
-    strengths.mixBearingStressMPa = 80;
-    strengths.mixTensileStrengthMPa = 6;
+    var strengths = withSpec(FabricationSpecs.copy(s), null, 80, 6);
     var strengthCopy = FabricationSpecs.copy(strengths);
     check(strengthCopy.mixBearingStressMPa == 80
       && strengthCopy.mixTensileStrengthMPa == 6 && s.mixBearingStressMPa == null && s.mixTensileStrengthMPa == null,
       "resolved mix strengths do not mutate unresolved source inputs");
-    strengths.mixBearingStressMPa = 0;
+    strengths = withSpec(strengths, null, 0);
     rejects(() -> FabricationSpecs.copy(strengths), "Mix anchor strength must be positive");
-    strengths.mixBearingStressMPa = 80;
-    strengths.mixTensileStrengthMPa = -1;
+    strengths = withSpec(strengths, null, 80, -1);
     rejects(() -> FabricationSpecs.copy(strengths), "Mix anchor strength must be positive");
-    s.solvent = StyreneBearing;
+    s = withSpec(s, StyreneBearing);
     check(ToolingFabrication.plan(p,
       s).validation.filter(c -> c.rule == "fabrication.materials.compatibility" && c.status == "fail").length == 1,
       "styrene plus EPS fails outright");
@@ -124,25 +206,23 @@ class FabricationTests {
       core.id) * 1e-9 * p.document.recipe.mixDensityKgM3 * s.gravityMps2 * s.loadFactor;
     check(Math.abs(load.forceN - expected) < 1e-7,
       "core gross buoyancy uses actual displaced volume and recipe density");
-    s = spec();
-    s.coreRestraints = [{
+    s = withSpec(spec(), null, null, null, [{
       coreId: core.id,
       allowableN: 1,
       bearingAreaMm2: 1,
       allowableBearingPa: 1,
       evidence: ["test-only inadequate restraint"]
-    }];
+    }]);
     check(ToolingFabrication.plan(p,
       s).validation.filter(c -> c.rule == "fabrication.core-restraint." + core.id && c.status == "fail").length == 1,
       "inadequate attachment/bearing fails");
-    s = spec();
-    s.fasteners = [{
+    s = withSpec(spec(), null, null, null, null, [{
       id: "test-fasteners",
       loadIds: [core.id],
       hardwareIds: [p.hardware[0].id],
       allowableN: 0.01,
       evidence: ["test-only capacity"]
-    }];
+    }]);
     check(ToolingFabrication.plan(p,
       s).validation.filter(c -> c.rule == "fabrication.fastener.test-fasteners" && c.status == "fail").length == 1,
       "fastener reaction exceeds capacity");
@@ -155,20 +235,15 @@ class FabricationTests {
         "every rigid former and datum has a lateral estimate");
     }
     var wetPlan = materia.tooling.casting.CastingMoldPlanner.plan(p.document, p.options);
-    var wetMembers = [for (v in wetPlan.formers) v.volume]
-      .concat(materia.tooling.casting.CastingMoldPlan.MoldFixtures.allVolumes(wetPlan));
-    var wetMember = wetMembers[0], envelope = wetPlan.envelope;
-    wetMember.profiles = [];
-    wetMember.cuts = [];
-    wetMember.pieces = [{x: envelope.x, y: envelope.y, z: envelope.z, width: 10, depth: 20, height: 10}];
-    s = spec();
-    s.rigidRestraints = [{
+    var envelope = wetPlan.envelope;
+    replaceFirstRigidVolume(wetPlan, [{x: envelope.x, y: envelope.y, z: envelope.z, width: 10, depth: 20, height: 10}]);
+    s = withSpec(spec(), null, null, null, null, null, [{
       memberId: rigid[0].id,
       upliftCapacityN: 1e12,
       lateralXCapacityN: 1e-12,
       lateralYCapacityN: 1e12,
       evidence: ["test restraint"]
-    }];
+    }]);
     var rigidLoads = ToolingLoads.report(wetPlan, s);
     var lateral = rigidLoads.estimates.filter(v -> v.id == rigid[0].id + "-lateral-x")[0];
     check(lateral.forceN > 1e-12, "rigid fixture is immersed and exercises lateral loading");
@@ -177,13 +252,13 @@ class FabricationTests {
       "lateral weakness fails despite adequate uplift capacity");
     s.rigidRestraints.push(s.rigidRestraints[0]);
     rejects(() -> ToolingLoads.report(wetPlan, s), "Duplicate rigid tooling restraint");
-    s.rigidRestraints = [{
+    s = withSpec(s, null, null, null, null, null, [{
       memberId: "unknown-member",
       upliftCapacityN: 1,
       lateralXCapacityN: 1,
       lateralYCapacityN: 1,
       evidence: []
-    }];
+    }]);
     rejects(() -> ToolingLoads.report(wetPlan, s), "Unknown rigid tooling restraint member");
     for (member in p.panels.members) if (member.panel.operations.length > 1)
       check(f.validation.filter(v -> v.rule == "fabrication.plate." + member.panel.id

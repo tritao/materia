@@ -96,7 +96,7 @@ private class VariableCompensationBuilder {
   }
 
   public function boundary(original:FoamProfile, left:Bool):FoamProfile {
-    var bodies:Array<VariableBody> = [for (_ in nominal.spans) {points: [], radii: []}];
+    var bodies:Array<VariableBody> = [for (_ in nominal.spans) new VariableBody([], [])];
     for (chord in trace.chords) {
       var body = bodies[chord.sourceSpan];
       if (body.points.length == 0) {
@@ -244,7 +244,12 @@ private class VariableCompensationBuilder {
   }
 }
 
-private typedef VariableBody = {
-  var points:Array<Vec3>;
-  var radii:Array<Float>;
+private class VariableBody {
+  public var points:Array<Vec3>;
+  public var radii:Array<Float>;
+
+  public function new(points:Array<Vec3>, radii:Array<Float>) {
+    this.points = points;
+    this.radii = radii;
+  }
 }

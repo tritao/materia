@@ -24737,7 +24737,6 @@
      "implements": [
       "SimulationStepObserver"
      ],
-     "doc": "The live upstream pressure of a cell's simulated air and oil supplies. Ordinary cylinder force follows that\npressure; explicitly declared pilot checks can retain charged port pressure on supply loss until piloted open,\nand every pressure input reads its supply through its switch's setpoint and hysteresis after each physics tick.\nA session reset restores every supply to its rated pressure; resetting one robot does not, since the supply is outside it.",
      "fields": [
       {
        "name": "new",

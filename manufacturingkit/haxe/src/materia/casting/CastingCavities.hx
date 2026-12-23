@@ -275,13 +275,14 @@ class CastingCavities {
         prism.height)];
     var bottom = low.copy();
     bottom.reverse();
-    var faces:Array<CastingFace3> = [{id: "", points: bottom}, {id: "", points: high}];
+    var rawFaces:Array<CastingFace3> = [{id: "", points: bottom}, {id: "", points: high}];
     for (i in 0...low.length) {
       var j = (i + 1) % low.length;
-      faces.push({id: prism.id + ".side-" + i, points: [low[i], low[j], high[j], high[i]]});
+      rawFaces.push({id: prism.id + ".side-" + i, points: [low[i], low[j], high[j], high[i]]});
     }
-    for (i in 0...faces.length) {
-      var face = faces[i],
+    var faces:Array<CastingFace3> = [];
+    for (i in 0...rawFaces.length) {
+      var face = rawFaces[i],
         plane = planeOf(face.points),
         components = [plane.x, plane.y, plane.z],
         names = [
@@ -289,12 +290,14 @@ class CastingCavities {
           "y",
           "z"
         ];
+      var id = face.id;
       var named = false;
       for (axis in 0...3) if (CastingBounds.axis({x: plane.x, y: plane.y, z: plane.z}) == axis) {
-        face.id = prism.id + "." + names[axis] + (components[axis] < 0 ? "-min" : "-max");
+        id = prism.id + "." + names[axis] + (components[axis] < 0 ? "-min" : "-max");
         named = true;
       }
-      if (!named && face.id == "") face.id = prism.id + (i == 0 ? ".start" : ".end");
+      if (!named && id == "") id = prism.id + (i == 0 ? ".start" : ".end");
+      faces.push({id: id, points: face.points});
     }
     return faces;
   }

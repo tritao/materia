@@ -81,10 +81,8 @@ class SheetInventory {
     if (source.stockSpecId != targetPlan.stockSpecId) throw 'Stock piece "$pieceId" does not match plan "$planId"';
     if (source.state == "allocated" && source.allocationPlanId == targetPlan.id) return;
     if (source.state != "available") throw 'Stock piece "$pieceId" is not available';
-    var next = cloneRecord(record), candidate = findPiece(next, pieceId);
-    candidate.state = "allocated";
-    candidate.allocationPlanId = targetPlan.id;
-    candidate.allocationFingerprint = sourceFingerprint(source);
+    var next = cloneRecord(record), index = findPieceIndex(next, pieceId), candidate = next.stockPieces[index];
+    next.stockPieces[index] = withPieceState(candidate, "allocated", targetPlan.id, sourceFingerprint(source));
     commit(next);
   }
 
@@ -92,45 +90,52 @@ class SheetInventory {
     var source = piece(pieceId);
     if (source.state != "allocated"
       || source.allocationPlanId != planId) throw 'Stock piece "$pieceId" is not allocated to plan "$planId"';
-    var next = cloneRecord(record), candidate = findPiece(next, pieceId);
-    candidate.state = "available";
-    candidate.allocationPlanId = null;
-    candidate.allocationFingerprint = null;
+    var next = cloneRecord(record), index = findPieceIndex(next, pieceId), candidate = next.stockPieces[index];
+    next.stockPieces[index] = withPieceState(candidate, "available", null, null);
     commit(next);
   }
 
   /** Persist a manual layout edit and advance its plan revision. */
   public function editPlan(planId:String, edit:SheetCutPlan->Void):Void {
-    var next = cloneRecord(record), target:Null<SheetCutPlan> = null;
-    for (item in next.plans) if (item.id == planId) target = item;
-    if (target == null) throw 'Unknown sheet cut plan "$planId"';
-    var selected:SheetCutPlan = cast target;
+    var next = cloneRecord(record), index = -1;
+    for (i in 0...next.plans.length) if (next.plans[i].id == planId) index = i;
+    if (index < 0) throw 'Unknown sheet cut plan "$planId"';
+    var selected:SheetCutPlan = next.plans[index];
     edit(selected);
-    selected.revision++;
+    next.plans[index] = withPlan(selected,
+      selected.revision + 1,
+      selected.stockSpecRevision,
+      selected.stockSpecFingerprint,
+      selected.requirements);
     commit(next);
   }
 
   /** Persist changed part requirements. Existing plan fingerprints then report as stale. */
   public function editRequirement(requirementId:String, edit:SheetPartRequirement->Void):Void {
-    var next = cloneRecord(record), target:Null<SheetPartRequirement> = null;
-    for (item in next.requirements) if (item.id == requirementId) target = item;
-    if (target == null) throw 'Unknown sheet part requirement "$requirementId"';
-    var selected:SheetPartRequirement = cast target;
+    var next = cloneRecord(record), index = -1;
+    for (i in 0...next.requirements.length) if (next.requirements[i].id == requirementId) index = i;
+    if (index < 0) throw 'Unknown sheet part requirement "$requirementId"';
+    var selected:SheetPartRequirement = next.requirements[index];
     edit(selected);
-    selected.revision++;
+    next.requirements[index] = withRequirementRevision(selected, selected.revision + 1);
     commit(next);
   }
 
   /** Accept current stock and part revisions as the new basis for a cut plan. */
   public function revalidatePlan(planId:String):Void {
-    editPlan(planId, target -> {
-      var stock = stockSpec(target.stockSpecId);
-      target.stockSpecRevision = stock.revision;
-      target.stockSpecFingerprint = SheetPlanValidator.stockFingerprint(stock);
-      var current:Array<SheetPartRequirement> = [];
-      for (reference in target.requirements) current.push(requirement(reference.id));
-      target.requirements = SheetPlanValidator.captureRequirements(current);
-    });
+    var next = cloneRecord(record), index = -1;
+    for (i in 0...next.plans.length) if (next.plans[i].id == planId) index = i;
+    if (index < 0) throw 'Unknown sheet cut plan "$planId"';
+    var target = next.plans[index];
+    var stock = stockSpec(target.stockSpecId);
+    var current:Array<SheetPartRequirement> = [];
+    for (reference in target.requirements) current.push(requirement(reference.id));
+    next.plans[index] = withPlan(target,
+      target.revision + 1,
+      stock.revision,
+      SheetPlanValidator.stockFingerprint(stock),
+      SheetPlanValidator.captureRequirements(current));
+    commit(next);
   }
 
   /** Preview is side-effect free and recomputes every material, dimension, and cut check. */
@@ -141,8 +146,21 @@ class SheetInventory {
     var result = SheetPlanValidator.validate(targetPlan, stock, requirements, source, record.customMaterials);
     if (source != null
       && (source.state == "consumed" || (source.state == "allocated" && source.allocationPlanId != planId))) {
-      result.valid = false;
-      result.messages.push('Stock piece "${source.id}" is unavailable for this plan');
+      var messages = result.messages.copy();
+      messages.push('Stock piece "${source.id}" is unavailable for this plan');
+      return {
+        valid: false,
+        messages: messages,
+        regions: result.regions,
+        cutLines: result.cutLines,
+        kerfLossAreaMm2: result.kerfLossAreaMm2,
+        marginWasteAreaMm2: result.marginWasteAreaMm2,
+        discardedAreaMm2: result.discardedAreaMm2,
+        retainedAreaMm2: result.retainedAreaMm2,
+        partAreaMm2: result.partAreaMm2,
+        sourceAreaMm2: result.sourceAreaMm2,
+        areaBalanceErrorMm2: result.areaBalanceErrorMm2
+      };
     }
     return result;
   }
@@ -168,10 +186,8 @@ class SheetInventory {
       != sourceFingerprint(source)) throw 'Stock piece "$pieceId" changed after it was allocated';
     if (!validation.valid) throw "Cut plan failed validation: " + validation.messages.join("; ");
 
-    var next = cloneRecord(record), nextSource = findPiece(next, pieceId);
-    nextSource.state = "consumed";
-    nextSource.allocationPlanId = null;
-    nextSource.allocationFingerprint = null;
+    var next = cloneRecord(record), nextIndex = findPieceIndex(next, pieceId), nextSource = next.stockPieces[nextIndex];
+    next.stockPieces[nextIndex] = withPieceState(nextSource, "consumed", null, null);
     var requirements = new Map<String, SheetPartRequirement>();
     for (item in currentRequirements) requirements.set(item.id, item);
     var blanks:Array<SheetBlankOutput> = [];
@@ -240,10 +256,79 @@ class SheetInventory {
     .normalize(std.fs.Path.of(value).isAbsolute()
     ? value : std.fs.Path.of(std.fs.Files.workingDirectory().toString()).join(value).toString());
 
-  static function findPiece(value:SheetProjectRecord, id:String):StockPiece {
-    for (item in value.stockPieces) if (item.id == id) return item;
+  static function findPieceIndex(value:SheetProjectRecord, id:String):Int {
+    for (i in 0...value.stockPieces.length) if (value.stockPieces[i].id == id) return i;
     throw 'Unknown physical stock piece "$id"';
   }
+
+  static function withPieceState(source:StockPiece,
+      state:String,
+      allocationPlanId:Null<String>,
+      allocationFingerprint:Null<String>):StockPiece return {
+        id: source.id,
+        stockSpecId: source.stockSpecId,
+        materialId: source.materialId,
+        lengthUnit: source.lengthUnit,
+        width: source.width,
+        height: source.height,
+        thickness: source.thickness,
+        state: state,
+        batch: source.batch,
+        location: source.location,
+        parentPieceId: source.parentPieceId,
+        sourceExecutionId: source.sourceExecutionId,
+        allocationPlanId: allocationPlanId,
+        allocationFingerprint: allocationFingerprint
+      };
+
+  static function withPlan(source:SheetCutPlan,
+      revision:Int,
+      stockSpecRevision:Int,
+      stockSpecFingerprint:String,
+      requirements:Array<SheetRequirementReference>):SheetCutPlan return {
+        schemaVersion: source.schemaVersion,
+        id: source.id,
+        revision: revision,
+        stockSpecId: source.stockSpecId,
+        stockSpecRevision: stockSpecRevision,
+        stockSpecFingerprint: stockSpecFingerprint,
+        lengthUnit: source.lengthUnit,
+        kerf: source.kerf,
+        edgeMargin: source.edgeMargin,
+        requirements: requirements,
+        placements: source.placements,
+        cuts: source.cuts,
+        retainedRegionIds: source.retainedRegionIds,
+        layout: source.layout,
+        batchId: source.batchId,
+        sheetIndex: source.sheetIndex,
+        nestGap: source.nestGap,
+        freePlacements: source.freePlacements,
+        remnants: source.remnants
+      };
+
+  static function withRequirementRevision(source:SheetPartRequirement, revision:Int):SheetPartRequirement return {
+    id: source.id,
+    revision: revision,
+    partId: source.partId,
+    partRevision: source.partRevision,
+    quantity: source.quantity,
+    materialId: source.materialId,
+    lengthUnit: source.lengthUnit,
+    thickness: source.thickness,
+    thicknessToleranceMinus: source.thicknessToleranceMinus,
+    thicknessTolerancePlus: source.thicknessTolerancePlus,
+    blankWidth: source.blankWidth,
+    blankHeight: source.blankHeight,
+    widthToleranceMinus: source.widthToleranceMinus,
+    widthTolerancePlus: source.widthTolerancePlus,
+    heightToleranceMinus: source.heightToleranceMinus,
+    heightTolerancePlus: source.heightTolerancePlus,
+    allowedRotations: source.allowedRotations,
+    directionConstraint: source.directionConstraint,
+    shape: source.shape,
+    allowedAngles: source.allowedAngles
+  };
 
   static function executionFingerprint(plan:SheetCutPlan,
       source:StockPiece, requirements:Array<SheetPartRequirement>):String {

@@ -26,17 +26,19 @@ class SheetOperationsChecks {
     new Vec3(x + w, y + h, 0.018),
     new Vec3(x, y + h, 0.018)
   ]);
-  static function settings():CamSheetProfileSettings return {
-    autoTabs: 4,
-    tabLength: 0.008,
-    tabThickness: 0.003,
-    cornerClearance: 0.003,
-    stepDown: 0.006,
-    onionSkin: 0.0005,
-    skinPass: true,
-    rampLength: 0.025,
-    leadRadius: 0.002
-  };
+  static function settings(autoTabs:Int = 4, ?tabCentres:Array<Float>, skinPass:Bool = true,
+      rampLength:Float = 0.025, leadRadius:Float = 0.002):CamSheetProfileSettings return {
+        autoTabs: autoTabs,
+        tabCentres: tabCentres,
+        tabLength: 0.008,
+        tabThickness: 0.003,
+        cornerClearance: 0.003,
+        stepDown: 0.006,
+        onionSkin: 0.0005,
+        skinPass: skinPass,
+        rampLength: rampLength,
+        leadRadius: leadRadius
+      };
   static function pointAt(path:Array<PathGeometry>, distance:Float):Vec3 {
     for (g in path) {
       var length = GeometryTools.length(g);
@@ -56,11 +58,10 @@ class SheetOperationsChecks {
       near(tab.end - tab.start, 0.014, "tab lift includes cutter diameter");
       near(tab.thickness, 0.003, "tab thickness");
     }
-    options.autoTabs = 0;
-    options.tabCentres = [plan.tabs[0].centre, plan.tabs[2].centre];
-    check(CamSheetProfile.plan(contour, tool, options).tabs.length == 2, "manual tab locations");
-    options.tabCentres = [0.0];
-    rejects(() -> CamSheetProfile.plan(contour, tool, options), "entry/corner tab refused");
+    var manual = settings(autoTabs: 0, tabCentres: [plan.tabs[0].centre, plan.tabs[2].centre]);
+    check(CamSheetProfile.plan(contour, tool, manual).tabs.length == 2, "manual tab locations");
+    var corner = settings(autoTabs: 0, tabCentres: [0.0]);
+    rejects(() -> CamSheetProfile.plan(contour, tool, corner), "entry/corner tab refused");
     options = settings();
     var leadIn = CamSheetProfile.lead(plan, 0, Climb, false), leadOut = CamSheetProfile.lead(plan, 0, Climb, true);
     var tangent = GeometryTools.tangentAt(plan.path[0], 0),
@@ -108,10 +109,7 @@ class SheetOperationsChecks {
   static function stockChecks():Void {
     var contour = rectangle(0.02,
       0.02, 0.04, 0.05),
-      tool = new Tool(3, 0, 0.006, null, 0.04, 0.06),
-      options = settings();
-    options.leadRadius = 0;
-    options.rampLength = 0;
+      tool = new Tool(3, 0, 0.006, null, 0.04, 0.06);
     var lattice = StockLattice.covering(0, 0, 0, 0.08, 0.096, 0.018, 0.0005);
     var rough = Stock.box(lattice, 0, 0, 0, 0.08, 0.096, 0.018),
       finished = Stock.box(lattice,
@@ -123,13 +121,13 @@ class SheetOperationsChecks {
         0.018);
     rough.setThreads(1);
     finished.setThreads(1);
-    options.skinPass = false;
+    var noSkinOptions = settings(skinPass: false, rampLength: 0, leadRadius: 0);
     rough.cut(CutMoves.fromProgram(new CamJob(0.025, 12000, new Vec3(0, 0, 0.025)).sheetProfile(contour,
       tool,
       0,
       0.05,
-      options).finish()));
-    options.skinPass = true;
+      noSkinOptions).finish()));
+    var options = settings(skinPass: true, rampLength: 0, leadRadius: 0);
     finished.cut(CutMoves.fromProgram(new CamJob(0.025, 12000, new Vec3(0, 0, 0.025)).sheetProfile(contour,
       tool,
       0,

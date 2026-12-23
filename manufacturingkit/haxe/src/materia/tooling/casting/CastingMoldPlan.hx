@@ -353,11 +353,25 @@ class MoldOpenings {
     }
   };
   public static function attach(plan:CastingMoldPlan, record:PenetrationPlan):Void {
-    var matches = plan.openings.filter(open -> open.panelId == record.panelId
-      && open.operationId == record.operationId);
-    if (matches.length != 1
-      || matches[0].protection != null) throw "Opening protection must have one unassigned operation";
-    matches[0].protection = fromRecord(record).protection;
+    var matchIndex = -1, count = 0;
+    for (i in 0...plan.openings.length) {
+      var open = plan.openings[i];
+      if (open.panelId == record.panelId && open.operationId == record.operationId) {
+        matchIndex = i;
+        count++;
+      }
+    }
+    if (count != 1
+      || plan.openings[matchIndex].protection != null) throw "Opening protection must have one unassigned operation";
+    var open = plan.openings[matchIndex];
+    plan.openings[matchIndex] = {
+      panelId: open.panelId,
+      operationId: open.operationId,
+      kind: open.kind,
+      sealingIds: open.sealingIds,
+      sealSpec: open.sealSpec,
+      protection: fromRecord(record).protection
+    };
   }
   public static function records(plan:CastingMoldPlan, ?insertId:String):Array<PenetrationPlan> {
     var result:Array<PenetrationPlan> = [];

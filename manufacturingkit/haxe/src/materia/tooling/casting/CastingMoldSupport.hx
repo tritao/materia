@@ -74,19 +74,19 @@ class CastingMoldSupport {
       x,
       y,
       z));
-    var lo = {x: 1e30, y: 1e30, z: 1e30}, hi = {x: -1e30, y: -1e30, z: -1e30};
+    var loX = 1e30, loY = 1e30, loZ = 1e30, hiX = -1e30, hiY = -1e30, hiZ = -1e30;
     for (p in points) {
-      lo.x = Math.min(lo.x, p.x);
-      lo.y = Math.min(lo.y, p.y);
-      lo.z = Math.min(lo.z, p.z);
-      hi.x = Math.max(hi.x, p.x);
-      hi.y = Math.max(hi.y, p.y);
-      hi.z = Math.max(hi.z, p.z);
+      loX = Math.min(loX, p.x);
+      loY = Math.min(loY, p.y);
+      loZ = Math.min(loZ, p.z);
+      hiX = Math.max(hiX, p.x);
+      hiY = Math.max(hiY, p.y);
+      hiZ = Math.max(hiZ, p.z);
     }
-    for (p in points) if (Math.min(Math.abs(p.x - lo.x), Math.abs(p.x - hi.x)) > 1e-7 || Math.min(Math.abs(p.y - lo.y),
-      Math.abs(p.y - hi.y)) > 1e-7 || Math.min(Math.abs(p.z - lo.z),
-      Math.abs(p.z - hi.z)) > 1e-7) throw "Box mold needs axis-aligned setup geometry";
-    return {x: lo.x, y: lo.y, z: lo.z, width: hi.x - lo.x, depth: hi.y - lo.y, height: hi.z - lo.z};
+    for (p in points) if (Math.min(Math.abs(p.x - loX), Math.abs(p.x - hiX)) > 1e-7 || Math.min(Math.abs(p.y - loY),
+      Math.abs(p.y - hiY)) > 1e-7 || Math.min(Math.abs(p.z - loZ),
+      Math.abs(p.z - hiZ)) > 1e-7) throw "Box mold needs axis-aligned setup geometry";
+    return {x: loX, y: loY, z: loZ, width: hiX - loX, depth: hiY - loY, height: hiZ - loZ};
   }
 
   public static function volume(b:MoldBox):Float return b.width * b.depth * b.height;
@@ -110,9 +110,15 @@ class CastingMoldSupport {
     if (body == null) throw "Box resin query does not support source envelope: " + document.input.id;
     var wetted:Array<MoldBox> = [];
     for (piece in body) {
-      var clipped = BoxAlgebra.copy(piece);
-      clipped.height = Math.min(clipped.height, document.setup.fillHeightMm - clipped.z);
-      if (clipped.height > 0) wetted.push(clipped);
+      var clippedHeight = Math.min(piece.height, document.setup.fillHeightMm - piece.z);
+      if (clippedHeight > 0) wetted.push({
+        x: piece.x,
+        y: piece.y,
+        z: piece.z,
+        width: piece.width,
+        depth: piece.depth,
+        height: clippedHeight
+      });
     }
     return BoxAlgebra.subtract(wetted, [for (feature in document.input.features) featureBox(document, feature)]);
   }
@@ -276,11 +282,14 @@ class CastingMoldSupport {
       message:String,
       rule:String,
       unsupported:Bool = false):Void {
-    var check = materia.tooling.ToolingValidation.ToolingReadiness.pending(rule, ids, message);
-    if (unsupported) {
-      check.status = materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported;
-      check.severity = materia.tooling.ToolingDiagnostic.ToolingSeverity.Error;
-    }
+    var check:materia.tooling.ToolingValidation = unsupported ? {
+      rule: rule,
+      affectedIds: ids.copy(),
+      status: materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
+      severity: materia.tooling.ToolingDiagnostic.ToolingSeverity.Error,
+      message: message,
+      evidence: []
+    } : materia.tooling.ToolingValidation.ToolingReadiness.pending(rule, ids, message);
     requestDecision(p, id, kind, check);
   }
 

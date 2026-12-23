@@ -77,24 +77,30 @@ class CastingMoldFormers {
     // Keep the datum's locating centre and mask support, and include
     // every selected source fixing's clearance chase in its post.
     // An off-centre source thread must not silently become an unused mask.
-    var post:MoldBox = {x: face.x - pw / 2, y: face.y - pw / 2, z: baseZ, width: pw, depth: pw, height: postHeight};
+    var postX = face.x - pw / 2, postY = face.y - pw / 2, postWidth = pw, postDepth = pw;
     for (hole in InsertFixturePlanner.availableHoles(i)) {
       var fixing = InsertFixturePlanner.select(hole, pose, face, r.hardware);
       if (fixing == null) continue;
       var margin = fixing.clearanceDiameter / 2 + r.minimumLigament;
-      var x = Math.min(post.x, fixing.entry.x - margin), y = Math.min(post.y, fixing.entry.y - margin);
-      post.width = Math.max(post.x + post.width, fixing.entry.x + margin) - x;
-      post.depth = Math.max(post.y + post.depth, fixing.entry.y + margin) - y;
-      post.x = x;
-      post.y = y;
+      var x = Math.min(postX, fixing.entry.x - margin), y = Math.min(postY, fixing.entry.y - margin);
+      postWidth = Math.max(postX + postWidth, fixing.entry.x + margin) - x;
+      postDepth = Math.max(postY + postDepth, fixing.entry.y + margin) - y;
+      postX = x;
+      postY = y;
     }
-    var bedPad = BoxAlgebra.copy(pad);
-    if (pad.z >= b.z - 1e-7 && postHeight > 1e-7) {
-      bedPad.width = Math.min(body.width, post.width);
-      bedPad.depth = Math.min(body.depth, post.depth);
-      bedPad.x = Math.max(body.x, Math.min(post.x, body.x + body.width - bedPad.width));
-      bedPad.y = Math.max(body.y, Math.min(post.y, body.y + body.depth - bedPad.depth));
-    }
+    var post:MoldBox = {x: postX, y: postY, z: baseZ, width: postWidth, depth: postDepth, height: postHeight};
+    var bedPad = if (pad.z >= b.z - 1e-7 && postHeight > 1e-7) {
+      var bedPadWidth = Math.min(body.width, post.width);
+      var bedPadDepth = Math.min(body.depth, post.depth);
+      {
+        x:Math.max(body.x, Math.min(post.x, body.x + body.width - bedPadWidth)),
+          y:Math.max(body.y, Math.min(post.y, body.y + body.depth - bedPadDepth)),
+          z:pad.z,
+          width:bedPadWidth,
+          depth:bedPadDepth,
+          height:pad.height
+      };
+    } else BoxAlgebra.copy(pad);
     var bedPieces = [bedPad];
     if (postHeight > 1e-7) bedPieces.push(BoxAlgebra.copy(post));
     var obstacles = postObstacles;
@@ -255,9 +261,23 @@ class CastingMoldFormers {
       std.Comparison.sort(result);
       return result;
     }
-    for (feature in plan.features) feature.memberIds = expand(feature.memberIds);
-    for (opening in plan.openings) opening.sealingIds = expand(opening.sealingIds);
-    plan.formers = formers;
+    for (i in 0...plan.features.length) {
+      var feature = plan.features[i];
+      plan.features[i] = {featureId: feature.featureId, kind: feature.kind, memberIds: expand(feature.memberIds)};
+    }
+    for (i in 0...plan.openings.length) {
+      var opening = plan.openings[i];
+      plan.openings[i] = {
+        panelId: opening.panelId,
+        operationId: opening.operationId,
+        kind: opening.kind,
+        sealingIds: expand(opening.sealingIds),
+        sealSpec: opening.sealSpec,
+        protection: opening.protection
+      };
+    }
+    plan.formers.truncate(0);
+    for (former in formers) plan.formers.push(former);
   }
 
   public static function addEnvelopeFormers(plan:CastingMoldPlan, outside:materia.casting.CastingRegion):Void {
@@ -289,15 +309,18 @@ class CastingMoldFormers {
     for (index in 0...regions.length) {
       var region = regions[index], bounds = MoldRegions.exactBounds(region, plan.document.input.id);
       var shell = plan.cavity, body = plan.envelope;
-      var direction = {x: 0.0, y: 0.0, z: 0.0};
-      if (bounds.z + bounds.height <= body.z + 1e-7) direction.z = -1;
+      var direction = if (bounds.z + bounds.height <= body.z + 1e-7) {x: 0.0, y: 0.0, z: -1.0};
       else if (Math.abs(bounds.x - shell.x) + Math.abs(bounds.width
         - shell.width) + Math.abs(bounds.y - shell.y) + Math.abs(bounds.depth - shell.depth) < 1e-7
-        && Math.abs(bounds.z + bounds.height - shell.z - shell.height) < 1e-7) direction.z = 1;
-      else if (Math.abs(bounds.x - shell.x) < 1e-7) direction.x = -1;
-      else if (Math.abs(bounds.x + bounds.width - shell.x - shell.width) < 1e-7) direction.x = 1;
-      else if (Math.abs(bounds.y - shell.y) < 1e-7) direction.y = -1;
-      else if (Math.abs(bounds.y + bounds.depth - shell.y - shell.depth) < 1e-7) direction.y = 1;
+        && Math.abs(bounds.z + bounds.height - shell.z - shell.height) < 1e-7) {
+          x: 0.0,
+          y: 0.0,
+          z: 1.0
+        };
+      else if (Math.abs(bounds.x - shell.x) < 1e-7) {x: -1.0, y: 0.0, z: 0.0};
+      else if (Math.abs(bounds.x + bounds.width - shell.x - shell.width) < 1e-7) {x: 1.0, y: 0.0, z: 0.0};
+      else if (Math.abs(bounds.y - shell.y) < 1e-7) {x: 0.0, y: -1.0, z: 0.0};
+      else if (Math.abs(bounds.y + bounds.depth - shell.y - shell.depth) < 1e-7) {x: 0.0, y: 1.0, z: 0.0};
       else throw "Envelope filler has no exterior withdrawal: " + plan.document.input.id;
       var id = materia.tooling.ToolingIds.derive("envelope-former-", plan.document.input.id, "-" + index);
       var pieces = MoldRegions.boxes(region);
@@ -394,7 +417,7 @@ class CastingMoldFormers {
       DesignChangeKind.FoundationJointDefinition,
       missingJoint);
 
-    result.validation = result.validation.concat([
+    var validation = result.validation.concat([
       materia.tooling.ToolingValidation.ToolingReadiness.pending("closure-loads",
         [d.input.id],
         "Wall/pad clamps, braces and uplift capacity require qualification"),
@@ -409,11 +432,33 @@ class CastingMoldFormers {
         "Anchorage and compaction loads require evidence")
     ]);
     if (d.input.inserts.length > 0)
-      result.validation.push(materia.tooling.ToolingValidation.ToolingReadiness.pending("insert-fixtures",
+      validation.push(materia.tooling.ToolingValidation.ToolingReadiness.pending("insert-fixtures",
         [for (i in d.input.inserts) i.id],
         "Attachment, datum accuracy and thread protection require evidence"));
-    result.fabrication = materia.tooling.ToolingValidation.ToolingReadiness.evaluate(result.validation);
-    CastingMoldValidation.validate(result);
-    return result;
+    var finished:CastingMoldPlan = {
+      construction: result.construction,
+      id: result.id,
+      document: result.document,
+      sourceFingerprint: result.sourceFingerprint,
+      options: result.options,
+      handling: result.handling,
+      envelope: result.envelope,
+      cavity: result.cavity,
+      panels: result.panels,
+      supportPanels: result.supportPanels,
+      cores: result.cores,
+      coreUnits: result.coreUnits,
+      formers: result.formers,
+      seals: result.seals,
+      fixtures: result.fixtures,
+      features: result.features,
+      openings: result.openings,
+      hardware: result.hardware,
+      changeRequests: result.changeRequests,
+      validation: validation,
+      fabrication: materia.tooling.ToolingValidation.ToolingReadiness.evaluate(validation)
+    };
+    CastingMoldValidation.validate(finished);
+    return finished;
   }
 }

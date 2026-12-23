@@ -108,7 +108,7 @@ class DatumFixtures {
       bed:PanelPlacement,
       pocketId:Null<String>):Void {
     var precastHoles = InsertFixturePlanner.availableHoles(i);
-    p.validation = p.validation.concat(InsertFixturePlanner.protectionValidation(i));
+    for (check in InsertFixturePlanner.protectionValidation(i)) p.validation.push(check);
     var r = p.document.recipe,
       h = r.hardware,
       dt = h.datumThickness,
@@ -128,7 +128,9 @@ class DatumFixtures {
         depth: pw,
         height: top - floor
       });
-      datum.pieces = BoxAlgebra.subtract(datum.pieces, []);
+      var subtracted = BoxAlgebra.subtract(datum.pieces, []);
+      datum.pieces.truncate(0);
+      for (piece in subtracted) datum.pieces.push(piece);
     }
     var id = datum.id,
       pinDiameter = h.fixturePinDiameter,
@@ -177,13 +179,23 @@ class DatumFixtures {
       var x = cx + (pinAlongY ? 0 : offset), y = cy + (pinAlongY ? offset : 0);
       var diameter = d;
       var depth = r.panel.measuredThickness;
-      var operation = PanelJoints.operation(operationId,
+      var baseOp = PanelJoints.operation(operationId,
         Drill,
         PanelContours.circle(x - bed.pose.x, y - bed.pose.y, diameter / 2),
         depth,
         diameter);
-      operation.through = true;
-      operation.accessVia = pocketId;
+      var operation:materia.tooling.panel.PanelPlan.PanelOperation = {
+        id: baseOp.id,
+        kind: baseOp.kind,
+        contour: baseOp.contour,
+        side: baseOp.side,
+        setupId: baseOp.setupId,
+        depth: baseOp.depth,
+        through: true,
+        toolDiameter: baseOp.toolDiameter,
+        reliefToolDiameter: baseOp.reliefToolDiameter,
+        accessVia: pocketId
+      };
       bed.panel.operations.push(operation);
       bed.panel.contactOpenings.push(operation.id);
       p.openings.push({
@@ -250,13 +262,23 @@ class DatumFixtures {
       }];
       if (path[0].height > 1e-7 && BoxAlgebra.volume(BoxAlgebra.subtract(path, datum.pieces)) > 1e-7) continue;
       var fixingId = ToolingIds.derive("fixing-", i.id + "-" + hole.id);
-      var clearance = PanelJoints.operation(fixingId,
+      var baseClearance = PanelJoints.operation(fixingId,
         Drill,
         PanelContours.circle(entry.x - bed.pose.x, entry.y - bed.pose.y, diameter / 2),
         r.panel.measuredThickness,
         diameter);
-      clearance.through = true;
-      clearance.accessVia = pocketId;
+      var clearance:materia.tooling.panel.PanelPlan.PanelOperation = {
+        id: baseClearance.id,
+        kind: baseClearance.kind,
+        contour: baseClearance.contour,
+        side: baseClearance.side,
+        setupId: baseClearance.setupId,
+        depth: baseClearance.depth,
+        through: true,
+        toolDiameter: baseClearance.toolDiameter,
+        reliefToolDiameter: baseClearance.reliefToolDiameter,
+        accessVia: pocketId
+      };
       var conflicts = bed.panel.operations.filter(other -> other.kind != OutsideProfile
         && other.id != pocketId && materia.casting.CastingProfileGeometry.distanceBetween(clearance.contour,
         other.contour) < r.minimumLigament - 1e-7);
@@ -416,14 +438,14 @@ class DatumFixtures {
         diameter:Float,
         plug:Null<{diameter:Float, length:Float, materialSpec:String}>):Void {
       var point = F.transformPoint(inverse, entry.x, entry.y, entry.z);
-      var operation = PanelJoints.operation(id,
+      var baseOp = PanelJoints.operation(id,
         Drill,
         PanelContours.circle(point.x, point.y, diameter / 2),
         thickness,
         diameter,
         MachiningSide.PositiveZ,
         true);
-      var bounds = materia.casting.CastingProfileGeometry.bounds(operation.contour);
+      var bounds = materia.casting.CastingProfileGeometry.bounds(baseOp.contour);
       var parents = panel.panel.operations.filter(parent -> !parent.through && (parent.kind == Pocket
         || parent.kind == Rebate) && Math.abs((parent.side == MachiningSide.PositiveZ ? thickness - parent.depth
         : parent.depth) - point.z) < 1e-7 && materia.casting.CastingProfileGeometry.containsRect(parent.contour,
@@ -432,11 +454,18 @@ class DatumFixtures {
         bounds.width,
         bounds.height));
       if (parents.length > 1) throw "Ambiguous fixing access rebate: " + insert.id;
-      if (parents.length == 1) {
-        operation.side = parents[0].side;
-        operation.setupId = parents[0].setupId;
-        operation.accessVia = parents[0].id;
-      }
+      var operation:materia.tooling.panel.PanelPlan.PanelOperation = parents.length == 1 ? {
+        id: baseOp.id,
+        kind: baseOp.kind,
+        contour: baseOp.contour,
+        side: parents[0].side,
+        setupId: parents[0].setupId,
+        depth: baseOp.depth,
+        through: baseOp.through,
+        toolDiameter: baseOp.toolDiameter,
+        reliefToolDiameter: baseOp.reliefToolDiameter,
+        accessVia: parents[0].id
+      } : baseOp;
       panel.panel.operations.push(operation);
       panel.panel.contactOpenings.push(id);
       p.openings.push({
@@ -516,7 +545,22 @@ class DatumFixtures {
         panelMaskDiameter(hole, r),
         null);
     }
-    panel.panel = PanelCodec.copy(panel.panel);
+    var copiedPanel = PanelCodec.copy(panel.panel);
+    var replaced = false;
+    for (i in 0...p.panels.members.length) if (p.panels.members[i] == panel) {
+      p.panels.members[i] = {panel: copiedPanel, pose: panel.pose, withdrawal: panel.withdrawal};
+      replaced = true;
+    }
+    for (i in 0...p.supportPanels.length) if (p.supportPanels[i] == panel) {
+      p.supportPanels[i] = {panel: copiedPanel, pose: panel.pose, withdrawal: panel.withdrawal};
+      replaced = true;
+    }
+    if (!replaced) {
+      panel.panel.operations.truncate(0);
+      for (op in copiedPanel.operations) panel.panel.operations.push(op);
+      panel.panel.contactOpenings.truncate(0);
+      for (id in copiedPanel.contactOpenings) panel.panel.contactOpenings.push(id);
+    }
     var location = DatumFixtureLocation.onPanel(insert, p.document.setup.sourceToMold, face, panel, fixings);
     p.fixtures.push({
       insertId: insert.id,
@@ -528,7 +572,7 @@ class DatumFixtures {
       attachmentEvidence: [],
       assemblyClearance: {x: 0, y: 0, z: 1}
     });
-    p.validation = p.validation.concat(InsertFixturePlanner.protectionValidation(insert));
+    for (check in InsertFixturePlanner.protectionValidation(insert)) p.validation.push(check);
     p.validation.push(DatumFixtureLocation.validation(insert.id, location));
     if (fixings.length == 0) {
       var decision = InsertFixturePlanner.missingFixing(insert, stock, face, h);

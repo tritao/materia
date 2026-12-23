@@ -22,25 +22,29 @@ class CastingSourceRegions {
   public static function derive(document:ToolingDocument):CastingBoxRegions {
     var d = materia.tooling.ToolingCodec.copy(document);
     var checks = CastingBoxSupport.check(d.input, RULE);
-    var result:CastingBoxRegions = {
-      sourceId: d.input.id,
-      documentFingerprint: materia.tooling.ToolingCodec.documentFingerprint(d),
-      regions: null,
-      validation: checks
-    };
+    var fingerprint = materia.tooling.ToolingCodec.documentFingerprint(d);
     if (checks.filter(check -> check.status
-      == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length > 0) return result;
+      == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length > 0) return {
+        sourceId: d.input.id,
+        documentFingerprint: fingerprint,
+        regions: null,
+        validation: checks
+      };
     for (axis in [
       F.transformVector(d.setup.sourceToMold, 1, 0, 0),
       F.transformVector(d.setup.sourceToMold, 0, 1, 0),
       F.transformVector(d.setup.sourceToMold, 0, 0, 1)
     ]) if (materia.casting.CastingBounds.axis(axis) == null) {
-      result.validation = [FillAnalysis.check(RULE + "." + d.input.id,
-        [d.input.id],
-        Unsupported,
-        "Unsupported non-axial setup for box analysis: " + d.input.id,
-        [])];
-      return result;
+      return {
+        sourceId: d.input.id,
+        documentFingerprint: fingerprint,
+        regions: null,
+        validation: [FillAnalysis.check(RULE + "." + d.input.id,
+          [d.input.id],
+          Unsupported,
+          "Unsupported non-axial setup for box analysis: " + d.input.id,
+          [])]
+      };
     }
 
     function placed(box:MoldBox):MoldBox {
@@ -61,11 +65,15 @@ class CastingSourceRegions {
         id: cavity.featureId,
         box: placed(box)
       });
-    result.regions = {
-      resin: BoxAlgebra.subtract(body, [for (boundary in boundaries) boundary.box]),
-      boundaries: boundaries
+    return {
+      sourceId: d.input.id,
+      documentFingerprint: fingerprint,
+      regions: {
+        resin: BoxAlgebra.subtract(body, [for (boundary in boundaries) boundary.box]),
+        boundaries: boundaries
+      },
+      validation: checks
     };
-    return result;
   }
 
   public static function checks(geometry:CastingBoxRegions,

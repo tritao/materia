@@ -155,14 +155,15 @@ class FakeMoonrakerServer {
 
   /** Lets `seconds` pass: heaters move 5 degrees a second towards their targets, and a printing toolhead moves along the route; subscribers are told what changed. */
   public function advance(seconds:Float):Void {
-    function approach(heater:MoonrakerHeater):Void {
+    function approach(heater:MoonrakerHeater):MoonrakerHeater {
       var goal = heater.target > 0.0 ? heater.target : 22.0;
       var step = 5.0 * seconds;
-      heater.temperature = Math.abs(goal - heater.temperature)
+      var temp = Math.abs(goal - heater.temperature)
         <= step ? goal : heater.temperature + (goal > heater.temperature ? step : -step);
+      return {temperature: temp, target: heater.target};
     }
-    approach(extruder);
-    approach(bed);
+    extruder = approach(extruder);
+    bed = approach(bed);
     if (state == "printing") {
       travelled += speed * seconds;
       position = routeAt(travelled).point;
@@ -287,8 +288,8 @@ class FakeMoonrakerServer {
     message = "";
     // The toolhead stands at the start of its route when the print begins, not where it was before.
     if (route.length > 0) position = route[0].copy();
-    extruder.target = 210.0;
-    bed.target = 60.0;
+    extruder = {temperature: extruder.temperature, target: 210.0};
+    bed = {temperature: bed.temperature, target: 60.0};
     return true;
   }
 
@@ -455,8 +456,8 @@ class FakeMoonrakerServer {
       case ["POST", "/printer/print/cancel"]:
         if (state == "printing" || state == "paused") {
           state = "cancelled";
-          extruder.target = 0.0;
-          bed.target = 0.0;
+          extruder = {temperature: extruder.temperature, target: 0.0};
+          bed = {temperature: bed.temperature, target: 0.0};
         }
         sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
         push();

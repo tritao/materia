@@ -137,30 +137,17 @@ class StancePlanner {
     var comfortable = inPlane(worker.posture.comfort * length + worker.palmReach, sideways);
     var farthest = inPlane(worker.posture.stretch * length + worker.palmReach, sideways);
     var rise = target[2] - (root[14] + shoulder[2]);
-    var stance:Stance = {
-      failure: null,
-      crouch: kneeling ? 0.0 : depth,
-      kneel: kneeling ? depth : 0.0,
-      lean: 0.0,
-      hinge: 0.0,
-      standDistance: 0.0,
-      shortfall: 0.0,
-      ux: 0.0,
-      uy: 0.0,
-      lateral: 0.0,
-      comfortable: -rise <= comfortable,
-      tight: false
-    };
+    var stance = new StanceDraft(kneeling ? 0.0 : depth, kneeling ? depth : 0.0, -rise <= comfortable);
     // A point is out of reach only beyond what the arm will stretch to, not beyond the comfortable reach.
     if (rise >= farthest) {
       stance.failure = "Target is above reachable height";
-      return stance;
+      return stance.toStance();
     }
     if (-rise >= farthest) {
       stance.failure = worker.canKneel() ? "Target is below the arm's reach even kneeling"
         : worker.canCrouch() ? "Target is below the arm's reach even crouched"
         : "Target is below standing arm reach; crouching is unsupported";
-      return stance;
+      return stance.toStance();
     }
     // Stand where the shoulder is a comfortable reach away; a point as far below the shoulder as that has
     // the shoulder straight over it, and any more reach comes from leaning and stretching below.
@@ -176,12 +163,12 @@ class StancePlanner {
       var required = standOffFor(surface, stance, depth, kneeling);
       if (required > stance.standDistance) {
         finalRise = makeUpByPitch(stance, required, shoulder, rise, farthest, depth, kneeling);
-        if (stance.failure != null) return stance;
+        if (stance.failure != null) return stance.toStance();
       }
     }
     // A reach that ends within a hand's width of the arm's limit is a stretch, whatever it took to get there.
     stance.tight = Math.abs(finalRise) > farthest - worker.posture.reachMargin;
-    return stance;
+    return stance.toStance();
   }
 
   /**
@@ -189,7 +176,7 @@ class StancePlanner {
 	 * directions the box's edges face, so the belly and the knees meet the edge head on and the stand-off is the true one.
 	 * Without a surface it faces the point from where it stands.
 	 */
-  function faceTheSurface(stance:Stance):Void {
+  function faceTheSurface(stance:StanceDraft):Void {
     var dx = target[0] - root[12], dy = target[1] - root[13];
     var distance = Math.sqrt(dx * dx + dy * dy);
     stance.ux = distance > 1e-8 ? dx / distance : root[0];
@@ -214,7 +201,7 @@ class StancePlanner {
 	 * How far from the target the worker has to stand for the belly and, when the body is down, the knees and thighs to stay
 	 * behind the surface's near edge.
 	 */
-  function standOffFor(surface:HumanTargetBox, stance:Stance, depth:Float, kneeling:Bool):Float {
+  function standOffFor(surface:HumanTargetBox, stance:StanceDraft, depth:Float, kneeling:Bool):Float {
     var belly = standingBelly;
     if (belly != null) {
       var shift = kneeling ? worker.kneelShift(bellyBone, depth) : worker.crouchShift(bellyBone, depth);
@@ -264,7 +251,7 @@ class StancePlanner {
 	 * allows. Sets the stance's lean, hinge, stand-off and shortfall; returns how far the point is above (+) or below (-) the
 	 * shoulder where it ends up.
 	 */
-  function makeUpByPitch(stance:Stance,
+  function makeUpByPitch(stance:StanceDraft,
       requiredAtFirst:Float,
       shoulder:Array<Float>,
       rise:Float,
@@ -353,4 +340,40 @@ class StancePlanner {
     var ty = vy > 1e-9 ? (hy - py) / vy : vy < -1e-9 ? (-hy - py) / vy : Math.POSITIVE_INFINITY;
     return Math.max(0.0, Math.min(tx, ty));
   }
+}
+
+private class StanceDraft {
+  public var failure:Null<String> = null;
+  public var crouch:Float;
+  public var kneel:Float;
+  public var lean:Float = 0.0;
+  public var hinge:Float = 0.0;
+  public var standDistance:Float = 0.0;
+  public var shortfall:Float = 0.0;
+  public var ux:Float = 0.0;
+  public var uy:Float = 0.0;
+  public var lateral:Float = 0.0;
+  public var comfortable:Bool;
+  public var tight:Bool = false;
+
+  public function new(crouch:Float, kneel:Float, comfortable:Bool) {
+    this.crouch = crouch;
+    this.kneel = kneel;
+    this.comfortable = comfortable;
+  }
+
+  public function toStance():Stance return {
+    failure: failure,
+    crouch: crouch,
+    kneel: kneel,
+    lean: lean,
+    hinge: hinge,
+    standDistance: standDistance,
+    shortfall: shortfall,
+    ux: ux,
+    uy: uy,
+    lateral: lateral,
+    comfortable: comfortable,
+    tight: tight
+  };
 }

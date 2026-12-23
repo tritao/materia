@@ -22,7 +22,8 @@ class WeldScenePlan {
       var a = segment.normals[0], b = segment.normals[1];
       return frame.rotation().rotate(new Vec3(a[0] + b[0], a[1] + b[1], a[2] + b[2]).normalized());
     }
-    var parameters:processkit.skill.WeldPlan.WeldParameters = {
+    var weave = pass.weave;
+    var parameters:processkit.skill.WeldPlan.WeldParameters = if (weave == null) {
       wireSpeed: process.wireSpeed,
       voltage: process.voltage,
       travelSpeed: process.travelSpeed,
@@ -30,9 +31,7 @@ class WeldScenePlan {
       startDwell: process.startDwell,
       craterDwell: process.craterDwell,
       burnback: process.burnback
-    };
-    var weave = pass.weave;
-    if (weave != null) {
+    } else {
       var pattern:motionkit.path.WeavePattern = switch weave.pattern {
         case "sine":
           Sine;
@@ -43,12 +42,21 @@ class WeldScenePlan {
         default:
           throw 'Unknown weave pattern "${weave.pattern}"';
       };
-      parameters.weave = new motionkit.path.WeaveProfile(pattern,
-        weave.amplitude,
-        weave.cyclesPerMetre,
-        process.travelSpeed,
-        weave.edgeDwell);
-    }
+      {
+        wireSpeed:process.wireSpeed,
+          voltage:process.voltage,
+          travelSpeed:process.travelSpeed,
+          approach:process.approach,
+          startDwell:process.startDwell,
+          craterDwell:process.craterDwell,
+          burnback:process.burnback,
+          weave:new motionkit.path.WeaveProfile(pattern,
+          weave.amplitude,
+          weave.cyclesPerMetre,
+          process.travelSpeed,
+          weave.edgeDwell)
+      };
+    };
     var normals =
       [for (segment in weld.path)[for (normal in segment.normals) frame.transformVectorVec(new Vec3(normal[0],
       normal[1],

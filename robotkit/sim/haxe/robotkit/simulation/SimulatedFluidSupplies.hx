@@ -12,12 +12,26 @@ import std.Int64;
  * and every pressure input reads its supply through its switch's setpoint and hysteresis after each physics tick.
  * A session reset restores every supply to its rated pressure; resetting one robot does not, since the supply is outside it.
  */
+private class FluidSwitchEntry {
+  public final runtime:RobotRuntime;
+  public final sensor:RobotRuntimeSensorBlueprint;
+  public final supply:String;
+  public var on:Bool;
+
+  public function new(runtime:RobotRuntime, sensor:RobotRuntimeSensorBlueprint, supply:String, on:Bool) {
+    this.runtime = runtime;
+    this.sensor = sensor;
+    this.supply = supply;
+    this.on = on;
+  }
+}
+
 class SimulatedFluidSupplies implements SimulationStepObserver {
   final simulation:Simulation;
   final rated = new Map<String, Float>();
   final pressures = new Map<String, Float>();
   final drives:Array<{robotIndex:Int, drive:Int, supply:String, ratedPressure:Float}> = [];
-  final switches:Array<{runtime:RobotRuntime, sensor:RobotRuntimeSensorBlueprint, supply:String, on:Bool}> = [];
+  final switches:Array<FluidSwitchEntry> = [];
   var sequence:Int64 = Int64.ofInt(0);
 
   /** `robots` are the simulation's robots by index; supplies are named by the occurrence ids the drives carry. */
@@ -42,7 +56,7 @@ class SimulatedFluidSupplies implements SimulationStepObserver {
       var supply = sensor.supply;
       if (supply == null || !rated.exists(supply))
         throw 'Pressure input "${sensor.id}" watches a supply that feeds no simulated cylinder';
-      switches.push({runtime: robot.runtime, sensor: sensor, supply: supply, on: true});
+      switches.push(new FluidSwitchEntry(robot.runtime, sensor, supply, true));
     }
     for (supply => pressure in rated) pressures.set(supply, pressure);
     session.addResetObserver(restoreRated);

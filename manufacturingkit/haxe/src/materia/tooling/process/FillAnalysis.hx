@@ -163,7 +163,7 @@ class FillAnalysis {
       settings.extraLevels,
       settings.fillObstructions,
       settings.panels);
-    report.validation = report.validation.concat(checks);
+    for (c in checks) report.validation.push(c);
     return {report: report, validation: report.validation.copy()};
   }
 
@@ -191,10 +191,8 @@ class FillAnalysis {
   static function above(boxes:Array<MoldBox>, h:Float):Array<MoldBox> {
     var out:Array<MoldBox> = [];
     for (b in boxes) if (b.z + b.height > h + EPS) {
-      var c = BoxAlgebra.copy(b);
-      c.z = Math.max(h, b.z);
-      c.height = b.z + b.height - c.z;
-      out.push(c);
+      var z = Math.max(h, b.z);
+      out.push({x: b.x, y: b.y, z: z, width: b.width, depth: b.depth, height: b.z + b.height - z});
     }
     return out;
   }
@@ -246,9 +244,8 @@ class FillAnalysis {
         height: 1
       });
       for (face in BoxAlgebra.subtract([footprint], cover)) {
-        face.z = z;
-        face.height = 0;
-        faces.push({box: face, sourceIds: owners(face, boundaries, sourceId)});
+        var flat:MoldBox = {x: face.x, y: face.y, z: z, width: face.width, depth: face.depth, height: 0};
+        faces.push({box: flat, sourceIds: owners(flat, boundaries, sourceId)});
       }
     }
     faces.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
@@ -367,10 +364,12 @@ class FillAnalysis {
       for (z in planes) {
         var faces = broad.filter(f -> Math.abs(f.box.z - z) <= EPS);
         var footprints:Array<MoldBox> = [for (face in faces) {
-          var b = BoxAlgebra.copy(face.box);
-          b.z = 0;
-          b.height = 1;
-          b;
+          x: face.box.x,
+          y: face.box.y,
+          z: 0.0,
+          width: face.box.width,
+          depth: face.box.depth,
+          height: 1.0
         }];
         for (group in BoxAlgebra.groups(footprints)) {
           var minX = group[0].x, minY = group[0].y, maxX = minX, maxY = minY;

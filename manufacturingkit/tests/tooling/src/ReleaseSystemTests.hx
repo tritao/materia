@@ -34,6 +34,31 @@ class ReleaseSystemTests {
     epsSafety: EPSReleaseSafety.DeclaredSafe
   };
 
+  static function withRelease(s:ReleaseSystem, ?sealer:ReleaseSealer, ?agent:ReleaseAgent, ?pva:Null<ReleaseFilm>,
+      ?setPva:Bool, ?epsCovering:{kind:EPSCoveringKind, reference:CastingTextInput},
+      ?epsSafety:EPSReleaseSafety):ReleaseSystem return {
+        sealer: sealer != null ? sealer : s.sealer,
+        agent: agent != null ? agent : s.agent,
+        pva: setPva == true ? pva : s.pva,
+        epsCovering: epsCovering != null ? epsCovering : s.epsCovering,
+        epsSafety: epsSafety != null ? epsSafety : s.epsSafety
+      };
+  static function withSealer(s:ReleaseSealer, ?reference:CastingTextInput, ?coats:Int, ?drySeconds:CastingInput,
+      ?cureSeconds:CastingInput):ReleaseSealer return {
+        reference: reference != null ? reference : s.reference,
+        coats: coats != null ? coats : s.coats,
+        drySeconds: drySeconds != null ? drySeconds : s.drySeconds,
+        cureSeconds: cureSeconds != null ? cureSeconds : s.cureSeconds
+      };
+  static function withAgent(a:ReleaseAgent, ?coats:Int):ReleaseAgent return {
+    reference: a.reference,
+    coats: coats != null ? coats : a.coats,
+    drySeconds: a.drySeconds,
+    buffSeconds: a.buffSeconds,
+    recoatSeconds: a.recoatSeconds,
+    cureSeconds: a.cureSeconds
+  };
+
   public static function run():Void {
     var source = fixture(), copy = ReleaseSystems.copy(source);
     check(copy.sealer.coats == 2 && copy.agent.coats == 5 && copy.pva != null && copy.pva.coats == 1,
@@ -41,14 +66,16 @@ class ReleaseSystemTests {
     check(ReleaseSystems.missing(copy).length == 0, "Known product/timing inputs have no missing-input records");
     check(!materia.casting.CastingRecordCodec.has(ReleaseSystems.record(copy), "couponEvidence"),
       "Chemical coupon evidence keeps its single existing fabrication-spec source");
-    copy.agent.coats = 3;
+    copy = withRelease(copy, null, withAgent(copy.agent, 3));
     check(source.agent.coats == 5, "Typed process copies do not alias mutable choices");
-    copy.pva = null;
+    copy = withRelease(copy, null, null, null, true);
     check(ReleaseSystems.copy(copy).pva == null, "A declared process may omit the optional PVA film");
     var reason = "Select sealer product and supply its datasheet";
-    copy.sealer.reference = CastingTextInput.Unresolved(reason);
-    copy.sealer.drySeconds = CastingInput.Unresolved(reason);
-    copy.sealer.cureSeconds = CastingInput.Unresolved(reason);
+    copy = withRelease(copy, withSealer(copy.sealer,
+      CastingTextInput.Unresolved(reason),
+      null,
+      CastingInput.Unresolved(reason),
+      CastingInput.Unresolved(reason)));
     var missing = ReleaseSystems.missing(copy);
     check(missing.length == 1 && missing[0].reason == reason && missing[0].blocks.length == 3,
       "One missing shop input reports every process step that it blocks");
@@ -57,7 +84,7 @@ class ReleaseSystemTests {
         .write(ReleaseSystems.safetyRecord(ReleaseSystems.safety(ReleaseSystems.safetyRecord(value))))
         == materia.project.CanonicalJson.write(ReleaseSystems.safetyRecord(value)),
         "Every EPS safety state round-trips through its checked decoder");
-      source.epsSafety = value;
+      source = withRelease(source, null, null, null, false, null, value);
       check(materia.project.CanonicalJson.write(ReleaseSystems.safetyRecord(ReleaseSystems.copy(source).epsSafety))
         == materia.project.CanonicalJson.write(ReleaseSystems.safetyRecord(value)),
         "Every EPS safety state survives the complete raw codec");
@@ -65,7 +92,7 @@ class ReleaseSystemTests {
     for (value in ReleaseSystems.coveringValues()) {
       check(ReleaseSystems.covering((value:String)) == value,
         "Every EPS covering vocabulary value round-trips through its checked decoder");
-      source.epsCovering.kind = value;
+      source = withRelease(source, null, null, null, false, {kind: value, reference: source.epsCovering.reference});
       check(ReleaseSystems.copy(source).epsCovering.kind == value,
         "Every EPS covering token survives the complete raw codec");
     }

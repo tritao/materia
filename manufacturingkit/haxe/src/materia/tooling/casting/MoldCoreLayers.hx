@@ -132,9 +132,34 @@ class MoldCoreLayers {
     if (kind != CoreSupport.CoreSupportKind.Bridge && kind
       != CoreSupport.CoreSupportKind.RoutedSocket) throw "EPS network needs a bed or fill receiver: " + featureId;
     var core = layered(region, featureId, id, r, F.identity(), kind, []);
-    core.support.assemblyByLayer = true;
-    core.support.breakoutAfterLift = true;
-    return core;
+    var support = core.support;
+    return {
+      id: core.id,
+      featureId: core.featureId,
+      cavity: core.cavity,
+      foamEnvelope: core.foamEnvelope,
+      layers: core.layers,
+      coveringThickness: core.coveringThickness,
+      support: {
+        kind: support.kind,
+        assemblyByLayer: true,
+        breakoutAfterLift: true,
+        adhesiveSpec: support.adhesiveSpec,
+        adhesiveThickness: support.adhesiveThickness,
+        fitClearance: support.fitClearance,
+        embedDepth: support.embedDepth,
+        bondAreaMm2: support.bondAreaMm2,
+        bridgeBondAreaMm2: support.bridgeBondAreaMm2,
+        clampBearingAreaMm2: support.clampBearingAreaMm2,
+        socketOperationId: support.socketOperationId,
+        registrationProfiles: support.registrationProfiles,
+        foot: support.foot,
+        panelIds: support.panelIds,
+        bondedPanelIds: support.bondedPanelIds,
+        hardware: support.hardware,
+        padClosure: support.padClosure
+      }
+    };
   }
 
   static function layered(region:CastingRegion,
@@ -201,10 +226,13 @@ class MoldCoreLayers {
           featureId) + MoldRegions.volume(CastingRegion.Difference(old, [footprint]),
           featureId);
         if (difference <= EPS) {
-          previous.top = cell.top;
-          previous.region = MoldRegions.section(other.contours,
-            F.translation(0, 0, previous.bottom),
-            previous.top - previous.bottom);
+          merged[merged.length - 1] = {
+            bottom: previous.bottom,
+            top: cell.top,
+            region: MoldRegions.section(other.contours,
+              F.translation(0, 0, previous.bottom),
+              cell.top - previous.bottom)
+          };
           continue;
         }
       }
@@ -223,8 +251,14 @@ class MoldCoreLayers {
         MoldRegions.box({x: 0, y: 0, z: bottom, width: bounds.width, depth: bounds.depth, height: top - bottom})
       ]);
       for (cutting in tiles(trimmed, id, r, true)) {
-        cutting.stockToMold = F.compose(frame, cutting.stockToMold);
-        layers.push(cutting);
+        layers.push({
+          solid: cutting.solid,
+          block: cutting.block,
+          stockToMold: F.compose(frame, cutting.stockToMold),
+          wireDirection: cutting.wireDirection,
+          entryFace: cutting.entryFace,
+          exitFace: cutting.exitFace
+        });
       }
     }
     if (layers.length > 32) throw "Too many EPS stock pieces: " + featureId;
@@ -234,9 +268,25 @@ class MoldCoreLayers {
     if (kind == CoreSupport.CoreSupportKind.RegisteredFlange) {
       var root = kernel.prismaticSection(cells[0].region, {x: 0, y: 0, z: 1}, EPS, featureId);
       if (root == null) throw "EPS flange has no certified bearing face: " + featureId;
-      support.clampBearingAreaMm2 = MoldCores.area(root.contours);
-      support.panelIds = panelIds.copy();
-      support.padClosure = materia.tooling.panel.PanelJoints.PanelClosure.ExternalClamps;
+      support = {
+        kind: support.kind,
+        assemblyByLayer: support.assemblyByLayer,
+        breakoutAfterLift: support.breakoutAfterLift,
+        adhesiveSpec: support.adhesiveSpec,
+        adhesiveThickness: support.adhesiveThickness,
+        fitClearance: support.fitClearance,
+        embedDepth: support.embedDepth,
+        bondAreaMm2: support.bondAreaMm2,
+        bridgeBondAreaMm2: support.bridgeBondAreaMm2,
+        clampBearingAreaMm2: MoldCores.area(root.contours),
+        socketOperationId: support.socketOperationId,
+        registrationProfiles: support.registrationProfiles,
+        foot: support.foot,
+        panelIds: panelIds.copy(),
+        bondedPanelIds: support.bondedPanelIds,
+        hardware: support.hardware,
+        padClosure: materia.tooling.panel.PanelJoints.PanelClosure.ExternalClamps
+      };
     }
     return {
       id: id,
@@ -276,8 +326,16 @@ class MoldCoreLayers {
   static function tiles(foam:CastingRegion, id:String, r:ToolingRecipe, allowProfileSplit:Bool):Array<CoreCutting> {
     var bounds = MoldCores.stockBounds(foam, id);
     var rectangle = materia.casting.CastingProfiles.rectangle(bounds.x, bounds.y, bounds.width, bounds.depth);
-    var whole = CoreSupports.prismCutting(rectangle, bounds.height, F.translation(0, 0, bounds.z), r.coreWireAxis);
-    whole.solid = MoldRegions.moved(foam, F.inverse(whole.stockToMold));
+    var wholeTemplate = CoreSupports.prismCutting(rectangle, bounds.height, F.translation(0, 0, bounds.z),
+      r.coreWireAxis);
+    var whole:CoreCutting = {
+      solid: MoldRegions.moved(foam, F.inverse(wholeTemplate.stockToMold)),
+      block: wholeTemplate.block,
+      stockToMold: wholeTemplate.stockToMold,
+      wireDirection: wholeTemplate.wireDirection,
+      entryFace: wholeTemplate.entryFace,
+      exitFace: wholeTemplate.exitFace
+    };
     var sizes = [whole.block.width, whole.block.depth, whole.block.height];
     var available = [r.core.width, r.core.depth, r.core.height], counts:Array<Int> = [], steps:Array<Float> = [];
     var gap = r.adhesiveLineThickness, total = 1;
@@ -317,9 +375,14 @@ class MoldCoreLayers {
       if (MoldRegions.volume(material, id) <= EPS) continue;
       var cutting = CoreSupports.cutting({x: 0, y: 0, z: 0, width: cell.width, depth: cell.depth, height: cell.height},
         r.coreWireAxis);
-      cutting.solid = MoldRegions.moved(material, F.translation(-cell.x, -cell.y, -cell.z));
-      cutting.stockToMold = F.compose(whole.stockToMold, F.translation(cell.x, cell.y, cell.z));
-      result.push(cutting);
+      result.push({
+        solid: MoldRegions.moved(material, F.translation(-cell.x, -cell.y, -cell.z)),
+        block: cutting.block,
+        stockToMold: F.compose(whole.stockToMold, F.translation(cell.x, cell.y, cell.z)),
+        wireDirection: cutting.wireDirection,
+        entryFace: cutting.entryFace,
+        exitFace: cutting.exitFace
+      });
     }
     if (result.length == 0) throw "EPS stock contains no finished material: " + id;
     return result;

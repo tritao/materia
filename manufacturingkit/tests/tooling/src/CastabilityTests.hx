@@ -38,10 +38,149 @@ class CastabilityTests {
     return rows[0].status;
   }
 
+  static function withDoc(d:materia.tooling.ToolingDocument,
+      ?input:materia.tooling.casting.CastingToolingInput,
+      ?setup:materia.tooling.casting.CastingSetup,
+      ?recipe:materia.tooling.ToolingRecipe):materia.tooling.ToolingDocument return {
+        input: input != null ? input : d.input,
+        setup: setup != null ? setup : d.setup,
+        recipe: recipe != null ? recipe : d.recipe
+      };
+  static function withSetup(s:materia.tooling.casting.CastingSetup,
+      sourceFingerprint:String):materia.tooling.casting.CastingSetup return {
+        id: s.id,
+        revision: s.revision,
+        sourceFingerprint: sourceFingerprint,
+        sourceToMold: s.sourceToMold,
+        fillHeightMm: s.fillHeightMm,
+        freeboardMm: s.freeboardMm
+      };
+  static function withInput(i:materia.tooling.casting.CastingToolingInput,
+      ?envelope:Array<materia.casting.CastingPrism>):materia.tooling.casting.CastingToolingInput return {
+        id: i.id,
+        revision: i.revision,
+        lengthUnit: i.lengthUnit,
+        datumScheme: i.datumScheme,
+        interfaceContext: i.interfaceContext,
+        interfaces: i.interfaces,
+        envelope: envelope != null ? envelope : i.envelope,
+        features: i.features,
+        postCureInserts: i.postCureInserts,
+        liftingPoints: i.liftingPoints,
+        inserts: i.inserts
+      };
+  static function withRecipe(r:materia.tooling.ToolingRecipe,
+      ?designReview:materia.tooling.ToolingRecipe.CastingReviewLimits,
+      ?steelDensityKgM3:Float):materia.tooling.ToolingRecipe return {
+        former: r.former,
+        featureRules: r.featureRules,
+        designReview: designReview != null ? designReview : r.designReview,
+        id: r.id,
+        revision: r.revision,
+        panel: r.panel,
+        core: r.core,
+        jointClearance: r.jointClearance,
+        jointLiningAllowance: r.jointLiningAllowance,
+        jointMachiningAllowance: r.jointMachiningAllowance,
+        hardware: r.hardware,
+        coreWireAxis: r.coreWireAxis,
+        adhesiveLineThickness: r.adhesiveLineThickness,
+        mixDensityKgM3: r.mixDensityKgM3,
+        steelDensityKgM3: steelDensityKgM3 != null ? steelDensityKgM3 : r.steelDensityKgM3,
+        handlingLoadFactor: r.handlingLoadFactor,
+        linerThickness: r.linerThickness,
+        routerDiameter: r.routerDiameter,
+        minimumLigament: r.minimumLigament,
+        resinSpec: r.resinSpec,
+        releaseSystem: r.releaseSystem,
+        adhesiveSpec: r.adhesiveSpec,
+        processEvidence: r.processEvidence
+      };
+  static function withReview(r:materia.tooling.ToolingRecipe.CastingReviewLimits,
+      ?minimumCornerRadiusMm:Float, ?minimumInsertCoverMm:Float, ?minimumInsertEdgeMm:Float,
+      ?minimumFixingAccessMm:Float,
+      ?minimumLiftingPoints:Int):materia.tooling.ToolingRecipe.CastingReviewLimits return {
+        minimumCornerRadiusMm: minimumCornerRadiusMm != null ? minimumCornerRadiusMm : r.minimumCornerRadiusMm,
+        minimumInsertCoverMm: minimumInsertCoverMm != null ? minimumInsertCoverMm : r.minimumInsertCoverMm,
+        minimumInsertEdgeMm: minimumInsertEdgeMm != null ? minimumInsertEdgeMm : r.minimumInsertEdgeMm,
+        minimumFixingAccessMm: minimumFixingAccessMm != null ? minimumFixingAccessMm : r.minimumFixingAccessMm,
+        minimumLiftingPoints: minimumLiftingPoints != null ? minimumLiftingPoints : r.minimumLiftingPoints,
+        removalClearanceMm: r.removalClearanceMm
+      };
+  static function withFeature(f:materia.casting.CastingFeature,
+      ?solid:CastingGeometrySolid, ?cornerRadius:Float):materia.casting.CastingFeature return {
+        id: f.id,
+        kind: f.kind,
+        geometry: solid != null ? {solid: solid, pose: f.geometry.pose} : f.geometry,
+        openings: f.openings,
+        draft: f.draft,
+        cornerRadius: cornerRadius != null ? cornerRadius : f.cornerRadius,
+        owner: f.owner,
+        adjustable: f.adjustable
+      };
+  static function withSpec(s:CastingProcessSpec, ?recipeFingerprint:String,
+      ?maximumAirEscapeWidthMm:Null<Float>, ?setAirEscape:Bool,
+      ?mixComposition:Null<materia.tooling.process.PourPlanning.MixComposition>, ?setMix:Bool,
+      ?castability:CastabilityLimits, ?compound:CompoundDatasheet):CastingProcessSpec return {
+        id: s.id,
+        revision: s.revision,
+        recipeFingerprint: recipeFingerprint != null ? recipeFingerprint : s.recipeFingerprint,
+        pourRateMm3PerSecond: s.pourRateMm3PerSecond,
+        maximumAirEscapeWidthMm: setAirEscape == true ? maximumAirEscapeWidthMm : s.maximumAirEscapeWidthMm,
+        mixComposition: setMix == true ? mixComposition : s.mixComposition,
+        mixer: s.mixer,
+        castability: castability != null ? castability : s.castability,
+        compound: compound != null ? compound : s.compound
+      };
+  static function withCastability(c:CastabilityLimits, ?maximumAggregateSizeMm:Null<Float>,
+      ?setAggregate:Bool, ?minimumPassageAggregateRatio:Null<Float>,
+      ?setRatio:Bool):CastabilityLimits return {
+        maximumAggregateSizeMm: setAggregate == true ? maximumAggregateSizeMm : c.maximumAggregateSizeMm,
+        minimumPassageAggregateRatio: setRatio == true ? minimumPassageAggregateRatio : c.minimumPassageAggregateRatio,
+        minimumWallAggregateRatio: c.minimumWallAggregateRatio,
+        steelAggregateMarginMm: c.steelAggregateMarginMm,
+        steelSpacingAggregateRatio: c.steelSpacingAggregateRatio,
+        evidence: c.evidence
+      };
+  static function withCompound(c:CompoundDatasheet,
+      ?reference:materia.casting.CastingInput.CastingTextInput,
+      ?thickness:CompoundThicknessLimit,
+      ?maximumMassPerLiftKg:materia.casting.CastingInput):CompoundDatasheet return {
+        reference: reference != null ? reference : c.reference,
+        thickness: thickness != null ? thickness : c.thickness,
+        maximumMassPerLiftKg: maximumMassPerLiftKg != null ? maximumMassPerLiftKg : c.maximumMassPerLiftKg
+      };
+  static function withSections(r:OrthogonalSections.OrthogonalSectionReport, ?sourceFingerprint:String,
+      ?junction:materia.tooling.process.JunctionThickness
+    .JunctionThicknessReport):OrthogonalSections.OrthogonalSectionReport return {
+      sourceFingerprint: sourceFingerprint != null ? sourceFingerprint : r.sourceFingerprint,
+      geometryFingerprint: r.geometryFingerprint,
+      spans: r.spans,
+      mixVolumeMm3: r.mixVolumeMm3,
+      coveredVolumeByAxisMm3: r.coveredVolumeByAxisMm3,
+      maximumInscribedThicknessMm: r.maximumInscribedThicknessMm,
+      junction: junction != null ? junction : r.junction,
+      validation: r.validation
+    };
+  static function withFillSource(f:FillAnalysis.FillReport,
+      sourceFingerprint:String):FillAnalysis.FillReport return {
+        sourceFingerprint: sourceFingerprint,
+        processFingerprint: f.processFingerprint,
+        model: f.model,
+        criticalHeightsMm: f.criticalHeightsMm,
+        totalMixVolumeMm3: f.totalMixVolumeMm3,
+        geometricResinVolumeMm3: f.geometricResinVolumeMm3,
+        openFillAreaMm2: f.openFillAreaMm2,
+        openFillGeometry: f.openFillGeometry,
+        levels: f.levels,
+        trappedPockets: f.trappedPockets,
+        validation: f.validation
+      };
+
   static function liftingLocations():Void {
     var d = ToolingTests.fixture();
-    d.recipe.designReview.minimumLiftingPoints = 4;
-    d.setup.sourceFingerprint = ToolingCodec.inputFingerprint(d.input);
+    d = withDoc(d, null, null, withRecipe(d.recipe, withReview(d.recipe.designReview, null, null, null, null, 4)));
+    d = withDoc(d, null, withSetup(d.setup, ToolingCodec.inputFingerprint(d.input)));
     var report = materia.tooling.process.CastabilityAnalysis.sourceReview(d);
     var locations = report.proposals.filter(proposal -> proposal.action == DeclareLiftingPoint);
     check(locations.length == 4, "missing lifting connections get a complete CoM-based review pattern");
@@ -59,7 +198,7 @@ class CastabilityTests {
       && Math.abs(y / locations.length - moments.centerOfMassMoldMm.y) < 1e-8,
       "candidate pattern surrounds the density-weighted casting CoM");
     var original = x / locations.length;
-    d.recipe.steelDensityKgM3 *= 2;
+    d = withDoc(d, null, null, withRecipe(d.recipe, null, d.recipe.steelDensityKgM3 * 2));
     var shifted = materia.tooling
       .process.CastabilityAnalysis.sourceReview(d).proposals.filter(proposal -> proposal.action == DeclareLiftingPoint);
     var moved = 0.0;
@@ -86,11 +225,14 @@ class CastabilityTests {
     ];
     for (sample in cases) {
       var document = ToolingTests.fixture();
-      document.recipe.designReview.minimumCornerRadiusMm = 4;
-      var feature = document.input.features.filter(feature -> feature.id == "pocket")[0];
-      feature.geometry.solid = sample.solid;
-      feature.cornerRadius = sample.rounding;
-      document.setup.sourceFingerprint = ToolingCodec.inputFingerprint(document.input);
+      document = withDoc(document, null, null,
+        withRecipe(document.recipe, withReview(document.recipe.designReview, 4)));
+      var pocketIdx = -1;
+      for (i in 0...document.input.features.length)
+        if (document.input.features[i].id == "pocket") pocketIdx = i;
+      document.input.features[pocketIdx] = withFeature(document.input.features[pocketIdx], sample.solid,
+        sample.rounding);
+      document = withDoc(document, null, withSetup(document.setup, ToolingCodec.inputFingerprint(document.input)));
       var report = materia.tooling.process.CastabilityAnalysis.sourceReview(document);
       var radius = report.metrics.minimumCornerRadiusMm;
       check(radius != null && Math.abs(radius - sample.measured) < 1e-7,
@@ -104,20 +246,21 @@ class CastabilityTests {
 
   static function nonBoxReports():Void {
     var document = ToolingTests.fixture();
-    document.recipe.designReview.minimumLiftingPoints = 4;
-    document.recipe.designReview.minimumInsertEdgeMm = 0;
-    document.recipe.designReview.minimumInsertCoverMm = 1;
-    document.recipe.designReview.minimumFixingAccessMm = 1;
+    document = withDoc(document, null, null,
+      withRecipe(document.recipe, withReview(document.recipe.designReview, null, 1, 0, 1, 4)));
     var baseline = materia.tooling.process.CastabilityAnalysis.sourceReview(document);
-    var feature = document.input.features.filter(feature -> feature.id == "pocket")[0];
-    feature.cornerRadius = 4;
-    document.setup.sourceFingerprint = ToolingCodec.inputFingerprint(document.input);
+    var pocketIdx = -1;
+    for (i in 0...document.input.features.length)
+      if (document.input.features[i].id == "pocket") pocketIdx = i;
+    document.input.features[pocketIdx] = withFeature(document.input.features[pocketIdx], null, 4);
+    document = withDoc(document, null, withSetup(document.setup, ToolingCodec.inputFingerprint(document.input)));
     var before = ToolingCodec.canonical(document);
     var spec = ProcessTests.spec();
-    spec.recipeFingerprint = ToolingCodec.recipeFingerprint(document.recipe);
-    spec.castability.maximumAggregateSizeMm = 4;
-    spec.castability.minimumPassageAggregateRatio = 3;
-    spec.compound.thickness = CompoundThicknessLimit.Section(30);
+    spec = withSpec(spec,
+      ToolingCodec.recipeFingerprint(document.recipe),
+      null, false, null, false,
+      withCastability(spec.castability, 4, true, 3, true),
+      withCompound(spec.compound, null, CompoundThicknessLimit.Section(30)));
     var source = ToolingCodec.documentFingerprint(document), process = "partial-process";
     var fill = FillAnalysis.analyze(document.input.id,
       source,
@@ -170,8 +313,10 @@ class CastabilityTests {
     rejects(() -> CastabilityAnalysis.analyze(document, spec, fill, null, source, "stale"),
       "Mismatched castability fill process");
     var curvedBody = ToolingCodec.copy(document);
-    curvedBody.input.envelope = materia.casting.CastingEnvelope.build(200, 180, 100, 10);
-    curvedBody.setup.sourceFingerprint = ToolingCodec.inputFingerprint(curvedBody.input);
+    curvedBody = withDoc(curvedBody,
+      withInput(curvedBody.input, materia.casting.CastingEnvelope.build(200, 180, 100, 10)));
+    curvedBody = withDoc(curvedBody, null,
+      withSetup(curvedBody.setup, ToolingCodec.inputFingerprint(curvedBody.input)));
     var sourceChecks = materia.tooling.process.CastabilityAnalysis.sourceReview(curvedBody);
     for (name in ["insert-edge", "insert-cover"])
       check(sourceChecks.validation.filter(row -> row.rule == "process.level1." + name + ".seat"
@@ -183,7 +328,7 @@ class CastabilityTests {
     check(sourceChecks.validation.filter(row -> row.rule == "process.level1.lifting-points"
       && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 1,
       "non-rectangular bodies retain their typed lifting-point rule");
-    fill.sourceFingerprint = "stale";
+    fill = withFillSource(fill, "stale");
     rejects(() -> CastabilityAnalysis.analyze(document, spec, fill, null, source, process),
       "Mismatched castability section/fill source");
   }
@@ -193,22 +338,23 @@ class CastabilityTests {
     authoredProfileCorners();
     nonBoxReports();
     var d = ToolingCodec.copy(p.document), s = ProcessSpecs.copy(raw);
-    s.recipeFingerprint = ToolingCodec.recipeFingerprint(d.recipe);
-    s.castability = {
-      maximumAggregateSizeMm: 4,
-      minimumPassageAggregateRatio: 3,
-      minimumWallAggregateRatio: 5,
-      steelAggregateMarginMm: 5,
-      steelSpacingAggregateRatio: 4.0 / 3.0,
-      evidence: ["fixture-assumption-not-qualified"]
-    };
-    s.compound.thickness = CompoundThicknessLimit.Section(30);
-    s.maximumAirEscapeWidthMm = 100;
+    s = withSpec(s,
+      ToolingCodec.recipeFingerprint(d.recipe),
+      100, true, null, false,
+      {
+        maximumAggregateSizeMm: 4,
+        minimumPassageAggregateRatio: 3,
+        minimumWallAggregateRatio: 5,
+        steelAggregateMarginMm: 5,
+        steelSpacingAggregateRatio: 4.0 / 3.0,
+        evidence: ["fixture-assumption-not-qualified"]
+      },
+      withCompound(s.compound, null, CompoundThicknessLimit.Section(30)));
     var source = ToolingCodec.documentFingerprint(d),
       owner = d.input.features.filter(feature -> feature.kind
         != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess)[0].id;
     function analyze(region:Array<MoldBox>, ?boundaries:Array<FillBoundary>):CastabilityReport {
-      s.recipeFingerprint = ToolingCodec.recipeFingerprint(d.recipe);
+      s = withSpec(s, ToolingCodec.recipeFingerprint(d.recipe));
       if (boundaries == null) boundaries = [];
       var fillHeight = 0.0;
       for (b in region) fillHeight = Math.max(fillHeight, b.z + b.height);
@@ -263,7 +409,7 @@ class CastabilityTests {
       "geometry order does not change findings or proposal IDs");
     var vented = analyze(region.concat([box(6, 6, 2, 2, 4)]), boundaries);
     check(vented.proposals.filter(v -> v.action == RouteVent).length == 0, "actual vent clears topology suggestion");
-    s.maximumAirEscapeWidthMm = 1;
+    s = withSpec(s, null, 1, true);
     var broad = analyze(region, boundaries);
     check(status(broad, "process.fill.air-escape-width") == "fail", "broad ceiling uses real fill rule");
     check(broad.proposals.filter(v -> v.action == ReviewCeiling && v.sourceIds.indexOf(owner) >= 0).length == 1,
@@ -273,26 +419,29 @@ class CastabilityTests {
       {x: -1, y: -5, z: -4, width: 2, depth: 10, height: 8}
     ];
     var crossSections = OrthogonalSections.analyze(d.input.id, source, cross, []);
-    crossSections.junction = materia.tooling.process.JunctionThickness.analyze(d.input.id,
+    crossSections = withSections(crossSections, null, materia.tooling.process.JunctionThickness.analyze(d.input.id,
       source,
       cross,
       [],
-      {diameterToleranceMm: 1e-8, maximumCells: 20});
+      {diameterToleranceMm: 1e-8, maximumCells: 20}));
     var crossFill = FillAnalysis.analyze(d.input.id, source, "process", cross, [], [], 4, 2400, 10, null, null);
     var interval = crossSections.junction;
     var fabrication = FabricationTests.spec();
-    s.compound.reference = materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference);
-    s.compound.maximumMassPerLiftKg = materia.casting.CastingInput.Known(1);
-    s.mixComposition = {
-      reference: "interval fixture",
-      compoundReference: fabrication.resinReference,
-      ingredients: [{
-        id: "resin",
-        kind: materia.tooling.process.PourPlanning.MixIngredientKind.Resin,
-        materialReference: "fixture",
-        massFraction: 1
-      }]
-    };
+    s = withSpec(s, null, null, false,
+      {
+        reference: "interval fixture",
+        compoundReference: fabrication.resinReference,
+        ingredients: [{
+          id: "resin",
+          kind: materia.tooling.process.PourPlanning.MixIngredientKind.Resin,
+          materialReference: "fixture",
+          massFraction: 1
+        }]
+      }, true, null,
+      withCompound(s.compound,
+      materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference),
+      null,
+      materia.casting.CastingInput.Known(1)));
     var timed = FillAnalysis.analyze(d.input.id, source, "process", cross, [], [], 4, 2400, 10, 1e9, null);
     var pour = materia.tooling.process.PourPlanning.analyze(d.input.id,
       timed,
@@ -310,15 +459,19 @@ class CastabilityTests {
       crossSections,
       pour,
       fabrication).status;
-    s.compound.thickness = CompoundThicknessLimit.Section((interval.lowerDiameterMm + interval.upperDiameterMm) / 2);
+    s = withSpec(s, null, null, false, null, false, null,
+      withCompound(s.compound, null,
+      CompoundThicknessLimit.Section((interval.lowerDiameterMm + interval.upperDiameterMm) / 2)));
     check(compoundStatus() == "pending", "straddling section interval never accepts its midpoint");
-    s.compound.thickness = CompoundThicknessLimit.Section(interval.upperDiameterMm + 1);
+    s = withSpec(s, null, null, false, null, false, null,
+      withCompound(s.compound, null, CompoundThicknessLimit.Section(interval.upperDiameterMm + 1)));
     check(compoundStatus() == "pass", "safe upper bound resolves the datasheet limit without convergence");
-    s.compound.thickness = CompoundThicknessLimit.Section(interval.lowerDiameterMm - 1);
+    s = withSpec(s, null, null, false, null, false, null,
+      withCompound(s.compound, null, CompoundThicknessLimit.Section(interval.lowerDiameterMm - 1)));
     check(compoundStatus() == "fail", "unsafe lower bound rejects without convergence");
-    s.castability.maximumAggregateSizeMm = null;
-    s.compound.thickness = CompoundThicknessLimit.Unresolved("Compound section limit");
-    s.maximumAirEscapeWidthMm = null;
+    s = withSpec(s, null, null, true, null, false,
+      withCastability(s.castability, null, true),
+      withCompound(s.compound, null, CompoundThicknessLimit.Unresolved("Compound section limit")));
     var unknown = analyze([box(0, 0, 100, 60, 20)]);
     check(status(unknown, "process.castability.minimum-passage") == "pending", "unknown aggregate never passes");
     check(compoundStatus() == "pending", "unknown datasheet section limit never passes");
@@ -341,7 +494,7 @@ class CastabilityTests {
     check(ToolingCodec.canonical(analyze([box(0, 0, 100, 60, 20)])) == ToolingCodec.canonical(unknown),
       "source/setup member order does not change screening or proposal IDs");
     var unsupportedFeature = materia.tooling.casting.CastingStrategies.resolve(d)[0].featureId;
-    ToolingTestRules.first(d, materia.tooling.casting.CastingSetup.CoreStrategy.Unsupported, null);
+    d = ToolingTestRules.first(d, materia.tooling.casting.CastingSetup.CoreStrategy.Unsupported, null);
     var unsupported = analyze([box(0, 0, 100, 60, 20)]);
     check(status(unsupported, "process.castability.release." + unsupportedFeature) == "unsupported",
       "unsupported strategy remains an explicit blocker");
@@ -349,7 +502,7 @@ class CastabilityTests {
       && v.sourceIds.indexOf(unsupportedFeature) >= 0).length == 1,
       "unsupported strategy gets a tooling action with its source ID");
     d = ToolingCodec.copy(p.document);
-    s.recipeFingerprint = ToolingCodec.recipeFingerprint(d.recipe);
+    s = withSpec(s, ToolingCodec.recipeFingerprint(d.recipe));
     check(ToolingCodec.documentFingerprint(p.document) == unchanged,
       "screening and suggestions preserve the original source/setup");
     for (proposal in unknown.proposals) check(unknown.validation.filter(v -> v.rule == proposal.rule).length == 1,
@@ -367,7 +520,7 @@ class CastabilityTests {
       null);
     var sections = OrthogonalSections.analyze(d.input.id, "stale", [box(0, 0, 100, 60, 20)], []);
     rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "process"), "Mismatched castability");
-    sections.sourceFingerprint = source;
+    sections = withSections(sections, source);
     rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "stale-process"),
       "Mismatched castability fill process");
     var rawSpec:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
@@ -378,7 +531,7 @@ class CastabilityTests {
       "castability"), "minimumPassageAggregateRatio");
     rawSpec = materia.casting.CastingRecordCodec.withField(rawSpec, "castability", stripped);
     rejects(() -> ProcessSpecs.fromRecord(rawSpec), "Unexpected casting record fields");
-    s.recipeFingerprint = std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex();
+    s = withSpec(s, std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex());
     rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "process", p.validation),
       "Stale castability recipe");
     println('CastabilityTests: $assertions assertions passed');

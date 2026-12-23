@@ -46,8 +46,14 @@ class UniversalSweepTests {
       // Two hands carry a long part: at table height and above, on 0.4 m tops.
       if (hand == "both" && (half > 0.3 || surface < 1.0 || yaw > 0.3)) continue;
       var label = 'universal hand=$hand surface=$surface half=$half yaw=$yaw';
-      var layout:RackLayout = {hand: hand, surface: surface, yaw: yaw, surfaceHalf: half, character: character};
-      if (hand == "both") layout.partSize = [0.18, 0.08, 0.04];
+      var layout:RackLayout = {
+        hand: hand,
+        surface: surface,
+        yaw: yaw,
+        surfaceHalf: half,
+        character: character,
+        partSize: hand == "both" ? [0.18, 0.08, 0.04] : null
+      };
       var scenario = RackScenario.build(true, layout);
       var worker = scenario.worker;
       var gate = new JobGate(worker, scenario.session, scenario.limbs(), [scenario.rack, scenario.table]);

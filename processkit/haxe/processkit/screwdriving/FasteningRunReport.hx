@@ -76,8 +76,9 @@ class FasteningRunReport {
   }
   public function recovered():Void {
     if (finished || attempts.length == 0) throw "Recovery report has no active failed attempt";
-    var attempt = attempts[attempts.length - 1];
-    attempt.disposition = switch attempt.result.outcome {
+    var index = attempts.length - 1;
+    var attempt = attempts[index];
+    var disposition = switch attempt.result.outcome {
       case ScrewdriverContract.NO_SCREW:
         Missing;
       case ScrewdriverContract.SCREW_LOST:
@@ -87,6 +88,7 @@ class FasteningRunReport {
       case _:
         Rejected;
     };
+    attempts[index] = withDisposition(attempt, disposition);
   }
   public function finish():Void {
     if (attempts.length == 0) throw "Completed fastening has no measured result";
@@ -108,8 +110,15 @@ class FasteningRunReport {
     fault = message;
     failed = true;
     if (attempts.length > 0) {
-      var last = attempts[attempts.length - 1];
-      if (last.disposition == PendingRecovery) last.disposition = RecoveryFailed;
+      var index = attempts.length - 1;
+      var last = attempts[index];
+      if (last.disposition == PendingRecovery) attempts[index] = withDisposition(last, RecoveryFailed);
     }
   }
+  static function withDisposition(entry:ScrewAttemptResult, disposition:ScrewDisposition):ScrewAttemptResult return {
+    attempt: entry.attempt,
+    screw: entry.screw,
+    result: entry.result,
+    disposition: disposition
+  };
 }

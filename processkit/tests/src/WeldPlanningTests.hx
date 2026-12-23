@@ -969,16 +969,16 @@ class WeldPlanningTests {
   }
 
   static function testCompiledMotionRejectsAnEntry():Void {
-    var probe = {calls: 0};
+    var calls = 0;
     var planner = new WeldPathPlanner(new ContinuousBranchFixture(),
       new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST, null, null, (planned,
       start) -> {
-        probe.calls++;
+        calls++;
         if (planned.entry.joints[0] < 1.0) throw "The compiler rejects this entry branch";
         return new motionkit.robot.CompiledProgram([], []);
       });
     var planned = planner.plan(seam(), [0.0]);
-    check(probe.calls == 3, "each complete candidate is compiled before it can be accepted");
+    check(calls == 3, "each complete candidate is compiled before it can be accepted");
     check(planned.entry.joints[0] == 1.0, "a compiler rejection tries a different entry before starting the weld");
   }
 
@@ -1000,7 +1000,7 @@ class WeldPlanningTests {
   static function testBlockedEntryOperation(op:Int):Void {
     var made = arm();
     var clearance = new EntryTrajectoryClearance(made.arm);
-    var probe = {calls: 0};
+    var calls = 0;
     var straight = seam();
     var middle = Transform3.from(new Vec3(0.4, 0.2, 0.15), straight.start().rotation());
     var requested = new WeldPlan([
@@ -1011,7 +1011,7 @@ class WeldPlanningTests {
     var planner = new WeldPathPlanner(new EntryTrajectorySolver(),
       new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST, clearance, null, (planned,
       start) -> {
-        probe.calls++;
+        calls++;
         // The sampled entry sweep clears, but the compiler's actual entry
         // passes through the obstacle on the first two entry branches.
         var q = planned.entry.joints[0] < 1.0 ? 3.0 : 1.0;
@@ -1036,7 +1036,7 @@ class WeldPlanningTests {
         return new motionkit.robot.CompiledProgram([new motionkit.robot.ProgramBlock([plan], [op], null)], []);
       });
     var planned = planner.plan(requested, [0.0]);
-    check(probe.calls == 3, 'blocked entry operation $op is checked once, regardless of downstream seam rolls');
+    check(calls == 3, 'blocked entry operation $op is checked once, regardless of downstream seam rolls');
     check(planned.entry.joints[0] == 1.0, "a blocked compiled entry advances to a clear entry branch");
     check(planned.plan.segments.length == 2, "entry pruning preserves every seam in the accepted run");
   }

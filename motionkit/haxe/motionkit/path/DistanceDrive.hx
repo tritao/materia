@@ -51,7 +51,8 @@ class DistanceDrive {
       var start = Math.max(0.0, interval.start), end = Math.min(pathLength, interval.end);
       if (end - start <= 1e-12 || interval.rate == 0.0) continue;
       var last = cleaned.length == 0 ? null : cleaned[cleaned.length - 1];
-      if (last != null && Math.abs(last.end - start) <= 1e-9 && last.rate == interval.rate) last.end = end;
+      if (last != null && Math.abs(last.end - start) <= 1e-9 && last.rate == interval.rate)
+        cleaned[cleaned.length - 1] = {start: last.start, end: end, rate: last.rate};
       else cleaned.push({start: start, end: end, rate: interval.rate});
     }
     this.nominalIntervals = cleaned;
@@ -138,7 +139,7 @@ class DistanceDrive {
     function put(s:Float, rate:Float):Void {
       var last = points[points.length - 1];
       if (s < last.s - 1e-12) throw "Distance-drive ramps overlap";
-      if (Math.abs(s - last.s) <= 1e-12) last.rate = rate;
+      if (Math.abs(s - last.s) <= 1e-12) points[points.length - 1] = {s: last.s, rate: rate};
       else points.push({s: s, rate: rate});
     }
     // Runs: consecutive intervals that touch.

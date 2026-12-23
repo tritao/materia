@@ -44,9 +44,15 @@ class MoldCores {
   public static function occupied(core:CastingMoldCore):CastingRegion {
     var foot = core.support.foot;
     if (foot == null) return core.cavity;
-    var gross = materia.casting.BoxAlgebra.copy(foot.foam), glue = core.support.adhesiveThickness;
-    gross.z -= glue;
-    gross.height += 2 * glue;
+    var glue = core.support.adhesiveThickness;
+    var gross:Box3 = {
+      x: foot.foam.x,
+      y: foot.foam.y,
+      z: foot.foam.z - glue,
+      width: foot.foam.width,
+      depth: foot.foam.depth,
+      height: foot.foam.height + 2 * glue
+    };
     return CastingRegion.Union([core.cavity, MoldRegions.box(gross)]);
   }
 
@@ -252,7 +258,19 @@ class MoldCores {
         r.panel,
         r.routerDiameter,
         r.minimumLigament);
-      panel.operations[0].contour = outline;
+      var firstOp = panel.operations[0];
+      panel.operations[0] = {
+        id: firstOp.id,
+        kind: firstOp.kind,
+        contour: outline,
+        side: firstOp.side,
+        setupId: firstOp.setupId,
+        depth: firstOp.depth,
+        through: firstOp.through,
+        toolDiameter: firstOp.toolDiameter,
+        reliefToolDiameter: firstOp.reliefToolDiameter,
+        accessVia: firstOp.accessVia
+      };
       for (index in 0...rows.length) if (rows[index].depth == 1) {
         var hole = materia.tooling.panel.PanelContours.placed(rows[index].contour, 0, -originX, -bounds.y);
         panel.operations.push(materia.tooling.panel.PanelJoints.operation("core-opening-" + index,

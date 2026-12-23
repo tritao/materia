@@ -1,8 +1,18 @@
 package nativekit.scene;
 
+private class VisibilityEntry {
+  public final node:NodeId;
+  public var visible:Bool;
+
+  public function new(node:NodeId, visible:Bool) {
+    this.node = node;
+    this.visible = visible;
+  }
+}
+
 /** Reusable per-node visibility policy for a SceneView. */
 class VisibilityFilter {
-  final entries:Array<{node:NodeId, visible:Bool}> = [];
+  final entries:Array<VisibilityEntry> = [];
 
   public function new() {}
 
@@ -14,7 +24,7 @@ class VisibilityFilter {
         return this;
       }
     }
-    entries.push({node: node, visible: visible});
+    entries.push(new VisibilityEntry(node, visible));
     return this;
   }
 

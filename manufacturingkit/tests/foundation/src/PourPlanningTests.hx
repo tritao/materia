@@ -1,8 +1,11 @@
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.process.FillAnalysis;
+import materia.tooling.process.FillAnalysis.FillLevel;
+import materia.tooling.process.FillAnalysis.FillModel;
 import materia.tooling.process.FillAnalysis.FillReport;
 import materia.tooling.process.PourPlanning;
 import materia.tooling.process.PourPlanning.MixComposition;
+import materia.tooling.process.PourPlanning.MixIngredient;
 import materia.tooling.process.PourPlanning.PourAssessment;
 import materia.tooling.process.PourPlanning.PourMixerSpec;
 import materia.tooling.process.PourPlanning.PourSchedule;
@@ -30,13 +33,56 @@ class PourPlanningTests {
       {id: "aggregate", kind: Aggregate, materialReference: "test aggregate", massFraction: 0.85}
     ]
   };
-  static function mixer():PourMixerSpec return {
-    reference: "synthetic single mixer",
-    capacityKg: 0.7,
-    mixingSeconds: 1,
-    transferSeconds: 1,
-    workingTimeSeconds: 20,
-    workingTimeReference: "synthetic working-time input"
+  static function mixer(?capacityKg:Float,
+      ?mixingSeconds:Float,
+      ?transferSeconds:Float,
+      ?workingTimeSeconds:Float):PourMixerSpec return {
+        reference: "synthetic single mixer",
+        capacityKg: capacityKg == null ? 0.7 : capacityKg,
+        mixingSeconds: mixingSeconds == null ? 1 : mixingSeconds,
+        transferSeconds: transferSeconds == null ? 1 : transferSeconds,
+        workingTimeSeconds: workingTimeSeconds == null ? 20 : workingTimeSeconds,
+        workingTimeReference: "synthetic working-time input"
+      };
+  static function withMixer(m:PourMixerSpec,
+      ?capacityKg:Float,
+      ?mixingSeconds:Float,
+      ?transferSeconds:Float,
+      ?workingTimeSeconds:Float):PourMixerSpec return {
+        reference: m.reference,
+        capacityKg: capacityKg == null ? m.capacityKg : capacityKg,
+        mixingSeconds: mixingSeconds == null ? m.mixingSeconds : mixingSeconds,
+        transferSeconds: transferSeconds == null ? m.transferSeconds : transferSeconds,
+        workingTimeSeconds: workingTimeSeconds == null ? m.workingTimeSeconds : workingTimeSeconds,
+        workingTimeReference: m.workingTimeReference
+      };
+  static function withIngredient(i:MixIngredient, ?id:String, ?massFraction:Float):MixIngredient return {
+    id: id == null ? i.id : id,
+    kind: i.kind,
+    materialReference: i.materialReference,
+    massFraction: massFraction == null ? i.massFraction : massFraction
+  };
+  static function withFillModel(r:FillReport, model:FillModel):FillReport return {
+    sourceFingerprint: r.sourceFingerprint,
+    processFingerprint: r.processFingerprint,
+    model: model,
+    criticalHeightsMm: r.criticalHeightsMm,
+    totalMixVolumeMm3: r.totalMixVolumeMm3,
+    geometricResinVolumeMm3: r.geometricResinVolumeMm3,
+    openFillAreaMm2: r.openFillAreaMm2,
+    openFillGeometry: r.openFillGeometry,
+    levels: r.levels,
+    trappedPockets: r.trappedPockets,
+    validation: r.validation
+  };
+  static function withLevelTime(l:FillLevel, timeSeconds:Null<Float>):FillLevel return {
+    heightMm: l.heightMm,
+    mixVolumeMm3: l.mixVolumeMm3,
+    mixMassKg: l.mixMassKg,
+    timeSeconds: timeSeconds,
+    maximumHeadPa: l.maximumHeadPa,
+    panelHeads: l.panelHeads,
+    cores: l.cores
   };
   static function cube(rate:Null<Float>, ?extra:Array<Float>):FillReport return FillAnalysis.analyze("cast",
     "source",
@@ -83,8 +129,7 @@ class PourPlanningTests {
       near(dense.batches[i].lowerHeightMm, plan.batches[i].lowerHeightMm, "dense level curve preserves batch start");
       near(dense.batches[i].upperHeightMm, plan.batches[i].upperHeightMm, "dense level curve preserves batch end");
     }
-    equipment.capacityKg = 10;
-    equipment.workingTimeSeconds = 5;
+    equipment = withMixer(equipment, 10, null, null, 5);
     var limited = schedule(PourPlanning.analyze("cast", fill, recipe, equipment));
     check(limited.batches.length == 8, "working time and following-batch arrival constrain capacity");
     near(limited.totalElapsedSeconds, 26, "working-time-constrained sequential timeline");
@@ -93,10 +138,10 @@ class PourPlanningTests {
     for (i in 1...limited.batches.length)
       check(limited.batches[i].pourStartSeconds - limited.batches[i - 1].mixingStartSeconds <= 5 + 1e-9,
         "every incoming batch reaches the prior batch before its deadline");
-    equipment.workingTimeSeconds = 12;
+    equipment = withMixer(equipment, null, null, null, 12);
     check(schedule(PourPlanning.analyze("cast", fill, recipe, equipment)).batches.length == 1,
       "one batch does not reserve an unnecessary following-batch mixing cycle");
-    equipment.workingTimeSeconds = 3;
+    equipment = withMixer(equipment, null, null, null, 3);
     var impossible = PourPlanning.analyze("cast", fill, recipe, equipment);
     check(impossible.schedule == null
       && impossible.validation.filter(v -> v.status == ToolingCheckStatus.Fail).length == 1,
@@ -111,8 +156,7 @@ class PourPlanningTests {
     check(missing.schedule == null
       && missing.validation.filter(v -> v.status == ToolingCheckStatus.Pending).length == 1,
       "unknown pour rate stays pending");
-    var unknown = cube(100000);
-    unknown.model = materia.tooling.process.FillAnalysis.FillModel.Brep;
+    var unknown = withFillModel(cube(100000), FillModel.Brep);
     var unsupported = PourPlanning.analyze("cast", unknown, recipe, mixer());
     check(unsupported.schedule == null
       && unsupported.validation.filter(v -> v.status == ToolingCheckStatus.Unsupported).length == 1,
@@ -131,10 +175,7 @@ class PourPlanningTests {
       9.80665,
       1000,
       null);
-    var small = mixer();
-    small.capacityKg = 0.0012;
-    small.mixingSeconds = 0.01;
-    small.transferSeconds = 0.01;
+    var small = mixer(0.0012, 0.01, 0.01);
     var stepPlan = schedule(PourPlanning.analyze("cast", stepped, recipe, small));
     near(stepPlan.batches[0].upperHeightMm, 5.5, "batch level inversion spans a real section-area event");
     near(stepPlan.batches[1].upperHeightMm, 8.5, "subsequent batch follows the larger area");
@@ -153,10 +194,7 @@ class PourPlanningTests {
       9.80665,
       2,
       null);
-    var trapMixer = mixer();
-    trapMixer.capacityKg = 0.00004;
-    trapMixer.mixingSeconds = 0.1;
-    trapMixer.transferSeconds = 0.1;
+    var trapMixer = mixer(0.00004, 0.1, 0.1);
     var trapPlan = PourPlanning.analyze("cast", trapped, recipe, trapMixer);
     near(trapPlan.totalMixMassKg, 64 * 2400 / 1e9, "weighed quantities exclude the sealed air volume");
     near(schedule(trapPlan).batches[1].upperHeightMm,
@@ -165,8 +203,7 @@ class PourPlanningTests {
     check(!materia.tooling.ToolingValidation.ToolingReadiness.evaluate(trapped.validation.concat(trapPlan.validation))
       .ready,
       "a calculable batch proposal does not qualify a trapped casting");
-    var tooSmall = mixer();
-    tooSmall.capacityKg = 1e-12;
+    var tooSmall = mixer(1e-12);
     var bounded = PourPlanning.analyze("cast", fill, recipe, tooSmall);
     check(bounded.schedule == null
       && bounded.validation.filter(v -> v.status == ToolingCheckStatus.Unsupported).length == 1,
@@ -174,21 +211,19 @@ class PourPlanningTests {
     recipe.ingredients.reverse();
     check(PourPlanning.analyze("cast", fill, recipe, mixer()).mixingFingerprint == result.mixingFingerprint,
       "ingredient order does not change fingerprint");
-    equipment = mixer();
-    equipment.capacityKg = 0.6;
+    equipment = mixer(0.6);
     check(PourPlanning.analyze("cast", fill, recipe, equipment).mixingFingerprint != result.mixingFingerprint,
       "equipment choices enter fingerprint");
     var bad = composition();
-    bad.ingredients[0].massFraction = 0.5;
+    bad.ingredients[0] = withIngredient(bad.ingredients[0], null, 0.5);
     rejects(() -> PourPlanning.copyComposition(bad), "fractions must sum to one");
     bad = composition();
-    bad.ingredients[0].id = bad.ingredients[1].id;
+    bad.ingredients[0] = withIngredient(bad.ingredients[0], bad.ingredients[1].id);
     rejects(() -> PourPlanning.copyComposition(bad), "duplicate mix ingredient");
-    equipment = mixer();
-    equipment.capacityKg = 0;
+    equipment = mixer(0);
     rejects(() -> PourPlanning.copyMixer(equipment), "Invalid mixer capacity");
     var times = cube(100000, [50]);
-    times.levels[1].timeSeconds = 4;
+    times.levels[1] = withLevelTime(times.levels[1], 4);
     rejects(() -> PourPlanning.analyze("cast", times, recipe, mixer()), "Fill times disagree");
     var raw = materia.casting.CastingRecordCodec.withField(mixer(), "capacityLitres", 1);
     rejects(() -> PourPlanning.copyMixer(raw), "Unexpected casting record fields");

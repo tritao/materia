@@ -113,18 +113,25 @@ class BendFollow implements std.Disposable {
     previous = desired;
     previousTime = now;
     var tick = session.update();
-    sampled.commandedVelocity = tick.velocity.copy();
     var step = tick.step;
     if (step != null) {
-      sampled.limited = step.limited.copy();
-      sampled.fallback = step.fallback;
-      sampled.qpStatus = step.qpStatus;
-      sampled.qpIterations = step.iterations;
       if (step.fallback) qpFailures++;
       if (step.iterations > maximumQpIterations) maximumQpIterations = step.iterations;
-      sampled.qpFailures = qpFailures;
-      sampled.maximumQpIterations = maximumQpIterations;
     }
+    observation = {
+      snapshot: sampled.snapshot,
+      target: sampled.target,
+      measured: sampled.measured,
+      deviationMetres: sampled.deviationMetres,
+      angularDeviationRadians: sampled.angularDeviationRadians,
+      commandedVelocity: tick.velocity.copy(),
+      limited: step == null ? [] : step.limited.copy(),
+      fallback: step == null ? false : step.fallback,
+      qpStatus: step == null ? null : step.qpStatus,
+      qpIterations: step == null ? null : step.iterations,
+      qpFailures: qpFailures,
+      maximumQpIterations: maximumQpIterations
+    };
   }
 
   /** Keep ticking the stopped session until its execution stream has braked to rest. */

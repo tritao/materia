@@ -87,8 +87,15 @@ class ReplicationJigCodec {
             "flatnessMm",
             "inspectionReference"
           ]);
+        var masterId = id(m, "id");
+        var flatnessMm:Null<Float> = null;
+        if (C.field(m, "flatnessMm") != null) {
+          var value = C.number(m, "flatnessMm");
+          if (value < 0) throw "Negative master flatness: " + masterId;
+          flatnessMm = value;
+        }
         var master:ReplicationMaster = {
-          id: id(m, "id"),
+          id: masterId,
           kind: kind(C.string(m, "kind")),
           body: CastingSolidCodec.snapshot(C.field(m, "body")),
           pose: C.frame(C.field(m, "pose")),
@@ -97,7 +104,7 @@ class ReplicationJigCodec {
           finish: InterfaceRequirements.readFinish(C.string(m, "finish")),
           jacks: [],
           releaseSpec: optionalReference(m, "releaseSpec"),
-          flatnessMm: null,
+          flatnessMm: flatnessMm,
           inspectionReference: optionalReference(m, "inspectionReference")
         };
         if (masterIds.exists(master.id)) throw "Duplicate replication master: " + master.id;
@@ -109,10 +116,6 @@ class ReplicationJigCodec {
           == ReplicationMasterKind.SurfacePlate && master.finish != InterfaceFinish.SurfacePlateMaster || master.kind
           != ReplicationMasterKind.Rail && master.kind != ReplicationMasterKind.SurfacePlate && master.finish
           != InterfaceFinish.JigMaster) throw "Replication master kind conflicts with its finish: " + master.id;
-        if (C.field(m, "flatnessMm") != null) {
-          master.flatnessMm = C.number(m, "flatnessMm");
-          if (master.flatnessMm < 0) throw "Negative master flatness: " + master.id;
-        }
         for (value in bounded(m, "members", 512)) {
           var member = Relationships.readMember(value), key = Relationships.memberKey(member);
           if (members.exists(key)) throw "Ambiguous replication jig member: " + key;

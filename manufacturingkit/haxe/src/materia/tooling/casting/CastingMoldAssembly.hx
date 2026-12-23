@@ -234,12 +234,21 @@ class CastingMoldAssembly {
       if (Math.abs(direction.x) > 0.9) {
         var side = direction.x > 0 ? e.x + e.width : e.x,
           wall = panels.members.filter(m -> m.panel.id == (direction.x > 0 ? "east" : "west"))[0];
-        var extended = BoxAlgebra.copy(cb);
-        if (direction.x > 0) extended.width = b.x + b.width + t - cb.x;
-        else {
-          extended.x = b.x - t;
-          extended.width = cb.x + cb.width - extended.x;
-        }
+        var extended:MoldBox = direction.x > 0 ? {
+          x: cb.x,
+          y: cb.y,
+          z: cb.z,
+          width: b.x + b.width + t - cb.x,
+          depth: cb.depth,
+          height: cb.height
+        } : {
+          x: b.x - t,
+          y: cb.y,
+          z: cb.z,
+          width: cb.x + cb.width - (b.x - t),
+          depth: cb.depth,
+          height: cb.height
+        };
         add = [extended];
         var flange:MoldBox = {
           x: direction.x > 0 ? side + t : side - t - r.hardware.formerFlangeThickness,
@@ -277,7 +286,12 @@ class CastingMoldAssembly {
           subtract: occupiedRegions.concat([for (piece in previous) MoldRegions.box(piece)])
         });
         wall.panel.operations.push(op);
-        wall.panel.contactOpenings = [for (id in wall.panel.contactOpenings) id].concat([op.id]);
+        var wallIndex = panels.members.indexOf(wall);
+        panels.members[wallIndex] = {
+          panel: withContactOpenings(wall.panel, wall.panel.contactOpenings.concat([op.id])),
+          pose: wall.pose,
+          withdrawal: wall.withdrawal
+        };
         result.openings.push({
           panelId: wall.panel.id,
           operationId: op.id,
@@ -327,45 +341,57 @@ class CastingMoldAssembly {
       result.features.push({featureId: f.id, kind: FormerFeature, memberIds: ids});
       for (p in pieces) previous.push(p);
       previousRegions.push(blank);
-      for (open in result.openings) if (open.operationId == materia.tooling.ToolingIds.derive("access-", f.id)) {
-        open.sealingIds = ids.copy();
-        for (volume in MoldFixtures.allVolumes(result)) if (volume.pieces.filter(p -> BoxAlgebra.intersection(p,
-          cb) != null).length > 0) open.sealingIds.push(volume.id);
+      for (openIndex in 0...result.openings.length) {
+        var open = result.openings[openIndex];
+        if (open.operationId == materia.tooling.ToolingIds.derive("access-", f.id)) {
+          var sealingIds = ids.copy();
+          for (volume in MoldFixtures.allVolumes(result)) if (volume.pieces.filter(p -> BoxAlgebra.intersection(p,
+            cb) != null).length > 0) sealingIds.push(volume.id);
+          result.openings[openIndex] = withSealingIds(open, sealingIds);
+        }
       }
     }
-    for (m in panels.members) m.panel = PanelCodec.copy(m.panel);
-    for (feature in result.features) if (feature.kind == FormerFeature) {
-      var source = d.input.features.filter(f -> f.id == feature.featureId)[0],
-        cavity = MoldRegions.feature(d,
-          source.id);
-      feature.memberIds = [];
-      for (former in result.formers) if (MoldRegions.overlaps(CastingMoldSupport.formerRegion(former), cavity, 1e-7,
-        source.id)) {
-        feature.memberIds.push(former.volume.id);
-        if (former.featureIds.indexOf(source.id) < 0) former.featureIds.push(source.id);
-      }
-      for (core in result.cores) if (MoldRegions.overlaps(core.cavity,
-        cavity, 1e-7, source.id)) feature.memberIds.push(core.id);
-      for (volume in MoldFixtures.allVolumes(result))
-        if (volume.pieces.filter(v -> MoldRegions.overlaps(MoldRegions.box(v),
+    for (memberIndex in 0...panels.members.length) {
+      var m = panels.members[memberIndex];
+      panels.members[memberIndex] = {panel: PanelCodec.copy(m.panel), pose: m.pose, withdrawal: m.withdrawal};
+    }
+    for (featureIndex in 0...result.features.length) {
+      var feature = result.features[featureIndex];
+      if (feature.kind == FormerFeature) {
+        var source = d.input.features.filter(f -> f.id == feature.featureId)[0],
+          cavity = MoldRegions.feature(d,
+            source.id);
+        var memberIds:Array<String> = [];
+        for (former in result.formers) if (MoldRegions.overlaps(CastingMoldSupport.formerRegion(former), cavity, 1e-7,
+          source.id)) {
+          memberIds.push(former.volume.id);
+          if (former.featureIds.indexOf(source.id) < 0) former.featureIds.push(source.id);
+        }
+        for (core in result.cores) if (MoldRegions.overlaps(core.cavity,
+          cavity, 1e-7, source.id)) memberIds.push(core.id);
+        for (volume in MoldFixtures.allVolumes(result))
+          if (volume.pieces.filter(v -> MoldRegions.overlaps(MoldRegions.box(v),
+            cavity,
+            1e-7,
+            source.id)).length > 0) memberIds.push(volume.id);
+        for (insert in d.input.inserts) if (MoldRegions.overlaps(MoldRegions.insert(d, insert.id),
           cavity,
           1e-7,
-          source.id)).length > 0) feature.memberIds.push(volume.id);
-      for (insert in d.input.inserts) if (MoldRegions.overlaps(MoldRegions.insert(d, insert.id),
-        cavity,
-        1e-7,
-        source.id)) feature.memberIds.push(materia.tooling.ToolingIds.derive("insert-",
-        insert.id));
-      std.Comparison.sort(feature.memberIds);
-      if (feature.memberIds.length == 0) {
-        feature.kind = UnsupportedFeature;
-        CastingMoldSupport.request(result,
-          "unallocated-" + source.id,
-          ReleaseAlternative,
-          [source.id],
-          "Feature has no supported physical tooling owner; choose an explicit alternative.",
-          "tooling.feature.unsupported." + source.id,
-          true);
+          source.id)) memberIds.push(materia.tooling.ToolingIds.derive("insert-",
+          insert.id));
+        std.Comparison.sort(memberIds);
+        var kind = feature.kind;
+        if (memberIds.length == 0) {
+          kind = UnsupportedFeature;
+          CastingMoldSupport.request(result,
+            "unallocated-" + source.id,
+            ReleaseAlternative,
+            [source.id],
+            "Feature has no supported physical tooling owner; choose an explicit alternative.",
+            "tooling.feature.unsupported." + source.id,
+            true);
+        }
+        result.features[featureIndex] = {featureId: feature.featureId, kind: kind, memberIds: memberIds};
       }
     }
     var converted = new Map<String, String>();
@@ -427,33 +453,145 @@ class CastingMoldAssembly {
           -1
         ];
       var stockFrame = F.fromRotationMatrix(0, 0, 0, rotation);
-      var core = MoldCoreLayers.registeredFlange(MoldRegions.tooling(former.volume),
+      var baseCore = MoldCoreLayers.registeredFlange(MoldRegions.tooling(former.volume),
         owner,
         id,
         r,
         stockFrame,
         wall[0].panelId);
-      core.support.registrationProfiles = former.volume.profiles;
+      var core:materia.tooling.casting.CastingMoldPlan.CastingMoldCore = {
+        id: baseCore.id,
+        featureId: baseCore.featureId,
+        cavity: baseCore.cavity,
+        foamEnvelope: baseCore.foamEnvelope,
+        layers: baseCore.layers,
+        coveringThickness: baseCore.coveringThickness,
+        support: withRegistrationProfiles(baseCore.support, former.volume.profiles)
+      };
       result.cores.push(core);
       converted.set(former.volume.id, id);
     }
-    for (feature in result.features) {
-      feature.memberIds = [for (id in feature.memberIds) converted.exists(id) ? converted.get(id) : id];
-      if (sideEPS.exists(feature.featureId)) feature.kind = EPSFeature;
+    for (featureIndex in 0...result.features.length) {
+      var feature = result.features[featureIndex];
+      result.features[featureIndex] = {
+        featureId: feature.featureId,
+        kind: sideEPS.exists(feature.featureId) ? EPSFeature : feature.kind,
+        memberIds: [for (id in feature.memberIds) converted.exists(id) ? converted.get(id) : id]
+      };
     }
-    for (open in result.openings) open.sealingIds = [for (id in open.sealingIds) converted.exists(id)
-      ? converted.get(id) : id];
-    result.formers = result.formers.filter(former -> !converted.exists(former.volume.id));
+    for (openIndex in 0...result.openings.length) {
+      var open = result.openings[openIndex];
+      result.openings[openIndex] = withSealingIds(open,
+        [for (id in open.sealingIds) converted.exists(id) ? converted.get(id) : id]);
+    }
+    var updated = withFormers(result, result.formers.filter(former -> !converted.exists(former.volume.id)));
     if (CastingMoldSupport.requiresRegions(d)) {
       // Allocate source access necks before envelope fillers, so an exact
       // bed/side access is never occupied twice by backing and a core.
-      var reserved = occupiedRegions.concat([for (core in result.cores) MoldCores.occupied(core)])
-        .concat([for (former in result.formers) CastingMoldSupport.formerRegion(former)]);
-      CastingMoldFormers.addEnvelopeFormers(result,
+      var reserved = occupiedRegions.concat([for (core in updated.cores) MoldCores.occupied(core)])
+        .concat([for (former in updated.formers) CastingMoldSupport.formerRegion(former)]);
+      CastingMoldFormers.addEnvelopeFormers(updated,
         CastingMoldSupport.reservedDifference(MoldRegions.box(b), [MoldRegions.envelope(d)].concat(reserved)));
     }
-    CastingMoldFormers.splitBoardContacts(result);
-    result.coreUnits = CastingMoldSupport.coreUnits(d.input, result.cores, result.features);
-    return CastingMoldFormers.finish(result, strategies);
+    CastingMoldFormers.splitBoardContacts(updated);
+    return CastingMoldFormers.finish(withCoreUnits(updated,
+      CastingMoldSupport.coreUnits(d.input, updated.cores, updated.features)),
+      strategies);
   }
+
+  static function withContactOpenings(panel:materia.tooling.panel.PanelPlan,
+      contactOpenings:Array<String>):materia.tooling.panel.PanelPlan return {
+        id: panel.id,
+        revision: panel.revision,
+        stock: panel.stock,
+        operations: panel.operations,
+        minimumLigament: panel.minimumLigament,
+        contactFace: panel.contactFace,
+        contactOpenings: contactOpenings,
+        labelSide: panel.labelSide,
+        labelX: panel.labelX,
+        labelY: panel.labelY
+      };
+
+  static function withSealingIds(open:materia.tooling.casting.CastingMoldPlan.MoldOpening,
+      sealingIds:Array<String>):materia.tooling.casting.CastingMoldPlan.MoldOpening return {
+        panelId: open.panelId,
+        operationId: open.operationId,
+        kind: open.kind,
+        sealingIds: sealingIds,
+        sealSpec: open.sealSpec,
+        protection: open.protection
+      };
+
+  static function withRegistrationProfiles(support:materia.tooling.casting.CoreSupport,
+      registrationProfiles:Array<materia.tooling.casting.CastingMoldPlan.MoldVolumeProfile>):materia.tooling.casting
+    .CoreSupport return {
+      kind: support.kind,
+      assemblyByLayer: support.assemblyByLayer,
+      breakoutAfterLift: support.breakoutAfterLift,
+      adhesiveSpec: support.adhesiveSpec,
+      adhesiveThickness: support.adhesiveThickness,
+      fitClearance: support.fitClearance,
+      embedDepth: support.embedDepth,
+      bondAreaMm2: support.bondAreaMm2,
+      bridgeBondAreaMm2: support.bridgeBondAreaMm2,
+      clampBearingAreaMm2: support.clampBearingAreaMm2,
+      socketOperationId: support.socketOperationId,
+      registrationProfiles: registrationProfiles,
+      foot: support.foot,
+      panelIds: support.panelIds,
+      bondedPanelIds: support.bondedPanelIds,
+      hardware: support.hardware,
+      padClosure: support.padClosure
+    };
+
+  static function withFormers(plan:CastingMoldPlan,
+      formers:Array<materia.tooling.casting.CastingMoldPlan.MoldFormer>):CastingMoldPlan return {
+        construction: plan.construction,
+        id: plan.id,
+        document: plan.document,
+        sourceFingerprint: plan.sourceFingerprint,
+        options: plan.options,
+        handling: plan.handling,
+        envelope: plan.envelope,
+        cavity: plan.cavity,
+        panels: plan.panels,
+        supportPanels: plan.supportPanels,
+        cores: plan.cores,
+        coreUnits: plan.coreUnits,
+        formers: formers,
+        seals: plan.seals,
+        fixtures: plan.fixtures,
+        features: plan.features,
+        openings: plan.openings,
+        hardware: plan.hardware,
+        changeRequests: plan.changeRequests,
+        validation: plan.validation,
+        fabrication: plan.fabrication
+      };
+
+  static function withCoreUnits(plan:CastingMoldPlan,
+      coreUnits:Array<materia.tooling.casting.CastingMoldPlan.CastingCoreUnit>):CastingMoldPlan return {
+        construction: plan.construction,
+        id: plan.id,
+        document: plan.document,
+        sourceFingerprint: plan.sourceFingerprint,
+        options: plan.options,
+        handling: plan.handling,
+        envelope: plan.envelope,
+        cavity: plan.cavity,
+        panels: plan.panels,
+        supportPanels: plan.supportPanels,
+        cores: plan.cores,
+        coreUnits: coreUnits,
+        formers: plan.formers,
+        seals: plan.seals,
+        fixtures: plan.fixtures,
+        features: plan.features,
+        openings: plan.openings,
+        hardware: plan.hardware,
+        changeRequests: plan.changeRequests,
+        validation: plan.validation,
+        fabrication: plan.fabrication
+      };
 }
