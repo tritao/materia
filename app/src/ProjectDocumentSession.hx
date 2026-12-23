@@ -4,6 +4,9 @@ import app.GeneratedAssemblyScene;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ProjectSceneRecord.ProjectSceneInstance;
 import app.ScriptOwnership.ScriptMaterialization;
+import app.workbench.BuiltinWorkbenches;
+import app.workbench.Workbench.WorkbenchContext;
+import app.workbench.WorkbenchRegistry;
 import bimkit.BimDocument;
 import cadkit.modeling.AssemblyDrag;
 import cadkit.modeling.AssemblyMateDrag;
@@ -209,6 +212,18 @@ class ProjectDocumentSession implements Observable {
   }
 
   public var architecture(default, null):Null<ArchitectureSession>;
+
+  final standardWorkbenches = BuiltinWorkbenches.standard();
+
+  /** The open document's workbenches. A building brings its own, so opening one changes the registry. */
+  public function workbenches():WorkbenchRegistry return architecture?.workbenches ?? standardWorkbenches;
+
+  public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext {
+    final editing = architecture;
+    if (editing != null) return editing.workbenchContext(files);
+    return new WorkbenchContext(mechanical != null ? Assembly : scene.hasActiveSketchEdit() ? Sketch : Cad, scene, null,
+      files);
+  }
 
   public function newBuilding(name:String):Void {
     openBuilding(null, archkit.Authoring.template(name).unwrap().binding.document.source);

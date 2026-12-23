@@ -13,6 +13,7 @@ class AppTests {
   static function main():Int {
     var everything = Shards.run([
       {name: "CncStartAdmissionTests", run: () -> checkExit("CncStartAdmissionTests", CncStartAdmissionTests.main)},
+      {name: "WorkbenchRegistryTests", run: WorkbenchRegistryTests.run},
       {name: "ObjectNameTests", run: ObjectNameTests.main},
       {name: "ProjectProcessTests", run: ProjectProcessTests.run},
       {name: "SceneVisibilityTests", run: SceneVisibilityTests.run},

@@ -523,7 +523,7 @@ class ArchitectureInspector {
     function finishPicker(room:String, level:bimkit.core.Storey):Void {
       for (field in ["floorFinish", "skirtingAssembly", "ceilingAssembly"]) surfacePicker(room, level, field);
     }
-    for (plugin in state.geometry.workbenches) plugin.properties(state, selected, result);
+    state.workbenches.collectInspectorProperties(state.workbenchContext(), selected, result);
     final id = ArchitectureGeometry.sourceId(selected);
     for (level in plan.levels) for (d in level.decks) if (d.id == id) {
       inspect(id);
