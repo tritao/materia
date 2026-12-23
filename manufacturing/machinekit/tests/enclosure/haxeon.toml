@@ -1,7 +1,7 @@
 version = 1
 entry = "PanelCatalogueChecks"
 sources = ["src/EnclosureRuleChecks.hx", "src/PanelCatalogueChecks.hx"]
-sourceRoots = ["src", "../../haxe/src", "../../../../core/projectkit/src"]
+sourceRoots = ["src", "../../haxe/src"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -11,3 +11,4 @@ name = "machinekit-enclosure-catalogue-checks"
 
 [dependencies]
 materialkit = { workspace = true }
+projectkit = { workspace = true }

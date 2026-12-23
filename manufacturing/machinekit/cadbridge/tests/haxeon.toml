@@ -18,6 +18,7 @@ cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
+machinekit-process = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit = { workspace = true }

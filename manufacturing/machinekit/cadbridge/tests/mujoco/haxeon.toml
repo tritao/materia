@@ -12,8 +12,11 @@ name = "cadbridge-mujoco-tests"
 [dependencies]
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
+collisionkit-native = { workspace = true }
 haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
+machinekit-process = { workspace = true }
+processkit = { workspace = true }
 robotkit = { workspace = true }
 
 [native]

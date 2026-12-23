@@ -13,6 +13,7 @@ cadbridge = { workspace = true }
 camkit = { workspace = true }
 gearkit = { workspace = true }
 machinekit = { workspace = true }
+materia-sourcing = { workspace = true }
 processkit = { workspace = true }
 stockkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
