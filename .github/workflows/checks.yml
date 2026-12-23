@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   HAXEON_UNIT_CACHE: "off"
   HAXEON_COMPILER_SERVER: "0"
@@ -119,6 +123,26 @@ jobs:
             nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
           ctest --test-dir build/ci/simkit --output-on-failure --parallel "$(nproc)" \
             -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction)|sim_.*)$'
+      - name: Build and test robotkit_simkit (RK_BUILD_SIMKIT=ON)
+        run: |
+          set -euo pipefail
+          mkdir -p build/ci/robotkit-simkit-src
+          cat > build/ci/robotkit-simkit-src/CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.21)
+          project(ci_robotkit_simkit LANGUAGES C CXX)
+          include(CTest)
+          add_subdirectory("${MATERIA_ROOT}/simkit" simkit)
+          add_subdirectory("${MATERIA_ROOT}/robotkit" robotkit)
+          CMAKE
+          cmake -S build/ci/robotkit-simkit-src -B build/ci/robotkit-simkit -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DMATERIA_ROOT="$PWD" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DNK_BUILD_TESTS=OFF -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF \
+            -DRK_BUILD_SIMKIT=ON -DRK_BUILD_TESTS=ON \
+            -DRK_BUILD_SERIAL_DEVICE=OFF
+          cmake --build build/ci/robotkit-simkit --parallel "$(nproc)" --target robotkit_simkit_tests
+          ctest --test-dir build/ci/robotkit-simkit --output-on-failure -R '^robotkit_simkit$'
       - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim)
         run: |
           # sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
@@ -158,7 +182,10 @@ jobs:
               kinematicskit/native/vendor/proxsuite
           - shard: scene-sim-sensor
             apt_packages: ninja-build ccache libgl-dev
-            submodules: haxeon
+            submodules: >-
+              haxeon
+              robotkit/vendor/mcap
+              robotkit/vendor/lz4
     env:
       SAN_FLAGS: "-fsanitize=address,undefined -fno-omit-frame-pointer"
       SAN_LINK_FLAGS: "-fsanitize=address,undefined"
@@ -190,7 +217,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'sensorkit/**') }}
+          key: ccache-${{ runner.os }}-asan-scene-sim-sensor-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'sensorkit/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-scene-sim-sensor-
       - name: Check out native submodules (${{ matrix.shard }})
@@ -292,6 +319,31 @@ jobs:
             nativekit_sim_core_tests nativekit_sim_core_c_api_tests nativekit_sim_core_host_tests nativekit_sim_core_session_tests
           ctest --test-dir build/ci-asan/simkit --output-on-failure --parallel "$(nproc)" \
             -R '^(scene_(foundation|transactional|versioned_state|concurrency|c_api|benchmark|snapshot_benchmark|scale_benchmark|interaction)|sim_.*)$'
+      - name: Build and test robotkit_simkit (RK_BUILD_SIMKIT=ON, ASan+UBSan)
+        if: matrix.shard == 'scene-sim-sensor'
+        run: |
+          set -euo pipefail
+          mkdir -p build/ci-asan/robotkit-simkit-src
+          cat > build/ci-asan/robotkit-simkit-src/CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.21)
+          project(ci_robotkit_simkit LANGUAGES C CXX)
+          include(CTest)
+          add_subdirectory("${MATERIA_ROOT}/simkit" simkit)
+          add_subdirectory("${MATERIA_ROOT}/robotkit" robotkit)
+          CMAKE
+          cmake -S build/ci-asan/robotkit-simkit-src -B build/ci-asan/robotkit-simkit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DMATERIA_ROOT="$PWD" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DNK_BUILD_TESTS=OFF -DNK_BUILD_EXAMPLES=OFF -DNKSIM_BUILD_MUJOCO=OFF \
+            -DRK_BUILD_SIMKIT=ON -DRK_BUILD_TESTS=ON \
+            -DRK_BUILD_SERIAL_DEVICE=OFF
+          cmake --build build/ci-asan/robotkit-simkit --parallel "$(nproc)" --target robotkit_simkit_tests
+          ASAN_OPTIONS="$ASAN_OPTIONS:halt_on_error=1" \
+            ctest --test-dir build/ci-asan/robotkit-simkit --output-on-failure -R '^robotkit_simkit$'
       - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim) (ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |
@@ -322,6 +374,25 @@ jobs:
         run: haxeon/scripts/haxeon ffi sync --check --workspace materia.workspace.toml
       - name: Type-check workspace projects
         run: haxeon/scripts/haxeon workspace check --workspace materia.workspace.toml --jobs 4 --compilers 2
+      - name: Type-check secondary manifests
+        run: |
+          set -euo pipefail
+          manifests=(
+            machinekit/examples/bench-mill/haxeon.checks.toml
+            machinekit/examples/cabinet-assembly/haxeon.checks.toml
+            machinekit/examples/dh-gripper/haxeon.checks.toml
+            machinekit/examples/machine-tending/haxeon.checks.toml
+            machinekit/examples/sheet-router/haxeon.checks.toml
+            machinekit/examples/spindle-drive-study/haxeon.catalog.toml
+            machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
+            machines/flexspline-hobber/haxeon.enclosure.toml
+            processkit/tests/laser/haxeon.replay.toml
+          )
+          for manifest in "${manifests[@]}"; do
+            echo "::group::$manifest"
+            haxeon/scripts/haxeon check --project "$manifest"
+            echo "::endgroup::"
+          done
       - name: Compile app bytecode
         run: haxeon/scripts/haxeon build --project app --compiler-only && rm -rf app/build
       - name: Run pure-Haxe test suites
