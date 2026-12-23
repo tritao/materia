@@ -49,6 +49,12 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Expect.equal(opened.documents[2].document.roots[0].kind, "part");
   Expect.that(opened.byId("c1") == opened.documents[2]);
   Expect.that(opened.byId("missing") == null);
+  Files.writeText(part, "part {").unwrap();
+  Expect.equal(ProjectFiles.reopen(path, mixed, "b1").unwrap().link.id, "b1");
+  rejects(ProjectFiles.reopen(path, mixed, "c1"), "lug.part.hxd");
+  rejects(ProjectFiles.reopen(path, mixed, "unknown"), "Unknown project document");
+  Files.writeText(path, mixed + " ").unwrap();
+  rejects(ProjectFiles.reopen(path, mixed, "b1"), "manifest changed");
 }
 
 @:test function identitySurvivesRenameAndRelocation():Void {
