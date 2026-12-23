@@ -52,6 +52,7 @@ assert {load_manifest(path)['package']['name'] for path in seen} == {
     'haxeon-platform',
     'haxeon-schema',
     'kinematicskit',
+    'materialkit',
     'projectkit',
     'robotkit-core',
     'spatialkit',
