@@ -3,8 +3,8 @@ package machinekit.pressbrake.planning;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Explicit Phase-B suction patch and outward gripper envelope, in mm; no inferred holding rating. */

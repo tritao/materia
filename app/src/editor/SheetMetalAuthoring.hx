@@ -1,9 +1,9 @@
 package app.editor;
 
-import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetMaterial;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
+import materialkit.sheetmetal.KFactorTable;
 import spatialkit.Degrees;
 import spatialkit.Millimetres;
 import spatialkit.Radians;

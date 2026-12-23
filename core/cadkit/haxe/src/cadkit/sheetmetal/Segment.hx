@@ -1,5 +1,6 @@
 package cadkit.sheetmetal;
 
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** An exact directed line or circular arc. Positive arc sweep is counterclockwise. */

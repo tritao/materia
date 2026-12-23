@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materialkit.sheetmetal.SheetDiagnosis;
+
 /** Explicit per-bend angles. Missing, unknown or physically impossible entries are diagnosed by evaluation. */
 class SheetState {
   final angles:Map<Int, Float>;

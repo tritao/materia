@@ -5,7 +5,6 @@ import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.MachineComponent;
@@ -16,6 +15,7 @@ import machinekit.pressbrake.ToolStation;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Assembly-derived press geometry and compiled member kinematics. The assembly remains the owner of physical facts. */
 class PressGeometry {

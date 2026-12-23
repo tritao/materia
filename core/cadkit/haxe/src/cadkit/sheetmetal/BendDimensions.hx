@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materialkit.sheetmetal.SheetDiagnosis;
+
 /** Bend dimensions in millimetres and radians, measured from the concave surface for either sign. */
 class BendDimensions {
   public static function validate(thickness:Float, radius:Float, angle:Float):Void {

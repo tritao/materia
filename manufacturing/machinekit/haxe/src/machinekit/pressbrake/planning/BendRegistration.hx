@@ -4,7 +4,7 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.OutlineGeometry;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** One common nominal X/R setting derived from a placed sheet boundary and real finger datums. */

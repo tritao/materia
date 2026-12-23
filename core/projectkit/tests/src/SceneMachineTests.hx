@@ -23,7 +23,6 @@ import materia.assembly.AssemblyJointStop;
 import materia.project.CabinetKind;
 import materia.project.MaterialDef;
 import materia.project.SceneArtifact;
-import materia.sheetmetal.SheetDiagnosis;
 import std.bytes.Bytes;
 
 /** Machines in a scene artifact: motion metadata, machining and printing jobs. */

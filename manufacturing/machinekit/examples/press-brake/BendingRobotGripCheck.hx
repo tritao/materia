@@ -1,5 +1,4 @@
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.pressbrake.planning.BackgaugeStroke;
 import machinekit.pressbrake.planning.BendSequenceFailure;
 import machinekit.pressbrake.planning.BendSetupResult;
@@ -9,6 +8,7 @@ import machinekit.pressbrake.planning.PressCollisionGeometry;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.SheetGrip;
 import machinekit.process.pressbrake.PressBendFollowTarget;
+import materialkit.sheetmetal.SheetDiagnosis;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
 import spatialkit.Transform3;

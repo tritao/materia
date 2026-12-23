@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materialkit.sheetmetal.SheetDiagnosis;
+
 /** Nominal straight seam in a wall frame; material cuts may interrupt it without moving the bend datum. */
 class BendAttachment {
   public final identity:String;

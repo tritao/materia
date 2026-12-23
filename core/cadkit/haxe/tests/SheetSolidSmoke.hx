@@ -1,7 +1,6 @@
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
@@ -10,6 +9,7 @@ import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.KFactorTable;
 import spatialkit.Vec2;
 
 /** Native shape validity, graph-derived volumes and permanent names (SM2). */

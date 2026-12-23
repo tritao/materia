@@ -20240,12 +20240,6 @@
      ]
     },
     {
-     "name": "KFactorTable",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/KFactorTable.hx",
-     "alias": "KFactorTable"
-    },
-    {
      "name": "LengthSpec",
      "kind": "enum",
      "file": "core/cadkit/haxe/src/cadkit/sheetmetal/LengthSpec.hx",
@@ -21510,12 +21504,6 @@
        "signature": "(wall:Int, tool:WallOutline, owner:String, ?origin:BoundaryOrigin)"
       }
      ]
-    },
-    {
-     "name": "SheetDiagnosis",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetDiagnosis.hx",
-     "alias": "SheetDiagnosis"
     },
     {
      "name": "SheetEdgeFeature",

@@ -7,6 +7,7 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.HoleSpec;
 import cadkit.parametric.features.HolesFeature;
 import materia.assembly.AssemblyFrames;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /**

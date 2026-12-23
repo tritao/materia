@@ -38,6 +38,7 @@ machinekit-testing = { workspace = true }
 machinekit-track-arm-example = { workspace = true }
 machinekit-xyz-stage-example = { workspace = true }
 manufacturingkit = { workspace = true }
+materialkit = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }

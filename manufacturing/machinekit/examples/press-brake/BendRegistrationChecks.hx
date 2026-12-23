@@ -2,7 +2,6 @@ import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
@@ -13,6 +12,7 @@ import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.process.pressbrake.PressGaugeRoute;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Gauge settings come from evaluated contacts; mould-line formulas are independent test oracles. */

@@ -3786,7 +3786,7 @@
      "name": "MaterialLibrary",
      "kind": "class",
      "file": "aec/archkit/src/MaterialLibrary.hx",
-     "doc": "Material references are explicit. Matching an existing layer label never links it.",
+     "doc": "The materials of one architectural plan: resolves the references its layers, openings and roofs make, and edits the\n`material` blocks they name. It holds no catalogue; built-in materials come from `materialkit.MaterialLibrary`.\n\nMaterial references are explicit. Matching an existing layer label never links it.",
      "fields": [
       {
        "name": "rgb",

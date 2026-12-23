@@ -1,11 +1,11 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.SheetDiagnosis;
 import collisionkit.CollisionDistance;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPair;
 import collisionkit.native.NativeCollisionWorld;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Transform3;
 
 /** Convex material queries through CollisionKit, in press-frame mm. */

@@ -26,7 +26,6 @@ import materia.project.MaterialDef;
 import materia.project.SceneArtifact;
 import materia.sheetmetal.BoundaryOrigin;
 import materia.sheetmetal.SheetDefinition.SheetSegmentDefinition;
-import materia.sheetmetal.SheetDiagnosis;
 import std.bytes.Bytes;
 import std.wire.JsonWire;
 

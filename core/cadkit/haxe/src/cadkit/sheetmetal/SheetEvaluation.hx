@@ -2,6 +2,7 @@ package cadkit.sheetmetal;
 
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** A fresh, native-free evaluation of wall placements and bend strips. */
 class SheetEvaluation {

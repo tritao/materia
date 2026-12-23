@@ -12,7 +12,6 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetCutFeature;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetSide;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sketch.ConstrainedSketch;
@@ -20,6 +19,7 @@ import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import materia.sheetmetal.BoundaryOrigin;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Through-wall cuts follow staged solved geometry and persistent support faces on either sheet side. */

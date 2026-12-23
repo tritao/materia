@@ -7,4 +7,5 @@ outputDir = "build"
 name = "projectkit-tests"
 
 [dependencies]
+materialkit = { workspace = true }
 projectkit = { workspace = true }

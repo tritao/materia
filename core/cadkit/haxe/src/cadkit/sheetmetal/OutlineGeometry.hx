@@ -1,5 +1,6 @@
 package cadkit.sheetmetal;
 
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Analytic line/arc intersections and winding used to validate exact sheet regions. */

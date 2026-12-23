@@ -20,7 +20,7 @@ class BendingVacuumToolChecks {
       var refused = false;
       try {
         new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, invalidRotation);
-      } catch (failure:cadkit.sheetmetal.SheetDiagnosis) {
+      } catch (failure:materialkit.sheetmetal.SheetDiagnosis) {
         if (failure.code != "press.grip-rotation") throw failure;
         refused = true;
       }

@@ -9,10 +9,10 @@ import cadkit.sheetmetal.SheetCheckKind;
 import cadkit.sheetmetal.SheetChecks;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Independent clearance queries and crafted parts exercise every manufacturability finding. */

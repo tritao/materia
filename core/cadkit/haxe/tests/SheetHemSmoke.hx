@@ -7,7 +7,7 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetHemFeature;
 import cadkit.sheetmetal.SheetEdgeReference;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.HemSpec;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchPoint;

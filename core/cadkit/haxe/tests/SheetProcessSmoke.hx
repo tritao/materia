@@ -1,13 +1,13 @@
 import cadkit.sheetmetal.BendDimensions;
-import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.BendProcess;
 import cadkit.sheetmetal.process.CalibrationEntry;
 import cadkit.sheetmetal.process.CalibrationTable;
 import cadkit.sheetmetal.process.ProcessTooling;
+import materialkit.sheetmetal.KFactorTable;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Independent contact construction and released-angle checks for the assumed process model. */
 class SheetProcessSmoke {

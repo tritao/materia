@@ -2,6 +2,7 @@ package cadkit.sheetmetal;
 
 import cadkit.sheetmetal.process.ProcessBendRule;
 import materia.sheetmetal.SheetStockRecord;
+import materialkit.sheetmetal.KFactorTable;
 
 /** Feature documents and portable sheet graphs use one stock conversion. */
 class SheetStockCodec {

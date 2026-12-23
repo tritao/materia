@@ -12398,12 +12398,6 @@
      ]
     },
     {
-     "name": "KFactorTable",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/KFactorTable.hx",
-     "alias": "KFactorTable"
-    },
-    {
      "name": "ProcessCalibrationRecord",
      "kind": "typedef",
      "file": "core/projectkit/src/materia/sheetmetal/ProcessRuleRecord.hx",
@@ -12689,12 +12683,6 @@
        "static": true
       }
      ]
-    },
-    {
-     "name": "SheetDiagnosis",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetDiagnosis.hx",
-     "alias": "SheetDiagnosis"
     },
     {
      "name": "SheetMechanical",

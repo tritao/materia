@@ -17,5 +17,6 @@ machinekit-machine-tending-example = { workspace = true }
 machinekit-motion = { workspace = true }
 machinekit-press-brake-example = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
+materialkit = { workspace = true }
 processkit = { workspace = true }
 robotkit-autonomy = { workspace = true }

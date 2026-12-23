@@ -6,6 +6,7 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendSeam.SeamInterval;
 import cadkit.sheetmetal.process.BendProcessResult;
 import materia.sheetmetal.BoundaryOrigin;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** One sheet graph owns identities and dimensions; solids and flat patterns are derived from it. */

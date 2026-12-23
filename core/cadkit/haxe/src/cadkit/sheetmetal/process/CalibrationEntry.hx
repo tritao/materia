@@ -1,6 +1,6 @@
 package cadkit.sheetmetal.process;
 
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Measured final radius and additive depth correction for one lot and half-open angle band. */
 class CalibrationEntry {

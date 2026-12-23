@@ -26,7 +26,6 @@ import materia.assembly.AssemblyJointStop;
 import materia.project.CabinetKind;
 import materia.project.MaterialDef;
 import materia.project.SceneArtifact;
-import materia.sheetmetal.SheetDiagnosis;
 import spatialkit.LengthUnit;
 
 /** Assembly definitions: validation, homing order, frames, occurrence bodies and hydraulic drives. */

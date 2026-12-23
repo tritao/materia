@@ -1,7 +1,6 @@
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
@@ -16,6 +15,7 @@ import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressStrokeCollision;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Whole single-bend setup acceptance and named manufacturing refusals. */
 class SingleBendSetupChecks {

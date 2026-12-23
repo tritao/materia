@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import materia.project.MaterialLibrary;
+import materialkit.sheetmetal.KFactorTable;
 import spatialkit.Vec2;
 
 /** Dimensioned acceptance parts shared by sheet, tooling and planning tests. All dimensions are mm.

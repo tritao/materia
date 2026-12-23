@@ -1,7 +1,7 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Check the physical transfer between already selected grips before admitting a successor. */
 interface BendTransitionCheck {

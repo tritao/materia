@@ -8,5 +8,6 @@ name = "cadkit-smoke"
 
 [dependencies]
 cadkit = { workspace = true }
+materialkit = { workspace = true }
 procedural-excavator-example = { workspace = true }
 projectkit = { workspace = true }

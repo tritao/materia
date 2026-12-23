@@ -3,6 +3,7 @@ package cadkit.sheetmetal;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** A rip names a permanent bend identity and cuts its child-side seam without removing strip material. */
 class SheetRipFeature extends SheetFeature implements SheetGraphEvaluator {

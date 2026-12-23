@@ -3,6 +3,7 @@ package cadkit.sheetmetal;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
+import materialkit.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Wall-side selections by graph identity and authored output identities, shared by flange and hem features. */

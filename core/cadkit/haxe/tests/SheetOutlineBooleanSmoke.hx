@@ -3,9 +3,9 @@ import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Exact cut boundaries cover holes, open notches, circular intersections and refused disconnection. */

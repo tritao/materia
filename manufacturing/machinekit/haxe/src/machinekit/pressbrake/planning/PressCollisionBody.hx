@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Material pieces belonging to one physical body, with bounded boundary deformation in mm.
  * The authored-material correspondence must preserve interior ownership: points farther than

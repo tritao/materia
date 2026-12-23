@@ -1,7 +1,7 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.SheetDiagnosis;
 import machinekit.pressbrake.ToolContactPrism;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Exact sections remain attached to a typed installed tooling owner. */
 class PressToolContact {

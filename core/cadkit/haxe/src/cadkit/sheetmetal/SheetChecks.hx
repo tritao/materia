@@ -3,6 +3,7 @@ package cadkit.sheetmetal;
 import cadkit.sheetmetal.FlatDomain.FlatOwner;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessTooling;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 import std.collections.ReadonlyArray;
 

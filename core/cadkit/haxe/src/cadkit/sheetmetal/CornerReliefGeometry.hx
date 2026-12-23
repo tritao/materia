@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import materia.sheetmetal.BoundaryOrigin;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** One relief in the parent blank trims every adjoining developed wall and bend material patch. */

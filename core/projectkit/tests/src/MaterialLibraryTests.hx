@@ -23,7 +23,6 @@ import materia.project.CabinetKind;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact;
-import materia.sheetmetal.SheetDiagnosis;
 import spatialkit.LengthUnit;
 import std.wire.JsonWire;
 import std.wire.WireFailure;

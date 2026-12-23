@@ -1,7 +1,7 @@
 package machinekit.process.pressbrake;
 
 import NativeKitSim;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
 import spatialkit.Transform3;

@@ -2,6 +2,7 @@ package cadkit.sheetmetal;
 
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Exact supporting-edge offsets account for both flange thicknesses in their folded planes. */
 class CornerGeometry {

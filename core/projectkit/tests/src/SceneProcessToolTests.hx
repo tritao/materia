@@ -25,7 +25,6 @@ import materia.project.MaterialDef;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactSuction.SuctionModels;
 import materia.project.ScrewEntrySearchBounds;
-import materia.sheetmetal.SheetDiagnosis;
 import std.bytes.Bytes;
 import std.wire.JsonWire;
 

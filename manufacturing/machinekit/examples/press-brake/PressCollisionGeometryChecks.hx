@@ -1,7 +1,6 @@
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
@@ -25,6 +24,7 @@ import machinekit.pressbrake.planning.PressCollisionOwner;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Independent press-frame material probes verify row placement, relief and evaluated sheet ownership. */

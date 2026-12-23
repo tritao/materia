@@ -1,6 +1,6 @@
 package cadkit.sheetmetal.process;
 
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 import std.collections.ReadonlyArray;
 
 /** Immutable measurements with exact lot, thickness and tool matching; no nearest-entry fallback. */
