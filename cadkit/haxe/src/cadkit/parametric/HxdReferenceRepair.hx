@@ -57,6 +57,67 @@ class HxdReferenceRepair {
     return result;
   }
 
+  /** Probe each available producer once. Blocked consumers are retried after upstream repairs. */
+  public static function broken(source:String):Array<HxdPickTarget> {
+    final hxd = switch DocumentHxdSchema.open(source, Units.metricMm()) {
+      case Ok(value): value;
+      case Err(_): return [];
+    };
+    final issues:Array<HxdPickTarget> = [];
+    final supports = new Map<String, DocumentHxd>();
+    defer { for (support in supports) support.close(); }
+    final blocked = new Map<String, Bool>();
+    function active(block:Block):Bool {
+      return block.field("active") == null || !hxd.model.resolve(hxd.blockPath(block) + ".active").match(Ok(Boolean(false)));
+    }
+    function inspect(owner:Block):Void {
+      if (!active(owner)) return;
+      for (target in targets(owner)) {
+        if (blocked.exists(target.producer)) continue;
+        var support = supports.get(target.producer);
+        if (support == null) switch DocumentHxd.repairSupport(hxd, target.producer) {
+          case Ok(doc):
+            supports.set(target.producer, doc);
+            support = doc;
+          case Err(_):
+            blocked.set(target.producer, true);
+            continue;
+        }
+        final block = hxd.blockById(target.id);
+        if (block == null || support == null) continue;
+        final name = literal(block, target.field);
+        if (name == null) continue;
+        try {
+          final recipe = if (target.field == "edge_name") {
+            HxdEdgeSelector.recipe(name, literal(block, "edge_geometry") ?? "any");
+          } else {
+            final axis = switch hxd.model.resolve(hxd.blockPath(block) + ".face_axis") {
+              case Ok(List(values)): [for (v in values) switch v {
+                case Number(n, _): n;
+                default: throw new ParametricError("Invalid normal");
+              }];
+              default: [0.0, 0.0, 1.0];
+            };
+            HxdFaceSupport.recipe(DocumentHxd.resolveVector(axis, target.id), name, "all", false);
+          };
+          for (shape in recipe.resolve(support.result())) shape.close();
+        } catch (_:Exception) issues.push(target);
+      }
+    }
+    for (node in hxd.binding.document.roots[0].children) {
+      if (node.kind == "body") {
+        if (active(node)) for (child in node.children) inspect(child);
+      } else inspect(node);
+    }
+    return issues;
+  }
+
+  /** A temporary evaluation for display only. The caller owns the returned document. */
+  public static function preview(source:String, feature:String):Result<DocumentHxd, String> {
+    final hxd = try DocumentHxdSchema.open(source, Units.metricMm());
+    return DocumentHxd.repairSupport(hxd, feature);
+  }
+
   public static function open(source:String, ownerId:String, id:String):Result<HxdReferenceRepair, String> {
     final hxd = try DocumentHxdSchema.open(source, Units.metricMm());
     final owner = hxd.blockById(ownerId);

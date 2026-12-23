@@ -278,6 +278,14 @@ part "Turned Bushing" #b001 {
 
   static function faceFinishes():Void {
     final source = Embed.text("../../examples/drafted-tray.part.hxd");
+    function broken(text:String):String
+      return [for (target in cadkit.parametric.HxdReferenceRepair.broken(text)) target.owner].join(",");
+    check(broken(source) == "", "valid named supports");
+    check(broken(source.replace("box.+x", "box.+y")) == "b2", "normal mismatch on a named face");
+    check(broken(source.replace("box.+z", "box.missing")) == "b3", "identify missing opening");
+    check(broken(source.replace("box.", "missing.")) == "b2", "defer unreachable downstream picks");
+    check(broken(source.replace('source = "b2"', 'source = "b1"').replace("box.", "missing.")) == "b2,b3",
+      "check both independent picks against one support");
     final tray = DocumentHxd.parse(source).unwrap();
     defer tray.close();
     final tapered = tray.featureByBlockId("b2")?.currentShape() ?? throw new Exception("Missing taper");

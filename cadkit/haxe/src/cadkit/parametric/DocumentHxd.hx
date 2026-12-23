@@ -1436,6 +1436,7 @@ class DocumentHxd {
     return new Plane(new Vector(x, y, z), base.xDirection, base.normal);
   }
 
+  @:allow(cadkit.parametric.HxdReferenceRepair)
   static function resolveVector(values:Array<Float>, owner:String):Vector {
     if (values.length != 3) throw new ParametricError('$owner requires 3 vector components');
     final vec = new Vector(values[0], values[1], values[2]);
