@@ -100,7 +100,9 @@ class KinematicReplayTests {
         var declared = new nativekit.sim.SimulationCheck("truth table", levels[minimum], levels[actual]);
         declared.check(true, "supported property");
         accepted = true;
-      } catch (_:Exception) {}
+      } catch (_:Exception) {
+        // Rejected fidelity combinations leave accepted false for the truth-table check below.
+      }
       check(accepted == expected[actual][minimum], "explicit fidelity truth table");
     }
     throws(() -> session.acceptance("force accuracy", SimulationFidelity.Physical),

@@ -59,10 +59,12 @@ class PublicationClockTests {
         new PathClockPolicy(20, Int64.ofInt(50000000), 0.001, restart));
       var encoded = MessagePack.encode(PlanSubmission.fromWorld(Int64.ofInt(1), plan));
       var oldPayloadRejected = false;
-      try {
-        var missing = MessagePack.decode<PlanSubmission>(omitField(encoded, 18)).unwrap();
-        missing.toWorld();
-      } catch (_:Exception) oldPayloadRejected = true;
+      switch MessagePack.decode<PlanSubmission>(omitField(encoded, 18)) {
+        case Ok(missing):
+          try missing.toWorld() catch (_:Exception) oldPayloadRejected = true;
+        case Err(_):
+          oldPayloadRejected = true;
+      }
       check(oldPayloadRejected, "old remote payload without required policy field admitted");
       var decoded = MessagePack.decode<PlanSubmission>(encoded).unwrap();
       var copy = decoded.toWorld();

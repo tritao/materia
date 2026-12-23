@@ -103,7 +103,9 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
       }
     } catch (error:Exception) {
       failure = '$error';
-      try safe() catch (_:Exception) {}
+      try safe() catch (_:Exception) {
+        // Best-effort safe command during fault handling; original failure is already recorded.
+      }
     }
   }
 }

@@ -432,7 +432,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
             b: contact.otherLink < 0 ? "environment" : robot.model.links[contact.otherLink].id,
             distanceM: contact.distance
           });
-        } catch (_:Exception) {}
+        } catch (_:Exception) {
+          // Contact tracing is diagnostic only; keep emitting axis state without contact pairs.
+        }
         println("HOBBER_TRACE " + materia.project.CanonicalJson.write({
           t: traceTime,
           x: axes.x,

@@ -182,9 +182,13 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
       failure = '$error';
       inhibit();
       mutex.release();
-      try device.safe() catch (_:Exception) {}
+      try device.safe() catch (_:Exception) {
+        // Best-effort safe command during fault shutdown; failure is already recorded.
+      }
     }
-    try device.close() catch (_:Exception) {}
+    try device.close() catch (_:Exception) {
+      // Best-effort close on owner thread teardown; closed state is marked below.
+    }
     mutex.acquire();
     closed = true;
     available = false;

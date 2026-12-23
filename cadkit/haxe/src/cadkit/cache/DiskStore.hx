@@ -38,6 +38,7 @@ class DiskStore {
     std.build.InputFiles.ignorePrefix(directory);
   }
 
+  static final sharedLock = new std.thread.Mutex();
   static var shared:Null<DiskStore>;
   static var sharedResolved = false;
   static var verifyOverride:Null<Bool>;
@@ -47,6 +48,8 @@ class DiskStore {
 
   /** The process-wide store from the environment, or null when the persistent tier is off. */
   public static function process():Null<DiskStore> {
+    sharedLock.acquire();
+    defer sharedLock.release();
     if (!sharedResolved) {
       sharedResolved = true;
       shared = fromEnvironment();
@@ -56,6 +59,8 @@ class DiskStore {
 
   /** For tests: replaces (or with null, switches off) the process-wide store. */
   public static function useProcess(store:Null<DiskStore>):Void {
+    sharedLock.acquire();
+    defer sharedLock.release();
     sharedResolved = true;
     shared = store;
   }

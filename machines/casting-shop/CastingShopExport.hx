@@ -110,11 +110,14 @@ class CastingShopExport {
           var code = CncWriter.write(setup.program,
             new CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
             settings.travelSpace == MachineCoordinates ? settings.travel : null);
-          std.fs.Files.writeText(dir + "/" + file,
+          switch std.fs.Files.writeText(dir + "/" + file,
             "(REVIEW ONLY - former stock, machine, workholding and sealing qualification pending)\n"
             + "(G54 uses the declared fixed work datum; spoilboard Z " + (plane
             * 1000) + " mm; stock top Z " + ((plane + board.stock.measuredThickness * 0.001) * 1000)
-            + " mm)\n" + code).unwrap();
+            + " mm)\n" + code) {
+            case Ok(_):
+            case Err(e): throw 'Cannot write former program "$file": $e';
+          }
           board.programs.push(file);
         }
       } catch (error:Exception) {
@@ -210,8 +213,11 @@ class CastingShopExport {
             if (code.indexOf("touch off Z with this tool; no length offset") < 0 || code.indexOf("G43")
               >= 0) throw "Shipped G49 program must declare per-tool touch-off without length offsets";
           }
-          std.fs.Files.writeText(dir + "/" + name,
-            "(REVIEW ONLY - unqualified study cutting data and workholding)\n" + code).unwrap();
+          switch std.fs.Files.writeText(dir + "/" + name,
+            "(REVIEW ONLY - unqualified study cutting data and workholding)\n" + code) {
+            case Ok(_):
+            case Err(e): throw 'Cannot write panel program "$name": $e';
+          }
           programs.push({
             panelId: panel.id,
             file: name,

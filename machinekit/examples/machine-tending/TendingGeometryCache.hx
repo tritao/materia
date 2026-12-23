@@ -22,15 +22,26 @@ class TendingGeometryCache {
     try {
       var program = std.process.Environment.programPath().toString();
       if (!program.endsWith(".hl") || !std.fs.Files.metadata(program).isOk()) throw 'No stable bytecode file: $program';
-      var paths = [
-        std.fs.Files.canonical(program).unwrap().toString(),
-        std.fs.Files.canonical(std.process.Environment.executablePath().toString()).unwrap().toString()
-      ];
+      var canonicalProgram = switch std.fs.Files.canonical(program) {
+        case Ok(p): p.toString();
+        case Err(e): throw 'Cannot canonicalize bytecode file "$program": $e';
+      };
+      var canonicalExec = switch std.fs.Files.canonical(std.process.Environment.executablePath().toString()) {
+        case Ok(p): p.toString();
+        case Err(e): throw 'Cannot canonicalize executable path: $e';
+      };
+      var paths = [canonicalProgram, canonicalExec];
       // Some supported runtimes treat procfs's reported zero size as an empty
       // file. Resolve "self" in this process before the streaming reader starts.
-      var mapsPath = std.fs.Files.canonical("/proc/self/maps").unwrap().toString();
+      var mapsPath = switch std.fs.Files.canonical("/proc/self/maps") {
+        case Ok(p): p.toString();
+        case Err(e): throw 'Cannot resolve /proc/self/maps: $e';
+      };
       if (mapsPath.indexOf("/proc/self/") >= 0) throw "Cannot resolve process identity";
-      var reader = new std.process.Command("cat").arg(mapsPath).output().unwrap();
+      var reader = switch new std.process.Command("cat").arg(mapsPath).output() {
+        case Ok(o): o;
+        case Err(e): throw 'Cannot read loaded native libraries: $e';
+      };
       if (!reader.succeeded()) throw "Cannot read loaded native libraries";
       var maps = reader.stdoutText();
       for (line in maps.split("\n")) {
@@ -84,7 +95,10 @@ class TendingGeometryCache {
       build:Void->SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
     if (path != null && std.fs.Files.metadata(path).isOk()) {
       try {
-        var packed = std.fs.Files.read(path).unwrap();
+        var packed = switch std.fs.Files.read(path) {
+          case Ok(bytes): bytes;
+          case Err(e): throw 'Cannot read cached scene: $e';
+        };
         if (packed.length < 32 || packed.length > SceneArtifact.MAX_BYTES + 32) throw "Invalid cached scene length";
         var bytes = packed.sub(32, packed.length - 32), digest = Sha256.digest(bytes);
         for (i in 0...32) if (packed.get(i) != digest.get(i)) throw "Cached scene digest mismatch";
@@ -105,7 +119,11 @@ class TendingGeometryCache {
         packed.blit(0, digest, 0, 32);
         packed.blit(32, bytes, 0, bytes.length);
         // A partially written entry is detected by its digest by any other reader.
-        std.fs.Files.write(path, packed).unwrap();
+        switch std.fs.Files.write(path, packed) {
+          case Ok(_):
+          case Err(_):
+            // Read-only/full cache storage must not prevent validation.
+        }
       } catch (_:Exception) {
         // Read-only/full cache storage must not prevent validation.
       }

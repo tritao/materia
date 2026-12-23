@@ -144,7 +144,9 @@ class HomingTests {
     for (_ in 0...2000) {
       if (!stuckCycle.isActive()) break;
       stuck.next(stuck.moves[stuck.moves.length - 1], true, true, 1, 1);
-      try stuckCycle.update(0.01) catch (_:Exception) {}
+      try stuckCycle.update(0.01) catch (_:Exception) {
+        // Stuck switch faults during release travel; fault status is checked after the loop.
+      }
     }
     check(stuckCycle.status() == "Fault" && stuck.events.indexOf("end") >= 0,
       "A switch stuck active faults at bounded release travel and closes the squaring scope");

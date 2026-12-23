@@ -1333,7 +1333,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     // until the following controller image has carried it to the CNC cabinet.
     if (recoveryPulsePending) {
       recoveryPulsePending = false;
-      try signals.write(RobotInterfaceChannels.FAULT_RESET, false) catch (_:Exception) {}
+      try signals.write(RobotInterfaceChannels.FAULT_RESET, false) catch (_:Exception) {
+        // Best-effort lowering of the reset pulse after the controller image has carried it.
+      }
     }
     var state = robot.runtime.snapshot();
     var safetyStopped = state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT

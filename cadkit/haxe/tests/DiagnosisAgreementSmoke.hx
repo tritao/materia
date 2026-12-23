@@ -29,7 +29,9 @@ class DiagnosisAgreementSmoke {
       var probe = SketchSolver.probe(sketch);
       var poses = [probe.variables];
       var solved:Null<SolvedSketch> = null;
-      try solved = sketch.solve() catch (_:Exception) {}
+      try solved = sketch.solve() catch (_:Exception) {
+        // Unsolvable random trials are still checked at the initial probe pose.
+      }
       if (solved != null) poses.push(solvedVariables(sketch, solved));
       for (pose in poses) {
         var residuals = [for (value in probe.residuals(pose)) value / probe.satisfiedWithin];

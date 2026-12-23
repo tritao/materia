@@ -56,7 +56,9 @@ class SheetProcessRuleSmoke {
       try {
         var selected = SheetEdgeReference.fromFace(graph, face);
         if (selected.wall == 1 && selected.identity == "sketch:e1") return face;
-      } catch (_:SheetDiagnosis) {}
+      } catch (_:SheetDiagnosis) {
+        // Skip faces that do not correspond to a sheet edge reference.
+      }
       face.close();
     }
     throw "Missing process-rule test edge";

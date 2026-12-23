@@ -144,7 +144,9 @@ class ConvexHullVertices {
       try {
         var hull = fromMesh(vertices, count);
         return {vertices: hull, warning: null, errorRatio: supportErrorRatio(vertices, count, hull, diagonal)};
-      } catch (_:Exception) {}
+      } catch (_:Exception) {
+        // Fall back to a bounding box with a warning when hull sampling fails.
+      }
     }
     for (axis in 0...3) if (maximum[axis] - minimum[axis] < minimumThickness) {
       var center = (minimum[axis] + maximum[axis]) * 0.5;

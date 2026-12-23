@@ -82,7 +82,9 @@ class SketchTransforms {
           var at = pinned.viewPoint(point.id);
           d.replacePoint(new SketchPoint(point.id, at[0], at[1]));
         }
-      } catch (_:SketchSolveError) {}
+      } catch (_:SketchSolveError) {
+        // Keep the transformed set positions when the pinned follow-up solve cannot converge.
+      }
     }, true);
     if (!result.ok)
       return result;

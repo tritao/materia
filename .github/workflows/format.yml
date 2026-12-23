@@ -49,3 +49,7 @@ jobs:
           git ls-files -z '*.hx' | xargs -0 haxeon/scripts/haxeon lint $manifests
       # Checks workspace layering, split packages, and forbidden legacy compat entries declared in materia.workspace.toml.
       - run: haxeon/scripts/haxeon lint --only layering,no-compat --workspace materia.workspace.toml
+      # Guards against `.unwrap()` inside `try`/`catch` and uncommented empty `catch` blocks across non-app kits.
+      - run: |
+          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
+            | xargs -0 haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch --no-server

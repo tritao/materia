@@ -161,7 +161,9 @@ class RobotSessionIntegration {
         try {
           var hadEvent = controller.poll();
           if (!hadEvent) controller.wait(0.01);
-        } catch (_:Exception) {}
+        } catch (_:Exception) {
+          // Socket errors are expected once robotd closes the expired lease connection.
+        }
       }
       if (controller.isConnected()) throw "robotd left the silent controller socket open after lease expiry";
       controller.close();

@@ -217,11 +217,12 @@ class MoonrakerTests {
       && kept.bed.target == 60 && kept.progress == 0.42 && kept.filename == "tab.gcode",
       "what a later reply leaves out keeps the last value, not zero");
     var refused = false;
-    try MoonrakerStatus.parse(Json.parse('{"error":{"message":"no"}}').unwrap()) catch (_:Exception) refused = true;
+    var errReply = Json.parse('{"error":{"message":"no"}}').unwrap();
+    try MoonrakerStatus.parse(errReply) catch (_:Exception) refused = true;
     check(refused, "a reply with no status is refused");
     refused = false;
-    try MoonrakerStatus.parse(Json.parse('{"result":{"status":{"motion_report":{"live_position":"here"}}}}').unwrap())
-    catch (_:Exception) refused = true;
+    var badPosition = Json.parse('{"result":{"status":{"motion_report":{"live_position":"here"}}}}').unwrap();
+    try MoonrakerStatus.parse(badPosition) catch (_:Exception) refused = true;
     check(refused, "a position that is not a list is refused");
   }
 

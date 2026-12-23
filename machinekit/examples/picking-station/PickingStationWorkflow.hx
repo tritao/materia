@@ -63,8 +63,12 @@ class PickingStationWorkflow {
         case "check":
           PickingStationChecks.run();
         case "ui-extension":
-          var request =
-            cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(required(args, 1)).unwrap());
+          var inputPath = required(args, 1);
+          var text = switch std.fs.Files.readText(inputPath) {
+            case Ok(t): t;
+            case Err(e): throw 'Cannot read UI extension request "$inputPath": $e';
+          };
+          var request = cadkit.parametric.DocumentCodec.parseJsonObject(text);
           AtomicWrite.text(required(args, 2),
             materia.project.CanonicalJson.write(PickingStationUiExtension.render(request)));
         case "demo":

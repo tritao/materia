@@ -407,14 +407,18 @@ class BendRunner implements Skill {
 
   function stop():Void {
     // Safety loss asks the press's own interface to hold; the robot never commands a ram actuator.
-    try request(false, false, false) catch (_:Exception) {}
+    try request(false, false, false) catch (_:Exception) {
+      // Best-effort hold request during stop/fault teardown; do not mask the active error.
+    }
     var child = handoff;
     handoff = null;
     if (child != null) child.cancel();
     var stream = follow;
     if (stream != null) {
       stream.stop();
-      try robot.submit(RobotCommand.Abort) catch (_:Exception) {}
+      try robot.submit(RobotCommand.Abort) catch (_:Exception) {
+        // Best-effort abort while disposing the follow stream; stream teardown continues below.
+      }
       stream.dispose();
       follow = null;
     }

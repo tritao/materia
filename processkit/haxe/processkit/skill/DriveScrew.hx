@@ -104,10 +104,14 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
   function fail(message:String):Void {
     try {
       if (!prepared && prepare != null) prepare.cancel();
-    } catch (_:Exception) {}
+    } catch (_:Exception) {
+      // Best-effort cleanup so lifecycle.fail records the original failure message.
+    }
     try {
       if (runner.running()) runner.abort();
-    } catch (_:Exception) {}
+    } catch (_:Exception) {
+      // Best-effort cleanup so lifecycle.fail records the original failure message.
+    }
     lifecycle.fail(message);
   }
 }
