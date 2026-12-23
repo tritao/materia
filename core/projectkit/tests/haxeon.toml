@@ -1,6 +1,6 @@
 version = 1
 entry = "ProjectKitTests"
-sourceRoots = ["src"]
+sourceRoots = ["src", "../../../tools/dispatch/project"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"

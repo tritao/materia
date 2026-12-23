@@ -2178,6 +2178,875 @@
    ]
   },
   {
+   "name": "materia.commands",
+   "types": [
+    {
+     "name": "ApplyPresentationEditRequest",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "edit",
+       "kind": "var",
+       "signature": ":PresentationEdit",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(edit:PresentationEdit)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyCheck",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "valid",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "problem",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "What is wrong with an invalid source."
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":Null<ProjectSummary>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(valid:Bool, problem:Null<String>, summary:Null<ProjectSummary>)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblySource",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblySourceRequest",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The text of an `.assembly.hxd` file."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String)"
+      }
+     ]
+    },
+    {
+     "name": "CommandError",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/CommandError.hx",
+     "doc": "Why a command refused: a stable `code` for programs, and a `message` for people.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "details",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What a caller over JSON reads, such as `unknown_occurrence: No occurrence \"arm\"`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, message:String, details:Null<String> = null)",
+       "doc": "Why a command refused: a stable `code` for programs, and a `message` for people."
+      }
+     ]
+    },
+    {
+     "name": "CommandRegistry",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/CommandRegistry.hx",
+     "doc": "The commands a program offers by name, gathered from the tables `std.rpc.ServiceDispatch.of<Service>(handler)` makes. Only a\nJSON boundary such as `McpProtocol` calls through it: code in the same process calls the handlers themselves, with typed values.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(methods:Array<ServiceMethodInfo>):Void",
+       "doc": "Adds a service's methods under their own names (`@:name(\"domain.verb\")`). Throws, adding none, when a name is taken."
+      },
+      {
+       "name": "list",
+       "kind": "method",
+       "signature": "():Array<ServiceMethodInfo>",
+       "doc": "Every command, in the order they were registered."
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(name:String):Null<ServiceMethodInfo>"
+      },
+      {
+       "name": "dispatchJson",
+       "kind": "method",
+       "signature": "(name:String, args:JsonValue):Result<JsonValue, String>",
+       "doc": "Calls a command with a JSON object of arguments. The `Err` is an unknown name, a bad argument or the command's own refusal."
+      }
+     ]
+    },
+    {
+     "name": "InspectOccurrenceRequest",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The occurrence's ID, with the path of the assemblies it is nested in."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(occurrence:String)"
+      }
+     ]
+    },
+    {
+     "name": "ListOccurrencesRequest",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "under",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Only this occurrence and those nested in it, such as `cell/gripper`."
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many matches to skip."
+      },
+      {
+       "name": "limit",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The most to return."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(under:Null<String> = null, offset:Int = 0, limit:Int = 200)"
+      }
+     ]
+    },
+    {
+     "name": "McpProtocol",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/McpProtocol.hx",
+     "doc": "The server side of the Model Context Protocol over any transport: one JSON-RPC message in, at most one out. It offers each\ncommand of a registry as a tool, and keeps no session state.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(registry:CommandRegistry, version:String)",
+       "doc": "Serves the commands of `registry` as version `version` of Materia."
+      },
+      {
+       "name": "handle",
+       "kind": "method",
+       "signature": "(message:String):Null<String>",
+       "doc": "The answer to a message, or null for a notification, which gets none."
+      }
+     ]
+    },
+    {
+     "name": "OccurrenceDetails",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":AssemblyComponentOccurrence",
+       "final": true
+      },
+      {
+       "name": "connectors",
+       "kind": "var",
+       "signature": ":Array<AssemblyConnector>",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<KinematicJoint>",
+       "final": true,
+       "doc": "The joints that move it or that it carries."
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": ":Array<AssemblyMate>",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":Null<PartSummary>",
+       "final": true,
+       "doc": "Its geometry, when the document has any."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(occurrence:AssemblyComponentOccurrence, connectors:Array<AssemblyConnector>, joints:Array<KinematicJoint>, mates:Array<AssemblyMate>, part:Null<PartSummary>)"
+      }
+     ]
+    },
+    {
+     "name": "OccurrenceList",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "total",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many match, returned or not."
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<OccurrenceSummary>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(total:Int, occurrences:Array<OccurrenceSummary>)"
+      }
+     ]
+    },
+    {
+     "name": "OccurrenceSummary",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The component it places."
+      },
+      {
+       "name": "visible",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "group",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, component:String, visible:Bool, group:Null<String>)"
+      }
+     ]
+    },
+    {
+     "name": "PartSummary",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "triangles",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, material:Null<String>, massKg:Null<Float>, triangles:Int)"
+      }
+     ]
+    },
+    {
+     "name": "PresentationEdit",
+     "kind": "enum",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "doc": "A change to the authored views and display offsets.",
+     "fields": [
+      {
+       "name": "SaveView",
+       "kind": "case",
+       "signature": "(view:PresentationView)",
+       "doc": "Adds a view, or replaces the authored one with its ID."
+      },
+      {
+       "name": "RemoveView",
+       "kind": "case",
+       "signature": "(view:String)"
+      },
+      {
+       "name": "SetExplode",
+       "kind": "case",
+       "signature": "(offset:ExplodeOffset)",
+       "doc": "Sets how the selected parts move apart in exploded views."
+      },
+      {
+       "name": "ClearExplode",
+       "kind": "case",
+       "signature": "(select:PartSelector)"
+      }
+     ]
+    },
+    {
+     "name": "PresentationList",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "defaultView",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<ViewSummary>",
+       "final": true
+      },
+      {
+       "name": "procedures",
+       "kind": "var",
+       "signature": ":Array<ProcedureSummary>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(defaultView:String, views:Array<ViewSummary>, procedures:Array<ProcedureSummary>)"
+      }
+     ]
+    },
+    {
+     "name": "ProcedureSummary",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "authored",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The steps' titles, in order."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, authored:Bool, steps:Array<String>)"
+      }
+     ]
+    },
+    {
+     "name": "ProjectCommandHandler",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandHandler.hx",
+     "implements": [
+      "ProjectCommandService"
+     ],
+     "doc": "Holds the open document and its undo history, and carries out the project commands on it.",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": "(default, null):Null<ProjectDocument>",
+       "doc": "The open document, for a caller to show or save."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?document:ProjectDocument)"
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(next:ProjectDocument):Void",
+       "doc": "Makes `next` the open document, as a change that can be undone."
+      },
+      {
+       "name": "listOccurrences",
+       "kind": "method",
+       "signature": "(request:ListOccurrencesRequest):Result<OccurrenceList, CommandError>",
+       "doc": "Lists the occurrences of the open assembly, those of nested assemblies included."
+      },
+      {
+       "name": "inspectOccurrence",
+       "kind": "method",
+       "signature": "(request:InspectOccurrenceRequest):Result<OccurrenceDetails, CommandError>",
+       "doc": "Describes one occurrence: its placement, connectors, joints, mates and part."
+      },
+      {
+       "name": "summarizeScene",
+       "kind": "method",
+       "signature": "():Result<ProjectSummary, CommandError>",
+       "doc": "Counts what the open document holds."
+      },
+      {
+       "name": "listPresentations",
+       "kind": "method",
+       "signature": "():Result<PresentationList, CommandError>",
+       "doc": "Lists the open document's views and its assembly and service procedures."
+      },
+      {
+       "name": "validateAssemblyHxd",
+       "kind": "method",
+       "signature": "(request:AssemblySourceRequest):AssemblyCheck",
+       "doc": "Checks the source of an HXD assembly without opening it."
+      },
+      {
+       "name": "readAssemblyHxd",
+       "kind": "method",
+       "signature": "():Result<AssemblySource, CommandError>",
+       "doc": "Returns the source of the open HXD assembly, with the changes made to it."
+      },
+      {
+       "name": "compileAssemblyHxd",
+       "kind": "method",
+       "signature": "(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>",
+       "doc": "Compiles the source of an HXD assembly and opens it in place of the current document."
+      },
+      {
+       "name": "setOccurrenceVisibility",
+       "kind": "method",
+       "signature": "(request:SetOccurrenceVisibilityRequest):Result<OccurrenceSummary, CommandError>",
+       "doc": "Shows or hides an occurrence by default. It stays in the assembly's physics and wiring."
+      },
+      {
+       "name": "applyPresentationEdit",
+       "kind": "method",
+       "signature": "(request:ApplyPresentationEditRequest):Result<PresentationList, CommandError>",
+       "doc": "Adds, replaces or removes an authored view or exploded-view offset."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<ProjectSummary, CommandError>",
+       "doc": "Takes back the last change, or the opening of a document over another."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<ProjectSummary, CommandError>",
+       "doc": "Repeats the change last undone."
+      }
+     ]
+    },
+    {
+     "name": "ProjectCommandService",
+     "kind": "interface",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "doc": "What can be asked of an open project document and done to it, without a user interface. A change applies whole or not at all,\nand `project.undo` takes it back.",
+     "fields": [
+      {
+       "name": "listOccurrences",
+       "kind": "method",
+       "signature": "(request:ListOccurrencesRequest):Result<OccurrenceList, CommandError>",
+       "doc": "Lists the occurrences of the open assembly, those of nested assemblies included."
+      },
+      {
+       "name": "inspectOccurrence",
+       "kind": "method",
+       "signature": "(request:InspectOccurrenceRequest):Result<OccurrenceDetails, CommandError>",
+       "doc": "Describes one occurrence: its placement, connectors, joints, mates and part."
+      },
+      {
+       "name": "summarizeScene",
+       "kind": "method",
+       "signature": "():Result<ProjectSummary, CommandError>",
+       "doc": "Counts what the open document holds."
+      },
+      {
+       "name": "listPresentations",
+       "kind": "method",
+       "signature": "():Result<PresentationList, CommandError>",
+       "doc": "Lists the open document's views and its assembly and service procedures."
+      },
+      {
+       "name": "validateAssemblyHxd",
+       "kind": "method",
+       "signature": "(request:AssemblySourceRequest):AssemblyCheck",
+       "doc": "Checks the source of an HXD assembly without opening it."
+      },
+      {
+       "name": "readAssemblyHxd",
+       "kind": "method",
+       "signature": "():Result<AssemblySource, CommandError>",
+       "doc": "Returns the source of the open HXD assembly, with the changes made to it."
+      },
+      {
+       "name": "compileAssemblyHxd",
+       "kind": "method",
+       "signature": "(request:AssemblySourceRequest):Result<ProjectSummary, CommandError>",
+       "doc": "Compiles the source of an HXD assembly and opens it in place of the current document."
+      },
+      {
+       "name": "setOccurrenceVisibility",
+       "kind": "method",
+       "signature": "(request:SetOccurrenceVisibilityRequest):Result<OccurrenceSummary, CommandError>",
+       "doc": "Shows or hides an occurrence by default. It stays in the assembly's physics and wiring."
+      },
+      {
+       "name": "applyPresentationEdit",
+       "kind": "method",
+       "signature": "(request:ApplyPresentationEditRequest):Result<PresentationList, CommandError>",
+       "doc": "Adds, replaces or removes an authored view or exploded-view offset."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<ProjectSummary, CommandError>",
+       "doc": "Takes back the last change, or the opening of a document over another."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<ProjectSummary, CommandError>",
+       "doc": "Repeats the change last undone."
+      }
+     ]
+    },
+    {
+     "name": "ProjectDocument",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandHandler.hx",
+     "doc": "One immutable state of an open project. A change makes another, which shares what it leaves alone.",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":ProjectDocumentOrigin",
+       "final": true
+      },
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":AssemblyDefinition",
+       "final": true,
+       "doc": "The assembly as authored, with its nested assemblies."
+      },
+      {
+       "name": "flat",
+       "kind": "var",
+       "signature": ":AssemblyDefinition",
+       "final": true,
+       "doc": "The assembly with its nested assemblies expanded."
+      },
+      {
+       "name": "presentation",
+       "kind": "var",
+       "signature": ":AssemblyPresentation",
+       "final": true
+      },
+      {
+       "name": "ofScene",
+       "kind": "method",
+       "signature": "(scene:SceneArtifactData):Result<ProjectDocument, CommandError>",
+       "static": true,
+       "doc": "The document of a scene, whose records the caller must not change afterwards."
+      },
+      {
+       "name": "ofAssembly",
+       "kind": "method",
+       "signature": "(assembly:AssemblyHxd, ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>",
+       "static": true,
+       "doc": "The document of a compiled HXD assembly, with the default view unless `presentation` gives others."
+      },
+      {
+       "name": "withPresentation",
+       "kind": "method",
+       "signature": "(next:AssemblyPresentation):Result<ProjectDocument, CommandError>"
+      },
+      {
+       "name": "withVisibility",
+       "kind": "method",
+       "signature": "(id:String, visible:Bool):Result<ProjectDocument, CommandError>",
+       "doc": "The document with an occurrence shown or hidden by default: in its HXD source, or in the scene's assembly."
+      },
+      {
+       "name": "occurrence",
+       "kind": "method",
+       "signature": "(id:String):Result<AssemblyComponentOccurrence, CommandError>"
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():ProjectSummary"
+      }
+     ]
+    },
+    {
+     "name": "ProjectDocumentOrigin",
+     "kind": "enum",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandHandler.hx",
+     "doc": "Where a document's assembly was read from, and so where a change to it is written.",
+     "fields": [
+      {
+       "name": "Hxd",
+       "kind": "case",
+       "signature": "(assembly:AssemblyHxd)"
+      },
+      {
+       "name": "Scene",
+       "kind": "case",
+       "signature": "(scene:SceneArtifactData)"
+      }
+     ]
+    },
+    {
+     "name": "ProjectSummary",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The assembly's ID."
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Occurrences, those of nested assemblies included."
+      },
+      {
+       "name": "hiddenOccurrences",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "components",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Parts with geometry; an assembly opened from HXD has none."
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "procedures",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(assembly:String, lengthUnit:String, occurrences:Int, hiddenOccurrences:Int, components:Int, joints:Int, mates:Int, parts:Int, views:Int, procedures:Int)"
+      }
+     ]
+    },
+    {
+     "name": "SetOccurrenceVisibilityRequest",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "An occurrence of the document's own assembly, not of one nested in it."
+      },
+      {
+       "name": "visible",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(occurrence:String, visible:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "ViewSummary",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "authored",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Written by a person, not by the project's generator: only these can be replaced or removed."
+      },
+      {
+       "name": "explode",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far apart it shows the parts, from 0 to 1."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, authored:Bool, explode:Float)"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.drawing",
    "types": [
     {

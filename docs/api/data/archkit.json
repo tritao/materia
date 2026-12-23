@@ -74,6 +74,138 @@
      ]
     },
     {
+     "name": "ArchCommandHandler",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandHandler.hx",
+     "implements": [
+      "ArchCommandService"
+     ],
+     "doc": "Holds the open plan and its undo history, and carries out the building commands on it.",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": "(default, null):Null<Plan>",
+       "doc": "The open plan, for a caller to show or save."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?plan:Plan)"
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(next:Plan):Void",
+       "doc": "Makes `next` the open plan, as a change that can be undone."
+      },
+      {
+       "name": "listRooms",
+       "kind": "method",
+       "signature": "(request:ListRoomsRequest):Result<RoomList, String>",
+       "doc": "Lists the rooms of the open plan with their areas and bounds."
+      },
+      {
+       "name": "inspectPlan",
+       "kind": "method",
+       "signature": "():Result<PlanSummary, String>",
+       "doc": "Summarizes the open plan storey by storey."
+      },
+      {
+       "name": "validatePlan",
+       "kind": "method",
+       "signature": "(request:ValidatePlanRequest):Result<PlanCheck, String>",
+       "doc": "Checks HXD building source, or the open plan, and lists its warnings."
+      },
+      {
+       "name": "readHxd",
+       "kind": "method",
+       "signature": "():Result<PlanSource, String>",
+       "doc": "Returns the HXD source of the open plan, with the changes made to it."
+      },
+      {
+       "name": "applyHxd",
+       "kind": "method",
+       "signature": "(request:PlanSource):Result<PlanSummary, String>",
+       "doc": "Opens HXD building source in place of the current plan."
+      },
+      {
+       "name": "resizeRoom",
+       "kind": "method",
+       "signature": "(request:ResizeRoomRequest):Result<ResizeRoomResult, String>",
+       "doc": "Moves one side of a rectangular room. Rooms that share the side, and dimensions tied to it, follow."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<PlanSummary, String>",
+       "doc": "Takes back the last change, or the opening of a plan over another."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<PlanSummary, String>",
+       "doc": "Repeats the change last undone."
+      }
+     ]
+    },
+    {
+     "name": "ArchCommandService",
+     "kind": "interface",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "doc": "What can be asked of an open building plan and done to it, without a user interface. A change applies whole or not at all, and\n`arch.undo` takes it back.",
+     "fields": [
+      {
+       "name": "listRooms",
+       "kind": "method",
+       "signature": "(request:ListRoomsRequest):Result<RoomList, String>",
+       "doc": "Lists the rooms of the open plan with their areas and bounds."
+      },
+      {
+       "name": "inspectPlan",
+       "kind": "method",
+       "signature": "():Result<PlanSummary, String>",
+       "doc": "Summarizes the open plan storey by storey."
+      },
+      {
+       "name": "validatePlan",
+       "kind": "method",
+       "signature": "(request:ValidatePlanRequest):Result<PlanCheck, String>",
+       "doc": "Checks HXD building source, or the open plan, and lists its warnings."
+      },
+      {
+       "name": "readHxd",
+       "kind": "method",
+       "signature": "():Result<PlanSource, String>",
+       "doc": "Returns the HXD source of the open plan, with the changes made to it."
+      },
+      {
+       "name": "applyHxd",
+       "kind": "method",
+       "signature": "(request:PlanSource):Result<PlanSummary, String>",
+       "doc": "Opens HXD building source in place of the current plan."
+      },
+      {
+       "name": "resizeRoom",
+       "kind": "method",
+       "signature": "(request:ResizeRoomRequest):Result<ResizeRoomResult, String>",
+       "doc": "Moves one side of a rectangular room. Rooms that share the side, and dimensions tied to it, follow."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<PlanSummary, String>",
+       "doc": "Takes back the last change, or the opening of a plan over another."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<PlanSummary, String>",
+       "doc": "Repeats the change last undone."
+      }
+     ]
+    },
+    {
      "name": "AssemblyEdit",
      "kind": "class",
      "file": "aec/archkit/src/AssemblyEdit.hx",
@@ -3478,6 +3610,87 @@
      ]
     },
     {
+     "name": "LevelSummary",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Millimetres."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Millimetres."
+      },
+      {
+       "name": "rooms",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "openings",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "areaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, elevation:Int, height:Int, rooms:Int, walls:Int, openings:Int, areaM2:Float)"
+      }
+     ]
+    },
+    {
+     "name": "ListRoomsRequest",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Only the rooms of this storey ID."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(level:Null<String> = null)"
+      }
+     ]
+    },
+    {
      "name": "LockInput",
      "kind": "class",
      "file": "aec/archkit/src/BuildingInput.hx",
@@ -5137,6 +5350,37 @@
      ]
     },
     {
+     "name": "PlanCheck",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "valid",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "problem",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "What is wrong with an invalid plan."
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<PlanWarning>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(valid:Bool, problem:Null<String>, warnings:Array<PlanWarning>)"
+      }
+     ]
+    },
+    {
      "name": "PlanDrawing",
      "kind": "class",
      "file": "aec/archkit/src/PlanDrawing.hx",
@@ -5274,6 +5518,62 @@
      ]
     },
     {
+     "name": "PlanSource",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The text of a building `.hxd` file."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String)"
+      }
+     ]
+    },
+    {
+     "name": "PlanSummary",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "usableAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Floor area inside the walls."
+      },
+      {
+       "name": "levels",
+       "kind": "var",
+       "signature": ":Array<LevelSummary>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, usableAreaM2:Float, levels:Array<LevelSummary>)"
+      }
+     ]
+    },
+    {
      "name": "PlanTransform",
      "kind": "class",
      "file": "aec/archkit/src/PlanTransform.hx",
@@ -5389,6 +5689,40 @@
      ]
     },
     {
+     "name": "PlanWarning",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "doc": "Advice about a valid plan, such as a door whose swing is blocked.",
+     "fields": [
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The storey's ID."
+      },
+      {
+       "name": "element",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The ID of the room or opening."
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(level:String, element:String, message:String)",
+       "doc": "Advice about a valid plan, such as a door whose swing is blocked."
+      }
+     ]
+    },
+    {
      "name": "PlanWarnings",
      "kind": "class",
      "file": "aec/archkit/src/PlanWarnings.hx",
@@ -5403,6 +5737,12 @@
        "name": "get",
        "kind": "method",
        "signature": "(id:String):Null<String>"
+      },
+      {
+       "name": "entries",
+       "kind": "method",
+       "signature": "():Array<{id:String, reason:String}>",
+       "doc": "The element each warning is about and what it says, in the order found."
       },
       {
        "name": "new",
@@ -5781,6 +6121,71 @@
      ]
     },
     {
+     "name": "ResizeRoomRequest",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "room",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The room's ID."
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":RoomSide",
+       "final": true,
+       "doc": "The side to move."
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Where the side goes: its x (east, west) or y (north, south) in building coordinates, in millimetres."
+      },
+      {
+       "name": "keepOutline",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Move only a side shared with other rooms, and refuse a move that changes the building's outline."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(room:String, side:RoomSide, target:Int, keepOutline:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "ResizeRoomResult",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "room",
+       "kind": "var",
+       "signature": ":RoomSummary",
+       "final": true
+      },
+      {
+       "name": "alsoChanged",
+       "kind": "var",
+       "signature": ":Array<RoomSummary>",
+       "final": true,
+       "doc": "The other rooms that moved or changed size with it."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(room:RoomSummary, alsoChanged:Array<RoomSummary>)"
+      }
+     ]
+    },
+    {
      "name": "RoofEdit",
      "kind": "class",
      "file": "aec/archkit/src/RoofEdit.hx",
@@ -6114,6 +6519,47 @@
      ]
     },
     {
+     "name": "RoomBounds",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "The rectangle around a room in building coordinates, in millimetres.",
+     "fields": [
+      {
+       "name": "west",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "east",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "north",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(west:Int, south:Int, east:Int, north:Int)",
+       "doc": "The rectangle around a room in building coordinates, in millimetres."
+      }
+     ]
+    },
+    {
      "name": "RoomCheck",
      "kind": "class",
      "file": "aec/archkit/src/RoomNumbering.hx",
@@ -6300,6 +6746,24 @@
        "kind": "method",
        "signature": "(id:String, name:String, number:String, level:String, storey:String, use:String, gross:Float, usable:Float, perimeter:Float, height:Float, volume:Float)",
        "doc": "Measurements are in metres, square metres and cubic metres. A blank ID\ndenotes a subtotal or grand total, never an editable spatial object."
+      }
+     ]
+    },
+    {
+     "name": "RoomList",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "rooms",
+       "kind": "var",
+       "signature": ":Array<RoomSummary>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rooms:Array<RoomSummary>)"
       }
      ]
     },
@@ -6502,6 +6966,98 @@
        "name": "layout",
        "kind": "method",
        "signature": "(title:String, keys:Array<String>):Result<PaperContent, String>"
+      }
+     ]
+    },
+    {
+     "name": "RoomSide",
+     "kind": "enum",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "doc": "A side of a rectangular room, by compass point.",
+     "fields": [
+      {
+       "name": "South",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "East",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "North",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "West",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "rawValue",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:String):Null<RoomSide>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
+      }
+     ]
+    },
+    {
+     "name": "RoomSummary",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "number",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The room number, empty when it has none."
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The storey's ID."
+      },
+      {
+       "name": "areaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":Null<RoomBounds>",
+       "final": true,
+       "doc": "Null for a room drawn as a polygon, which `arch.resize_room` does not resize."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, number:String, level:String, areaM2:Float, bounds:Null<RoomBounds>)"
       }
      ]
     },
@@ -8929,6 +9485,25 @@
        "name": "remove",
        "kind": "method",
        "signature": "(id:String):Result<Plan, String>"
+      }
+     ]
+    },
+    {
+     "name": "ValidatePlanRequest",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The HXD text to check; the open plan when left out."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:Null<String> = null)"
       }
      ]
     },

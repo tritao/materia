@@ -58,6 +58,10 @@ class PlanWarnings {
 
   public function get(id:String):Null<String> return messages.get(id);
 
+  /** The element each warning is about and what it says, in the order found. */
+  public function entries():Array<{id:String, reason:String}>
+    return [for (id => reason in messages) {id: id, reason: reason}];
+
   function warn(id:String, reason:String):Void {
     if (messages.exists(id)) return;
     messages.set(id, reason);

@@ -3728,6 +3728,7 @@ class ProjectKitTests {
     assertions += LaunchPathsTests.run();
     assertions += DrawingProjectionTests.run();
     assertions += CanonicalJsonTests.run(sceneData());
+    assertions += CommandTests.run(sceneData());
     SceneScrewTests.run();
     SceneScrewFeederTests.run();
     SceneBlowFeedTests.run();
