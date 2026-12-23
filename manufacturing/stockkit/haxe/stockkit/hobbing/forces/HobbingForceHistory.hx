@@ -135,6 +135,9 @@ class HobbingForceHistory {
     out.append("start_s,end_s,gash,pass,radial_N,tangential_N,removed_mm3\n");
     for (s in samples)
       out.append('${s.pass.start},${s.pass.end},${s.pass.gash},${s.pass.pass},${s.radialForce},${s.tangentialForce},${s.removedVolume}\n');
-    std.fs.Files.writeText(path, out.toString()).unwrap();
+    switch std.fs.Files.writeText(path, out.toString()) {
+      case Ok(_):
+      case Err(error): throw new Exception('Could not write force history $path: ${error.describe()}');
+    }
   }
 }

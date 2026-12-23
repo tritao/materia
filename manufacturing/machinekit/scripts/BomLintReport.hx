@@ -1,5 +1,6 @@
 import machinekit.component.MachineKitComponents;
 import machinekit.component.PartNumberLint;
+import materia.project.FileAccess;
 import std.json.JsonValue;
 
 private class LintCounts {
@@ -32,7 +33,7 @@ class BomLintReport {
     }
     println('recipes: $checked checked, $bad invalid, $unavailable defaults unavailable');
     for (path in paths) {
-      var doc = machinekit.component.BomJson.parse(std.fs.Files.readText(path).unwrap());
+      var doc = machinekit.component.BomJson.parse(FileAccess.readText(path));
       var engineering = new LintCounts();
       lintNode(doc.assembly, path, engineering);
       var lines = doc.procurement;

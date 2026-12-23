@@ -3,6 +3,7 @@ package machinekit.extrusion;
 import cadkit.parametric.Document;
 import cadkit.parametric.TypedProperty;
 import machinekit.document.MachineKitRecipes;
+import materia.project.JsonText;
 
 /** Versioned whole-frame parameters stored beside component recipes. */
 class ExtrusionFrameSettings {
@@ -17,7 +18,7 @@ class ExtrusionFrameSettings {
   });
 
   public static function decode(text:String):ExtrusionFrameBuilder {
-    var value = std.json.Json.parse(text).unwrap().asObject();
+    var value = JsonText.parse(text, "frame settings").asObject();
     var profile = value == null ? null : value.string("profile");
     if (value == null || value.int("version") != 1 || profile == null) throw "Invalid frame settings";
     var numbers:Array<Float> = [];

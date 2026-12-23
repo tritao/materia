@@ -2,6 +2,7 @@ package machinekit.structural;
 
 import cadkit.threads.ThreadSpec;
 import machinekit.standard.FastenerThreads;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -133,7 +134,7 @@ class LevelingFootCodec {
   }
 
   public static function decode(text:String):LevelingFootSpec {
-    var root = Json.parse(text).unwrap().asObject();
+    var root = JsonText.parse(text, "leveling foot record").asObject();
     if (root == null) throw "Foot record must be an object";
     fields(root, ["version", "part"]);
     if (number(root, "version") != VERSION) throw "Unsupported leveling-foot schema version";

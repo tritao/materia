@@ -1,6 +1,8 @@
 package machinekit.tooling;
 
 
+import materia.project.FileAccess;
+import materia.project.JsonText;
 import std.text.StringBuilder;
 import materia.tooling.export.ToolingFabrication.FabricationPlan;
 import materia.tooling.ToolingValidation;
@@ -41,7 +43,7 @@ class ToolingPackageManifest {
       ?process:CastingProcessSpec):Void {
     var records:Array<ToolingArtifact> = [];
     function visit(relative:String):Void {
-      var names = [for (_e in std.fs.Files.list(dir + (relative == "" ? "" : "/" + relative)).unwrap()) _e.name];
+      var names = [for (_e in FileAccess.list(dir + (relative == "" ? "" : "/" + relative))) _e.name];
       std.Comparison.sort(names);
       for (name in names) {
         var path = relative == "" ? name : relative + "/" + name;
@@ -52,7 +54,7 @@ class ToolingPackageManifest {
         })) visit(path);
         else {
           if (path.endsWith(".step")) reproducibleStep(dir + "/" + path);
-          var bytes = std.fs.Files.read(dir + "/" + path).unwrap();
+          var bytes = FileAccess.read(dir + "/" + path);
           records.push({path: path, bytes: bytes.length, sha256: digest(bytes)});
         }
       }
@@ -74,7 +76,7 @@ class ToolingPackageManifest {
       if (seen.exists(check.rule)) throw "Duplicate fabrication rule";
       seen.set(check.rule, true);
     }
-    std.fs.Files.writeText(dir + "/fabrication-validation.json", ToolingCodec.canonical(all) + "\n").unwrap();
+    FileAccess.writeText(dir + "/fabrication-validation.json", ToolingCodec.canonical(all) + "\n");
     // The detailed report participates in the single hash inventory.
     records = [];
     visit("");
@@ -82,8 +84,8 @@ class ToolingPackageManifest {
     var status = statusText(all, missing, [for (record in records) record.path]);
     for (name in ["README.md", "START-HERE.md"]) {
       var text = (name == "README.md" ? "# Mold kit status\n\n" : "# Start here\n\n") + status;
-      std.fs.Files.writeText(dir + "/" + name, text).unwrap();
-      var bytes = std.fs.Files.read(dir + "/" + name).unwrap();
+      FileAccess.writeText(dir + "/" + name, text);
+      var bytes = FileAccess.read(dir + "/" + name);
       records.push({path: name, bytes: bytes.length, sha256: digest(bytes)});
     }
     records.sort((a, b) -> std.Comparison.compare(a.path, b.path));
@@ -114,7 +116,7 @@ class ToolingPackageManifest {
       validation: draft.validation,
       replacementGroups: draft.replacementGroups
     };
-    std.fs.Files.writeText(dir + "/manifest.json", ToolingCodec.canonical(manifest) + "\n").unwrap();
+    FileAccess.writeText(dir + "/manifest.json", ToolingCodec.canonical(manifest) + "\n");
   }
 
 
@@ -386,14 +388,14 @@ class ToolingPackageManifest {
 
   /** Normalize only the generated STEP timestamp, never its geometry. */
   static function reproducibleStep(path:String):Void {
-    var s = std.fs.Files.readText(path).unwrap(), prefix = "FILE_NAME('Open CASCADE Shape Model','";
+    var s = FileAccess.readText(path), prefix = "FILE_NAME('Open CASCADE Shape Model','";
     var start = s.indexOf(prefix);
     if (start < 0) throw "Generated STEP has an unsupported header";
     start += prefix.length;
     var end = s.indexOf("'", start);
     if (end < start) throw "Generated STEP has an invalid header";
     var normalized = s.substr(0, start) + "1970-01-01T00:00:00" + s.substr(end);
-    if (normalized != s) std.fs.Files.writeText(path, normalized).unwrap();
+    if (normalized != s) FileAccess.writeText(path, normalized);
   }
 
   static function readValidation(raw:std.json.JsonValue):Array<ToolingValidation> {
@@ -452,7 +454,7 @@ class ToolingPackageManifest {
   }
 
   public static function verify(dir:String):Void {
-    var manifestValue = std.json.Json.parse(std.fs.Files.readText(dir + "/manifest.json").unwrap()).unwrap();
+    var manifestValue = JsonText.parse(FileAccess.readText(dir + "/manifest.json"), dir + "/manifest.json");
     var manifestObj = manifestValue.asObject();
     var keys = [
       "format",
@@ -492,14 +494,14 @@ class ToolingPackageManifest {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
       })) throw "Missing tooling artifact: " + name;
-      var bytes = std.fs.Files.read(path).unwrap();
+      var bytes = FileAccess.read(path);
       if (bytes.length != file.int("bytes") || digest(bytes) != file.string("sha256"))
         throw "Tooling artifact hash differs: " + name;
       if (name == validationName) validationCount++;
     }
     if (validationName != "fabrication-validation.json" || validationCount != 1)
       throw "Missing hashed fabrication validation report";
-    readValidation(std.json.Json.parse(std.fs.Files.readText(dir + "/" + validationName).unwrap()).unwrap());
+    readValidation(JsonText.parse(FileAccess.readText(dir + "/" + validationName), dir + "/" + validationName));
     var expected = fingerprint(manifestObj);
     if (expected != manifestObj.string("packageFingerprint")) throw "Tooling package fingerprint differs";
   }

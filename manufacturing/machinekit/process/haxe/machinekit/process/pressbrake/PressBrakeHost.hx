@@ -13,6 +13,7 @@ import processkit.pressbrake.PressBrakeOutputs;
 import processkit.pressbrake.PressBrakeRobotRequest;
 import processkit.tool.PressBrakeDevice;
 import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /**
  * Hosts the press controller program on a machine's clock: step selection and axis positioning,
@@ -46,7 +47,10 @@ class PressBrakeHost {
       throw "A hosted press controller needs its program, machine and wired request inputs";
     if (authored.fingerSwitches.length != 2) throw "A hosted press controller needs both finger switches";
     if ((authored.gaugeR != null) != machine.hasGaugeR()) throw "Press program and machine disagree on the R axis";
-    this.authored = JsonWire.decode<SceneArtifactPressBrake>(JsonWire.encode(authored)).unwrap();
+    this.authored = switch JsonWire.decode<SceneArtifactPressBrake>(JsonWire.encode(authored)) {
+      case Ok(copied): copied;
+      case Err(error): throw new WireFailure(error);
+    };
     this.machine = machine;
     this.requests = requests;
     var limits = this.authored.extraction;

@@ -3,6 +3,7 @@ package machinekit.structural;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 
@@ -37,7 +38,7 @@ class LinearMountCompliance implements ComponentFacet {
     validate();
   }
   public static function decode(text:String):Null<LinearMountCompliance> {
-    var value = Json.parse(text).unwrap();
+    var value = JsonText.parse(text, "mount compliance record");
     if (value == Null) return null;
     var obj = value.asObject();
     if (obj == null) throw "Incomplete mount compliance record";

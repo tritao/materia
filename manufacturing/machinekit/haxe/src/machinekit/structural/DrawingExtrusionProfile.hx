@@ -7,6 +7,7 @@ import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import machinekit.structural.FrameAssembly.SectionBounds;
 import machinekit.structural.FrameAssembly.StructuralProfile;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonValue;
 
@@ -45,7 +46,7 @@ class DrawingExtrusionProfile implements StructuralProfile {
   }
   public static function fromText(text:String):DrawingExtrusionProfile {
     if (text == null || text.length > 4000000) throw "Invalid drawing section payload size";
-    return new DrawingExtrusionProfile(Json.parse(text).unwrap());
+    return new DrawingExtrusionProfile(JsonText.parse(text, "drawing section"));
   }
   public static function defaultSectionText():String return '{"section_id":"REF-S20","dimensions_mm":[20,20],"loops":[[[-10,-10,0],[10,-10,0],[10,10,0],[-10,10,0]]],"circles":[],"area_mm2":400}';
 

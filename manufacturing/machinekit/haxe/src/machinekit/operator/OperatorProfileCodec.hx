@@ -1,4 +1,5 @@
 package machinekit.operator;
+import materia.project.JsonText;
 import std.bytes.Bytes;
 import std.json.Json;
 import std.json.JsonObject;
@@ -20,7 +21,8 @@ class OperatorProfileCodec {
 
   public static function encode(profile:OperatorProfile):Bytes return Bytes.ofString(materia.project.CanonicalJson
     .writeJson(toRecord(profile)));
-  public static function decode(bytes:Bytes):OperatorProfile return fromRecord(Json.parse(bytes.toString()).unwrap());
+  public static function decode(bytes:Bytes):OperatorProfile return fromRecord(JsonText.parse(bytes.toString(),
+    "operator profile"));
 
   public static function toRecord(p:OperatorProfile):JsonValue {
     if (p == null) throw "Operator profile is required";

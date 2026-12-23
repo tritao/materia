@@ -1,9 +1,11 @@
 package machinekit.component;
 
+import materia.project.JsonText;
+
 /** Read the version-one BOM envelope; consumers validate the fields they use. */
 class BomJson {
   public static function parse(json:String):machinekit.bomschema.BomV1.Document {
-    var parsed = std.json.Json.parse(json).unwrap();
+    var parsed = JsonText.parse(json, "BOM");
     var obj = parsed.asObject();
     if (obj == null || obj.string("schema") != "machinekit.bom" || obj.int("version") != 1)
       throw "Unsupported BOM schema or version";

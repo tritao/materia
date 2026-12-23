@@ -4,7 +4,9 @@ import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
+import materia.project.FileAccess;
 import materia.project.MaterialLibrary;
+import materia.project.Patterns;
 import std.crypto.Sha256;
 
 typedef FemMountTermRecord = {
@@ -58,9 +60,9 @@ class AssemblyFemExport {
   public static function stepText(text:String, memberId:String):String {
     var end = text.indexOf("DATA;");
     if (end < 0) throw "STEP export has no DATA section";
-    var timestamp = std.regex.Regex.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}").unwrap();
+    var timestamp = Patterns.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}");
     var normalized = timestamp.replace(text.substr(0, end), "1970-01-01T00:00:00") + text.substr(end);
-    var product = std.regex.Regex.compile("PRODUCT\\('Product [0-9]+','Product [0-9]+'").unwrap();
+    var product = Patterns.compile("PRODUCT\\('Product [0-9]+','Product [0-9]+'");
     var label = memberId.replace("'", "''");
     return product.replace(normalized, "PRODUCT('" + label + "','" + label + "'");
   }
@@ -163,8 +165,8 @@ class AssemblyFemExport {
             if (solid) {
               file = id.replace("/", "__") + ".step";
               part.shape.exportStep(folder + "/" + file);
-              var text = stepText(std.fs.Files.readText(folder + "/" + file).unwrap(), id);
-              std.fs.Files.writeText(folder + "/" + file, text).unwrap();
+              var text = stepText(FileAccess.readText(folder + "/" + file), id);
+              FileAccess.writeText(folder + "/" + file, text);
               digest = Sha256.digest(std.bytes.Bytes.ofString(text)).toHex();
             }
           }

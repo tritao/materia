@@ -6,6 +6,7 @@ import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
+import materia.project.FileAccess;
 import materia.project.SceneArtifact;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
@@ -21,7 +22,7 @@ class CastingMoldExport {
     part.shape.exportStep(path);
   }
 
-  static function text(path:String, value:String):Void std.fs.Files.writeText(path, value).unwrap();
+  static function text(path:String, value:String):Void FileAccess.writeText(path, value);
 
   static function data(path:String, value:Any):Void text(path,
     std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(value), "\t") + "\n");
@@ -30,7 +31,7 @@ class CastingMoldExport {
       dir:String,
       review:machinekit.tooling.CastingMoldCad.CastingMoldReview):Void {
     if (review.fingerprint != CastingMoldPlanner.fingerprint(p)) throw "Stale casting mold review";
-    std.fs.Files.createDirectory(dir).unwrap();
+    FileAccess.createDirectory(dir);
     data(dir + "/review.json",
       {
         phase: 4,
@@ -201,7 +202,7 @@ class CastingMoldExport {
       castingMesh:materia.project.SceneArtifact.SceneArtifactPart,
       sourceFeatures:Array<materia.project.SceneSourceMap.SceneSourceFeature>):Void {
     var record = sceneData(id, a, plan, review, castingMesh, sourceFeatures);
-    std.fs.Files.write(dir + "/" + id + ".mtrg", SceneArtifact.encode(record)).unwrap();
+    FileAccess.write(dir + "/" + id + ".mtrg", SceneArtifact.encode(record));
     var rows:Array<{
       id:String,
       pose:Null<materia.assembly.AssemblyRecord.AssemblyFrame>,
@@ -212,8 +213,8 @@ class CastingMoldExport {
       var mesh = AssemblyPreview.part(row.id,
         row.id, row.component.geometry(), row.component.materialId),
         stem = id + "-" + row.id;
-      std.fs.Files.write(dir + "/" + stem + ".vertices", mesh.vertices).unwrap();
-      std.fs.Files.write(dir + "/" + stem + ".indices", mesh.indices).unwrap();
+      FileAccess.write(dir + "/" + stem + ".vertices", mesh.vertices);
+      FileAccess.write(dir + "/" + stem + ".indices", mesh.indices);
       rows.push({id: stem, pose: poses.get(row.id), color: [mesh.red, mesh.green, mesh.blue]});
     }
     data(dir + "/" + id + "-meshes.json", rows);

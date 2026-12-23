@@ -7,6 +7,7 @@ import materia.casting.CastingFeature.CastingDimensions;
 import materia.casting.CastingFeature.CastingFeatureKinds;
 import materia.casting.CastingFeature.CastingOpening;
 import materia.project.CanonicalJson;
+import materia.project.Patterns;
 import std.json.JsonValue;
 
 /** Strict source schema; no old box-list encoding is accepted. */
@@ -167,7 +168,7 @@ class CastingFeatureCodec {
 
   public static function identifier(id:String):Void {
     if (id == null
-      || !std.regex.Regex.compile("^[A-Za-z0-9][A-Za-z0-9_.-]*$").unwrap().isMatch(id)
+      || !Patterns.compile("^[A-Za-z0-9][A-Za-z0-9_.-]*$").isMatch(id)
       || AssemblyCodec.containsNul(id)) throw "Invalid casting ID";
   }
 }

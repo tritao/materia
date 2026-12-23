@@ -4,6 +4,7 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.HoleClearanceBudget.HoleClearanceBudgets;
 import materia.casting.InsertManufacturing.InsertHoleRoute;
+import materia.project.Patterns;
 
 /** A source mounting-hole interface: permissions and accuracy allocations are
  * independent of the precision face's finishing route. The hole owns its entry
@@ -64,7 +65,7 @@ class InsertMountHoleRequirements {
       CastingRecordCodec.referencePath(component);
       if (component.length > 512) throw "Mounting component path is too long: " + id;
       var fingerprint = CastingRecordCodec.jsonString(row, "componentFingerprint");
-      if (!std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(fingerprint))
+      if (!Patterns.compile("^[a-f0-9]{64}$").isMatch(fingerprint))
         throw "Invalid mounting component fingerprint: " + id;
       var connector = CastingRecordCodec.jsonString(row, "connectorId");
       CastingFeatureCodec.identifier(connector);

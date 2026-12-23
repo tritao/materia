@@ -1,5 +1,6 @@
 package machinekit.authoring;
 
+import materia.project.Patterns;
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterHints;
 import componentkit.TypeFamily;
@@ -20,7 +21,7 @@ struct RecipeFamily {
 /** One schema and evaluator for the host's allowlist. Each recipe owns
     a distinct pair of type and occurrence rules and its own parameter hints. */
 class RecipeContract {
-  static final validAlias = std.regex.Regex.compile("[a-zA-Z_][a-zA-Z0-9_]*").unwrap();
+  static final validAlias = Patterns.compile("[a-zA-Z_][a-zA-Z0-9_]*");
   public final schema:Schema;
   public final mixed:Bool;
   public final validation:AssemblyValidation;

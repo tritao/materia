@@ -1,5 +1,7 @@
 package materia.casting;
 
+import materia.project.Patterns;
+
 enum abstract InsertGeometryBasis(String) to String {
   var NominalStudy = "nominal-study";
   var SupplierDrawing = "supplier-drawing";
@@ -92,7 +94,7 @@ class InsertOriginCodec {
       var row = CastingRecordCodec.requireObject(rowValue, "insert evidence");
       CastingRecordCodec.jsonFields(row, ["reference", "sha256"]);
       var hash = text(row, "sha256");
-      if (!std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(hash)) throw "Invalid insert evidence SHA-256";
+      if (!Patterns.compile("^[a-f0-9]{64}$").isMatch(hash)) throw "Invalid insert evidence SHA-256";
       result.evidence.push({reference: text(row, "reference"), sha256: hash});
     }
     result.evidence.sort((a, b) -> std.Comparison.compare(a.reference, b.reference));

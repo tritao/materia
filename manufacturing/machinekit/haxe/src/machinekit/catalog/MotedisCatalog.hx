@@ -1,6 +1,7 @@
 package machinekit.catalog;
 
 import machinekit.extrusion.SupplierSectionData;
+import materia.project.JsonText;
 
 typedef MotedisDownload = {
   var url:String;
@@ -39,7 +40,7 @@ class MotedisCatalog {
   public static function all():Array<MotedisProduct> {
     var rows = cached;
     if (rows == null) {
-      var parsed = std.json.Json.parse(MotedisCatalogData.json()).unwrap();
+      var parsed = JsonText.parse(MotedisCatalogData.json(), "Motedis catalog");
       rows = MotedisProductCodec.products(parsed);
       cached = rows;
       var parsedObj = parsed.asObject();

@@ -4,6 +4,7 @@ import machinekit.design.DesignInterfaces;
 import machinekit.design.ThreadedHolePolicy.ThreadedHoleChoice;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InsertHole;
+import materia.project.JsonText;
 
 /** Recipe patterns regenerate the authoritative DesignInterfaces facet. */
 class InsertHoles {
@@ -134,7 +135,7 @@ class InsertHoles {
   });
 
   public static function records(text:String):Array<InsertHole> {
-    var raw = std.json.Json.parse(text).unwrap().asObject();
+    var raw = JsonText.parse(text, "insert hole recipe").asObject();
     if (raw == null || raw.length != 2 || !raw.has("version") || !raw.has("holes"))
       throw "Unsupported insert hole recipe";
     var holes = raw.array("holes");

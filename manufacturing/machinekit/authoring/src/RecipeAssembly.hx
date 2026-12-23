@@ -12,6 +12,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.document.Block;
 import std.expression.Evaluator;
+import std.expression.Value;
 
 /** Translate authored constraints into MachineKit's native assembly graph.
     A root can have a construction pose. A child is driven by its mate alone. */
@@ -20,13 +21,18 @@ class RecipeAssembly {
     final blocks = source.document.roots[0].children;
     final poses = new Map<String, AssemblyFrame>();
     final assembly = new MachineAssembly();
+    function resolve(block:Block, key:String):Value
+      return switch model.resolve(ComponentContract.path(block) + "." + key) {
+        case Ok(value): value;
+        case Err(error): throw new Exception('Could not resolve $key of #${block.id}: $error');
+      };
     function text(block:Block,
-        key:String):String return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
+        key:String):String return switch resolve(block, key) {
           case Text(value): value;
           default: throw new Exception("Expected text for " + key);
         };
     function number(block:Block,
-        key:String):Float return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
+        key:String):Float return switch resolve(block, key) {
           case Number(value, _): value;
           default: throw new Exception("Expected quantity for " + key);
         };

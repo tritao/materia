@@ -80,7 +80,10 @@ class MachineAssemblyDocuments {
   static function writeAssembly(document:Document, assembly:MachineAssembly):Element {
     // The generated codec checks all members, including tools, before creating document objects.
     var record:MachineDocumentRecord =
-      JsonWire.decode<MachineDocumentRecord>(JsonWire.encode(describeDocument(assembly))).unwrap();
+      switch JsonWire.decode<MachineDocumentRecord>(JsonWire.encode(describeDocument(assembly))) {
+        case Ok(copied): copied;
+        case Err(error): throw new WireFailure(error);
+      };
     var description = record.assembly;
     MachineAssemblyCodec.encode(description);
     var tools = toolsOf(record.kind);
@@ -204,7 +207,10 @@ class MachineAssemblyDocuments {
   /** A copy with no members or port connections; the document holds those. */
   static function stripped(description:MachineAssemblyDescription):MachineAssemblyDescription {
     var copy:MachineAssemblyDescription =
-      JsonWire.decode<MachineAssemblyDescription>(JsonWire.encode(description)).unwrap();
+      switch JsonWire.decode<MachineAssemblyDescription>(JsonWire.encode(description)) {
+        case Ok(copied): copied;
+        case Err(error): throw new WireFailure(error);
+      };
     return {
       schemaVersion: copy.schemaVersion,
       mechanical: copy.mechanical,

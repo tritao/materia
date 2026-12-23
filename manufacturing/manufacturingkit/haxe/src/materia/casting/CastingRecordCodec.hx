@@ -2,6 +2,7 @@ package materia.casting;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.CanonicalJson;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -9,10 +10,10 @@ import std.json.JsonValue;
 
 class CastingRecordCodec {
   /** Parse JSON text into plain Haxe values using `std.json.Json`. */
-  public static function parseJson(text:String):Null<Any> return fromJson(Json.parse(text).unwrap());
+  public static function parseJson(text:String):Null<Any> return fromJson(JsonText.parse(text, "casting record"));
 
   /** Parse JSON text directly into a `JsonValue`. */
-  public static function parseJsonValue(text:String):JsonValue return Json.parse(text).unwrap();
+  public static function parseJsonValue(text:String):JsonValue return JsonText.parse(text, "casting record");
 
   /** Parse JSON text directly into a `JsonObject`. */
   public static function parseJsonObject(text:String):JsonObject {

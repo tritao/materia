@@ -18,6 +18,8 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.MachineKitComponents;
 import machinekit.component.ToolSpec;
+import materia.project.FileAccess;
+import materia.project.JsonText;
 
 /** CadKit evaluator registration for editable MachineKit single-part recipes. */
 class MachineKitRecipes {
@@ -69,7 +71,7 @@ class MachineKitRecipes {
   }
 
   static function setOptional(values:ComponentValues, name:String, inner:ComponentParameterType, text:String):Void {
-    var decoded = std.json.Json.parse(text).unwrap();
+    var decoded = JsonText.parse(text, 'parameter $name');
     if (decoded == Null) {
       values.setUnset(name);
       return;
@@ -171,8 +173,8 @@ class MachineKitRecipes {
     var tracePath =
       (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_RECONCILE_TRACE") #end);
     if (tracePath != null && tracePath.length > 0) {
-      var previous = std.fs.Files.metadata(tracePath).isOk() ? std.fs.Files.readText(tracePath).unwrap() : "";
-      std.fs.Files.writeText(tracePath, previous + "reconcile\n").unwrap();
+      var previous = std.fs.Files.metadata(tracePath).isOk() ? FileAccess.readText(tracePath) : "";
+      FileAccess.writeText(tracePath, previous + "reconcile\n");
     }
     var saved:cadkit.parametric.Document;
     saved = decode(savedText);

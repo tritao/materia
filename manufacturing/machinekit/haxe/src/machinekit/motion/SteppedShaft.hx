@@ -1,5 +1,6 @@
 package machinekit.motion;
 
+import materia.project.JsonText;
 import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentValues;
 import machinekit.standard.ParallelKeySpec;
@@ -341,7 +342,7 @@ class SteppedShaft extends MachineComponent {
   }
 
   static function rows(text:String):Array<JsonObject> {
-    var parsed = Json.parse(text).unwrap().asList();
+    var parsed = JsonText.parse(text, "SteppedShaft recipe").asList();
     if (parsed == null) throw "Expected JSON array in SteppedShaft recipe";
     return [for (item in parsed) {
       var obj = item.asObject();
@@ -395,7 +396,7 @@ class SteppedShaft extends MachineComponent {
       width: requireNumber(row, "width"),
       diameter: requireNumber(row, "diameter")
     }];
-    var raw = Json.parse(values.token("shaftDetail")).unwrap().asObject();
+    var raw = JsonText.parse(values.token("shaftDetail"), "SteppedShaft shaftDetail").asObject();
     var shouldersRaw = raw == null ? null : raw.array("shoulders");
     var shoulders:Null<Array<ShaftShoulderDetail>> = shouldersRaw == null ? null : [for (item in shouldersRaw) {
       var row = item.asObject();
