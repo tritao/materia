@@ -1,5 +1,6 @@
 package machinekit.authoring;
 
+import cadkit.parametric.Placement;
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterState;
 import componentkit.ComponentDiagnostic;
@@ -108,10 +109,10 @@ class RecipeDocument {
     if (parent.member == child.member || document.byId(parent.member) == null
       || document.byId(child.member)?.kind != "linkedPart")
       return Err("Choose a different linked part to move");
-    if (parent.axis != child.axis || !["x", "y", "z"].contains(parent.axis)) return Err("Choose parallel cylinders");
+    if (!["x", "y", "z"].contains(parent.axis)) return Err("Invalid travel axis");
     var next = document;
     final placementId = placement(child.member)?.id;
-    for (axis in ["x", "y", "z"]) if (axis != child.axis) {
+    for (axis in ["x", "y", "z"]) if (axis != parent.axis) {
       if (placementValue(child.member, axis) == null)
         return Err('The $axis axis of #${child.member} is already driven');
       final field = placementId == null ? null : next.byId(placementId)?.field(axis);
@@ -124,7 +125,7 @@ class RecipeDocument {
     while (next.byId("e" + index) != null) index++;
     final line =
       'coaxialMate #e$index {
-  parent = "${parent.member}" child = "${child.member}" axis = "${child.axis}"
+  parent = "${parent.member}" child = "${child.member}" axis = "${parent.axis}"
   parentFace = ${Json.print(Text(parent.name))}
   childFace = ${Json.print(Text(child.name))}
 }';
@@ -134,14 +135,34 @@ class RecipeDocument {
     };
   }
 
-  public function releaseCoaxial(mate:CoaxialMate, origin:Array<Float>):Result<RecipeDocument, String> {
+  public function releaseCoaxial(mate:CoaxialMate, pose:Placement):Result<RecipeDocument, String> {
     final block = document.byId(mate.id);
-    if (!coaxial.contains(mate) || block == null || origin.length != 3) return Err("Stale coaxial mate");
+    if (!coaxial.contains(mate) || block == null) return Err("Stale coaxial mate");
     var free = switch document.restructure([Delete(block)], ComponentContract.path) {
       case Err(problem): return Err(problem.describe(document.source));
       case Ok(doc): try validate(binding, doc);
     };
+    final plane = pose.location.plane;
+    final origin = [plane.origin.x, plane.origin.y, plane.origin.z];
     for (i => axis in ["x", "y", "z"]) if (axis != mate.axis) free = try free.setPlacement(mate.child, axis, origin[i]);
+    // Decompose Rz(yaw) Ry(pitch) Rx(roll). At either pole choose zero roll.
+    final x = plane.xDirection, y = plane.yDirection, z = plane.normal;
+    final horizontal = Math.sqrt(x.x * x.x + x.y * x.y);
+    final angles = [
+      horizontal < 1e-10 ? 0.0 : Math.atan2(y.z, z.z),
+      Math.atan2(-x.z, horizontal),
+      horizontal < 1e-10 ? Math.atan2(-y.x, y.y) : Math.atan2(x.y, x.x)
+    ];
+    for (i => key in ["roll", "pitch", "yaw"]) {
+      final value = angles[i] * 180 / Math.PI;
+      final block = free.placement(mate.child);
+      final previous = block == null
+        ? 0.0 : switch free.model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
+          case Number(n, _): n;
+          default: return Err("Invalid placement angle");
+        };
+      if (Math.abs(value - previous) > 1e-9) free = try free.setPlacement(mate.child, key, value);
+    }
     return Ok(free);
   }
 
@@ -207,7 +228,7 @@ class RecipeDocument {
 
   public function constrainFace(child:String, parent:String, axis:String, sign:Int,
       gap:Float):Result<RecipeDocument, String> {
-    if (placementValue(child, axis) == null || axis == "yaw" || document.byId(parent) == null
+    if (placementValue(child, axis) == null || !["x", "y", "z"].contains(axis) || document.byId(parent) == null
       || (sign != 1 && sign != -1) || !Math.isFinite(gap) || gap < 0) return Err("Invalid face alignment");
     var next = document;
     final field = placement(child)?.field(axis);
@@ -238,9 +259,9 @@ class RecipeDocument {
 
   /** Only literal placement fields on project occurrences are directly manipulable. */
   public function placementValue(id:String, axis:String):Null<Float> {
-    if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw"].contains(axis)) return null;
+    if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw", "pitch", "roll"].contains(axis)) return null;
     if (mates.exists(mate -> mate.child == id && mate.axis == axis)) return null;
-    if (axis != "yaw" && coaxial.exists(mate -> mate.child == id && mate.axis != axis)) return null;
+    if (["x", "y", "z"].contains(axis) && coaxial.exists(mate -> mate.child == id && mate.axis != axis)) return null;
     final block = placement(id);
     if (block == null) return 0;
     final field = block.field(axis);
@@ -259,7 +280,7 @@ class RecipeDocument {
     final initial = placementValue(id, axis);
     if (initial == null || !Math.isFinite(value)) return Err("Invalid or driven placement");
     if (initial == value) return Ok(this);
-    final text = value + (axis == "yaw" ? "deg" : "mm");
+    final text = value + (["x", "y", "z"].contains(axis) ? "mm" : "deg");
     final block = placement(id);
     final change = if (block != null) document.setField(block, axis, text) else {
       var index = 1;

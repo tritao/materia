@@ -69,7 +69,7 @@ class DesignProjectTests {
     check(coax.coaxialMates().length == 1 && coax.placementValue("c1", "x") == null
       && coax.placementValue("c1", "y") == null && coax.placementValue("c1", "z") == 0
       && Math.abs(origin[0] - 50) < 0.00001, "Wrong concentric placement");
-    final free = coax.releaseCoaxial(coax.coaxialMates()[0], origin).unwrap();
+    final free = coax.releaseCoaxial(coax.coaxialMates()[0], first.current.placementPose("c1")).unwrap();
     check(Math.abs((free.placementValue("c1", "x") ?? 0) - 50) < 0.00001 && free.coaxialMates().length == 0,
       "Release lost pose");
     switch coax.constrainFace("c1", "c2", "x", 1, 0) {
@@ -84,6 +84,37 @@ class DesignProjectTests {
         throw new Exception("Rebound a missing cylinder");
       case Err(reason): check(reason.contains("Missing or ambiguous cylinder"), "Unexpected cylinder error: " + reason);
     }
+    final tilted = coax.setPlacement("c2", "pitch", 30).unwrap().setPlacement("c1", "z", 10).unwrap();
+    final sloped = new app.RecipeProject("sloped", tilted);
+    defer sloped.close();
+    final pose = sloped.current.placementPose("c1");
+    check(Math.abs(pose.location.plane.normal.x - 0.5) < 1e-7
+      && Math.abs(pose.location.plane.origin.x - 50 - 10 / Math.sqrt(3)) < 1e-6,
+      "Inclined mate lost direction or travel");
+    final detached = tilted.releaseCoaxial(tilted.coaxialMates()[0], pose).unwrap();
+    check(Math.abs((detached.placementValue("c1", "pitch") ?? 0) - 30) < 1e-6, "Release lost inclination");
+    switch sloped.apply(tilted, tilted.setPlacement("c2", "pitch", 90)) {
+      case Ok(_): throw new Exception("Retained a perpendicular travel axis");
+      case Err(_): check(sloped.current.source == tilted, "Rejected tilt changed assembly");
+    }
+    // Picking a horizontal parent must choose X travel even when the child starts upright.
+    final horizontal = free.setPlacement("c2", "pitch", 90).unwrap().setPlacement("c2", "y", 12).unwrap();
+    final cross = new app.RecipeProject("horizontal", horizontal);
+    defer cross.close();
+    final parentPick = cross.current.cylinder("recipe:c2", bore.face);
+    final movingPick = cross.current.cylinder("recipe:c1", bore.face);
+    check(parentPick.axis == "x" && movingPick.axis == "z", "Missing perpendicular picks");
+    check(cross.apply(horizontal, horizontal.constrainCylinders(parentPick, movingPick)).unwrap(),
+      "Perpendicular mate failed");
+    final turned = cross.current.placementPose("c1");
+    final transverse = cross.current.source;
+    check(Math.abs(Math.abs(turned.location.plane.normal.x) - 1) < 1e-7
+      && Math.abs(turned.location.plane.origin.y - 12) < 1e-6 && transverse.placementValue("c1", "x") != null,
+      "Horizontal travel or alignment lost");
+    check(cross.apply(transverse, transverse.releaseCoaxial(transverse.coaxialMates()[0], turned)).unwrap(),
+      "Release at pitch pole failed");
+    check(cross.current.placementPose("c1").location.plane.normal.dot(turned.location.plane.normal) > 0.999999,
+      "Release flipped horizontal cylinder");
     final combined = coax.constrainFace("c1", "c2", "z", 1, 2.5).unwrap().setPlacement("c2", "y", 20).unwrap();
     final resized =
       machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document.parse(combined.document.source).unwrap(),

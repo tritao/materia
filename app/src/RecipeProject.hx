@@ -115,8 +115,9 @@ class RecipeProjection {
     return machinekit.authoring.CoaxialMate.capture(id, shape(id), index);
   }
 
+  public function placementPose(id:String):Placement return cad.worldPlacement(instance(id));
   public function placementOrigin(id:String):Array<Float> {
-    final origin = cad.worldPlacement(instance(id)).location.plane.origin;
+    final origin = placementPose(id).location.plane.origin;
     return [origin.x, origin.y, origin.z];
   }
   public function volume(id:String):Float return instance(id).shape().volume();

@@ -104,12 +104,12 @@ import spatialkit.Radians;
       for (mate in projection.source.coaxialMates()) if (scene.selectedId == RecipeScene.objectId(mate.child)) {
         final parent = scene.object(RecipeScene.objectId(mate.parent));
         rows.push(new Keyed("coaxial-" + mate.id,
-          new Text("Concentric · " + mate.axis.toUpperCase() + " · " + (parent?.label ?? mate.parent))));
+          new Text("Concentric · Travel " + mate.axis.toUpperCase() + " · " + (parent?.label ?? mate.parent))));
         rows.push(new Keyed("free-" + mate.id, new Button("Release concentric mate", null, () -> {
           if (app.documents.blocked() || app.session != session || session.mechanical != mechanical
             || mechanical.current != projection) return;
           final source = projection.source;
-          switch mechanical.apply(source, source.releaseCoaxial(mate, projection.placementOrigin(mate.child))) {
+          switch mechanical.apply(source, source.releaseCoaxial(mate, projection.placementPose(mate.child))) {
             case Ok(_): session.placementError = null;
             case Err(reason): session.rejectMateEdit(mate.id, reason);
           }

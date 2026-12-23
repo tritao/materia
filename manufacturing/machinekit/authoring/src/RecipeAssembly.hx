@@ -61,7 +61,9 @@ class RecipeAssembly {
       final translation = AssemblyFrames.translation(number(block, "x"), number(block, "y"), number(block, "z"));
       final rotation = AssemblyFrames.axisMotion("revolute", new AssemblyVector(0, 0, 1),
         number(block, "yaw") * Math.PI / 180);
-      poses.set(id, AssemblyFrames.compose(translation, rotation));
+      final tilt = AssemblyFrames.compose(AssemblyFrames.turnY(number(block, "pitch") * Math.PI / 180),
+        AssemblyFrames.turnX(number(block, "roll") * Math.PI / 180));
+      poses.set(id, AssemblyFrames.compose(translation, AssemblyFrames.compose(rotation, tilt)));
     }
     for (block in blocks) if (source.binding.isMember(block.kind)) {
       final id = block.id ?? throw new Exception("Missing member ID");
@@ -169,7 +171,7 @@ class RecipeAssembly {
       final instance = cad.createInstance(part.label, definition, PlacementFrames.fromAssemblyFrame(part.pose));
       instance.setProperty(TypedProperty.text(RecipeDocument.occurrenceProperty, part.id));
     }
-    AxisDriver.solve(cad, projection.drivers);
+    AxisDriver.solve(cad, projection.drivers, projection.coaxial);
   }
 
   static function writeMachine(cad:Document, assembly:MachineAssembly):Void {

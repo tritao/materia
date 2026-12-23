@@ -198,6 +198,8 @@ class RecipeContract {
         field "x" { type = "quantity:length" default = 0mm }
         field "y" { type = "quantity:length" default = 0mm }
         field "z" { type = "quantity:length" default = 0mm }
+        field "roll" { type = "quantity:angle" default = 0deg }
+        field "pitch" { type = "quantity:angle" default = 0deg }
         field "yaw" { type = "quantity:angle" default = 0deg }
       }
       block "fixedMate" {

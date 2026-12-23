@@ -200,9 +200,11 @@ The parent side is the minimum or maximum outer plane (`min` or `max`) along a w
 
 ### Concentric mates
 
-In the assembly inspector choose **Concentric mate**. Pick the cylindrical wall of the parent hole or shaft, then a parallel cylinder on the linked part to move. Both axes must be parallel to X, Y or Z. The mate aligns the two centre lines. It leaves axial travel free, so a face mate can set the insertion depth. It does not rotate parts or check the fit.
+In the assembly inspector choose **Concentric mate**. Pick the cylindrical wall of the parent hole or shaft, then a cylinder on the linked part to move. The part turns through the smaller angle needed to align the centre lines. Opposite directions already count as aligned. The mate leaves twist unconstrained and does not check the fit.
 
-HXD stores both persistent CAD face names in a `coaxialMate` block. A missing or ambiguous face stops regeneration. The same dependency graph handles face and concentric mates, so each coordinate can have only one driver. **Release concentric mate** writes the two solved coordinates back to the placement and preserves any axial mate.
+HXD stores both persistent CAD face names in a `coaxialMate` block. Its `axis` is the world coordinate with the largest component along the parent centre line at creation. For example, when a bore tilts 30° from Z toward X, moving the child 10 mm in Z also moves it about 5.77 mm in X. For a compatible flat support, a face mate can drive the independent coordinate instead. If the bore later turns perpendicular to the stored axis, release and recreate the mate before changing the angle.
+
+The `placement` angles are applied as roll about X, pitch about Y, then yaw about Z. **Release concentric mate** records the solved orientation and transverse coordinates while preserving any axial mate. An expression that would need rewriting prevents release. Missing or ambiguous faces, conflicting drivers and dependency cycles stop regeneration.
 
 ## Browsing a design project
 

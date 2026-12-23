@@ -22,54 +22,98 @@ internal class AxisDriver {
     this.translation = translation;
   }
 
-  /** Only a dependency along the same axis changes a support coordinate. */
-  internal static function ordered(mates:Array<AxisDriver>):Array<AxisDriver> {
+  /** A tilted line also depends on the independent coordinate of both occurrences. */
+  internal static function ordered(mates:Array<AxisDriver>, ?travel:Map<String, String>):Array<AxisDriver> {
     final drivers = new Map<String, AxisDriver>();
-    final children = new Map<String, Array<AxisDriver>>();
+    final waiting = new Map<String, Array<String>>();
+    final children = new Map<String, Array<String>>();
     for (mate in mates) {
       final key = mate.child + "." + mate.axis;
       final other = drivers.get(key);
       if (other != null) throw new RecipeFailure("assembly.driver", mate.id,
         '#$key is already driven by mate #${other.id}. Release it first.');
       drivers.set(key, mate);
-      final parent = mate.parent + "." + mate.axis;
-      if (!children.exists(parent)) children.set(parent, []);
-      children.get(parent).push(mate);
     }
-    final queue = [for (mate in mates) if (!drivers.exists(mate.parent + "." + mate.axis)) mate];
+    final queue:Array<String> = [];
+    for (mate in mates) {
+      final key = mate.child + "." + mate.axis;
+      final inputs = [mate.parent + "." + mate.axis];
+      final pivot = travel?.get(key);
+      if (pivot != null) {
+        inputs.push(mate.child + "." + pivot);
+        inputs.push(mate.parent + "." + pivot);
+      }
+      final dependencies = inputs.filter(input -> drivers.exists(input));
+      waiting.set(key, dependencies);
+      if (dependencies.length == 0) queue.push(key);
+      for (input in dependencies) {
+        if (!children.exists(input)) children.set(input, []);
+        children.get(input).push(key);
+      }
+    }
+    function driver(key:String):AxisDriver return drivers.get(key) ?? throw new Exception("Missing driver " + key);
+    function inputsFor(key:String):Array<String> return waiting.get(key)
+      ?? throw new Exception("Missing inputs " + key);
     var index = 0;
     while (index < queue.length) {
       final next = queue[index++];
-      final dependents = children.get(next.child + "." + next.axis);
-      if (dependents != null) for (mate in dependents) queue.push(mate);
+      final dependents = children.get(next);
+      if (dependents != null) for (key in dependents) {
+        final remaining = inputsFor(key);
+        remaining.remove(next);
+        if (remaining.length == 0) queue.push(key);
+      }
     }
     if (queue.length != mates.length) {
-      // Walk upstream past any blocked descendants to report the actual loop.
-      final unresolved = mates.find(mate -> !queue.contains(mate)) ?? throw new Exception("Missing unresolved mate");
-      var cursor = unresolved;
+      var cursor = [for (key => deps in waiting) if (deps.length > 0) key][0];
       final path:Array<String> = [];
-      while (!path.contains(cursor.id)) {
-        path.push(cursor.id);
-        cursor = drivers.get(cursor.parent + "." + cursor.axis) ?? throw new Exception("Missing cycle driver");
+      while (!path.contains(cursor)) {
+        path.push(cursor);
+        cursor = inputsFor(cursor)[0];
       }
-      final loop = path.slice(path.indexOf(cursor.id));
-      loop.push(cursor.id);
-      throw new RecipeFailure("assembly.cycle", cursor.id,
-        "Cycle on " + cursor.axis.toUpperCase() + " through #" + loop.join(" → #"));
+      final mate = driver(cursor);
+      final loop = [for (key in path.slice(path.indexOf(cursor))) driver(key).id];
+      loop.push(mate.id);
+      throw new RecipeFailure("assembly.cycle", mate.id,
+        "Cycle on " + mate.axis.toUpperCase() + " through #" + loop.join(" → #"));
     }
-    return queue;
+    return [for (key in queue) driver(key)];
   }
 
-  internal static function solve(cad:Document, mates:Array<AxisDriver>):Void {
+  internal static function solve(cad:Document, mates:Array<AxisDriver>, cylinders:Array<CoaxialMate>):Void {
     if (mates.length == 0) return;
     final instances = new Map<String, InstanceElement>();
     for (element in cad.allElements()) if (element.kind == "instance") {
       final key = element.property(RecipeDocument.occurrenceProperty);
       if (key != null) instances.set(cast(key.value, String), cast(element, InstanceElement));
     }
-    for (mate in mates) {
-      final parent = instances.get(mate.parent) ?? throw new Exception("Missing mate parent #" + mate.parent);
-      final child = instances.get(mate.child) ?? throw new Exception("Missing mate child #" + mate.child);
+    function instance(id:String):InstanceElement return instances.get(id)
+      ?? throw new Exception("Missing mate occurrence #" + id);
+    // Establish orientations upstream first, before measuring any face supports.
+    final travel = new Map<String, String>();
+    final pending = [for (mate in cylinders) mate.child => mate];
+    for (mate in cylinders) {
+      final chain:Array<CoaxialMate> = [];
+      var next = pending.get(mate.child);
+      while (next != null) {
+        if (chain.contains(next)) throw new RecipeFailure("assembly.cycle", next.id, "Cycle in cylinder orientations");
+        chain.push(next);
+        next = pending.get(next.parent);
+      }
+      chain.reverse();
+      for (link in chain) {
+        final target = link.orient(instance(link.parent).shape(), instance(link.child));
+        pending.remove(link.child);
+        for (i => value in [target.x, target.y, target.z]) {
+          final axis = ["x", "y", "z"][i];
+          if (axis != link.axis && Math.abs(value) > 1e-12) travel.set(link.child + "." + axis, link.axis);
+        }
+      }
+    }
+    final translations = cylinders.length == 0 ? mates : ordered(mates, travel);
+    for (mate in translations) {
+      final parent = instance(mate.parent);
+      final child = instance(mate.child);
       final axis = ["x", "y", "z"].indexOf(mate.axis);
       final delta = mate.translation(parent.shape(), child.shape(), axis);
       final move = AssemblyFrames.translation(axis == 0 ? delta : 0, axis == 1 ? delta : 0, axis == 2 ? delta : 0);

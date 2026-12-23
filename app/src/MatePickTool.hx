@@ -46,7 +46,7 @@ class MatePickTool {
         final parent = cylinder;
         if (parent == null) {
           cylinder = picked;
-          message = "Pick a parallel cylinder on the linked part to move (Esc cancels)";
+          message = "Pick a cylinder on the linked part to move (Esc cancels)";
           return;
         }
         final source = project.current.source;
@@ -54,7 +54,7 @@ class MatePickTool {
           case Err(reason): message = reason;
           case Ok(_):
             mateId = project.current.source.coaxialMates().find(m -> m.child == picked.member
-              && m.axis == picked.axis)?.id;
+              && m.axis == parent.axis)?.id;
             session.scene.select(sceneId);
             session.placementError = null;
             finished = true;
