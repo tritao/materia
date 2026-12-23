@@ -3,6 +3,7 @@ entry = "StockKitTests"
 sourceRoots = ["src", "ring/src", "hobbing/src", "hobbing-forces/src", "metrology/src"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

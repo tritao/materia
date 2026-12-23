@@ -4,6 +4,7 @@ sources = ["../casting-shop/CastingShopExport.hx", "../casting-shop/CastingShopR
 sourceRoots = ["machine", "scenes", "checks", "studies", "../casting-shop"]
 target = "host"
 nullSafety = "warn"
+warningsAsErrors = true
 outputDir = "build/enclosure-run"
 
 [package]

@@ -3,6 +3,7 @@ entry = "DocsComponents"
 sourceRoots = ["src"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 
 [package]
 name = "materia-docs-components"

@@ -2,6 +2,7 @@ version = 1
 entry = "ActuatorTests"
 sourceRoots = ["src"]
 target = "host"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

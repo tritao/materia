@@ -3,6 +3,7 @@ entry = "NativeKinematicsTests"
 sourceRoots = ["src", "step-limits"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

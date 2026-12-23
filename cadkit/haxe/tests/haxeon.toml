@@ -3,6 +3,7 @@ entry = "HaxeonSmoke"
 sourceRoots = [".", "dxf-import", "../../examples/modeling", "../../../bimkit/haxe/tests", "../../../bimkit/examples"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build/smoke"
 
 [package]

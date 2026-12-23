@@ -3,6 +3,7 @@ entry = "tests.IntegrationMain"
 sourceRoots = ["src"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "../build/integration"
 
 [package]

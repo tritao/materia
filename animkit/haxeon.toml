@@ -2,6 +2,7 @@ version = 1
 sourceRoots = ["haxe"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 
 [package]
 name = "animkit"
