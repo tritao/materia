@@ -3,7 +3,7 @@ set -euo pipefail
 
 script_dir=$(cd "$(dirname "$0")" && pwd)
 sensor_root=$(cd "$script_dir/../../.." && pwd)
-haxeon_root=${HAXEON_ROOT:-"$sensor_root/../haxeon"}
+haxeon_root=${HAXEON_ROOT:-"$sensor_root/../../haxeon"}
 haxe="$haxeon_root/.tools/haxe/haxe"
 hl="$haxeon_root/out/sdk/bin/hl"
 output="${TMPDIR:-/tmp}/sensorkit-wire-vectors-$$.hl"

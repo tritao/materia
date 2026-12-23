@@ -1,6 +1,6 @@
 # MachineKit BOM JSON, version 1
 
-`machinekit/scripts/bom-export <machine>` writes `build/bom/<machine>.json`.
+`manufacturing/machinekit/scripts/bom-export <machine>` writes `build/bom/<machine>.json`.
 The supported names and constructors are in `BomExport.hx`. The command
 requires an existing MachineKit native build, selects it with
 `MATERIA_BOM_NATIVE_ROOT` when necessary, and uses the worktree's Haxe code.
@@ -111,7 +111,7 @@ record or an orderable specification for a screw.
 
 ## Release records
 
-An optional `machinekit/examples/<machine>/releases.json` has exactly the
+An optional `manufacturing/machinekit/examples/<machine>/releases.json` has exactly the
 version-one envelope `{ "version": 1, "releases": [...] }`. Each record has
 `partNumber`, uppercase-letter `revision`, a 64-character lowercase hexadecimal
 `fingerprint`, and `date` in `YYYY-MM-DD` format. Records for each part are

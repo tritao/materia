@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run compiled acceptance checks and retain their measured planning/quality records.
 
-Build app/tests/project-source/haxeon.toml and robotkit/tests/haxeon.toml first.
-For wall-finishing-mujoco, also build robotkit/tests/mujoco/haxeon.toml.
+Build app/tests/project-source/haxeon.toml and robotics/robotkit/tests/haxeon.toml first.
+For wall-finishing-mujoco, also build robotics/robotkit/tests/mujoco/haxeon.toml.
 No historical values or estimates are substituted for missing measurements.
 Set PROCESS_PATH_PROFILE=1 to retain structured planner phase timings too.
 """

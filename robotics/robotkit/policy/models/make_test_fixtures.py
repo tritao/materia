@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes robotkit/policy/tests/fixtures/affine_state.onnx, the tiny model that
+"""Writes robotics/robotkit/policy/tests/fixtures/affine_state.onnx, the tiny model that
 the policy library's tests run, and prints golden values for the G1 policy.
 
   y     = a @ W + b            (a: [1,3], W: [3,2], b: [2])

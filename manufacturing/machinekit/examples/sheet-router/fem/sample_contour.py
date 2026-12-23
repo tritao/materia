@@ -18,7 +18,7 @@ def digest(path):
 
 
 def main():
-    root = Path(__file__).resolve().parents[4]
+    root = Path(__file__).resolve().parents[5]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--output-prefix', type=Path, required=True)

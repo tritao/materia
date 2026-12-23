@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Plays an animated glTF's clips: animkit/viewer/run.sh FILE.glb [--clip=NAME]
+# Plays an animated glTF's clips: sim/animkit/viewer/run.sh FILE.glb [--clip=NAME]
 set -euo pipefail
 
 viewer_root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

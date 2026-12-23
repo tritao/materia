@@ -30,7 +30,7 @@ def slug(value):
 class Study:
     def __init__(self, args):
         self.args = args
-        self.root = Path(__file__).resolve().parents[4]
+        self.root = Path(__file__).resolve().parents[5]
         self.output = args.output_dir.resolve()
         self.output.mkdir(parents=True, exist_ok=False)
         self.base = json.loads(args.base_config.read_text())

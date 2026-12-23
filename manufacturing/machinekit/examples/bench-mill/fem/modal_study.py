@@ -207,7 +207,7 @@ def main():
     source_names=('modal_study.py','modal_mass.py','modal_fixture.py','frame_solver.py','frame_mesh.py','ccx_deck.py','mesh_resolution.py','packet.py','compliance.py','provenance.py','static_study.py','solver_fixtures.py','tet_fixture.py','spring_fixture.py','compliance_budget.py','mesh_cache.py')
     hashes={n:digest(Path(__file__).with_name(n)) for n in source_names}
     input_hash=digest(args.manifest);config_hash=digest(args.config)
-    sources=capture_sources(Path(__file__).resolve().parents[4],args.output.resolve()/'provenance')
+    sources=capture_sources(Path(__file__).resolve().parents[5],args.output.resolve()/'provenance')
     gmsh=importlib.import_module('gmsh')
     if gmsh.__version__!=GMSH_VERSION:raise ValueError('Pinned Gmsh version required')
     results=[]

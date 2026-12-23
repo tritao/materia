@@ -19,7 +19,7 @@ import mount_clearance_plan as clearance
 class PreparationChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        root=FEM.parents[3]
+        root=FEM.parents[4]
         cls.native=mount.witness(root/'build/sheet-router-evidence/mount-geometry-20261023.tar.gz',
             FEM.parent/'mounting/geometry-validation.json')
 

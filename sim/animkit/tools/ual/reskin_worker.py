@@ -12,7 +12,7 @@ toe) are placed where the worker's shin and foot weights cross and under its foo
 of the legs' lengths. The free pack's clips also carry a constant translation and scale for every bone, the mannequin's bone lengths; they are
 dropped, so the bones keep the worker's.
 
-Needs Python 3 with numpy. See animkit/assets/quaternius/PROVENANCE.md.
+Needs Python 3 with numpy. See sim/animkit/assets/quaternius/PROVENANCE.md.
 """
 import argparse
 import copy

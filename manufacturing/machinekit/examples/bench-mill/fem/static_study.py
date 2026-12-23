@@ -140,7 +140,7 @@ def main():
         source_names=("static_study.py","independent_static.py","leveling.py","leveling_fixture.py","mesh_cache.py","frame_mesh.py","frame_solver.py","packet.py","tet_fixture.py","spring_fixture.py","ccx_deck.py","mesh_resolution.py","compliance.py","compliance_budget.py","provenance.py","solver_fixtures.py")
         source_hashes={name:digest(Path(__file__).with_name(name)) for name in source_names}
         provenance_output=args.output.resolve()/"provenance"
-        source_build=capture_sources(Path(__file__).resolve().parents[4],provenance_output)
+        source_build=capture_sources(Path(__file__).resolve().parents[5],provenance_output)
         configuration_hash=digest(args.config)
         packet_hash=digest(args.manifest)
         budget_hash=digest(args.budget)
