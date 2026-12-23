@@ -443,7 +443,7 @@ class CastingMoldCad {
         || h.kind == SupportHardwareKind.FixturePin) a.addComponent(h.id,
         new ToolingPin(new ComponentValues().setNumber("diameter", h.diameter).setNumber("length", h.length)),
         h.pose);
-      else if (h.kind == SupportHardwareKind.FixtureScrew) {
+      else if (h.kind == SupportHardwareKind.FixtureScrew || h.kind == SupportHardwareKind.FixtureStud) {
         var fixings = [for (fixture in p.fixtures) for (fixing in fixture.fixings) if (fixing.hardwareId == h.id) {
           sourceId: fixture.insertId, fixing: fixing
         }];
@@ -452,7 +452,13 @@ class CastingMoldCad {
         var fixing = fixings[0].fixing;
         var hole = materia.tooling.casting.InsertFixturePlanner.holes(source).filter(hole -> hole.id
           == fixing.sourceHoleId)[0];
-        ToolingHardwareCad.fixtureScrew(a,
+        if (h.kind == SupportHardwareKind.FixtureStud) ToolingHardwareCad.fixtureStud(a,
+          h.id,
+          hole,
+          h.length,
+          h.pose,
+          fixing.entry);
+        else ToolingHardwareCad.fixtureScrew(a,
           h.id,
           hole,
           ToolingHardwareCad.purchasableFixtureLength(hole, h.length),

@@ -90,6 +90,36 @@ class ToolingFastenerFitTests {
       invalid),
       "finite position and unit rotation");
   }
+  /** A fixing through a post taller than the longest standard screw is a cut stud; a shorter one stays a screw. */
+  static function longFixture():Void {
+    var longest = materia.tooling.casting.InsertFixturePlanner.LONGEST_FIXTURE_SCREW_MM;
+    var hole = SinglePocketSetup.foundation().insertLocations()[0].part.insertSpec().holes[0], thread = hole.thread;
+    if (thread == null) throw "Fixture source has no thread";
+    var insertion = materia.tooling.casting.InsertFixturePlanner.minimumInsertion(hole);
+    check(materia.tooling.casting.InsertFixturePlanner.fixingKind(longest) == FixtureScrew
+      && machinekit.tooling.ToolingHardwareCad.purchasableFixtureLength(hole, longest) >= longest,
+      "every fixing planned as a screw is one that can be bought");
+    var grip = longest + 5;
+    check(materia.tooling.casting.InsertFixturePlanner.fixingKind(grip + insertion) == FixtureStud,
+      "a grip past the standard lengths is planned as a stud");
+    var pose = F.compose(F.translation(0, 0, -grip), F.turnY(Math.PI));
+    var a = new machinekit.assembly.MachineAssembly();
+    machinekit.tooling.ToolingHardwareCad.fixtureStud(a, "stud", hole, grip + insertion, pose, F.identity());
+    var members = a.components();
+    check([for (member in members) member.id].join(",")
+      == materia.tooling.casting.ToolingHardwareMembers.of("stud", FixtureStud).join(","),
+      "the stud set has the members the assembly plan declares");
+    var poses = a.solvedPoses(), rodPose = poses.get("stud"), nutPose = poses.get("stud-nut");
+    if (rodPose == null || nutPose == null) throw "Missing stud poses";
+    var rod = cast(members[0].component, machinekit.standard.ThreadedRod),
+      nut = cast(members[2].component, HexNut);
+    near(F.transformPoint(rodPose, 0, 0, -rod.length).z, insertion, "the stud stops at the planned insertion");
+    check(rodPose.z <= F.transformPoint(nutPose, 0, 0, nut.height).z - rod.thread.pitch + 1e-9,
+      "the stud passes at least one pitch through the nut");
+    rejects(() -> machinekit.tooling.ToolingHardwareCad.fixtureStud(new machinekit.assembly.MachineAssembly(),
+      "short-stud", hole, grip + 0.5, pose, F.identity()),
+      "thread-engagement");
+  }
   public static function run():Void {
     var screw = SocketHeadCapScrew.metric("M6", 50, Steel88), nut = HexNut.metric("M6");
     var origin = F.identity(), pose = F.translation(0, 0, -40);
@@ -136,6 +166,7 @@ class ToolingFastenerFitTests {
     pose = new AssemblyFrame(basePose.x, basePose.y, basePose.z, basePose.qx, basePose.qy, basePose.qz, 0);
     rejects(() -> Fit.nutOverlap(screw, origin, nut, pose), "finite position and unit rotation");
     fixtureCounterbore();
+    longFixture();
     println('ToolingFastenerFitTests: $assertions assertions passed');
   }
 }

@@ -65914,6 +65914,63 @@
      ]
     },
     {
+     "name": "ThreadedRod",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/standard/ThreadedRod.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A length cut from DIN 976-1 threaded bar: a stud, where a grip is longer than the standard screws reach. Nominal\ndimensions, no helical collision solid. The frame is at one end and the threaded body runs to z = -length, like a\nscrew's shank. The cut length is not a catalogue size, so any positive length is accepted.",
+     "fields": [
+      {
+       "name": "thread",
+       "kind": "var",
+       "signature": ":ThreadSpec",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "metric",
+       "kind": "method",
+       "signature": "(diameter:Float, length:Float):ThreadedRod",
+       "static": true,
+       "doc": "A rod with the coarse thread of `diameter`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?input:ComponentValues)"
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      }
+     ]
+    },
+    {
      "name": "TighteningTableRow",
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/standard/FastenerTightening.hx",
@@ -73206,6 +73263,13 @@
        "signature": "(a:MachineAssembly, id:String, hole:InsertHole, length:Float, pose:AssemblyFrame, holePose:AssemblyFrame):Void",
        "static": true,
        "doc": "A nominal study screw into a real source hole. Length excludes its washer.\nValidate the actual standard component before mutating the assembly."
+      },
+      {
+       "name": "fixtureStud",
+       "kind": "method",
+       "signature": "(a:MachineAssembly, id:String, hole:InsertHole, length:Float, pose:AssemblyFrame, holePose:AssemblyFrame):Void",
+       "static": true,
+       "doc": "A stud through a grip no standard screw reaches: threaded rod into the source hole, with a washer and nut where the\nscrew's head would bear. `length` is the planned grip plus insertion, so the tip stops exactly where it was planned\nand rounding the cut to whole millimetres only lengthens the end outside the nut."
       }
      ]
     },

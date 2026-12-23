@@ -579,6 +579,16 @@ class InsertFixturePlanner {
   public static function minimumInsertion(hole:InsertHole):Float return threadStart(hole)
     + InsertHoleCodec.threadLimits(hole).minEngagement;
 
+  /**
+   * The longest planned fixture screw, grip plus insertion. The ISO 4762 preferred lengths end at 200 mm, and up to 5 mm
+   * of that goes through the washer under the head.
+   */
+  public static inline final LONGEST_FIXTURE_SCREW_MM = 195.0;
+
+  /** How a fixing of this planned length is made: a standard screw, or a cut stud where no screw is long enough. */
+  public static function fixingKind(length:Float):materia.tooling.casting.CoreSupport.SupportHardwareKind
+    return length > LONGEST_FIXTURE_SCREW_MM ? FixtureStud : FixtureScrew;
+
   /** Hole +Z points into steel; support-face +Z points out of steel. */
   public static function facing(entry:AssemblyFrame, face:AssemblyFrame):Bool {
     var axis = F.transformVector(entry, 0, 0, 1), normal = F.transformVector(face, 0, 0, 1);

@@ -12,6 +12,7 @@ class StandardComponents {
     registry.register(HexNut.recipeType());
     registry.register(FinePitchNut.recipeType());
     registry.register(FlatWasher.recipeType());
+    registry.register(ThreadedRod.recipeType());
     registry.register(ParallelKey.recipeType());
     registry.register(DowelPin.recipeType());
     registry.register(RetainingRing.recipeType());
