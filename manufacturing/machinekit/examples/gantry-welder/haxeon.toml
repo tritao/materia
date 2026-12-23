@@ -1,7 +1,7 @@
 version = 1
 entry = "GantryWelderPreview"
-sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "GantryWelder.hx", "GantryWelderPreview.hx", "../robot-welder/ArmWeldingTool.hx", "../robot-welder/WeldingWorkpiece.hx", "../robot-arm/RobotArm.hx"]
-sourceRoots = [".", "../robot-welder", "../robot-arm"]
+sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "GantryWelder.hx", "GantryWelderPreview.hx"]
+sourceRoots = ["."]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -14,4 +14,9 @@ cadkit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
 machinekit-robot = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
+machinekit-robot-welder-example = { workspace = true }
 projectkit = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast"]

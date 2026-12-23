@@ -12,3 +12,6 @@ name = "cadkit-smoke"
 bimkit = { workspace = true }
 cadkit = { workspace = true }
 projectkit = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast", "no-dynamic"]

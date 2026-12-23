@@ -83,6 +83,3 @@ sourceLabel = "scene_interaction/bindings/nativekit_scene_interaction_import.h"
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

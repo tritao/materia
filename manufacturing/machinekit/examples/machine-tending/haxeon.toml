@@ -1,7 +1,7 @@
 version = 1
 entry = "TendingReach"
-sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.hx", "TendingReachSceneSetup.hx", "TendingReachPoseSelector.hx", "TendingReachSolver.hx", "TendingReachInputs.hx", "TendingCameraView.hx", "TendingPoses.hx", "TendingGeometryCache.hx", "TendingReachSetupChecks.hx", "TendingReachReuse.hx", "TendingReachReuseChecks.hx", "TendingReachPlacementChecks.hx", "TendingReachLayout.hx", "TendingReachCertificate.hx", "TendingControllers.hx", "TendingBlank.hx", "TendingMission.hx", "TendingCell.hx", "PartTray.hx", "TendingCellTable.hx", "TendingCellRiser.hx", "../bench-mill/EnclosedBenchMill.hx", "../bench-mill/BenchMill.hx", "../cnc-router/CncRouter.hx", "TendingEndEffectorPreview.hx"]
-sourceRoots = [".", "../bench-mill", "${workspace}/machines/casting-shop", "../cnc-router", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
+sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.hx", "TendingReachSceneSetup.hx", "TendingReachPoseSelector.hx", "TendingReachSolver.hx", "TendingReachInputs.hx", "TendingCameraView.hx", "TendingPoses.hx", "TendingGeometryCache.hx", "TendingReachSetupChecks.hx", "TendingReachReuse.hx", "TendingReachReuseChecks.hx", "TendingReachPlacementChecks.hx", "TendingReachLayout.hx", "TendingReachCertificate.hx", "TendingControllers.hx", "TendingBlank.hx", "TendingMission.hx", "TendingCell.hx", "PartTray.hx", "TendingCellTable.hx", "TendingCellRiser.hx", "../bench-mill/EnclosedBenchMill.hx", "../bench-mill/BenchMill.hx", "TendingEndEffectorPreview.hx"]
+sourceRoots = [".", "../bench-mill", "${workspace}/machines/casting-shop", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -16,8 +16,12 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit = { workspace = true }
 toolpathkit = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast", "no-dynamic"]

@@ -4,6 +4,9 @@ buildDir = "build/workspace"
 [defaults]
 warningsAsErrors = true
 
+[defaults.lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]
+
 [dependencies]
 animkit = { path = "sim/animkit" }
 app = { path = "app" }
@@ -14,6 +17,7 @@ bimkit = { path = "aec/bimkit" }
 "bimkit.geometry" = { path = "aec/bimkit/geometry" }
 cabinetrykit = { path = "aec/cabinetrykit" }
 cadbridge = { path = "manufacturing/machinekit/cadbridge" }
+cadbridge-bim = { path = "manufacturing/machinekit/cadbridge/bim" }
 cadbridge-process = { path = "manufacturing/machinekit/cadbridge/process" }
 cadkit = { path = "core/cadkit" }
 camkit = { path = "manufacturing/camkit" }
@@ -43,12 +47,26 @@ kinematicskit = { path = "core/kinematicskit" }
 kinematicskit-native = { path = "core/kinematicskit/native" }
 machinekit = { path = "manufacturing/machinekit" }
 machinekit-actuator = { path = "manufacturing/machinekit/actuator/core" }
+machinekit-cnc-router-example = { path = "manufacturing/machinekit/examples/cnc-router" }
+machinekit-cobot-arm-example = { path = "manufacturing/machinekit/examples/cobot-arm" }
+machinekit-corexy-plotter-example = { path = "manufacturing/machinekit/examples/corexy" }
+machinekit-corexy-printer-example = { path = "manufacturing/machinekit/examples/printer" }
 machinekit-dh-gripper-example = { path = "manufacturing/machinekit/examples/dh-gripper" }
+machinekit-eoat-example = { path = "manufacturing/machinekit/examples/eoat" }
+machinekit-gantry-picker-example = { path = "manufacturing/machinekit/examples/gantry-picker" }
+machinekit-gantry-welder-example = { path = "manufacturing/machinekit/examples/gantry-welder" }
+machinekit-linear-stage-example = { path = "manufacturing/machinekit/examples/linear-stage" }
+machinekit-mobile-base-example = { path = "manufacturing/machinekit/examples/mobile-base" }
 machinekit-motion = { path = "manufacturing/machinekit/motion" }
+machinekit-overhead-arm-example = { path = "manufacturing/machinekit/examples/overhead-arm" }
 machinekit-pendant-native = { path = "manufacturing/machinekit/pendant_virtual" }
 machinekit-picking-station-example = { path = "manufacturing/machinekit/examples/picking-station" }
 machinekit-process = { path = "manufacturing/machinekit/process" }
 machinekit-robot = { path = "manufacturing/machinekit/robot" }
+machinekit-robot-arm-example = { path = "manufacturing/machinekit/examples/robot-arm" }
+machinekit-robot-welder-example = { path = "manufacturing/machinekit/examples/robot-welder" }
+machinekit-track-arm-example = { path = "manufacturing/machinekit/examples/track-arm" }
+machinekit-xyz-stage-example = { path = "manufacturing/machinekit/examples/xyz-stage" }
 "machinekit.authoring" = { path = "manufacturing/machinekit/authoring" }
 manufacturingkit = { path = "manufacturing/manufacturingkit" }
 materia-automation = { path = "robotics/automationkit" }
@@ -101,7 +119,7 @@ layers = [
   ["archkit-ifc", "robotkit-sim", "materia-automation", "motionkit-robot", "machinekit-robot", "machinekit-pendant-native", "machinekit.authoring"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
-  ["humankit-sim", "machinekit-process", "toolpathkit-motion"],
+  ["humankit-sim", "machinekit-process", "toolpathkit-motion", "cadbridge-bim"],
   ["flexspline-hobber-session"],
 ]
 applicationOnly = ["robotkit"]
@@ -115,7 +133,7 @@ allowNullSafetyDowngrade = []
 forbidWarningsAsErrorsOptOut = true
 allowWarningsAsErrorsOptOut = []
 forbidScopeSourceRootsFalse = true
-allowScopeSourceRootsFalse = ["app"]
+allowScopeSourceRootsFalse = []
 
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"

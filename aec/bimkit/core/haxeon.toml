@@ -8,6 +8,3 @@ name = "bimkit.core"
 [dependencies]
 "terrainkit" = { workspace = true }
 "materialkit" = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

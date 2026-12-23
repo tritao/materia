@@ -22,6 +22,3 @@ interface = "KinematicsKitNative"
 profile = "portable"
 includes = ["include"]
 sourceLabel = "native/bindings/kinematicskit_import.h"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

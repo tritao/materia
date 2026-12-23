@@ -168,7 +168,7 @@ class RobotScene {
         updateRate: camera.rateHz,
         camera: camera.model
       });
-      var profiler = machinekit.sensing.LaserLineProfilerFacet.of(entry.component);
+      var profiler = LaserLineProfilerFacet.of(entry.component);
       if (profiler != null) result.push({
         kind: "laser",
         id: prefix + entry.id,

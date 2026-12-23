@@ -9,6 +9,3 @@ name = "robotkit-recording"
 robotkit-core = { workspace = true }
 robotkit-remote = { workspace = true }
 trajectorykit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

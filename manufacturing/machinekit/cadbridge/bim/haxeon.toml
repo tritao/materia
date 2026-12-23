@@ -1,0 +1,14 @@
+version = 1
+sourceRoots = ["haxe"]
+target = "host"
+nullSafety = "strict"
+[package]
+name = "cadbridge-bim"
+
+[dependencies]
+bimkit = { workspace = true }
+cadbridge-process = { workspace = true }
+cadkit = { workspace = true }
+processkit = { workspace = true }
+robotkit-core = { workspace = true }
+spatialkit = { workspace = true }

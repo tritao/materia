@@ -22,6 +22,3 @@ library = "machinekit_pendant"
 interface = "MachineKitPendant"
 profile = "portable"
 sourceLabel = "pendant_virtual/include/pendant_virtual.h"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -4,6 +4,3 @@ sourceRoots = ["src"]
 
 [package]
 name = "geokit"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -26,3 +26,6 @@ robotkit-sim = { workspace = true }
 spatialkit = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast"]

@@ -16,6 +16,3 @@ kind = "hxd-schema"
 input = "schemas/device_layout.schema.hxd"
 package = "robotkit.device"
 name = "DeviceLayoutHxdSchema"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

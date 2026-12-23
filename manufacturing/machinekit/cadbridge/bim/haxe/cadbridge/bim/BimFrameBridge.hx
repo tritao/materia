@@ -1,4 +1,4 @@
-package cadbridge;
+package cadbridge.bim;
 
 import bimkit.BimDocument;
 import bimkit.BimSchema;

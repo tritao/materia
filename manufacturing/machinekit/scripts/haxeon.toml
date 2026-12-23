@@ -1,6 +1,6 @@
 version = 1
 entry = "MachineKitScripts"
-sourceRoots = [".", "../tests/src", "../examples/bench-mill", "../examples/cnc-router", "../examples/robot-arm", "../examples/robot-welder", "../examples/mobile-base", "../examples/corexy", "../examples/printer", "../examples/press-brake", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies", "${workspace}/machines/casting-shop", "../examples/robot-screwdriver", "../examples/sheet-router", "../examples/gantry-picker", "../examples/gantry-welder", "../examples/track-arm", "../examples/overhead-arm", "../examples/machine-tending", "../examples/cobot-arm", "../examples/xyz-stage", "../examples/linear-stage"]
+sourceRoots = [".", "../tests/src", "../examples/bench-mill", "../examples/press-brake", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies", "${workspace}/machines/casting-shop", "../examples/robot-screwdriver", "../examples/sheet-router", "../examples/machine-tending"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -14,14 +14,24 @@ cadkit = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
+machinekit-cobot-arm-example = { workspace = true }
+machinekit-corexy-plotter-example = { workspace = true }
+machinekit-corexy-printer-example = { workspace = true }
+machinekit-gantry-picker-example = { workspace = true }
+machinekit-gantry-welder-example = { workspace = true }
+machinekit-linear-stage-example = { workspace = true }
+machinekit-mobile-base-example = { workspace = true }
+machinekit-overhead-arm-example = { workspace = true }
 machinekit-picking-station-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
+machinekit-robot-welder-example = { workspace = true }
+machinekit-track-arm-example = { workspace = true }
+machinekit-xyz-stage-example = { workspace = true }
 manufacturingkit = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
 toolpathkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -1,7 +1,7 @@
+import machinekit.robot.LaserLineProfiler;
+import machinekit.robot.LaserLineProfilerFacet;
 import machinekit.robot.RobotScene;
 import machinekit.robotics.RobotFlange;
-import machinekit.sensing.LaserLineProfiler;
-import machinekit.sensing.LaserLineProfilerFacet;
 import materia.assembly.AssemblyFrames;
 
 class LaserCadTests {

@@ -1,7 +1,6 @@
 version = 1
 entry = "app.scripted.Main"
 sourceRoots = ["src"]
-scopeSourceRoots = false
 target = "host"
 nullSafety = "strict"
 outputDir = "../build/scripted"
@@ -11,3 +10,6 @@ name = "materia-scripted-setup"
 
 [dependencies]
 app = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast"]

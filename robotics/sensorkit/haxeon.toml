@@ -41,6 +41,3 @@ excludeHeaders = [
   "${workspace}/haxeon/vendor/nativekit/modules/gpu/include/nativekit_gpu.h",
 ]
 sourceLabel = "sensor_sim/bindings/nativekit_sensor_sim_import.h"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

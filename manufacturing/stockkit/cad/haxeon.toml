@@ -10,6 +10,3 @@ name = "stockkit-cad"
 [dependencies]
 cadkit = { workspace = true }
 stockkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

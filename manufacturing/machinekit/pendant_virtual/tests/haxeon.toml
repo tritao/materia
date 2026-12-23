@@ -11,3 +11,6 @@ name = "machinekit-pendant-native-tests"
 [dependencies]
 machinekit = { workspace = true }
 machinekit-pendant-native = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast"]

@@ -13,3 +13,6 @@ name = "stockkit-tests"
 camkit = { workspace = true }
 stockkit = { workspace = true }
 stockkit-cad = { workspace = true }
+
+[lint]
+disable = ["no-dynamic"]

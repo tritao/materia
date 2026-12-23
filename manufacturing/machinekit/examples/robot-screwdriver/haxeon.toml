@@ -1,7 +1,7 @@
 version = 1
 entry = "RobotScrewdriverChecks"
-sources = ["FasteningPreview.hx", "PickPlaceFastenCell.hx", "PickPlaceFastenMission.hx", "PickPlaceFastenPreview.hx", "RobotScrewdriverChecks.hx", "ScrewdrivingAccess.hx", "ScrewdrivingAccessTests.hx", "ScrewdrivingAssemblyPreview.hx", "ScrewdrivingCell.hx", "ScrewdrivingChecks.hx", "ScrewdrivingExecution.hx", "ScrewdrivingOnePreview.hx", "ScrewdrivingPreview.hx", "ThreadDrawingPreview.hx", "ThreadPreview.hx", "../robot-arm/RobotArm.hx", "../machine-tending/PartTray.hx"]
-sourceRoots = [".", "../robot-arm", "../machine-tending"]
+sources = ["FasteningPreview.hx", "PickPlaceFastenCell.hx", "PickPlaceFastenMission.hx", "PickPlaceFastenPreview.hx", "RobotScrewdriverChecks.hx", "ScrewdrivingAccess.hx", "ScrewdrivingAccessTests.hx", "ScrewdrivingAssemblyPreview.hx", "ScrewdrivingCell.hx", "ScrewdrivingChecks.hx", "ScrewdrivingExecution.hx", "ScrewdrivingOnePreview.hx", "ScrewdrivingPreview.hx", "ThreadDrawingPreview.hx", "ThreadPreview.hx", "../machine-tending/PartTray.hx"]
+sourceRoots = [".", "../machine-tending"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -14,4 +14,8 @@ cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
 projectkit = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast"]

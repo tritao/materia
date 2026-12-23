@@ -1,6 +1,7 @@
 version = 1
 entry = "eoat.EndEffectorExampleChecks"
-sourceRoots = ["..", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
+sourceRoots = ["."]
+rootPackage = "eoat"
 target = "host"
 nullSafety = "strict"
 outputDir = "build"

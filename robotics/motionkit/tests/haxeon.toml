@@ -1,6 +1,6 @@
 version = 1
 entry = "MotionKitBootstrapTests"
-sourceRoots = ["src", "clearance-validation/src", "planner/src", "weave/src", "${workspace}/robotics/processkit/tests/src", "${workspace}/manufacturing/machinekit/examples/corexy", "${workspace}/robotics/robotkit/tests/support", "${workspace}/manufacturing/machinekit/examples/sheet-router/fem/contour-sampler"]
+sourceRoots = ["src", "clearance-validation/src", "planner/src", "weave/src", "${workspace}/robotics/processkit/tests/src", "${workspace}/robotics/robotkit/tests/support", "${workspace}/manufacturing/machinekit/examples/sheet-router/fem/contour-sampler"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -13,6 +13,7 @@ cadbridge = { workspace = true }
 collisionkit-native = { workspace = true }
 haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
+machinekit-corexy-plotter-example = { workspace = true }
 machinekit-motion = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }
@@ -22,3 +23,6 @@ spatialkit = { workspace = true }
 
 [native]
 cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robotkit/robotd/native/CMakeLists.txt", "${workspace}/robotics/robotkit/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/include/robotkit_runtime.h", "${workspace}/robotics/robotkit/runtime/include/robotkit_runtime.hpp", "${workspace}/robotics/robotkit/runtime/include/robotkit_simkit.h", "${workspace}/robotics/robotkit/runtime/src/runtime.cpp", "${workspace}/robotics/robotkit/device_protocol/src/scheduled_core.rs", "../native/CMakeLists.txt", "../native/include/motionkit.h", "${workspace}/robotics/trajectorykit/native/src/trajectory.cpp", "${workspace}/robotics/trajectorykit/native/src/validation.cpp", "${workspace}/robotics/trajectorykit/native/CMakeLists.txt", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.h", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.hpp", "../native/src", "../native/vendor/ruckig/CMakeLists.txt", "../native/vendor/toppra/cpp/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "${workspace}/robotics/robotkit/robotd/native" }
+
+[lint]
+disable = ["no-unsafe-cast", "no-dynamic"]

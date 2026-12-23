@@ -1,7 +1,7 @@
 version = 1
 entry = "RobotWelderPreview"
-sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "ArmWeldingTool.hx", "WeldingCell.hx", "WeldingWorkpiece.hx", "WeldSeamChecks.hx", "RobotWelderPreview.hx", "../robot-arm/RobotArm.hx", "MobileWeldingRobot.hx", "MobileWelderCell.hx", "MobileWelderPreview.hx", "MobileWeldStations.hx"]
-sourceRoots = [".", "../robot-arm", "../mobile-base"]
+sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "ArmWeldingTool.hx", "WeldingCell.hx", "WeldingWorkpiece.hx", "WeldSeamChecks.hx", "RobotWelderPreview.hx", "MobileWeldingRobot.hx", "MobileWelderCell.hx", "MobileWelderPreview.hx", "MobileWeldStations.hx"]
+sourceRoots = ["."]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -14,8 +14,13 @@ cadbridge = { workspace = true }
 cadkit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-mobile-base-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }
 sensorkit-laser = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast"]

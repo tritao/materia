@@ -14,3 +14,6 @@ processkit = { workspace = true }
 
 [native]
 cmake = { target = "moonraker_native", inputs = ["native/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/include/nativekit_transport.h", "${workspace}/haxeon/vendor/nativekit/src/transport/transport.cpp", "${workspace}/haxeon/vendor/nativekit/src/transport/transport_web.cpp"], libraries = ["nativekit"], source = "native" }
+
+[lint]
+disable = ["no-dynamic"]

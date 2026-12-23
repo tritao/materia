@@ -12,13 +12,9 @@ collisionkit-native = { workspace = true }
 gearkit = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
-sensorkit-laser = { workspace = true }
 spatialkit = { workspace = true }
 
 [format]
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]
