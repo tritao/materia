@@ -127,16 +127,16 @@ class MotorMountChecks {
   static function supplierCad(dir:String):Void {
     var report:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(dir + "motor-mounts.json").unwrap());
     var catalog:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(dir + "catalog.json").unwrap());
-    var bindings:Array<Dynamic> = report.bindings, variants:Array<Dynamic> = catalog.variants;
+    var bindings:Array<Dynamic> = SupplierJson.rows(report.bindings, "bindings"),
+      variants:Array<Dynamic> = SupplierJson.rows(catalog.variants, "variants");
     var assembly = new MachineAssembly(), plan = new SourcingPlan(), count = 0;
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
     var library = new SupplierRecipeLibrary(std.fs.Files.readText(dir + "recipes.json").unwrap(),
       MachineKitComponents.defaultRegistry());
     for (binding in bindings) if (binding.geometry_kind == "supplier_cad") {
-      var assets:Array<Dynamic> = binding.cad;
+      var assets:Array<Dynamic> = SupplierJson.rows(binding.cad, "cad");
       check(assets.length == 1, "RBK binding has exactly one validated STEP asset");
-      var asset = assets[0];
-      var part = library.create("vallder", binding.sku);
+      var part = library.create("vallder", SupplierJson.text(binding.sku, "sku"));
       var shape = part.geometry();
       check(shape.valid() && shape.volume() > 0, "Bound supplier CAD loads correctly");
       shape.close();
@@ -157,13 +157,13 @@ class MotorMountChecks {
         id: "vallder:" + binding.sku,
         partNumber: part.bom.partNumber,
         supplierId: "vallder",
-        supplierSku: binding.sku,
-        productUrl: variant.url,
-        observedAt: variant.source.fetched_at,
-        currency: price.currency_code,
+        supplierSku: SupplierJson.text(binding.sku, "sku"),
+        productUrl: SupplierJson.text(variant.url, "url"),
+        observedAt: SupplierJson.text(variant.source.fetched_at, "fetched_at"),
+        currency: SupplierJson.text(price.currency_code, "currency_code"),
         currencyMinorUnit: price.currency_minor_unit,
         unitPriceMinor: minor,
-        taxBasis: variant.price.tax_basis,
+        taxBasis: SupplierJson.text(variant.price.tax_basis, "tax_basis"),
         inStock: variant.availability.is_in_stock == true,
         compatibilityVerified: false
       }, SourcingPlan.find(SourcingDocuments.procurement(assembly), part.bom.partNumber));

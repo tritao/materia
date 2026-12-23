@@ -26,7 +26,7 @@ class SupplierFasteners {
     var output = root + "/build/suppliers/vallder";
     var input:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(output + "/fasteners.json").unwrap());
-    var mappings:Array<Dynamic> = input.mappings;
+    var mappings:Array<Dynamic> = SupplierJson.rows(input.mappings, "mappings");
     var registry = machinekit.component.MachineKitComponents.standard();
     var library = new SupplierRecipeLibrary(std.fs.Files.readText(output + "/recipes.json").unwrap(), registry);
     var assembly = new MachineAssembly(), plan = new SourcingPlan();
@@ -39,7 +39,8 @@ class SupplierFasteners {
       var mapping = mappings[i], values = mapping.values;
       if (mapping.type_id != "machinekit.standard.socket-head-cap-screw"
         || (values.propertyClass != "A2-70" && values.propertyClass != "8.8")) throw "Unsupported fastener mapping";
-      var screw:SocketHeadCapScrew = cast library.create(mapping.supplier_id, mapping.sku);
+      var screw:SocketHeadCapScrew = cast library.create(SupplierJson.text(mapping.supplier_id, "supplier_id"),
+        SupplierJson.text(mapping.sku, "sku"));
       var part = screw.geometry();
       var filename = screw.designation + ".step";
       var digest:Null<String> = null;
@@ -74,14 +75,14 @@ class SupplierFasteners {
       plan.add({
         id: offerId,
         partNumber: screw.bom.partNumber,
-        supplierId: mapping.supplier_id,
-        supplierSku: mapping.sku,
-        productUrl: mapping.url,
-        observedAt: mapping.source.fetched_at,
-        currency: price.currency_code,
+        supplierId: SupplierJson.text(mapping.supplier_id, "supplier_id"),
+        supplierSku: SupplierJson.text(mapping.sku, "sku"),
+        productUrl: SupplierJson.text(mapping.url, "url"),
+        observedAt: SupplierJson.text(mapping.source.fetched_at, "fetched_at"),
+        currency: SupplierJson.text(price.currency_code, "currency_code"),
         currencyMinorUnit: price.currency_minor_unit,
         unitPriceMinor: minor,
-        taxBasis: mapping.price.tax_basis,
+        taxBasis: SupplierJson.text(mapping.price.tax_basis, "tax_basis"),
         inStock: mapping.availability.is_in_stock == true,
         compatibilityVerified: false
       }, SourcingPlan.find(SourcingDocuments.procurement(assembly), screw.bom.partNumber));
@@ -117,7 +118,8 @@ class SupplierFasteners {
     if (!missingLengthRejected) throw "Rail binding silently chose a cut length";
     var overrideRejected = false;
     try library.create("vallder",
-      mappings[0].sku, new ComponentValues().setToken("size", "M20")) catch (_:Exception) overrideRejected = true;
+      SupplierJson.text(mappings[0].sku, "sku"),
+      new ComponentValues().setToken("size", "M20")) catch (_:Exception) overrideRejected = true;
     if (!overrideRejected) throw "Supplier-bound screw size was overridden";
     var rail = library.create("vallder", "1058001", new ComponentValues().setNumber("length", 300));
     var railShape = rail.geometry();
@@ -133,14 +135,15 @@ class SupplierFasteners {
       });
     var profileInput:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(output + "/profiles.json").unwrap());
-    var profiles:Array<Dynamic> = profileInput.profiles, profileResults:Array<Dynamic> = [];
+    var profiles:Array<Dynamic> = SupplierJson.rows(profileInput.profiles, "profiles"),
+      profileResults:Array<Dynamic> = [];
     var profileOffersInput:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(output + "/profile-families.json").unwrap());
-    var profileOffers:Array<Dynamic> = profileOffersInput.supplier_offers;
+    var profileOffers:Array<Dynamic> = SupplierJson.rows(profileOffersInput.supplier_offers, "supplier_offers");
     var profileAssembly = new MachineAssembly(), profilePlan = new SourcingPlan();
     profileAssembly.group("Hardware samples");
     for (section in profiles) {
-      var dimensions:Array<Float> = section.dimensions_mm;
+      var dimensions:Array<Float> = SupplierJson.numbers(section.dimensions_mm, "dimensions_mm");
       var drawing = new DrawingExtrusionProfile(section);
       var changedSource:Dynamic =
         cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson.write(section));
@@ -156,7 +159,8 @@ class SupplierFasteners {
           120, 120, drawing) catch (_:Exception) mismatchedBoundsRejected = true;
         if (!mismatchedBoundsRejected) throw "Section variant attached to a different sized family";
       }
-      var profile:StructuralProfile = section.system_id == null ? drawing : TSlotExtrusion.forSystem(section.system_id,
+      var profile:StructuralProfile = section.system_id == null
+        ? drawing : TSlotExtrusion.forSystem(SupplierJson.text(section.system_id, "system_id"),
         dimensions[0],
         dimensions[1],
         drawing);
@@ -168,14 +172,14 @@ class SupplierFasteners {
         profilePlan.add({
           id: offer.supplier_id + ":" + offer.sku,
           partNumber: member.bom.partNumber,
-          supplierId: offer.supplier_id,
-          supplierSku: offer.sku,
-          productUrl: offer.url,
-          observedAt: offer.source.fetched_at,
-          currency: raw.currency_code,
+          supplierId: SupplierJson.text(offer.supplier_id, "supplier_id"),
+          supplierSku: SupplierJson.text(offer.sku, "sku"),
+          productUrl: SupplierJson.text(offer.url, "url"),
+          observedAt: SupplierJson.text(offer.source.fetched_at, "fetched_at"),
+          currency: SupplierJson.text(raw.currency_code, "currency_code"),
           currencyMinorUnit: raw.currency_minor_unit,
           unitPriceMinor: null,
-          taxBasis: offer.price.tax_basis,
+          taxBasis: SupplierJson.text(offer.price.tax_basis, "tax_basis"),
           inStock: offer.availability.is_in_stock == true,
           compatibilityVerified: false
         }, SourcingPlan.find(SourcingDocuments.procurement(profileAssembly), member.bom.partNumber));
@@ -224,14 +228,14 @@ class SupplierFasteners {
     save(output + "/profile-sourcing-bom.json", profileLines);
     var importedLibrary:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(output + "/cad/library.json").unwrap());
-    var assets:Array<Dynamic> = importedLibrary.assets;
+    var assets:Array<Dynamic> = SupplierJson.rows(importedLibrary.assets, "assets");
     for (asset in assets) if (asset.usable_geometry == true && asset.identity_status == "table_linked") {
       var wrongHashRejected = false;
       try new SupplierCadComponent(output + "/" + asset.file,
         "invalid", "test", "Test") catch (_:Exception) wrongHashRejected = true;
       if (!wrongHashRejected) throw "Supplier CAD hash mismatch accepted";
       var reference = new SupplierCadComponent(output + "/" + asset.file,
-        asset.sha256,
+        SupplierJson.text(asset.sha256, "sha256"),
         "CAD-" + asset.sha256.substr(0, 16).toUpperCase(),
         "Supplier reference; mounting interfaces unqualified");
       var shape = reference.geometry();

@@ -26,7 +26,7 @@ class VallderCatalogAxisChecks {
       bindings = new SupplierRecipeLibrary(text,
         registry),
       data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text),
-      rows:Array<Dynamic> = data.recipes;
+      rows:Array<Dynamic> = SupplierJson.rows(data.recipes, "recipes");
     var bound = 0;
     for (row in rows) if ([
       "machinekit.motion.linear-rail",
@@ -35,10 +35,11 @@ class VallderCatalogAxisChecks {
       "machinekit.motion.sfu-nut",
       "machinekit.motion.dsg-nut-housing",
       "machinekit.motion.sfu-drawing-screw"
-    ].indexOf(row.type_id) >= 0) {
-      var requested = new ComponentValues(), required:Array<String> = row.required_inputs;
+    ].indexOf(SupplierJson.text(row.type_id, "type_id")) >= 0) {
+      var requested = new ComponentValues(),
+        required:Array<String> = SupplierJson.texts(row.required_inputs, "required_inputs");
       for (name in required) requested.setNumber(name, name == "length" ? 400 : name == "raceRootDiameter" ? 13 : 10);
-      var component = bindings.create("vallder", row.sku, requested);
+      var component = bindings.create("vallder", SupplierJson.text(row.sku, "sku"), requested);
       var type = component.componentType();
       check(type != null && type.id == row.type_id, "Registered supplier binding " + row.sku);
       bound++;
@@ -80,7 +81,7 @@ class VallderCatalogAxisChecks {
         partNumber: component.bom.partNumber,
         supplierId: "vallder",
         supplierSku: sku,
-        productUrl: source.source_url,
+        productUrl: SupplierJson.text(source.source_url, "source_url"),
         observedAt: "2026-10-19T00:00:00Z",
         currency: "EUR",
         currencyMinorUnit: 2,

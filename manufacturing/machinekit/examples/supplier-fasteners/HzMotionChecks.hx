@@ -104,41 +104,11 @@ class HzMotionChecks {
     check(cast(oldDrawingType.create(oldDrawing.values()),
       MotorMount).spec.revision == oldDrawing.spec.revision,
       "Legacy drawing revision still reconstructs");
-    var baseCopy = HzMotionCatalog.get("M60D-BK12-C");
-    var copy:HzMotionSpec = {
-      model: baseCopy.model,
-      kind: baseCopy.kind,
-      family: baseCopy.family,
-      page: baseCopy.page,
-      source: baseCopy.source,
-      integrated: baseCopy.integrated,
-      face: baseCopy.face,
-      pilot: 999,
-      pcd: baseCopy.pcd,
-      thread: baseCopy.thread,
-      threadDepth: baseCopy.threadDepth,
-      pilotDepth: baseCopy.pilotDepth,
-      length: baseCopy.length,
-      shaftHeight: baseCopy.shaftHeight,
-      width: baseCopy.width,
-      flange: baseCopy.flange,
-      rearStart: baseCopy.rearStart,
-      rearEnd: baseCopy.rearEnd,
-      rearWidth: baseCopy.rearWidth,
-      rearHeight: baseCopy.rearHeight,
-      shaftBore: baseCopy.shaftBore,
-      shoulderZ: baseCopy.shoulderZ,
-      massKg: baseCopy.massKg,
-      baseHoles: baseCopy.baseHoles,
-      bearing: baseCopy.bearing,
-      bearingArrangement: baseCopy.bearingArrangement,
-      maxAxialLoadKgf: baseCopy.maxAxialLoadKgf,
-      oppositeSupport: baseCopy.oppositeSupport,
-      endProfile: baseCopy.endProfile,
-      geometryBasis: baseCopy.geometryBasis,
-      drawingRevision: baseCopy.drawingRevision
-    };
-    near(HzMotionCatalog.get("M60D-BK12-C").pilot, 50, "Catalog records cannot mutate the shared source");
+    var borrowed = HzMotionCatalog.get("M60D-BK12-C").baseHoles, holeCount = borrowed.length;
+    borrowed.pop();
+    check(holeCount > 0 && HzMotionCatalog.get("M60D-BK12-C").baseHoles.length == holeCount,
+      "Catalog records cannot mutate the shared source");
+    near(HzMotionCatalog.get("M60D-BK12-C").pilot, 50, "Catalog keeps the drawing's pilot diameter");
     var modular = new MachineAssembly();
     modular.addComponent("bracket", MotorMount.of("M60D-FK12-A"));
     modular.addComponent("bearing", ScrewSupportUnit.model("FK12"));

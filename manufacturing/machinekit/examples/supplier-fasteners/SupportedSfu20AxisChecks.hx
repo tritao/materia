@@ -99,7 +99,7 @@ class SupportedSfu20AxisChecks {
     check(conflicts.length == 0, "SFU20 installation clashes: " + materia.project.CanonicalJson.write(conflicts));
     var data:Dynamic = cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(root + "/build/suppliers/vallder/recipes.json").unwrap()),
-      bindings:Array<Dynamic> = data.recipes,
+      bindings:Array<Dynamic> = SupplierJson.rows(data.recipes, "recipes"),
       plan = new SourcingPlan();
     var selections = [
       {id: "fixed", sku: "1012003"},
@@ -117,7 +117,8 @@ class SupportedSfu20AxisChecks {
       var source:Dynamic = null;
       for (row in bindings) if (row.sku == selection.sku) source = row;
       if (source == null) throw "Missing Vallder binding " + selection.sku;
-      var requested = new ComponentValues(), required:Array<String> = source.required_inputs;
+      var requested = new ComponentValues(),
+        required:Array<String> = SupplierJson.texts(source.required_inputs, "required_inputs");
       for (name in required) requested.setNumber(name,
         name == "length"
         ? (selection.id == "screw" ? 600 : 450) : name == "raceRootDiameter" ? 16 : name == "baseThreadDepth"
@@ -130,7 +131,7 @@ class SupportedSfu20AxisChecks {
         partNumber: component.bom.partNumber,
         supplierId: "vallder",
         supplierSku: selection.sku,
-        productUrl: source.source_url,
+        productUrl: SupplierJson.text(source.source_url, "source_url"),
         observedAt: "2026-10-19T00:00:00Z",
         currency: "EUR",
         currencyMinorUnit: 2,

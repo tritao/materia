@@ -94,7 +94,7 @@ class StepperOnlineMotorChecks {
     for (p in points) {
       var bore = false, relief = false;
       for (c in circles) {
-        var origin:Array<Float> = c.o;
+        var origin:Array<Float> = SupplierJson.numbers(c.o, "o");
         if (Math.abs(origin[0] - p.x) < 1e-6 && Math.abs(origin[1] - p.y) < 1e-6) {
           if (Math.abs(c.r - 2.55) < 1e-6) bore = true;
           if (Math.abs(c.r - 4) < 1e-6) relief = true;

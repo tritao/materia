@@ -12,7 +12,7 @@ class HzMotionCadAudit {
     if (root == null) throw "Set MATERIA_ROOT to repository root";
     var catalogue:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root
       + "/tools/suppliers/hzmotion-cad.json").unwrap());
-    var records:Array<Dynamic> = catalogue.assets;
+    var records:Array<Dynamic> = SupplierJson.rows(catalogue.assets, "assets");
     var out:Array<Dynamic> = [];
     for (r in records) {
       var path = root + "/build/suppliers/hzmotion/cad/assets/" + '${r.sha256}' + ".step";
@@ -72,12 +72,14 @@ class HzMotionCadAudit {
       if (r.model == "M60D-BK12-C") {
         var motor = false, base = false, pilot = false;
         for (p in planes) {
-          var n:Array<Float> = p.normal, c:Array<Float> = p.center;
+          var n:Array<Float> = SupplierJson.numbers(p.normal, "normal"),
+            c:Array<Float> = SupplierJson.numbers(p.center, "center");
           if (Math.abs(n[2] - 1) < 0.001 && Math.abs(c[2] - 84.5) < 0.001 && p.area > 1000) motor = true;
           if (Math.abs(n[1] + 1) < 0.001 && Math.abs(c[1] + 25) < 0.001 && p.area > 2000) base = true;
         }
         for (c in circles) {
-          var mn:Array<Float> = c.min, mx:Array<Float> = c.max;
+          var mn:Array<Float> = SupplierJson.numbers(c.min, "min"),
+            mx:Array<Float> = SupplierJson.numbers(c.max, "max");
           if (Math.abs(c.r - 25) < 0.001
             && Math.abs(mn[2] - 78.5) < 0.001 && Math.abs(mx[2] - 84) < 0.001) pilot = true;
         }
@@ -88,7 +90,7 @@ class HzMotionCadAudit {
         ]) {
           var found = false;
           for (c in circles) {
-            var o:Array<Float> = c.o, d:Array<Float> = c.d;
+            var o:Array<Float> = SupplierJson.numbers(c.o, "o"), d:Array<Float> = SupplierJson.numbers(c.d, "d");
             if (Math.abs(c.r - hole.r) < 0.001 && Math.abs(o[0] - side * hole.x) < 0.001
               && Math.abs(o[2] - hole.z) < 0.001 && Math.abs(d[1]) > 0.999) found = true;
           }
@@ -98,12 +100,14 @@ class HzMotionCadAudit {
       if (r.model == "M80E-BK15-C") {
         var motor = false, base = false, pilot = false, bearing = false;
         for (p in planes) {
-          var n:Array<Float> = p.normal, c:Array<Float> = p.center;
+          var n:Array<Float> = SupplierJson.numbers(p.normal, "normal"),
+            c:Array<Float> = SupplierJson.numbers(p.center, "center");
           if (Math.abs(n[2] - 1) < 0.001 && Math.abs(c[2] - 109) < 0.001 && p.area > 3000) motor = true;
           if (Math.abs(n[1] + 1) < 0.001 && Math.abs(c[1] + 28) < 0.001 && p.area > 2000) base = true;
         }
         for (c in circles) {
-          var mn:Array<Float> = c.min, mx:Array<Float> = c.max;
+          var mn:Array<Float> = SupplierJson.numbers(c.min, "min"),
+            mx:Array<Float> = SupplierJson.numbers(c.max, "max");
           if (Math.abs(c.r - 35) < 0.001
             && Math.abs(mn[2] - 103) < 0.001 && Math.abs(mx[2] - 108.5) < 0.001) pilot = true;
           if (Math.abs(c.r - 7.5) < 0.001
@@ -128,7 +132,7 @@ class HzMotionCadAudit {
         ]) {
           var found = false;
           for (c in circles) {
-            var o:Array<Float> = c.o, d:Array<Float> = c.d;
+            var o:Array<Float> = SupplierJson.numbers(c.o, "o"), d:Array<Float> = SupplierJson.numbers(c.d, "d");
             if (Math.abs(c.r - 2.5) < 0.001
               && Math.abs(o[0] - x) < 0.001 && Math.abs(o[1] - y) < 0.001 && Math.abs(d[2]) > 0.999) found = true;
           }
@@ -137,7 +141,7 @@ class HzMotionCadAudit {
         for (hole in [{x: 29.0, z: 67.0}, {x: 27.0, z: 22.0}, {x: 27.0, z: 7.0}]) for (side in [-1, 1]) {
           var found = false;
           for (c in circles) {
-            var o:Array<Float> = c.o, d:Array<Float> = c.d;
+            var o:Array<Float> = SupplierJson.numbers(c.o, "o"), d:Array<Float> = SupplierJson.numbers(c.d, "d");
             if (Math.abs(c.r - 3.3) < 0.001 && Math.abs(o[0] - side * hole.x) < 0.001
               && Math.abs(o[2] - hole.z) < 0.001 && Math.abs(d[1]) > 0.999) found = true;
           }
@@ -149,7 +153,7 @@ class HzMotionCadAudit {
         var x = r.model == "BF12" ? 23.0 : 27.0, bore = r.model == "BF12" ? 5.0 : 7.5;
         function has(radius:Float, px:Float, pz:Float, vertical:Bool):Bool {
           for (c in circles) {
-            var o:Array<Float> = c.o, d:Array<Float> = c.d;
+            var o:Array<Float> = SupplierJson.numbers(c.o, "o"), d:Array<Float> = SupplierJson.numbers(c.d, "d");
             if (Math.abs(c.r - radius) < 0.001 && (vertical ? Math.abs(d[1]) > 0.999
               && Math.abs(o[0] - px) < 0.001 && Math.abs(o[2] - pz) < 0.001 : Math.abs(d[2]) > 0.999
               && Math.abs(o[0]) < 0.001 && Math.abs(o[1]) < 0.001)) return true;

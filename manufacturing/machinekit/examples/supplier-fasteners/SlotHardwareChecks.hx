@@ -23,14 +23,14 @@ class SlotHardwareChecks {
     var hardware:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "hardware.json").unwrap());
     var library = new SupplierRecipeLibrary(materia.project.CanonicalJson.write(hardware), registry);
-    var recipes:Array<Dynamic> = hardware.recipes;
+    var recipes:Array<Dynamic> = SupplierJson.rows(hardware.recipes, "recipes");
     var assembly = new MachineAssembly();
     var plan = new SourcingPlan();
     var catalog:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "catalog.json").unwrap());
-    var variants:Array<Dynamic> = catalog.variants;
+    var variants:Array<Dynamic> = SupplierJson.rows(catalog.variants, "variants");
     for (r in recipes) {
-      var nut = library.create("vallder", r.sku), shape = nut.geometry();
+      var nut = library.create("vallder", SupplierJson.text(r.sku, "sku")), shape = nut.geometry();
       check(shape.valid() && shape.solidCount() == 1, "Valid threaded nut solid");
       var rebuilt = registry.byId("machinekit.structural.slide-in-slot-nut").create(nut.values());
       check(nut.bom.partNumber == rebuilt.bom.partNumber, "Nut recipe/BOM identity round trip");
@@ -49,13 +49,13 @@ class SlotHardwareChecks {
         id: "vallder:" + r.sku,
         partNumber: nut.bom.partNumber,
         supplierId: "vallder",
-        supplierSku: r.sku,
-        productUrl: variant.url,
-        observedAt: variant.source.fetched_at,
-        currency: price.currency_code,
+        supplierSku: SupplierJson.text(r.sku, "sku"),
+        productUrl: SupplierJson.text(variant.url, "url"),
+        observedAt: SupplierJson.text(variant.source.fetched_at, "fetched_at"),
+        currency: SupplierJson.text(price.currency_code, "currency_code"),
         currencyMinorUnit: price.currency_minor_unit,
         unitPriceMinor: minor,
-        taxBasis: variant.price.tax_basis,
+        taxBasis: SupplierJson.text(variant.price.tax_basis, "tax_basis"),
         inStock: variant.availability.is_in_stock == true,
         compatibilityVerified: false
       }, SourcingPlan.find(SourcingDocuments.procurement(assembly), nut.bom.partNumber));
@@ -81,18 +81,19 @@ class SlotHardwareChecks {
     }
     var sections:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "profiles.json").unwrap());
-    var profiles:Array<Dynamic> = sections.profiles;
+    var profiles:Array<Dynamic> = SupplierJson.rows(sections.profiles, "profiles");
     var results:Array<Dynamic> = [];
     for (section in profiles) {
       if (section.system_id == null) continue;
-      var dims:Array<Float> = section.dimensions_mm;
+      var dims:Array<Float> = SupplierJson.numbers(section.dimensions_mm, "dimensions_mm");
       var sectionProfile = new DrawingExtrusionProfile(section);
-      var layout = TSlotExtrusion.forSystem(section.system_id, dims[0], dims[1], sectionProfile);
+      var layout = TSlotExtrusion.forSystem(SupplierJson.text(section.system_id, "system_id"), dims[0], dims[1],
+        sectionProfile);
       var stock = sectionProfile.geometry(40);
       var r:Dynamic = null;
       for (entry in recipes) if (entry.candidate_system_id == section.system_id && entry.values.size == "M6") r = entry;
       check(r != null, "M6 dimension binding exists");
-      var nut:SlideInSlotNut = cast library.create("vallder", r.sku);
+      var nut:SlideInSlotNut = cast library.create("vallder", SupplierJson.text(r.sku, "sku"));
       var envelope = nut.fitEnvelope();
       for (face in 0...4) for (offset in layout.slotPositions(face)) {
         var best = 1e30, bestDepth = 0.0;
