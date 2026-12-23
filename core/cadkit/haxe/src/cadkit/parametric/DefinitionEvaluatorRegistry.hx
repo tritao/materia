@@ -17,9 +17,10 @@ class DefinitionEvaluatorRegistry {
     if (existing == evaluator) {
       if (connectors != null) {
         var previous = connectorEvaluators.get(recipe);
-        if (previous != null && previous
-          != connectors) throw new ParametricError("definition connector evaluator is already registered: " + recipe);
-        connectorEvaluators.set(recipe, connectors);
+        // Registering the same evaluators again must not write to the map: other threads may be reading it.
+        if (previous == null) connectorEvaluators.set(recipe, connectors);
+        else if (previous != connectors)
+          throw new ParametricError("definition connector evaluator is already registered: " + recipe);
       }
       return;
     }

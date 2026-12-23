@@ -15104,12 +15104,6 @@
      "doc": "Explicit grouping boundary for parameter edits.",
      "fields": [
       {
-       "name": "identity",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
        "name": "initialFeatureCount",
        "kind": "var",
        "signature": ":Int",

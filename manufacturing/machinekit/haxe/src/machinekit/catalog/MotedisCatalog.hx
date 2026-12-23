@@ -42,10 +42,11 @@ class MotedisCatalog {
     if (rows == null) {
       var parsed = JsonText.parse(MotedisCatalogData.json(), "Motedis catalog");
       rows = MotedisProductCodec.products(parsed);
-      cached = rows;
       var parsedObj = parsed.asObject();
       var checkedDate = parsedObj == null ? null : parsedObj.string("checkedDate");
       snapshotDate = checkedDate == null ? "" : checkedDate;
+      // The rows go last: another thread that sees them must also see the date.
+      cached = rows;
     }
     return rows.copy();
   }

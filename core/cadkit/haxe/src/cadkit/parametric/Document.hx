@@ -34,7 +34,8 @@ import std.json.JsonValue;
 
 /** Haxeon-owned parametric feature document. */
 @:allow(cadkit.parametric) class Document implements Observable implements std.Disposable {
-  private static var nextToken:Int = 1;
+  /** Documents are made on several threads, and caches key their entries by this token. */
+  static final nextToken = new std.thread.AtomicInt(1);
 
   private var nextId:Int;
 
@@ -105,8 +106,7 @@ import std.json.JsonValue;
     this.lengthUnit = lengthUnit;
     this.metresPerUnit = LengthUnit.metresPerUnit(lengthUnit);
     this.implicitOutputEnabled = implicitOutputEnabled;
-    token = nextToken;
-    nextToken++;
+    token = nextToken.fetchAdd(1);
     nextId = 1;
     dimensions = [];
     definitions = new DocumentIndex<Definition>();
@@ -811,8 +811,7 @@ import std.json.JsonValue;
   }
 
   public function commitTransaction(transaction:Transaction):Void {
-    if (activeTransaction == null || activeTransaction.identity
-      != transaction.identity) throw new ParametricError("transaction does not belong to this document");
+    if (activeTransaction != transaction) throw new ParametricError("transaction does not belong to this document");
     activeTransaction = null;
     if (transaction.changes.length == 0 && transaction.documentChanges.length == 0) return;
     undoStack.push(new ChangeSet(transaction.changes.copy(), transaction.documentChanges.copy()));
@@ -820,8 +819,7 @@ import std.json.JsonValue;
   }
 
   public function cancelTransaction(transaction:Transaction):Void {
-    if (activeTransaction == null || activeTransaction.identity
-      != transaction.identity) throw new ParametricError("transaction does not belong to this document");
+    if (activeTransaction != transaction) throw new ParametricError("transaction does not belong to this document");
     activeTransaction = null;
     for (index in 0...transaction.documentChanges.length) {
       var reverse = transaction.documentChanges.length - index - 1;
