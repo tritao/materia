@@ -5,7 +5,6 @@ import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Polygon;
 import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
