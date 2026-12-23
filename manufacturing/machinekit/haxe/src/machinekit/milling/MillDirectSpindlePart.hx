@@ -1,7 +1,7 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.milling.MillDirectSpindle as D;
@@ -51,69 +51,73 @@ class MillDirectSpindlePart extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  static function ring(outer:Float, inner:Float, lo:Float, hi:Float, label:String):Part
-    return Solids.cut(Solids.named(Part.cylinderSpan(outer, lo, hi), '$label-outer'),
-      [Solids.named(Part.cylinderSpan(inner, lo - 1, hi + 1), '$label-inner')]);
+  /** A tube on the spindle axis. */
+  static function ring(b:DocumentBuilder, outer:Float, inner:Float, lo:Float, hi:Float, label:String):Feature
+    return b.label(b.cutAll(b.cylinderZ(outer, lo, hi), [b.cylinderZ(inner, lo - 1, hi + 1)]), label);
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  static function slab(b:DocumentBuilder, width:Float, lo:Float, hi:Float, label:String):Feature
+    return b.label(b.boxBetween(-width / 2, width / 2, -width / 2, width / 2, lo, hi), label);
+
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     return switch role {
       case "adapter":
-        var top = D.FACE - MillSpindleServo.FLANGE,
-          cuts = [
-            Solids.named(Part.cylinderSpan(D.COUPLING_RADIUS + 1.5, top - 1, D.FACE + 1), "coupling-bore"),
-            Solids.named(Part.cylinderSpan(114.3 / 2 + 0.25, D.FACE - 4.5, D.FACE + 1), "pilot-bore")
-          ];
-        var i = 0;
-        for (p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]]) cuts.push(Solids.named(Part.cylinderSpan(2.75,
-          Bt30Cartridge.REAR - 1, D.ADAPTER_FLANGE + 1, p[0], p[1]), 'cartridge-bolt-${i++}'));
-        i = 0;
+        var top = D.FACE - MillSpindleServo.FLANGE;
+        var cuts:Array<Feature> = [
+          b.label(b.cylinderZ(D.COUPLING_RADIUS + 1.5, top - 1, D.FACE + 1), "Coupling bore"),
+          b.label(b.cylinderZ(114.3 / 2 + 0.25, D.FACE - 4.5, D.FACE + 1), "Motor pilot")
+        ];
+        for (k => p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]])
+          cuts.push(b.label(b.cylinderZ(2.75, Bt30Cartridge.REAR - 1, D.ADAPTER_FLANGE + 1, p[0], p[1]),
+            'Cartridge bolt ${k + 1}'));
         var servoMounting = new MillSpindleServo().mounting();
         if (servoMounting == null) throw "MillSpindleServo has no mounting flange";
-        for (p in servoMounting.holes) cuts.push(Solids.named(Part.cylinderSpan(5.1, top - 1,
-          D.FACE + 1, p.x, p.y), 'motor-bolt-${i++}'));
+        for (k => p in servoMounting.holes)
+          cuts.push(b.label(b.cylinderZ(5.1, top - 1, D.FACE + 1, p.x, p.y), 'Motor bolt ${k + 1}'));
         // Clamp-screw windows either side of the coupling.
-        for (side in [-1, 1]) cuts.push(Solids.named(Part.box(60, 30,
-          D.COUPLING_TOP - D.COUPLING_BOTTOM - 20).translated(new Vector(0, side * 50, D.COUPLING_BOTTOM + 10)),
-          side < 0 ? "window-neg" : "window-pos"));
-        Solids.cut(Solids.union([
-          ring(55, 35, Bt30Cartridge.REAR, D.ADAPTER_FLANGE, "lower-flange"),
-          ring(55, 45, D.ADAPTER_FLANGE - 1, top + 1, "collar"),
-          Solids.named(Part.box(MillSpindleServo.FRAME, MillSpindleServo.FRAME,
-            MillSpindleServo.FLANGE).translated(new Vector(0, 0, top)), "top-flange")
-        ]), cuts);
+        for (side in [-1, 1]) cuts.push(b.label(b.boxBetween(-30, 30, side * 50 - 15, side * 50 + 15,
+          D.COUPLING_BOTTOM + 10, D.COUPLING_TOP - 10), side < 0 ? "Front window" : "Rear window"));
+        var housing = b.unionAll([
+          ring(b, 55, 35, Bt30Cartridge.REAR, D.ADAPTER_FLANGE, "Cartridge flange"),
+          ring(b, 55, 45, D.ADAPTER_FLANGE - 1, top + 1, "Collar"),
+          slab(b, MillSpindleServo.FRAME, top, D.FACE, "Motor flange")
+        ]);
+        b.label(b.cutAll(b.label(housing, "Housing"), cuts), "Bores, bolts and windows");
       case "coupling":
-        Solids.cut(Solids.named(Part.cylinderSpan(D.COUPLING_RADIUS, D.COUPLING_BOTTOM, D.COUPLING_TOP), "body"), [
-          Solids.named(Part.cylinderSpan(6, D.COUPLING_BOTTOM - 1, D.COUPLING_TOP + 1), "through-bore"),
-          Solids.named(Part.cylinderSpan(10, D.COUPLING_BOTTOM - 1, D.COUPLING_BOTTOM + 30), "lower-bore"),
-          Solids.named(Part.cylinderSpan(16, D.COUPLING_TOP - 30, D.COUPLING_TOP + 1), "upper-bore")
-        ]);
+        b.label(b.cutAll(b.label(b.cylinderZ(D.COUPLING_RADIUS, D.COUPLING_BOTTOM, D.COUPLING_TOP), "Body"), [
+          b.cylinderZ(6, D.COUPLING_BOTTOM - 1, D.COUPLING_TOP + 1),
+          b.cylinderZ(10, D.COUPLING_BOTTOM - 1, D.COUPLING_BOTTOM + 30),
+          b.cylinderZ(16, D.COUPLING_TOP - 30, D.COUPLING_TOP + 1)
+        ], [
+          "Drawbar passage",
+          "Spindle bore",
+          "Motor bore"
+        ]), "Bored coupling");
       case "drawbar":
-        Solids.union([
-          Solids.named(Part.cylinderSpan(5, 62, D.DRAWBAR_TOP), "rod"),
-          Solids.named(Part.cylinderSpan(11, 222, 227), "upper-collar"),
-          Solids.named(Part.cylinderSpan(7, 68, 71), "lower-collar")
-        ]);
+        b.label(b.unionAll([
+          b.label(b.cylinderZ(5, 62, D.DRAWBAR_TOP), "Rod"),
+          b.label(b.cylinderZ(11, 222, 227), "Spring collar"),
+          b.label(b.cylinderZ(7, 68, 71), "Gripper collar")
+        ]), "Drawbar");
       case "cylinder":
-        var b = D.CYLINDER_BOTTOM,
-          top = b + MillDrawbarLayout.HEIGHT,
-          w = MillDrawbarLayout.WIDTH,
+        var bottom = D.CYLINDER_BOTTOM,
+          top = bottom + MillDrawbarLayout.HEIGHT,
+          width = MillDrawbarLayout.WIDTH,
           cap = MillDrawbarLayout.CAP;
-        Solids.union([
-          Solids.cut(Solids.named(Part.box(w, w, cap).translated(new Vector(0, 0, b)), "lower-cap"),
-            [Solids.named(Part.cylinderSpan(10.5, b - 1, b + cap + 1), "rod-bore")]),
-          Solids.named(Part.box(w, w, cap).translated(new Vector(0, 0, top - cap)), "upper-cap"),
-          ring(MillDrawbarLayout.BORE / 2 + 5, MillDrawbarLayout.BORE / 2, b + cap, top - cap, "barrel")
-        ]);
+        b.label(b.unionAll([
+          b.label(b.cutAll(slab(b, width, bottom, bottom + cap, "Lower cap"),
+            [b.cylinderZ(10.5, bottom - 1, bottom + cap + 1)], ["Rod bore"]), "Bored lower cap"),
+          slab(b, width, top - cap, top, "Upper cap"),
+          ring(b, MillDrawbarLayout.BORE / 2 + 5, MillDrawbarLayout.BORE / 2, bottom + cap, top - cap, "Barrel")
+        ]), "Release cylinder");
       case "piston":
-        var p = D.PISTON_BOTTOM;
-        Solids.union([
-          ring(MillDrawbarLayout.BORE / 2 - 0.5, 10, p, p + MillDrawbarLayout.PISTON_THICKNESS, "piston"),
-          Solids.named(Part.cylinderSpan(10, D.DRAWBAR_TOP + D.RELEASE_GAP, p + MillDrawbarLayout.PISTON_THICKNESS),
-            "rod")
-        ]);
+        var bottom = D.PISTON_BOTTOM, top = bottom + MillDrawbarLayout.PISTON_THICKNESS;
+        b.label(b.unionAll([
+          ring(b, MillDrawbarLayout.BORE / 2 - 0.5, 10, bottom, top, "Piston"),
+          b.label(b.cylinderZ(10, D.DRAWBAR_TOP + D.RELEASE_GAP, top), "Rod")
+        ]), "Piston and rod");
       default:
-        Solids.named(Part.cylinderSpan(25, D.CYLINDER_BOTTOM + MillDrawbarLayout.HEIGHT,
-          D.CYLINDER_BOTTOM + MillDrawbarLayout.HEIGHT + 60), "union");
+        var bottom = D.CYLINDER_BOTTOM + MillDrawbarLayout.HEIGHT;
+        b.label(b.cylinderZ(25, bottom, bottom + 60), "Rotary-union envelope");
     };
   }
 }

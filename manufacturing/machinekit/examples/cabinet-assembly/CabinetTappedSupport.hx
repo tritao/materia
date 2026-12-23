@@ -1,9 +1,9 @@
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
+import machinekit.component.MountingHoles;
 import machinekit.standard.SocketHeadCapScrew;
 
 /** The concept's M3 support, with a named top thread for CAD discovery.
@@ -22,25 +22,14 @@ class CabinetTappedSupport extends CabinetParts {
     tapDrill = screw.spec.tapDrill;
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var body = Part.cylinderSpan(width / 2, 0, height);
-    return Solids.building([body], tracked -> {
-      // Long cover bosses retain the through bore, but only their top 10 mm
-      // declares thread engagement; a 118 mm boss is not a 118 mm deep tap.
-      if (height > 10) {
-        var bore = Part.cylinderSpan(tapDrill / 2, -1, height - 10);
-        tracked.push(bore);
-        var drilled = Solids.cut(body, [bore]);
-        tracked.push(drilled);
-        body.close();
-        body = drilled;
-      }
-      var tap = Threads.tappedBore(thread, tapDrill, Math.min(height, 10));
-      tracked.push(tap);
-      var placed = tap.translated(new Vector(0, 0, height));
-      tracked.push(placed);
-      tap.close();
-      return Solids.named(Solids.cut(body, [placed]), "spacer");
-    });
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var body:Feature = b.label(b.cylinderZ(width / 2, 0, height), "Post");
+    // Long cover bosses retain the through bore, but only their top 10 mm
+    // declares thread engagement; a 118 mm boss is not a 118 mm deep tap.
+    if (height > 10) body = b.label(b.cutAll(body, [b.cylinderZ(tapDrill / 2, -1, height - 10)], ["Bore"]),
+      "Bored post");
+    return b.label(b.holes(body, [
+      MountingHoles.tappedAt("tap", "M3", Math.min(height, 10), 0, 0, height, Vector.Z())
+    ]), "Tapped hole");
   }
 }

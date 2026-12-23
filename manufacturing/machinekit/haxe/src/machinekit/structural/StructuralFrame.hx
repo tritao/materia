@@ -9,7 +9,6 @@ import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumbers;
 import machinekit.component.ProcurementIntent;
-import machinekit.component.Solids;
 import machinekit.structural.FrameAssembly.CutListLine;
 import machinekit.structural.WeldedFrame.FrameSeat;
 import machinekit.welding.Weldment;
@@ -134,18 +133,6 @@ class StructuralFrame extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var owned:Array<Part> = [];
-    return Solids.building(owned, tracked -> {
-      var parts:Array<Part> = [];
-      for (name in members) {
-        var part = frame.geometry(name);
-        tracked.push(part);
-        parts.push(part);
-      }
-      var result = Solids.union(parts);
-      tracked.push(result);
-      return result;
-    });
-  }
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> return frame.recordMembers(b, members, "Frame");
 }

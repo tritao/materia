@@ -1,7 +1,8 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -53,36 +54,35 @@ class MillXDriveBracket extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var t = parameterNumber("thickness"),
-      w = parameterNumber("width"),
+      half = parameterNumber("width") / 2,
       rise = parameterNumber("rise"),
-      drop = parameterNumber("drop");
+      drop = parameterNumber("drop"),
+      pitch = parameterNumber("pitch"),
+      hole = parameterNumber("hole") / 2;
+    /** A hole along the screw through the plate from x0 to x1. */
+    function through(radius:Float, x0:Float, x1:Float, y:Float, z:Float):Feature
+      return b.cylinderAlong(new Vector(0, y, z), Vector.X(), radius, x0 - 1, x1 + 1);
     if (role == "nut") {
-      var plate = Solids.named(Part.box(t, w, rise + drop).translated(new Vector(t / 2, 0, -drop)), "plate");
-      var tools = [
-        Solids.named(Part.cylinderAlong(parameterNumber("bore") / 2, new Vector(-1, 0, 0), Vector.X(), t + 2), "bore")
-      ];
+      var tools = [b.label(through(parameterNumber("bore") / 2, 0, t, 0, 0), "Screw bore")];
       for (i in 0...6) {
-        var a = (30 + 60 * i) * Math.PI / 180, r = parameterNumber("pitch") / 2;
-        tools.push(Solids.named(Part.cylinderAlong(parameterNumber("hole") / 2,
-          new Vector(-1, r * Math.cos(a), r * Math.sin(a)), Vector.X(), t + 2), 'bolt-$i'));
+        var a = (30 + 60 * i) * Math.PI / 180;
+        tools.push(b.label(through(hole, 0, t, pitch / 2 * Math.cos(a), pitch / 2 * Math.sin(a)),
+          'Nut bolt ${i + 1}'));
       }
-      return Solids.cut(plate, tools);
+      return b.label(b.cutAll(b.label(b.boxBetween(0, t, -half, half, -drop, rise), "Plate"), tools),
+        "Bore and bolts");
     }
-    var reach = parameterNumber("reach"), height = rise + drop;
-    var pieces = [Solids.named(Part.box(t, w, height).translated(new Vector(-t / 2, 0, -drop)), "plate")];
-    for (side in [-1, 1]) pieces.push(Solids.named(Part.box(reach, 15,
-      height).translated(new Vector(-reach / 2, side * (w / 2 - 7.5), -drop)),
-      side < 0 ? "cheek-left" : "cheek-right"));
-    var tools = [
-      Solids.named(Part.cylinderAlong(parameterNumber("pilot") / 2 + 0.2, new Vector(-t - 1, 0, 0), Vector.X(), t + 2),
-        "pilot")
-    ];
-    var i = 0;
-    for (y in [-1, 1]) for (z in [-1, 1]) tools.push(Solids.named(Part.cylinderAlong(parameterNumber("hole") / 2,
-      new Vector(-t - 1, y * parameterNumber("pitch") / 2,
-      z * parameterNumber("pitch") / 2), Vector.X(), t + 2), 'bolt-${i++}'));
-    return Solids.cut(Solids.union(pieces), tools);
+    var reach = parameterNumber("reach");
+    var body = b.unionAll([
+      b.label(b.boxBetween(-t, 0, -half, half, -drop, rise), "End plate"),
+      b.label(b.boxBetween(-reach, 0, -half, -half + 15, -drop, rise), "Left cheek"),
+      b.label(b.boxBetween(-reach, 0, half - 15, half, -drop, rise), "Right cheek")
+    ]);
+    var tools = [b.label(through(parameterNumber("pilot") / 2 + 0.2, -t, 0, 0, 0), "Motor pilot")];
+    for (y in [-1, 1]) for (z in [-1, 1])
+      tools.push(b.label(through(hole, -t, 0, y * pitch / 2, z * pitch / 2), 'Motor bolt ${tools.length}'));
+    return b.label(b.cutAll(b.label(body, "Weldment"), tools), "Pilot and bolts");
   }
 }

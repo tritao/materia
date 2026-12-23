@@ -5,6 +5,7 @@ import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
+import machinekit.component.ProcurementIntent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.bytes.Bytes;
@@ -19,6 +20,8 @@ typedef SupplierHardwareSource = {
   var kind:String;
   var profile:String;
   var description:String;
+  /** The maker's article number. */
+  var article:String;
   var notice:String;
 }
 
@@ -41,10 +44,18 @@ class SupplierHardware extends ExtrusionAccessory {
   public static function supports(id:String):Bool return ids().indexOf(id) >= 0;
 
   public static function info(id:String):SupplierHardwareSource {
-    var description:String, sha:String, url:String, cache:String, kind:String, profile = "", notice:String;
+    var description:String,
+      article:String,
+      sha:String,
+      url:String,
+      cache:String,
+      kind:String,
+      profile = "",
+      notice:String;
     switch id {
       case BRACKET:
         description = "Motedis bracket 20x20 I-type slot 5 (S5IBR2020)";
+        article = "S5IBR2020";
         sha = SHA256;
         url = CAD_URL;
         cache = "bracket-I5-20";
@@ -52,6 +63,7 @@ class SupplierHardware extends ExtrusionAccessory {
         notice = "Nominal locating-lug overlap 0.0211 mm³";
       case NUT:
         description = "Motedis guided spring-ball slot nut I5 M4 (S5ISMONM4G)";
+        article = "S5ISMONM4G";
         sha = "ab7969a637dfef5e0a44a60cd9af8b4e5a8fe82505e45daac593d174f2da7507";
         url = "https://www.motedis.com/shop/products_files/Motedis_S5ISMONM4G_1.zip";
         cache = "nut-I5-M4";
@@ -59,6 +71,7 @@ class SupplierHardware extends ExtrusionAccessory {
         notice = "Nominal seated nut; undeformed spring ball; M4 thread represented by its pilot bore";
       case CAP20:
         description = "Motedis cover cap 20 I-type slot 5 (PTS5I20x20)";
+        article = "PTS5I20x20";
         sha = "c75f10b74a917a88a11e2bda67abd8a0f501de5e76b118e00ef45cfd2130b040";
         url = "https://www.motedis.com/shop/products_files/Motedis_PTS5I20x20.zip";
         cache = "cap-I5-20";
@@ -67,6 +80,7 @@ class SupplierHardware extends ExtrusionAccessory {
         notice = "Undeformed nominal press-fit pin and locating tab; 5 mm insertion";
       case CAP2040:
         description = "Motedis cover cap 20x40 I-type slot 5 (PTS5I20x40)";
+        article = "PTS5I20x40";
         sha = "d3670a0edc0efe4d7c638ad927d05d28b0224c1405b6a4921daf53bf5a85a312";
         url = "https://www.motedis.com/shop/products_files/Motedis_PTS5I20x40.zip";
         cache = "cap-I5-2040";
@@ -84,6 +98,7 @@ class SupplierHardware extends ExtrusionAccessory {
       kind: kind,
       profile: profile,
       description: description,
+      article: article,
       notice: notice
     };
   }
@@ -107,6 +122,7 @@ class SupplierHardware extends ExtrusionAccessory {
     super(source.kind, "I5", source.kind == "cap" ? "" : "M4", 1, source.profile, nominalSpec(id));
     productId = id;
     stepText = text;
+    addFacet(new ProcurementIntent(Buy("Motedis", source.article, null)));
   }
 
   static function nominalSpec(id:String):machinekit.extrusion.ExtrusionAccessory.ExtrusionAccessoryNominal {
@@ -159,6 +175,10 @@ class SupplierHardware extends ExtrusionAccessory {
 
   public static function crossFrame():AssemblyFrame return AssemblyFrames.fromRotationMatrix(-10.5, 0, 0,
     [0, 0, -1, 0, 1, 0, 1, 0, 0]);
+
+  /** The maker's solid is this part's geometry: it does not record the generic shape it is an `ExtrusionAccessory` for. */
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> return null;
 
   override public function geometry(detail:ComponentDetail =
     Preview):Part return new Part(Shape.importStepText(stepText));
