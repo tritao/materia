@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import hobber.*;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -122,10 +123,10 @@ class HobberTrayProposalPreview {
       ]
     };
     var out = proposal.folder + "/build/tray-mounting";
-    std.fs.Files.createDirectory(out).unwrap();
+    FileAccess.createDirectory(out);
     var bytes = SceneArtifact.encode(scene), decoded = SceneArtifact.decode(bytes);
     if (decoded.parts.length != parts.length) throw "Tray proposal save/reopen lost parts";
-    std.fs.Files.write(out + "/tray-proposal.mtrg", bytes).unwrap();
+    FileAccess.write(out + "/tray-proposal.mtrg", bytes);
     var detailParts:Array<SceneArtifactPart> = [];
     var detailBody = AssemblyPreview.part("cast-in-socket",
       "M6 x 40 crimped fixing socket; nominal OD/tail, a=25 e=6",
@@ -137,7 +138,7 @@ class HobberTrayProposalPreview {
     detailModel.ground(detailBody.id);
     var detailDefinition = detailModel.definition("cast-in-socket-detail");
     for (d in detailDefinition.definitions) d.collisionHulls = [];
-    std.fs.Files.write(out + "/anchor-detail.mtrg",
+    FileAccess.write(out + "/anchor-detail.mtrg",
       SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
@@ -145,7 +146,7 @@ class HobberTrayProposalPreview {
         assemblyDefinition: detailDefinition,
         assemblyState: detailModel.initialState("cast-in-socket-detail").record(),
         recipeDiagnostics: ["PFEIFER M6 x 40 reference: a=25 / e=6. OD8 and tail shape are nominal study assumptions, not manufacturer CAD."]
-      })).unwrap();
+      }));
     println('Tray proposal scene: ${parts.length} parts; one solid sheet, routed holes, gasket loops, sleeves and nominal crimped sockets; cavity, closed tail, recipe and scene save/reopen passed.');
   }
 }

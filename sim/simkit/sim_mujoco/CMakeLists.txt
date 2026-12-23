@@ -42,7 +42,9 @@ if(NOT TARGET ${NK_MUJOCO_TARGET})
 endif()
 
 add_library(nativekit_sim_mujoco ${NK_LIBRARY_TYPE}
-    src/mujoco_backend.cpp)
+    src/mujoco_backend.cpp
+    src/mujoco_dynamics.cpp
+    src/mujoco_model.cpp)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
 if(NOT MSVC)
     target_compile_options(nativekit_sim_mujoco PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
@@ -83,7 +85,11 @@ set_target_properties(nativekit_sim_mujoco PROPERTIES
     SOVERSION 0)
 
 if(NK_BUILD_TESTS)
-    add_executable(nativekit_sim_mujoco_tests tests/mujoco.cpp)
+    add_executable(nativekit_sim_mujoco_tests
+        tests/mujoco.cpp
+        tests/mujoco_contacts.cpp
+        tests/mujoco_drives.cpp
+        tests/mujoco_transmissions.cpp)
     target_compile_features(nativekit_sim_mujoco_tests PRIVATE cxx_std_20)
     target_link_libraries(nativekit_sim_mujoco_tests PRIVATE NativeKit::sim_mujoco)
     add_test(NAME sim_mujoco COMMAND nativekit_sim_mujoco_tests)

@@ -653,9 +653,10 @@ class LocalizationAndPerceptionTests {
 
     var depthModel = new RobotModel("mounted depth camera");
     var depthBaseLink = depthModel.addLink(new Link("base", "base-link"));
-    var opticalMount = new Frame("depth optical mount", depthBaseLink, "depth-optical");
-    opticalMount.position = [0.5, 0.0, 1.2];
-    opticalMount.rotation = [-0.5, 0.5, -0.5, 0.5];
+    var opticalMount = new Frame("depth optical mount", depthBaseLink, "depth-optical") {
+      position = [0.5, 0.0, 1.2],
+      rotation = [-0.5, 0.5, -0.5, 0.5]
+    };
     depthModel.addFrame(opticalMount);
     var depthSensor = new Sensor("front-depth", "camera");
     depthSensor.frame = opticalMount;

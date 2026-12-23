@@ -1,6 +1,7 @@
 package machinekit.routing;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -36,13 +37,17 @@ class ToolFork extends AssumedCatalogComponent {
       ], [], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    return Solids.cut(Solids.named(Part.box(n("width"), n("depth"), n("thickness")), "fork"),
-      [
-        Solids.named(Part.cylinderSpan(n("gripDiameter") / 2 + n("clearance"), -1, n("thickness") + 1), "grip"),
-        Solids.named(Part.box(n("gripDiameter") + 2 * n("clearance"), n("depth"), n("thickness") + 2, Center, Min, Min),
-          "entry")
-      ]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var width = n("width"),
+      depth = n("depth"),
+      thickness = n("thickness"),
+      grip = n("gripDiameter") / 2 + n("clearance");
+    return b.label(b.cutAll(b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, thickness), "Fork"), [
+      b.cylinderZ(grip, -1, thickness + 1),
+      b.boxBetween(-grip, grip, 0, depth, 0, thickness + 2)
+    ], [
+      "Grip",
+      "Entry"
+    ]), "Open fork");
   }
-
 }

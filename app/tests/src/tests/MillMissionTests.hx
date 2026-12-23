@@ -61,58 +61,53 @@ class MillMissionTests {
       check(updated != null && updated.semantics != null && Math.abs(updated.semantics.numericValue - scale) < 1e-9,
         "slider thumb agrees with player");
     }
-    try {
-      var diagnostic = "Motion program op 4: path.timing.stream.step failed with MotionKit error -6";
-      @:privateAccess player.fail(diagnostic);
-      var failed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
-        frame);
-      check(find(failed, "Could not plan the next move") && !find(failed, diagnostic),
-        "failure is explained with diagnostics initially hidden");
-      var detailButton = UiQuery.find(failed, "Technical details", AccessibilityRole.Button);
-      if (detailButton == null || detailButton.resolved == null) throw "Missing error details action";
-      var detailBounds = Present.of(detailButton.resolved).clippedViewportBounds();
-      editor.ui.pointerDown(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
-      editor.ui.pointerUp(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
-      var expanded = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
-        frame);
-      check(find(expanded, diagnostic), "technical details disclose the exact diagnostic");
-      check(simulation.reset(), "failed program can be reset");
-      var recovered = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
-        frame);
-      check(!find(recovered, diagnostic) && !find(recovered, "Could not plan the next move"),
-        "reset clears the error presentation");
-      for (scale in [0.05, 0.5, 1.0]) select(scale);
-      var timings:Array<Int> = [];
-      for (scale in [0.5, 1.0, 2.0]) {
-        check(simulation.reset(), "speed benchmark resets the real machine");
-        select(1.0);
-        for (_ in 0...600) simulation.step();
-        if (scale <= 1) select(scale);
-        else {
-          player.setSpeedOverride(scale);
-          check(player.speedOverride == 1, id + " caps API requests above 100 percent");
-        }
-        var steps = 600, deadline = std.time.Clock.unixTime() + 180;
-        while (player.passes == 0 && player.failure == null && steps < 100000 && std.time.Clock.unixTime() < deadline) {
-          simulation.step();
-          steps++;
-        }
-        check(player.failure == null && player.passes == 1,
-          id + " completes at speed " + scale + ": " + player.failure);
-        timings.push(steps);
-        println(id + " speed " + Math.round(scale * 100) + "% completed in " + steps + " simulation steps");
-        _ = std.io.Stdio.stdout().flush();
+    defer editor.dispose();
+    var diagnostic = "Motion program op 4: path.timing.stream.step failed with MotionKit error -6";
+    @:privateAccess player.fail(diagnostic);
+    var failed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+      frame);
+    check(find(failed, "Could not plan the next move") && !find(failed, diagnostic),
+      "failure is explained with diagnostics initially hidden");
+    var detailButton = UiQuery.find(failed, "Technical details", AccessibilityRole.Button);
+    if (detailButton == null || detailButton.resolved == null) throw "Missing error details action";
+    var detailBounds = Present.of(detailButton.resolved).clippedViewportBounds();
+    editor.ui.pointerDown(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
+    editor.ui.pointerUp(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
+    var expanded = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+      frame);
+    check(find(expanded, diagnostic), "technical details disclose the exact diagnostic");
+    check(simulation.reset(), "failed program can be reset");
+    var recovered = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+      frame);
+    check(!find(recovered, diagnostic) && !find(recovered, "Could not plan the next move"),
+      "reset clears the error presentation");
+    for (scale in [0.05, 0.5, 1.0]) select(scale);
+    var timings:Array<Int> = [];
+    for (scale in [0.5, 1.0, 2.0]) {
+      check(simulation.reset(), "speed benchmark resets the real machine");
+      select(1.0);
+      for (_ in 0...600) simulation.step();
+      if (scale <= 1) select(scale);
+      else {
+        player.setSpeedOverride(scale);
+        check(player.speedOverride == 1, id + " caps API requests above 100 percent");
       }
-      check(timings[0] > timings[1] * 1.2, id + " 50% slider slows actual execution: " + timings);
-      check(Math.abs(timings[2] - timings[1]) <= timings[1] * 0.05,
-        id + " capped 200% request matches 100% execution: " + timings);
-      println(id + " requested feed 50/100/200% (200% capped at 100%): " + timings + " simulation steps");
+      var steps = 600, deadline = std.time.Clock.unixTime() + 180;
+      while (player.passes == 0 && player.failure == null && steps < 100000 && std.time.Clock.unixTime() < deadline) {
+        simulation.step();
+        steps++;
+      }
+      check(player.failure == null && player.passes == 1,
+        id + " completes at speed " + scale + ": " + player.failure);
+      timings.push(steps);
+      println(id + " speed " + Math.round(scale * 100) + "% completed in " + steps + " simulation steps");
       _ = std.io.Stdio.stdout().flush();
-    } catch (error:Exception) {
-      editor.dispose();
-      throw error;
     }
-    editor.dispose();
+    check(timings[0] > timings[1] * 1.2, id + " 50% slider slows actual execution: " + timings);
+    check(Math.abs(timings[2] - timings[1]) <= timings[1] * 0.05,
+      id + " capped 200% request matches 100% execution: " + timings);
+    println(id + " requested feed 50/100/200% (200% capped at 100%): " + timings + " simulation steps");
+    _ = std.io.Stdio.stdout().flush();
   }
   public static function main():Int {
     try {

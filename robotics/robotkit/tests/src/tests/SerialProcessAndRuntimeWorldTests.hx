@@ -88,10 +88,11 @@ import tests.RobotWorldTestSupport.throws;
     joint.limits.lower = -1.0;
     joint.limits.upper = 1.0;
     joint.limits.effort = 1.0;
-    var motor = new Actuator("axis-motor", null, null, Transmission.SimpleTransmission("joint/axis", 1.0, 0.0));
-    motor.fullStepsPerRevolution = 200.0;
-    motor.microsteps = 16;
-    motor.maxStepRate = 200000;
+    var motor = new Actuator("axis-motor", null, null, Transmission.SimpleTransmission("joint/axis", 1.0, 0.0)) {
+      fullStepsPerRevolution = 200.0,
+      microsteps = 16,
+      maxStepRate = 200000
+    };
     model.addActuator(motor);
     var layout = new DeviceLayout([new DeviceChannel(0, motor.id)]);
     var robot:Null<SerialRobot> = null;

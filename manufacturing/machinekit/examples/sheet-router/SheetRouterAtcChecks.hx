@@ -221,10 +221,8 @@ class SheetRouterAtcChecks {
             controller);
           check(compiled.diagnostics.length == 0, "next CNC segment compiles without diagnostics");
           var applied = false;
-          for (op in compiled.program.ops) switch op {
-            case toolpathkit.path.ToolpathOp.ToolLengthOffset(h, length, _):
-              if (h == number && Math.abs(length - expected / 1000) < 1e-9) applied = true;
-            case _:
+          for (op in compiled.program.ops) if (op is toolpathkit.path.ToolpathOp.ToolLengthOffset(h, length, _)) {
+            if (h == number && Math.abs(length - expected / 1000) < 1e-9) applied = true;
           }
           check(applied, "next CNC segment compiles with the newly measured G43 H value");
           check(result.relativeTimeError <= 0.1 && result.maximumTransferJumpMm < 1e-5,

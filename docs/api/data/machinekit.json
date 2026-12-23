@@ -22531,10 +22531,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -22910,10 +22910,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -23905,10 +23905,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     }
@@ -52689,10 +52689,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -52782,10 +52782,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "massGeometry",
@@ -52896,10 +52896,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -53020,10 +53020,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -53259,10 +53259,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "massGeometry",
@@ -53685,9 +53685,9 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The tip cone and its wrench hex. Envelope detail turns the hex's corners; the mass is the turned body across its flats."
       },
       {
@@ -53812,10 +53812,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -53900,10 +53900,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -61667,9 +61667,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The spindle: a nose collar, the main body with two coolant-jacket grooves, and the rear cap, revolved about its\naxis, with the ISO30 taper in the nose. Envelope detail is the body cylinder, which also sets the mass."
       },
       {
@@ -61723,9 +61723,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "An ER collet: the short front cone and the long rear cone either side of its widest ring, the tool bore, and\neight slots cut alternately from each end. Envelope detail is its cylinder, which also sets the mass."
       },
       {
@@ -61762,9 +61762,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The shoe's ring with its hose neck, and the brush skirt below it as a thin ring of bristles. Envelope detail is\nthe solid ring the brush sweeps, which also sets the mass."
       },
       {
@@ -61869,10 +61869,10 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -61902,9 +61902,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The turned holder with the two drive slots across its flange. Envelope detail is the turned body, which also sets the mass."
       },
       {
@@ -61941,9 +61941,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "A base, a body and the sprung plunger on top. Envelope detail is its cylinder, which also sets the mass."
       },
       {
@@ -61990,10 +61990,10 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "coverCylinder",
@@ -62136,9 +62136,9 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "A flanged valve body: end flanges and a waisted body with its bolt circle, on the flow bore. Envelope detail is the cylinder, which also sets the mass."
       },
       {
@@ -63858,10 +63858,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "shieldGeometry",
@@ -64015,10 +64015,10 @@
        "doc": "How faithful the preview is. Derived where the geometry shows it: a preview that is one primitive solid (six\nfaces or fewer: a box, a cylinder, a ring or a tube) is a placeholder of the part's size, `Envelope`; any other\nis `Nominal`. Parts dimensioned from a cited standard or datasheet declare `Datasheet`, imports of supplier CAD\n`Supplier`."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -64249,10 +64249,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -64453,10 +64453,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "clearanceDiameter",
@@ -64638,10 +64638,10 @@
        "doc": "How faithful the preview is. Derived where the geometry shows it: a preview that is one primitive solid (six\nfaces or fewer: a box, a cylinder, a ring or a tube) is a placeholder of the part's size, `Envelope`; any other\nis `Nominal`. Parts dimensioned from a cited standard or datasheet declare `Datasheet`, imports of supplier CAD\n`Supplier`."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "bearingFrame",
@@ -64845,10 +64845,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "pocket",
@@ -65077,10 +65077,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -65142,10 +65142,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -65528,10 +65528,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "recipeType",
@@ -65892,10 +65892,10 @@
        "doc": "Dimensioned from the standard and datasheets cited above."
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -65958,15 +65958,10 @@
        "signature": "():Null<ComponentType>"
       },
       {
-       "name": "hasGeometry",
+       "name": "record",
        "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -76685,10 +76680,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -77145,10 +77140,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -77996,10 +77991,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -78341,10 +78336,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -78380,10 +78375,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -78413,10 +78408,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -78642,10 +78637,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -78699,10 +78694,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },

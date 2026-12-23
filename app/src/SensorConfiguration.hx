@@ -31,13 +31,15 @@ import std.json.JsonValue;
 /** Editable RobotKit sensor model used by Materia's sensor panel. */
 class SensorConfiguration implements Observable implements std.Disposable {
   var active:robotkit.model.RobotDefinition;
-  public var model(get, never):RobotModel;
-  public var profile(get, never):robotkit.profile.RobotProfile;
-  function get_model():RobotModel return active.model;
-  function get_profile():robotkit.profile.RobotProfile return active.profile;
+  public var model:RobotModel {
+    get return active.model;
+  }
+  public var profile:robotkit.profile.RobotProfile {
+    get return active.profile;
+  }
   public final document:EditorDocument;
-  public var selectedIndex(default, null):Int = 0;
-  public var robotId(default, null):String = "materia/robot";
+  public private(set) var selectedIndex:Int = 0;
+  public private(set) var robotId:String = "materia/robot";
   var nextId:Int = 1;
   var empty:Bool = false;
   final configurations:Map<String, JsonValue> = new Map();

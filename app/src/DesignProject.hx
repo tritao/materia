@@ -14,9 +14,9 @@ import std.fs.Path;
 class DesignProject implements Observable {
   public final path:String;
   public final name:String;
-  public var links(default, null):Array<ProjectLink>;
+  public private(set) var links:Array<ProjectLink>;
   final directory:Path;
-  public var rootId(default, null):String;
+  public private(set) var rootId:String;
   @:unobservable var source:String;
 
   function new(file:Path, files:ProjectFiles, rootId:String, links:Array<ProjectLink>) {

@@ -491,9 +491,10 @@ internal class MissionFastening {
       0.2,
       0.00005,
       0.02,
-      new IkTolerance(0.00005, 0.001, 300, 0.03));
-    compiler.planningAssumptions = planning.assumptions.copy();
-    compiler.planCheck = planning.check();
+      new IkTolerance(0.00005, 0.001, 300, 0.03)) {
+        planningAssumptions = planning.assumptions.copy(),
+        planCheck = planning.check()
+      };
     var executing = new ManipulatorMotion(robot.robot,
       compiler,
       (_) -> null,

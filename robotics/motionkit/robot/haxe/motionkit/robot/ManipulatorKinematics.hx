@@ -102,11 +102,12 @@ class ManipulatorKinematics implements RedundantPathSolver {
 
   /** The same kinematics with its own posture preference; the group is shared, as it is safe to. */
   public function fork():KinematicsSolver {
-    var copy = new ManipulatorKinematics(manipulator, differentialDamping);
-    copy.preferredPosture = preferredPosture == null ? null : preferredPosture.copy();
-    copy.preferredOrientation = preferredOrientation;
-    copy.preferTargetOrientation = preferTargetOrientation;
-    copy.limitClearance = limitClearance == null ? null : limitClearance.copy();
+    var copy = new ManipulatorKinematics(manipulator, differentialDamping) {
+      preferredPosture = preferredPosture == null ? null : preferredPosture.copy(),
+      preferredOrientation,
+      preferTargetOrientation,
+      limitClearance = limitClearance == null ? null : limitClearance.copy()
+    };
     return copy;
   }
 

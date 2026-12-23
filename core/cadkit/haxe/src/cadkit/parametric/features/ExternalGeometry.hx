@@ -67,10 +67,11 @@ class ExternalGeometry {
   }
 
   public function copy():ExternalGeometry {
-    var result = new ExternalGeometry(id, kind, shape, source, mode, axis, fingerprint, group);
-    result.state = state;
-    result.message = message;
-    result.reference = reference;
+    var result = new ExternalGeometry(id, kind, shape, source, mode, axis, fingerprint, group) {
+      state,
+      message,
+      reference
+    };
     return result;
   }
 

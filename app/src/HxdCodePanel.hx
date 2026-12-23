@@ -31,20 +31,21 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextDecoration;
 import haxeon.ui.widgets.text.TextEditorState.TextSelection;
 import haxeon.ui.widgets.text.TextField;
+import materia.project.Patterns;
 import std.Observable;
 
 class HxdCodeState implements Observable {
-  static final POSITION = std.regex.Regex.compile("\\(byte ([0-9]+)\\)").unwrap();
-  static final BLOCK_ID = std.regex.Regex.compile("#([0-9a-f]+)").unwrap();
+  static final POSITION = Patterns.compile("\\(byte ([0-9]+)\\)");
+  static final BLOCK_ID = Patterns.compile("#([0-9a-f]+)");
 
   @:unobservable var cached:Null<HxdCodeIndex>;
   public var hover:String = "";
   public var jump:Null<String>;
   public var jumpSelection:String = "";
   /** Whether the text field selects the line of the draft's error, until the user moves the caret or edits. */
-  public var showProblem(default, null):Bool = false;
+  public private(set) var showProblem:Bool = false;
   /** Moves by one codepoint with every request, since the field scrolls only to an offset that changed. */
-  public var problemReveal(default, null):Int = 0;
+  public private(set) var problemReveal:Int = 0;
   @:unobservable var lastSelection:Null<String>;
   @:unobservable var revealOffset:Null<Int>;
   public var localRoom:String = "";

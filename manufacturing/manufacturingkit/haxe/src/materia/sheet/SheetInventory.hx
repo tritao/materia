@@ -21,8 +21,8 @@ private typedef SheetInventoryStep = {
 class SheetInventory implements Observable {
   static inline final MAX_UNDO_STEPS = 100;
 
-  public var record(default, null):SheetProjectRecord;
-  public var path(default, null):Null<String>;
+  public private(set) var record:SheetProjectRecord;
+  public private(set) var path:Null<String>;
 
   final undoSteps:Array<SheetInventoryStep> = [];
   final redoSteps:Array<SheetInventoryStep> = [];

@@ -30,18 +30,37 @@ import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.text.TextField;
 import std.Observable;
 
+/** Panels ask for the overlay while they build, when the workbench's own observed fields cannot be written. */
+private class OverlayCache {
+  var last:Null<ConnectionOverlay>;
+
+  public function new() {}
+
+  public function of(frame:framingkit.ResolvedFraming):ConnectionOverlay {
+    final old = last;
+    if (old != null && old.matches(frame)) return old;
+    final next = new ConnectionOverlay(frame);
+    last = next;
+    return next;
+  }
+
+  public function clear():Void {
+    last = null;
+  }
+}
+
 /** Document-local LGS commands. Changes are committed through the architecture session. */
 class LgsWorkbench implements ArchitectureWorkbench implements Observable {
   /** The view modes, in the order they are offered. */
   static final VIEWS = ["Architecture", "Steel", "Combined", "Isolate"];
 
-  public var mode(default, null) = "Combined";
-  public var isolated(default, null) = "";
+  public private(set) var mode = "Combined";
+  public private(set) var isolated = "";
   public var profile = "C90S41";
   public var spacing = 400;
   public var systemId = "";
   public var systemName = "";
-  public var batch(default, null):Array<String> = [];
+  public private(set) var batch:Array<String> = [];
   var enabled = false;
   var previousSelection = "";
   var saved:Array<app.editor.SceneVisibility.VisibilityState> = [];
@@ -59,26 +78,22 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
   public var replaceFloors = false;
   public var roofPattern = "";
   public var cassetteSpacing = 600;
-  public var previewRevision(default, null) = 0;
+  public private(set) var previewRevision = 0;
   var proposal:Null<SteelLayout>;
-  public var highlight(default, null):Null<ConnectionFocus>;
+  public private(set) var highlight:Null<ConnectionFocus>;
   var originalLayout:Null<SteelLayout>;
   var originalFocus:Null<ConnectionFocus>;
   var repairLabel = "";
   var rimPanel = "";
   public var inspection = "Off";
-  var snapshot:Null<ConnectionOverlay>;
+  final overlays = new OverlayCache();
 
   public function overlay(state:ArchitectureSession):Null<ConnectionOverlay> {
     final frame = state.geometry.framing;
     if (!enabled || automatic || state.draft != state.accepted || frame == null
       || frame.building != state.plan.building)
       return null;
-    final old = snapshot;
-    if (old != null && old.matches(frame)) return old;
-    final next = new ConnectionOverlay(frame);
-    snapshot = next;
-    return next;
+    return overlays.of(frame);
   }
 
   public function inspectFinding(state:ArchitectureSession, scene:EditorScene, index:Int):Void {
@@ -245,7 +260,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     cancelLayout();
     enabled = false;
     inspection = "Off";
-    snapshot = null;
+    overlays.clear();
     batch = [];
     saved = [];
     if (state.detailedFramingWall != originalDetail) state.showFramingDetail(originalDetail);
@@ -305,6 +320,10 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
         hosts.set("hxd:" + unit.roof.spec.id, true);
         for (e in unit.schedule) steel.set(part(unit.id + "/" + e.member.component.id), true);
         for (pin in unit.rivets) steel.set(part(pin.id), true);
+      }
+      for (roof in frame.purlins) {
+        hosts.set("hxd:" + roof.roof.spec.id, true);
+        for (p in roof.parts) steel.set(ArchitectureGeometry.roofSteelId(roof, p), true);
       }
       for (a in frame.anchors) steel.set(part(a.id), true);
       for (a in frame.bearings) steel.set(part(a.id), true);

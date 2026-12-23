@@ -18,11 +18,12 @@ import std.Int64;
   }
 
   public static function fromWorld(value:PathClockPolicy):PathClockPolicyMsg {
-    var msg = new PathClockPolicyMsg();
-    msg.widthPeriods = value.widthPeriods;
-    msg.primaryDurationNs = value.primaryDurationNs;
-    msg.derivativeMargin = value.derivativeMargin;
-    msg.restartFromHeld = value.restartFromHeld;
+    var msg = new PathClockPolicyMsg {
+      widthPeriods = value.widthPeriods,
+      primaryDurationNs = value.primaryDurationNs,
+      derivativeMargin = value.derivativeMargin,
+      restartFromHeld = value.restartFromHeld
+    };
     return msg;
   }
 

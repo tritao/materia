@@ -135,22 +135,23 @@ class IkOptions {
   }
 
   public function copy():IkOptions {
-    var result = new IkOptions(positionTolerance, orientationTolerance, maxIterations, damping);
-    result.positionAxes = positionAxes;
-    result.orientation = orientation;
-    result.orientationPreference = orientationPreference;
-    result.orientationPreferenceWeight = orientationPreferenceWeight;
-    result.method = method;
-    result.atFlange = atFlange;
-    result.swivel = swivel;
-    result.swivelExact = swivelExact;
-    result.swivelTolerance = swivelTolerance;
-    result.posture = posture == null ? null : posture.copy();
-    result.postureWeight = postureWeight;
-    result.rootPose = rootPose;
-    result.baseCost = baseCost;
-    result.held = held == null ? null : held.copy();
-    result.heldValues = heldValues == null ? null : heldValues.copy();
+    var result = new IkOptions(positionTolerance, orientationTolerance, maxIterations, damping) {
+      positionAxes,
+      orientation,
+      orientationPreference,
+      orientationPreferenceWeight,
+      method,
+      atFlange,
+      swivel,
+      swivelExact,
+      swivelTolerance,
+      posture = posture == null ? null : posture.copy(),
+      postureWeight,
+      rootPose,
+      baseCost,
+      held = held == null ? null : held.copy(),
+      heldValues = heldValues == null ? null : heldValues.copy()
+    };
     return result;
   }
 }

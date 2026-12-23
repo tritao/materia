@@ -1,6 +1,11 @@
 package machinekit.printing;
 
 import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Polygon;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -9,7 +14,7 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import machinekit.component.PartRecordings;
 import materia.assembly.AssemblyFrames;
 
 typedef NozzleSpec = {
@@ -76,37 +81,21 @@ class Nozzle extends MachineComponent {
     materialSpec());
   override public function hasGeometry():Bool return true;
   /** The tip cone and its wrench hex. Envelope detail turns the hex's corners; the mass is the turned body across its flats. */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return envelope();
-    var tip = spec.tipDiameter / 2, top = spec.hexSize / 2;
-    return Solids.union([
-      Solids.named(Part.revolve([
-        {r: 0, z: 0},
-        {r: tip, z: 0},
-        {r: top * 0.9, z: spec.coneHeight},
-        {r: 0, z: spec.coneHeight}
-      ]),
-        "cone"),
-      Solids.named(Part.prism(cadkit.modeling.Polygon.regular(6, spec.hexSize),
-        spec.coneHeight - 0.01,
-        spec.coneHeight + spec.hexHeight),
-        "hex")
-    ]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return body(b, spec.hexSize / Math.sqrt(3));
+    var top = spec.hexSize / 2, hexBase = spec.coneHeight - 0.01;
+    var cone = new Outline(0, 0).line(spec.tipDiameter / 2, 0).line(top * 0.9, spec.coneHeight)
+      .line(0, spec.coneHeight).close().turned(b);
+    var hex = b.extrude(b.polygon(Polygon.regular(6, spec.hexSize), Plane.XY().offset(hexBase)),
+      spec.coneHeight + spec.hexHeight - hexBase);
+    return b.label(b.unionAll([b.label(cone, "Cone"), b.label(hex, "Hex")]), "Nozzle");
   }
 
-  override public function massGeometry():Null<Part> return body(spec.hexSize / 2);
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(b -> body(b, spec.hexSize / 2));
 
-  function envelope():Part return body(spec.hexSize / Math.sqrt(3));
-
-  function body(top:Float):Part {
-    var tip = spec.tipDiameter / 2;
-    return Solids.named(Part.revolve([
-      {r: 0, z: 0},
-      {r: tip, z: 0},
-      {r: top, z: spec.coneHeight},
-      {r: top, z: spec.coneHeight + spec.hexHeight},
-      {r: 0, z: spec.coneHeight + spec.hexHeight}
-    ]),
-      "body");
+  function body(b:DocumentBuilder, top:Float):Feature {
+    var height = spec.coneHeight + spec.hexHeight;
+    return b.label(new Outline(0, 0).line(spec.tipDiameter / 2, 0).line(top, spec.coneHeight).line(top, height)
+      .line(0, height).close().turned(b), "Body");
   }
 }

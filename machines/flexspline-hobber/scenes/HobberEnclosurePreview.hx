@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import materia.project.SceneArtifact;
 
 /** Scene configuration and entry points; physical cell and presentation have their own owners. */
@@ -92,11 +93,11 @@ class HobberEnclosurePreview {
       root = parent;
     }
     var output = root + "/machines/flexspline-hobber/build/hobber";
-    std.fs.Files.createDirectory(({var _p = std.fs.Path.of(output).parent();
+    FileAccess.createDirectory(({var _p = std.fs.Path.of(output).parent();
     _p == null ? "" : _p.toString();
-    })).unwrap();
-    std.fs.Files.createDirectory(output).unwrap();
-    std.fs.Files.write(output + "/hobber.mtrg", bytes).unwrap();
+    }));
+    FileAccess.createDirectory(output);
+    FileAccess.write(output + "/hobber.mtrg", bytes);
     println("Unified hobber scene written");
   }
 }

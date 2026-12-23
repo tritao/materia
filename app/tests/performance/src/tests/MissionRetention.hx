@@ -100,111 +100,106 @@ import tests.HeadlessEditorProfile.Target;
       editor.ui.pointerDown(x, y, 0);
       editor.ui.pointerUp(x, y, 0);
     }
-    try {
-      // A new caller-provided card updates optional actions even when execution state has not changed.
-      var called = 0, tokens = editor.appearance.theme.tokens;
-      function card(?action:Void->Void):Void editor.ui
-        .submit(app.editor.MissionStatusView.build(editor.missionController, tokens, action), frame);
-      card();
-      card(() -> called = 1);
-      HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));
-      if (called != 1) throw "Mission card did not add its caller action";
-      card(() -> called = 2);
-      HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));
-      if (called != 2) throw "Mission card retained an old caller callback";
-      card();
-      var cardRoot = editor.ui.root;
-      if (cardRoot != null && Target.button(["Show mission", "Show steps"]).find(cardRoot) != null)
-        throw "Mission card did not remove its caller action";
+    defer editor.dispose();
+    // A new caller-provided card updates optional actions even when execution state has not changed.
+    var called = 0, tokens = editor.appearance.theme.tokens;
+    function card(?action:Void->Void):Void editor.ui
+      .submit(app.editor.MissionStatusView.build(editor.missionController, tokens, action), frame);
+    card();
+    card(() -> called = 1);
+    HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));
+    if (called != 1) throw "Mission card did not add its caller action";
+    card(() -> called = 2);
+    HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));
+    if (called != 2) throw "Mission card retained an old caller callback";
+    card();
+    var cardRoot = editor.ui.root;
+    if (cardRoot != null && Target.button(["Show mission", "Show steps"]).find(cardRoot) != null)
+      throw "Mission card did not remove its caller action";
+    editor.workspace.setRoot(DockNode.Panel("mission"));
+    step("mission-empty", 0);
+    if (text("This project has no mission.") == null) throw "Missing empty mission message";
+    for (cycle in 0...cycles) {
+      editor.session.missions = [work("alpha"), work("beta")];
+      step("mission-authored", cycle);
+      var before = text("MISSION");
+      step("mission-unchanged", cycle);
+      if (before == null || editor.ui.verifyRetentionEvery == 0 && text("MISSION") != before)
+        throw "Unchanged mission panel rebuilt";
+      HeadlessEditorProfile.click(editor, Target.button(["beta"]));
+      step("mission-program", cycle);
+      if (editor.missionController.snapshot().selectedProgram != "beta")
+        throw "Mission program selection did not change";
+      select(1);
+      step("mission-select", cycle);
+      if (!HeadlessEditorProfile.showsText(editor, "Selected step 2")) throw "Mission selected detail is stale";
+      install(editor);
       editor.workspace.setRoot(DockNode.Panel("mission"));
-      step("mission-empty", 0);
-      if (text("This project has no mission.") == null) throw "Missing empty mission message";
-      for (cycle in 0...cycles) {
-        editor.session.missions = [work("alpha"), work("beta")];
-        step("mission-authored", cycle);
-        var before = text("MISSION");
-        step("mission-unchanged", cycle);
-        if (before == null || editor.ui.verifyRetentionEvery == 0 && text("MISSION") != before)
-          throw "Unchanged mission panel rebuilt";
-        HeadlessEditorProfile.click(editor, Target.button(["beta"]));
-        step("mission-program", cycle);
-        if (editor.missionController.snapshot().selectedProgram != "beta")
-          throw "Mission program selection did not change";
-        select(1);
-        step("mission-select", cycle);
-        if (!HeadlessEditorProfile.showsText(editor, "Selected step 2")) throw "Mission selected detail is stale";
-        install(editor);
-        editor.workspace.setRoot(DockNode.Panel("mission"));
-        step("mission-replaced", cycle);
-        if (HeadlessEditorProfile.showsText(editor, "Selected step")) throw "Replacement mission kept old selection";
-        if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
-          throw "Mission fixture simulation failed: " + editor.simulation.error;
-        step("mission-prepared", cycle);
-        var player = processkit.session.MissionSessionProvider.player(editor.simulation, "alpha");
-        if (player == null) throw "Mission fixture player was not created";
-        var ticks = 0;
-        while (player.stepIndex < 14 && !player.finished && player.failure == null && ticks++ < 200) {
-          editor.simulation.step();
-          step("mission-progress", cycle);
-        }
-        if (player.failure != null || player.stepIndex < 14) throw "Mission fixture failed to advance: "
-          + player.failure;
-        if (editor.missionPanel.scroll.offsetY <= 0) throw "Mission did not follow the current step";
-        var root = editor.ui.root, row:Null<RenderNode> = null;
-        if (root != null) root.walk(node -> {
-          var resolved = node.resolved;
-          if (row == null && node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem
-            && resolved != null) {
-            var clipped = resolved.clippedViewportBounds();
-            if (clipped.width > 0 && clipped.height > 4) row = node;
-          }
-        });
-        var scrollRow = row;
-        if (scrollRow == null) throw "Mission has no visible scroll row";
-        var resolved = scrollRow.resolved;
-        if (resolved == null) throw "Mission scroll row has no geometry";
-        var bounds = resolved.clippedViewportBounds();
-        editor.ui.scroll(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0, -60);
-        step("mission-manual-scroll", cycle);
-        if (text("Follow current step") == null) throw "Mission manual scroll did not pause following";
-        HeadlessEditorProfile.click(editor, Target.button(["Follow current step"]));
-        step("mission-follow", cycle);
-        if (text("Follow current step") != null
-          || !editor.missionPanel.following) throw "Mission did not resume following";
-        while (!player.finished && player.failure == null && ticks++ < 300) {
-          editor.simulation.step();
-          step("mission-progress", cycle);
-        }
-        if (!player.finished || player.failure != null || !HeadlessEditorProfile.showsText(editor, "Mission complete"))
-          throw "Mission completion is stale: " + player.failure;
-        editor.simulation.reset();
-        step("mission-reset", cycle);
-        if (HeadlessEditorProfile.showsText(editor, "Mission complete")) throw "Reset mission kept completion status";
-        editor.simulation.clear();
-        editor.session.missions = [work("alpha", true)];
-        if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
-          throw "Mission failure fixture did not prepare: " + editor.simulation.error;
-        var failing = processkit.session.MissionSessionProvider.player(editor.simulation, "alpha");
-        if (failing == null) throw "Mission failure fixture has no player";
-        ticks = 0;
-        while (failing.failure == null && ticks++ < 20) {
-          editor.simulation.step();
-          step("mission-timeout", cycle);
-        }
-        if (failing.failure == null || !HeadlessEditorProfile.showsText(editor, "Mission failed"))
-          throw "Mission timeout failure is stale";
-        editor.simulation.reset();
-        step("mission-failure-reset", cycle);
-        if (HeadlessEditorProfile.showsText(editor, "Mission failed")) throw "Reset mission kept its failure status";
-        editor.simulation.clear();
-        editor.session.missions = null;
-        step("mission-cleared", cycle);
-        if (text("This project has no mission.") == null) throw "Cleared mission kept old content";
+      step("mission-replaced", cycle);
+      if (HeadlessEditorProfile.showsText(editor, "Selected step")) throw "Replacement mission kept old selection";
+      if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
+        throw "Mission fixture simulation failed: " + editor.simulation.error;
+      step("mission-prepared", cycle);
+      var player = processkit.session.MissionSessionProvider.player(editor.simulation, "alpha");
+      if (player == null) throw "Mission fixture player was not created";
+      var ticks = 0;
+      while (player.stepIndex < 14 && !player.finished && player.failure == null && ticks++ < 200) {
+        editor.simulation.step();
+        step("mission-progress", cycle);
       }
-    } catch (error:Exception) {
-      editor.dispose();
-      throw error;
+      if (player.failure != null || player.stepIndex < 14) throw "Mission fixture failed to advance: "
+        + player.failure;
+      if (editor.missionPanel.scroll.offsetY <= 0) throw "Mission did not follow the current step";
+      var root = editor.ui.root, row:Null<RenderNode> = null;
+      if (root != null) root.walk(node -> {
+        var resolved = node.resolved;
+        if (row == null && node.semantics != null && node.semantics.role == AccessibilityRole.CollectionItem
+          && resolved != null) {
+          var clipped = resolved.clippedViewportBounds();
+          if (clipped.width > 0 && clipped.height > 4) row = node;
+        }
+      });
+      var scrollRow = row;
+      if (scrollRow == null) throw "Mission has no visible scroll row";
+      var resolved = scrollRow.resolved;
+      if (resolved == null) throw "Mission scroll row has no geometry";
+      var bounds = resolved.clippedViewportBounds();
+      editor.ui.scroll(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 0, -60);
+      step("mission-manual-scroll", cycle);
+      if (text("Follow current step") == null) throw "Mission manual scroll did not pause following";
+      HeadlessEditorProfile.click(editor, Target.button(["Follow current step"]));
+      step("mission-follow", cycle);
+      if (text("Follow current step") != null
+        || !editor.missionPanel.following) throw "Mission did not resume following";
+      while (!player.finished && player.failure == null && ticks++ < 300) {
+        editor.simulation.step();
+        step("mission-progress", cycle);
+      }
+      if (!player.finished || player.failure != null || !HeadlessEditorProfile.showsText(editor, "Mission complete"))
+        throw "Mission completion is stale: " + player.failure;
+      editor.simulation.reset();
+      step("mission-reset", cycle);
+      if (HeadlessEditorProfile.showsText(editor, "Mission complete")) throw "Reset mission kept completion status";
+      editor.simulation.clear();
+      editor.session.missions = [work("alpha", true)];
+      if (!editor.simulation.rebuild(editor.session.sensors, editor.scene, editor.session))
+        throw "Mission failure fixture did not prepare: " + editor.simulation.error;
+      var failing = processkit.session.MissionSessionProvider.player(editor.simulation, "alpha");
+      if (failing == null) throw "Mission failure fixture has no player";
+      ticks = 0;
+      while (failing.failure == null && ticks++ < 20) {
+        editor.simulation.step();
+        step("mission-timeout", cycle);
+      }
+      if (failing.failure == null || !HeadlessEditorProfile.showsText(editor, "Mission failed"))
+        throw "Mission timeout failure is stale";
+      editor.simulation.reset();
+      step("mission-failure-reset", cycle);
+      if (HeadlessEditorProfile.showsText(editor, "Mission failed")) throw "Reset mission kept its failure status";
+      editor.simulation.clear();
+      editor.session.missions = null;
+      step("mission-cleared", cycle);
+      if (text("This project has no mission.") == null) throw "Cleared mission kept old content";
     }
-    editor.dispose();
   }
 }

@@ -1,6 +1,7 @@
 package machinekit.printing;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -9,7 +10,6 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 typedef HeatedBedSpec = {
@@ -98,22 +98,12 @@ class HeatedBed extends MachineComponent {
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var plateBottom = -spec.plateThickness, bottom = -thickness();
+    function slab(z0:Float, z1:Float, label:String):Feature return b.label(b.boxBetween(-spec.width / 2,
+      spec.width / 2, -spec.depth / 2, spec.depth / 2, z0, z1), label);
     // The envelope is the whole slab, heater pad included: the pad below the plate takes up real space.
-    if (detail == Envelope) return Solids.named(Part.box(spec.width, spec.depth,
-      spec.plateThickness + spec.padThickness).translated(new cadkit.modeling.Vector(0,
-      0,
-      -spec.plateThickness - spec.padThickness)),
-      "bed-envelope");
-    var plate = Solids.named(Part.box(spec.width, spec.depth,
-      spec.plateThickness).translated(new cadkit.modeling.Vector(0,
-      0,
-      -spec.plateThickness)),
-      "plate");
-    var pad = Solids.named(Part.box(spec.width, spec.depth, spec.padThickness).translated(new cadkit.modeling.Vector(0,
-      0,
-      -spec.plateThickness - spec.padThickness)),
-      "heater");
-    return Solids.union([plate, pad]);
+    if (detail == Envelope) return slab(bottom, 0, "Bed envelope");
+    return b.label(b.unionAll([slab(plateBottom, 0, "Plate"), slab(bottom, plateBottom, "Heater")]), "Bed");
   }
 }

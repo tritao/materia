@@ -10,12 +10,15 @@ class CadSketchEditSession {
   public final feature:Null<ConstrainedSketchFeature>;
   public final draft:SketchDraft;
   public final isNew:Bool;
-  public var editor(get, never):cadkit.sketch.edit.SketchEditor;
-  function get_editor():cadkit.sketch.edit.SketchEditor return draft.editor;
-  public var active(get, never):Bool;
-  function get_active():Bool return draft.active;
-  public var sketch(get, never):SketchSession;
-  function get_sketch():SketchSession return draft.sketch;
+  public var editor:cadkit.sketch.edit.SketchEditor {
+    get return draft.editor;
+  }
+  public var active:Bool {
+    get return draft.active;
+  }
+  public var sketch:SketchSession {
+    get return draft.sketch;
+  }
 
   final owner:CadDocumentSession;
 

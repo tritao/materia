@@ -13,24 +13,25 @@ import bimkit.core.QuantitySchedule.QuantitySummary;
 
 /** Session filters survive rebuilds, including temporary missing IDs during undo. */
 class QuantityState implements std.Observable {
-  public var schedule(default, null):Null<QuantitySchedule>;
-  public var summary(default, null):Null<QuantitySummary>;
-  public var query(default, null) = new QuantityQuery();
-  public var selected(default, null):Null<QuantityRow>;
+  public private(set) var schedule:Null<QuantitySchedule>;
+  public private(set) var summary:Null<QuantitySummary>;
+  public private(set) var query = new QuantityQuery();
+  public private(set) var selected:Null<QuantityRow>;
   public var status = "";
 
-  public var checks(default, null):Null<archkit.RoomNumbering>;
+  public private(set) var checks:Null<archkit.RoomNumbering>;
   public var reviewing = false;
-  public var mode(default, null) = "materials";
-  public var roomMode(get, never):Bool;
-  function get_roomMode():Bool return mode == "rooms";
-  public var openings(default, null):Null<OpeningSchedule>;
+  public private(set) var mode = "materials";
+  public var roomMode:Bool {
+    get return mode == "rooms";
+  }
+  public private(set) var openings:Null<OpeningSchedule>;
   public var openingId = "";
   var savedOpenings = new OpeningQuery("doors");
-  public var rooms(default, null):Null<RoomSchedule>;
-  public var roomQuery(default, null) = new RoomQuery();
-  public var roomId(default, null) = "";
-  public var editingRoom(default, null) = false;
+  public private(set) var rooms:Null<RoomSchedule>;
+  public private(set) var roomQuery = new RoomQuery();
+  public private(set) var roomId = "";
+  public private(set) var editingRoom = false;
   public var roomName = "";
   public var roomNumber = "";
   public var roomUse = "";
@@ -53,7 +54,7 @@ class QuantityState implements std.Observable {
   var savedRooms = new RoomQuery();
   var current:Null<Plan>;
 
-  public var active(default, null) = "";
+  public private(set) var active = "";
   public var title = "";
   public var confirming = false;
   var savedTitle = "";

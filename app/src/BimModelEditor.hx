@@ -39,7 +39,7 @@ class BimModelEditor implements Observable {
   final applyEdit:Null<BimProjectEdit>;
   public final spatialTree:BimSpatialTree;
   public final typeTree:BimTypeTree;
-  public var showingTypes(default, null):Bool;
+  public private(set) var showingTypes:Bool;
   private var selectedElementId:Null<String>;
   private var selectedDefinitionId:Null<String>;
   private static inline final COMPACT_WIDTH:Float = 620.0;

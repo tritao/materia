@@ -1,11 +1,11 @@
 package machinekit.welding;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -40,11 +40,11 @@ class WeldingTorchNozzle extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var nozzle = WeldingTorch.NOZZLE_LENGTH;
-    return Solids.union([
-      Solids.named(Part.cylinderSpan(WeldingTorch.NOZZLE_R, 0, nozzle), "nozzle"),
-      Solids.named(Part.cylinderSpan(WeldingTorch.TIP_R, nozzle, nozzle + WeldingTorch.TIP_PROTRUSION), "tip")
-    ]);
+    return b.label(b.unionAll([
+      b.label(b.cylinderZ(WeldingTorch.NOZZLE_R, 0, nozzle), "Nozzle"),
+      b.label(b.cylinderZ(WeldingTorch.TIP_R, nozzle, nozzle + WeldingTorch.TIP_PROTRUSION), "Tip")
+    ]), "Nozzle and tip");
   }
 }

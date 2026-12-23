@@ -800,33 +800,35 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:allow(app.editor.StartPanel) final thumbnails:app.editor.DocumentThumbnails;
   public final world:RobotWorld;
   public final simulation:ApplicationSimulation;
-  public var simulationBuild(default, null):Null<SimulationBuildJob>;
-  public var simulationStop(default, null):Null<SimulationStopJob>;
+  public private(set) var simulationBuild:Null<SimulationBuildJob>;
+  public private(set) var simulationStop:Null<SimulationStopJob>;
   var closeAfterSimulationStop:Null<Void->Void>;
   var afterSimulationBuild:Null<Void->Void>;
   var resumeAfterSimulationBuild = false;
-  public var bimModel(get, never):BimDocument;
-  function get_bimModel():BimDocument return session.bim;
+  public var bimModel:BimDocument {
+    get return session.bim;
+  }
   var bimEditor:BimModelEditor;
 
   final storage:FileDockWorkspacePersistence;
   @:allow(tests.HeadlessEditorProfile) final workspaceSaves:WorkspaceSaveWorker;
   var chosenPreviewFidelity:Null<nativekit.sim.SimulationFidelity> = null;
   /** The level Preview runs: the user's choice while the open project supports it, else the first level it supports. */
-  public var previewFidelity(get, set):nativekit.sim.SimulationFidelity;
-  function get_previewFidelity():nativekit.sim.SimulationFidelity {
-    var chosen = chosenPreviewFidelity;
-    if (chosen != null && simulation.previewBlock(chosen, session) == null) return chosen;
-    for (level in FidelityPanel.LEVELS) if (simulation.previewBlock(level, session) == null) return level;
-    return chosen ?? nativekit.sim.SimulationFidelity.Kinematic;
+  public var previewFidelity:nativekit.sim.SimulationFidelity {
+    get {
+      var chosen = chosenPreviewFidelity;
+      if (chosen != null && simulation.previewBlock(chosen, session) == null) return chosen;
+      for (level in FidelityPanel.LEVELS) if (simulation.previewBlock(level, session) == null) return level;
+      return chosen ?? nativekit.sim.SimulationFidelity.Kinematic;
+    }
+    set(level) {
+      chosenPreviewFidelity = level;
+      return level;
+    }
   }
-  function set_previewFidelity(level:nativekit.sim.SimulationFidelity):nativekit.sim.SimulationFidelity {
-    chosenPreviewFidelity = level;
-    return level;
-  }
-  public var kinematicPreview(default, null):Null<ProjectKinematicPreview> = null;
+  public private(set) var kinematicPreview:Null<ProjectKinematicPreview> = null;
   /** Play, pause and scrubbing of the open geometry preview; null exactly when `kinematicPreview` is. */
-  public var previewTransport(default, null):Null<GeometryPreviewTransport> = null;
+  public private(set) var previewTransport:Null<GeometryPreviewTransport> = null;
 
   function geometryPlaying():Bool {
     var preview = kinematicPreview;
@@ -863,7 +865,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   final domains = app.editor.EditorDomainRegistry.create();
-  public var session(default, null):ProjectDocumentSession;
+  public private(set) var session:ProjectDocumentSession;
   final openTabs:Array<app.editor.DocumentTabBar.DocumentTab> = [];
   var activeTabIndex:Int = 0;
   var tabRevision:Int = 0;
@@ -1243,21 +1245,23 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public final printerLink:PrinterLink;
   /** The document whose printer model follows the machine `printerLink` is connected to, and its design pose. */
   var mirrored:Null<PrinterMirror> = null;
-  public var mirrorPrinter(get, never):Bool;
-  function get_mirrorPrinter():Bool return mirrored != null;
+  public var mirrorPrinter:Bool {
+    get return mirrored != null;
+  }
   var reportedPrinterSummary:String = "";
 
-  public var documents(default, null):SceneDocumentController;
-  @:borrowed public var scene(get, never):EditorScene;
-  function get_scene():EditorScene return session.scene;
+  public private(set) var documents:SceneDocumentController;
+  @:borrowed public var scene:EditorScene {
+    get return session.scene;
+  }
   public final files:Null<SceneFileDialogs>;
   var sceneGeneration:Int = 0;
   @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor
     .SceneObjectCommands) var treeModel:EditorSceneTree;
   final telemetry:TelemetryPanel;
   final missionPanel = new app.editor.MissionPanel();
-  public var missionController(default, null):MissionController;
-  public var projectVariants(default, null):ProjectVariantController;
+  public private(set) var missionController:MissionController;
+  public private(set) var projectVariants:ProjectVariantController;
   @:allow(tests.CncRetention) final cncPanel = new app.editor.CncPanel();
   @:allow(tests.MachineControlRetention) @:allow(app.editor.EditorDocumentCommands) final machineControlPanel =
     new app.editor.MachineControlPanel();
@@ -1283,7 +1287,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var collisionsVisible:Bool = true;
   var collisionNearMillimetres:Float = 10.0;
   var sceneCollision:Null<SceneCollision> = null;
-  public var collisionSummary(default, null):Null<String> = null;
+  public private(set) var collisionSummary:Null<String> = null;
   var gridSnapEnabled:Bool = false;
   @:allow(app.editor.SceneViewCommands) var gridSpacing:Float = 0.25;
   /** The viewport's lighting preset number, from the saved setting. */
@@ -1294,17 +1298,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     Main.DEFAULT_WINDOW_WIDTH;
   var viewportHeight:Float = Main.DEFAULT_WINDOW_HEIGHT;
   var toolbarDensity:EditorToolbarDensity = Full;
-  public var mode(default, null):EditorMode = EditorMode.Design;
-  public var preferences(default, null):AppPreferences;
+  public private(set) var mode:EditorMode = EditorMode.Design;
+  public private(set) var preferences:AppPreferences;
   /** The open Editor Settings dialog's state, or null while it is closed. */
-  public var settingsPanel(default, null):Null<SettingsPanelController> = null;
-  public var shortcutsPanel(default, null):Null<ShortcutsPanelController> = null;
+  public private(set) var settingsPanel:Null<SettingsPanelController> = null;
+  public private(set) var shortcutsPanel:Null<ShortcutsPanelController> = null;
   /** "general" or "shortcuts": the Editor Settings tab shown. */
-  public var settingsTab(default, null):String = "general";
+  public private(set) var settingsTab:String = "general";
   /** The user's shortcut choices, applied to `commands` and saved with the settings. */
-  public var shortcutBindings(default, null):ShortcutBindings;
+  public private(set) var shortcutBindings:ShortcutBindings;
   /** Samples per pixel the 3D viewport asks for; one is off. Kept when the viewport is replaced. */
-  public var antialiasing(default, null):Int = AppPreferences.DEFAULT_ANTIALIASING;
+  public private(set) var antialiasing:Int = AppPreferences.DEFAULT_ANTIALIASING;
   // Start page example that is queued to open; it runs a few frames later so "Opening..." is visible first.
   @:allow(app.editor.StartPanel) var startLoading:Null<ExampleEntry> = null;
   var projectOpenStartedAt:Float = 0.0;
@@ -1351,7 +1355,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var contextMenuY:Float = 0.0;
   var componentLab:Null<ComponentLab> = null;
   var characterPreview:Null<CharacterPreview> = null;
-  public var perspectiveViewport(default, null):Null<EditorPerspectiveViewport> = null;
+  public private(set) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
   @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<UiHostContext>;
   /**
    * The editor's root, one description submitted every frame: a component over the editor's observed state, so a frame in
@@ -1411,8 +1415,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   final semanticRecordPath:Null<String>;
   var lastRecordedSelection:String = "";
   var lastSemanticAction:Null<{action:String, data:Any}> = null;
-  public var sensors(get, never):SensorConfiguration;
-  function get_sensors():SensorConfiguration return session.sensors;
+  public var sensors:SensorConfiguration {
+    get return session.sensors;
+  }
 
   public function new(?fonts:FontCollection,
       ?workspaceFile:String,
@@ -4221,9 +4226,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         action: action,
         data: data
       }));
-      switch std.fs.Files.appendText(semanticRecordPath, line + "\n") {
-        case Ok(_):
-        case Err(error): println('Materia recording failed: ${error.describe()}');
+      if (std.fs.Files.appendText(semanticRecordPath, line + "\n") is Err(error)) {
+        println('Materia recording failed: ${error.describe()}');
       }
     } catch (error:Exception) println('Materia recording failed: $error');
   }
@@ -4398,9 +4402,8 @@ private class FileDockWorkspacePersistence implements DockWorkspacePersistence {
       && !std.fs.Files.metadata(directory).isOk()) FileAccess.createDirectory(directory);
     var temporary = path + ".tmp";
     FileAccess.writeText(temporary, value);
-    switch std.fs.Files.rename(temporary, path) {
-      case Ok(_):
-      case Err(error): throw new Exception('Could not replace $path: ${error.describe()}');
+    if (std.fs.Files.rename(temporary, path) is Err(error)) {
+      throw new Exception('Could not replace $path: ${error.describe()}');
     }
   }
 }

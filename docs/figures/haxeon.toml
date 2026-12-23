@@ -6,6 +6,7 @@ name = "materia-docs-figures"
 
 [dependencies]
 motionkit = { workspace = true }
+projectkit = { workspace = true }
 
 [format]
 indent = "spaces"

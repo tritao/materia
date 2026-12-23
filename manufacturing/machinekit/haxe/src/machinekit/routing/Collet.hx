@@ -1,5 +1,8 @@
 package machinekit.routing;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -36,46 +39,22 @@ class Collet extends AssumedCatalogComponent {
    * An ER collet: the short front cone and the long rear cone either side of its widest ring, the tool bore, and
    * eight slots cut alternately from each end. Envelope detail is its cylinder, which also sets the mass.
    */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return envelope();
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return envelope(b);
     var r = n("diameter") / 2, l = n("length"), bore = n("toolDiameter") / 2;
-    return Solids.building([], owned -> {
-      var body = Solids.named(Part.revolve([
-        {r: bore,
-          z: 0.0},
-        {r: 0.9 * r, z: 0.0},
-        {r: r, z: 0.22 * l},
-        {r: 0.62 * r, z: l},
-        {r: bore, z: l}
-      ]),
-        "collet");
-      owned.push(body);
-      var slots:Array<Part> = [];
-      for (i in 0...8) {
-        var angle = Math.PI * i / 4, front = i % 2 == 0;
-        var raw = Part.box(1.0,
-          r + 1,
-          0.75 * l,
-          cadkit.modeling.Align.Center,
-          cadkit.modeling.Align.Min,
-          cadkit.modeling.Align.Min);
-        var slot = raw.placed(new cadkit.modeling
-          .Location(new cadkit.modeling.Plane(new Vector(0, 0, front ? -0.01 : 0.25 * l + 0.01),
-          new Vector(Math.cos(angle), Math.sin(angle), 0),
-          Vector.Z())));
-        raw.close();
-        owned.push(slot);
-        slots.push(Solids.named(slot, "slot" + (i + 1)));
-      }
-      return Solids.cut(body, slots);
-    });
+    var body = b.label(new Outline(bore, 0).line(0.9 * r, 0).line(r, 0.22 * l).line(0.62 * r, l).line(bore, l)
+      .close("bore").turned(b), "Collet");
+    var slots:Array<Feature> = [for (i in 0...8) {
+      var angle = Math.PI * i / 4, front = i % 2 == 0;
+      b.label(b.place(b.boxBetween(-0.5, 0.5, 0, r + 1, 0, 0.75 * l), 0, 0, front ? -0.01 : 0.25 * l + 0.01,
+        new Vector(Math.cos(angle), Math.sin(angle), 0), Vector.Z()), 'Slot ${i + 1}');
+    }];
+    return b.label(b.cutAll(body, slots), "Slotted collet");
   }
 
-  override public function massGeometry():Null<Part> return envelope();
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(envelope);
 
-  function envelope():Part {
-    return Solids.cut(Solids.named(Part.cylinder(n("diameter") / 2, n("length")), "collet-envelope"),
-      [Solids.named(Part.cylinderSpan(n("toolDiameter") / 2, -1, n("length") + 1), "tool-bore")]);
-  }
-
+  function envelope(b:DocumentBuilder):Feature
+    return b.label(b.cutAll(b.label(b.cylinderZ(n("diameter") / 2, 0, n("length")), "Collet envelope"),
+      [b.cylinderZ(n("toolDiameter") / 2, -1, n("length") + 1)], ["Tool bore"]), "Bored envelope");
 }

@@ -5685,6 +5685,26 @@
        "static": true
       },
       {
+       "name": "writeAtomic",
+       "kind": "method",
+       "signature": "(path:Path, content:Bytes):Void",
+       "static": true,
+       "doc": "Replaces `path` with `content` in one step, so that a reader never sees part of it."
+      },
+      {
+       "name": "delete",
+       "kind": "method",
+       "signature": "(path:Path):Void",
+       "static": true,
+       "doc": "Deletes the file or the empty directory `path`."
+      },
+      {
+       "name": "rename",
+       "kind": "method",
+       "signature": "(from:Path, to:Path):Void",
+       "static": true
+      },
+      {
        "name": "list",
        "kind": "method",
        "signature": "(path:Path):Array<Entry>",

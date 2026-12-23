@@ -68,8 +68,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   public final id:String;
   public final kind:String;
   public final choices:Array<SolidChoice> = [];
-  public var sections(default, null):Null<PartLoftSections>;
-  public var pathLabel(default, null):Null<String>;
+  public private(set) var sections:Null<PartLoftSections>;
+  public private(set) var pathLabel:Null<String>;
   public final dimensions:Array<SolidDimension> = [];
   final create:Null<String->Result<String, String>>;
 

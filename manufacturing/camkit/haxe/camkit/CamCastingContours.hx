@@ -52,9 +52,7 @@ class CamCastingContours {
         points.push(new Vec3(p.x, p.y, z));
       }
     }
-    var result = new CamContour(points);
-    result.exactBoundary = exact;
-    result.chordTolerance = tolerance;
+    var result = new CamContour(points) {exactBoundary = exact, chordTolerance = tolerance};
     return result;
   }
 }

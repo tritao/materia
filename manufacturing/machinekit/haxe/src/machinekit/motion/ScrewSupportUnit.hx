@@ -385,10 +385,11 @@ class ScrewSupportUnit extends MachineComponent {
         ComponentRecipeSupport.text("screwSize", "auto")
       ],
       v -> {
-        var support = new ScrewSupportUnit(v.token("model"), v.token("geometry"));
-        support.footPinned = v.boolean("footPinned");
-        support.footSpacer = v.number("footSpacer");
-        support.footBolted = v.boolean("footBolted");
+        var support = new ScrewSupportUnit(v.token("model"), v.token("geometry")) {
+          footPinned = v.boolean("footPinned"),
+          footSpacer = v.number("footSpacer"),
+          footBolted = v.boolean("footBolted")
+        };
         var size = v.token("screwSize");
         support.screwSize = size == "auto" ? null : size;
         return support;

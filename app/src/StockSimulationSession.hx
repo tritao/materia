@@ -57,8 +57,8 @@ class StockSimulationSession implements std.Disposable {
   public final moves:Array<CutMove>;
   public final timeline:StockTimeline;
   /** "operation" or "deviation". */
-  public var colorBy(default, null):String = "operation";
-  public var picked(default, null):Null<CutMove> = null;
+  public private(set) var colorBy:String = "operation";
+  public private(set) var picked:Null<CutMove> = null;
   final operations:Array<Int>;
   final target:Stock;
   var disposed = false;

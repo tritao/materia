@@ -1,8 +1,6 @@
 package machinekit.standard;
 
-import cadkit.modeling.Part;
 import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -54,13 +52,11 @@ class ThreadedRod extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:cadkit.parametric.recording.DocumentBuilder,
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     // The envelope is the thread root, which is what clears a tapped hole once the rod is unscrewed.
     var radius = (detail == Envelope ? thread.externalMinorDiameter() : thread.majorDiameter) / 2;
-    var shaft = Part.cylinderSpan(radius, -length, 0);
-    defer shaft.close();
-    return new Part(Threads.attach(shaft.shape, "cyl.side", thread, AxisMinimum, length));
+    return b.label(b.thread(b.cylinderZ(radius, -length, 0), "cyl.side", thread, AxisMinimum, length), "Threaded rod");
   }
 }

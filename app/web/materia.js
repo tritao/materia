@@ -1,7 +1,8 @@
 // Starts the browser editor: the Emscripten host (host/host.js and host.wasm, Haxeon's SDK web host) owns the linear memory and the
 // NativeKit, UIKit and SceneKit C ABIs; the Haxeon guest (materia_guest.wasm, wasm32 or wasm-gc) is the editor.
 // haxeon-host.js connects them. window.materia reports progress for tests: {state, frames, error, unavailable, restoredFiles}, and
-// window.materia.inspect() prints the editor's state as a `materia-report` console line (app.MainWeb.report).
+// window.materia.inspect() prints the editor's state as a `materia-report` console line (app.MainWeb.report), and
+// window.materia.toggleWorkbench(index) turns one of the workbenches it lists on or off.
 "use strict";
 
 const canvas = document.getElementById("canvas");
@@ -14,7 +15,8 @@ const report = window.materia = {state: "loading", frames: 0, error: null, unava
     return {arena: statistic(0) >>> 0, inUse: statistic(1) >>> 0, peak: statistic(2) >>> 0,
       largestFree: statistic(3) >>> 0, freeBlocks: statistic(4) >>> 0};
   },
-  inspect: () => guest ? guest["app.MainWeb.report"]() : -1};
+  inspect: () => guest ? guest["app.MainWeb.report"]() : -1,
+  toggleWorkbench: index => guest ? guest["app.MainWeb.toggleWorkbench"](index) : -1};
 let hostMemory = null;
 let guest = null;
 let buildIdentity = "";

@@ -49,26 +49,14 @@ class CadSceneGeometry {
       thicknessMetres:Float,
       holeDiameterMetres:Float):GeometryData {
     var plate = CadPlateModel.create(widthMetres, heightMetres, thicknessMetres, holeDiameterMetres);
-    try {
-      var result = plate.geometry();
-      plate.close();
-      return result;
-    } catch (error:Exception) {
-      plate.close();
-      throw error;
-    }
+    defer plate.close();
+    return plate.geometry();
   }
 
   public static function mountingPlateGraph(graph:String):GeometryData {
     var plate = CadPlateModel.decode(graph);
-    try {
-      var result = plate.geometry();
-      plate.close();
-      return result;
-    } catch (error:Exception) {
-      plate.close();
-      throw error;
-    }
+    defer plate.close();
+    return plate.geometry();
   }
 
   /**

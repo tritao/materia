@@ -5260,6 +5260,20 @@
      ]
     },
     {
+     "name": "PurlinGeometry",
+     "kind": "class",
+     "file": "aec/framingkit/geometry/src/PurlinGeometry.hx",
+     "fields": [
+      {
+       "name": "solid",
+       "kind": "method",
+       "signature": "(part:RoofSteelPart):Part",
+       "static": true,
+       "doc": "Swept section in building coordinates."
+      }
+     ]
+    },
+    {
      "name": "SolidInterference",
      "kind": "class",
      "file": "aec/framingkit/geometry/src/SolidInterference.hx",

@@ -184,9 +184,7 @@ class DepthCaptureTests {
 
   static function main():Int {
     var runtime = Runtime.start();
-    var options = new WindowOptions(64, 64);
-    options.title = "Rendered depth test";
-    options.kind = WindowKind.Normal;
+    var options = new WindowOptions(64, 64) {title = "Rendered depth test", kind = WindowKind.Normal};
     var window = runtime.createWindow(options);
     var surface = window.createSurface(SurfaceOptions.forGpu(64, 64));
     var ready = false;

@@ -284,19 +284,13 @@ class MateriaProjectRunner {
       ])))
     ]);
     generatorMutex.acquire();
-    try {
-      var legacyManifest = project.join("haxeon.json");
-      if (Files.metadata(legacyManifest).isOk()) _ = Files.remove(legacyManifest);
-      writeIfChanged(project.join("haxeon.toml"), Toml.stringify(config));
-      writeIfChanged(project.join("src/MateriaGeneratedEntrypoint.hx"),
-        entrypointSource(module, functionName, documentInput));
-      var plan = HaxeonLaunchPlan.build(project, "Could not build the Materia project entrypoint", control);
-      generatorMutex.release();
-      return plan;
-    } catch (error:Exception) {
-      generatorMutex.release();
-      throw error;
-    }
+    defer generatorMutex.release();
+    var legacyManifest = project.join("haxeon.json");
+    if (Files.metadata(legacyManifest).isOk()) _ = Files.remove(legacyManifest);
+    writeIfChanged(project.join("haxeon.toml"), Toml.stringify(config));
+    writeIfChanged(project.join("src/MateriaGeneratedEntrypoint.hx"),
+      entrypointSource(module, functionName, documentInput));
+    return HaxeonLaunchPlan.build(project, "Could not build the Materia project entrypoint", control);
   }
 
   static function manifestPackageName(path:String, text:String):String {
@@ -496,7 +490,11 @@ class MateriaProjectRunner {
     var stdout = new std.bytes.BytesBuffer(), stderr = new std.bytes.BytesBuffer();
     var buffer = Bytes.alloc(16384);
     var exit:Null<std.process.ExitStatus> = null;
-    try {
+    {
+      defer {
+        if (control != null) control.detach();
+        child.close();
+      }
       var outOpen = true, errOpen = true;
       while (outOpen || errOpen) {
         if (control != null) control.throwIfCancelled();
@@ -511,13 +509,7 @@ class MateriaProjectRunner {
           case Err(error): throw '$description (${error.describe()})';
         };
       }
-    } catch (error:Exception) {
-      if (control != null) control.detach();
-      child.close();
-      throw error;
     }
-    if (control != null) control.detach();
-    child.close();
     if (control != null) control.throwIfCancelled();
     var output = stdout.getBytes().toString();
     var status = exit ?? throw '$description did not report an exit status';

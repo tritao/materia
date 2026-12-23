@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import hobber.*;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -62,7 +63,7 @@ class HobberTrayClearanceStudy {
         samples++;
       }
     }
-    std.fs.Files.writeText(proposal.folder + "/studies/data/tray-clearance-screen.json",
+    FileAccess.writeText(proposal.folder + "/studies/data/tray-clearance-screen.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         revision: proposal.revision,
         samples: samples,
@@ -70,7 +71,7 @@ class HobberTrayClearanceStudy {
         conflicts: conflicts,
         scope: "Rectangular sheet vs existing machine at X/Y/Z endpoints and three A positions. No continuous sweep, gasket, frame, supports or sleeve/anchor assembly acceptance."
       }),
-      "  ")).unwrap();
+      "  "));
     if (conflicts.length > 0) throw "Rectangular tray clashes: " + materia.project.CanonicalJson.write(conflicts);
     println('Rectangular tray clears machine in $samples sampled states, $exact unique exact pairs.');
   }

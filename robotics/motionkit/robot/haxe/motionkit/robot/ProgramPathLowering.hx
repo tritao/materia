@@ -372,11 +372,12 @@ class ProgramPathLowering {
         blendTolerance,
         taskSampleDistances,
         checkDistances,
-        checkTimes);
-      made.geometryClearance = prepared.geometryClearance;
-      made.geometryCurve = jointPath;
-      made.geometryRefined = prepared.refined;
-      made.feed = feed;
+        checkTimes) {
+          geometryClearance = prepared.geometryClearance,
+          geometryCurve = jointPath,
+          geometryRefined = prepared.refined,
+          feed
+        };
       var capturedTiming = retainedTiming;
       if (capturedTiming != null) {
         final timingSnapshot = capturedTiming;

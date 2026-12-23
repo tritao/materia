@@ -1,6 +1,7 @@
 package machinekit.printing;
 
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -9,7 +10,6 @@ import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Beta-model NTC thermistor: R = R25 * exp(beta * (1/T - 1/T25)), T in kelvin. */
@@ -96,7 +96,6 @@ class Thermistor extends MachineComponent {
     designation).setToken("material",
     materialSpec());
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail =
-    Preview):Part return Solids.named(Part.cylinderSpan(spec.beadDiameter / 2, 0, spec.length),
-    "bead");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cylinderZ(spec.beadDiameter / 2, 0, spec.length), "Bead");
 }

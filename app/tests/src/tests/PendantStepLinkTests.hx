@@ -22,7 +22,8 @@ import materia.project.SceneArtifact;
     var map = scene.sourceMap;
     if (map == null) throw "The pendant scene has no source map";
     var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
-    try {
+    {
+      defer session.dispose();
       var perPart = new Map<String, Int>();
       for (feature in map.features) perPart.set(feature.occurrence,
         (perPart.exists(feature.occurrence) ? perPart.get(feature.occurrence) : 0) + 1);
@@ -51,11 +52,7 @@ import materia.project.SceneArtifact;
         && scene.document.history.undoCount == history,
         "Selecting steps leaves engineering and history unchanged");
       println("Pendant steps: " + map.features.length + " steps, " + lit + " faces lit");
-    } catch (error:Exception) {
-      session.dispose();
-      throw error;
     }
-    session.dispose();
     println("Pendant step links: " + checks + " checks passed");
   }
 }

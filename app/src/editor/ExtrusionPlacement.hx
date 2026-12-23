@@ -20,7 +20,7 @@ typedef ExtrusionTarget = {
 /** Fixed slot mates are saved on accessory recipes; their poses are solved through AssemblyModel. */
 @:access(app.EditorScene) class ExtrusionPlacement {
   final scene:EditorScene;
-  public var diagnostics(default, null):Array<String> = [];
+  public private(set) var diagnostics:Array<String> = [];
 
   public function new(scene:EditorScene) this.scene = scene;
 

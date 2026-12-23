@@ -622,9 +622,7 @@ class WorldCoreAndRecordingTests {
         "clock",
         "host",
         new CameraImage(512, 1024, "rgb8", pixels)));
-      var custom = new TestRecordingPayload();
-      custom.robotId = "camera-robot";
-      custom.value = 42;
+      var custom = new TestRecordingPayload {robotId = "camera-robot", value = 42};
       variant.recordChannel("camera-robot", "custom", custom);
       variant.close();
       var known = new McapRecordingReader(variantPath);

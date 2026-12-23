@@ -15,7 +15,7 @@ import std.Int64;
 /** A commissioned interface owns a concrete joint; feedback verifies that joint in the physics snapshot. */
 class AssemblyChangerFeedback implements SimulationStepObserver {
   public final program:SceneArtifactMission;
-  public var lock(default, null):ClockedChangerLock;
+  public private(set) var lock:ClockedChangerLock;
   final runtime:RobotRuntime;
   final simulation:Simulation;
   final tools:Array<AssemblyToolRuntime>;

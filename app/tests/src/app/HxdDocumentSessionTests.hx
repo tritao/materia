@@ -458,7 +458,8 @@ part "Mini Block" #c001 {
 }
 ';
     final session = HxdDocumentSession.openSource(partSource).unwrap();
-    try {
+    {
+      defer session.dispose();
       check(session.kind == HxdDocumentKind.Part && session.path == null,
         "openSource dispatches part without file path");
       session.editField("c010", "value", Units.lengthMm(50.0)).unwrap();
@@ -482,12 +483,7 @@ part "Mini Block" #c001 {
       // Direct editField on a formula field fails cleanly
       check(session.editField("c020", "x", Units.lengthMm(60.0)).isErr(),
         "editField rejects editing a formula field directly");
-    } catch (error:Exception) {
-      session.dispose();
-      throw error;
     }
-    session.dispose();
-
     // Unsupported root kind fails cleanly
     check(HxdDocumentSession.openSource('unknown "Oops" #d001 {}').isErr(),
       "openSource rejects unknown root block kind");

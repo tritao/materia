@@ -81,15 +81,12 @@ class StockSimulationTests {
       apply(scene, "Colour by", PropertyValue.Enum("operation"));
 
       var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
-      try {
+      {
+        defer reopened.dispose();
         var loaded = reopened.object(id);
         check(loaded != null && loaded.kind == StockSimulationSession.KIND
           && reopened.stockSimulation(id).moveCount() == simulation.moveCount(),
           "a saved stock simulation reopens with the same program");
-        reopened.dispose();
-      } catch (error:Exception) {
-        reopened.dispose();
-        throw error;
       }
       scene.dispose();
     } catch (error:Exception) {

@@ -38,11 +38,12 @@ class StepLimitTests {
     var model = builder.build();
     var problem = new KinematicProblem(model).setLimits(0, -0.1, 0.1);
     for (ramped in [false, true]) for (acceleration in [0.0, Math.POSITIVE_INFINITY]) {
-      var limits = new StepLimits();
-      limits.velocity = [0.1];
-      limits.previousVelocity = [0.0];
-      limits.acceleration = [acceleration];
-      limits.ramped = ramped;
+      var limits = new StepLimits {
+        velocity = [0.1],
+        previousVelocity = [0.0],
+        acceleration = [acceleration],
+        ramped
+      };
       var low = [0.0], high = [0.0];
       limits.bounds(problem, new KinematicState(model, [0.0]), 0.01, low, high);
       close(low[0], -0.001, "Unlimited acceleration retains the velocity lower bound");
@@ -52,10 +53,7 @@ class StepLimitTests {
     }
     // An endpoint inside the range is insufficient: a linear ramp may overshoot before turning.
     for (acceleration in [0.0, Math.POSITIVE_INFINITY]) {
-      var limits = new StepLimits();
-      limits.ramped = true;
-      limits.previousVelocity = [1.0];
-      limits.acceleration = [acceleration];
+      var limits = new StepLimits {ramped = true, previousVelocity = [1.0], acceleration = [acceleration]};
       var low = [0.0], high = [0.0];
       limits.bounds(problem, new KinematicState(model, [0.099]), 0.01, low, high);
       var endVelocity = high[0] / 0.01;

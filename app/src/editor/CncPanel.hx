@@ -59,7 +59,7 @@ class PrinterControls {
   final scroll = new ScrollController();
   final model = new GcodeListModel();
   /** The line the operator picked to restart at; 0 for none. */
-  public var selectedLine(default, null):Int = 0;
+  public private(set) var selectedLine:Int = 0;
   var followedLine = 0;
   /** Whether the listing keeps the executing line in view; scrolling it or picking a line stops that. */
   var following = true;

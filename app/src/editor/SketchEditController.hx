@@ -35,7 +35,7 @@ class SketchEditController implements Observable {
   var draft:Null<SketchDraft>;
   var locate:Null<Void->SketchSpace>;
   final refresh:Void->Void;
-  public var sketchDraftRevision(default, null):Int = 0;
+  public private(set) var sketchDraftRevision:Int = 0;
 
   /** What the last sketch command said (an error, or a warning on success); empty when it said nothing. */
   public var message:String = "";
@@ -547,7 +547,8 @@ class SketchEditController implements Observable {
     for (p in SketchPatternActions.related(current)) for (id in p.members) related.set(id, true);
     var curves:Array<SketchOverlayCurve> = [];
     var native = SketchGeometry.build(sketch, solved);
-    try {
+    {
+      defer native.close();
       var lines = native.polylines(deflection);
       var index = 0;
       for (entity in sketch.entities()) {
@@ -556,10 +557,6 @@ class SketchEditController implements Observable {
           hoverId == entity.id || related.exists(entity.id)));
         index++;
       }
-      native.close();
-    } catch (error:Exception) {
-      native.close();
-      throw error;
     }
     overlayRevision = sketchDraftRevision;
     overlayDeflection = deflection;

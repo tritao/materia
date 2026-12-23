@@ -414,11 +414,12 @@ class DriveLoads {
             motorRatio,
             efficiencies[index] * actuator.efficiency,
             rotorInertia,
-            drag[index] / (Math.abs(transmissionRatio) * actuator.efficiency));
-          motor.stiffness = compliance[index] > 0.0 ? 1.0 / (compliance[index] * motorRatio * motorRatio) : 0.0;
-          motor.backlash = backlash[index] * Math.abs(motorRatio);
-          motor.assumed = assumed[index].copy();
-          motor.assumptions = quantities[index].copy();
+            drag[index] / (Math.abs(transmissionRatio) * actuator.efficiency)) {
+              stiffness = compliance[index] > 0.0 ? 1.0 / (compliance[index] * motorRatio * motorRatio) : 0.0,
+              backlash = backlash[index] * Math.abs(motorRatio),
+              assumed = assumed[index].copy(),
+              assumptions = quantities[index].copy()
+            };
           EngineeringAssumptions.merge(motor.assumptions, actuator.assumptions);
           for (label in actuator.assumed) if (motor.assumed.indexOf(label) < 0) motor.assumed.push(label);
           motors.push(motor);

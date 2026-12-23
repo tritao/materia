@@ -8,10 +8,10 @@ import std.Observable;
 
 class ElevationSettings implements Observable {
   public final camera = new DrawingCamera();
-  public var active(default, null):Null<String>;
-  public var side(default, null):Face = South;
+  public private(set) var active:Null<String>;
+  public private(set) var side:Face = South;
   public var name = "";
-  public var error(default, null) = "";
+  public private(set) var error = "";
 
   public function new() camera.grid = false;
 

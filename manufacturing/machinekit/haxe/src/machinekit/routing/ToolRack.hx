@@ -1,7 +1,7 @@
 package machinekit.routing;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -44,13 +44,14 @@ class ToolRack extends AssumedCatalogComponent {
       ], []));
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var length = parameterCount("pockets") * n("pitch");
-    var outer = Solids.named(Part.box(length, n("depth"), n("height")), "rack-base");
-    var blank = Part.box(length + 2, n("depth") - 2 * n("wall"), n("height") - 2 * n("wall"));
-    var bore = blank.translated(new Vector(0, 0, n("wall")));
-    blank.close();
-    return Solids.cut(outer, [Solids.named(bore, "hollow-section")]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var half = parameterCount("pockets") * n("pitch") / 2,
+      side = n("depth") / 2,
+      height = n("height"),
+      wall = n("wall");
+    return b.label(b.cutAll(b.label(b.boxBetween(-half, half, -side, side, 0, height), "Rack base"),
+      [b.boxBetween(-half - 1, half + 1, wall - side, side - wall, wall, height - wall)], ["Hollow section"]),
+      "Hollow rack");
   }
   public function coverCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic
     .PneumaticCylinder("ISO6432",

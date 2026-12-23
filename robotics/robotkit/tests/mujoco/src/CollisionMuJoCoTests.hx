@@ -40,10 +40,11 @@ class CollisionMuJoCoTests {
     var points = [for (i in 0...8) for (axis in 0...3)(((i >> axis) & 1) == 0 ? -1 : 1) * (axis == 0 ? 0.3 : 0.05)];
     var shape = new CollisionShape(Convex(points),
       [1.0, 0, 0],
-      [0.0, 0.0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)]);
-    shape.inflation = 0.1;
-    shape.surface = new robotkit.model.CollisionShape.ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9);
-    shape.contact = robotkit.model.CollisionShape.ShapeContact.PairsAndEnvironment;
+      [0.0, 0.0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)]) {
+        inflation = 0.1,
+        surface = new robotkit.model.CollisionShape.ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9),
+        contact = robotkit.model.CollisionShape.ShapeContact.PairsAndEnvironment
+      };
     link.collisionShapes.push(shape);
     var description = new CollisionDescription();
     RobotCollision.describe(description, model, new RobotCollisionOptions("posed"));

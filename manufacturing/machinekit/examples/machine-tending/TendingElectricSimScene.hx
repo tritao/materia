@@ -217,24 +217,26 @@ class TendingElectricSimScene {
     }
     var model = arm.model, linkMap:Map<String, Link> = [];
     for (link in tool.model.links) {
-      var copy = new Link("electric/" + link.name);
-      copy.mass = link.mass;
-      copy.centerOfMass = link.centerOfMass.copy();
-      copy.inertiaTensor = link.inertiaTensor.copy();
-      copy.collisionShapes = link.collisionShapes.copy();
+      var copy = new Link("electric/" + link.name) {
+        mass = link.mass,
+        centerOfMass = link.centerOfMass.copy(),
+        inertiaTensor = link.inertiaTensor.copy(),
+        collisionShapes = link.collisionShapes.copy()
+      };
       linkMap.set(link.id, copy);
       model.addLink(copy);
     }
     for (j in tool.model.joints) {
       var parent = linkMap.get(j.parent.id), child = linkMap.get(j.child.id);
       if (parent == null || child == null) throw 'Missing copied tool link for joint ${j.name}';
-      var copy = new Joint("electric/" + j.name, j.type, parent, child);
-      copy.limits = j.limits.copy();
-      copy.parentFramePosition = j.parentFramePosition.copy();
-      copy.parentFrameRotation = j.parentFrameRotation.copy();
-      copy.childFramePosition = j.childFramePosition.copy();
-      copy.childFrameRotation = j.childFrameRotation.copy();
-      copy.axis = j.axis.copy();
+      var copy = new Joint("electric/" + j.name, j.type, parent, child) {
+        limits = j.limits.copy(),
+        parentFramePosition = j.parentFramePosition.copy(),
+        parentFrameRotation = j.parentFrameRotation.copy(),
+        childFramePosition = j.childFramePosition.copy(),
+        childFrameRotation = j.childFrameRotation.copy(),
+        axis = j.axis.copy()
+      };
       model.addJoint(copy);
     }
     for (c in tool.model.couplings) model.addCoupling(new JointCoupling("electric/" + c.id,

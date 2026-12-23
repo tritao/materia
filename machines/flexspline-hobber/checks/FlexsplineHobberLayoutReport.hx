@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import hobber.*;
 import hobber.HobberDrives;
 import materia.assembly.AssemblyFrames as F;
@@ -21,7 +22,7 @@ class FlexsplineHobberLayoutReport {
     return pose;
   }
   public static function sceneBounds(path:String) {
-    var data = materia.project.SceneArtifact.decode(std.fs.Files.read(path).unwrap());
+    var data = materia.project.SceneArtifact.decode(FileAccess.read(path));
     var definition = data.assemblyDefinition;
     if (definition == null) throw "scene definition required";
     var state = cadkit.modeling.AssemblyState.fromModel(cadkit.modeling.CompiledAssembly.takeOwnership(definition),
@@ -139,7 +140,7 @@ class FlexsplineHobberLayoutReport {
         + '</text>');
     }
     lines.push('</g></svg>');
-    std.fs.Files.writeText(path, lines.join("\n")).unwrap();
+    FileAccess.writeText(path, lines.join("\n"));
   }
   public static function measure(machine:FlexsplineHobber) {
     var poses = machine.solvedPoses(),

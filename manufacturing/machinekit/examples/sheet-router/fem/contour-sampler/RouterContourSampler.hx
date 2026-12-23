@@ -253,9 +253,10 @@ class RouterContourSampler {
       null,
       null,
       null,
-      ["x", "y", "z"]);
-    compiler.maximumPathPlanSeconds = publicationSeconds;
-    compiler.publicationClock = reserveSettings;
+      ["x", "y", "z"]) {
+        maximumPathPlanSeconds = publicationSeconds,
+        publicationClock = reserveSettings
+      };
     var fixture = RouterContourFixture.build(config.entry);
     var authored = fixture.authored, motionGeometry = fixture.motion, blended = fixture.blended;
     var path = fixture.path, arcs = fixture.arcs, blends = fixture.blends, tolerance = RouterContourFixture.TOLERANCE;

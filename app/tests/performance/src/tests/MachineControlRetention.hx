@@ -94,95 +94,90 @@ import tests.HeadlessEditorProfile.Target;
       editor.ui.key(UiEventKind.KeyUp, UiKey.Enter);
       step("machine-enter", cycle);
     }
-    try {
+    defer editor.dispose();
+    install(editor);
+    editor.workspace.setRoot(DockNode.Panel("machine-control"));
+    step("machine-initial", 0);
+    for (cycle in 0...cycles) {
+      var before = savePose();
+      step("machine-unchanged", cycle);
+      if (editor.ui.verifyRetentionEvery == 0 && savePose() != before)
+        throw "Unchanged machine controls rebuilt";
+      enter("not-a-number", cycle);
+      if (!HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position"))
+        throw "Machine entry error is missing";
+      enter('${10 + cycle}', cycle);
+      near(position("x"), 10 + cycle, "Machine numeric edit did not apply");
+      near(fieldValue(), 10 + cycle, "Machine numeric field is stale");
+      if (HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position"))
+        throw "Machine error did not clear";
+      var history = editor.session.document.history.undoCount, start = position("x");
+      var external = editor.session.beginAssemblyJointEdit("x");
+      external.update(25);
+      step("machine-external-preview", cycle);
+      near(fieldValue(), 25, "External joint preview did not reach retained controls");
+      external.cancel();
+      step("machine-external-cancel", cycle);
+      near(fieldValue(), start, "External preview cancellation is stale");
+      var slider = positionSlider(), bounds = slider.globalBounds();
+      var x = bounds.x + 10, y = bounds.y + bounds.height / 2, width = bounds.width - 20;
+      editor.ui.pointerDown(x + width * 0.65, y, 0);
+      step("machine-slider-down", cycle);
+      editor.ui.pointerMove(x + width * 0.75, y);
+      step("machine-slider-move", cycle);
+      if (editor.session.document.history.undoCount != history) throw "Machine slider preview added history";
+      near(position("x"), 50, "Machine slider stopped following its retained listener");
+      editor.ui.pointerUp(x + width * 0.75, y, 0);
+      step("machine-slider-up", cycle);
+      if (editor.session.document.history.undoCount != history + 1)
+        throw "Machine slider did not commit exactly once";
+      editor.session.document.undo();
+      step("machine-undo", cycle);
+      near(fieldValue(), start, "Machine undo field is stale");
+      editor.session.document.redo();
+      step("machine-redo", cycle);
+      near(fieldValue(), 50, "Machine redo field is stale");
+      HeadlessEditorProfile.click(editor, Target.labelled("Turn freely", AccessibilityRole.Checkbox));
+      step("machine-free", cycle);
+      var rotary = angle(), r = rotary.globalBounds(), initialAngle = position("spindle/rotor-turn");
+      var rx = r.x + r.width / 3, ry = r.y + r.height / 2;
+      editor.ui.pointerDown(rx, ry, 0);
+      step("machine-angle-down", cycle);
+      editor.ui.pointerMove(rx + 20, ry);
+      step("machine-angle-move", cycle);
+      editor.ui.pointerUp(rx + 20, ry, 0);
+      step("machine-angle-up", cycle);
+      near(position("spindle/rotor-turn"), initialAngle + 20, "Retained angle gesture did not turn freely");
+      editor.ui.focusWidget(angle().id);
+      editor.ui.key(UiEventKind.KeyDown, UiKey.Right);
+      editor.ui.key(UiEventKind.KeyUp, UiKey.Right);
+      step("machine-angle-key", cycle);
+      near(position("spindle/rotor-turn"), initialAngle + 21, "Retained angle keyboard edit is stale");
+      HeadlessEditorProfile.click(editor, Target.labelled("Turn freely", AccessibilityRole.Checkbox));
+      step("machine-detents", cycle);
+      HeadlessEditorProfile.click(editor, Target.button(["Save current pose as initial"]));
+      step("machine-save-pose", cycle);
+      near(editor.session.initialJointCoordinate("x", 0), 50, "Initial pose did not update");
+      // Locking a document cancels an active gesture before deciding whether the panel can be reused.
+      slider = positionSlider();
+      bounds = slider.globalBounds();
+      x = bounds.x + bounds.width * 0.6;
+      y = bounds.y + bounds.height / 2;
+      editor.ui.pointerDown(x, y, 0);
+      step("machine-gesture-before-lock", cycle);
+      var busy = editor.documents.busy;
+      editor.documents.busy = () -> true;
+      step("machine-locked", cycle);
+      if (editor.machineControlPanel.dragging() || positionSlider().enabled)
+        throw "Locked machine kept its gesture or enabled controls";
+      near(position("x"), 50, "Locking a machine did not cancel its preview");
+      editor.documents.busy = busy;
+      step("machine-unlocked", cycle);
+      if (!positionSlider().enabled) throw "Unlocked machine did not enable its controls";
       install(editor);
       editor.workspace.setRoot(DockNode.Panel("machine-control"));
-      step("machine-initial", 0);
-      for (cycle in 0...cycles) {
-        var before = savePose();
-        step("machine-unchanged", cycle);
-        if (editor.ui.verifyRetentionEvery == 0 && savePose() != before)
-          throw "Unchanged machine controls rebuilt";
-        enter("not-a-number", cycle);
-        if (!HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position"))
-          throw "Machine entry error is missing";
-        enter('${10 + cycle}', cycle);
-        near(position("x"), 10 + cycle, "Machine numeric edit did not apply");
-        near(fieldValue(), 10 + cycle, "Machine numeric field is stale");
-        if (HeadlessEditorProfile.showsText(editor, "Enter a numeric axis position"))
-          throw "Machine error did not clear";
-        var history = editor.session.document.history.undoCount, start = position("x");
-        var external = editor.session.beginAssemblyJointEdit("x");
-        external.update(25);
-        step("machine-external-preview", cycle);
-        near(fieldValue(), 25, "External joint preview did not reach retained controls");
-        external.cancel();
-        step("machine-external-cancel", cycle);
-        near(fieldValue(), start, "External preview cancellation is stale");
-        var slider = positionSlider(), bounds = slider.globalBounds();
-        var x = bounds.x + 10, y = bounds.y + bounds.height / 2, width = bounds.width - 20;
-        editor.ui.pointerDown(x + width * 0.65, y, 0);
-        step("machine-slider-down", cycle);
-        editor.ui.pointerMove(x + width * 0.75, y);
-        step("machine-slider-move", cycle);
-        if (editor.session.document.history.undoCount != history) throw "Machine slider preview added history";
-        near(position("x"), 50, "Machine slider stopped following its retained listener");
-        editor.ui.pointerUp(x + width * 0.75, y, 0);
-        step("machine-slider-up", cycle);
-        if (editor.session.document.history.undoCount != history + 1)
-          throw "Machine slider did not commit exactly once";
-        editor.session.document.undo();
-        step("machine-undo", cycle);
-        near(fieldValue(), start, "Machine undo field is stale");
-        editor.session.document.redo();
-        step("machine-redo", cycle);
-        near(fieldValue(), 50, "Machine redo field is stale");
-        HeadlessEditorProfile.click(editor, Target.labelled("Turn freely", AccessibilityRole.Checkbox));
-        step("machine-free", cycle);
-        var rotary = angle(), r = rotary.globalBounds(), initialAngle = position("spindle/rotor-turn");
-        var rx = r.x + r.width / 3, ry = r.y + r.height / 2;
-        editor.ui.pointerDown(rx, ry, 0);
-        step("machine-angle-down", cycle);
-        editor.ui.pointerMove(rx + 20, ry);
-        step("machine-angle-move", cycle);
-        editor.ui.pointerUp(rx + 20, ry, 0);
-        step("machine-angle-up", cycle);
-        near(position("spindle/rotor-turn"), initialAngle + 20, "Retained angle gesture did not turn freely");
-        editor.ui.focusWidget(angle().id);
-        editor.ui.key(UiEventKind.KeyDown, UiKey.Right);
-        editor.ui.key(UiEventKind.KeyUp, UiKey.Right);
-        step("machine-angle-key", cycle);
-        near(position("spindle/rotor-turn"), initialAngle + 21, "Retained angle keyboard edit is stale");
-        HeadlessEditorProfile.click(editor, Target.labelled("Turn freely", AccessibilityRole.Checkbox));
-        step("machine-detents", cycle);
-        HeadlessEditorProfile.click(editor, Target.button(["Save current pose as initial"]));
-        step("machine-save-pose", cycle);
-        near(editor.session.initialJointCoordinate("x", 0), 50, "Initial pose did not update");
-        // Locking a document cancels an active gesture before deciding whether the panel can be reused.
-        slider = positionSlider();
-        bounds = slider.globalBounds();
-        x = bounds.x + bounds.width * 0.6;
-        y = bounds.y + bounds.height / 2;
-        editor.ui.pointerDown(x, y, 0);
-        step("machine-gesture-before-lock", cycle);
-        var busy = editor.documents.busy;
-        editor.documents.busy = () -> true;
-        step("machine-locked", cycle);
-        if (editor.machineControlPanel.dragging() || positionSlider().enabled)
-          throw "Locked machine kept its gesture or enabled controls";
-        near(position("x"), 50, "Locking a machine did not cancel its preview");
-        editor.documents.busy = busy;
-        step("machine-unlocked", cycle);
-        if (!positionSlider().enabled) throw "Unlocked machine did not enable its controls";
-        install(editor);
-        editor.workspace.setRoot(DockNode.Panel("machine-control"));
-        step("machine-replaced", cycle);
-        near(fieldValue(), 0, "Machine document replacement retained its old draft or pose");
-      }
-    } catch (error:Exception) {
-      editor.dispose();
-      throw error;
+      step("machine-replaced", cycle);
+      near(fieldValue(), 0, "Machine document replacement retained its old draft or pose");
     }
-    editor.dispose();
   }
 }

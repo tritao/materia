@@ -42,7 +42,8 @@ import materia.project.SceneArtifact;
     session.openGeneratedProject(new app.ProjectArtifactLoader().load(bytes), "/tmp/mold-source-links.mtrg");
     var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
     var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
-    try {
+    {
+      defer session.dispose();
       check(tree.childCount("project:casting") == 2, "Source row is under its reference casting");
       check(tree.childKeyAt("project:casting", 0) == "source:seat", "Source rows retain authored feature IDs");
       tree.selectKey("project:former");
@@ -97,11 +98,7 @@ import materia.project.SceneArtifact;
       scene.prepareFrame();
       check(!scene.presentation.sourceFaces.entries.keys().hasNext(),
         "Removed source occurrences retire owned overlays without disposing borrowed geometry twice");
-    } catch (error:Exception) {
-      session.dispose();
-      throw error;
     }
-    session.dispose();
     println("Mold source links: " + checks + " checks passed");
   }
 }

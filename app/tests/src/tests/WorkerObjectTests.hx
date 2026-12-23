@@ -36,6 +36,11 @@ class WorkerObjectTests {
       check(created.kind == "human-worker", "worker has the new scene object kind");
       check(created.z == 0.0 && created.depth > 1.5, "worker stands at floor origin with measured height");
       check(app.scene.hasWorkerVisual(workerId), "worker has an idle character preview");
+      check(app.scene.document.undo(), "adding a worker can be undone with its character shown");
+      check(app.scene.object(workerId) == null && !app.scene.hasWorkerVisual(workerId),
+        "undoing the add takes the worker and its character away");
+      check(app.scene.document.redo() && app.scene.object(workerId) != null && app.scene.hasWorkerVisual(workerId),
+        "redo brings the worker and its character back");
       for (field in app.scene.properties()) if (field.label == "Collision" || field.label == "Mass"
         || field.label == "Colour") throw 'Worker exposes a physics or box colour field: ${field.label}';
       var job = '{"version":1,"loop":false,"steps":[{"action":"wait","seconds":1.0},{"action":"pick","object":"'

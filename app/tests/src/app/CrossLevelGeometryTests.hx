@@ -28,42 +28,36 @@ class CrossLevelGeometryTests {
     var world = MujocoSimWorld.create(scene,
       {timestep: dt, physicsSubsteps: substeps, gravity: [0.0, 0.0, -gravity], fidelity: level});
     var session = new SimSession(scene, world.nativeHandle());
-    try {
-      var check = session.acceptance("cross-level free-fall geometry", level);
-      var body = session.createObject(MotionType.Dynamic, SimShape.box(0.01, 0.01, 0.01), new Transform3(0, 0, 1), 1);
-      var peak = 0.0;
-      for (tick in 1...101) {
-        session.step();
-        var t = tick * dt;
-        var commanded = reference.seek(Int64.ofInt(tick * 2000000));
-        var observed = session.objectPose(body);
-        // Constant acceleration, semi-implicit Euler: the exact integration
-        // displacement from the continuous curve is -g*t*h/2. Roundoff budget
-        // scales with the number of substeps and magnitude, not measured error.
-        var integration = gravity * t * (dt / substeps) / 2;
-        var roundoff = 128 * 2.220446049250313e-16 * tick * substeps * (1 + gravity * t * t);
-        var deviation = commanded.z - observed.z;
-        check.check(Math.abs(deviation - integration) <= roundoff, "derived integration residual at tick " + tick);
-        check.check(Math.abs(observed.x - commanded.x) <= roundoff && Math.abs(observed.y - commanded.y) <= roundoff,
-          "transverse geometry agrees at tick " + tick);
-        peak = Math.max(peak, Math.abs(deviation));
-      }
-      println("CROSS_LEVEL_GEOMETRY " + CanonicalJson.write({
-        level: nativekit.sim.SimulationCheck.label(level),
-        substeps: substeps,
-        peakDeviation: peak,
-        predicted: gravity * 0.2 * (dt / substeps) / 2
-      }));
-    } catch (error:Exception) {
+    defer {
       session.dispose();
       world.dispose();
       scene.dispose();
       reference.dispose();
-      throw error;
     }
-    session.dispose();
-    world.dispose();
-    scene.dispose();
-    reference.dispose();
+    var check = session.acceptance("cross-level free-fall geometry", level);
+    var body = session.createObject(MotionType.Dynamic, SimShape.box(0.01, 0.01, 0.01), new Transform3(0, 0, 1), 1);
+    var peak = 0.0;
+    for (tick in 1...101) {
+      session.step();
+      var t = tick * dt;
+      var commanded = reference.seek(Int64.ofInt(tick * 2000000));
+      var observed = session.objectPose(body);
+      // Constant acceleration, semi-implicit Euler: the exact integration
+      // displacement from the continuous curve is -g*t*h/2. Roundoff budget
+      // scales with the number of substeps and magnitude, not measured error.
+      var integration = gravity * t * (dt / substeps) / 2;
+      var roundoff = 128 * 2.220446049250313e-16 * tick * substeps * (1 + gravity * t * t);
+      var deviation = commanded.z - observed.z;
+      check.check(Math.abs(deviation - integration) <= roundoff, "derived integration residual at tick " + tick);
+      check.check(Math.abs(observed.x - commanded.x) <= roundoff && Math.abs(observed.y - commanded.y) <= roundoff,
+        "transverse geometry agrees at tick " + tick);
+      peak = Math.max(peak, Math.abs(deviation));
+    }
+    println("CROSS_LEVEL_GEOMETRY " + CanonicalJson.write({
+      level: nativekit.sim.SimulationCheck.label(level),
+      substeps: substeps,
+      peakDeviation: peak,
+      predicted: gravity * 0.2 * (dt / substeps) / 2
+    }));
   }
 }

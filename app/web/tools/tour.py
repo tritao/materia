@@ -112,6 +112,13 @@ class Editor:
         self.page.command("Input.insertText", {"text": text})
         self.settle(4)
 
+    def set_field(self, label, value):
+        """Replaces the text of a field and commits it, as a user does."""
+        self.click(role="textbox", label=label)
+        self.key("a", "KeyA", 65, modifiers=2)
+        self.type_text(value)
+        self.key("Enter", "Enter", 13, text="\r")
+
 
 def check(condition, message):
     if not condition:
@@ -155,10 +162,7 @@ def tour(editor):
 
     print("inspector")
     selected = editor.report()["selected"]
-    editor.click(role="textbox", label="Position X (m)")
-    editor.key("a", "KeyA", 65, modifiers=2)
-    editor.type_text("1.5")
-    editor.key("Enter", "Enter", 13, text="\r")
+    editor.set_field("Position X (m)", "1.5")
     moved = next(o for o in editor.report()["objects"] if o["id"] == selected)
     check(abs(moved["x"] - 1.5) < 1e-6, "editing Position X moves the rectangle")
     check(editor.widget(editor.report(), role="textbox", label="Position X (m)")["value"] == "1.5",
@@ -200,10 +204,15 @@ def tour(editor):
     check(editor.report()["state"]["perspective"] is not None, "the 3D view is open")
 
     print("collisions")
-    # A new rectangle lands where the scene's first one stands, so the two overlap. CollisionKit runs in the page
-    # (collisionkit_core is linked into the host); the 3D view's toolbar says what it found.
+    # A new rectangle lands clear of the others, so nothing collides until it is moved onto the first one.
+    # CollisionKit runs in the page (collisionkit_core is linked into the host); the 3D view's toolbar says what it found.
+    first = next(o for o in editor.report()["objects"] if o["id"].startswith("rectangle"))
     editor.click(role="button", label="Add")
     editor.click(role="menuitem", label="Rectangle")
+    editor.settle()
+    clear = editor.report()["collisions"]
+    check(clear is None or "collision" not in clear.lower(), f"a new rectangle lands clear of the others: {clear}")
+    editor.set_field("Position X (m)", str(first["x"]))
     editor.settle()
     found = editor.report()["collisions"]
     check(found is not None and not found.startswith("Collisions unavailable"), f"the browser checks collisions: {found}")
@@ -284,6 +293,67 @@ def documents(editor):
         shutil.rmtree(downloads, ignore_errors=True)
 
 
+# What each document has, in the order app.workbench.BuiltinWorkbenches registers them.
+BUILTIN_WORKBENCHES = ["cad", "sketch", "assembly", "cnc", "simulation"]
+
+
+def run_typed(editor, command):
+    """Runs a command as a user does without the mouse: open the palette, type the command's id, press Enter."""
+    editor.key("k", "KeyK", 75, modifiers=2)
+    editor.widget(editor.report(), role="textbox", label="Search commands")
+    editor.type_text(command)
+    editor.key("Enter", "Enter", 13, text="\r")
+    editor.settle()
+
+
+def active_workbenches(report):
+    return [bench["id"] for bench in report["workbenches"] if bench["active"]]
+
+
+def console_errors(lines):
+    """Exceptions, console errors and failures the editor recorded itself (app.MainWeb.record)."""
+    return [line for line in lines if line.startswith(("[exception]", "[error]")) or "] materia: " in line]
+
+
+def workbenches(editor):
+    """The built-in workbenches, each turned off and on, and commands typed into the palette."""
+    print("workbenches")
+    mark = len(editor.page.console)
+    editor.click(role="button", label="Empty scene")
+    scene = editor.report()
+    check([bench["id"] for bench in scene["workbenches"]] == BUILTIN_WORKBENCHES,
+          f"a scene has the workbenches {', '.join(BUILTIN_WORKBENCHES)}")
+    for bench in scene["workbenches"]:
+        check(bench["active"] and bench["commands"] > 0 and not bench["unregistered"],
+              f"{bench['title']} is on and its {bench['commands']} commands are registered")
+
+    print("turning workbenches off and on")
+    for index, bench in enumerate(BUILTIN_WORKBENCHES):
+        others = [other for other in BUILTIN_WORKBENCHES if other != bench]
+        editor.page.evaluate(f"window.materia.toggleWorkbench({index})")
+        editor.settle()
+        off = editor.report()
+        check(active_workbenches(off) == others, f"{bench} turns off and leaves the others on")
+        check(not any(entry["unregistered"] for entry in off["workbenches"]), "with every command still registered")
+        editor.page.evaluate(f"window.materia.toggleWorkbench({index})")
+        editor.settle()
+        check(active_workbenches(editor.report()) == BUILTIN_WORKBENCHES, "and turns on again")
+
+    print("typed commands")
+    run_typed(editor, "scene.create-worker")
+    added = editor.report()
+    check([entry["type"] for entry in added["objects"]] == ["human-worker"], "typing scene.create-worker adds a worker")
+    run_typed(editor, "editor.undo")
+    check(len(editor.report()["objects"]) == 0, "typing editor.undo takes it back")
+    run_typed(editor, "editor.mode.simulate")
+    check(editor.report()["mode"] == "simulate", "typing editor.mode.simulate switches to Simulate mode")
+    run_typed(editor, "editor.mode.design")
+    check(editor.report()["mode"] == "design", "and editor.mode.design switches back")
+
+    errors = console_errors(editor.page.console[mark:])
+    check(not errors, "no console or Wasm errors: " + ("none" if not errors else " | ".join(errors[:5])))
+
+
 def persistence(editor):
     """The editor's files (settings, workspace, documents) outlive the page: reload it and look for them."""
     print("files across a reload")
@@ -332,6 +402,7 @@ def main():
             tour(editor)
             documents(editor)
             persistence(editor)
+            workbenches(editor)
     except TourFailure as error:
         failure = str(error)
     if options.screenshot:

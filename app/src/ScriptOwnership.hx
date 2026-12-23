@@ -24,14 +24,14 @@ class ScriptOwnership implements std.Disposable {
   public static inline var OVERRIDE_VERSION:Int = 2;
   public static inline var SIMULATION_TARGET:String = "simulation";
   public final document:EditorDocument;
-  public var reference(default, null):String;
-  public var configurationVersion(default, null):Int;
-  public var configurationSha256(default, null):String;
-  public var savedVersion(default, null):Int;
-  public var overridesEnabled(default, null):Bool;
-  public var diagnostics(default, null):Array<String> = [];
-  public var staleOverrides(default, null):Array<String> = [];
-  public var identityMismatch(default, null):Null<String> = null;
+  public private(set) var reference:String;
+  public private(set) var configurationVersion:Int;
+  public private(set) var configurationSha256:String;
+  public private(set) var savedVersion:Int;
+  public private(set) var overridesEnabled:Bool;
+  public private(set) var diagnostics:Array<String> = [];
+  public private(set) var staleOverrides:Array<String> = [];
+  public private(set) var identityMismatch:Null<String> = null;
   var baseline:ScriptedSetup;
   final overrides:Map<String, ScriptOverrideRecord> = new Map();
 
@@ -299,23 +299,18 @@ class ScriptOwnership implements std.Disposable {
     var source = baseline.sensors;
     if (source == null) throw "Script baseline sensors are unavailable";
     var sensors = new SensorConfiguration(source.records());
-    try {
-      var objects = cloneObjects();
-      var settings:ScriptSettings = {backend: baseline.backend, timestep: baseline.timestep};
-      applyOverrides(sensors, objects, settings);
-      validateSensors(sensors);
-      if (staleOverrides.indexOf(changedKey) >= 0) throw "Unknown override target or property: " + changedKey;
-      if ((settings.backend != ApplicationSimulation.DETERMINISTIC && settings.backend != ApplicationSimulation.MUJOCO)
-        || !Math.isFinite(settings.timestep) || settings.timestep <= 0) throw "Invalid overridden simulation settings";
-      for (object in objects) if (!Math.isFinite(object.x) || !Math.isFinite(object.y)
-        || !Math.isFinite(object.z) || !Math.isFinite(object.width) || !Math.isFinite(object.height)
-        || !Math.isFinite(object.depth) || object.width <= 0 || object.height <= 0 || object.depth <= 0
-        || !Math.isFinite(object.mass) || object.mass <= 0) throw "Invalid overridden environment object";
-    } catch (error:Exception) {
-      sensors.dispose();
-      throw error;
-    }
-    sensors.dispose();
+    defer sensors.dispose();
+    var objects = cloneObjects();
+    var settings:ScriptSettings = {backend: baseline.backend, timestep: baseline.timestep};
+    applyOverrides(sensors, objects, settings);
+    validateSensors(sensors);
+    if (staleOverrides.indexOf(changedKey) >= 0) throw "Unknown override target or property: " + changedKey;
+    if ((settings.backend != ApplicationSimulation.DETERMINISTIC && settings.backend != ApplicationSimulation.MUJOCO)
+      || !Math.isFinite(settings.timestep) || settings.timestep <= 0) throw "Invalid overridden simulation settings";
+    for (object in objects) if (!Math.isFinite(object.x) || !Math.isFinite(object.y)
+      || !Math.isFinite(object.z) || !Math.isFinite(object.width) || !Math.isFinite(object.height)
+      || !Math.isFinite(object.depth) || object.width <= 0 || object.height <= 0 || object.depth <= 0
+      || !Math.isFinite(object.mass) || object.mass <= 0) throw "Invalid overridden environment object";
   }
   static function validateSensors(sensors:SensorConfiguration):Void for (robot in sensors.robotModels()) {
     var issues = RobotRuntimeCompiler.validate(robot.model, robot.profile);

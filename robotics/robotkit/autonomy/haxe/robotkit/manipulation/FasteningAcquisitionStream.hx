@@ -30,11 +30,12 @@ class FasteningAcquisitionStream {
   }
 
   public function fork():FasteningAcquisitionStream {
-    var result = new FasteningAcquisitionStream(maximumAge, torqueSource, domain);
-    result.sequence = sequence;
-    result.receivedAt = receivedAt;
-    result.acquisitionTime = acquisitionTime;
-    result.clock = clock;
+    var result = new FasteningAcquisitionStream(maximumAge, torqueSource, domain) {
+      sequence,
+      receivedAt,
+      acquisitionTime,
+      clock
+    };
     return result;
   }
 

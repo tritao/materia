@@ -64,9 +64,10 @@ class PolicyController {
     for (candidate in model.links) if (candidate.id == spec.imu.link
       || candidate.name == spec.imu.link) link = candidate;
     if (link == null) throw 'policy spec "${spec.name}": the model has no link "${spec.imu.link}" for the IMU';
-    var frame = new Frame(spec.imu.id + "_frame", link);
-    frame.position = spec.imu.position.copy();
-    frame.rotation = spec.imu.rotation.copy();
+    var frame = new Frame(spec.imu.id + "_frame", link) {
+      position = spec.imu.position.copy(),
+      rotation = spec.imu.rotation.copy()
+    };
     model.addFrame(frame);
     var sensor = new Sensor(spec.imu.id, "imu", 0.0);
     sensor.frame = frame;

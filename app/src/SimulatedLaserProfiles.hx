@@ -46,7 +46,7 @@ class LaserProfileSubscription implements MissionLaserSubscription implements st
 
 /** Plant geometry produces measurements; encoder FK/localization supplies their capture context. */
 class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThread implements MissionLaserHost {
-  public var failure(default, null):Null<String> = null;
+  public private(set) var failure:Null<String> = null;
   final robot:AssemblyRobot;
   final simulation:Simulation;
   final robotIndex:Int;

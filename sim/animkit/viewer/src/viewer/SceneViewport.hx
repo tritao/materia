@@ -63,10 +63,7 @@ class SceneViewport implements View implements std.Disposable {
     this.key = key;
     this.source = source;
     this.host = host;
-    var base = new LayoutStyle();
-    base.width = LayoutAxis.stretch();
-    base.height = LayoutAxis.stretch();
-    base.clipToParent = true;
+    var base = new LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.stretch(), clipToParent = true};
     this.style = style == null ? base : style;
   }
 

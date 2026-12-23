@@ -22,6 +22,12 @@ import std.Int64;
 /** Executes the generated independent-axis program through the normal robot plan stream. */
 class MachineProgramPlayer implements SessionMember {
   final robot:AssemblyRobot;
+  /**
+   * The share of each axis limit the program is planned to. A controller checks its own rounded copy of the plan, which
+   * a plan at the limit itself would exceed.
+   */
+  static inline final LIMIT_SHARE = 0.95;
+
   final session:SimSession;
   final cellInput:Null<String->Null<EventValue>>;
   final authored:SceneArtifactAxisProgram;
@@ -64,9 +70,9 @@ class MachineProgramPlayer implements SessionMember {
       var joint = robot.model.joints[found[0]], bound = joint.limits;
       if ([for (coupling in robot.model.couplings) if (coupling.follower
         == joint.id) coupling].length > 0) throw "Machine programs must plan independent axes";
-      velocities.push(bound.requireVelocity() * 0.95);
-      accelerations.push(bound.requireAcceleration() * 0.95);
-      jerks.push(bound.requireJerk());
+      velocities.push(bound.requireVelocity() * LIMIT_SHARE);
+      accelerations.push(bound.requireAcceleration() * LIMIT_SHARE);
+      jerks.push(bound.requireJerk() * LIMIT_SHARE);
       sources.push(bound.jerkSource);
       if (bound.lower < bound.upper) limits.position(i, bound.lower, bound.upper);
       limits.velocity(i, velocities[i]);
@@ -89,7 +95,7 @@ class MachineProgramPlayer implements SessionMember {
       jerks,
       sources,
       StartTolerances.uniform(indices.length, tolerance, 0.02, 0.02));
-    compiler.motorSpace = MotorSpaceConstraints.of(robot.model, authored.axes, 0.95);
+    compiler.motorSpace = MotorSpaceConstraints.of(robot.model, authored.axes, LIMIT_SHARE);
     compiler.planCheck = new PlanCheck(robot.model, authored.axes);
     // The program names axis coordinates as the machine does; the robot's joints count from where the assembly was placed.
     program = new MotionProgram([for (point in authored.waypoints)

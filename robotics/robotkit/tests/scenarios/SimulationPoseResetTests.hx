@@ -82,9 +82,10 @@ class SimulationPoseResetTests {
     load.inertiaTensor = [0.2, 0.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.2];
     var joint = model.addJoint(new Joint("joint", JointType.Revolute, base, load));
     joint.armature = 0.05;
-    var actuator = new Actuator("servo", 0, 0, Transmission.SimpleTransmission(joint.id, 100, 0));
-    actuator.drive = new ServoDrive(1, 2, 100, 200, 5e-6, 4096);
-    actuator.positionLoopRate = 4000;
+    var actuator = new Actuator("servo", 0, 0, Transmission.SimpleTransmission(joint.id, 100, 0)) {
+      drive = new ServoDrive(1, 2, 100, 200, 5e-6, 4096),
+      positionLoopRate = 4000
+    };
     model.addActuator(actuator);
     var computed = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     if (computed.joints[0].servoStiffness != 0.0 || computed.joints[0].servoDamping != 0.0)
@@ -134,13 +135,14 @@ class SimulationPoseResetTests {
       throw "A direct-drive servo needs no nonexistent reducer spring";
 
     model.actuators.truncate(0);
-    var stepper = new Actuator("stepper", 0.5, 100, Transmission.SimpleTransmission(joint.id, -2, 0.25));
-    stepper.drive = new robotkit.model.ActuatorDrive.StepperDrive(200,
-      1e-5,
-      0.6,
-      robotkit.model.TorqueSpeedCurve.flat(0.5, 100));
-    stepper.microsteps = 16;
-    stepper.maxStepRate = 200000;
+    var stepper = new Actuator("stepper", 0.5, 100, Transmission.SimpleTransmission(joint.id, -2, 0.25)) {
+      drive = new robotkit.model.ActuatorDrive.StepperDrive(200,
+        1e-5,
+        0.6,
+        robotkit.model.TorqueSpeedCurve.flat(0.5, 100)),
+      microsteps = 16,
+      maxStepRate = 200000
+    };
     model.addActuator(stepper);
     var counted = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     var steps = 3200.0 / (2.0 * Math.PI);
@@ -177,15 +179,14 @@ class SimulationPoseResetTests {
       var pulley = model.addJoint(new Joint("pulley", JointType.Revolute, base, wheel));
       pulley.axis = [0, 0, 1];
       // A 10 mm pulley: 100 rad a metre of belt.
-      var belt = new JointCoupling("belt", x.id, pulley.id, 100.0, 0.0);
-      belt.stiffness = stiffness;
-      belt.dampingRatio = 0.1;
+      var belt = new JointCoupling("belt", x.id, pulley.id, 100.0, 0.0) {stiffness, dampingRatio = 0.1};
       model.addCoupling(belt);
-      var actuator = new Actuator("servo", 0, 0, Transmission.SimpleTransmission(pulley.id, 1, 0));
-      actuator.drive = new ServoDrive(1, 2, 100, 200, 5e-6, 4096);
-      actuator.positionLoopRate = 4000;
-      actuator.servoStiffness = 20;
-      actuator.servoDamping = 0.01;
+      var actuator = new Actuator("servo", 0, 0, Transmission.SimpleTransmission(pulley.id, 1, 0)) {
+        drive = new ServoDrive(1, 2, 100, 200, 5e-6, 4096),
+        positionLoopRate = 4000,
+        servoStiffness = 20,
+        servoDamping = 0.01
+      };
       model.addActuator(actuator);
       return RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     }
@@ -225,11 +226,12 @@ class SimulationPoseResetTests {
     elbow.axis = [0, 0, 1];
     elbow.parentFramePosition = [1, 0, 0];
     for (joint in [shoulder, elbow]) {
-      var actuator = new Actuator(joint.name, 0, 0, Transmission.SimpleTransmission(joint.id, 1, 0));
-      actuator.drive = new ServoDrive(1, 2, 100, 200, 5e-6, 4096);
-      actuator.positionLoopRate = 4000;
-      actuator.servoStiffness = 200;
-      actuator.servoDamping = 1;
+      var actuator = new Actuator(joint.name, 0, 0, Transmission.SimpleTransmission(joint.id, 1, 0)) {
+        drive = new ServoDrive(1, 2, 100, 200, 5e-6, 4096),
+        positionLoopRate = 4000,
+        servoStiffness = 200,
+        servoDamping = 1
+      };
       model.addActuator(actuator);
     }
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());

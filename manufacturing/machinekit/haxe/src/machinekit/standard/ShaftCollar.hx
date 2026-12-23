@@ -1,5 +1,7 @@
 package machinekit.standard;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.*;
@@ -7,7 +9,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import materia.assembly.AssemblyFrames;
 
-import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
@@ -15,7 +16,6 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 
 /** Set-screw shaft collar, sized by bore diameter, for an axial stop clamped onto a shaft.
  * CAD frame: axis along +Z, spanning z=0..width, matching `HexNut`/`FlatWasher`. Connectors:
@@ -80,9 +80,9 @@ class ShaftCollar extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail =
-    Preview):Part return Solids.cut(Solids.named(Part.cylinderSpan(spec.outerDiameter / 2, 0, spec.width), "body"),
-    [Solids.named(Part.cylinderSpan(spec.boreDiameter / 2, -0.1, spec.width + 0.1), "bore")]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>
+    return b.label(b.cutAll(b.label(b.cylinderZ(spec.outerDiameter / 2, 0, spec.width), "Body"),
+      [b.cylinderZ(spec.boreDiameter / 2, -0.1, spec.width + 0.1)], ["Bore"]), "Collar");
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();
 

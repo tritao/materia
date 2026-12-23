@@ -19,11 +19,11 @@ class SimulatedMobilePower implements MissionPowerMember implements Power implem
   public final profile:SceneArtifactMobileEnergy;
   final mobileBase:SceneArtifactMobileBase;
   public final battery:BatterySimulator;
-  public var armMechanicalWatts(default, null):Float = 0;
-  public var driveMechanicalWatts(default, null):Float = 0;
-  public var weldAcWatts(default, null):Float = 0;
-  public var packLoadWatts(default, null):Float = 0;
-  public var charging(default, null):Bool = false;
+  public private(set) var armMechanicalWatts:Float = 0;
+  public private(set) var driveMechanicalWatts:Float = 0;
+  public private(set) var weldAcWatts:Float = 0;
+  public private(set) var packLoadWatts:Float = 0;
+  public private(set) var charging:Bool = false;
 
   final simulation:robotkit.simulation.Simulation;
   final robot:AssemblyRobot;

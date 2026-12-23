@@ -136,9 +136,8 @@ class StartExamplePreview {
     if (known != null) return known;
     var found = [RepositoryFiles.resolve(REPOSITORY_DIRECTORY)];
     #if !wasm
-    var program = std.fs.Files.canonical(std.process.Environment.programPath().toString());
-    if (program.isOk()) {
-      var beside = std.fs.Path.of(program.unwrap().toString()).parent();
+    if (std.fs.Files.canonical(std.process.Environment.programPath().toString()) is Ok(program)) {
+      var beside = program.parent();
       if (beside != null) found.push(beside.join(INSTALLED_DIRECTORY).toString());
     }
     #end

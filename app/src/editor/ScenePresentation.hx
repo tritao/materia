@@ -165,14 +165,8 @@ import nativekit.scene.ChangeSet;
       var currentShape = output == null ? null : output.currentShape();
       if (currentShape == null) return null;
       var face:Shape = currentShape.subshape(CadKit.ShapeKind.Face, faceIndex);
-      try {
-        var result = session.model.geometryFor(face, true);
-        face.close();
-        return result;
-      } catch (error:Exception) {
-        face.close();
-        throw error;
-      }
+      defer face.close();
+      return session.model.geometryFor(face, true);
     }
     if (item.kind == "cad-preview"
       && item.meshSnapshot != null) return owner.previewGeometry(item.meshSnapshot).subelementGeometry(faceIndex);

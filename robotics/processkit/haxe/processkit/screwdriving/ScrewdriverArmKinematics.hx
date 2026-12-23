@@ -38,9 +38,10 @@ class ScrewdriverArmKinematics {
     var parent = zero.bodyPose(compiled.bodyIndex(feed.parent.id));
     var tipPose = zero.framePose(compiled.frameIndex(tcp));
     var mount = parent.inverse().compose(tipPose);
-    var fixedTip = new Frame('$id', feed.parent, id);
-    fixedTip.position = mount.translation().toArray();
-    fixedTip.rotation = [mount.rotation().x, mount.rotation().y, mount.rotation().z, mount.rotation().w];
+    var fixedTip = new Frame('$id', feed.parent, id) {
+      position = mount.translation().toArray(),
+      rotation = [mount.rotation().x, mount.rotation().y, mount.rotation().z, mount.rotation().w]
+    };
     model.addFrame(fixedTip);
     return new Manipulator(model, root, fixedTip.id);
   }

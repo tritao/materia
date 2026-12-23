@@ -22,8 +22,8 @@ import toolpathkit.motion.ToolpathChannels;
 class ProjectKinematicPreview implements Observable implements std.Disposable {
   public final cursor:KinematicPreview;
   public final geometry:KinematicGeometry;
-  public var stock(default, null):Null<PrintingStock> = null;
-  public var stockTime(default, null):Float = 0.0;
+  public private(set) var stock:Null<PrintingStock> = null;
+  public private(set) var stockTime:Float = 0.0;
   final scene:EditorScene;
   var stockObject:Null<String> = null;
   var newStock:Null<Void->PrintingStock> = null;

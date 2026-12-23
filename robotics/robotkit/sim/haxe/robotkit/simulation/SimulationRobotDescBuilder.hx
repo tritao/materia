@@ -459,9 +459,10 @@ class SimulationRobotDescBuilder {
         case Box(x, y, z):
           var points = [for (i in 0...8) for (a in 0...3)((i & (1
             << a)) == 0 ? -1 : 1) * (a == 0 ? x : a == 1 ? y : z)];
-          var convex = new CollisionShape(Convex(points), shape.position, shape.rotation);
-          convex.surface = shape.surface;
-          convex.contact = shape.contact;
+          var convex = new CollisionShape(Convex(points), shape.position, shape.rotation) {
+            surface = shape.surface,
+            contact = shape.contact
+          };
           convex;
         case _:
           shape;

@@ -9,13 +9,13 @@ import std.expression.Units;
 class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.PartFeatureInput {
   public final id:String;
   public final canReverse:Bool;
-  public var text(default, null):String;
+  public private(set) var text:String;
   public final label:String;
   public final kind:String;
   public final picks:Null<cadkit.parametric.HxdEdgePicks>;
   final field:String;
   final create:Null<Float->Result<String, String>>;
-  public var reversed(default, null):Bool;
+  public private(set) var reversed:Bool;
   final originalAmount:Float;
   final originalDirection:Bool;
   public function new(session:HxdDocumentSession, id:String, kind:String, ?create:Float->Result<String, String>,

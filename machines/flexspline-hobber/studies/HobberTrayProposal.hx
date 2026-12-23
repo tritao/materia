@@ -1,4 +1,5 @@
 import materia.casting.CastingRecordCodec as R;
+import materia.project.FileAccess;
 import std.json.JsonValue;
 
 /** The reviewed floor-tray proposal the tray studies share (`studies/data/tray-mounting-proposal.json`); lengths in mm. */
@@ -41,7 +42,7 @@ class HobberTrayProposal {
   public function read(name:String):String return readData(folder, name);
 
   static function readData(folder:String, name:String):String
-    return std.fs.Files.readText(folder + "/studies/data/" + name).unwrap();
+    return FileAccess.readText(folder + "/studies/data/" + name);
 
   static function points(rows:Array<JsonValue>):Array<Array<Float>>
     return [for (row in rows) numbers(R.requireArray(row, "tray point"))];

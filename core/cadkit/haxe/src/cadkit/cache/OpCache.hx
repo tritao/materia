@@ -38,9 +38,10 @@ class OpCache {
   /** The text every stored operation is keyed under besides its construction key; null while no trustworthy identity exists. */
   static function tierIdentity():Null<String> {
     if (!identityResolved) {
-      identityResolved = true;
       var native = NativeIdentity.get(), code = std.build.CodeIdentity.ofModule("cadkit.Shape");
+      // The flag goes last: another thread that sees it set must also see the identity.
       identity = native == null || code == null ? null : "code:" + code + "|" + native;
+      identityResolved = true;
     }
     return identity;
   }

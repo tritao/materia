@@ -56,7 +56,7 @@ class WorkspaceSaveWorkerTests {
 }
 
 private class CountingWorkspaceStorage implements DockWorkspacePersistence {
-  public var writes(default, null):Int = 0;
+  public private(set) var writes:Int = 0;
   public function new() {}
   public function load(key:String):Null<String> return null;
   public function save(key:String, value:String):Void writes++;

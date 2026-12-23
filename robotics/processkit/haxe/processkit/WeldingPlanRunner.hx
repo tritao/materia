@@ -232,9 +232,10 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       planning:PlanningLimits, ?clearance:ClearanceWorld):WeldPlanning {
     planning.requireGroup(manipulator);
     var limits = planning.validation();
-    var solver = new ManipulatorKinematics(manipulator, 1e-8);
-    solver.preferTargetOrientation = true;
-    solver.limitClearance = WeldPathPlanner.limitClearance(manipulator);
+    var solver = new ManipulatorKinematics(manipulator, 1e-8) {
+      preferTargetOrientation = true,
+      limitClearance = WeldPathPlanner.limitClearance(manipulator)
+    };
     var compiler = new ProgramCompiler(solver,
       limits,
       FRAME,
@@ -248,9 +249,10 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       0.2,
       PATH_TOLERANCE,
       0.02,
-      new IkTolerance(5e-5, 1e-3, 300, 0.03));
-    compiler.planningAssumptions = planning.assumptions.copy();
-    compiler.planCheck = planning.check();
+      new IkTolerance(5e-5, 1e-3, 300, 0.03)) {
+        planningAssumptions = planning.assumptions.copy(),
+        planCheck = planning.check()
+      };
     // Corner turns use the nearest rotary joints on the tool chain, in angular units.
     // A fixed torch has no angular cap to add; IK still rejects any change
     // of its hard wire axis. Linear drive limits are never angular limits.

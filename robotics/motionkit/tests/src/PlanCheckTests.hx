@@ -71,11 +71,12 @@ class PlanCheckTests extends MotionKitTestSupport {
     var screw = model.addJoint(new Joint("screw", JointType.Continuous, frame, rotor));
     screw.limits = new JointLimits(-1e9, 1e9);
     screw.armature = 3e-5;
-    var lead = new JointCoupling("lead", "slide", "screw", SCREW_RATIO, 0.0);
-    lead.efficiency = 0.4;
-    lead.drag = 0.02;
-    lead.stiffness = stiffness;
-    lead.backlash = backlash;
+    var lead = new JointCoupling("lead", "slide", "screw", SCREW_RATIO, 0.0) {
+      efficiency = 0.4,
+      drag = 0.02,
+      stiffness,
+      backlash
+    };
     model.addCoupling(lead);
     var motor = new Actuator("motor", 0.63, 137.1, Transmission.SimpleTransmission("screw", 1.0, 0.0));
     if (servo) {
@@ -503,10 +504,11 @@ class PlanCheckTests extends MotionKitTestSupport {
       var actuator = new Actuator(id + "-motor",
         0.63,
         rates[index],
-        Transmission.SimpleTransmission(shaft.id, 1.0, 0.0));
-      actuator.microsteps = 16;
-      actuator.maxStepRate = 200000;
-      actuator.drive = new StepperDrive(200.0, 3e-5, 1.26, new TorqueSpeedCurve([0.0, 100.0], [1.26, 1.26]));
+        Transmission.SimpleTransmission(shaft.id, 1.0, 0.0)) {
+          microsteps = 16,
+          maxStepRate = 200000,
+          drive = new StepperDrive(200.0, 3e-5, 1.26, new TorqueSpeedCurve([0.0, 100.0], [1.26, 1.26]))
+        };
       model.addActuator(actuator);
       parent = carriage;
     }
@@ -994,10 +996,11 @@ class PlanCheckTests extends MotionKitTestSupport {
       motion.completed,
       motion.failure,
       snapshot.positions[0],
-      snapshot.setpointPositions[0]);
-    result.motorJoint = blueprint.axes[0].jointIds[1];
-    result.motorRatio = blueprint.axes[0].jointScales[1] / blueprint.axes[0].jointScales[0];
-    result.diagnostics = [for (diagnostic in motion.checks.diagnostics) diagnostic.toString()];
+      snapshot.setpointPositions[0]) {
+        motorJoint = blueprint.axes[0].jointIds[1],
+        motorRatio = blueprint.axes[0].jointScales[1] / blueprint.axes[0].jointScales[0],
+        diagnostics = [for (diagnostic in motion.checks.diagnostics) diagnostic.toString()]
+      };
     harness.dispose();
     return result;
   }

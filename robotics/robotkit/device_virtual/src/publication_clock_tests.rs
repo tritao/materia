@@ -1,4 +1,7 @@
 use super::*;
+use robotkit_device_protocol::device_wire6::*;
+use robotkit_device_protocol::frame6::{decode_frame6, encode_frame6, MAX_FRAME_SIZE};
+use robotkit_device_protocol::Output;
 
 fn send(device: &mut VirtualDevice, kind: u8, body: &[u8]) -> bool {
     let mut frame = vec![0; MAX_FRAME_SIZE];

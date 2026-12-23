@@ -396,8 +396,8 @@ class CoreXyTests extends MotionKitTestSupport {
       "work",
       [for (limit in velocities) limit * 0.95],
       [for (limit in accelerations) limit * 0.95],
-      [for (limit in accelerations) limit * 20.0],
-      [for (_ in accelerations) "CoreXyTests explicit scenario jerk input"],
+      [for (joint in 0...2) Math.min(accelerations[joint] * 20.0, planning.joints[joint].limits.requireJerk() * 0.95)],
+      [for (_ in accelerations) "CoreXyTests explicit scenario jerk input, within the plotter's own"],
       StartTolerances.uniform(2, virtual ? 2.5e-5 : 1e-5, 0.02, 0.02));
     var options = new PlanCheckOptions();
     options.steady = steady;

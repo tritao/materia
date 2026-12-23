@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import hobber.*;
 import hobber.HobberSkeleton;
 import machinekit.hobbing.*;
@@ -71,8 +72,8 @@ class HobberFemExport {
       baseThickness: s.baseThickness,
       carriageBottom: s.carriageBottom()
     };
-    std.fs.Files.writeText(dir + "/y-module.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  ")).unwrap();
+    FileAccess.writeText(dir + "/y-module.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  "));
     println("exported Y plate-path geometry and joint-derived boundary patches");
   }
 
@@ -81,7 +82,7 @@ class HobberFemExport {
   public static function run(args:Array<String>):Void {
     if (args.length < 1 || args.length > 2) throw "usage: hl main.hl <output dir>";
     var dir = args[0];
-    std.fs.Files.createDirectory(dir).unwrap();
+    FileAccess.createDirectory(dir);
     var machine = new FlexsplineHobber();
     if (args.length == 2 && args[1] == "y-module") {
       exportY(machine, dir);
@@ -282,7 +283,7 @@ class HobberFemExport {
       deckThicknessMm: machine.skeleton.xCarriageThickness,
       contactFootprints: footprints
     };
-    std.fs.Files.writeText('$dir/hobber-fem-export.json',
+    FileAccess.writeText('$dir/hobber-fem-export.json',
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         parts: partList,
         cradle: cradleData,
@@ -291,7 +292,7 @@ class HobberFemExport {
         seatZ: seatZ,
         zMoving: zMoving,
         columnSoleJoint: columnSoleJoint
-      }), "  ")).unwrap();
+      }), "  "));
     println("wrote " + dir + "/hobber-fem-export.json");
   }
 }

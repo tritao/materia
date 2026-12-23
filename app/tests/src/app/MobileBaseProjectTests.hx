@@ -364,10 +364,8 @@ class MobileBaseProjectTests {
       speed = Math.sqrt(Math.pow(now[0] - position[0], 2) + Math.pow(now[1] - position[1], 2)) / dt;
       position = now;
       var guard = mission.guard;
-      if (guard != null) switch guard.state {
-        case Approaching(_, _, _):
-          approached = true;
-        case _:
+      if (guard != null) if (guard.state is Approaching(_, _, _)) {
+        approached = true;
       }
       if (mission.stepIndex == 0) replans = Math.max(replans, mission.replans()).toInt();
       var pose = boxFloorPose();

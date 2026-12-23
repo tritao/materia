@@ -220,10 +220,11 @@ class ProgramPathControlTests extends MotionKitTestSupport {
         [for (scale in scales) 0.5 * scale],
         ids,
         blueprint.model.couplings,
-        0.001);
-      compiler.maximumPathPlanSeconds = exportDirectory != null
-        || curve != null || starvation || movingOverride ? 1.0 : 0.25;
-      compiler.planCheck = new motionkit.robot.PlanCheck(blueprint.model, ids);
+        0.001) {
+          maximumPathPlanSeconds = exportDirectory != null
+            || curve != null || starvation || movingOverride ? 1.0 : 0.25,
+          planCheck = new motionkit.robot.PlanCheck(blueprint.model, ids)
+        };
       if (shaped
         && nativeShaper == null) compiler.shapeJoints([for (_ in ids) motionkit.trajectory.InputShaper.named("zv",
         25,

@@ -138,7 +138,7 @@ class EditorPerspectiveViewport implements View implements Observable implements
       planPrepareMilliseconds: renderer == null ? 0.0 : renderer.lastPlanPrepareSeconds * 1000
     });
   }
-  public var presentation(default, null):Null<PresentationController>;
+  public private(set) var presentation:Null<PresentationController>;
   @:unobservable var presentationCenters:Null<Map<String, Array<Float>>>;
   @:unobservable var presentationScale = 1.0;
   // Published frame state; changed only by the owner update phase.
@@ -550,10 +550,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
     // Step transport changes geometry, not camera intent. Reframe only on an explicit
     // view change/reset; framing moving or disappearing parts causes camera jumps.
     var reframe = presentationCameraDirty || presentationTarget == null || presentationCameraView != frame.view;
-    if (!reframe) switch frame.camera {
-      case Frame(_, _, _, _):
-        return;
-      case Anchored(_, _, _, _, _):
+    if (!reframe) if (frame.camera is Frame(_, _, _, _)) {
+      return;
     }
     var point:Array<Float>, span = 0.0, yaw:Float, pitch:Float;
     switch frame.camera {
@@ -886,12 +884,11 @@ class EditorPerspectiveViewport implements View implements Observable implements
       // gradient shows through.
       var changes = scene.takeRenderChanges();
       var step:SurfaceFrameStep;
-      try step = activeRenderer.renderImageStep(scene.renderSnapshot(),
-        view, width, height, sampleCountRequested, 0.0, 0.0, 0.0, 0.0, changes) catch (error:Exception) {
-          if (changes != null) changes.dispose();
-          throw error;
-        }
-      if (changes != null) changes.dispose();
+      {
+        defer changes?.dispose();
+        step = activeRenderer.renderImageStep(scene.renderSnapshot(),
+          view, width, height, sampleCountRequested, 0.0, 0.0, 0.0, 0.0, changes);
+      }
       host.submitFrameStep(step);
       renderedRevision = displayRevision;
       renderedCameraRevision = camera.revision;

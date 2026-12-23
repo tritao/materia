@@ -2,12 +2,12 @@ package app;
 
 /** Data-only output populated by a compiled setup script. */
 class ScriptedSetup implements std.Disposable {
-  public var reference(default, null):String = "";
-  public var version(default, null):Int = 0;
-  public var sensors(default, null):Null<SensorConfiguration> = null;
-  public var objects(default, null):Array<SceneObjectData> = [];
-  public var backend(default, null):Int = ApplicationSimulation.MUJOCO;
-  public var timestep(default, null):Float = 0.01;
+  public private(set) var reference:String = "";
+  public private(set) var version:Int = 0;
+  public private(set) var sensors:Null<SensorConfiguration> = null;
+  public private(set) var objects:Array<SceneObjectData> = [];
+  public private(set) var backend:Int = ApplicationSimulation.MUJOCO;
+  public private(set) var timestep:Float = 0.01;
   public function new() {}
   public function define(reference:String,
       version:Int,

@@ -542,6 +542,8 @@ rk_result DevicePublicationPreparation6::prepare() {
     if(!attempted_) {
         attempted_=true;
         publication_=prepare_device_publication6(*source_,*blueprint_,settings_);
+        if(publication_.status!=RK_OK)
+            std::fprintf(stderr, "Rkd6Endpoint: plan refused: %s\n", publication_.error.c_str());
     }
     return publication_.status;
 }

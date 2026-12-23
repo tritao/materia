@@ -176,12 +176,10 @@ class MaterialPanel implements Observable {
     function text(key:String, label:String):Void
       rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
     function swatch(hex:String):Void {
-      switch MaterialLibrary.rgb(hex) {
-        case Ok(rgb):
-          final paint = field();
-          paint.background = Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 1);
-          rows.push(new Keyed("swatch", new Row([], paint)));
-        case Err(_):
+      if (MaterialLibrary.rgb(hex) is Ok(rgb)) {
+        final paint = field();
+        paint.background = Color.rgba(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 1);
+        rows.push(new Keyed("swatch", new Row([], paint)));
       }
     }
     final items = plan.binding.value.material;

@@ -34,10 +34,11 @@ class RepositoryRoot {
     var configured = Environment.variable("MATERIA_ROOT");
     if (configured != null && configured != "") return configured;
     if (!searched) {
-      searched = true;
       var directory = program.parent();
-      found = directory == null ? null : search(directory.toString());
-      if (found == null) found = search(Files.workingDirectory().toString());
+      var root = directory == null ? null : search(directory.toString());
+      // The flag goes last: another thread that sees it set must also see the root.
+      found = root == null ? search(Files.workingDirectory().toString()) : root;
+      searched = true;
     }
     return found;
     #end

@@ -11,13 +11,14 @@ class EnclosureGuardTests {
     if (!ok) throw why;
   }
   static function ready():GuardInput {
-    var i = new GuardInput();
-    i.safetyReady = true;
-    i.boundaryClear = true;
-    i.closed = true;
-    i.locked = true;
-    i.spindleStandstill = true;
-    i.axesStandstill = true;
+    var i = new GuardInput {
+      safetyReady = true,
+      boundaryClear = true,
+      closed = true,
+      locked = true,
+      spindleStandstill = true,
+      axesStandstill = true
+    };
     return i;
   }
   public static function main():Void {

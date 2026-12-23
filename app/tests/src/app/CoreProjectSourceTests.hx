@@ -530,7 +530,8 @@ class CoreProjectSourceTests {
       check(live.indexOf(Present.of(base.meshSnapshot)) < 0,
         "live state retains the project reference instead of embedding generated geometry");
       var restored = new ProjectDocumentSession();
-      try {
+      {
+        defer restored.dispose();
         restored.restoreLiveState(live);
         check(restored.isDirty() && restored.path == null, "unsaved project stays untitled and dirty after reload");
         check(restored.projectReference == manifest && restored.projectAssemblyDefinition != null,
@@ -552,11 +553,7 @@ class CoreProjectSourceTests {
         catch (_:Exception) failed = true;
         check(failed && restored.scene == previousScene && restored.isDirty(),
           "failed restore leaves the current document intact");
-      } catch (error:Exception) {
-        restored.dispose();
-        throw error;
       }
-      restored.dispose();
       stage = "save scene";
       session.save(output);
       var saved = std.fs.Files.readText(output).unwrap();

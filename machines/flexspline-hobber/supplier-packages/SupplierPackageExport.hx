@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import hobber.*;
 import gearkit.ConjugateRack;
 import gearkit.GearSpec;
@@ -125,8 +126,8 @@ class SupplierPackageExport {
       rackTooth: [for (p in region)[p.x, p.y]],
       rackRootHasFold: rack.hasRootFold
     };
-    std.fs.Files.writeText(args[0],
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  ")).unwrap();
+    FileAccess.writeText(args[0],
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  "));
     println('wrote ${args[0]}: ${region.length} rack points');
   }
 }

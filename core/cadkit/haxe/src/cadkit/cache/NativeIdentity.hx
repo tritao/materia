@@ -19,8 +19,9 @@ class NativeIdentity {
 
   public static function get():Null<String> {
     if (!resolved) {
-      resolved = true;
+      // The flag goes last: another thread that sees it set must also see the value.
       value = compute();
+      resolved = true;
     }
     return value;
   }

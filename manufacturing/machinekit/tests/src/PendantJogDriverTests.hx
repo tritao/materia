@@ -18,14 +18,15 @@ class PendantJogDriverTests {
   /** An event as the controller would send it: through the generated codec, constraints and all. */
   static function event(sequence:Int,
       axis:Int, distance:Int, authority = true, refusal = 0, reason = 0, pressed = 0):PendantEvent {
-    var e = new PendantEvent();
-    e.sequence = sequence;
-    e.axis = axis;
-    e.distance = distance;
-    e.flags = authority ? 1 : 0;
-    e.refusal = refusal;
-    e.reason = reason;
-    e.pressed = pressed;
+    var e = new PendantEvent {
+      sequence,
+      axis,
+      distance,
+      flags = authority ? 1 : 0,
+      refusal,
+      reason,
+      pressed
+    };
     return PendantEvent.decode(e.encode());
   }
   static function driver(profile:OperatorProfile,
@@ -78,10 +79,7 @@ class PendantJogDriverTests {
     // Malformed events are protocol errors, not silently dropped.
     rejects("unknown axis", () -> d.accept(event(9, 40, 0), 5.0));
     rejects("move without axis", () -> {
-      var e = new PendantEvent();
-      e.sequence = 10;
-      e.axis = 255;
-      e.distance = 5;
+      var e = new PendantEvent {sequence = 10, axis = 255, distance = 5};
       d.accept(PendantEvent.decode(e.encode()), 5.0);
     });
     rejects("move with a refusal", () -> d.accept(event(11, 2, 5, true, PendantRefusal.busy), 5.0));

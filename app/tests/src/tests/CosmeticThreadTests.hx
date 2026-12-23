@@ -55,14 +55,9 @@ import std.reactive.Effect;
       AxisMaximum,
       length));
     plain.close();
-    try {
-      var result = cast(CadSceneGeometry.fromMesh(threaded.shape.tessellate(), threaded.shape), CadGeometryData);
-      threaded.close();
-      return result;
-    } catch (error:Exception) {
-      threaded.close();
-      throw error;
-    }
+    defer threaded.close();
+    var result = cast(CadSceneGeometry.fromMesh(threaded.shape.tessellate(), threaded.shape), CadGeometryData);
+    return result;
   }
 
   static function mesh():Void {
@@ -228,14 +223,9 @@ import std.reactive.Effect;
         null,
         null,
         generated);
-      try {
-        scene.prepareFrame();
-        check(scene.presentation.threads.nodesFor("ball").length == 1, "ball race creates runtime visual child");
-      } catch (error:Exception) {
-        scene.dispose();
-        throw error;
-      }
-      scene.dispose();
+      defer scene.dispose();
+      scene.prepareFrame();
+      check(scene.presentation.threads.nodesFor("ball").length == 1, "ball race creates runtime visual child");
     }
     var spec = new ThreadSpec("BALL16x5", 16, 5, 1, RightHand, false, null, Ball).data();
     var normal = CosmeticThreadTexture.pixels(spec, true);
@@ -354,67 +344,62 @@ import std.reactive.Effect;
     TestEventRuntime.withEvents(events -> paintsWithoutPublishing(new EditorScene(objects, null, null, generated),
       events));
     var scene = new EditorScene(objects, null, null, generated);
-    try {
-      var pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
-        id: "thread",
-        position: [2, 3, 4],
-        rotation: [0, 0, 0, 1]
-      };
-      var camera = new PerspectiveCamera();
-      camera.frame(2, 3, 3.985, 0.04, 0.04, 0.05, 4.0 / 3.0);
-      scene.prepareFrame();
-      var view = scene.configureRenderView(new SceneView(), camera.viewProjection(4.0 / 3.0), [pose]);
-      check(scene.presentation.threads.nodesFor("thread").length == 1, "one thread creates one runtime child");
-      check(view.poseOverrideCount() == 2, "the child receives its owner's runtime pose");
-      var hit = scene.hoverHitRayWithView(view, 2.01, 3.001, 3.995, -1, 0, 0);
-      check(hit.id == "thread" && hit.faceIndex == geometry.threads[0].source.faceIndex,
-        "posed thread triangles pick the owning object and exact face: "
-        + hit.id + "/" + hit.faceIndex + " expected " + geometry.threads[0].source.faceIndex);
-      check(view.visibilityOverrideValues()[0].get_visible() != 0, "cosmetic threads are shown by default");
-      var child = scene.presentation.threads.nodesFor("thread")[0];
-      scene.select("thread");
-      var selected = scene.configureRenderView(new SceneView(), Transform.identity());
-      check(selected.selectionOverrideCount() == 1 && selected.materialOverrideValues().length == 0,
-        "selection tint is inherited by the thread child without replacing its textured material");
-      scene.select("scene");
-      var hovered = scene.configureRenderView(new SceneView(), Transform.identity(), null, "thread");
-      check(hovered.hoverOverrideCount() == 1 && hovered.materialOverrideValues().length == 0,
-        "hover tint is inherited by the thread child without replacing its textured material");
-      var diagnostic = scene.configureRenderView(new SceneView(),
-        Transform.identity(),
-        null,
-        null,
-        -1,
-        [new app.SceneCollision.SceneCollisionPair("thread", "environment", -0.001, [0, 0, 0], [0, 0, 0], true)]);
-      check(diagnostic.diagnosticTintValues().length == 1 && diagnostic.materialOverrideValues().length == 0,
-        "diagnostic tint reaches thread children through the parent and keeps their textures");
-      var hidden = scene.configureRenderView(new SceneView(), Transform.identity(), null, null, -1, null, false);
-      check(hidden.visibilityOverrideValues()[0].get_visible() == 0, "the view setting hides threads");
-      scene.prepareFrame();
-      check(scene.presentation.threads.nodesFor("thread")[0].equals(child), "unchanged mesh reuses its child");
-      var item = scene.object("thread");
-      if (item == null) throw "threaded object is missing";
-      scene.setColour("thread", 0.3, item.green, item.blue);
-      scene.prepareFrame();
-      check(!scene.presentation.threads.nodesFor("thread")[0].equals(child),
-        "appearance edit rebuilds the child's material");
-      scene.select("thread");
-      scene.failureInjection = point -> {
-        if (point == "transaction.before-commit") throw "abort thread deletion";
-      };
-      var rejected = false;
-      try scene.deleteSelected() catch (_:Exception) rejected = true;
-      scene.failureInjection = null;
-      check(rejected && scene.object("thread") != null && scene.presentation.threads.nodesFor("thread").length == 1,
-        "failed deletion retains the object and derived child");
-      check(scene.deleteSelected(), "threaded object can be deleted");
-      scene.prepareFrame();
-      check(scene.presentation.threads.nodesFor("thread").length == 0, "deleted objects release thread children");
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    defer scene.dispose();
+    var pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
+      id: "thread",
+      position: [2, 3, 4],
+      rotation: [0, 0, 0, 1]
+    };
+    var camera = new PerspectiveCamera();
+    camera.frame(2, 3, 3.985, 0.04, 0.04, 0.05, 4.0 / 3.0);
+    scene.prepareFrame();
+    var view = scene.configureRenderView(new SceneView(), camera.viewProjection(4.0 / 3.0), [pose]);
+    check(scene.presentation.threads.nodesFor("thread").length == 1, "one thread creates one runtime child");
+    check(view.poseOverrideCount() == 2, "the child receives its owner's runtime pose");
+    var hit = scene.hoverHitRayWithView(view, 2.01, 3.001, 3.995, -1, 0, 0);
+    check(hit.id == "thread" && hit.faceIndex == geometry.threads[0].source.faceIndex,
+      "posed thread triangles pick the owning object and exact face: "
+      + hit.id + "/" + hit.faceIndex + " expected " + geometry.threads[0].source.faceIndex);
+    check(view.visibilityOverrideValues()[0].get_visible() != 0, "cosmetic threads are shown by default");
+    var child = scene.presentation.threads.nodesFor("thread")[0];
+    scene.select("thread");
+    var selected = scene.configureRenderView(new SceneView(), Transform.identity());
+    check(selected.selectionOverrideCount() == 1 && selected.materialOverrideValues().length == 0,
+      "selection tint is inherited by the thread child without replacing its textured material");
+    scene.select("scene");
+    var hovered = scene.configureRenderView(new SceneView(), Transform.identity(), null, "thread");
+    check(hovered.hoverOverrideCount() == 1 && hovered.materialOverrideValues().length == 0,
+      "hover tint is inherited by the thread child without replacing its textured material");
+    var diagnostic = scene.configureRenderView(new SceneView(),
+      Transform.identity(),
+      null,
+      null,
+      -1,
+      [new app.SceneCollision.SceneCollisionPair("thread", "environment", -0.001, [0, 0, 0], [0, 0, 0], true)]);
+    check(diagnostic.diagnosticTintValues().length == 1 && diagnostic.materialOverrideValues().length == 0,
+      "diagnostic tint reaches thread children through the parent and keeps their textures");
+    var hidden = scene.configureRenderView(new SceneView(), Transform.identity(), null, null, -1, null, false);
+    check(hidden.visibilityOverrideValues()[0].get_visible() == 0, "the view setting hides threads");
+    scene.prepareFrame();
+    check(scene.presentation.threads.nodesFor("thread")[0].equals(child), "unchanged mesh reuses its child");
+    var item = scene.object("thread");
+    if (item == null) throw "threaded object is missing";
+    scene.setColour("thread", 0.3, item.green, item.blue);
+    scene.prepareFrame();
+    check(!scene.presentation.threads.nodesFor("thread")[0].equals(child),
+      "appearance edit rebuilds the child's material");
+    scene.select("thread");
+    scene.failureInjection = point -> {
+      if (point == "transaction.before-commit") throw "abort thread deletion";
+    };
+    var rejected = false;
+    try scene.deleteSelected() catch (_:Exception) rejected = true;
+    scene.failureInjection = null;
+    check(rejected && scene.object("thread") != null && scene.presentation.threads.nodesFor("thread").length == 1,
+      "failed deletion retains the object and derived child");
+    check(scene.deleteSelected(), "threaded object can be deleted");
+    scene.prepareFrame();
+    check(scene.presentation.threads.nodesFor("thread").length == 0, "deleted objects release thread children");
   }
 
   public static function main():Int {

@@ -1,6 +1,7 @@
 import machinekit.assembly.PosedParts;
 import machinekit.hobbing.HobSpindle;
 import machinekit.tooling.CastingSectionContours;
+import materia.project.FileAccess;
 
 /** Writes the hob spindle package from the model: a STEP file per made part in its own
     frame, a STEP of the posed cartridge, and each made part's exact axial section
@@ -15,7 +16,7 @@ class SpindlePackageExport {
   public static function run(args:Array<String>):Void {
     if (args.length != 1) throw "usage: hl main.hl <output dir>";
     var dir = args[0];
-    std.fs.Files.createDirectory(dir).unwrap();
+    FileAccess.createDirectory(dir);
     // The installed arbor, shared with FlexsplineHobber.
     var spindle = new HobSpindle();
     spindle.validate();
@@ -113,8 +114,8 @@ class SpindlePackageExport {
       members: members,
       bom: bought
     };
-    std.fs.Files.writeText(dir + "/spindle-package.json",
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  ")).unwrap();
+    FileAccess.writeText(dir + "/spindle-package.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  "));
     println('wrote $dir: ${made.length} made parts, ${bought.length} BOM lines');
   }
 }

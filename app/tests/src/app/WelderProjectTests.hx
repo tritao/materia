@@ -630,12 +630,10 @@ class WelderProjectTests {
         var active:Null<processkit.WeldingPlanRunner> = torch == null ? null : cast(torch.runner,
           processkit.WeldingPlanRunner);
         if (active != null) {
-          switch active.motion.progress().barrier {
-            case Dwell(seconds):
-              check(Math.abs(seconds - 0.15) < 1e-8, "executed weld dwell preserves recipe duration");
-              if (bead.extent() < bead.length / 2) startDwellTicks++;
-              else craterDwellTicks++;
-            case _:
+          if (active.motion.progress().barrier is Dwell(seconds)) {
+            check(Math.abs(seconds - 0.15) < 1e-8, "executed weld dwell preserves recipe duration");
+            if (bead.extent() < bead.length / 2) startDwellTicks++;
+            else craterDwellTicks++;
           }
         }
         if (reading.arc) {

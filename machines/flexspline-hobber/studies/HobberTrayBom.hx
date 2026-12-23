@@ -1,6 +1,7 @@
 import machinekit.component.Bom;
 import machinekit.component.BomItem;
 import materia.casting.CastingRecordCodec as R;
+import materia.project.FileAccess;
 import sourcing.SourcingPlan;
 import sourcing.SupplierOffer;
 
@@ -92,8 +93,8 @@ class HobberTrayBom {
     if (sleeve.offers.length != 1 || sleeve.offers[0].supplierSku != "007.66.089" || sleeve.offers[0]
       .compatibilityVerified) throw "Spacer candidate must retain its SKU and unverified compatibility";
     var out = folder + "/build/tray-mounting";
-    std.fs.Files.createDirectory(out).unwrap();
-    std.fs.Files.writeText(out + "/tray-bom-sourced.json",
+    FileAccess.createDirectory(out);
+    FileAccess.writeText(out + "/tray-bom-sourced.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         scope: data.field("scope"),
         revision: data.field("revision"),
@@ -105,7 +106,7 @@ class HobberTrayBom {
         openItems: data.field("openItems"),
         availabilityPolicy: sources.field("availabilityPolicy")
       }),
-      "  ")).unwrap();
+      "  "));
     var table =
       ["part_number,description,quantity,unit,material,sourcing_status,supplier_references,source_urls,review_status"];
     for (row in rows) {
@@ -122,7 +123,7 @@ class HobberTrayBom {
         R.jsonString(notes, "status")
       ]) csv(v)].join(","));
     }
-    std.fs.Files.writeText(out + "/tray-bom.csv", table.join("\n") + "\n").unwrap();
+    FileAccess.writeText(out + "/tray-bom.csv", table.join("\n") + "\n");
     println('Tray BOM: ${rows.length} requirements, ${offers.length} supplier candidates; hardware quantities, units and unverified spacer mapping checked.');
   }
 }

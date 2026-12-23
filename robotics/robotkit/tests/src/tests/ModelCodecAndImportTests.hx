@@ -120,11 +120,12 @@ class ModelCodecAndImportTests {
     check(tiltRuntime.jointIndex == 3 && spreadRuntime.jointIndex == 4,
       "runtime compilation resolves optional fork axes");
 
-    var robot = new FakeRobot("authored-forklift");
-    robot.jointNames = [for (joint in model.joints) joint.name];
-    robot.positions = [0.0, 0.0, 0.25, 0.1, 0.3];
-    robot.velocities = [0.0, 0.0, 0.0, -0.02, 0.0];
-    robot.efforts = [0.0, 0.0, 2.0, 0.5, 0.25];
+    var robot = new FakeRobot("authored-forklift") {
+      jointNames = [for (joint in model.joints) joint.name],
+      positions = [0.0, 0.0, 0.25, 0.1, 0.3],
+      velocities = [0.0, 0.0, 0.0, -0.02, 0.0],
+      efforts = [0.0, 0.0, 2.0, 0.5, 0.25]
+    };
     var mobile = MobileBase.fromRobot(robot, model, profile);
     var footprint:Footprint = mobile.footprint ?? throw new Exception("Missing footprint");
     check(mobile.footprint != null && Math.abs(footprint.radius - 1.23) < 0.01,
@@ -622,11 +623,12 @@ class ModelCodecAndImportTests {
     var points = [for (i in 0...8) for (axis in 0...3)((i >> axis) & 1) == 0 ? -0.1 : 0.1];
     var shape = new CollisionShape(CollisionGeometry.Convex(points),
       [0.2, 0.3, 0.4],
-      [0.0, 0.0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)]);
-    shape.name = "part";
-    shape.inflation = 0.005;
-    shape.surface = new ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9);
-    shape.contact = ShapeContact.PairsAndEnvironment;
+      [0.0, 0.0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)]) {
+        name = "part",
+        inflation = 0.005,
+        surface = new ContactSurface([0.7, 0.01, 0.001], 4, 0.01, 0.9),
+        contact = ShapeContact.PairsAndEnvironment
+      };
     link.collisionShapes.push(shape);
     var encoded = RobotModelCodec.encode(model);
     var restored = RobotModelCodec.decode(encoded).links[0].collisionShapes[0];

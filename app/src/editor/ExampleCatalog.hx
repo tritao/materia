@@ -438,13 +438,11 @@ typedef ExampleEntry = {
   /** The manifest's own name, or its folder name when the manifest cannot be read yet. */
   static function projectTitle(projectPath:String):String {
     if (ProjectSourceLoader.isPrebuilt(projectPath)) return std.fs.Path.of(projectPath).name();
-    switch std.fs.Files.readText(projectPath) {
-      case Ok(text):
-        switch ProjectReader.parse(projectPath, text) {
-          case Ok(root) if (root.name.trim().length > 0): return root.name;
-          case _:
-        }
-      case Err(_):
+    if (std.fs.Files.readText(projectPath) is Ok(text)) {
+      switch ProjectReader.parse(projectPath, text) {
+        case Ok(root) if (root.name.trim().length > 0): return root.name;
+        case _:
+      }
     }
     var folder = std.fs.Path.of(projectPath).parent()?.name() ?? "";
     return folder.length > 0 ? folder : projectPath;

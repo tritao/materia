@@ -1,5 +1,8 @@
 package machinekit.routing;
 
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import cadkit.modeling.Part;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -62,41 +65,30 @@ class DustShoe extends AssumedCatalogComponent {
    * The shoe's ring with its hose neck, and the brush skirt below it as a thin ring of bristles. Envelope detail is
    * the solid ring the brush sweeps, which also sets the mass.
    */
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (detail == Envelope) return envelope();
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (detail == Envelope) return envelope(b);
     var outer = n("diameter") / 2, inner = n("spindleClearance") / 2, skirt = Math.min(6.0, 0.5 * (outer - inner));
-    return Solids.cut(envelope(),
-      [Solids.named(Part.revolve([
-        {r: inner - 0.1, z: -n("brushLength") - 0.1},
-        {r: outer - skirt, z: -n("brushLength") - 0.1},
-        {r: outer - skirt, z: 0.0},
-        {r: inner - 0.1, z: 0.0}
-      ]),
-      "brush-gap")]);
+    var bottom = -n("brushLength") - 0.1;
+    var gap = new Outline(inner - 0.1, bottom).line(outer - skirt, bottom).line(outer - skirt, 0).line(inner - 0.1, 0)
+      .close().turned(b);
+    return b.label(b.cutAll(envelope(b), [gap], ["Brush gap"]), "Shoe and brush");
   }
 
-  override public function massGeometry():Null<Part> return envelope();
+  override public function massGeometry():Null<Part> return PartRecordings.evaluate(envelope);
 
-  function envelope():Part {
-    return Solids.building([], parts -> {
-      parts.push(Solids.cut(Solids.named(Part.cylinderSpan(n("diameter") / 2, -n("brushLength"), n("height")),
-        "shoe-brush-envelope"),
-        [Solids.named(Part.cylinderSpan(n("spindleClearance") / 2, -n("brushLength") - 1, n("height") + 1),
-        "spindle-clearance")]));
-      parts.push(Solids.cut(Solids.named(Part.cylinderSpan(n("hoseDiameter") / 2,
-        n("height") / 2,
-        n("height") + n("hoseRise"),
-        n("hoseOffset") * Math.cos(n("hoseAngle")),
-        n("hoseOffset") * Math.sin(n("hoseAngle"))),
-        "hose-neck"),
-        [Solids.named(Part.cylinderSpan(n("hoseDiameter") / 2 - 3,
-        n("height") / 2 - 1,
-        n("height") + n("hoseRise") + 1,
-        n("hoseOffset") * Math.cos(n("hoseAngle")),
-        n("hoseOffset") * Math.sin(n("hoseAngle"))),
-        "hose-bore")]));
-      return Solids.union(parts);
-    });
+  function envelope(b:DocumentBuilder):Feature {
+    var low = -n("brushLength"),
+      high = n("height"),
+      hose = n("hoseDiameter") / 2,
+      hoseLow = high / 2,
+      hoseHigh = high + n("hoseRise"),
+      hoseX = n("hoseOffset") * Math.cos(n("hoseAngle")),
+      hoseY = n("hoseOffset") * Math.sin(n("hoseAngle"));
+    var ring = b.cutAll(b.label(b.cylinderZ(n("diameter") / 2, low, high), "Shoe brush envelope"),
+      [b.cylinderZ(n("spindleClearance") / 2, low - 1, high + 1)], ["Spindle clearance"]);
+    var neck = b.cutAll(b.label(b.cylinderZ(hose, hoseLow, hoseHigh, hoseX, hoseY), "Hose neck"),
+      [b.cylinderZ(hose - 3, hoseLow - 1, hoseHigh + 1, hoseX, hoseY)], ["Hose bore"]);
+    return b.label(b.unionAll([b.label(ring, "Shoe ring"), b.label(neck, "Hose tube")]), "Shoe");
   }
   public function liftCylinder():machinekit.pneumatic.PneumaticCylinder return new machinekit.pneumatic
     .PneumaticCylinder("ISO6432",

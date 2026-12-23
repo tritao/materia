@@ -76,22 +76,22 @@ class PrinterLink {
   public var onStatus:Null<MoonrakerStatus->Void> = null;
   /** Told once what came of an action, or of the link itself: the text, and whether it is a failure. */
   public var onEvent:Null<(String, Bool) -> Void> = null;
-  public var endpoint(default, null):String = "";
+  public private(set) var endpoint:String = "";
   /** The latest state the machine reported, and when (the clock `poll` is given). */
-  public var status(default, null):Null<MoonrakerStatus> = null;
-  public var statusAt(default, null):Float = Math.NEGATIVE_INFINITY;
+  public private(set) var status:Null<MoonrakerStatus> = null;
+  public private(set) var statusAt:Float = Math.NEGATIVE_INFINITY;
   /** Why the link is down; null while it is up, and once dismissed. */
-  public var error(default, null):Null<String> = null;
+  public private(set) var error:Null<String> = null;
   /** What the link last did, for the log. */
-  public var note(default, null):String = "";
+  public private(set) var note:String = "";
   /** What the latest action achieved, for `NOTE_SECONDS`. */
-  public var actionNote(default, null):Null<String> = null;
+  public private(set) var actionNote:Null<String> = null;
   /** Why the latest action failed. */
-  public var actionError(default, null):Null<String> = null;
+  public private(set) var actionError:Null<String> = null;
   /** What differed between the config last installed and the one Klipper runs; null until an install has finished on this link. */
-  public var configMismatches(default, null):Null<Array<String>> = null;
+  public private(set) var configMismatches:Null<Array<String>> = null;
   /** The action waiting for the user to agree; see `ask`. */
-  public var confirmation(default, null):Null<PrinterConfirmation> = null;
+  public private(set) var confirmation:Null<PrinterConfirmation> = null;
   var target:Null<{host:String, port:Int}> = null;
   var client:Null<MoonrakerClient> = null;
   var socket:Null<MoonrakerSocket> = null;

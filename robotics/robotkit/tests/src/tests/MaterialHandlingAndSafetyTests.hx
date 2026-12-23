@@ -94,11 +94,12 @@ class MaterialHandlingAndSafetyTests {
   }
 
   static function testForkMechanisms():Void {
-    var robot = new FakeRobot("fork-test");
-    robot.jointNames = ["mast-lift", "fork-tilt", "fork-spread"];
-    robot.positions = [0.5, 0.1, 0.3];
-    robot.velocities = [0.0, -0.02, 0.0];
-    robot.efforts = [2.0, 0.5, 0.25];
+    var robot = new FakeRobot("fork-test") {
+      jointNames = ["mast-lift", "fork-tilt", "fork-spread"],
+      positions = [0.5, 0.1, 0.3],
+      velocities = [0.0, -0.02, 0.0],
+      efforts = [2.0, 0.5, 0.25]
+    };
     var config = new ForkConfig(new ForkAxisConfig("mast-lift", 0.0, 2.0),
       new LoadLimits(1000.0, 600.0, 1.8),
       new ForkAxisConfig("fork-tilt", -0.5, 0.7),
@@ -464,11 +465,12 @@ class MaterialHandlingAndSafetyTests {
   }
 
   static function testLoadSafetyPolicy():Void {
-    var robot = new FakeRobot("load-safety");
-    robot.jointNames = ["left-wheel", "right-wheel", "lift"];
-    robot.positions = [0.0, 0.0, 0.0];
-    robot.velocities = [0.0, 0.0, 0.0];
-    robot.efforts = [0.0, 0.0, 0.0];
+    var robot = new FakeRobot("load-safety") {
+      jointNames = ["left-wheel", "right-wheel", "lift"],
+      positions = [0.0, 0.0, 0.0],
+      velocities = [0.0, 0.0, 0.0],
+      efforts = [0.0, 0.0, 0.0]
+    };
     var base = new MobileBase(robot,
       new DifferentialDrive(0, 1, 0.1, 0.5),
       new MotionLimits(1.0, 2.0, 2.0, 3.0),

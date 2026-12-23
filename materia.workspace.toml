@@ -178,28 +178,19 @@ cross-package-source-roots = [
 ]
 
 [lint.excludeFilesByRule]
-catch-cleanup-defer = ["app/**"]
 shadowed-local = ["manufacturing/machinekit/examples/reference-arms/CellRegistration.hx"]
-escaping-metadata = ["app/**"]
-# Validation evidence records the hashes of the single files listed for these two rules.
+# Validation evidence records the hashes of the single files listed for these three rules.
 single-arm-switch = [
-  "app/**",
   "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
-  "manufacturing/machinekit/examples/sheet-router/SheetRouterAtcChecks.hx",
 ]
 legacy-property = [
-  "app/**",
   "robotics/processkit/haxe/processkit/foam/**",
-  "machines/flexspline-hobber/session/haxe/hobber/session/HobbingHandling.hx",
-  "machines/flexspline-hobber/session/haxe/hobber/session/HobbingProgramPlayer.hx",
-  "machines/flexspline-hobber/session/haxe/hobber/session/HobbingStock.hx",
-  "manufacturing/machinekit/examples/reference-arms/OriginalRouteRefinement.hx",
-  "manufacturing/machinekit/examples/sheet-router/SheetRouterAtc.hx",
-  "manufacturing/machinekit/examples/sheet-router/SheetRouterAtcSimulation.hx",
-  "manufacturing/machinekit/examples/sheet-router/SheetRouterFramePreparation.hx",
-  "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
   "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+]
+object-initializer = [
+  "app/**",
+  "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx",
 ]
 
 [[projects]]

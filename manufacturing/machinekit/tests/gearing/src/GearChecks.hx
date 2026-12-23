@@ -30,15 +30,17 @@ class GearChecks {
     b.limits = new JointLimits(-1e9, 1e9, 1000, 100, 1000);
     var c = m.addJoint(new Joint("table/C", JointType.Continuous, base, table));
     c.limits = new JointLimits(-1e9, 1e9, 4, 30, 100);
-    var drive = new Actuator("table motor", 30, 4, Transmission.SimpleTransmission("table/C", 1, 0));
-    drive.drive = new ServoDrive(10, 30, 3, 4, 0.003, 8388608);
-    drive.positionLoopRate = 4000;
-    drive.encoder = "table encoder";
+    var drive = new Actuator("table motor", 30, 4, Transmission.SimpleTransmission("table/C", 1, 0)) {
+      drive = new ServoDrive(10, 30, 3, 4, 0.003, 8388608),
+      positionLoopRate = 4000,
+      encoder = "table encoder"
+    };
     m.addActuator(drive);
-    var spindle = new Actuator("hob motor", 10, 1000, Transmission.SimpleTransmission("spindle/B", 1, 0));
-    spindle.processVelocity = new ProcessVelocityDrive("hob.speed", "hob.direction", 2 * Math.PI / 60);
-    spindle.positionLoopRate = 4000;
-    spindle.encoder = "hob encoder";
+    var spindle = new Actuator("hob motor", 10, 1000, Transmission.SimpleTransmission("spindle/B", 1, 0)) {
+      processVelocity = new ProcessVelocityDrive("hob.speed", "hob.direction", 2 * Math.PI / 60),
+      positionLoopRate = 4000,
+      encoder = "hob encoder"
+    };
     m.addActuator(spindle);
     m.addEncoder(Encoder.perRevolution("table encoder", "table/C", EncoderKind.Absolute, 8388608));
     m.addEncoder(Encoder.perRevolution("hob encoder", "spindle/B", EncoderKind.Absolute, 8388608));

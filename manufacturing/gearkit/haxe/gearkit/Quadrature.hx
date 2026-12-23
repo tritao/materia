@@ -5,11 +5,12 @@ import std.collections.ReadonlyArray;
 /** Fixed-order Gauss-Legendre quadrature; nodes are found by Newton iteration on P_n. */
 class Quadrature {
   static final ORDER = 16;
-  static var nodes:Array<Float> = [];
-  static var weights:Array<Float> = [];
+  /** Published in one write once complete, so a thread sees the whole rule or none of it. */
+  static var rule:Null<QuadratureRule>;
 
-  static function init():Void {
-    if (nodes.length > 0) return;
+  static function gaussLegendre():QuadratureRule {
+    var known = rule;
+    if (known != null) return known;
     var n = ORDER, xs:Array<Float> = [], ws:Array<Float> = [];
     for (i in 0...n) {
       var x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), dp = 1.0;
@@ -28,13 +29,14 @@ class Quadrature {
       xs.push(x);
       ws.push(2 / ((1 - x * x) * dp * dp));
     }
-    nodes = xs;
-    weights = ws;
+    var built = new QuadratureRule(xs, ws);
+    rule = built;
+    return built;
   }
 
   /** Integral of f over [a, b] on one panel (exact for polynomials up to degree 31). */
   public static function panel(f:Float->Float, a:Float, b:Float):Float {
-    init();
+    var rule = gaussLegendre(), nodes = rule.nodes, weights = rule.weights;
     var mid = (a + b) / 2, half = (b - a) / 2, sum = 0.0;
     for (i in 0...ORDER) sum += weights[i] * f(mid + half * nodes[i]);
     return sum * half;
@@ -55,5 +57,16 @@ class Quadrature {
       for (k in 0...pieces) sum += panel(f, lo + (hi - lo) * k / pieces, lo + (hi - lo) * (k + 1) / pieces);
     }
     return sum;
+  }
+}
+
+/** Gauss-Legendre nodes on [-1, 1] and their weights. */
+private class QuadratureRule {
+  public final nodes:ReadonlyArray<Float>;
+  public final weights:ReadonlyArray<Float>;
+
+  public function new(nodes:ReadonlyArray<Float>, weights:ReadonlyArray<Float>) {
+    this.nodes = nodes;
+    this.weights = weights;
   }
 }

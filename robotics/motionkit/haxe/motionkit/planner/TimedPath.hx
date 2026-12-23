@@ -103,9 +103,10 @@ class TimedPath {
         releaseMap,
         timesToDistancesMap,
         bindings == null ? bindingSupplier : null,
-        timingSupplier);
-      result.nativeLaw = nativeLaw;
-      result.selectedJoints = selectedJoints == null ? indices.copy() : [for (index in indices) selectedJoints[index]];
+        timingSupplier) {
+          nativeLaw,
+          selectedJoints = selectedJoints == null ? indices.copy() : [for (index in indices) selectedJoints[index]]
+        };
       mapReleased = true;
       trajectory.dispose();
       return result;

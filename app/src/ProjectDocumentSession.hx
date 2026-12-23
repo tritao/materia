@@ -72,42 +72,42 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
   public static inline var MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline var MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
-  public var document(default, null):EditorDocument;
-  public var edits(default, null):ProjectEditCoordinator;
-  public var scene(default, null):EditorScene;
-  public var sensors(default, null):SensorConfiguration;
-  public var bim(default, null):BimDocument;
-  public var recipeDocument(default, null):Null<cadkit.parametric.Document> = null;
+  public private(set) var document:EditorDocument;
+  public private(set) var edits:ProjectEditCoordinator;
+  public private(set) var scene:EditorScene;
+  public private(set) var sensors:SensorConfiguration;
+  public private(set) var bim:BimDocument;
+  public private(set) var recipeDocument:Null<cadkit.parametric.Document> = null;
   final retainedFrameRecipes:Array<cadkit.parametric.Document> = [];
-  public var path(default, null):Null<String> = null;
-  public var generation(default, null):Int = 0;
-  public var scriptOwnership(default, null):Null<ScriptOwnership> = null;
-  public var projectReference(default, null):Null<String> = null;
+  public private(set) var path:Null<String> = null;
+  public private(set) var generation:Int = 0;
+  public private(set) var scriptOwnership:Null<ScriptOwnership> = null;
+  public private(set) var projectReference:Null<String> = null;
   /** Selected configuration or study in the source project. */
-  public var projectVariant(default, null):Null<String> = null;
+  public private(set) var projectVariant:Null<String> = null;
   var initialAssemblyState:Null<AssemblyStateRecord> = null;
   /** Source definition bound to the runtime; compiled models own a separate snapshot. */
   var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
-  public var presentationGeometryFingerprint(default, null):String = "";
-  public var navigation(default, null):Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = null;
-  public var presentation(default, null):Null<AssemblyPresentation> = null;
+  public private(set) var presentationGeometryFingerprint:String = "";
+  public private(set) var navigation:Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = null;
+  public private(set) var presentation:Null<AssemblyPresentation> = null;
   var generatedPresentation:Null<AssemblyPresentation>;
   var authoredPresentation:Null<AuthoredPresentation>;
-  public var projectAssemblyDefinition(default, null):Null<AssemblyDefinition> = null;
-  public var projectAssemblyState(default, null):Null<AssemblyStateRecord> = null;
+  public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition> = null;
+  public private(set) var projectAssemblyState:Null<AssemblyStateRecord> = null;
   var assemblyDragPreview:Null<AssemblyStateRecord> = null;
   /**
    * The joint state the scene shows right now: the state a drag in the scene is previewing, else the recorded one. The recorded
    * state changes only when a drag is released, so whatever follows the joints live (the machine controls, a simulated display)
    * reads this.
    */
-  public var liveAssemblyState(get, never):Null<AssemblyStateRecord>;
-
-  function get_liveAssemblyState():Null<AssemblyStateRecord> {
-    return assemblyDragPreview == null ? projectAssemblyState : assemblyDragPreview;
+  public var liveAssemblyState:Null<AssemblyStateRecord> {
+    get {
+      return assemblyDragPreview == null ? projectAssemblyState : assemblyDragPreview;
+    }
   }
 
-  public var projectPhysical(default, null):Null<AssemblyPhysicalData> = null;
+  public private(set) var projectPhysical:Null<AssemblyPhysicalData> = null;
   /** Face descriptors written by the project generator for one assembly definition. */
   public function assemblyFaceDescriptorsFor(definitionId:String):Null<String> return definitionId == null
     ? null : assemblyFaceDescriptors.get(definitionId);
@@ -124,36 +124,36 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     var value = centers == null ? null : centers.get(definitionId);
     return value == null ? null : value.copy();
   }
-  public var customMaterials(default, null):Array<MaterialDef> = [];
-  public var robotMotions(default, null):Array<RobotMotionTrack> = [];
+  public private(set) var customMaterials:Array<MaterialDef> = [];
+  public private(set) var robotMotions:Array<RobotMotionTrack> = [];
   /** Vacuum commands the open project ships with; they are not part of the saved document. */
   /** The project's machining job, run on its machine in the simulation. */
-  public var cncJob(default, null):Null<CncJob> = null;
+  public private(set) var cncJob:Null<CncJob> = null;
   /** The project's assembly is a wheeled robot that drives on the floor in the simulation. */
-  public var mobileBase(default, null):Null<SceneArtifactMobileBase> = null;
+  public private(set) var mobileBase:Null<SceneArtifactMobileBase> = null;
   /** Work the project's robot does on its own in the simulation. */
   /** One program per robot controller, or null when the project ships none. */
-  public var missions(default, null):Null<Array<SceneArtifactMission>> = null;
+  public private(set) var missions:Null<Array<SceneArtifactMission>> = null;
   /** The tools the project's robot works with, simulated on their links. */
-  public var robotTools(default, null):Array<SceneArtifactRobotTool> = [];
+  public private(set) var robotTools:Array<SceneArtifactRobotTool> = [];
   /** The sensors on the project's robot, simulated where their parts mount them. */
-  public var robotSensors(default, null):Array<SceneArtifactRobotSensor> = [];
+  public private(set) var robotSensors:Array<SceneArtifactRobotSensor> = [];
   public var hobbingScenario:Null<String> = null;
-  public var machineMotion(default, null):Null<materia.project.SceneArtifact.SceneArtifactMachineMotion> = null;
-  public var controllers(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellController> = [];
-  public var sheets(default, null):Array<materia.project.SceneArtifactSheet> = [];
-  public var signals(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
+  public private(set) var machineMotion:Null<materia.project.SceneArtifact.SceneArtifactMachineMotion> = null;
+  public private(set) var controllers:Array<materia.project.SceneArtifact.SceneArtifactCellController> = [];
+  public private(set) var sheets:Array<materia.project.SceneArtifactSheet> = [];
+  public private(set) var signals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
   /** The project's print job, run on its printer in the simulation. */
-  public var printJob(default, null):Null<materia.project.SceneArtifact.SceneArtifactPrinting> = null;
+  public private(set) var printJob:Null<materia.project.SceneArtifact.SceneArtifactPrinting> = null;
   /** The project's wire-cutting job, run on its hot-wire cutter in the simulation. */
-  public var wireJob(default, null):Null<WireCutJob> = null;
+  public private(set) var wireJob:Null<WireCutJob> = null;
   var assemblyRuntime:Null<AssemblyState> = null;
   /** Mates authored over the generated assembly, and the face connectors they name (see `ProjectAssemblyMates`). */
-  public var assemblyMates(default, null):ProjectAssemblyMates = ProjectAssemblyMates.empty();
+  public private(set) var assemblyMates:ProjectAssemblyMates = ProjectAssemblyMates.empty();
   /** The last placement by the mates: status and diagnosis; null when there are none. */
-  public var assemblyMateResult(default, null):Null<AssemblyMateSolveResult> = null;
+  public private(set) var assemblyMateResult:Null<AssemblyMateSolveResult> = null;
   /** Why the mates could not be laid over the rebuilt project (a face lost or ambiguous), or null. */
-  public var assemblyMateProblem(default, null):Null<String> = null;
+  public private(set) var assemblyMateProblem:Null<String> = null;
   var assemblyFaceDescriptors:Map<String, String> = new Map();
   /** The project's own definition, before the mates overlay; `projectAssemblyDefinition` is it with the overlay laid over. */
   var generatedAssemblyDefinition:Null<AssemblyDefinition> = null;
@@ -224,7 +224,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     scene.part?.beginProfile("XY");
   }
 
-  public var architecture(default, null):Null<ArchitectureSession>;
+  public private(set) var architecture:Null<ArchitectureSession>;
 
   final standardWorkbenches = BuiltinWorkbenches.standard();
 
@@ -260,7 +260,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     architecture = editing;
   }
 
-  public var mechanical(default, null):Null<RecipeProject>;
+  public private(set) var mechanical:Null<RecipeProject>;
 
   function openDesign(absolute:Null<String>, source:String):Void {
     final parsed = switch std.document.Document.parse(source) {
@@ -312,7 +312,7 @@ class ProjectDocumentSession implements Observable implements std.Disposable {
     }
   }
 
-  public var designProject(default, null):Null<DesignProject>;
+  public private(set) var designProject:Null<DesignProject>;
 
   /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
   public function openLinked(selection:DesignProject.DesignSelection):Void {

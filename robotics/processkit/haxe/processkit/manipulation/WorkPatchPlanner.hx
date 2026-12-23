@@ -154,9 +154,10 @@ class WorkPatchPlanner {
             for (i in 0...toolCollision.length) {
               var shape = toolCollision[i], p = shape.position, q = shape.rotation;
               var at = flange.compose(new Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]));
-              var posed = new CollisionShape(shape.geometry, [at.x, at.y, at.z], [at.qx, at.qy, at.qz, at.qw]);
-              posed.name = shape.name == "" ? 'tool$i' : shape.name;
-              posed.inflation = shape.inflation;
+              var posed = new CollisionShape(shape.geometry, [at.x, at.y, at.z], [at.qx, at.qy, at.qz, at.qw]) {
+                name = shape.name == "" ? 'tool$i' : shape.name,
+                inflation = shape.inflation
+              };
               prepared.push(posed);
             }
             scene.append(CollisionClearance.shapes(manipulator.flangeLink, prepared, true));

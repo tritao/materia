@@ -1,3 +1,4 @@
+import materia.project.FileAccess;
 import cadkit.MeshFeatureEdges;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
@@ -80,24 +81,24 @@ class DocsComponents {
       " ") + "\n";
     var stale = 0;
     if (write) {
-      if (!std.fs.Files.metadata("data").isOk()) std.fs.Files.createDirectory("data").unwrap();
-      std.fs.Files.writeText(DATA, text).unwrap();
+      if (!std.fs.Files.metadata("data").isOk()) FileAccess.createDirectory("data");
+      FileAccess.writeText(DATA, text);
       if (std.fs.Files.metadata(MODELS).isOk()) {
-        for (name in [for (_e in std.fs.Files.list(MODELS).unwrap()) _e.name]) if (name.endsWith(".glb")
-          && !models.exists(name)) std.fs.Files.delete('$MODELS/$name').unwrap();
+        for (name in [for (_e in FileAccess.list(MODELS)) _e.name]) if (name.endsWith(".glb")
+          && !models.exists(name)) FileAccess.delete('$MODELS/$name');
       } else {
-        std.fs.Files.createDirectory(MODELS).unwrap();
+        FileAccess.createDirectory(MODELS);
       }
       for (directory in [ENVIRONMENTS,
-        THREADS]) if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
-      for (name => bytes in models) std.fs.Files.write('$MODELS/$name', bytes).unwrap();
+        THREADS]) if (!std.fs.Files.metadata(directory).isOk()) FileAccess.createDirectory(directory);
+      for (name => bytes in models) FileAccess.write('$MODELS/$name', bytes);
     } else {
-      if (!std.fs.Files.metadata(DATA).isOk() || std.fs.Files.readText(DATA).unwrap() != text) {
+      if (!std.fs.Files.metadata(DATA).isOk() || FileAccess.readText(DATA) != text) {
         println('$DATA is stale');
         stale++;
       }
       for (name => bytes in models) if (!std.fs.Files.metadata('$MODELS/$name').isOk()
-        || std.fs.Files.read('$MODELS/$name').unwrap().compare(bytes) != 0) {
+        || FileAccess.read('$MODELS/$name').compare(bytes) != 0) {
         println('$MODELS/$name is stale');
         stale++;
       }

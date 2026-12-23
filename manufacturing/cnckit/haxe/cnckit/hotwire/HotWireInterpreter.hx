@@ -22,16 +22,17 @@ private class WireState {
   public function new(q:Array<Float>) this.q = q.copy();
 
   public function copy():WireState {
-    var value = new WireState(q);
-    value.unit = unit;
-    value.absolute = absolute;
-    value.inverse = inverse;
-    value.feed = feed;
-    value.motion = motion;
-    value.work = work;
-    value.s = s;
-    value.on = on;
-    value.ended = ended;
+    var value = new WireState(q) {
+      unit,
+      absolute,
+      inverse,
+      feed,
+      motion,
+      work,
+      s,
+      on,
+      ended
+    };
     return value;
   }
 }

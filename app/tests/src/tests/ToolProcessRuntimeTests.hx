@@ -227,104 +227,100 @@ class ToolProcessRuntimeTests {
   static function mountedProcess(backend:Int, mounted:String):Void {
     var document = new ProjectDocumentSession(null, false);
     var application = new ApplicationSimulation(new RobotWorld(), backend);
-    try {
-      document.openGeneratedProject(scene(mounted), "");
-      check(application.rebuild(document.sensors, document.scene, document),
-        'Mounted $mounted startup on backend $backend: ${application.error}');
-      var physical = application.simulation,
-        space = application.space,
-        tools = SimulatedToolsSessionProvider.tools(application);
-      if (physical == null || space == null || tools == null) throw "Missing tool process simulation";
-      var gripper = tools.grippers[0], driver = tools.screwdrivers[0];
-      check(gripper.runtime != driver.runtime && physical.robots[0] != gripper.runtime
-        && physical.robots[0] != driver.runtime, "arm, gripper and screwdriver have distinct physical runtimes");
-      for (runtime in [gripper.runtime, driver.runtime]) {
-        var index = physical.robots.indexOf(runtime), measured = physical.observeRobotMount(index);
-        check(measured.mounted && measured.parentRobotIndex == 0 && measured.stepIndex == Int64.ofInt(0),
-          "startup mounts are visible in the actual physics snapshot");
-      }
-      if (mounted == "gripper") {
-        gripper.runtime.writeDigitalOutput("close", true);
-        for (_ in 0...200) space.session.step();
-        var left = gripper.runtime.snapshot().q.get(0), right = gripper.runtime.snapshot().q.get(1);
-        check(left > 0.019 && right < -0.019 && Math.abs(left + right) < 0.0001,
-          'Mounted gripper closes its physically coupled jaws ($backend: $left, $right)');
-        check(switch gripper.runtime.channelValue("extend") {
-          case Digital(on): !on;
-          case _: false;
-        }, "mounted gripper deenergizes its valve pulse after latching");
-        gripper.runtime.writeDigitalOutput("close", false);
-        for (_ in 0...200) space.session.step();
-        check(Math.abs(gripper.runtime.snapshot().q.get(0)) < 0.001,
-          "mounted gripper reopens through its own cylinder and valve runtime");
-      } else {
-        // Nest support and screw are beyond the tool bodies, as in the process regression.
-        var support = space.session.createObject(nativekit.sim.MotionType.Static,
-          nativekit.sim.SimShape.box(0.005, 0.005, 0.005),
-          new Transform3(0.5, 0, 0.0959),
-          0);
-        var screw = space.session.createObject(nativekit.sim.MotionType.Dynamic,
-          nativekit.sim.SimShape.box(0.0001, 0.0001, 0.0001),
-          new Transform3(0.5, 0, 0.101),
-          0.01);
-        var head = new Transform3(0.5, 0, 0.1), body = new Transform3(0.5, 0, 0.101);
-        driver.configure(1, {
-          program: new TighteningProgram({
-            runDownSpeed: 20,
-            finalSpeed: 2,
-            targetTorque: 9.9,
-            minimumAngle: 0.4,
-            maximumAngle: 0.6,
-            runDownTorqueLimit: 1,
-            finalTorqueLimit: 12,
-            maximumRunDownAngle: 30,
-            minimumStroke: 0.5,
-            maximumStroke: 15
-          }),
-          joint: {
-            leadMm: 1,
-            runDownMm: 2,
-            leadInMm: 0.5,
-            maximumAxisAngle: 0.1,
-            springRate: 2,
-            prevailingTorque: 0.2,
-            stiffnessNmPerRad: 19.4,
-            stripTorque: 20
-          },
-          screw: screw,
-          hand: 1,
-          work: () -> ({
-            head: head,
-            screwPose: body,
-            engagementPoint: [0.5, 0.0, 0.1],
-            hole: [0.5, 0.0, 0.1],
-            direction: [0.0, 0.0, 1.0],
-            damagedLeadIn: false
-          })
-        });
-        var outputs = new ChannelScrewdriverOutputs(driver.runtime,
-          {start: "start", direction: "reverse", program: "program", vacuum: "vacuum"});
-        outputs.selectProgram(1);
-        for (_ in 0...100) space.session.step();
-        outputs.vacuum(true);
-        space.session.step();
-        check(driver.carried() == screw, "independently mounted screwdriver picks up its real screw");
-        outputs.start(true);
-        for (_ in 0...5000) if (driver.reading().result == 0) space.session.step();
-        check(driver.reading().result == ScrewdriverContract.OK
-          && Math.abs(driver.reading().torqueNm - 9.9) < 1e-9,
-          'independently mounted screwdriver completes tightening ($backend: result=${driver.reading().result}, torque=${driver.reading().torqueNm})');
-        outputs.start(false);
-        // Keep support alive for the full tightening sequence.
-        check(support != null, "screw nest support remained present");
-      }
-      println('Mounted $mounted process passed on backend $backend');
+    defer {
       application.dispose();
       document.dispose();
-    } catch (error:Exception) {
-      application.dispose();
-      document.dispose();
-      throw error;
     }
+    document.openGeneratedProject(scene(mounted), "");
+    check(application.rebuild(document.sensors, document.scene, document),
+      'Mounted $mounted startup on backend $backend: ${application.error}');
+    var physical = application.simulation,
+      space = application.space,
+      tools = SimulatedToolsSessionProvider.tools(application);
+    if (physical == null || space == null || tools == null) throw "Missing tool process simulation";
+    var gripper = tools.grippers[0], driver = tools.screwdrivers[0];
+    check(gripper.runtime != driver.runtime && physical.robots[0] != gripper.runtime
+      && physical.robots[0] != driver.runtime, "arm, gripper and screwdriver have distinct physical runtimes");
+    for (runtime in [gripper.runtime, driver.runtime]) {
+      var index = physical.robots.indexOf(runtime), measured = physical.observeRobotMount(index);
+      check(measured.mounted && measured.parentRobotIndex == 0 && measured.stepIndex == Int64.ofInt(0),
+        "startup mounts are visible in the actual physics snapshot");
+    }
+    if (mounted == "gripper") {
+      gripper.runtime.writeDigitalOutput("close", true);
+      for (_ in 0...200) space.session.step();
+      var left = gripper.runtime.snapshot().q.get(0), right = gripper.runtime.snapshot().q.get(1);
+      check(left > 0.019 && right < -0.019 && Math.abs(left + right) < 0.0001,
+        'Mounted gripper closes its physically coupled jaws ($backend: $left, $right)');
+      check(switch gripper.runtime.channelValue("extend") {
+        case Digital(on): !on;
+        case _: false;
+      }, "mounted gripper deenergizes its valve pulse after latching");
+      gripper.runtime.writeDigitalOutput("close", false);
+      for (_ in 0...200) space.session.step();
+      check(Math.abs(gripper.runtime.snapshot().q.get(0)) < 0.001,
+        "mounted gripper reopens through its own cylinder and valve runtime");
+    } else {
+      // Nest support and screw are beyond the tool bodies, as in the process regression.
+      var support = space.session.createObject(nativekit.sim.MotionType.Static,
+        nativekit.sim.SimShape.box(0.005, 0.005, 0.005),
+        new Transform3(0.5, 0, 0.0959),
+        0);
+      var screw = space.session.createObject(nativekit.sim.MotionType.Dynamic,
+        nativekit.sim.SimShape.box(0.0001, 0.0001, 0.0001),
+        new Transform3(0.5, 0, 0.101),
+        0.01);
+      var head = new Transform3(0.5, 0, 0.1), body = new Transform3(0.5, 0, 0.101);
+      driver.configure(1, {
+        program: new TighteningProgram({
+          runDownSpeed: 20,
+          finalSpeed: 2,
+          targetTorque: 9.9,
+          minimumAngle: 0.4,
+          maximumAngle: 0.6,
+          runDownTorqueLimit: 1,
+          finalTorqueLimit: 12,
+          maximumRunDownAngle: 30,
+          minimumStroke: 0.5,
+          maximumStroke: 15
+        }),
+        joint: {
+          leadMm: 1,
+          runDownMm: 2,
+          leadInMm: 0.5,
+          maximumAxisAngle: 0.1,
+          springRate: 2,
+          prevailingTorque: 0.2,
+          stiffnessNmPerRad: 19.4,
+          stripTorque: 20
+        },
+        screw: screw,
+        hand: 1,
+        work: () -> ({
+          head: head,
+          screwPose: body,
+          engagementPoint: [0.5, 0.0, 0.1],
+          hole: [0.5, 0.0, 0.1],
+          direction: [0.0, 0.0, 1.0],
+          damagedLeadIn: false
+        })
+      });
+      var outputs = new ChannelScrewdriverOutputs(driver.runtime,
+        {start: "start", direction: "reverse", program: "program", vacuum: "vacuum"});
+      outputs.selectProgram(1);
+      for (_ in 0...100) space.session.step();
+      outputs.vacuum(true);
+      space.session.step();
+      check(driver.carried() == screw, "independently mounted screwdriver picks up its real screw");
+      outputs.start(true);
+      for (_ in 0...5000) if (driver.reading().result == 0) space.session.step();
+      check(driver.reading().result == ScrewdriverContract.OK
+        && Math.abs(driver.reading().torqueNm - 9.9) < 1e-9,
+        'independently mounted screwdriver completes tightening ($backend: result=${driver.reading().result}, torque=${driver.reading().torqueNm})');
+      outputs.start(false);
+      // Keep support alive for the full tightening sequence.
+      check(support != null, "screw nest support remained present");
+    }
+    println('Mounted $mounted process passed on backend $backend');
   }
 }
