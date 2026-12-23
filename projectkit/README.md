@@ -1,7 +1,9 @@
 # Materia project formats
 
+For document projects and generator manifests, see the [project authoring package](authoring/README.md) and its [mixed HXD example](../examples.project.hxd).
+
 ProjectKit contains portable data types and codecs shared by Materia's kits. It
-has no native code or dependencies on other kits. The public namespaces are
+has no native code and depends on MaterialKit and SpatialKit. The public namespaces are
 `materia.project` for scene artifacts, materials, and appearances;
 `materia.assembly` for assembly definitions, records, frames, and codecs; and
 `materia.units` for length units and SI conversion. Keep project evaluation and

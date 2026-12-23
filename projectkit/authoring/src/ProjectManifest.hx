@@ -1,9 +1,10 @@
 package projectkit.authoring;
 
+import projectkit.authoring.ProjectModel.ProjectEntry;
+import projectkit.authoring.ProjectModel.ProjectVariant;
 import std.document.Block;
 import std.document.Document;
 import std.expression.Context;
-import std.expression.Evaluator;
 import std.schema.Schema;
 import std.toml.TomlField;
 import std.toml.TomlTable;
@@ -11,16 +12,14 @@ import std.toml.TomlValue;
 
 /** Data-only preflight for Haxeon CAD preview projects. No file or generator access. */
 class ProjectManifest {
-  static final validId = std.regex.Regex.compile("[A-Za-z0-9_][A-Za-z0-9_-]*").unwrap();
-  static final identifier = std.regex.Regex.compile("[A-Za-z_][A-Za-z0-9_]*").unwrap();
   static final schema = Schema.parse(Embed.text("../project.schema.hxd")).unwrap();
   public final document:Document;
 
-  final model:Evaluator;
+  public final project:ProjectModel;
 
-  function new(document:Document, model:Evaluator) {
+  function new(document:Document, project:ProjectModel) {
     this.document = document;
-    this.model = model;
+    this.project = project;
   }
 
   static function path(block:Block):String
@@ -52,73 +51,68 @@ class ProjectManifest {
     }
     final model = try schema.validate(doc, new Context(), path);
     if (!(try model.resolve("project.version")).match(Number(1, ""))) return Err("Unsupported project version");
-    final entries = new Map<String, Bool>();
-    final variants = new Map<String, Bool>();
+    final entries:Array<ProjectEntry> = [];
+    final variants:Array<ProjectVariant> = [];
     for (block in root.children) {
       final id = block.labels[0];
-      if (!validId.matchesWhole(id)) return Err("Invalid " + block.kind + " ID " + id);
       if (block.kind == "entrypoint") {
-        if (entries.exists(id)) return Err("Duplicate entrypoint " + id);
-        for (part in text(block, "module").split(".")) if (!identifier.matchesWhole(part))
-          return Err("Invalid module for " + id);
-        if (!identifier.matchesWhole(text(block, "function"))) return Err("Invalid function for " + id);
-        entries.set(id, true);
+        final cache = (try model.resolve(path(block) + ".cache")).match(Boolean(true));
+        entries.push({
+          id: id,
+          module: text(block, "module"),
+          method: text(block, "function"),
+          cacheInputs: cache ? [] : null,
+          documentInput: false,
+          reconcilesSavedRecipe: false
+        });
       } else {
-        if (variants.exists(id)) return Err("Duplicate variant " + id);
-        variants.set(id, true);
+        final kind = switch try model.resolve(path(block) + ".kind") {
+          case Text(value): value;
+          default: return Err("Expected variant kind for " + id);
+        };
+        variants.push({
+          id: id,
+          label: text(block, "label"),
+          summary: text(block, "summary"),
+          entrypoint: text(block, "entrypoint"),
+          kind: kind
+        });
       }
     }
-    if (!entries.exists(text(root, "defaultEntrypoint"))) return Err("Unknown default entrypoint");
-    for (block in root.children) if (block.kind == "variant") {
-      if (!entries.exists(text(block, "entrypoint"))) return Err("Unknown entrypoint for " + block.labels[0]);
-      switch try model.resolve(path(block) + ".kind") {
-        case Text("configuration"), Text("study"):
-        default: return Err("Unknown variant kind for " + block.labels[0]);
-      }
-    }
-    if (root.field("defaultVariant") != null) {
-      if (!variants.exists(text(root, "defaultVariant"))) return Err("Unknown default variant");
-    } else if (variants.keys().hasNext()) return Err("Missing default variant");
-    return Ok(new ProjectManifest(doc, model));
+    final project = try ProjectModel.generator(root.labels[0], {
+      manifest: text(root, "manifest"), defaultEntrypoint: text(root, "defaultEntrypoint"), entrypoints: entries,
+      defaultVariant: root.field("defaultVariant") == null ? null : text(root, "defaultVariant"),
+      variants: variants, dynamicParts: [], robotMotions: null, uiExtension: null
+    });
+    return Ok(new ProjectManifest(doc, project));
   }
 
-  /** Normalize at the project loader boundary without executing the declared generator. */
+  /** Compatibility projection for callers of the original HXD generator reader. */
   public function toTable():TomlTable {
-    final root = document.roots[0];
-    final entries:Array<TomlField> = [];
-    final variants:Array<TomlValue> = [];
+    final build = switch project.content {
+      case Generator(data): data;
+      case Documents(_, _): throw new Exception("Expected a generator manifest");
+    };
     function string(key:String, value:String):TomlField return new TomlField(key, TomlValue.String(value));
-    for (block in root.children) {
-      final id = block.labels[0];
-      if (block.kind == "entrypoint") {
-        final fields = [
-          string("kind", "cad-preview"),
-          string("module", text(block, "module")),
-          string("function", text(block, "function"))
-        ];
-        if (model.resolve(path(block) + ".cache").unwrap().match(Boolean(true)))
-          fields.push(new TomlField("cache", TomlValue.Table(TomlTable.of([]))));
-        entries.push(new TomlField(id, TomlValue.Table(TomlTable.of(fields))));
-      } else {
-        final kind = switch model.resolve(path(block) + ".kind").unwrap() {
-          case Text(value): value;
-          default: throw new Exception("Expected a validated variant kind");
-        };
-        variants.push(TomlValue.Table(TomlTable.of([
-          string("id", id), string("label", text(block, "label")), string("summary", text(block, "summary")),
-          string("kind", kind), string("entrypoint", text(block, "entrypoint"))
-        ])));
-      }
+    final entries:Array<TomlField> = [];
+    for (entry in build.entrypoints) {
+      final fields = [string("kind", "cad-preview"), string("module", entry.module), string("function", entry.method)];
+      if (entry.cacheInputs != null) fields.push(new TomlField("cache", TomlValue.Table(TomlTable.of([]))));
+      entries.push(new TomlField(entry.id, TomlValue.Table(TomlTable.of(fields))));
     }
+    final variants = [for (variant in build.variants) TomlValue.Table(TomlTable.of([
+      string("id", variant.id), string("label", variant.label), string("summary", variant.summary),
+      string("kind", variant.kind), string("entrypoint", variant.entrypoint)
+    ]))];
     final result = [
       string("format", "materia.project"),
       new TomlField("version", TomlValue.Integer(1)),
-      string("name", root.labels[0]),
-      string("defaultEntrypoint", text(root, "defaultEntrypoint"))
+      string("name", project.name),
+      string("defaultEntrypoint", build.defaultEntrypoint)
     ];
-    if (variants.length > 0) result.push(string("defaultVariant", text(root, "defaultVariant")));
+    if (build.defaultVariant != null) result.push(string("defaultVariant", build.defaultVariant));
     result.push(new TomlField("build", TomlValue.Table(TomlTable.of([
-      string("system", "haxeon"), string("manifest", text(root, "manifest"))
+      string("system", "haxeon"), string("manifest", build.manifest)
     ]))));
     result.push(new TomlField("entrypoints", TomlValue.Table(TomlTable.of(entries))));
     if (variants.length > 0) result.push(new TomlField("variants", TomlValue.Array(variants)));

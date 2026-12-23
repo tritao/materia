@@ -1,0 +1,13 @@
+schema "project" {
+  block "project" {
+    labels = 1
+    children = ["document"]
+    field "version" { type = "Int" }
+    field "root" { type = "String" }
+  }
+  block "document" {
+    labels = 1
+    field "kind" { type = "String" }
+    field "source" { type = "String" }
+  }
+}
