@@ -448,6 +448,56 @@ void plane_shape_stops_dynamic_body(uint32_t fidelity = NKSIM_FIDELITY_BACKEND_D
     nkscene_scene_destroy(scene);
 }
 
+/** Boxes in a row, the first moving, run for a tenth of a second in ticks of `substeps` steps of an eighth of a millisecond. */
+std::vector<nksim_body_state> run_struck_row(uint32_t substeps, double spin) {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc world_desc{};
+    world_desc.struct_size = sizeof(world_desc);
+    world_desc.scene = scene;
+    world_desc.fixed_timestep = substeps * 0.000125;
+    world_desc.physics_substeps = substeps;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+    const auto box = make_box(world);
+    std::vector<nksim_body> bodies;
+    for (int index = 0; index < 4; ++index)
+        bodies.push_back(make_body(world, make_node_xyz(scene, 0.21 * index, 0.03 * index, 0.0), NKSIM_MOTION_DYNAMIC, 1.0, box));
+    nksim_body_state state{};
+    state.struct_size = sizeof(state);
+    assert(nksim_body_get_state(world, bodies[0], &state) == NKSIM_OK);
+    state.linear_velocity[0] = 1.5;
+    state.angular_velocity[2] = spin;
+    assert(nksim_body_set_state(world, bodies[0], &state) == NKSIM_OK);
+    step_world(world, static_cast<int>(800 / substeps));
+    std::vector<nksim_body_state> states;
+    for (const auto body : bodies) {
+        assert(nksim_body_get_state(world, body, &state) == NKSIM_OK);
+        states.push_back(state);
+    }
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+    return states;
+}
+
+/**
+ * A long tick leaves the pairs it has proved apart out of its steps, and one of 8 steps leaves out none. A body at
+ * rest that is struck, and then strikes the next, all within one tick, must meet it as if nothing were left out.
+ */
+void bodies_that_meet_within_a_tick_collide() {
+    for (const double spin : {0.0, 3.0}) {
+        const auto every = run_struck_row(8, spin);
+        assert(every[3].position[0] > 0.631);
+        for (const uint32_t substeps : {100u, 800u}) {
+            const auto row = run_struck_row(substeps, spin);
+            for (std::size_t body = 0; body < row.size(); ++body) for (int axis = 0; axis < 3; ++axis) {
+                assert(std::abs(row[body].position[axis] - every[body].position[axis]) < 1e-6);
+                assert(std::abs(row[body].linear_velocity[axis] - every[body].linear_velocity[axis]) < 1e-4);
+            }
+        }
+    }
+}
+
 std::vector<std::uint64_t> run_deterministic_fall(uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
@@ -5046,5 +5096,6 @@ int main() {
     assembly_closures_compile_as_equalities();
     compound_shape_preserves_an_l_shaped_gap();
     convex_mesh_margin_detects_before_gap_force();
+    bodies_that_meet_within_a_tick_collide();
     return 0;
 }
