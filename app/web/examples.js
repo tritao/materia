@@ -120,7 +120,8 @@ const MateriaExamples = {
         active.controller.abort(); active = null;
       }
     };
-    return {load, imports, inspect: () => ({catalog: catalog.examples.map(entry => entry.id), requests: requests.slice(),
+    return {load, imports, inspect: () => ({catalog: catalog.examples.map(entry => entry.id),
+      titles: Object.fromEntries(catalog.examples.map(entry => [entry.id, entry.title])), requests: requests.slice(),
       active: active ? {id: active.id, example: active.example, phase: active.phase, status: active.status} : null})};
   }
 };

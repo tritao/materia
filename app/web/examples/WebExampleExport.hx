@@ -71,6 +71,7 @@ class WebExampleExport {
       }
       published.push(JsonValue.Object(JsonObject.of([
         new JsonField("id", JsonValue.Text(entry.id)),
+        new JsonField("title", JsonValue.Text(entry.title)),
         new JsonField("source", JsonValue.Text(source)),
         new JsonField("files", JsonValue.List(files))
       ])));

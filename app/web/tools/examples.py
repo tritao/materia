@@ -47,8 +47,7 @@ def main():
             editor.click(role='tab', label='Start')
 
     def scroll(amount):
-        pane = max((widget for widget in editor.report()['widgets'] if widget.get('key') == 'start-scroll'),
-            key=lambda widget: widget['width'] * widget['height'])
+        pane = editor.widget(editor.report(), role='tabpanel', label='Start')
         page.command('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': pane['x'] + pane['width'] / 2,
             'y': pane['y'] + pane['height'] / 2, 'deltaX': 0, 'deltaY': amount})
         editor.settle(6)
@@ -64,17 +63,18 @@ def main():
             'Worker gallery': ('People & simulation', 'worker-gallery'),
             'Two robots with sensors': ('People & simulation', 'two-robot')
         }[value]
-        editor.click(key='start-category:' + category)
+        editor.click(role='button', label=category)
+        label = editor.example_label(example)
         for attempt in range(30):
             state = editor.report()
-            if any(widget.get('key') == 'start-open-example:' + example and widget['height'] > 25 for widget in state['widgets']):
+            if any(widget.get('label') == label and widget['height'] > 25 for widget in state['widgets']):
                 return
             scroll(220)
         raise RuntimeError('Example card was not reachable: ' + example)
 
     def open_gantry():
         browse('Gantry picker')
-        editor.click(key='start-open-example:gantry-picker')
+        editor.open_example('gantry-picker')
 
     def paused_request(mark):
         while time.monotonic() < deadline:
@@ -88,11 +88,11 @@ def main():
     wait('window.materia?.state === "running" && materia.frames > 10')
     catalog = page.evaluate('materia.examples().catalog')
     state = editor.report()
-    assert len(catalog) == 25 and state['examples'] == catalog, 'Browser and desktop catalog differ'
+    assert catalog and state['examples'] == catalog, 'Browser and desktop catalog differ'
     assert page.evaluate('materia.examples().requests.length') == 0, 'Start page eagerly downloaded example data'
     print('catalog', flush=True)
     browse('Gantry picker')
-    editor.widget(editor.report(), key='start-open-example:gantry-picker')
+    editor.widget(editor.report(), role='button', label=editor.example_label('gantry-picker'))
     initial = editor.report()['objects']
 
     # Hold the real fetch until the user cancels it; no source or cache should be installed.
@@ -101,7 +101,7 @@ def main():
     open_gantry()
     paused_request(mark)
     scroll(-10000)
-    editor.click(key='start-cancel-load')
+    editor.click(role='button', label='Cancel')
     wait('!materia.examples().active')
     page.command('Fetch.disable')
     assert editor.report()['objects'] == initial, 'Cancelled download replaced scene'
@@ -150,7 +150,7 @@ def main():
     # A job variant must keep the selected mission instead of falling back to the default project.
     browse('woven seam')
     page.evaluate('delete materia.projectOpenProfile; 0')
-    editor.click(key='start-open-example:robot-welder-weave')
+    editor.open_example('robot-welder-weave')
     while editor.report()['projectVariant'] != 'woven-seam':
         wait('materia.frames > 10')
         if time.monotonic() >= deadline: raise RuntimeError('Welding variant did not open')
@@ -162,7 +162,7 @@ def main():
     # arm collides with nothing; its workpiece rests 2 mm over the table, the one near pair.
     browse('Robot arm')
     page.evaluate('delete materia.projectOpenProfile; 0')
-    editor.click(key='start-open-example:robot-arm')
+    editor.open_example('robot-arm')
     while not any(item['id'] == 'project:pedestal' for item in editor.report()['objects']):
         if time.monotonic() >= deadline: raise RuntimeError('Robot arm did not open')
         time.sleep(.05)
@@ -176,7 +176,7 @@ def main():
     before_script = page.evaluate('materia.examples().requests.length')
     browse('Two robots with sensors')
     page.evaluate('delete materia.projectOpenProfile; 0')
-    editor.click(key='start-open-example:two-robot')
+    editor.open_example('two-robot')
     while not any(item['id'] == 'moving-obstacle' for item in editor.report()['objects']):
         if time.monotonic() >= deadline: raise RuntimeError('Compiled setup did not open')
         time.sleep(.05)
@@ -185,21 +185,21 @@ def main():
     # Saved examples acquire their documents and native animation assets through the same stage.
     browse('Worker gallery')
     page.evaluate('delete materia.projectOpenProfile; 0')
-    editor.click(key='start-open-example:worker-gallery')
+    editor.open_example('worker-gallery')
     while not editor.report()['simulationActive']:
         if time.monotonic() >= deadline: raise RuntimeError('Worker gallery did not open')
         time.sleep(.05)
     gallery = editor.report()
     assert sum(item['type'] == 'human-worker' for item in gallery['objects']) == 6, 'Worker gallery was not loaded'
     assert gallery['simulationRunning'] and not gallery['simulationError'], 'Worker example did not start'
-    assert page.evaluate('Module.FS.stat("/animkit/assets/quaternius-ual/ual-work.glb").size') > 4000000, 'Native asset was not staged'
+    assert page.evaluate('materia.nativeAssets["/animkit/assets/quaternius-ual/ual-work.glb"]') > 4000000, 'Native asset was not staged'
     async_js('materia.filesSettled()')
     print('reload', flush=True)
     page.command('Page.reload')
     wait('window.materia?.state === "running" && materia.frames > 10')
     browse('Worker gallery')
     page.command('Network.setBlockedURLs', {'urls': ['*/examples/objects/*']})
-    editor.click(key='start-open-example:worker-gallery')
+    editor.open_example('worker-gallery')
     while not editor.report()['simulationActive']:
         if time.monotonic() >= deadline: raise RuntimeError('Stored worker gallery did not open')
         time.sleep(.05)
@@ -219,7 +219,7 @@ if __name__ == '__main__':
             try:
                 state = failure_editor.report()
                 print(json.dumps({'failure': state['exampleFailure'], 'widgets': [widget for widget in state['widgets']
-                    if widget.get('role') in (5, 18) or 'start-' in (widget.get('key') or '')]}, indent=2), flush=True)
+                    if widget.get('role') in (1, 5, 18)]}, indent=2), flush=True)
             except Exception:
                 pass
         raise

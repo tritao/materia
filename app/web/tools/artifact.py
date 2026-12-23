@@ -66,7 +66,7 @@ def main():
     async_js('materia.openArtifact(window.artifactBytes, "Fixture.mtrg")')
     wait('materia.preparation().active?.phase === "Preparing geometry and physics"')
     Editor(page, options.timeout).settle(3)
-    Editor(page, options.timeout).click(key='start-cancel-load')
+    Editor(page, options.timeout).click(role='button', label='Cancel')
     wait('!materia.preparation().active')
     page.evaluate('window.restorePreparationWorker(); 0')
     assert Editor(page, options.timeout).report()['objects'] == initial, 'Cancelled preparation replaced scene'

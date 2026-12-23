@@ -24,8 +24,8 @@ def main():
             raise RuntimeError('Browser startup timed out')
         time.sleep(.1)
     editor.settle()
-    editor.click(key='start-category:Robotics & handling')
-    editor.click(key='start-open-example:robot-arm')
+    editor.click(role='button', label='Robotics & handling')
+    editor.open_example('robot-arm')
     while not page.evaluate('materia.projectOpenProfile'):
         state = editor.report()
         if state['exampleFailure']:

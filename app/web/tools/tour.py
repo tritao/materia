@@ -27,7 +27,7 @@ class TourFailure(Exception):
 
 # NativeKit's accessibility role codes (what the page reports), by the names WAI-ARIA gives those roles.
 ROLES = {"button": 1, "checkbox": 2, "radio": 3, "text": 4, "textbox": 5, "link": 6, "slider": 11, "dialog": 13,
-         "menu": 14, "menuitem": 16, "tablist": 17, "tab": 18, "switch": 20, "combobox": 22, "treeitem": 31}
+         "menu": 14, "menuitem": 16, "tablist": 17, "tab": 18, "tabpanel": 19, "switch": 20, "combobox": 22, "treeitem": 31}
 
 
 class Editor:
@@ -76,6 +76,14 @@ class Editor:
             raise TourFailure(f"no visible widget with role={role!r} label={label!r} key={key!r}")
         # The innermost match is the control itself rather than a container sharing its label.
         return min(matches, key=lambda w: w["width"] * w["height"])
+
+    def open_example(self, example):
+        """Opens the example with this id from its card on the Start page, which must be in view."""
+        self.click(role="button", label=self.example_label(example))
+
+    def example_label(self, example):
+        """The accessible name of an example's card."""
+        return "Open " + self.page.evaluate("materia.examples().titles[" + json.dumps(example) + "]")
 
     def mouse(self, kind, x, y, buttons=0):
         self.page.command("Input.dispatchMouseEvent", {
@@ -161,12 +169,12 @@ def tour(editor):
     check(len(editor.report()["objects"]) == 1, "delete removes the selected rectangle")
 
     print("mounting plate")
-    # A mounting plate is a CadKit part. A build without OCCT lacks CadKit: the host throws haxeon.wasm.HostError,
+    # A mounting plate is a CadKit part. A build without OCCT lacks CadKit: the host throws runtime.wasm.HostError,
     # which the editor reports and survives.
     before = len(editor.report()["objects"])
     cadkit = "cadkit-core" not in json.loads(editor.page.evaluate("JSON.stringify(window.materia.unavailable)"))
     editor.click(role="button", label="Add")
-    editor.click(role="menuitem", label="Add mounting plate")
+    editor.click(role="menuitem", label="Mounting plate")
     after = editor.report()
     if cadkit:
         check(len(after["objects"]) == before + 1, "CadKit builds a mounting plate")
@@ -178,13 +186,13 @@ def tour(editor):
 
     print("stock and workers")
     # AnimKit poses a worker; StockKit carves a stock simulation's stock, whose tool paths need CadKit.
-    steps = [("Add worker", "AnimKit")] + ([("Add stock simulation", "StockKit")] if cadkit else [])
+    steps = [("Worker", "AnimKit")] + ([("Stock simulation", "StockKit")] if cadkit else [])
     for label, kit in steps:
         before = len(editor.report()["objects"])
         editor.click(role="button", label="Add")
         editor.click(role="menuitem", label=label)
         added = editor.report()
-        check(len(added["objects"]) == before + 1, f"{label} adds an object ({kit})")
+        check(len(added["objects"]) == before + 1, f"Add > {label} adds an object ({kit})")
         check(added["stateError"] is None, f"the editor state is readable after {label}")
 
     print("3D view")
