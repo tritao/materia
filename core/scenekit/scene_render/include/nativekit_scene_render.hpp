@@ -692,7 +692,12 @@ class NKSRENDER_API NativeKitGpuExecutor {
      * NK_RENDER_THREAD_UI: with a dedicated render thread its window target belongs to that thread's GL context.
      */
     GpuExecutionStats execute(const RenderPlan &, const SceneSnapshot &);
-    /** Renders a plan into an off-screen RGBA8 image and reads it back. */
+    /** Borrow the GPU image without readback. Retain it across target changes.
+     * Subsequent renders may update the same image in place. */
+    nkgpu_result render_image(const RenderPlan &, const SceneSnapshot &, std::uint32_t width,
+                              std::uint32_t height, std::array<float, 4> clear_color,
+                              nk_graphics_image &out_image, RgbaPostProcess post_process = {});
+    /** Read back RGBA8 pixels. The legacy out_image argument selects render_image instead. */
     nkgpu_result capture_rgba8(const RenderPlan &, const SceneSnapshot &, std::uint32_t width,
                                std::uint32_t height, std::array<float, 4> clear_color,
                                std::vector<std::uint8_t> &out_pixels,
@@ -721,6 +726,9 @@ class NKSRENDER_API NativeKitGpuExecutor {
     std::span<const GpuCommand> commands() const noexcept;
 
   private:
+    nkgpu_result render_offscreen(const RenderPlan &, const SceneSnapshot &, std::uint32_t width,
+                                  std::uint32_t height, std::array<float, 4> clear_color,
+                                  RgbaPostProcess, std::vector<std::uint8_t> *, nk_graphics_image *);
     bool synchronize(const RenderPlan &, const SceneSnapshot &, GpuExecutionStats &);
 
     struct State;

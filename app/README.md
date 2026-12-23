@@ -1702,6 +1702,8 @@ export CADKIT_OCCT_DIR=/path/to/occt-release
 python3 app/tools/benchmark-orbit.py --output=/absolute/path/to/orbit-run
 ```
 
+For a short orbit of the editable housing example, add
+`--project=framingkit/examples/housing-t2-m3.hxd --warmup=22 --frames=60`.
 Run once to populate the scene cache, then compare warm opens on the same machine.
 On a shared development machine, optionally add
 `--launcher="$MATERIA_HEAVY_RUN --slots 4 --need 4G --label viewport --"`
@@ -1724,7 +1726,13 @@ Per-frame CSV and summary JSON print to stdout; `orbit-frames.jsonl` and
 `orbit-summary.json` retain CPU/GPU milliseconds, draw calls, submitted triangles
 (including AO and edge triangles), and resource upload bytes. CPU phase splits
 come from the desktop host and SceneKit, with routed input time also recorded;
-GPU timestamps cover the scene passes. Frame CPU time includes the input callback.
+GPU timestamps cover the scene passes. Each row pairs the camera input from
+the preceding frame's completion callback with the current view setup. The report
+matches queued scene work between consecutive host frame starts, including work
+that begins after CPU submission. The summary's `presentation` section counts
+frames with GPU image IDs, changes of image ID, and bytes read back. A failed
+image or a scene pixel readback during the measured orbit fails the report.
+Older traces without these counters leave image changes and byte totals unknown.
 The upload counter covers geometry/image resource updates, not per-draw uniform state.
 View setup and SceneKit plan preparation are timed separately from native executor
 preparation/submission. These are nested CPU phases within custom paint, not additive

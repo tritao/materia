@@ -59,14 +59,19 @@ def inventory_summary(path):
 def summarize(output, warmup, count):
     state = json.loads((output / "app-state.json").read_text())
     objects = state["scene"]["objects"]
-    if not any(item["id"].startswith("project:") for item in objects):
+    document = state.get("document", {})
+    prefix = "hxd:" if str(document.get("path", "")).lower().endswith(".hxd") else "project:"
+    if document.get("error") or not any(item["id"].startswith(prefix) for item in objects):
         raise RuntimeError("benchmark project did not load; inspect app-state.json and launch.log")
     inputs = state["perspective"]["benchmarkInputs"]
     gpu = records(output / "scene-timeline.jsonl")
     host = records(output / "frame-timeline.jsonl")
     # Loading can render many frames. The last N are the bounded ready capture;
     # each measured frame must contain an actual scene render, matched by wall time.
-    host = host[-(warmup + count + DRAIN_FRAMES):][warmup:warmup + count]
+    window = host[-(warmup + count + DRAIN_FRAMES):]
+    host = window[warmup:warmup + count]
+    if len(window) < warmup + count + 1:
+        raise RuntimeError("missing frame boundary after measured orbit")
     if len(host) != count:
         raise RuntimeError(f"expected {count} measured host frames, got {len(host)}")
     display_path = output / "display-timeline.jsonl"
@@ -76,32 +81,45 @@ def summarize(output, warmup, count):
         display = [sample | {"atSeconds": sample["atSeconds"] - clock["unixSeconds"] + clock["platformSeconds"]}
                    for sample in records(display_path)]
         start = host[0]["startedAtSeconds"]
-        end = host[-1]["startedAtSeconds"] + host[-1]["frameSeconds"]
+        end = window[warmup + count]["startedAtSeconds"]
         for index, sample in enumerate(display):
             next_at = display[index + 1]["atSeconds"] if index + 1 < len(display) else float("inf")
             if sample["state"] in SLEEPING_DISPLAY_STATES and sample["atSeconds"] <= end and next_at >= start:
                 raise RuntimeError("display entered DPMS power saving during the measured window; run is invalid")
+    def orbit_input(index):
+        start = window[index]["startedAtSeconds"]
+        end = window[index + 1]["startedAtSeconds"]
+        matches = [item for item in inputs if start <= item["startedAtSeconds"] < end]
+        if len(matches) != 1:
+            raise RuntimeError(f"host frame {window[index]['frame']} contains {len(matches)} orbit inputs")
+        return matches[0]
+
     rows = []
-    for frame in host:
+    for index, frame in enumerate(host, warmup):
         start = frame["startedAtSeconds"]
-        end = start + frame["frameSeconds"]
-        samples = [sample for sample in gpu if start <= sample["startedAtSeconds"] <= end]
+        # A queued frame step can start after CPU submission, before the next host tick.
+        end = window[index + 1]["startedAtSeconds"]
+        samples = [sample for sample in gpu if start <= sample["startedAtSeconds"] < end]
         if len(samples) != 1:
             raise RuntimeError(f"host frame {frame['frame']} contains {len(samples)} scene samples")
         sample = samples[0]
-        input_samples = [item for item in inputs if start <= item["startedAtSeconds"] <= end]
-        if len(input_samples) != 1:
-            raise RuntimeError(f"host frame {frame['frame']} contains {len(input_samples)} orbit inputs")
-        input_sample = input_samples[0]
+        # onFrameRendered records the completed setup timings and drives the NEXT view.
+        input_sample = orbit_input(index - 1)
+        setup = orbit_input(index)
         if not input_sample["orbiting"]:
             raise RuntimeError("scripted middle drag did not capture the perspective viewport")
         if sample["gpuMilliseconds"] is None:
             raise RuntimeError(f"missing GPU timer result for scene frame {sample['frame']}")
+        if sample.get("readbackBytes") or sample.get("readbackMilliseconds"):
+            raise RuntimeError(f"scene frame {sample['frame']} read pixels back during orbit")
+        if "graphicsImageId" in sample and not sample["graphicsImageId"]:
+            raise RuntimeError(f"scene frame {sample['frame']} has no GPU image")
         rows.append(dict(
+            graphicsImageId=sample.get("graphicsImageId"), readbackBytes=sample.get("readbackBytes"),
             frame=frame["frame"], startedAtSeconds=start,
             cpuMs=frame["frameSeconds"] * 1000,
             inputMs=input_sample["inputMilliseconds"], yaw=input_sample["yaw"], pitch=input_sample["pitch"],
-            viewSetupMs=input_sample["viewSetupMilliseconds"], planPrepareMs=input_sample["planPrepareMilliseconds"],
+            viewSetupMs=setup["viewSetupMilliseconds"], planPrepareMs=setup["planPrepareMilliseconds"],
             uiSubmitMs=frame["applicationSubmitSeconds"] * 1000,
             customPaintMs=frame["customPaintSeconds"] * 1000,
             nativeUiRenderMs=frame["nativeRenderSeconds"] * 1000,
@@ -131,6 +149,14 @@ def summarize(output, warmup, count):
         values = sorted(row[name] for row in rows)
         summary[name] = {"mean": statistics.mean(values), "median": statistics.median(values),
                          "p95": values[int((len(values) - 1) * .95)], "max": max(values)}
+    # Older traces have no image identity or byte counters. Avoid inferring reuse from timing.
+    images = [row["graphicsImageId"] for row in rows]
+    summary["presentation"] = {
+        "gpuImageFrames": sum(image is not None for image in images),
+        "imageChanges": sum(a != b for a, b in zip(images, images[1:])) if all(images) else None,
+        "readbackBytes": (sum(row["readbackBytes"] for row in rows)
+                          if all(row["readbackBytes"] is not None for row in rows) else None),
+    }
     summary["gpuPassMs"] = {}
     summary["passWork"] = {}
     for name in sorted(rows[0]["gpuPassMs"]):

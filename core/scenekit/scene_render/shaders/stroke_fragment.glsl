@@ -209,22 +209,25 @@ bool hidden_by_other_part(ivec2 q, vec3 point) {
     if (shown.w < 0.5) return false;
     float part = part_at(q);
     if (part == stroke_instance) return false;
+    // Even an edge-on surface can reach at most a tenth of its clip w.
+    // Reject deeper points before fetching and reconstructing four neighbours.
+    vec4 c0 = surface_view_projection * vec4(shown.xyz, 1.0);
+    float max_reach = 0.1 * c0.w;
+    float point_distance = view_distance(point), shown_distance = view_distance(shown.xyz);
+    if (point_distance > shown_distance + max_reach + surface_viewport.w) return true;
     vec3 across = surface_step(q, ivec2(1, 0), shown.xyz, part), down = surface_step(q, ivec2(0, 1), shown.xyz, part);
     // A point deeper than that surface can reach across this 2x2 neighbourhood is hidden, whatever its plane says: twice
     // its one-pixel step, and never more than a tenth of its distance. Seen almost edge-on, near its silhouette, a
     // surface's plane nearly holds the line of sight and its step grows without bound, so edges half a metre behind a
     // part passed its plane test and drew as dashes along the part's outline.
     float step = max(length(across), length(down));
-    float shown_w = (surface_view_projection * vec4(shown.xyz, 1.0)).w;
-    float reach = step > 0.0 ? min(2.0 * step, 0.1 * shown_w) : 0.1 * shown_w;
-    if (view_distance(point) > view_distance(shown.xyz) + reach + surface_viewport.w) return true;
+    if (step > 0.0 && point_distance > shown_distance + 2.0 * step + surface_viewport.w) return true;
     vec3 n = cross(across, down);
     float area = length(n);
     if (area <= 0.0) return false;
     n /= area;
     float footprint = sqrt(area);
     // Orient the normal toward the camera: a step along it must come nearer in depth.
-    vec4 c0 = surface_view_projection * vec4(shown.xyz, 1.0);
     vec4 c1 = surface_view_projection * vec4(shown.xyz + n * footprint, 1.0);
     if (c1.z * c0.w > c0.z * c1.w) n = -n;
     return dot(n, point - shown.xyz) < -(surface_viewport.w + 0.005 * footprint);
@@ -293,13 +296,14 @@ void main() {
         if (surface_viewport.z >= 0.0 && point_clip.w > 0.0) {
             vec2 position = (point_clip.xy / point_clip.w * 0.5 + 0.5) * surface_viewport.xy;
             ivec2 base = ivec2(floor(position - 0.5));
-            bool candidate = false;
-            for (int y = 0; y < 2; ++y) for (int x = 0; x < 2; ++x) {
-                ivec2 q = clamp(base + ivec2(x,y), ivec2(1), ivec2(surface_viewport.xy) - 2);
-                float part = part_at(q);
-                candidate = candidate || part == 0.0 || part == stroke_instance;
-            }
-            if (!candidate) discard;
+            // Clamp the two coordinates per axis once and issue all four
+            // independent reads before testing any ID.
+            ivec2 limit = ivec2(surface_viewport.xy) - 2;
+            ivec2 lo = clamp(base, ivec2(1), limit);
+            ivec2 hi = clamp(base + 1, ivec2(1), limit);
+            vec4 parts = vec4(part_at(lo), part_at(ivec2(hi.x, lo.y)),
+                              part_at(ivec2(lo.x, hi.y)), part_at(hi));
+            if (!any(equal(parts, vec4(0.0))) && !any(equal(parts, vec4(stroke_instance)))) discard;
         }
         visibility = edge_visibility(nearest.x, pixel_size, across);
     }

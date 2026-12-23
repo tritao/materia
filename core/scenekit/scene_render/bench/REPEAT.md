@@ -107,6 +107,20 @@ To measure a change to the instance allocator, compare `upload_bytes`
 in the same zoom sequence across builds. Orbit and zoom can change the
 visible instance list even when the mesh data is unchanged.
 
+## Stroke occlusion
+
+Use `NKSCENE_REPEAT_REFERENCE=occlusion` with `NKSCENE_REPEAT_REFERENCE_DIR`
+and `NKSCENE_REPEAT_PASSES=1`. Both runs apply the same display detail filter.
+Only the optimized run trims covered stroke instances before submission.
+Compare the PPM pairs and the surfaceEdges triangle and draw counts. Include
+CPU preparation time when assessing the cost of the coverage tests.
+
+The test uses large triangles from simple opaque meshes. A single triangle must
+cover the instance bounds and the visibility sampling margin at a strictly nearer
+depth. Only face-identified strokes qualify. A hidden run in the middle of a
+batch stays in the draw to avoid splitting it. Clipped and full-detail views
+bypass this optimization.
+
 ## Indexed visibility
 
 Set `NKSCENE_REPEAT_REFERENCE=visibility` with the reference directory
@@ -141,3 +155,105 @@ For a second pair, use fresh directories and set
 each site size. The output directories keep their original roles.
 A speed difference that reverses with run order can reflect warm-up
 or contention. Report both runs and compare CPU lighting time separately.
+
+## GPU stroke visibility experiment
+
+The repeat build can generate an 8×8 pixel tile mask on the GPU after the
+visible-surface pass. The mask stores one bit for each part ID modulo 32.
+A background sample sets every bit, preserving possible silhouettes. The
+vertex shader checks up to four tiles around a short projected segment.
+A missing bit proves that none of its face samples can show the part.
+Collisions keep extra strokes. Long edges and strokes using depth visibility
+continue through the ordinary shader. No mask data returns to the CPU.
+
+This experiment needs desktop OpenGL 4.3 with compute, storage buffers and GPU
+timers. The renderer still submits the original draws and processes their
+vertices. The test measures whether reducing rasterization and fragment work
+pays for the extra compute and vertex work. The standard build omits the
+experiment.
+
+From the Materia root with a repeat build installed, run the following.
+
+```sh
+export NKSCENE_REPEAT_DIR=$(mktemp -d)
+export NKSCENE_REPEAT_REFERENCE_DIR=$(mktemp -d)
+export NKSCENE_REPEAT_REFERENCE=tiles NKSCENE_REPEAT_PASSES=1
+app/run-built.sh --frames=8 --capture-dir="$NKSCENE_REPEAT_DIR/desktop" \
+  --project="$PWD/framingkit/examples/housing-t2-m3.hxd"
+python3 scenekit/scene_render/bench/compare_tiles.py \
+  "$NKSCENE_REPEAT_REFERENCE_DIR" "$NKSCENE_REPEAT_DIR"
+```
+
+Repeat with fresh directories and `NKSCENE_REPEAT_REFERENCE_LAST=1` to reverse
+the order. The report checks all 13 saved PPM pairs, submitted work, upload
+counts and GPU timestamps. The warm row pools six redraws and six edits.
+`combined_ms` is the median of each frame's mask plus edge time.
+`paired_saving_ms` is the median of the reference edge time minus those two
+costs for the corresponding frame. Positive values favour the experiment.
+Inspect total GPU time too. These fixed-size captures include a separate CPU
+readback for image verification and do not measure interactive frame rate.
+
+### Housing T2 measurement
+
+On Intel integrated graphics (ARL, Mesa 25.2.8, desktop GL 4.6),
+`framingkit/examples/housing-t2-m3.hxd` supplied 3,717 parts per copy.
+These medians pool 24 warm frames per size across two runs with reversed
+order at 960×720 and one sample. GPU times are milliseconds. The experimental
+edge column includes mask construction.
+
+| Copies | Original edges | Experimental edges | Original total GPU | Experimental total GPU |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 2.64 | 2.38 | 9.95 | 9.97 |
+| 10 | 8.96 | 7.92 | 23.51 | 21.47 |
+| 100 | 52.41 | 48.08 | 151.42 | 155.13 |
+
+All 13 saved image pairs matched in each run. Edge work took less time in
+both warm runs at every size. Whole-scene GPU time improved consistently only
+at ten copies. Orbit and zoom results changed direction with run order.
+Keep this path experimental.
+
+### GPU instance compaction
+
+Use the same comparison command with `NKSCENE_REPEAT_REFERENCE=indirect`.
+Build NativeKit with its Linux desktop GL indexed indirect draw support.
+The experiment requires compute, buffer readback, storage buffers and GPU
+timers. An unsupported renderer fails the comparison explicitly. The standard
+editor continues to submit direct draws.
+
+The trial reuses the visible ID tiles. One compute workgroup per stroke batch
+projects each instance's face-edge bounds and keeps instances whose expanded
+rectangle could contain a matching ID or background. Unknown bounds, blended
+materials, near-camera crossings and large rectangles stay visible. The shader
+preserves instance order and writes one indexed command per batch. It uses
+the ordinary stroke shader. Draw count stays constant, even for empty batches.
+
+The renderer mirrors stroke instances in a contiguous buffer and patches the
+changed range on edits. It also needs a second buffer for compacted instances.
+The first capture at each size reads the commands back **after** the timed
+capture for validation. No draw waits for a CPU visibility decision.
+`indirect.csv` records submitted and retained instances and triangles.
+The profiler's `passWork` still counts submitted work before compaction.
+
+Run `compare_tiles.py` with fresh directories as above. It checks the audit
+against submitted triangles, image equality, GPU timings and unchanged redraw
+uploads. The combined edge time includes both compute passes. Driver scheduling
+can move costs across timestamp boundaries, so also compare total GPU time
+and `render_ms` in `frames.csv`, which includes CPU preparation and readback.
+
+On the same Intel desktop GL setup, two runs in opposite order matched all
+13 saved image pairs each. Both audits gave identical counts. The table shows
+first-frame edge triangle counts and median milliseconds over 24 warm frames
+per size, with control and trial measured together within each run.
+
+| Houses | Submitted → retained triangles | Edge GPU | Total GPU | Capture including readback |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 311,248 → 132,976 | 3.38 → 4.68 | 8.12 → 11.61 | 12.66 → 15.75 |
+| 10 | 1,259,408 → 784,944 | 7.77 → 7.11 | 19.18 → 19.84 | 24.72 → 25.29 |
+| 100 | 9,566,320 → 7,417,024 | 37.66 → 33.40 | 110.95 → 106.82 | 122.66 → 123.33 |
+
+At 100 houses both runs saved GPU time, but the capture time changed direction
+with run order. Reported buffer bytes rose from 132.7 MB to 204.2 MB.
+A single edit uploaded 71,728 bytes instead of 16,384, including updated batch
+metadata. Unchanged redraws uploaded zero bytes. Keep the experiment opt-in.
+The next useful test would reuse existing instance storage and compact only
+indices, avoiding the extra copy of each surviving transform.

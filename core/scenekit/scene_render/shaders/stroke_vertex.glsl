@@ -69,6 +69,12 @@ void main() {
         b = mix(b, a, t);
         world_b = mix(world_b, world_a, t);
     }
+#ifdef NKSCENE_TILE_TEST
+    if (stroke_faces.x >= 0.0 && stroke_view.w > 0.5 && tile_hidden(a, b, stroke_view.xy, stroke_instance)) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        return;
+    }
+#endif
     segment_start = vec4(world_a, a.w);
     segment_end = vec4(world_b, b.w);
     float along = clamp(stroke_coordinate.x, 0.0, 1.0);

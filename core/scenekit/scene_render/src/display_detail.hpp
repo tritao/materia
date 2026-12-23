@@ -14,6 +14,7 @@ namespace nkscene::render_internal {
 inline thread_local bool reference_lighting = false;
 inline thread_local bool reference_visibility = false;
 inline thread_local bool reference_edges = false;
+inline thread_local bool reference_occlusion = false;
 inline thread_local bool reference_vertices = false;
 inline thread_local bool reference_cad_lod = false;
 inline thread_local std::uint64_t cad_triangles_saved = 0;

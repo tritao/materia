@@ -7,6 +7,7 @@
 #include "scene_internal.hpp"
 #include "buffer_pages.hpp"
 #include "display_detail.hpp"
+#include "stroke_occlusion.hpp"
 #include "surface_lod.hpp"
 
 #include <algorithm>
@@ -101,6 +102,22 @@ void surface_lod_regression(nkgpu_renderer renderer, bool cad) {
         assert(nkgpu_renderer_get_stats(renderer,&after) == NKGPU_OK);
         assert(before.upload_bytes == after.upload_bytes && before.resource_creations == after.resource_creations);
         if (cad) {
+            nk_graphics_image image{};
+            const auto render = [&](unsigned width) {
+                return executor.render_image(plan, scene->snapshot(), width, 64, {}, image);
+            };
+            assert(render(64) == NKGPU_OK && image.id);
+            const auto original = image;
+            assert(nk_graphics_image_retain(original) == NK_OK);
+            assert(render(64) == NKGPU_OK && image.id == original.id);
+            assert(render(32) == NKGPU_OK && image.id && image.id != original.id);
+            assert(nk_graphics_image_release(original) == NK_OK);
+            assert(render(0) == NKGPU_ERROR_INVALID_ARGUMENT && !image.id);
+            std::vector<std::uint8_t> legacy{1};
+            assert(executor.capture_rgba8(plan, scene->snapshot(), 64, 64, {}, legacy, {}, &image) == NKGPU_OK);
+            assert(legacy.empty() && image.id);
+            assert(capture() == automatic);
+
             // Each pair shares two corners in the face-based visibility pass.
             // Picking must still return both triangle IDs. Splitting all faces
             // disables sharing, and then restoring them must rebuild it.
@@ -206,14 +223,22 @@ void surface_lod_regression(nkgpu_renderer renderer, bool cad) {
     else unsetenv("NK_SCENE_GPU_TIMING_INTERVAL");
     std::ifstream input(path);
     std::string line;
-    unsigned lod=0, full=0;
+    unsigned lod=0, full=0, direct=0;
     std::vector<bool> selected_lod;
     while (std::getline(input,line)) {
         assert(line.find("\"readbackMilliseconds\":") != std::string::npos);
+        if (line.find("\"graphicsImageId\":0,") != std::string::npos) {
+            assert(line.find("\"readbackBytes\":16384,") != std::string::npos);
+        } else {
+            assert(line.find("\"graphicsImageId\":") != std::string::npos);
+            assert(line.find("\"readbackBytes\":0,") != std::string::npos);
+            ++direct;
+        }
         lod += line.find("\"lodDrawCalls\":1") != std::string::npos;
         full += line.find("\"lodDrawCalls\":0") != std::string::npos;
         selected_lod.push_back(line.find("\"lodDrawCalls\":1") != std::string::npos);
     }
+    assert(direct == (cad ? 4 : 0));
     assert(lod >= 2 && full >= 2);
     assert(selected_lod.size() >= 8 + changing_images + settling_images);
     assert(selected_lod[selected_lod.size()-2] && !selected_lod.back());
@@ -379,6 +404,23 @@ void round_stroke_caps_regression(nkgpu_renderer renderer) {
     nkscene::SceneView view;
     view.studio_lighting.edges_on_light = view.studio_lighting.edges_on_dark = {0,0,0};
     nkscene::NativeKitGpuExecutor executor(renderer);
+    // On narrow targets a 2x2 visibility footprint can extend past both
+    // borders. Background must still show the stroke with or without face IDs.
+    for (unsigned width : {1u, 2u, 3u}) {
+        std::vector<std::uint8_t> reference;
+        for (bool faces : {false, true}) {
+            auto &segments = mesh.edit_payload().stroke_segments;
+            segments = {{{0, -0.8f, 0}, {0, 0.8f, 0}, 1}};
+            if (faces) segments.front().faces = {1, 2};
+            scene->publish();
+            auto plan = nkscene::compile(scene->snapshot(), view);
+            std::vector<std::uint8_t> pixels;
+            assert(executor.capture_rgba8(plan, scene->snapshot(), width, 16, {}, pixels) == NKGPU_OK);
+            assert(std::any_of(pixels.begin(), pixels.end(), [](auto value) { return value != 0; }));
+            if (faces) assert(pixels == reference);
+            else reference = pixels;
+        }
+    }
     constexpr int side = 96;
     for (const auto samples : {1u, 4u}) {
         executor.set_sample_count(samples);
@@ -1339,6 +1381,91 @@ void stroke_outline_regression(nkgpu_renderer renderer) {
     std::puts("stroke outline passed");
 }
 
+static void stroke_occlusion_regression(nkgpu_renderer renderer) {
+    auto scene = std::make_shared<Scene>();
+    const auto cover = scene->reserve_geometry_id();
+    auto &wall = scene->geometry_store().create(cover);
+    wall.bounds = {{-1,-1,0}, {1,1,0}, true};
+    wall.edit_payload().vertices = {{{{-1,-1,0}}}, {{{1,-1,0}}}, {{{0,1,0}}}};
+    nkscene::SceneView view;
+    view.camera.enabled = view.camera.orthographic = true;
+    const auto identity = view.camera.view_projection;
+    nkscene::render_internal::StrokeOcclusion coverage(identity, 128, 128);
+    coverage.add(identity, *wall.payload);
+    const nkscene::Bounds behind{{-.1f,-.1f,.5f}, {.1f,.1f,.5f}, true};
+    assert(coverage.hidden(identity, behind));
+    auto move = identity;
+    move[14] = -.5f;
+    assert(!coverage.hidden(move, behind)); // coplanar
+    move[14] = -1;
+    assert(!coverage.hidden(move, behind)); // in front
+    move = identity;
+    move[12] = .36f;
+    assert(!coverage.hidden(move, behind)); // silhouette
+    move[0] = -1;
+    nkscene::render_internal::StrokeOcclusion mirrored(identity, 128, 128);
+    mirrored.add(move, *wall.payload);
+    assert(mirrored.empty());
+
+    const auto part = scene->reserve_geometry_id();
+    auto &mesh = scene->geometry_store().create(part);
+    mesh.bounds = behind;
+    auto &payload = mesh.edit_payload();
+    payload.vertices = {{{{-.1f,-.1f,.5f}}}, {{{.1f,-.1f,.5f}}}, {{{0,.1f,.5f}}}};
+    for (unsigned i = 0; i < 12; ++i) {
+        const float x = -.1f + i / 60.f;
+        payload.stroke_segments.push_back({{x,-.1f,.5f}, {x + 1/60.f,-.1f,.5f}, 1, 0, {0,1}});
+    }
+    const auto material = scene->reserve_material_id();
+    scene->material_store().create(material);
+    nkscene::NodeId middle{};
+    Transaction tx(scene);
+    for (int i = 0; i < 4; ++i) {
+        const auto node = scene->reserve_node_id();
+        if (i == 2) middle = node;
+        tx.add_create(node);
+        tx.add_geometry(node, i == 0 ? cover : part);
+        tx.add_material(node, material);
+        nkscene::LocalTransform transform;
+        transform.matrix[12] = i == 2 ? .75f : 0;
+        tx.add_transform(node, transform);
+    }
+    ChangeSet changes;
+    assert(scene->commit(tx, changes) == NKS_OK);
+    tx.close();
+    nkscene::NativeKitGpuExecutor executor(renderer);
+    const auto capture = [&](bool full) {
+        view.full_detail = full;
+        const auto snapshot = scene->snapshot();
+        auto plan = nkscene::compile(snapshot, view);
+        std::vector<std::uint8_t> pixels;
+        assert(executor.capture_rgba8(plan, snapshot, 128, 128, {}, pixels) == NKGPU_OK);
+        return pixels;
+    };
+    // Trimming the hidden ends must preserve the offset of the visible middle copy.
+    const auto original = capture(true);
+    assert(capture(false) == original);
+    assert(capture(true) == original);
+
+    Transaction hide(scene);
+    hide.add_transform(middle, nkscene::LocalTransform{});
+    assert(scene->commit(hide, changes) == NKS_OK);
+    hide.close();
+    const auto draws = [&] {
+        nkgpu_renderer_stats stats{};
+        stats.struct_size = sizeof(stats);
+        assert(nkgpu_renderer_get_stats(renderer, &stats) == NKGPU_OK);
+        return stats.draw_calls;
+    };
+    const auto before = draws();
+    const auto covered = capture(true);
+    const auto after = draws();
+    assert(capture(false) == covered);
+    assert(draws() - after < after - before);
+    view.clip_planes.push_back({{{1,0,0}}, 1, true});
+    assert(capture(false) == capture(true));
+}
+
 static void display_detail_regression(nkgpu_renderer renderer) {
     // At 65x65 the triangle covers the centre sample but is under one pixel.
     // Zoom, full detail and explicit picking must all recover the source mesh.
@@ -1621,6 +1748,7 @@ int main() {
         goto cleanup;
     }
 
+    stroke_occlusion_regression(renderer);
     display_detail_regression(renderer);
     buffer_page_regression(renderer);
     zoom_instance_regression(renderer);

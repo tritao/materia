@@ -41,6 +41,8 @@ public:
         double packing_ms = 0.0;
         double submit_ms = 0.0;
         double lighting_ms = 0.0;
+        std::uint64_t graphics_image_id = 0;
+        std::uint32_t readback_bytes = 0;
         double readback_ms = 0.0;
         nkgpu_renderer_stats before{};
         std::uint64_t draw_calls = 0, triangles = 0, upload_bytes = 0;
@@ -257,6 +259,8 @@ private:
              << ",\"lodDrawCalls\":" << sample.lod_draw_calls
              << ",\"lodTrianglesSaved\":" << sample.lod_triangles_saved
              << ",\"uploadBytes\":" << sample.upload_bytes
+             << ",\"graphicsImageId\":" << sample.graphics_image_id
+             << ",\"readbackBytes\":" << sample.readback_bytes
              << ",\"readbackMilliseconds\":" << sample.readback_ms
              << ",\"lightingMilliseconds\":" << sample.lighting_ms
              << ",\"submitMilliseconds\":" << sample.submit_ms << ",\"gpuMilliseconds\":";

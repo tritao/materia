@@ -70,6 +70,34 @@ class OrbitReportTests(unittest.TestCase):
         self.assertEqual(summary["gpuPassMs"]["surfaces"]["median"], 5)
         self.assertEqual(summary["passWork"]["surfaces"], {"drawCalls": 12.5, "triangles": 125})
 
+        self.assertIsNone(summary["presentation"]["readbackBytes"])
+        self.assertIsNone(summary["presentation"]["imageChanges"])
+
+    def test_hxd_deferred_render_and_reuse(self):
+        self.state["document"] = {"path": "house.hxd", "error": None}
+        self.state["scene"]["objects"] = [{"id": "hxd:wall"}]
+        for index, sample in enumerate(self.gpu):
+            sample.update(graphicsImageId=1 if index < 4 else 2, readbackBytes=0)
+        self.gpu[2]["startedAtSeconds"] = self.host[2]["startedAtSeconds"] + .02
+        self.inputs[2]["viewSetupMilliseconds"] = 7
+        self.report()
+        frames = benchmark.records(self.output / "orbit-frames.jsonl")
+        self.assertEqual(frames[0]["yaw"], self.inputs[1]["yaw"])
+        self.assertEqual(frames[0]["viewSetupMs"], 7)
+        summary = json.loads((self.output / "orbit-summary.json").read_text())
+        self.assertEqual(summary["presentation"], dict(gpuImageFrames=4, imageChanges=1, readbackBytes=0))
+        self.state["document"]["error"] = "load failed"
+        with self.assertRaisesRegex(RuntimeError, "project did not load"):
+            self.report()
+
+    def test_rejects_readback_or_failed_image(self):
+        for key, value in (("readbackBytes", 4096), ("readbackMilliseconds", .1), ("graphicsImageId", 0)):
+            with self.subTest(key=key):
+                self.gpu[3][key] = value
+                with self.assertRaisesRegex(RuntimeError, "read pixels back|no GPU image"):
+                    self.report()
+                del self.gpu[3][key]
+
     def test_rejects_missing_gpu_result(self):
         self.gpu[3]["gpuMilliseconds"] = None
         with self.assertRaisesRegex(RuntimeError, "missing GPU"):

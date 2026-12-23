@@ -1,5 +1,8 @@
 #include "gpu_executor_internal.hpp"
 #include "scene_shader_sources.hpp"
+#if NKSCENE_REPEAT_BENCHMARK
+#include "../bench/indirect.hpp"
+#endif
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
 
@@ -220,8 +223,12 @@ bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, s
         if (!sources.vertex || !sources.fragment)
             return set_failure(state, stats, NKGPU_ERROR_UNSUPPORTED);
         nkgpu_shader_builder shader_builder{};
-        result = nkgpu_shader_begin(state.renderer, sources.language, sources.vertex,
-                                         sources.fragment, &shader_builder);
+#if NKSCENE_REPEAT_BENCHMARK
+        const auto vertex = bench::Indirect::vertex_mask() ? shader_source::tile_vertex_gl : sources.vertex;
+#else
+        const auto vertex = sources.vertex;
+#endif
+        result = nkgpu_shader_begin(state.renderer, sources.language, vertex, sources.fragment, &shader_builder);
         if (result != NKGPU_OK)
             return set_failure(state, stats, result);
         const auto attribute = [&](std::uint32_t location, const char *name) {
@@ -264,6 +271,10 @@ bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, s
             (result = nkgpu_shader_uniform(shader_builder, 2, 0, "clip_params",
                                            NKGPU_UNIFORMTYPE_FLOAT4,
                                            RenderPlan::max_clip_planes + 1)) != NKGPU_OK ||
+#if NKSCENE_REPEAT_BENCHMARK
+            (bench::Indirect::vertex_mask() &&
+             (result = nkgpu_shader_storage_buffer(shader_builder, 3, NKGPU_SHADERSTAGE_VERTEX, 1)) != NKGPU_OK) ||
+#endif
             (result = nkgpu_shader_end(shader_builder, &state.stroke_shader)) != NKGPU_OK)
             return set_failure(state, stats, result);
     }

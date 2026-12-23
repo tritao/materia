@@ -298,13 +298,28 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
                                                  std::vector<std::uint8_t> &out_pixels,
                                                  RgbaPostProcess post_process,
                                                  nk_graphics_image *out_image) {
-#if NKSCENE_REPEAT_BENCHMARK
-    if (out_image && state_->renderer.id)
-        bench::repeat_scene(state_->renderer, plan, snapshot);
-#endif
     out_pixels.clear();
     if (out_image)
-        *out_image = {};
+        return render_image(plan, snapshot, width, height, clear_color, *out_image, post_process);
+    return render_offscreen(plan, snapshot, width, height, clear_color, post_process, &out_pixels, nullptr);
+}
+
+nkgpu_result NativeKitGpuExecutor::render_image(const RenderPlan &plan, const SceneSnapshot &snapshot,
+                                               std::uint32_t width, std::uint32_t height,
+                                               std::array<float, 4> clear_color,
+                                               nk_graphics_image &out_image, RgbaPostProcess post_process) {
+    out_image = {};
+#if NKSCENE_REPEAT_BENCHMARK
+    if (state_->renderer.id)
+        bench::repeat_scene(state_->renderer, plan, snapshot);
+#endif
+    return render_offscreen(plan, snapshot, width, height, clear_color, post_process, nullptr, &out_image);
+}
+
+nkgpu_result NativeKitGpuExecutor::render_offscreen(
+    const RenderPlan &plan, const SceneSnapshot &snapshot, std::uint32_t width, std::uint32_t height,
+    std::array<float, 4> clear_color, RgbaPostProcess post_process,
+    std::vector<std::uint8_t> *out_pixels, nk_graphics_image *out_image) {
     if (!width || !height) {
         state_->last_result = NKGPU_ERROR_INVALID_ARGUMENT;
         return state_->last_result;
@@ -351,6 +366,12 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
         return state_->last_result;
 
     prepare_display_detail(*state_, plan, snapshot, true);
+#if NKSCENE_REPEAT_BENCHMARK
+    if (auto *compact = bench::Indirect::active) {
+        const auto status = compact->prepare(*state_, snapshot);
+        if (status != NKGPU_OK) return status;
+    }
+#endif
     const auto &detail = plan.studio_lighting().surface_detail;
     const bool use_ao = plan.studio_lighting().enabled && detail[0] > 0.0f && detail[1] > 0.0f;
     // The visible-surface prepass holds each pixel's part and position: ambient occlusion samples it, and strokes
@@ -562,10 +583,13 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     if (profiler) profiler->submitted(timing);
 
     if (out_image) {
-        if (profiler) profiler->finish(timing, false);
         result = nkgpu_image_get_graphics_image(
             state_->renderer,
             apply_post_process ? state_->postprocess_color : state_->capture_color, out_image);
+        if (profiler) {
+            timing.graphics_image_id = out_image->id;
+            profiler->finish(timing, false);
+        }
         state_->last_result = result;
         return result;
     }
@@ -585,10 +609,11 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     nkgpu_readback_info info{};
     result = wait_for_readback(state_->renderer, readback, info);
     if (result == NKGPU_OK && info.state == NKGPU_READBACK_READY && info.size != 0) {
-        out_pixels.resize(info.size);
+        out_pixels->resize(info.size);
         std::uint32_t read_size = 0;
-        result = nkgpu_readback_read(state_->renderer, readback, out_pixels.data(), info.size,
+        result = nkgpu_readback_read(state_->renderer, readback, out_pixels->data(), info.size,
                                      &read_size);
+        timing.readback_bytes = read_size;
         if (result == NKGPU_OK && read_size != info.size)
             result = NKGPU_ERROR_UNKNOWN;
     } else if (result == NKGPU_OK) {
@@ -598,7 +623,7 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     (void)nkgpu_readback_destroy(state_->renderer, readback);
     if (profiler) profiler->finish(timing, true);
     if (result != NKGPU_OK)
-        out_pixels.clear();
+        out_pixels->clear();
     state_->last_result = result;
     return result;
 }

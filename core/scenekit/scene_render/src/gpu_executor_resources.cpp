@@ -307,6 +307,29 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
     if (!revision_changed)
         return true;
     cached.lods.clear();
+    // Bound both the actual pick vertices and the authored stroke endpoints.
+    // User-supplied bounds can omit one or the other.
+    // Position streams can override the mesh vertices. Use the mesh for
+    // coverage only when its triangles match what the pick pass receives.
+    cached.simple_occluder = pick_vertex_count <= 96 &&
+        std::equal(packed_vertices.begin(), packed_vertices.end(), resource.payload->vertices.begin(),
+                   [](const auto &a, const auto &b) { return a.position == b.position; });
+    cached.face_stroke_bounds = {};
+    const auto &strokes = resource.payload->stroke_segments;
+    if (!strokes.empty() && std::all_of(strokes.begin(), strokes.end(),
+                                        [](const auto &s) { return s.faces[0] >= 0; })) {
+        auto &box = cached.face_stroke_bounds;
+        box = {strokes.front().start, strokes.front().start, true};
+        const auto include = [&](const auto &point) {
+            for (unsigned axis = 0; axis < 3; ++axis) {
+                if (!std::isfinite(point[axis])) box.valid = false;
+                box.minimum[axis] = std::min(box.minimum[axis], point[axis]);
+                box.maximum[axis] = std::max(box.maximum[axis], point[axis]);
+            }
+        };
+        for (const auto &v : packed_vertices) include(v.position);
+        for (const auto &s : strokes) { include(s.start); include(s.end); }
+    }
     std::vector<StrokeVertex> stroke_vertices;
     const auto segments = resource.payload->stroke_segments.size();
     const auto corners = indexed_strokes() ? stroke_unique.size() : stroke_corners.size();

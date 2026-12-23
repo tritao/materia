@@ -189,18 +189,25 @@ nk_result NKS_CALL run_render_image_step(void *data, const nk_surface_frame_targ
         std::lock_guard lock(state.mutex);
         samples = executor->set_sample_count(step.sample_count);
         max_samples = executor->max_sample_count();
-        std::vector<std::uint8_t> unused;
-        result = executor->capture_rgba8(*step.plan, *step.snapshot, step.width, step.height,
-                                         step.clear, unused, {}, &image);
+        result = executor->render_image(*step.plan, *step.snapshot, step.width, step.height,
+                                        step.clear, image);
     }
     nk_graphics_image previous{};
     {
         std::lock_guard lock(step.steps->mutex);
-        step.steps->result = result;
         step.steps->max_sample_count = max_samples;
-        if (result == NKGPU_OK && image.id && nk_graphics_image_retain(image) == NK_OK) {
-            previous = step.steps->image;
-            step.steps->image = image;
+        if (result == NKGPU_OK && !image.id)
+            result = NKGPU_ERROR_INVALID_HANDLE;
+        if (result == NKGPU_OK && image.id != step.steps->image.id) {
+            if (nk_graphics_image_retain(image) == NK_OK) {
+                previous = step.steps->image;
+                step.steps->image = image;
+            } else {
+                result = NKGPU_ERROR_INVALID_HANDLE;
+            }
+        }
+        step.steps->result = result;
+        if (result == NKGPU_OK) {
             step.steps->width = step.width;
             step.steps->height = step.height;
             step.steps->sample_count = samples;

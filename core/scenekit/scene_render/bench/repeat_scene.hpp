@@ -4,6 +4,7 @@
 // Captures read pixels back synchronously so the timer includes GPU completion.
 #include "scene_internal.hpp"
 #include "display_detail.hpp"
+#include "indirect.hpp"
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -19,7 +20,7 @@ inline double ms(Clock::time_point start) {
 }
 
 inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSnapshot &snapshot,
-                int copies, const std::filesystem::path &directory, std::ofstream &csv) {
+                int copies, const std::filesystem::path &directory, std::ofstream &csv, bool tiles = false, bool indirect = false) {
     const auto stats = [renderer] {
         nkgpu_renderer_stats s{};
         s.struct_size = sizeof(s);
@@ -110,6 +111,19 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
     const bool profile = std::getenv("NKSCENE_REPEAT_PASSES") != nullptr;
     auto &profile_path = render_internal::CaptureProfiler::benchmark_path;
     if (profile) profile_path = (directory / (std::to_string(copies) + ".jsonl")).string();
+    TileMask mask(renderer, width, height);
+    Indirect compact(renderer);
+    std::ofstream audit;
+    if (indirect) {
+        audit.open(directory / "indirect.csv", copies == 1 ? std::ios::trunc : std::ios::app);
+        if (copies == 1) audit << "copies,instances,retained,triangles,retained_triangles\n";
+    }
+    if ((tiles && !mask.initialize()) || (indirect && (!audit || !compact.initialize()))) {
+        profile_path.clear();
+        std::fprintf(stderr, "Tile mask requires desktop OpenGL compute, storage buffers and GPU timers. %s\n",
+                     nkgpu_last_error());
+        return false;
+    }
     NativeKitGpuExecutor executor(renderer);
     profile_path.clear();
     executor.set_sample_count(1);
@@ -144,6 +158,7 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
         if (result != NKGPU_OK || pixels.size() != width * height * 4 ||
             after.failed_allocations != baseline.failed_allocations || after.failed_allocations == UINT64_MAX)
             return false;
+        if (!frame && indirect && !compact.audit(audit, copies)) return false;
         if (!frame || (profile && (frame == 2 || frame == 4))) {
             const auto suffix = frame == 2 ? "-edited.ppm" : frame == 4 ? "-restored.ppm" : ".ppm";
             std::ofstream image(directory / (std::to_string(copies) + suffix), std::ios::binary);
@@ -210,24 +225,32 @@ inline void repeat_scene(nkgpu_renderer renderer, const RenderPlan &source, cons
         control.open(std::filesystem::path(reference) / "frames.csv");
         control << header << std::fixed << std::setprecision(4);
     }
+    const auto mode = std::getenv("NKSCENE_REPEAT_REFERENCE");
+    const bool indirect = mode && std::string_view(mode) == "indirect";
+    const bool tiles = indirect || (mode && std::string_view(mode) == "tiles");
+    if (tiles && (!reference || !*reference || !std::getenv("NKSCENE_REPEAT_PASSES"))) {
+        std::fprintf(stderr, "Tile mask comparison needs a reference directory and pass timings.\n");
+        return;
+    }
     const bool reference_last = std::getenv("NKSCENE_REPEAT_REFERENCE_LAST") != nullptr;
     for (int copies : {1, 10, 100}) {
         for (bool baseline : {!reference_last, reference_last}) {
             if (!baseline) {
-                if (!csv || !run(renderer, source, snapshot, copies, path, csv)) {
+                if (!csv || !run(renderer, source, snapshot, copies, path, csv, tiles, indirect)) {
                     std::fprintf(stderr, "Repeat benchmark failed at %d: %s\n", copies, nkgpu_last_error());
                     return;
                 }
                 continue;
             }
             if (!reference || !*reference) continue;
-            const auto mode = std::getenv("NKSCENE_REPEAT_REFERENCE");
             render_internal::reference_cad_lod = mode && std::string_view(mode) == "cad";
             render_internal::reference_vertices = mode && std::string_view(mode) == "vertices";
             render_internal::reference_lighting = mode && std::string_view(mode) == "lighting";
             render_internal::reference_visibility = mode && std::string_view(mode) == "visibility";
             render_internal::reference_edges = mode && std::string_view(mode) == "edges";
-            render_internal::reference_display = !render_internal::reference_cad_lod &&
+            render_internal::reference_occlusion = mode && std::string_view(mode) == "occlusion";
+            render_internal::reference_display = !tiles && !render_internal::reference_cad_lod &&
+                !render_internal::reference_occlusion &&
                 !render_internal::reference_vertices && !render_internal::reference_edges &&
                 !render_internal::reference_visibility && !render_internal::reference_lighting;
             const bool ok = control && run(renderer, source, snapshot, copies, reference, control);
@@ -235,6 +258,7 @@ inline void repeat_scene(nkgpu_renderer renderer, const RenderPlan &source, cons
             render_internal::reference_cad_lod = false;
             render_internal::reference_vertices = false;
             render_internal::reference_edges = false;
+            render_internal::reference_occlusion = false;
             render_internal::reference_visibility = false;
             render_internal::reference_lighting = false;
             if (!ok) {

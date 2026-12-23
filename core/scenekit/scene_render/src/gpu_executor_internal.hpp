@@ -274,6 +274,8 @@ struct GpuExecutorState {
         std::uint32_t vertex_count = 0;
         std::uint32_t index_count = 0;
         std::uint32_t pick_vertex_count = 0;
+        bool simple_occluder = false;
+        Bounds face_stroke_bounds{};
         std::uint32_t stroke_element_count = 0;
         bool indexed = false;
     };
@@ -298,6 +300,7 @@ struct GpuExecutorState {
         std::vector<InstanceData> records;
         bool skip_display = false;
         std::uint32_t display_stroke_elements = 0;
+        std::uint32_t stroke_first = 0, stroke_count = 0;
         std::vector<std::uint64_t> transform_revisions;
         std::vector<std::uint32_t> pick_ids;
     };
