@@ -1,6 +1,6 @@
 version = 1
 entry = "app.ProjectSourceTests"
-sourceRoots = ["../src", "${workspace}/robotics/processkit/tests/moonraker"]
+sourceRoots = ["../src"]
 outputDir = "build"
 
 [package]
@@ -26,5 +26,6 @@ machinekit-robot-arm-example = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
 machinekit-track-arm-example = { workspace = true }
 processkit = { workspace = true }
+processkit-testing = { workspace = true }
 sensorkit-laser = { workspace = true }
 sensorkit-render = { workspace = true }

@@ -2,8 +2,6 @@ version = 1
 entry = "FoamCutterPreview"
 sources = ["FoamCutter.hx", "FoamCutterPreview.hx", "FoamCutterHeating.hx", "FoamCutterJobs.hx"]
 sourceRoots = ["."]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]
@@ -26,6 +24,3 @@ robotkit-sim = { workspace = true }
 spatialkit = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

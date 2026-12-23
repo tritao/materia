@@ -171,44 +171,29 @@ redundant-defaults = true
 
 # Exceptions. Only ever remove entries.
 [lint.allow]
-redundant-defaults = ["manufacturing/machinekit/examples/foam-cutter"]
 # Whole manifest paths, not directories, so that a new manifest beside one of these is still checked.
 cross-package-source-roots = [
-  "app/haxeon.project-source.toml",
-  "app/tests/haxeon.toml",
   "app/tests/performance/haxeon.toml",
   "app/tests/project-source/haxeon.toml",
 ]
-# These still disable no-dynamic or no-unsafe-cast. An entry covers every denied rule, so it lets no-untyped by as well.
-lint-disable = [
-  "manufacturing/machinekit/examples/foam-cutter/haxeon.toml",
-]
 
 [lint.excludeFilesByRule]
-unwrap-in-try = ["app/**", "foam-cutter/**"]
-silent-catch = ["app/**", "foam-cutter/**"]
-result-try = ["app/**", "foam-cutter/**"]
-disposable-interface = ["app/**", "foam-cutter/**"]
-catch-string = ["foam-cutter/**"]
-catch-exception = ["foam-cutter/**"]
-catch-cleanup-defer = ["app/**", "foam-cutter/**"]
-shadowed-local = [
-  "app/**",
-  "foam-cutter/**",
-  "manufacturing/machinekit/examples/reference-arms/CellRegistration.hx",
-]
-escaping-metadata = ["app/**", "foam-cutter/**"]
+unwrap-in-try = ["app/**"]
+silent-catch = ["app/**"]
+result-try = ["app/**"]
+disposable-interface = ["app/**"]
+catch-cleanup-defer = ["app/**"]
+shadowed-local = ["app/**", "manufacturing/machinekit/examples/reference-arms/CellRegistration.hx"]
+escaping-metadata = ["app/**"]
 # Validation evidence records the hashes of the single files listed for these two rules.
 single-arm-switch = [
   "app/**",
-  "foam-cutter/**",
   "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
   "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
   "manufacturing/machinekit/examples/sheet-router/SheetRouterAtcChecks.hx",
 ]
 legacy-property = [
   "app/**",
-  "foam-cutter/**",
   "robotics/processkit/haxe/processkit/foam/**",
   "machines/flexspline-hobber/session/haxe/hobber/session/HobbingHandling.hx",
   "machines/flexspline-hobber/session/haxe/hobber/session/HobbingProgramPlayer.hx",
@@ -220,9 +205,6 @@ legacy-property = [
   "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
   "manufacturing/toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
 ]
-# The workspace types these through the humanoid tests, which leave out the machinekit-motion the mixed scene needs.
-discarded-result = ["tools/humanoid/src/humanoid/Main.hx", "tools/humanoid/src/humanoid/MixedScene.hx"]
-unclosed-disposable = ["tools/humanoid/src/humanoid/Main.hx", "tools/humanoid/src/humanoid/MixedScene.hx"]
 
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"

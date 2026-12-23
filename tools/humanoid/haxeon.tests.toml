@@ -8,6 +8,7 @@ name = "humanoid-tests"
 
 [dependencies]
 haxeon-platform = { workspace = true }
+machinekit-motion = { workspace = true }
 motionkit-robot = { workspace = true }
 robotkit = { workspace = true }
 robotkit-policy = { workspace = true }

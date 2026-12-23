@@ -1057,8 +1057,8 @@ class PrinterProjectTests {
       && PrinterLink.parse("[fe80::1]:80").port == 80 && PrinterLink.parse("[::1]").port == 7125
       && PrinterLink.parse("::1").host == "::1" && PrinterLink.parse("::1").port == 7125,
       "an IPv6 literal is bracketed with a port, or bare without one");
-    check(processkit.moonraker.HttpFrames.HttpRequest.authority("fe80::1",
-      80) == "[fe80::1]:80" && processkit.moonraker.HttpFrames.HttpRequest.authority("a.b",
+    check(processkit.testing.HttpFrames.HttpRequest.authority("fe80::1",
+      80) == "[fe80::1]:80" && processkit.testing.HttpFrames.HttpRequest.authority("a.b",
       80) == "a.b:80",
       "the Host header brackets an IPv6 literal");
     var refused = false;
