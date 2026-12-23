@@ -323,6 +323,9 @@ class WireStock {
  * error and stationary dwell melt-back remain outside this reduced model.
  */
 class WireCuttingStock {
+  /** Grouping work allowed for each raw fragment's stepped-path proofs. A wing's closing edge uses about 1500. */
+  static final FRAGMENT_PROOF_WORK = 4096.0;
+
   public static inline final SPACING = 0.00025;
   public final stocks:Array<WireStock> = [];
   /** Final metrics and native stock access flush all outstanding slabs. Owner only. */
@@ -550,14 +553,18 @@ class WireCuttingStock {
    * walks visit at most four times the total intervals, and the initial/final
    * component maps need at most two further visits per interval. Additional
    * bounded work covers proof/find operations or enclosure strip sorting.
+   * Grouping also passes its raw fragment count: each fragment left apart by
+   * the interval walk tries stepped paths to its neighbours, and a tapered cut
+   * leaves thousands of them along a thin edge just before it releases.
    */
   @:allow(app.WireOffcutPhysics)
-  static function materialWork(material:Stock):Int {
+  static function materialWork(material:Stock, fragments:Int = 0):Int {
     var l = material.lattice;
     var columns = l.countX * 1.0 * l.countY + l.countX * 1.0 * l.countZ + l.countY * 1.0 * l.countZ;
     var cuts = material.history.length * 1.0;
     var cutWork = cuts > 0 ? cuts * (Math.ceil(Math.log(cuts + 1) / Math.log(2)) * 4 + 8) : 0.0;
-    var limit = 3 * columns + 6 * material.intervalCount() + cutWork + 100000000;
+    var limit = 3 * columns + 6 * material.intervalCount() + cutWork + 100000000
+      + fragments * FRAGMENT_PROOF_WORK;
     if (!Math.isFinite(limit) || limit > 2147483647)
       throw "Wire grouping input exceeds the supported bounded work range";
     return limit.toInt();
@@ -599,7 +606,7 @@ class WireCuttingStock {
     // grouping proves paths against this snapshot's source, complete cuts and
     // discarded-column masks; it can also show two massive raw pieces are
     // still connected. Every retained raw interval follows its proved group.
-    var groups = material.componentGroups(materialWork(material));
+    var groups = material.componentGroups(materialWork(material, components.length));
     var represented = [
       for (group in groups)
         if ([for (id in group) if (components[id].volume > 0) id].length > 0) group
