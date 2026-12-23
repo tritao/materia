@@ -199,3 +199,18 @@ function layout():Plan {
   Expect.that(new PlanTransform(joined.levels[0], ids, 0, 0, false, "", 0, "left").apply(joined).isErr());
   Expect.that(new PlanTransform(joined.levels[0], ids, 0, 0, false, "", 0, "top").apply(joined).isErr());
 }
+
+@:test function distributeGaps():Void {
+  var plan = archkit.Authoring.template("Empty").unwrap();
+  for (x in [0, 8001, 3000])
+    plan = archkit.Authoring.room(plan, "10", x, 0, x == 3000 ? 2000 : 1000, 2000).unwrap();
+  final level = plan.levels[0], ids = [for (room in level.spaces) room.id];
+  final edit = new PlanTransform(level, ids, 0, 0, false, "", 0, "gapX");
+  final rooms = edit.apply(plan).unwrap().levels[0].spaces;
+  Expect.that(rooms[0].x == 0 && rooms[1].x == 8001 && rooms[2].x == 3501);
+  Expect.equal(edit.pathPoint(2, edit.paths[2][0]).x, 3501.0);
+  Expect.that(new PlanTransform(level, ids, 0, 0, false, "", 0, "gapY").apply(plan).isErr());
+  Expect.that(new PlanTransform(level, ids.slice(0, 2), 0, 0, false, "", 0, "gapX").apply(plan).isErr());
+  final rotated = new PlanTransform(level, ids, 0, 0, false, "", 1, "gapY").apply(plan).unwrap().levels[0].spaces;
+  Expect.that(Math.abs((rotated[2].y - rotated[0].north()) - (rotated[1].y - rotated[2].north())) <= 1);
+}

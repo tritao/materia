@@ -23,6 +23,7 @@ class PlanTransform {
   public final alignment:String;
   final owners:Array<String> = [];
   final shifts:Map<String, PlanPoint> = [];
+  var layoutError = "";
   var left = Math.POSITIVE_INFINITY;
   var right = Math.NEGATIVE_INFINITY;
   var bottom = Math.POSITIVE_INFINITY;
@@ -55,7 +56,7 @@ class PlanTransform {
 
   // Bounds are measured after orientation. All pieces of a room share one shift.
   function align():Void {
-    final horizontal = ["left", "centreX", "right"].contains(alignment);
+    final horizontal = ["left", "centreX", "right", "gapX"].contains(alignment);
     final ranges:Map<String, {low:Float, high:Float}> = [];
     var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
     for (i in 0...paths.length) {
@@ -72,6 +73,38 @@ class PlanTransform {
           range.high = Math.max(range.high, value);
         }
       }
+    }
+    if (alignment == "gapX" || alignment == "gapY") {
+      final order:Array<{id:String, low:Float, high:Float}> = [];
+      var space = high - low;
+      for (id in ranges.keys()) {
+        final range = ranges.get(id);
+        if (range == null) continue;
+        order.push({id: id, low: range.low, high: range.high});
+        space -= range.high - range.low;
+      }
+      if (order.length < 3) {
+        layoutError = "Select at least three objects to distribute";
+        return;
+      }
+      if (space < 0) {
+        layoutError = "Move the outer objects farther apart to make room";
+        return;
+      }
+      order.sort((a, b) -> a.low < b.low ? -1 : a.low > b.low ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+      if (order[order.length - 1].high != high) {
+        layoutError = "Choose separate outer objects";
+        return;
+      }
+      // Round the accumulated gap, so fractional mm never move the last object.
+      var occupied = order[0].high;
+      for (i in 1...(order.length - 1)) {
+        final item = order[i];
+        final delta = occupied + Math.fround(space * i / (order.length - 1)) - item.low;
+        if (delta != 0) shifts.set(item.id, horizontal ? {x: delta, y: 0.0} : {x: 0.0, y: delta});
+        occupied += item.high - item.low;
+      }
+      return;
     }
     for (id in ranges.keys()) {
       final range = ranges.get(id);
@@ -213,7 +246,9 @@ class PlanTransform {
     if (!["", "x", "y"].contains(mirror)) return Err("Unknown mirror axis");
     final orient = turns != 0 || mirror != "";
     final exchange = turns % 2 == 1;
-    if (alignment != "" && !["left", "centreX", "right", "bottom", "centreY", "top"].contains(alignment))
+    if (layoutError != "") return Err(layoutError);
+    if (alignment != ""
+      && !["left", "centreX", "right", "bottom", "centreY", "top", "gapX", "gapY"].contains(alignment))
       return Err("Unknown alignment");
     if (alignment != "" && ids.length < 2) return Err("Select at least two objects to align");
     if (dx == 0 && dy == 0 && !orient && !shifts.keys().hasNext())
